@@ -82,6 +82,7 @@ dependencies = [
 name = "atomic-bench"
 version = "0.1.0"
 dependencies = [
+ "atomic-data",
  "atomic-protocol",
  "atomic-world",
  "bytes",
@@ -97,6 +98,7 @@ dependencies = [
 name = "atomic-core"
 version = "0.1.0"
 dependencies = [
+ "atomic-data",
  "atomic-protocol",
  "atomic-storage",
  "atomic-world",
@@ -115,10 +117,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "atomic-data"
+version = "0.1.0"
+
+[[package]]
 name = "atomic-protocol"
 version = "0.1.0"
 dependencies = [
  "aes",
+ "atomic-data",
  "bytes",
  "cfb8",
  "flate2",
@@ -169,6 +176,7 @@ checksum = "1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0"
 name = "atomic-world"
 version = "0.1.0"
 dependencies = [
+ "atomic-data",
  "atomic-protocol",
  "bytes",
  "dashmap",

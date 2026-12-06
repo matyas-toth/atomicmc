@@ -1,0 +1,7 @@
+[package]
+name = "atomic-data"
+version = "0.1.0"
+edition = "2021"
+description = "Compiled zero-per-tenant-RAM Minecraft 1.21.8 (Protocol 772) static registries, recipes, tags, loot tables, entities, enchantments, effects, and brewing data."
+
+[dependencies]

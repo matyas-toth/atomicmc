@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
+    "crates/atomic-data",
     "crates/atomic-protocol",
     "crates/atomic-world",
     "crates/atomic-storage",
