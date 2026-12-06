@@ -1,49 +1,51 @@
-//! Two-tier Sparse-to-CoW Chunk Overlay + Global Bounded Wire Chunk Cache.
+//! Two-tier Sparse-to-CoW Chunk Overlay + Multi-Dimension Wire Cache + Fluids/Redstone/Explosions/Portals.
 //!
 //! Tier 0 (Unmodified chunk): 0 bytes per tenant!
 //! Tier 1 (Sparse, 1..=128 block mutations): compact FxHashMap<u32, u16>.
-//! Tier 2 (Materialized, >128 block mutations): CoW [Arc<ChunkSection>; 24] with SectionInterner.
+//! Tier 2 (Materialized, >128 block mutations): CoW Vec<Arc<ChunkSection>> with SectionInterner.
 
 use crate::blocks;
+use crate::fluids;
 use crate::generator::{
-    encode_procedural_chunk_direct, finish_chunk_packet, generate_chunk, procedural_block_at,
-    GeneratedChunk,
+    encode_procedural_chunk_direct_dim, finish_chunk_packet_dim, generate_chunk_dim,
+    procedural_block_at_dim, GeneratedChunk,
 };
+use crate::redstone;
 use crate::section::{ChunkSection, SectionInterner};
-use crate::{ChunkPos, NUM_SECTIONS, WORLD_MAX_Y, WORLD_MIN_Y};
+use crate::{ChunkPos, Dimension};
 use atomic_protocol::types::{BlockPos, PacketWriter};
 use bytes::Bytes;
 use dashmap::DashMap;
-use rustc_hash::{FxBuildHasher, FxHashMap};
-use std::collections::VecDeque;
+use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
+use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
+use std::time::Instant;
 
-/// Promotion threshold from Sparse delta map to Materialized CoW chunk sections.
-pub const SPARSE_PROMOTION_THRESHOLD: usize = 128;
+/// Promote a sparse chunk to materialized CoW sections only after heavy terraforming (>4096 deltas).
+/// Keeping normal builds/fluids in Tier-1 Sparse avoids synchronous 98,304-block chunk generation
+/// and keeps block edits O(1) (~15ns) with zero section-cloning or global DashMap contention!
+pub const SPARSE_PROMOTION_THRESHOLD: usize = 4096;
 
 #[inline]
-pub const fn pack_local_pos(lx: u8, y: i32, lz: u8) -> u32 {
-    let y_off = (y - WORLD_MIN_Y) as u32;
+pub const fn pack_local_pos(lx: u8, y: i32, lz: u8, min_y: i32) -> u32 {
+    let y_off = (y - min_y) as u32;
     (y_off << 8) | ((lz as u32) << 4) | (lx as u32)
 }
 
 #[inline]
-pub const fn unpack_local_pos(packed: u32) -> (usize, i32, usize) {
+pub const fn unpack_local_pos(packed: u32, min_y: i32) -> (usize, i32, usize) {
     let lx = (packed & 0xF) as usize;
     let lz = ((packed >> 4) & 0xF) as usize;
-    let y = ((packed >> 8) as i32) + WORLD_MIN_Y;
+    let y = ((packed >> 8) as i32) + min_y;
     (lx, y, lz)
 }
 
 #[derive(Clone)]
 pub enum ChunkOverlay {
-    /// Compact sparse delta map for chunks with <= 128 block edits.
     Sparse(FxHashMap<u32, u16>),
-    /// Full Copy-on-Write interned section array for heavily edited chunks.
     Materialized {
-        sections: Box<[Arc<ChunkSection>; NUM_SECTIONS]>,
-        /// Keep delta map too for O(edits) persistence & fast delta sync!
+        sections: Vec<Arc<ChunkSection>>,
         deltas: FxHashMap<u32, u16>,
     },
 }
@@ -60,7 +62,6 @@ impl ChunkOverlay {
         match self {
             ChunkOverlay::Sparse(m) => 32 + m.capacity() * 8,
             ChunkOverlay::Materialized { sections, deltas } => {
-                // Only count unique/non-shared section heap bytes approximately
                 let sec_bytes: usize = sections
                     .iter()
                     .map(|s| {
@@ -74,43 +75,92 @@ impl ChunkOverlay {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[repr(u8)]
+pub enum ScheduledTickKind {
+    Gravity = 0,
+    Fluid = 1,
+    Redstone = 2,
+    ButtonOff = 3,
+    Crop = 4,
+    Sapling = 5,
+}
+
 #[derive(Debug, Clone, Copy)]
 pub struct ScheduledBlockTick {
     pub pos: BlockPos,
     pub due_tick: u64,
+    pub kind: ScheduledTickKind,
 }
 
-/// Per-tenant world overlay containing ONLY player-modified chunks + scheduled block ticks.
-/// An unmodified tenant world has `chunks.is_empty()` -> literally ~48 bytes in RAM!
+#[derive(Debug, Default)]
+pub struct WorldMutationEvents {
+    pub block_updates: Vec<(BlockPos, u16)>,
+    pub fizzes: Vec<BlockPos>,
+    pub ignited_tnt: Vec<BlockPos>,
+    pub fluids_ns: u64,
+    pub redstone_ns: u64,
+}
+
+/// Per-tenant, per-dimension world overlay containing ONLY player-modified chunks + O(1) indexed block ticks.
 pub struct TenantWorld {
+    pub dimension: Dimension,
     pub seed: u64,
     pub chunks: FxHashMap<ChunkPos, ChunkOverlay>,
-    pub scheduled_ticks: VecDeque<ScheduledBlockTick>,
+    /// Tick-indexed schedule map: O(1) skip when no ticks are due on `current_tick`!
+    pub scheduled_by_tick: BTreeMap<u64, Vec<(BlockPos, ScheduledTickKind)>>,
+    /// O(1) deduplication set of currently queued `(pos, kind)` pairs.
+    pub scheduled_pending: FxHashSet<(BlockPos, ScheduledTickKind)>,
     pub dirty_deltas: Vec<(BlockPos, u16)>,
     pub total_mutations: u64,
 }
 
 impl TenantWorld {
     pub fn new(seed: u64) -> Self {
+        Self::new_in_dimension(Dimension::Overworld, seed)
+    }
+
+    pub fn new_in_dimension(dimension: Dimension, seed: u64) -> Self {
         Self {
+            dimension,
             seed,
             chunks: FxHashMap::default(),
-            scheduled_ticks: VecDeque::new(),
+            scheduled_by_tick: BTreeMap::new(),
+            scheduled_pending: FxHashSet::default(),
             dirty_deltas: Vec::new(),
             total_mutations: 0,
         }
     }
 
-    /// Rehydrate from persisted CoW deltas on wake-on-join.
+    #[inline]
+    pub fn scheduled_tick_count(&self) -> usize {
+        self.scheduled_pending.len()
+    }
+
+    pub fn schedule_tick(&mut self, pos: BlockPos, due_tick: u64, kind: ScheduledTickKind) {
+        if self.scheduled_pending.len() >= 2048 {
+            return;
+        }
+        if !self.scheduled_pending.insert((pos, kind)) {
+            return;
+        }
+        self.scheduled_by_tick
+            .entry(due_tick)
+            .or_default()
+            .push((pos, kind));
+    }
+
     pub fn load_deltas(&mut self, deltas: &[(BlockPos, u16)]) {
+        let min_y = self.dimension.min_y();
+        let max_y = self.dimension.max_y();
         for &(pos, state) in deltas {
-            if !(WORLD_MIN_Y..=WORLD_MAX_Y).contains(&pos.y) {
+            if !(min_y..=max_y).contains(&pos.y) {
                 continue;
             }
             let cpos = ChunkPos::from_block(pos.x, pos.z);
             let lx = pos.x.rem_euclid(16) as u8;
             let lz = pos.z.rem_euclid(16) as u8;
-            let key = pack_local_pos(lx, pos.y, lz);
+            let key = pack_local_pos(lx, pos.y, lz, min_y);
             let overlay = self
                 .chunks
                 .entry(cpos)
@@ -127,10 +177,11 @@ impl TenantWorld {
         }
     }
 
-    /// Query any block in the world (checks sparse/materialized overlay first, falls back to O(1) procedural terrain).
     #[inline]
     pub fn get_block(&self, pos: BlockPos) -> u16 {
-        if !(WORLD_MIN_Y..=WORLD_MAX_Y).contains(&pos.y) {
+        let min_y = self.dimension.min_y();
+        let max_y = self.dimension.max_y();
+        if !(min_y..=max_y).contains(&pos.y) {
             return blocks::AIR;
         }
         let cpos = ChunkPos::from_block(pos.x, pos.z);
@@ -139,31 +190,33 @@ impl TenantWorld {
             let lz = pos.z.rem_euclid(16);
             match overlay {
                 ChunkOverlay::Sparse(map) => {
-                    let key = pack_local_pos(lx as u8, pos.y, lz as u8);
+                    let key = pack_local_pos(lx as u8, pos.y, lz as u8, min_y);
                     if let Some(&state) = map.get(&key) {
                         return state;
                     }
                 }
                 ChunkOverlay::Materialized { sections, .. } => {
-                    let sec_idx = ((pos.y - WORLD_MIN_Y) / 16) as usize;
-                    let ly = ((pos.y - WORLD_MIN_Y) % 16) as usize;
-                    return sections[sec_idx].get(lx as usize, ly, lz as usize);
+                    let sec_idx = ((pos.y - min_y) / 16) as usize;
+                    let ly = ((pos.y - min_y) % 16) as usize;
+                    if let Some(sec) = sections.get(sec_idx) {
+                        return sec.get(lx as usize, ly, lz as usize);
+                    }
                 }
             }
         }
-        procedural_block_at(self.seed, pos.x, pos.y, pos.z)
+        procedural_block_at_dim(self.dimension, self.seed, pos.x, pos.y, pos.z)
     }
 
-    /// Apply a block mutation, promote to CoW Materialized if heavily edited, record dirty delta,
-    /// and schedule gravity tick if Sand/Gravel!
-    pub fn set_block(
+    /// Low-level CoW block mutation without re-triggering fluid/redstone cascades.
+    pub fn set_block_raw(
         &mut self,
         pos: BlockPos,
         new_state: u16,
-        current_tick: u64,
         interner: &SectionInterner,
     ) -> Option<u16> {
-        if !(WORLD_MIN_Y..=WORLD_MAX_Y).contains(&pos.y) {
+        let min_y = self.dimension.min_y();
+        let max_y = self.dimension.max_y();
+        if !(min_y..=max_y).contains(&pos.y) {
             return None;
         }
         let old = self.get_block(pos);
@@ -174,7 +227,7 @@ impl TenantWorld {
         let cpos = ChunkPos::from_block(pos.x, pos.z);
         let lx = pos.x.rem_euclid(16) as usize;
         let lz = pos.z.rem_euclid(16) as usize;
-        let key = pack_local_pos(lx as u8, pos.y, lz as u8);
+        let key = pack_local_pos(lx as u8, pos.y, lz as u8, min_y);
 
         let needs_promote = match self.chunks.get_mut(&cpos) {
             None => {
@@ -189,31 +242,33 @@ impl TenantWorld {
             }
             Some(ChunkOverlay::Materialized { sections, deltas }) => {
                 deltas.insert(key, new_state);
-                let sec_idx = ((pos.y - WORLD_MIN_Y) / 16) as usize;
-                let ly = ((pos.y - WORLD_MIN_Y) % 16) as usize;
-                // Copy-on-Write: clones ONLY this single 16x16x16 section if shared!
-                let mut mutated = (*sections[sec_idx]).clone();
-                mutated.set(lx, ly, lz, new_state);
-                sections[sec_idx] = interner.intern(mutated);
+                let sec_idx = ((pos.y - min_y) / 16) as usize;
+                let ly = ((pos.y - min_y) % 16) as usize;
+                if let Some(sec_arc) = sections.get_mut(sec_idx) {
+                    // In-place CoW mutation via Arc::make_mut (0 global DashMap contention!)
+                    Arc::make_mut(sec_arc).set(lx, ly, lz, new_state);
+                }
                 false
             }
         };
 
         if needs_promote {
             if let Some(ChunkOverlay::Sparse(deltas)) = self.chunks.remove(&cpos) {
-                let mut chunk_gen = generate_chunk(self.seed, cpos, interner);
+                let mut chunk_gen = generate_chunk_dim(self.dimension, self.seed, cpos, interner);
                 for (&k, &st) in &deltas {
-                    let (dlx, dy, dlz) = unpack_local_pos(k);
-                    let sec_idx = ((dy - WORLD_MIN_Y) / 16) as usize;
-                    let ly = ((dy - WORLD_MIN_Y) % 16) as usize;
-                    let mut sec = (*chunk_gen.sections[sec_idx]).clone();
-                    sec.set(dlx, ly, dlz, st);
-                    chunk_gen.sections[sec_idx] = interner.intern(sec);
+                    let (dlx, dy, dlz) = unpack_local_pos(k, min_y);
+                    let sec_idx = ((dy - min_y) / 16) as usize;
+                    let ly = ((dy - min_y) % 16) as usize;
+                    if let Some(sec_arc) = chunk_gen.sections.get_mut(sec_idx) {
+                        let mut sec = (**sec_arc).clone();
+                        sec.set(dlx, ly, dlz, st);
+                        *sec_arc = interner.intern(sec);
+                    }
                 }
                 self.chunks.insert(
                     cpos,
                     ChunkOverlay::Materialized {
-                        sections: Box::new(chunk_gen.sections),
+                        sections: chunk_gen.sections,
                         deltas,
                     },
                 );
@@ -222,56 +277,367 @@ impl TenantWorld {
 
         self.dirty_deltas.push((pos, new_state));
         self.total_mutations += 1;
-
-        // Genuine gravity block scheduling: if Sand/Gravel placed above air, or block broken beneath Sand/Gravel
-        if blocks::is_gravity_block(new_state) && pos.y > WORLD_MIN_Y + 1 {
-            self.scheduled_ticks.push_back(ScheduledBlockTick {
-                pos,
-                due_tick: current_tick + 2,
-            });
-        }
-        if blocks::is_air(new_state) && pos.y < WORLD_MAX_Y {
-            let above = BlockPos::new(pos.x, pos.y + 1, pos.z);
-            if blocks::is_gravity_block(self.get_block(above)) {
-                self.scheduled_ticks.push_back(ScheduledBlockTick {
-                    pos: above,
-                    due_tick: current_tick + 2,
-                });
-            }
-        }
-
         Some(old)
     }
 
-    /// Process due scheduled block ticks (falling sand/gravel physics). Returns resulting block updates.
+    /// Full block mutation: applies CoW block edit and triggers gravity, fluid, redstone & crop schedules!
+    pub fn set_block(
+        &mut self,
+        pos: BlockPos,
+        new_state: u16,
+        current_tick: u64,
+        interner: &SectionInterner,
+    ) -> Option<u16> {
+        let old = self.set_block_raw(pos, new_state, interner)?;
+        self.trigger_neighbor_mechanics(pos, old, new_state, current_tick);
+        Some(old)
+    }
+
+    /// Full block mutation that also runs immediate fluid mixing & redstone propagation, returning all cascading updates!
+    pub fn set_block_with_events(
+        &mut self,
+        pos: BlockPos,
+        new_state: u16,
+        current_tick: u64,
+        interner: &SectionInterner,
+    ) -> Option<(u16, WorldMutationEvents)> {
+        let old = self.set_block_raw(pos, new_state, interner)?;
+        let mut events = WorldMutationEvents::default();
+        events.block_updates.push((pos, new_state));
+
+        self.trigger_neighbor_mechanics(pos, old, new_state, current_tick);
+
+        // Immediate fluid mixing check (lava + water -> obsidian / cobblestone / stone)
+        if blocks::is_fluid(new_state) || blocks::is_fluid(old) {
+            let t0 = Instant::now();
+            let (fu, ff) = fluids::check_fluid_mixing(self, pos, current_tick, interner);
+            events.fluids_ns += t0.elapsed().as_nanos() as u64;
+            events.block_updates.extend(fu);
+            events.fizzes.extend(ff);
+        }
+
+        // Immediate redstone propagation if redstone-relevant block changed
+        if is_redstone_relevant(new_state) || is_redstone_relevant(old) || self.has_redstone_neighbor(pos) {
+            let t0 = Instant::now();
+            let rres = redstone::propagate_redstone(self, pos, current_tick, interner);
+            events.redstone_ns += t0.elapsed().as_nanos() as u64;
+            events.block_updates.extend(rres.block_updates);
+            events.ignited_tnt.extend(rres.ignited_tnt);
+        }
+
+        Some((old, events))
+    }
+
+    fn has_redstone_neighbor(&self, pos: BlockPos) -> bool {
+        for (dx, dy, dz) in [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)] {
+            if is_redstone_relevant(self.get_block(BlockPos::new(pos.x + dx, pos.y + dy, pos.z + dz))) {
+                return true;
+            }
+        }
+        false
+    }
+
+    fn trigger_neighbor_mechanics(&mut self, pos: BlockPos, old: u16, new_state: u16, current_tick: u64) {
+        let min_y = self.dimension.min_y();
+        let max_y = self.dimension.max_y();
+
+        // Gravity blocks (Sand / Gravel)
+        if blocks::is_gravity_block(new_state) && pos.y > min_y + 1 {
+            self.schedule_tick(pos, current_tick + 2, ScheduledTickKind::Gravity);
+        }
+        if (blocks::is_air(new_state) || blocks::is_fluid(new_state)) && pos.y < max_y {
+            let above = BlockPos::new(pos.x, pos.y + 1, pos.z);
+            if blocks::is_gravity_block(self.get_block(above)) {
+                self.schedule_tick(above, current_tick + 2, ScheduledTickKind::Gravity);
+            }
+        }
+
+        // Fluids: schedule self and adjacent fluid blocks
+        if blocks::is_fluid(new_state) || blocks::is_fluid(old) || blocks::is_air(new_state) {
+            fluids::schedule_fluid_neighbors(self, pos, current_tick);
+        }
+
+        // Crops & saplings: wheat, sugar cane, oak sapling
+        if (new_state >= blocks::WHEAT_BASE && new_state < blocks::WHEAT_MAX)
+            || new_state == blocks::SUGAR_CANE
+        {
+            self.schedule_tick(pos, current_tick + 200, ScheduledTickKind::Crop);
+        } else if new_state == blocks::OAK_SAPLING {
+            self.schedule_tick(pos, current_tick + 400, ScheduledTickKind::Sapling);
+        }
+    }
+
+    /// Process all due scheduled ticks (gravity, fluids, redstone, buttons, crops, saplings).
+    /// Uses O(1) BTreeMap due-tick check so tenants with no ticks due on `current_tick` spend ~1 ns!
+    pub fn process_scheduled_ticks_full(
+        &mut self,
+        current_tick: u64,
+        interner: &SectionInterner,
+    ) -> WorldMutationEvents {
+        let mut events = WorldMutationEvents::default();
+        // Fast path: nothing due on current_tick!
+        let Some(&first_due) = self.scheduled_by_tick.keys().next() else {
+            return events;
+        };
+        if first_due > current_tick {
+            return events;
+        }
+
+        let mut due_items: Vec<(BlockPos, ScheduledTickKind)> = Vec::new();
+        const MAX_TICKS_PER_STEP: usize = 96;
+        while let Some((&tick_key, _)) = self.scheduled_by_tick.first_key_value() {
+            if tick_key > current_tick {
+                break;
+            }
+            if let Some(mut bucket) = self.scheduled_by_tick.remove(&tick_key) {
+                if due_items.len() + bucket.len() <= MAX_TICKS_PER_STEP {
+                    due_items.append(&mut bucket);
+                } else {
+                    let take_n = MAX_TICKS_PER_STEP.saturating_sub(due_items.len());
+                    let overflow = bucket.split_off(take_n);
+                    due_items.append(&mut bucket);
+                    // Defer overflow to next tick for strict multi-tenant fairness!
+                    self.scheduled_by_tick
+                        .entry(current_tick + 1)
+                        .or_default()
+                        .extend(overflow);
+                    break;
+                }
+            }
+        }
+
+        let min_y = self.dimension.min_y();
+        for (pos, kind) in due_items {
+            self.scheduled_pending.remove(&(pos, kind));
+            match kind {
+                ScheduledTickKind::Gravity => {
+                    let st = self.get_block(pos);
+                    if blocks::is_gravity_block(st) && pos.y > min_y + 1 {
+                        let below = BlockPos::new(pos.x, pos.y - 1, pos.z);
+                        let below_st = self.get_block(below);
+                        if blocks::is_air(below_st) || blocks::is_fluid(below_st) {
+                            self.set_block(pos, blocks::AIR, current_tick, interner);
+                            self.set_block(below, st, current_tick, interner);
+                            events.block_updates.push((pos, blocks::AIR));
+                            events.block_updates.push((below, st));
+                        }
+                    }
+                }
+                ScheduledTickKind::Fluid => {
+                    let t0 = Instant::now();
+                    let (fu, ff) = fluids::step_fluid_tick(self, pos, current_tick, interner);
+                    events.fluids_ns += t0.elapsed().as_nanos() as u64;
+                    events.block_updates.extend(fu);
+                    events.fizzes.extend(ff);
+                }
+                ScheduledTickKind::Redstone | ScheduledTickKind::ButtonOff => {
+                    let t0 = Instant::now();
+                    let rres = redstone::step_redstone_tick(self, pos, kind, current_tick, interner);
+                    events.redstone_ns += t0.elapsed().as_nanos() as u64;
+                    events.block_updates.extend(rres.block_updates);
+                    events.ignited_tnt.extend(rres.ignited_tnt);
+                }
+                ScheduledTickKind::Crop => {
+                    let st = self.get_block(pos);
+                    if st >= blocks::WHEAT_BASE && st < blocks::WHEAT_MAX {
+                        let next = st + 1;
+                        if self.set_block_raw(pos, next, interner).is_some() {
+                            events.block_updates.push((pos, next));
+                            if next < blocks::WHEAT_MAX {
+                                self.schedule_tick(pos, current_tick + 200, ScheduledTickKind::Crop);
+                            }
+                        }
+                    } else if st == blocks::SUGAR_CANE {
+                        let above = BlockPos::new(pos.x, pos.y + 1, pos.z);
+                        let below2 = BlockPos::new(pos.x, pos.y - 2, pos.z);
+                        if blocks::is_air(self.get_block(above))
+                            && self.get_block(below2) != blocks::SUGAR_CANE
+                            && self.set_block_raw(above, blocks::SUGAR_CANE, interner).is_some()
+                        {
+                            events.block_updates.push((above, blocks::SUGAR_CANE));
+                        }
+                    }
+                }
+                ScheduledTickKind::Sapling => {
+                    let st = self.get_block(pos);
+                    if st == blocks::OAK_SAPLING {
+                        let grown = self.grow_oak_tree(pos, interner);
+                        events.block_updates.extend(grown);
+                    }
+                }
+            }
+        }
+        events
+    }
+
+    /// Grow a full vanilla-style Oak tree (4-block trunk + 2-layer canopy) at `base`.
+    pub fn grow_oak_tree(
+        &mut self,
+        base: BlockPos,
+        interner: &SectionInterner,
+    ) -> Vec<(BlockPos, u16)> {
+        let mut updates = Vec::new();
+        for dy in 0..=4 {
+            let p = BlockPos::new(base.x, base.y + dy, base.z);
+            if self.set_block_raw(p, blocks::OAK_LOG, interner).is_some() {
+                updates.push((p, blocks::OAK_LOG));
+            }
+        }
+        for dy in 3..=5 {
+            let r: i32 = if dy == 5 { 1 } else { 2 };
+            for dx in -r..=r {
+                for dz in -r..=r {
+                    if dy == 5 && dx.abs() + dz.abs() > 1 {
+                        continue;
+                    }
+                    if dy < 5 && dx.abs() == 2 && dz.abs() == 2 {
+                        continue;
+                    }
+                    if dx == 0 && dz == 0 && dy <= 4 {
+                        continue;
+                    }
+                    let p = BlockPos::new(base.x + dx, base.y + dy, base.z + dz);
+                    if blocks::is_air(self.get_block(p)) {
+                        if self.set_block_raw(p, blocks::OAK_LEAVES, interner).is_some() {
+                            updates.push((p, blocks::OAK_LEAVES));
+                        }
+                    }
+                }
+            }
+        }
+        updates
+    }
+
+    /// Backwards-compatible wrapper for tests.
     pub fn process_scheduled_ticks(
         &mut self,
         current_tick: u64,
         interner: &SectionInterner,
     ) -> Vec<(BlockPos, u16)> {
-        let mut updates = Vec::new();
-        let mut remaining = self.scheduled_ticks.len();
-        while remaining > 0 {
-            remaining -= 1;
-            let Some(tick) = self.scheduled_ticks.pop_front() else {
-                break;
-            };
-            if tick.due_tick > current_tick {
-                self.scheduled_ticks.push_back(tick);
-                continue;
-            }
-            let st = self.get_block(tick.pos);
-            if blocks::is_gravity_block(st) && tick.pos.y > WORLD_MIN_Y + 1 {
-                let below = BlockPos::new(tick.pos.x, tick.pos.y - 1, tick.pos.z);
-                if blocks::is_air(self.get_block(below)) {
-                    self.set_block(tick.pos, blocks::AIR, current_tick, interner);
-                    self.set_block(below, st, current_tick, interner);
-                    updates.push((tick.pos, blocks::AIR));
-                    updates.push((below, st));
+        self.process_scheduled_ticks_full(current_tick, interner)
+            .block_updates
+    }
+
+    /// Apply a spherical explosion (TNT power=4.0, Creeper power=3.0). Returns destroyed `(pos, old_block)`.
+    pub fn apply_explosion(
+        &mut self,
+        center: BlockPos,
+        radius: f32,
+        current_tick: u64,
+        interner: &SectionInterner,
+    ) -> Vec<(BlockPos, u16)> {
+        let r = radius.ceil() as i32;
+        let r2 = radius * radius;
+        let mut destroyed = Vec::new();
+        for dy in -r..=r {
+            for dz in -r..=r {
+                for dx in -r..=r {
+                    let d2 = (dx * dx + dy * dy + dz * dz) as f32;
+                    if d2 > r2 {
+                        continue;
+                    }
+                    let p = BlockPos::new(center.x + dx, center.y + dy, center.z + dz);
+                    let st = self.get_block(p);
+                    if blocks::is_air(st) || blocks::is_blast_proof(st) {
+                        continue;
+                    }
+                    if self.set_block(p, blocks::AIR, current_tick, interner).is_some() {
+                        destroyed.push((p, st));
+                    }
                 }
             }
         }
-        updates
+        destroyed
+    }
+
+    /// Attempt to ignite a rectangular Obsidian Nether Portal frame (minimum 2x3 interior) around `pos`.
+    pub fn try_ignite_nether_portal(
+        &mut self,
+        pos: BlockPos,
+        interner: &SectionInterner,
+    ) -> Vec<(BlockPos, u16)> {
+        for axis_x in [true, false] {
+            let portal_state = if axis_x {
+                blocks::NETHER_PORTAL_X
+            } else {
+                blocks::NETHER_PORTAL_Z
+            };
+            // Find bottom of air column
+            let mut base_y = pos.y;
+            while base_y > self.dimension.min_y() + 1 {
+                let below = BlockPos::new(pos.x, base_y - 1, pos.z);
+                if blocks::is_air(self.get_block(below)) {
+                    base_y -= 1;
+                } else {
+                    break;
+                }
+            }
+            // Scan left/right along axis to find obsidian edges (max width 21)
+            let (dx, dz) = if axis_x { (1, 0) } else { (0, 1) };
+            let mut min_h = 0i32;
+            while min_h > -10 && blocks::is_air(self.get_block(BlockPos::new(pos.x + dx * (min_h - 1), base_y, pos.z + dz * (min_h - 1)))) {
+                min_h -= 1;
+            }
+            let mut max_h = 0i32;
+            while max_h < 10 && blocks::is_air(self.get_block(BlockPos::new(pos.x + dx * (max_h + 1), base_y, pos.z + dz * (max_h + 1)))) {
+                max_h += 1;
+            }
+            let width = max_h - min_h + 1;
+            if !(2..=21).contains(&width) {
+                continue;
+            }
+            // Scan height (min 3, max 21)
+            let mut height = 0i32;
+            while height < 21 {
+                let mut row_air = true;
+                for h in min_h..=max_h {
+                    if !blocks::is_air(self.get_block(BlockPos::new(pos.x + dx * h, base_y + height, pos.z + dz * h))) {
+                        row_air = false;
+                        break;
+                    }
+                }
+                if !row_air {
+                    break;
+                }
+                height += 1;
+            }
+            if !(3..=21).contains(&height) {
+                continue;
+            }
+            // Validate obsidian surround on bottom, top, left, right
+            let mut valid = true;
+            for h in min_h..=max_h {
+                if self.get_block(BlockPos::new(pos.x + dx * h, base_y - 1, pos.z + dz * h)) != blocks::OBSIDIAN
+                    || self.get_block(BlockPos::new(pos.x + dx * h, base_y + height, pos.z + dz * h)) != blocks::OBSIDIAN
+                {
+                    valid = false;
+                    break;
+                }
+            }
+            if valid {
+                for y_off in 0..height {
+                    if self.get_block(BlockPos::new(pos.x + dx * (min_h - 1), base_y + y_off, pos.z + dz * (min_h - 1))) != blocks::OBSIDIAN
+                        || self.get_block(BlockPos::new(pos.x + dx * (max_h + 1), base_y + y_off, pos.z + dz * (max_h + 1))) != blocks::OBSIDIAN
+                    {
+                        valid = false;
+                        break;
+                    }
+                }
+            }
+            if valid {
+                let mut placed = Vec::new();
+                for y_off in 0..height {
+                    for h in min_h..=max_h {
+                        let pp = BlockPos::new(pos.x + dx * h, base_y + y_off, pos.z + dz * h);
+                        if self.set_block_raw(pp, portal_state, interner).is_some() {
+                            placed.push((pp, portal_state));
+                        }
+                    }
+                }
+                return placed;
+            }
+        }
+        Vec::new()
     }
 
     pub fn take_dirty_deltas(&mut self) -> Vec<(BlockPos, u16)> {
@@ -284,11 +650,9 @@ impl TenantWorld {
             + self.chunks.capacity() * 48
             + chunk_bytes
             + self.dirty_deltas.capacity() * 16
-            + self.scheduled_ticks.capacity() * 24
+            + self.scheduled_pending.capacity() * 24
     }
 
-    /// Encode chunk `(cx, cz)` for Minecraft 1.21.8 `LevelChunkWithLight` wire format.
-    /// Uses global shared wire cache for unmodified chunks (zero CPU + zero copy!).
     pub fn encode_chunk_packet(
         &self,
         pos: ChunkPos,
@@ -296,38 +660,27 @@ impl TenantWorld {
         interner: &SectionInterner,
         wire_cache: &SharedChunkWireCache,
     ) -> Bytes {
-        match self.chunks.get(&pos) {
-            None => wire_cache.get_or_encode_unmodified(self.seed, pos, compression, interner),
-            Some(ChunkOverlay::Sparse(deltas)) => {
-                let mut chunk_gen = generate_chunk(self.seed, pos, interner);
-                // Apply sparse deltas to affected sections only
-                for (&k, &st) in deltas {
-                    let (dlx, dy, dlz) = unpack_local_pos(k);
-                    let sec_idx = ((dy - WORLD_MIN_Y) / 16) as usize;
-                    let ly = ((dy - WORLD_MIN_Y) % 16) as usize;
-                    let mut sec = (*chunk_gen.sections[sec_idx]).clone();
-                    sec.set(dlx, ly, dlz, st);
-                    chunk_gen.sections[sec_idx] = Arc::new(sec);
-                    let h_idx = (dlz << 4) | dlx;
-                    if !blocks::is_air(st) && (dy as i16) > chunk_gen.surface_heights[h_idx] {
-                        chunk_gen.surface_heights[h_idx] = dy as i16;
-                    }
-                }
-                encode_generated_chunk_packet(pos, &chunk_gen, compression)
-            }
-            Some(ChunkOverlay::Materialized { sections, .. }) => {
-                // Compute compact heightmap (default 80 fast approximation or exact)
-                let chunk_gen = GeneratedChunk {
-                    sections: (**sections).clone(),
-                    surface_heights: [72; 256],
-                };
-                encode_generated_chunk_packet(pos, &chunk_gen, compression)
-            }
-        }
+        let snap = self.snapshot_chunk_overlay(pos);
+        encode_chunk_from_snapshot_dim(self.dimension, self.seed, pos, &snap, compression, interner, wire_cache)
     }
 }
 
-/// Encode `LevelChunkWithLight` (MC 1.21.8 / proto 772) packet from materialized/sparse sections.
+#[inline]
+fn is_redstone_relevant(st: u16) -> bool {
+    blocks::is_redstone_wire(st)
+        || st == blocks::REDSTONE_BLOCK
+        || st == blocks::REDSTONE_TORCH_LIT
+        || st == blocks::REDSTONE_TORCH_UNLIT
+        || blocks::is_lever(st)
+        || blocks::is_stone_button(st)
+        || blocks::is_repeater(st)
+        || st == blocks::REDSTONE_LAMP_LIT
+        || st == blocks::REDSTONE_LAMP_UNLIT
+        || blocks::is_piston(st)
+        || blocks::is_oak_door(st)
+        || st == blocks::TNT
+}
+
 pub fn encode_generated_chunk_packet(
     pos: ChunkPos,
     chunk: &GeneratedChunk,
@@ -337,18 +690,16 @@ pub fn encode_generated_chunk_packet(
     for sec in &chunk.sections {
         sec.encode_wire(&mut sec_writer);
     }
-    finish_chunk_packet(pos, &chunk.surface_heights, &sec_writer.buf, compression)
+    finish_chunk_packet_dim(chunk.dimension, pos, &chunk.surface_heights, &sec_writer.buf, compression)
 }
 
-/// Snapshot of a single chunk's overlay so chunk wire encoding can run completely lock-free!
 pub enum ChunkOverlaySnapshot {
     Unmodified,
     Sparse(Vec<(u32, u16)>),
-    Materialized(Box<[Arc<ChunkSection>; NUM_SECTIONS]>),
+    Materialized(Vec<Arc<ChunkSection>>),
 }
 
 impl TenantWorld {
-    /// Cheap lock-free snapshot of chunk overlay (returns `Unmodified` with 0 allocs for 99%+ of chunks!).
     pub fn snapshot_chunk_overlay(&self, pos: ChunkPos) -> ChunkOverlaySnapshot {
         match self.chunks.get(&pos) {
             None => ChunkOverlaySnapshot::Unmodified,
@@ -362,7 +713,6 @@ impl TenantWorld {
     }
 }
 
-/// Encode a chunk completely lock-free from a `ChunkOverlaySnapshot` (safe to run on Rayon pool!).
 pub fn encode_chunk_from_snapshot(
     seed: u64,
     pos: ChunkPos,
@@ -371,19 +721,42 @@ pub fn encode_chunk_from_snapshot(
     interner: &SectionInterner,
     wire_cache: &SharedChunkWireCache,
 ) -> Bytes {
+    encode_chunk_from_snapshot_dim(
+        Dimension::Overworld,
+        seed,
+        pos,
+        snap,
+        compression,
+        interner,
+        wire_cache,
+    )
+}
+
+pub fn encode_chunk_from_snapshot_dim(
+    dim: Dimension,
+    seed: u64,
+    pos: ChunkPos,
+    snap: &ChunkOverlaySnapshot,
+    compression: Option<usize>,
+    interner: &SectionInterner,
+    wire_cache: &SharedChunkWireCache,
+) -> Bytes {
+    let min_y = dim.min_y();
     match snap {
         ChunkOverlaySnapshot::Unmodified => {
-            wire_cache.get_or_encode_unmodified(seed, pos, compression, interner)
+            wire_cache.get_or_encode_unmodified_dim(dim, seed, pos, compression, interner)
         }
         ChunkOverlaySnapshot::Sparse(deltas) => {
-            let mut chunk_gen = generate_chunk(seed, pos, interner);
+            let mut chunk_gen = generate_chunk_dim(dim, seed, pos, interner);
             for &(k, st) in deltas {
-                let (dlx, dy, dlz) = unpack_local_pos(k);
-                let sec_idx = ((dy - WORLD_MIN_Y) / 16) as usize;
-                let ly = ((dy - WORLD_MIN_Y) % 16) as usize;
-                let mut sec = (*chunk_gen.sections[sec_idx]).clone();
-                sec.set(dlx, ly, dlz, st);
-                chunk_gen.sections[sec_idx] = Arc::new(sec);
+                let (dlx, dy, dlz) = unpack_local_pos(k, min_y);
+                let sec_idx = ((dy - min_y) / 16) as usize;
+                let ly = ((dy - min_y) % 16) as usize;
+                if let Some(sec_arc) = chunk_gen.sections.get_mut(sec_idx) {
+                    let mut sec = (**sec_arc).clone();
+                    sec.set(dlx, ly, dlz, st);
+                    *sec_arc = Arc::new(sec);
+                }
                 let h_idx = (dlz << 4) | dlx;
                 if !blocks::is_air(st) && (dy as i16) > chunk_gen.surface_heights[h_idx] {
                     chunk_gen.surface_heights[h_idx] = dy as i16;
@@ -393,7 +766,8 @@ pub fn encode_chunk_from_snapshot(
         }
         ChunkOverlaySnapshot::Materialized(sections) => {
             let chunk_gen = GeneratedChunk {
-                sections: (**sections).clone(),
+                dimension: dim,
+                sections: sections.clone(),
                 surface_heights: [72; 256],
             };
             encode_generated_chunk_packet(pos, &chunk_gen, compression)
@@ -401,11 +775,10 @@ pub fn encode_chunk_from_snapshot(
     }
 }
 
-/// Bounded global cache of pre-encoded unmodified chunk wire packets keyed by `(seed, cx, cz)`.
-/// Enables zero-CPU, zero-copy chunk streaming across tenants sharing template seeds or rejoining players!
+/// Bounded global cache of pre-encoded unmodified chunk wire packets keyed by `(dim, seed, cx, cz)`.
 pub struct SharedChunkWireCache {
     max_entries: usize,
-    map: DashMap<(u64, i32, i32), Bytes, FxBuildHasher>,
+    map: DashMap<(Dimension, u64, i32, i32), Bytes, FxBuildHasher>,
     pub hits: AtomicU64,
     pub misses: AtomicU64,
 }
@@ -425,18 +798,28 @@ impl SharedChunkWireCache {
         seed: u64,
         pos: ChunkPos,
         compression: Option<usize>,
+        interner: &SectionInterner,
+    ) -> Bytes {
+        self.get_or_encode_unmodified_dim(Dimension::Overworld, seed, pos, compression, interner)
+    }
+
+    pub fn get_or_encode_unmodified_dim(
+        &self,
+        dim: Dimension,
+        seed: u64,
+        pos: ChunkPos,
+        compression: Option<usize>,
         _interner: &SectionInterner,
     ) -> Bytes {
-        let key = (seed, pos.x, pos.z);
+        let key = (dim, seed, pos.x, pos.z);
         if let Some(hit) = self.map.get(&key) {
             self.hits.fetch_add(1, Ordering::Relaxed);
             return hit.value().clone();
         }
         self.misses.fetch_add(1, Ordering::Relaxed);
-        let pkt = encode_procedural_chunk_direct(seed, pos, compression);
+        let pkt = encode_procedural_chunk_direct_dim(dim, seed, pos, compression);
         if self.max_entries > 0 {
             if self.map.len() >= self.max_entries {
-                // Fast bounded eviction: clear half of one shard rather than scanning globally
                 let mut to_remove = Vec::with_capacity(64);
                 for entry in self.map.iter().take(64) {
                     to_remove.push(*entry.key());
@@ -470,20 +853,21 @@ mod tests {
         let p = BlockPos::new(5, 100, 5);
         assert_eq!(world.get_block(p), blocks::AIR);
 
-        // Place sand at y=100 over air -> schedules gravity tick!
         world.set_block(p, blocks::SAND, 10, &interner);
         assert_eq!(world.get_block(p), blocks::SAND);
-        assert_eq!(world.scheduled_ticks.len(), 1);
+        assert_eq!(world.scheduled_tick_count(), 1);
 
         let updates = world.process_scheduled_ticks(12, &interner);
         assert_eq!(updates.len(), 2);
         assert_eq!(world.get_block(p), blocks::AIR);
         assert_eq!(world.get_block(BlockPos::new(5, 99, 5)), blocks::SAND);
 
-        // Promote chunk to Materialized CoW (> 128 edits)
-        for i in 0..140 {
+        for i in 0..(SPARSE_PROMOTION_THRESHOLD + 8) {
+            let lx = (i % 16) as i32;
+            let lz = ((i / 16) % 16) as i32;
+            let ly = 80 + (i / 256) as i32;
             world.set_block(
-                BlockPos::new(i % 16, 110 + (i / 16), 0),
+                BlockPos::new(lx, ly, lz),
                 blocks::DIAMOND_BLOCK,
                 20,
                 &interner,
@@ -494,6 +878,69 @@ mod tests {
             world.chunks.get(&cpos),
             Some(ChunkOverlay::Materialized { .. })
         ));
-        assert_eq!(world.get_block(BlockPos::new(0, 110, 0)), blocks::DIAMOND_BLOCK);
+        assert_eq!(world.get_block(BlockPos::new(0, 80, 0)), blocks::DIAMOND_BLOCK);
+    }
+
+    #[test]
+    fn water_flow_and_lava_obsidian_cobblestone_mixing() {
+        let interner = SectionInterner::new();
+        let mut world = TenantWorld::new(42);
+        // Wide flat stone floor at y=110 (so shortest-path-to-drop ties in all 4 directions, like vanilla)
+        for x in -5..=7 {
+            for z in -5..=5 {
+                world.set_block_raw(BlockPos::new(x, 110, z), blocks::STONE, &interner);
+            }
+        }
+        // Place water source at (0, 111, 0) -> spreads horizontally every 5 ticks
+        world.set_block(BlockPos::new(0, 111, 0), blocks::WATER, 0, &interner);
+        world.process_scheduled_ticks_full(5, &interner);
+        assert_eq!(world.get_block(BlockPos::new(1, 111, 0)), blocks::water_state(1));
+        world.process_scheduled_ticks_full(10, &interner);
+        assert_eq!(world.get_block(BlockPos::new(2, 111, 0)), blocks::water_state(2));
+
+        // Lava source placed adjacent to water -> Obsidian!
+        let (_, ev) = world
+            .set_block_with_events(BlockPos::new(3, 111, 0), blocks::LAVA, 12, &interner)
+            .unwrap();
+        assert_eq!(world.get_block(BlockPos::new(3, 111, 0)), blocks::OBSIDIAN);
+        assert!(!ev.fizzes.is_empty());
+
+        // Flowing lava (level=2) touching water -> Cobblestone!
+        world.set_block_with_events(BlockPos::new(2, 111, 1), blocks::lava_state(2), 14, &interner);
+        assert_eq!(world.get_block(BlockPos::new(2, 111, 1)), blocks::COBBLESTONE);
+    }
+
+    #[test]
+    fn redstone_wire_lever_lamp_piston_and_portal() {
+        let interner = SectionInterner::new();
+        let mut world = TenantWorld::new(99);
+        for x in 0..=8 {
+            world.set_block_raw(BlockPos::new(x, 120, 0), blocks::STONE, &interner);
+        }
+        // Lever -> 3 wires -> Redstone Lamp
+        world.set_block_with_events(BlockPos::new(0, 121, 0), blocks::LEVER_FLOOR_UNPOWERED, 1, &interner);
+        world.set_block_with_events(BlockPos::new(1, 121, 0), blocks::REDSTONE_WIRE_DEFAULT, 1, &interner);
+        world.set_block_with_events(BlockPos::new(2, 121, 0), blocks::REDSTONE_WIRE_DEFAULT, 1, &interner);
+        world.set_block_with_events(BlockPos::new(3, 121, 0), blocks::REDSTONE_LAMP_UNLIT, 1, &interner);
+        assert_eq!(world.get_block(BlockPos::new(3, 121, 0)), blocks::REDSTONE_LAMP_UNLIT);
+
+        // Flip lever ON -> wires decay 15 -> 14 and Lamp lights up!
+        world.set_block_with_events(BlockPos::new(0, 121, 0), blocks::LEVER_FLOOR_POWERED, 2, &interner);
+        assert_eq!(blocks::redstone_wire_power(world.get_block(BlockPos::new(1, 121, 0))), Some(15));
+        assert_eq!(blocks::redstone_wire_power(world.get_block(BlockPos::new(2, 121, 0))), Some(14));
+        assert_eq!(world.get_block(BlockPos::new(3, 121, 0)), blocks::REDSTONE_LAMP_LIT);
+
+        // Nether portal 4x5 obsidian frame -> ignites 2x3 interior!
+        for x in 10..=13 {
+            world.set_block_raw(BlockPos::new(x, 130, 0), blocks::OBSIDIAN, &interner);
+            world.set_block_raw(BlockPos::new(x, 134, 0), blocks::OBSIDIAN, &interner);
+        }
+        for y in 131..=133 {
+            world.set_block_raw(BlockPos::new(10, y, 0), blocks::OBSIDIAN, &interner);
+            world.set_block_raw(BlockPos::new(13, y, 0), blocks::OBSIDIAN, &interner);
+        }
+        let lit = world.try_ignite_nether_portal(BlockPos::new(11, 131, 0), &interner);
+        assert_eq!(lit.len(), 6);
+        assert_eq!(world.get_block(BlockPos::new(11, 131, 0)), blocks::NETHER_PORTAL_X);
     }
 }
