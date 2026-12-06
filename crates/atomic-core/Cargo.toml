@@ -5,6 +5,7 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+atomic-data = { path = "../atomic-data" }
 atomic-protocol = { path = "../atomic-protocol" }
 atomic-storage = { path = "../atomic-storage" }
 atomic-world = { path = "../atomic-world" }

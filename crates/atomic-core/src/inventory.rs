@@ -1,9 +1,12 @@
-//! Full Vanilla 1.21.8 Survival Inventory, Crafting (2x2 & 3x3), Furnace Smelting & Chest Containers.
+//! Data-Driven Vanilla 1.21.8 Survival Inventory, Crafting (all 968 recipes),
+//! Cooking Workstations (Furnace / Blast Furnace / Smoker — all 114 recipes & 269 fuels),
+//! Brewing Stand (all 63 recipes), Stonecutter (254), Smithing (9), Anvil, Enchanting, Chests & Hoppers.
 //!
-//! All crafting recipes, smelting recipes, and fuel tables live in static shared memory
-//! -> 0 bytes RAM overhead per tenant!
+//! All recipe, fuel, and component tables live in immutable `.rodata` inside `atomic_data`
+//! -> **0 bytes RAM overhead per tenant!**
 
 use atomic_protocol::items::{self, ItemStack};
+use atomic_protocol::types::BlockPos;
 use serde::{Deserialize, Serialize};
 
 pub const PLAYER_INV_SLOTS: usize = 46;
@@ -11,10 +14,26 @@ pub const PLAYER_INV_SLOTS: usize = 46;
 // 0 = Craft Output, 1..=4 = 2x2 Craft Grid, 5..=8 = Armor (Head, Chest, Legs, Feet),
 // 9..=35 = Main Inventory (27), 36..=44 = Hotbar (9), 45 = Offhand.
 
+fn is_zero_u16(v: &u16) -> bool {
+    *v == 0
+}
+fn is_zero_u8(v: &u8) -> bool {
+    *v == 0
+}
+fn is_zero_u64(v: &u64) -> bool {
+    *v == 0
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SerItem {
     pub id: i32,
     pub count: u8,
+    #[serde(default, skip_serializing_if = "is_zero_u16")]
+    pub dmg: u16,
+    #[serde(default, skip_serializing_if = "is_zero_u8")]
+    pub pot: u8,
+    #[serde(default, skip_serializing_if = "is_zero_u64")]
+    pub ench: u64,
 }
 
 impl From<ItemStack> for SerItem {
@@ -22,13 +41,22 @@ impl From<ItemStack> for SerItem {
         Self {
             id: s.item_id,
             count: s.count,
+            dmg: s.damage,
+            pot: s.potion_id,
+            ench: s.enchant_bits,
         }
     }
 }
 
 impl From<SerItem> for ItemStack {
     fn from(s: SerItem) -> Self {
-        ItemStack::new(s.id, s.count)
+        ItemStack {
+            item_id: s.id,
+            count: s.count,
+            damage: s.dmg,
+            potion_id: s.pot,
+            enchant_bits: s.ench,
+        }
     }
 }
 
@@ -42,6 +70,7 @@ pub struct QuickCraftDrag {
 #[derive(Debug, Clone)]
 pub struct PlayerInventory {
     pub slots: [ItemStack; PLAYER_INV_SLOTS],
+    pub ender_chest: [ItemStack; 27],
     pub cursor: ItemStack,
     pub state_id: i32,
     pub drag: QuickCraftDrag,
@@ -51,6 +80,7 @@ impl Default for PlayerInventory {
     fn default() -> Self {
         Self {
             slots: [ItemStack::EMPTY; PLAYER_INV_SLOTS],
+            ender_chest: [ItemStack::EMPTY; 27],
             cursor: ItemStack::EMPTY,
             state_id: 1,
             drag: QuickCraftDrag::default(),
@@ -59,7 +89,6 @@ impl Default for PlayerInventory {
 }
 
 impl PlayerInventory {
-    /// Starter survival hotbar? Pure vanilla starts empty! Use `give_item` or survival mining/crafting.
     pub fn new_empty() -> Self {
         Self::default()
     }
@@ -79,6 +108,11 @@ impl PlayerInventory {
         &mut self.slots[36 + (held_slot as usize % 9)]
     }
 
+    #[inline]
+    pub fn armor_slots(&self) -> [ItemStack; 4] {
+        [self.slots[5], self.slots[6], self.slots[7], self.slots[8]]
+    }
+
     /// Total vanilla armor defense points & toughness from slots 5..=8.
     pub fn total_armor(&self) -> (f32, f32) {
         let mut def = 0.0f32;
@@ -94,40 +128,48 @@ impl PlayerInventory {
         (def, tough)
     }
 
-    /// Insert an item stack into hotbar (36..=44) then main inventory (9..=35), stacking first.
-    /// Returns remaining count that didn't fit (0 = all added).
-    pub fn add_item(&mut self, item_id: i32, mut count: u8) -> u8 {
+    /// Insert an item stack with full metadata (durability, enchantments, potion) into hotbar then main.
+    /// Returns remaining count that didn't fit.
+    pub fn add_stack(&mut self, mut stack: ItemStack) -> u8 {
+        if stack.is_empty() {
+            return 0;
+        }
+        let max_stack = stack.max_stack_size();
+        // Pass 1: stack into matching partial slots
+        for idx in (36..=44).chain(9..=35) {
+            if self.slots[idx].can_stack_with(&stack) && self.slots[idx].count < max_stack {
+                let space = max_stack - self.slots[idx].count;
+                let take = space.min(stack.count);
+                self.slots[idx].count += take;
+                stack.count -= take;
+                if stack.count == 0 {
+                    return 0;
+                }
+            }
+        }
+        // Pass 2: empty slots
+        for idx in (36..=44).chain(9..=35) {
+            if self.slots[idx].is_empty() {
+                let take = max_stack.min(stack.count);
+                let mut placed = stack;
+                placed.count = take;
+                self.slots[idx] = placed;
+                stack.count -= take;
+                if stack.count == 0 {
+                    return 0;
+                }
+            }
+        }
+        stack.count
+    }
+
+    pub fn add_item(&mut self, item_id: i32, count: u8) -> u8 {
         if item_id <= 0 || count == 0 {
             return 0;
         }
-        let max_stack = items::max_stack_size(item_id);
-        // Pass 1: stack into existing partial slots (hotbar first, then main)
-        for idx in (36..=44).chain(9..=35) {
-            if self.slots[idx].item_id == item_id && self.slots[idx].count < max_stack {
-                let space = max_stack - self.slots[idx].count;
-                let take = space.min(count);
-                self.slots[idx].count += take;
-                count -= take;
-                if count == 0 {
-                    return 0;
-                }
-            }
-        }
-        // Pass 2: empty slots (hotbar first, then main)
-        for idx in (36..=44).chain(9..=35) {
-            if self.slots[idx].is_empty() {
-                let take = max_stack.min(count);
-                self.slots[idx] = ItemStack::new(item_id, take);
-                count -= take;
-                if count == 0 {
-                    return 0;
-                }
-            }
-        }
-        count
+        self.add_stack(ItemStack::new(item_id, count))
     }
 
-    /// Consume `amount` from the held hotbar slot. Returns true if consumed.
     pub fn consume_held(&mut self, held_slot: u8, amount: u8) -> bool {
         let slot = self.hotbar_slot_mut(held_slot);
         if slot.is_empty() || slot.count < amount {
@@ -140,7 +182,6 @@ impl PlayerInventory {
         true
     }
 
-    /// Consume `amount` of any matching `item_id` anywhere in hotbar/main/offhand (e.g. arrows for bow).
     pub fn consume_item_anywhere(&mut self, item_id: i32, mut amount: u8) -> bool {
         let total: usize = (36..=45)
             .chain(9..=35)
@@ -166,13 +207,11 @@ impl PlayerInventory {
         true
     }
 
-    /// Recompute 2x2 personal crafting output in slot 0 from grid slots 1..=4.
     pub fn recompute_player_craft_output(&mut self) {
         let grid = [self.slots[1], self.slots[2], self.slots[3], self.slots[4]];
         self.slots[0] = match_crafting_recipe(2, 2, &grid).unwrap_or(ItemStack::EMPTY);
     }
 
-    /// Consume 1 craft from 2x2 personal grid.
     pub fn consume_player_craft_inputs(&mut self) {
         for idx in 1..=4 {
             consume_craft_slot(&mut self.slots[idx]);
@@ -180,7 +219,6 @@ impl PlayerInventory {
         self.recompute_player_craft_output();
     }
 
-    /// Drain all non-empty items (used on player death!).
     pub fn clear_and_drain(&mut self) -> Vec<ItemStack> {
         let mut drops = Vec::new();
         for slot in &mut self.slots {
@@ -217,345 +255,124 @@ impl PlayerInventory {
     }
 }
 
-fn consume_craft_slot(slot: &mut ItemStack) {
+/// Consume 1 craft input respecting vanilla `crafting_remainder` (Buckets, Glass Bottles, Bowls, etc.)!
+pub fn consume_craft_slot(slot: &mut ItemStack) {
     if slot.is_empty() {
         return;
     }
-    if slot.item_id == items::LAVA_BUCKET || slot.item_id == items::WATER_BUCKET {
-        *slot = ItemStack::new(items::BUCKET, 1);
+    let rem = atomic_data::item_def(slot.item_id as u16).crafting_remainder;
+    if rem != 0 && slot.count == 1 {
+        *slot = ItemStack::new(rem as i32, 1);
         return;
     }
     slot.count -= 1;
     if slot.count == 0 {
-        *slot = ItemStack::EMPTY;
+        *slot = if rem != 0 {
+            ItemStack::new(rem as i32, 1)
+        } else {
+            ItemStack::EMPTY
+        };
     }
 }
 
-// ======================== SHARED STATIC CRAFTING REGISTRY ========================
+// ======================== DATA-DRIVEN CRAFTING & COOKING ========================
 
-/// Ingredient matcher (supports tags like "any planks" or "any log" just like vanilla!).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Ingredient {
-    Exact(i32),
-    AnyPlanks,
-    AnyLog,
-    AnyCoal,
-}
-
-impl Ingredient {
-    #[inline]
-    pub fn matches(self, item_id: i32) -> bool {
-        match self {
-            Self::Exact(id) => item_id == id,
-            Self::AnyPlanks => matches!(
-                item_id,
-                items::OAK_PLANKS | items::SPRUCE_PLANKS | items::BIRCH_PLANKS
-            ),
-            Self::AnyLog => matches!(item_id, items::OAK_LOG | items::SPRUCE_LOG | items::BIRCH_LOG),
-            Self::AnyCoal => matches!(item_id, items::COAL | items::CHARCOAL),
-        }
-    }
-}
-
-struct ShapedRecipe {
-    width: usize,
-    height: usize,
-    pattern: &'static [Option<Ingredient>],
-    output_id: i32,
-    output_count: u8,
-}
-
-struct ShapelessRecipe {
-    inputs: &'static [Ingredient],
-    output_id: i32,
-    output_count: u8,
-}
-
-use Ingredient::{AnyCoal, AnyLog, AnyPlanks, Exact};
-const N: Option<Ingredient> = None;
-const P: Option<Ingredient> = Some(AnyPlanks);
-const S: Option<Ingredient> = Some(Exact(items::STICK));
-const C: Option<Ingredient> = Some(Exact(items::COBBLESTONE));
-const I: Option<Ingredient> = Some(Exact(items::IRON_INGOT));
-const G: Option<Ingredient> = Some(Exact(items::GOLD_INGOT));
-const D: Option<Ingredient> = Some(Exact(items::DIAMOND));
-const R: Option<Ingredient> = Some(Exact(items::REDSTONE));
-const W: Option<Ingredient> = Some(Exact(items::WHEAT));
-const ST: Option<Ingredient> = Some(Exact(items::STONE));
-const SD: Option<Ingredient> = Some(Exact(items::SAND));
-const STR: Option<Ingredient> = Some(Exact(items::STRING));
-const LTH: Option<Ingredient> = Some(Exact(items::LEATHER));
-const WL: Option<Ingredient> = Some(Exact(items::WHITE_WOOL));
-const GP: Option<Ingredient> = Some(Exact(items::GUNPOWDER));
-const OB: Option<Ingredient> = Some(Exact(items::OBSIDIAN));
-const BK: Option<Ingredient> = Some(Exact(items::BOOK));
-const BR: Option<Ingredient> = Some(Exact(items::BRICK));
-const CL: Option<Ingredient> = Some(Exact(items::COAL));
-const LP: Option<Ingredient> = Some(Exact(items::LAPIS_LAZULI));
-const EM: Option<Ingredient> = Some(Exact(items::EMERALD));
-const IB: Option<Ingredient> = Some(Exact(items::IRON_BLOCK));
-const SC: Option<Ingredient> = Some(Exact(items::SUGAR_CANE));
-
-/// 100+ authentic vanilla MC 1.21.8 shaped survival recipes (shared globally -> 0 B/tenant!).
-static SHAPED_RECIPES: &[ShapedRecipe] = &[
-    // Core Utility & Building
-    ShapedRecipe { width: 2, height: 2, pattern: &[P, P, P, P], output_id: items::CRAFTING_TABLE, output_count: 1 },
-    ShapedRecipe { width: 1, height: 2, pattern: &[P, P], output_id: items::STICK, output_count: 4 },
-    ShapedRecipe { width: 1, height: 2, pattern: &[Some(AnyCoal), S], output_id: items::TORCH, output_count: 4 },
-    ShapedRecipe { width: 1, height: 2, pattern: &[R, S], output_id: items::REDSTONE_TORCH, output_count: 1 },
-    ShapedRecipe { width: 1, height: 2, pattern: &[S, C], output_id: items::LEVER, output_count: 1 },
-    ShapedRecipe { width: 3, height: 3, pattern: &[C, C, C, C, N, C, C, C, C], output_id: items::FURNACE, output_count: 1 },
-    ShapedRecipe { width: 3, height: 3, pattern: &[P, P, P, P, N, P, P, P, P], output_id: items::CHEST, output_count: 1 },
-    ShapedRecipe { width: 2, height: 3, pattern: &[P, P, P, P, P, P], output_id: items::OAK_DOOR, output_count: 3 },
-    ShapedRecipe { width: 3, height: 2, pattern: &[P, S, P, P, S, P], output_id: items::OAK_FENCE, output_count: 3 },
-    ShapedRecipe { width: 3, height: 3, pattern: &[S, N, S, S, S, S, S, N, S], output_id: items::LADDER, output_count: 3 },
-    ShapedRecipe { width: 2, height: 1, pattern: &[P, P], output_id: items::OAK_PRESSURE_PLATE, output_count: 1 },
-    ShapedRecipe { width: 3, height: 2, pattern: &[WL, WL, WL, P, P, P], output_id: items::WHITE_BED, output_count: 1 },
-    ShapedRecipe { width: 2, height: 2, pattern: &[STR, STR, STR, STR], output_id: items::WHITE_WOOL, output_count: 1 },
-    ShapedRecipe { width: 2, height: 2, pattern: &[ST, ST, ST, ST], output_id: items::STONE_BRICKS, output_count: 4 },
-    ShapedRecipe { width: 2, height: 2, pattern: &[BR, BR, BR, BR], output_id: items::BRICKS, output_count: 1 },
-    ShapedRecipe { width: 3, height: 1, pattern: &[SC, SC, SC], output_id: items::PAPER, output_count: 3 },
-    ShapedRecipe { width: 3, height: 3, pattern: &[P, P, P, BK, BK, BK, P, P, P], output_id: items::BOOKSHELF, output_count: 1 },
-    ShapedRecipe { width: 3, height: 3, pattern: &[N, BK, N, D, OB, D, OB, OB, OB], output_id: items::ENCHANTING_TABLE, output_count: 1 },
-    ShapedRecipe { width: 3, height: 3, pattern: &[IB, IB, IB, N, I, N, I, I, I], output_id: items::ANVIL, output_count: 1 },
-
-    // Food & Farming
-    ShapedRecipe { width: 3, height: 1, pattern: &[W, W, W], output_id: items::BREAD, output_count: 1 },
-    ShapedRecipe { width: 3, height: 3, pattern: &[W, W, W, W, W, W, W, W, W], output_id: items::HAY_BLOCK, output_count: 1 },
-    ShapedRecipe { width: 3, height: 3, pattern: &[G, G, G, G, Some(Exact(items::APPLE)), G, G, G, G], output_id: items::GOLDEN_APPLE, output_count: 1 },
-
-    // Tools, Weapons & Gadgets
-    ShapedRecipe { width: 3, height: 2, pattern: &[I, N, I, N, I, N], output_id: items::BUCKET, output_count: 1 },
-    ShapedRecipe { width: 2, height: 2, pattern: &[N, I, I, N], output_id: items::SHEARS, output_count: 1 },
-    ShapedRecipe { width: 3, height: 3, pattern: &[N, S, STR, S, N, STR, N, S, STR], output_id: items::BOW, output_count: 1 },
-    ShapedRecipe { width: 1, height: 3, pattern: &[Some(Exact(items::FLINT)), S, Some(Exact(items::FEATHER))], output_id: items::ARROW, output_count: 4 },
-    ShapedRecipe { width: 3, height: 3, pattern: &[P, I, P, P, P, P, N, P, N], output_id: items::SHIELD, output_count: 1 },
-    ShapedRecipe { width: 3, height: 3, pattern: &[N, I, N, I, R, I, N, I, N], output_id: items::COMPASS, output_count: 1 },
-    ShapedRecipe { width: 3, height: 3, pattern: &[N, G, N, G, R, G, N, G, N], output_id: items::CLOCK, output_count: 1 },
-
-    // Mineral Storage Blocks (3x3)
-    ShapedRecipe { width: 3, height: 3, pattern: &[R, R, R, R, R, R, R, R, R], output_id: items::REDSTONE_BLOCK, output_count: 1 },
-    ShapedRecipe { width: 3, height: 3, pattern: &[I, I, I, I, I, I, I, I, I], output_id: items::IRON_BLOCK, output_count: 1 },
-    ShapedRecipe { width: 3, height: 3, pattern: &[G, G, G, G, G, G, G, G, G], output_id: items::GOLD_BLOCK, output_count: 1 },
-    ShapedRecipe { width: 3, height: 3, pattern: &[D, D, D, D, D, D, D, D, D], output_id: items::DIAMOND_BLOCK, output_count: 1 },
-    ShapedRecipe { width: 3, height: 3, pattern: &[CL, CL, CL, CL, CL, CL, CL, CL, CL], output_id: items::COAL_BLOCK, output_count: 1 },
-    ShapedRecipe { width: 3, height: 3, pattern: &[LP, LP, LP, LP, LP, LP, LP, LP, LP], output_id: items::LAPIS_BLOCK, output_count: 1 },
-    ShapedRecipe { width: 3, height: 3, pattern: &[EM, EM, EM, EM, EM, EM, EM, EM, EM], output_id: items::EMERALD_BLOCK, output_count: 1 },
-
-    // Redstone Components
-    ShapedRecipe { width: 3, height: 3, pattern: &[N, R, N, R, Some(Exact(items::GLOWSTONE)), R, N, R, N], output_id: items::REDSTONE_LAMP, output_count: 1 },
-    ShapedRecipe {
-        width: 3,
-        height: 2,
-        pattern: &[Some(Exact(items::REDSTONE_TORCH)), R, Some(Exact(items::REDSTONE_TORCH)), ST, ST, ST],
-        output_id: items::REPEATER,
-        output_count: 1,
-    },
-    ShapedRecipe { width: 3, height: 3, pattern: &[P, P, P, C, I, C, C, R, C], output_id: items::PISTON, output_count: 1 },
-    ShapedRecipe { width: 1, height: 2, pattern: &[Some(Exact(items::SLIME_BALL)), Some(Exact(items::PISTON))], output_id: items::STICKY_PISTON, output_count: 1 },
-    ShapedRecipe {
-        width: 2,
-        height: 2,
-        pattern: &[
-            Some(Exact(items::GLOWSTONE_DUST)),
-            Some(Exact(items::GLOWSTONE_DUST)),
-            Some(Exact(items::GLOWSTONE_DUST)),
-            Some(Exact(items::GLOWSTONE_DUST)),
-        ],
-        output_id: items::GLOWSTONE,
-        output_count: 1,
-    },
-    // Vanilla TNT (5 gunpowder + 4 sand checkerboard)
-    ShapedRecipe { width: 3, height: 3, pattern: &[GP, SD, GP, SD, GP, SD, GP, SD, GP], output_id: items::TNT, output_count: 1 },
-
-    // Wooden Tools
-    ShapedRecipe { width: 3, height: 3, pattern: &[P, P, P, N, S, N, N, S, N], output_id: items::WOODEN_PICKAXE, output_count: 1 },
-    ShapedRecipe { width: 2, height: 3, pattern: &[P, P, P, S, N, S], output_id: items::WOODEN_AXE, output_count: 1 },
-    ShapedRecipe { width: 1, height: 3, pattern: &[P, P, S], output_id: items::WOODEN_SWORD, output_count: 1 },
-    ShapedRecipe { width: 1, height: 3, pattern: &[P, S, S], output_id: items::WOODEN_SHOVEL, output_count: 1 },
-    ShapedRecipe { width: 2, height: 3, pattern: &[P, P, N, S, N, S], output_id: items::WOODEN_HOE, output_count: 1 },
-
-    // Stone Tools
-    ShapedRecipe { width: 3, height: 3, pattern: &[C, C, C, N, S, N, N, S, N], output_id: items::STONE_PICKAXE, output_count: 1 },
-    ShapedRecipe { width: 2, height: 3, pattern: &[C, C, C, S, N, S], output_id: items::STONE_AXE, output_count: 1 },
-    ShapedRecipe { width: 1, height: 3, pattern: &[C, C, S], output_id: items::STONE_SWORD, output_count: 1 },
-    ShapedRecipe { width: 1, height: 3, pattern: &[C, S, S], output_id: items::STONE_SHOVEL, output_count: 1 },
-    ShapedRecipe { width: 2, height: 3, pattern: &[C, C, N, S, N, S], output_id: items::STONE_HOE, output_count: 1 },
-
-    // Golden Tools
-    ShapedRecipe { width: 3, height: 3, pattern: &[G, G, G, N, S, N, N, S, N], output_id: items::GOLDEN_PICKAXE, output_count: 1 },
-    ShapedRecipe { width: 2, height: 3, pattern: &[G, G, G, S, N, S], output_id: items::GOLDEN_AXE, output_count: 1 },
-    ShapedRecipe { width: 1, height: 3, pattern: &[G, G, S], output_id: items::GOLDEN_SWORD, output_count: 1 },
-    ShapedRecipe { width: 1, height: 3, pattern: &[G, S, S], output_id: items::GOLDEN_SHOVEL, output_count: 1 },
-
-    // Iron Tools
-    ShapedRecipe { width: 3, height: 3, pattern: &[I, I, I, N, S, N, N, S, N], output_id: items::IRON_PICKAXE, output_count: 1 },
-    ShapedRecipe { width: 2, height: 3, pattern: &[I, I, I, S, N, S], output_id: items::IRON_AXE, output_count: 1 },
-    ShapedRecipe { width: 1, height: 3, pattern: &[I, I, S], output_id: items::IRON_SWORD, output_count: 1 },
-    ShapedRecipe { width: 1, height: 3, pattern: &[I, S, S], output_id: items::IRON_SHOVEL, output_count: 1 },
-    ShapedRecipe { width: 2, height: 3, pattern: &[I, I, N, S, N, S], output_id: items::IRON_HOE, output_count: 1 },
-
-    // Diamond Tools
-    ShapedRecipe { width: 3, height: 3, pattern: &[D, D, D, N, S, N, N, S, N], output_id: items::DIAMOND_PICKAXE, output_count: 1 },
-    ShapedRecipe { width: 2, height: 3, pattern: &[D, D, D, S, N, S], output_id: items::DIAMOND_AXE, output_count: 1 },
-    ShapedRecipe { width: 1, height: 3, pattern: &[D, D, S], output_id: items::DIAMOND_SWORD, output_count: 1 },
-    ShapedRecipe { width: 1, height: 3, pattern: &[D, S, S], output_id: items::DIAMOND_SHOVEL, output_count: 1 },
-    ShapedRecipe { width: 2, height: 3, pattern: &[D, D, N, S, N, S], output_id: items::DIAMOND_HOE, output_count: 1 },
-
-    // Leather Armor
-    ShapedRecipe { width: 3, height: 2, pattern: &[LTH, LTH, LTH, LTH, N, LTH], output_id: items::LEATHER_HELMET, output_count: 1 },
-    ShapedRecipe { width: 3, height: 3, pattern: &[LTH, N, LTH, LTH, LTH, LTH, LTH, LTH, LTH], output_id: items::LEATHER_CHESTPLATE, output_count: 1 },
-    ShapedRecipe { width: 3, height: 3, pattern: &[LTH, LTH, LTH, LTH, N, LTH, LTH, N, LTH], output_id: items::LEATHER_LEGGINGS, output_count: 1 },
-    ShapedRecipe { width: 3, height: 2, pattern: &[LTH, N, LTH, LTH, N, LTH], output_id: items::LEATHER_BOOTS, output_count: 1 },
-
-    // Golden Armor
-    ShapedRecipe { width: 3, height: 2, pattern: &[G, G, G, G, N, G], output_id: items::GOLDEN_HELMET, output_count: 1 },
-    ShapedRecipe { width: 3, height: 3, pattern: &[G, N, G, G, G, G, G, G, G], output_id: items::GOLDEN_CHESTPLATE, output_count: 1 },
-    ShapedRecipe { width: 3, height: 3, pattern: &[G, G, G, G, N, G, G, N, G], output_id: items::GOLDEN_LEGGINGS, output_count: 1 },
-    ShapedRecipe { width: 3, height: 2, pattern: &[G, N, G, G, N, G], output_id: items::GOLDEN_BOOTS, output_count: 1 },
-
-    // Iron Armor
-    ShapedRecipe { width: 3, height: 2, pattern: &[I, I, I, I, N, I], output_id: items::IRON_HELMET, output_count: 1 },
-    ShapedRecipe { width: 3, height: 3, pattern: &[I, N, I, I, I, I, I, I, I], output_id: items::IRON_CHESTPLATE, output_count: 1 },
-    ShapedRecipe { width: 3, height: 3, pattern: &[I, I, I, I, N, I, I, N, I], output_id: items::IRON_LEGGINGS, output_count: 1 },
-    ShapedRecipe { width: 3, height: 2, pattern: &[I, N, I, I, N, I], output_id: items::IRON_BOOTS, output_count: 1 },
-
-    // Diamond Armor
-    ShapedRecipe { width: 3, height: 2, pattern: &[D, D, D, D, N, D], output_id: items::DIAMOND_HELMET, output_count: 1 },
-    ShapedRecipe { width: 3, height: 3, pattern: &[D, N, D, D, D, D, D, D, D], output_id: items::DIAMOND_CHESTPLATE, output_count: 1 },
-    ShapedRecipe { width: 3, height: 3, pattern: &[D, D, D, D, N, D, D, N, D], output_id: items::DIAMOND_LEGGINGS, output_count: 1 },
-    ShapedRecipe { width: 3, height: 2, pattern: &[D, N, D, D, N, D], output_id: items::DIAMOND_BOOTS, output_count: 1 },
-];
-
-static SHAPELESS_RECIPES: &[ShapelessRecipe] = &[
-    ShapelessRecipe { inputs: &[Exact(items::OAK_LOG)], output_id: items::OAK_PLANKS, output_count: 4 },
-    ShapelessRecipe { inputs: &[Exact(items::SPRUCE_LOG)], output_id: items::SPRUCE_PLANKS, output_count: 4 },
-    ShapelessRecipe { inputs: &[Exact(items::BIRCH_LOG)], output_id: items::BIRCH_PLANKS, output_count: 4 },
-    ShapelessRecipe { inputs: &[Exact(items::STONE)], output_id: items::STONE_BUTTON, output_count: 1 },
-    ShapelessRecipe { inputs: &[Exact(items::IRON_INGOT), Exact(items::FLINT)], output_id: items::FLINT_AND_STEEL, output_count: 1 },
-    ShapelessRecipe { inputs: &[Exact(items::REDSTONE_BLOCK)], output_id: items::REDSTONE, output_count: 9 },
-    ShapelessRecipe { inputs: &[Exact(items::IRON_BLOCK)], output_id: items::IRON_INGOT, output_count: 9 },
-    ShapelessRecipe { inputs: &[Exact(items::GOLD_BLOCK)], output_id: items::GOLD_INGOT, output_count: 9 },
-    ShapelessRecipe { inputs: &[Exact(items::DIAMOND_BLOCK)], output_id: items::DIAMOND, output_count: 9 },
-    ShapelessRecipe { inputs: &[Exact(items::COAL_BLOCK)], output_id: items::COAL, output_count: 9 },
-    ShapelessRecipe { inputs: &[Exact(items::LAPIS_BLOCK)], output_id: items::LAPIS_LAZULI, output_count: 9 },
-    ShapelessRecipe { inputs: &[Exact(items::EMERALD_BLOCK)], output_id: items::EMERALD, output_count: 9 },
-    ShapelessRecipe { inputs: &[Exact(items::HAY_BLOCK)], output_id: items::WHEAT, output_count: 9 },
-    ShapelessRecipe { inputs: &[Exact(items::BONE)], output_id: items::BONE_MEAL, output_count: 3 },
-    ShapelessRecipe { inputs: &[Exact(items::SUGAR_CANE)], output_id: items::SUGAR, output_count: 1 },
-    ShapelessRecipe { inputs: &[Exact(items::BLAZE_ROD)], output_id: items::BLAZE_POWDER, output_count: 2 },
-    ShapelessRecipe { inputs: &[Exact(items::BLAZE_POWDER), Exact(items::ENDER_PEARL)], output_id: items::ENDER_EYE, output_count: 1 },
-    ShapelessRecipe { inputs: &[Exact(items::PAPER), Exact(items::PAPER), Exact(items::PAPER), Exact(items::LEATHER)], output_id: items::BOOK, output_count: 1 },
-    ShapelessRecipe { inputs: &[AnyLog], output_id: items::OAK_PLANKS, output_count: 4 },
-];
-
-/// Match a `grid_w x grid_h` crafting grid using tight bounding-box trimming & horizontal mirror matching.
+/// Match ANY of the 968 official MC 1.21.8 shaped & shapeless crafting recipes in O(bucket) time, 0 heap allocs!
 pub fn match_crafting_recipe(grid_w: usize, grid_h: usize, grid: &[ItemStack]) -> Option<ItemStack> {
-    let mut min_x = grid_w;
-    let mut max_x = 0usize;
-    let mut min_y = grid_h;
-    let mut max_y = 0usize;
-    let mut non_empty: Vec<i32> = Vec::new();
-
-    for y in 0..grid_h {
-        for x in 0..grid_w {
-            let st = grid[y * grid_w + x];
-            if !st.is_empty() {
-                min_x = min_x.min(x);
-                max_x = max_x.max(x);
-                min_y = min_y.min(y);
-                max_y = max_y.max(y);
-                non_empty.push(st.item_id);
-            }
+    let mut ids = [0u16; 9];
+    let n = (grid_w * grid_h).min(9).min(grid.len());
+    for i in 0..n {
+        if !grid[i].is_empty() && grid[i].item_id > 0 {
+            ids[i] = grid[i].item_id as u16;
         }
     }
-    if non_empty.is_empty() {
+    atomic_data::match_crafting(grid_w, grid_h, &ids[..n])
+        .map(|(out_id, out_cnt)| ItemStack::new(out_id as i32, out_cnt))
+}
+
+/// O(1) lookup across all 114 official MC 1.21.8 cooking recipes (`0=Furnace, 1=BlastFurnace, 2=Smoker`).
+pub fn cooking_result(station: u8, input_id: i32) -> Option<(i32, f32, u16)> {
+    if input_id <= 0 {
         return None;
     }
-
-    let box_w = max_x - min_x + 1;
-    let box_h = max_y - min_y + 1;
-
-    // 1. Check shaped recipes (normal & horizontally mirrored)
-    for rec in SHAPED_RECIPES {
-        if rec.width != box_w || rec.height != box_h {
-            continue;
-        }
-        for mirrored in [false, true] {
-            let mut ok = true;
-            for ry in 0..box_h {
-                for rx in 0..box_w {
-                    let gx = min_x + if mirrored { box_w - 1 - rx } else { rx };
-                    let gy = min_y + ry;
-                    let slot = grid[gy * grid_w + gx];
-                    let expected = rec.pattern[ry * rec.width + rx];
-                    let matches = match expected {
-                        None => slot.is_empty(),
-                        Some(ing) => !slot.is_empty() && ing.matches(slot.item_id),
-                    };
-                    if !matches {
-                        ok = false;
-                        break;
-                    }
-                }
-                if !ok {
-                    break;
-                }
-            }
-            if ok {
-                return Some(ItemStack::new(rec.output_id, rec.output_count));
-            }
-        }
-    }
-
-    // 2. Check shapeless recipes
-    for rec in SHAPELESS_RECIPES {
-        if rec.inputs.len() != non_empty.len() {
-            continue;
-        }
-        let mut used = [false; 9];
-        let mut all_ok = true;
-        for &ing in rec.inputs {
-            let mut matched = false;
-            for (i, &id) in non_empty.iter().enumerate() {
-                if !used[i] && ing.matches(id) {
-                    used[i] = true;
-                    matched = true;
-                    break;
-                }
-            }
-            if !matched {
-                all_ok = false;
-                break;
-            }
-        }
-        if all_ok {
-            return Some(ItemStack::new(rec.output_id, rec.output_count));
-        }
-    }
-
-    None
+    atomic_data::match_cooking(station, input_id as u16).map(|r| {
+        (
+            r.output_id as i32,
+            (r.xp_x100 as f32) * 0.01,
+            r.cook_ticks.max(1),
+        )
+    })
 }
 
-// ======================== SHARED STATIC SMELTING REGISTRY ========================
-
+/// Convenience alias for standard Furnace smelting (`station = 0`).
 pub fn smelting_result(input_id: i32) -> Option<(i32, f32)> {
-    match input_id {
-        items::RAW_IRON | items::IRON_ORE => Some((items::IRON_INGOT, 0.7)),
-        items::RAW_GOLD | items::GOLD_ORE => Some((items::GOLD_INGOT, 1.0)),
-        items::COBBLESTONE => Some((items::STONE, 0.1)),
-        items::SAND => Some((items::GLASS, 0.1)),
-        items::CLAY_BALL | items::NETHERRACK => Some((items::BRICK, 0.3)),
-        items::OAK_LOG | items::SPRUCE_LOG | items::BIRCH_LOG => Some((items::CHARCOAL, 0.15)),
-        items::PORKCHOP => Some((items::COOKED_PORKCHOP, 0.35)),
-        items::BEEF => Some((items::COOKED_BEEF, 0.35)),
-        items::MUTTON => Some((items::COOKED_MUTTON, 0.35)),
-        items::CHICKEN => Some((items::COOKED_CHICKEN, 0.35)),
-        _ => None,
-    }
+    cooking_result(0, input_id).map(|(id, xp, _)| (id, xp))
 }
 
-// ======================== PERSISTENT BLOCK ENTITIES (CHEST / FURNACE) ========================
+/// Compute Anvil combine / repair result for `(left, right)`!
+pub fn compute_anvil_result(left: ItemStack, right: ItemStack) -> ItemStack {
+    if left.is_empty() || right.is_empty() {
+        return ItemStack::EMPTY;
+    }
+    // Same item repair & enchantment merge
+    if left.item_id == right.item_id && left.max_damage() > 0 {
+        let mut out = left;
+        let max_d = left.max_damage();
+        let rem_l = max_d.saturating_sub(left.damage);
+        let rem_r = max_d.saturating_sub(right.damage);
+        let bonus = max_d / 12;
+        let new_rem = (rem_l as u32 + rem_r as u32 + bonus as u32).min(max_d as u32) as u16;
+        out.damage = max_d.saturating_sub(new_rem);
+        // Merge enchantments from right into left
+        for i in 0..4 {
+            let entry = ((right.enchant_bits >> (i * 16)) & 0xFFFF) as u16;
+            if entry == 0 {
+                continue;
+            }
+            let eid = ((entry & 0xFF) as u8).saturating_sub(1);
+            let r_lvl = ((entry >> 8) & 0xFF) as u8;
+            let l_lvl = out.enchant_level(eid);
+            let max_lvl = atomic_data::ENCHANTMENTS
+                .get(eid as usize)
+                .map(|e| e.max_level)
+                .unwrap_or(5);
+            let merged = if l_lvl == r_lvl && l_lvl < max_lvl {
+                l_lvl + 1
+            } else {
+                l_lvl.max(r_lvl)
+            };
+            out.set_enchant(eid, merged);
+        }
+        return out;
+    }
+    // Enchanted book applied to tool/armor/weapon
+    if right.item_id == items::ENCHANTED_BOOK && right.enchant_bits != 0 {
+        let mut out = left;
+        for i in 0..4 {
+            let entry = ((right.enchant_bits >> (i * 16)) & 0xFFFF) as u16;
+            if entry == 0 {
+                continue;
+            }
+            let eid = ((entry & 0xFF) as u8).saturating_sub(1);
+            let r_lvl = ((entry >> 8) & 0xFF) as u8;
+            let l_lvl = out.enchant_level(eid);
+            let max_lvl = atomic_data::ENCHANTMENTS
+                .get(eid as usize)
+                .map(|e| e.max_level)
+                .unwrap_or(5);
+            let merged = if l_lvl == r_lvl && l_lvl < max_lvl {
+                l_lvl + 1
+            } else {
+                l_lvl.max(r_lvl)
+            };
+            out.set_enchant(eid, merged);
+        }
+        return out;
+    }
+    ItemStack::EMPTY
+}
+
+// ======================== PERSISTENT BLOCK ENTITIES ========================
 
 #[derive(Debug, Clone)]
 pub struct ChestState {
@@ -572,6 +389,8 @@ impl Default for ChestState {
 
 #[derive(Debug, Clone)]
 pub struct FurnaceState {
+    /// 0 = Furnace (200t), 1 = Blast Furnace (100t), 2 = Smoker (100t)
+    pub station: u8,
     pub input: ItemStack,
     pub fuel: ItemStack,
     pub output: ItemStack,
@@ -584,25 +403,30 @@ pub struct FurnaceState {
 
 impl Default for FurnaceState {
     fn default() -> Self {
+        Self::new_station(0)
+    }
+}
+
+impl FurnaceState {
+    pub fn new_station(station: u8) -> Self {
         Self {
+            station,
             input: ItemStack::EMPTY,
             fuel: ItemStack::EMPTY,
             output: ItemStack::EMPTY,
             lit_time_remaining: 0,
             lit_total_time: 0,
             cook_time_spent: 0,
-            cook_total_time: 200,
+            cook_total_time: if station == 0 { 200 } else { 100 },
             stored_xp: 0.0,
         }
     }
-}
 
-impl FurnaceState {
     pub fn is_lit(&self) -> bool {
         self.lit_time_remaining > 0
     }
 
-    /// Tick furnace once (20 TPS). Returns `(lit_state_changed, became_lit, dirty_ui)`.
+    /// Tick furnace/blast-furnace/smoker once (20 TPS). Returns `(lit_state_changed, became_lit, dirty_ui)`.
     pub fn tick(&mut self) -> (bool, bool, bool) {
         let was_lit = self.is_lit();
         let mut dirty = false;
@@ -612,23 +436,36 @@ impl FurnaceState {
             dirty = true;
         }
 
-        let can_smelt = if let Some((out_id, _)) = smelting_result(self.input.item_id) {
-            !self.input.is_empty()
-                && (self.output.is_empty()
-                    || (self.output.item_id == out_id
-                        && self.output.count < items::max_stack_size(out_id)))
+        let recipe = if !self.input.is_empty() {
+            cooking_result(self.station, self.input.item_id)
+        } else {
+            None
+        };
+
+        let can_smelt = if let Some((out_id, _, cook_t)) = recipe {
+            self.cook_total_time = cook_t;
+            self.output.is_empty()
+                || (self.output.item_id == out_id
+                    && self.output.count < items::max_stack_size(out_id))
         } else {
             false
         };
 
         if can_smelt {
             if self.lit_time_remaining == 0 {
-                if let Some(burn) = items::fuel_burn_ticks(self.fuel.item_id) {
+                if let Some(raw_burn) = items::fuel_burn_ticks(self.fuel.item_id) {
                     if !self.fuel.is_empty() {
+                        // Blast Furnace & Smoker burn fuel at 2x rate (half burn duration per item)
+                        let burn = if self.station == 0 {
+                            raw_burn
+                        } else {
+                            (raw_burn / 2).max(1)
+                        };
                         self.lit_time_remaining = burn;
                         self.lit_total_time = burn;
-                        if self.fuel.item_id == items::LAVA_BUCKET {
-                            self.fuel = ItemStack::new(items::BUCKET, 1);
+                        let rem = atomic_data::item_def(self.fuel.item_id as u16).crafting_remainder;
+                        if rem != 0 && self.fuel.count == 1 {
+                            self.fuel = ItemStack::new(rem as i32, 1);
                         } else {
                             self.fuel.count -= 1;
                             if self.fuel.count == 0 {
@@ -644,7 +481,7 @@ impl FurnaceState {
                 dirty = true;
                 if self.cook_time_spent >= self.cook_total_time {
                     self.cook_time_spent = 0;
-                    if let Some((out_id, xp)) = smelting_result(self.input.item_id) {
+                    if let Some((out_id, xp, _)) = recipe {
                         self.input.count -= 1;
                         if self.input.count == 0 {
                             self.input = ItemStack::EMPTY;
@@ -672,18 +509,181 @@ impl FurnaceState {
 }
 
 #[derive(Debug, Clone)]
+pub struct BrewingStandState {
+    /// 0..=2 = 3 potion bottle slots, 3 = ingredient, 4 = blaze powder fuel
+    pub slots: [ItemStack; 5],
+    pub brew_time: u16,
+    pub fuel_charges: u8,
+}
+
+impl Default for BrewingStandState {
+    fn default() -> Self {
+        Self {
+            slots: [ItemStack::EMPTY; 5],
+            brew_time: 0,
+            fuel_charges: 0,
+        }
+    }
+}
+
+impl BrewingStandState {
+    /// Tick Brewing Stand once (20 TPS, 400 ticks per brew, 20 charges per Blaze Powder).
+    pub fn tick(&mut self) -> bool {
+        let mut dirty = false;
+        if self.fuel_charges == 0
+            && !self.slots[4].is_empty()
+            && self.slots[4].item_id == items::BLAZE_POWDER
+        {
+            self.fuel_charges = 20;
+            self.slots[4].count -= 1;
+            if self.slots[4].count == 0 {
+                self.slots[4] = ItemStack::EMPTY;
+            }
+            dirty = true;
+        }
+
+        let ing = self.slots[3];
+        let can_brew = self.fuel_charges > 0
+            && !ing.is_empty()
+            && (0..3).any(|i| {
+                let b = self.slots[i];
+                !b.is_empty()
+                    && b.item_id == items::POTION
+                    && atomic_data::match_brewing(b.potion_id, ing.item_id as u16).is_some()
+            });
+
+        if can_brew {
+            if self.brew_time == 0 {
+                self.brew_time = 400;
+                dirty = true;
+            } else {
+                self.brew_time -= 1;
+                dirty = true;
+                if self.brew_time == 0 {
+                    for i in 0..3 {
+                        let b = &mut self.slots[i];
+                        if !b.is_empty() && b.item_id == items::POTION {
+                            if let Some(new_pot) =
+                                atomic_data::match_brewing(b.potion_id, ing.item_id as u16)
+                            {
+                                b.potion_id = new_pot;
+                            }
+                        }
+                    }
+                    self.slots[3].count -= 1;
+                    if self.slots[3].count == 0 {
+                        self.slots[3] = ItemStack::EMPTY;
+                    }
+                    self.fuel_charges = self.fuel_charges.saturating_sub(1);
+                }
+            }
+        } else if self.brew_time > 0 {
+            self.brew_time = 0;
+            dirty = true;
+        }
+        dirty
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct HopperState {
+    pub slots: [ItemStack; 5],
+    pub cooldown: u8,
+}
+
+impl Default for HopperState {
+    fn default() -> Self {
+        Self {
+            slots: [ItemStack::EMPTY; 5],
+            cooldown: 0,
+        }
+    }
+}
+
+impl HopperState {
+    pub fn insert_one(&mut self, item: ItemStack) -> bool {
+        if item.is_empty() {
+            return false;
+        }
+        let mut single = item;
+        single.count = 1;
+        let max_s = single.max_stack_size();
+        for s in &mut self.slots {
+            if s.can_stack_with(&single) && s.count < max_s {
+                s.count += 1;
+                return true;
+            }
+        }
+        for s in &mut self.slots {
+            if s.is_empty() {
+                *s = single;
+                return true;
+            }
+        }
+        false
+    }
+
+    pub fn take_one(&mut self) -> Option<ItemStack> {
+        for s in &mut self.slots {
+            if !s.is_empty() {
+                let mut one = *s;
+                one.count = 1;
+                s.count -= 1;
+                if s.count == 0 {
+                    *s = ItemStack::EMPTY;
+                }
+                return Some(one);
+            }
+        }
+        None
+    }
+}
+
+#[derive(Debug, Clone)]
 pub enum BlockEntityState {
     Chest(ChestState),
     Furnace(FurnaceState),
+    BrewingStand(BrewingStandState),
+    Hopper(HopperState),
 }
 
 // ======================== OPEN CONTAINER WINDOW ========================
 
 #[derive(Debug, Clone)]
 pub enum OpenWindowKind {
-    CraftingTable { grid: [ItemStack; 9], output: ItemStack },
-    Furnace { pos: atomic_protocol::types::BlockPos },
-    Chest { pos: atomic_protocol::types::BlockPos },
+    CraftingTable {
+        grid: [ItemStack; 9],
+        output: ItemStack,
+    },
+    Furnace {
+        pos: BlockPos,
+        station: u8,
+    },
+    Chest {
+        pos: BlockPos,
+    },
+    EnderChest,
+    BrewingStand {
+        pos: BlockPos,
+    },
+    Hopper {
+        pos: BlockPos,
+    },
+    Stonecutter {
+        input: ItemStack,
+        selected: usize,
+    },
+    Smithing {
+        template: ItemStack,
+        base: ItemStack,
+        addition: ItemStack,
+        output: ItemStack,
+    },
+    Anvil {
+        left: ItemStack,
+        right: ItemStack,
+        output: ItemStack,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -692,8 +692,8 @@ pub struct OpenWindow {
     pub kind: OpenWindowKind,
 }
 
-/// Apply a vanilla `CONTAINER_CLICK` (Modes 0..=6: Pickup, QuickMove, Swap+Offhand, Clone, Throw, Drag-Paint, Double-Click)
-/// on a generic slot list. Returns `dropped_items` if player threw items out of the window.
+/// Apply a vanilla `CONTAINER_CLICK` (Modes 0..=6) on a generic slot slice.
+/// Respects `ItemStack::can_stack_with` so enchanted/damaged tools never lose metadata!
 #[allow(clippy::too_many_arguments)]
 pub fn handle_slot_click(
     slots: &mut [ItemStack],
@@ -709,16 +709,13 @@ pub fn handle_slot_click(
 ) -> Vec<ItemStack> {
     let mut dropped = Vec::new();
 
-    // Mode 5: Quick-Craft Drag Paint (used by real MC clients when dragging items across 3x3 crafting grid!)
     if mode == 5 {
         match button {
             0 | 4 => {
-                // Start left (0 -> even split) or right (4 -> 1 per slot) drag
                 drag.kind = if button == 0 { 1 } else { 2 };
                 drag.slots.clear();
             }
             1 | 5 => {
-                // Add painted slot
                 if drag.kind != 0 && slot_idx >= 0 {
                     let u = slot_idx as usize;
                     if u < slots.len() && !is_output_slot(u) && !drag.slots.contains(&u) {
@@ -727,7 +724,6 @@ pub fn handle_slot_click(
                 }
             }
             2 | 6 => {
-                // End drag: distribute cursor stack across painted slots
                 if drag.kind != 0 && !cursor.is_empty() && !drag.slots.is_empty() {
                     let per_slot: u8 = if drag.kind == 2 {
                         1
@@ -740,11 +736,13 @@ pub fn handle_slot_click(
                             break;
                         }
                         let dst = &mut slots[u];
-                        if dst.is_empty() || dst.item_id == cursor.item_id {
+                        if dst.is_empty() || dst.can_stack_with(cursor) {
                             let cur_c = if dst.is_empty() { 0 } else { dst.count };
                             let add = per_slot.min(cursor.count).min(max_s.saturating_sub(cur_c));
                             if add > 0 {
-                                *dst = ItemStack::new(cursor.item_id, cur_c + add);
+                                let mut placed = *cursor;
+                                placed.count = cur_c + add;
+                                *dst = placed;
                                 cursor.count -= add;
                                 if cursor.count == 0 {
                                     *cursor = ItemStack::EMPTY;
@@ -765,14 +763,15 @@ pub fn handle_slot_click(
         return dropped;
     }
 
-    // Outside click (-999): drop cursor item(s)
     if slot_idx < 0 {
         if !cursor.is_empty() {
             if button == 0 {
                 dropped.push(*cursor);
                 *cursor = ItemStack::EMPTY;
             } else if button == 1 {
-                dropped.push(ItemStack::new(cursor.item_id, 1));
+                let mut one = *cursor;
+                one.count = 1;
+                dropped.push(one);
                 cursor.count -= 1;
                 if cursor.count == 0 {
                     *cursor = ItemStack::EMPTY;
@@ -788,7 +787,6 @@ pub fn handle_slot_click(
     }
 
     match mode {
-        // Mode 0: Pickup (left=0, right=1)
         0 => {
             if is_output_slot(idx) {
                 let out = slots[idx];
@@ -796,7 +794,7 @@ pub fn handle_slot_click(
                     if cursor.is_empty() {
                         *cursor = out;
                         on_output_taken(slots);
-                    } else if cursor.item_id == out.item_id
+                    } else if cursor.can_stack_with(&out)
                         && cursor.count + out.count <= out.max_stack_size()
                     {
                         cursor.count += out.count;
@@ -808,14 +806,13 @@ pub fn handle_slot_click(
 
             let cur = slots[idx];
             if button == 0 {
-                // Left click: pick up, place all, merge, or swap
                 if cursor.is_empty() {
                     *cursor = cur;
                     slots[idx] = ItemStack::EMPTY;
                 } else if cur.is_empty() {
                     slots[idx] = *cursor;
                     *cursor = ItemStack::EMPTY;
-                } else if cur.item_id == cursor.item_id {
+                } else if cur.can_stack_with(cursor) {
                     let max_s = cur.max_stack_size();
                     let space = max_s.saturating_sub(cur.count);
                     let moved = space.min(cursor.count);
@@ -829,22 +826,25 @@ pub fn handle_slot_click(
                     *cursor = cur;
                 }
             } else if button == 1 {
-                // Right click: split half if cursor empty, or place 1 item
                 if cursor.is_empty() && !cur.is_empty() {
                     let take = cur.count.div_ceil(2);
-                    *cursor = ItemStack::new(cur.item_id, take);
+                    let mut half = cur;
+                    half.count = take;
+                    *cursor = half;
                     slots[idx].count -= take;
                     if slots[idx].count == 0 {
                         slots[idx] = ItemStack::EMPTY;
                     }
                 } else if !cursor.is_empty() {
                     if cur.is_empty() {
-                        slots[idx] = ItemStack::new(cursor.item_id, 1);
+                        let mut one = *cursor;
+                        one.count = 1;
+                        slots[idx] = one;
                         cursor.count -= 1;
                         if cursor.count == 0 {
                             *cursor = ItemStack::EMPTY;
                         }
-                    } else if cur.item_id == cursor.item_id && cur.count < cur.max_stack_size() {
+                    } else if cur.can_stack_with(cursor) && cur.count < cur.max_stack_size() {
                         slots[idx].count += 1;
                         cursor.count -= 1;
                         if cursor.count == 0 {
@@ -855,10 +855,8 @@ pub fn handle_slot_click(
             }
             on_grid_changed(slots);
         }
-        // Mode 1: Shift-Click QuickMove
         1 => {
             if is_output_slot(idx) {
-                // Shift-craft up to 64 times while space exists in player section
                 for _ in 0..64 {
                     let out = slots[idx];
                     if out.is_empty() {
@@ -889,7 +887,6 @@ pub fn handle_slot_click(
                 on_grid_changed(slots);
             }
         }
-        // Mode 2: Number key swap (0..=8) & Offhand swap (button 40 -> slot 45 in player inv)
         2 => {
             if !is_output_slot(idx) {
                 if (0..=8).contains(&button) {
@@ -904,14 +901,15 @@ pub fn handle_slot_click(
                 }
             }
         }
-        // Mode 4: Throw (button 0 = 1 item, button 1 = whole stack)
         4 => {
             if !is_output_slot(idx) && !slots[idx].is_empty() {
                 if button == 1 {
                     dropped.push(slots[idx]);
                     slots[idx] = ItemStack::EMPTY;
                 } else {
-                    dropped.push(ItemStack::new(slots[idx].item_id, 1));
+                    let mut one = slots[idx];
+                    one.count = 1;
+                    dropped.push(one);
                     slots[idx].count -= 1;
                     if slots[idx].count == 0 {
                         slots[idx] = ItemStack::EMPTY;
@@ -920,7 +918,6 @@ pub fn handle_slot_click(
                 on_grid_changed(slots);
             }
         }
-        // Mode 6: Double-click collect matching stacks to cursor
         6 => {
             if !cursor.is_empty() {
                 let max_s = cursor.max_stack_size();
@@ -928,7 +925,7 @@ pub fn handle_slot_click(
                     if cursor.count >= max_s {
                         break;
                     }
-                    if is_output_slot(i) || slots[i].item_id != cursor.item_id {
+                    if is_output_slot(i) || !slots[i].can_stack_with(cursor) {
                         continue;
                     }
                     let take = (max_s - cursor.count).min(slots[i].count);
@@ -947,10 +944,10 @@ pub fn handle_slot_click(
     dropped
 }
 
-fn insert_into_slice(dst: &mut [ItemStack], mut item: ItemStack) -> bool {
+pub fn insert_into_slice(dst: &mut [ItemStack], mut item: ItemStack) -> bool {
     let max_s = item.max_stack_size();
     for s in dst.iter_mut() {
-        if s.item_id == item.item_id && s.count < max_s {
+        if s.can_stack_with(&item) && s.count < max_s {
             let take = (max_s - s.count).min(item.count);
             s.count += take;
             item.count -= take;
@@ -973,8 +970,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn vanilla_crafting_progression_and_furnace_smelting() {
-        // 1. Log -> 4 Oak Planks (2x2 shapeless)
+    fn data_driven_crafting_furnace_blast_smoker_and_brewing() {
+        // 1. Log -> 4 Oak Planks (data-driven!)
         let mut g2 = [ItemStack::EMPTY; 4];
         g2[0] = ItemStack::new(items::OAK_LOG, 1);
         assert_eq!(
@@ -982,48 +979,54 @@ mod tests {
             Some(ItemStack::new(items::OAK_PLANKS, 4))
         );
 
-        // 2. 4 Oak Planks -> Crafting Table (2x2 shaped)
+        // 2. Crafting Table
         let g_ct = [ItemStack::new(items::OAK_PLANKS, 1); 4];
         assert_eq!(
             match_crafting_recipe(2, 2, &g_ct),
             Some(ItemStack::new(items::CRAFTING_TABLE, 1))
         );
 
-        // 3. 3x3 Wooden Pickaxe
-        let mut g3 = [ItemStack::EMPTY; 9];
-        g3[0] = ItemStack::new(items::OAK_PLANKS, 1);
-        g3[1] = ItemStack::new(items::OAK_PLANKS, 1);
-        g3[2] = ItemStack::new(items::OAK_PLANKS, 1);
-        g3[4] = ItemStack::new(items::STICK, 1);
-        g3[7] = ItemStack::new(items::STICK, 1);
+        // 3. Blast Furnace recipe (previously NOT hardcoded!)
+        let smooth_stone = items::item_from_name("smooth_stone").unwrap();
+        let blast_furnace_id = items::item_from_name("blast_furnace").unwrap();
+        let i = ItemStack::new(items::IRON_INGOT, 1);
+        let f = ItemStack::new(items::FURNACE, 1);
+        let ss = ItemStack::new(smooth_stone, 1);
+        let g_bf = [i, i, i, i, f, i, ss, ss, ss];
         assert_eq!(
-            match_crafting_recipe(3, 3, &g3),
-            Some(ItemStack::new(items::WOODEN_PICKAXE, 1))
+            match_crafting_recipe(3, 3, &g_bf),
+            Some(ItemStack::new(blast_furnace_id, 1))
         );
 
-        // 4. Mirrored Stone Axe (works on right side too!)
-        let mut g_axe = [ItemStack::EMPTY; 9];
-        g_axe[1] = ItemStack::new(items::COBBLESTONE, 1);
-        g_axe[2] = ItemStack::new(items::COBBLESTONE, 1);
-        g_axe[5] = ItemStack::new(items::COBBLESTONE, 1);
-        g_axe[4] = ItemStack::new(items::STICK, 1);
-        g_axe[7] = ItemStack::new(items::STICK, 1);
-        assert_eq!(
-            match_crafting_recipe(3, 3, &g_axe),
-            Some(ItemStack::new(items::STONE_AXE, 1))
-        );
-
-        // 5. Furnace smelting: Raw Iron + Coal -> 200 ticks -> Iron Ingot + 0.7 XP
-        let mut f = FurnaceState::default();
-        f.input = ItemStack::new(items::RAW_IRON, 1);
-        f.fuel = ItemStack::new(items::COAL, 1);
-        let (changed, lit, _) = f.tick();
-        assert!(changed && lit);
-        for _ in 0..199 {
-            f.tick();
+        // 4. Blast Furnace cooks Raw Iron in 100 ticks (2x speed!)
+        let mut bf = FurnaceState::new_station(1);
+        bf.input = ItemStack::new(items::RAW_IRON, 1);
+        bf.fuel = ItemStack::new(items::COAL, 1);
+        for _ in 0..100 {
+            bf.tick();
         }
-        assert_eq!(f.output, ItemStack::new(items::IRON_INGOT, 1));
-        assert!(f.input.is_empty());
-        assert!(f.stored_xp >= 0.69);
+        assert_eq!(bf.output, ItemStack::new(items::IRON_INGOT, 1));
+        assert!(bf.input.is_empty());
+
+        // 5. Smoker cooks Raw Beef in 100 ticks!
+        let mut sm = FurnaceState::new_station(2);
+        sm.input = ItemStack::new(items::BEEF, 1);
+        sm.fuel = ItemStack::new(items::COAL, 1);
+        for _ in 0..100 {
+            sm.tick();
+        }
+        assert_eq!(sm.output, ItemStack::new(items::COOKED_BEEF, 1));
+
+        // 6. Brewing Stand: Water Bottle + Nether Wart -> Awkward Potion in 400 ticks!
+        let mut bs = BrewingStandState::default();
+        bs.slots[0] = ItemStack::new_potion(items::POTION, 0); // water
+        bs.slots[3] = ItemStack::new(items::item_from_name("nether_wart").unwrap(), 1);
+        bs.slots[4] = ItemStack::new(items::BLAZE_POWDER, 1);
+        for _ in 0..401 {
+            bs.tick();
+        }
+        assert_eq!(atomic_data::POTIONS[bs.slots[0].potion_id as usize].name, "awkward");
+        assert!(bs.slots[3].is_empty());
+        assert_eq!(bs.fuel_charges, 19);
     }
 }

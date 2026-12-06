@@ -1,10 +1,14 @@
-//! Lazy CoW Survival State Persistence (inventories, vitals, XP, dimension, chests, furnaces, Nether/End deltas).
+//! Lazy CoW Survival State Persistence (inventories, ender chests, vitals, XP, dimension,
+//! chests, furnaces/blast/smokers, brewing stands, hoppers, Nether/End deltas).
 //!
 //! Stored in `<data_dir>/tenants/<host>/.atomic/survival.json` ONLY when modified,
-//! preserving AtomicMC's 43 B RAM / 88 B disk dormant world baseline!
+//! preserving AtomicMC's ~58 B RAM / ~87 B disk dormant world baseline!
 
 use crate::combat::PlayerVitals;
-use crate::inventory::{BlockEntityState, ChestState, FurnaceState, PlayerInventory, SerItem};
+use crate::inventory::{
+    BlockEntityState, BrewingStandState, ChestState, FurnaceState, HopperState, PlayerInventory,
+    SerItem,
+};
 use crate::panel::tenant_root_dir;
 use atomic_protocol::items::ItemStack;
 use atomic_protocol::types::BlockPos;
@@ -24,6 +28,8 @@ pub struct SavedPlayerSurvival {
     pub saturation: f32,
     pub xp_total: i32,
     pub inventory: Vec<(u8, SerItem)>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ender_chest: Vec<(u8, SerItem)>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -40,6 +46,8 @@ pub enum SavedBlockEntity {
         x: i32,
         y: i32,
         z: i32,
+        #[serde(default)]
+        station: u8,
         input: Option<SerItem>,
         fuel: Option<SerItem>,
         output: Option<SerItem>,
@@ -47,6 +55,22 @@ pub enum SavedBlockEntity {
         lit_tot: u16,
         cook_spent: u16,
         stored_xp: f32,
+    },
+    BrewingStand {
+        dim: u8,
+        x: i32,
+        y: i32,
+        z: i32,
+        slots: Vec<(u8, SerItem)>,
+        brew_time: u16,
+        fuel_charges: u8,
+    },
+    Hopper {
+        dim: u8,
+        x: i32,
+        y: i32,
+        z: i32,
+        slots: Vec<(u8, SerItem)>,
     },
 }
 
@@ -113,6 +137,7 @@ pub fn hydrate_block_entities(
                 x,
                 y,
                 z,
+                station,
                 input,
                 fuel,
                 output,
@@ -122,18 +147,61 @@ pub fn hydrate_block_entities(
                 stored_xp,
             } => {
                 let f = FurnaceState {
+                    station: *station,
                     input: input.clone().map(Into::into).unwrap_or(ItemStack::EMPTY),
                     fuel: fuel.clone().map(Into::into).unwrap_or(ItemStack::EMPTY),
                     output: output.clone().map(Into::into).unwrap_or(ItemStack::EMPTY),
                     lit_time_remaining: *lit_rem,
                     lit_total_time: *lit_tot,
                     cook_time_spent: *cook_spent,
-                    cook_total_time: 200,
+                    cook_total_time: if *station == 0 { 200 } else { 100 },
                     stored_xp: *stored_xp,
                 };
                 map.insert(
                     (Dimension::from_u8(*dim), BlockPos::new(*x, *y, *z)),
                     BlockEntityState::Furnace(f),
+                );
+            }
+            SavedBlockEntity::BrewingStand {
+                dim,
+                x,
+                y,
+                z,
+                slots,
+                brew_time,
+                fuel_charges,
+            } => {
+                let mut bs = BrewingStandState {
+                    slots: [ItemStack::EMPTY; 5],
+                    brew_time: *brew_time,
+                    fuel_charges: *fuel_charges,
+                };
+                for (idx, it) in slots {
+                    if (*idx as usize) < 5 {
+                        bs.slots[*idx as usize] = it.clone().into();
+                    }
+                }
+                map.insert(
+                    (Dimension::from_u8(*dim), BlockPos::new(*x, *y, *z)),
+                    BlockEntityState::BrewingStand(bs),
+                );
+            }
+            SavedBlockEntity::Hopper {
+                dim,
+                x,
+                y,
+                z,
+                slots,
+            } => {
+                let mut h = HopperState::default();
+                for (idx, it) in slots {
+                    if (*idx as usize) < 5 {
+                        h.slots[*idx as usize] = it.clone().into();
+                    }
+                }
+                map.insert(
+                    (Dimension::from_u8(*dim), BlockPos::new(*x, *y, *z)),
+                    BlockEntityState::Hopper(h),
                 );
             }
         }
@@ -169,6 +237,7 @@ pub fn serialize_block_entities(
                     x: pos.x,
                     y: pos.y,
                     z: pos.z,
+                    station: f.station,
                     input: (!f.input.is_empty()).then(|| f.input.into()),
                     fuel: (!f.fuel.is_empty()).then(|| f.fuel.into()),
                     output: (!f.output.is_empty()).then(|| f.output.into()),
@@ -176,6 +245,40 @@ pub fn serialize_block_entities(
                     lit_tot: f.lit_total_time,
                     cook_spent: f.cook_time_spent,
                     stored_xp: f.stored_xp,
+                });
+            }
+            BlockEntityState::BrewingStand(bs) => {
+                let slots: Vec<(u8, SerItem)> = bs
+                    .slots
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, s)| !s.is_empty())
+                    .map(|(i, s)| (i as u8, (*s).into()))
+                    .collect();
+                out.push(SavedBlockEntity::BrewingStand {
+                    dim: dim as u8,
+                    x: pos.x,
+                    y: pos.y,
+                    z: pos.z,
+                    slots,
+                    brew_time: bs.brew_time,
+                    fuel_charges: bs.fuel_charges,
+                });
+            }
+            BlockEntityState::Hopper(h) => {
+                let slots: Vec<(u8, SerItem)> = h
+                    .slots
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, s)| !s.is_empty())
+                    .map(|(i, s)| (i as u8, (*s).into()))
+                    .collect();
+                out.push(SavedBlockEntity::Hopper {
+                    dim: dim as u8,
+                    x: pos.x,
+                    y: pos.y,
+                    z: pos.z,
+                    slots,
                 });
             }
         }
@@ -189,6 +292,13 @@ pub fn build_player_survival_record(
     vitals: &PlayerVitals,
     inv: &PlayerInventory,
 ) -> SavedPlayerSurvival {
+    let ender_chest = inv
+        .ender_chest
+        .iter()
+        .enumerate()
+        .filter(|(_, s)| !s.is_empty())
+        .map(|(i, s)| (i as u8, (*s).into()))
+        .collect();
     SavedPlayerSurvival {
         uuid: uuid.to_string(),
         dimension: dim as u8,
@@ -197,5 +307,6 @@ pub fn build_player_survival_record(
         saturation: vitals.saturation,
         xp_total: vitals.xp_total,
         inventory: inv.to_sparse_vec(),
+        ender_chest,
     }
 }

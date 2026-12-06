@@ -12,20 +12,25 @@
 //!
 //! When a tenant hibernates (0 players), this entire struct is flushed and dropped -> 0 B RAM, 0 CPU.
 
-use crate::combat::{attack_cooldown_multiplier, knockback_vector, PlayerVitals};
+use crate::combat::{
+    armor_enchant_mitigation, attack_cooldown_multiplier, knockback_vector, weapon_enchant_bonuses,
+    EffectSyncEvent, PlayerVitals,
+};
 use crate::inventory::{
-    handle_slot_click, match_crafting_recipe, BlockEntityState, ChestState, FurnaceState,
-    OpenWindow, OpenWindowKind, PlayerInventory,
+    compute_anvil_result, consume_craft_slot, handle_slot_click, insert_into_slice,
+    match_crafting_recipe, BlockEntityState, BrewingStandState, ChestState, FurnaceState,
+    HopperState, OpenWindow, OpenWindowKind, PlayerInventory,
 };
 use crate::mob_ai::{
-    resolve_mob_ground_y, AiGoal, ArrowProjectile, DroppedItemEntity, MobKind, PrimedTntEntity,
-    WorldMob,
+    resolve_mob_ground_y, step_mob_compositional, AiPlayerTarget, ArrowProjectile,
+    DroppedItemEntity, MobExtra, MobStepEvent, PrimedTntEntity, WorldMob,
 };
 use crate::panel::{now_epoch, AccessLists, ConsoleLine, TenantSettings};
 use crate::survival_persist::{
     build_player_survival_record, hydrate_block_entities, serialize_block_entities,
     SavedPlayerSurvival, TenantSurvivalSave,
 };
+use atomic_data::{entity_flags, item_flags};
 use atomic_protocol::ids::{damage_type_id, menu_type};
 use atomic_protocol::items::{self, ItemStack};
 use atomic_protocol::packets::*;
@@ -93,6 +98,7 @@ pub struct ConnectedPlayer {
     pub portal_cooldown: u16,
     pub bed_spawn: Option<(i32, i32, i32)>,
     pub last_attack_tick: u64,
+    pub mining: Option<(BlockPos, u64, u32)>,
     pub tx: mpsc::Sender<Bytes>,
 }
 
@@ -315,15 +321,17 @@ impl TenantRuntime {
 
         let mut mobs = Vec::new();
         if spawn_ambient_mobs && settings.ambient_mobs && settings.spawn_animals {
-            let kinds = [MobKind::Pig, MobKind::Cow];
-            for (i, &kind) in kinds.iter().enumerate() {
+            let pig_id = atomic_data::entity_id_by_name("pig").unwrap_or(95);
+            let cow_id = atomic_data::entity_id_by_name("cow").unwrap_or(28);
+            let kinds = [pig_id, cow_id];
+            for (i, &etype) in kinds.iter().enumerate() {
                 let mx = (i as i32 * 6 - 3) as f64 + 0.5;
                 let mz = 4.5;
                 let my = (surface_height(meta.seed, mx as i32, mz as i32) + 1) as f64;
                 let mut mob = WorldMob::new(
                     1 + i as i32,
                     Uuid::new_v3(&Uuid::NAMESPACE_OID, format!("{tenant_hash}:mob:{i}").as_bytes()),
-                    kind,
+                    etype,
                     Dimension::Overworld,
                     mx,
                     my,
@@ -437,6 +445,11 @@ impl TenantRuntime {
         if let Some(sv) = guard.offline_survival.get(&uuid).cloned() {
             dimension = Dimension::from_u8(sv.dimension);
             inventory = PlayerInventory::from_sparse_vec(&sv.inventory);
+            for (idx, it) in &sv.ender_chest {
+                if (*idx as usize) < 27 {
+                    inventory.ender_chest[*idx as usize] = it.clone().into();
+                }
+            }
             vitals.health = sv.health.clamp(1.0, 20.0);
             vitals.food = sv.food.clamp(0, 20);
             vitals.saturation = sv.saturation.clamp(0.0, 20.0);
@@ -644,6 +657,7 @@ impl TenantRuntime {
                 portal_cooldown: 40,
                 bed_spawn: None,
                 last_attack_tick: 0,
+                mining: None,
                 tx,
             },
         );
@@ -1160,8 +1174,53 @@ impl TenantRuntime {
             return;
         }
 
-        let should_break = (action.status == 0 && gamemode == 1) || action.status == 2;
+        // Status 0 in Survival: start mining (track vanilla mining duration & crack stages!)
+        if action.status == 0 && gamemode == 0 {
+            let cur = guard.world_for_mut(dim).get_block(action.location);
+            let eff_lvl = held_item.enchant_level_by_name("efficiency");
+            let haste_lvl = guard
+                .players
+                .get(&entity_id)
+                .map(|p| p.vitals.haste_level())
+                .unwrap_or(0);
+            if let Some(ticks) = atomic_data::mining_ticks(cur, held_item.item_id.max(0) as u16, eff_lvl, haste_lvl) {
+                if ticks == 0 && blocks::is_breakable(cur) {
+                    // Instant break (e.g. torches, grass, TNT, Efficiency V haste insta-mine!)
+                    // Fall through to break logic below by treating as instant break
+                } else {
+                    if let Some(p) = guard.players.get_mut(&entity_id) {
+                        p.mining = Some((action.location, current_tick, ticks));
+                    }
+                    guard.broadcast_dim(dim, encode_block_destruction(entity_id, action.location, 1, comp));
+                    let _ = tx.try_send(encode_block_changed_ack(action.sequence, comp));
+                    return;
+                }
+            }
+        }
+        // Status 1: abort mining -> clear crack stage
+        if action.status == 1 {
+            if let Some(p) = guard.players.get_mut(&entity_id) {
+                p.mining = None;
+            }
+            guard.broadcast_dim(dim, encode_block_destruction(entity_id, action.location, 255, comp));
+            let _ = tx.try_send(encode_block_changed_ack(action.sequence, comp));
+            return;
+        }
+
+        let cur_for_instant = if action.status == 0 && gamemode == 0 {
+            let cur = guard.world_for_mut(dim).get_block(action.location);
+            let eff_lvl = held_item.enchant_level_by_name("efficiency");
+            let haste_lvl = guard.players.get(&entity_id).map(|p| p.vitals.haste_level()).unwrap_or(0);
+            atomic_data::mining_ticks(cur, held_item.item_id.max(0) as u16, eff_lvl, haste_lvl) == Some(0)
+        } else {
+            false
+        };
+        let should_break = (action.status == 0 && (gamemode == 1 || cur_for_instant)) || action.status == 2;
         if should_break {
+            if let Some(p) = guard.players.get_mut(&entity_id) {
+                p.mining = None;
+            }
+            guard.broadcast_dim(dim, encode_block_destruction(entity_id, action.location, 255, comp));
             let cur = guard.world_for_mut(dim).get_block(action.location);
             if blocks::is_breakable(cur) {
                 if let Some((old, ev)) = guard.world_for_mut(dim).set_block_with_events(
@@ -1177,7 +1236,7 @@ impl TenantRuntime {
                     );
                     self.broadcast_world_events_locked(&mut guard, dim, ev);
 
-                    // Drop block entity contents if Chest/Furnace broken
+                    // Drop block entity contents if Chest/Furnace/BrewingStand/Hopper broken
                     if let Some(be) = guard.block_entities.remove(&(dim, action.location)) {
                         let cx = action.location.x as f64 + 0.5;
                         let cy = action.location.y as f64 + 0.5;
@@ -1197,13 +1256,32 @@ impl TenantRuntime {
                                     }
                                 }
                             }
+                            BlockEntityState::BrewingStand(bs) => {
+                                for it in bs.slots {
+                                    if !it.is_empty() {
+                                        self.spawn_dropped_item_locked(&mut guard, dim, it, cx, cy, cz);
+                                    }
+                                }
+                            }
+                            BlockEntityState::Hopper(h) => {
+                                for it in h.slots {
+                                    if !it.is_empty() {
+                                        self.spawn_dropped_item_locked(&mut guard, dim, it, cx, cy, cz);
+                                    }
+                                }
+                            }
                         }
                         guard.survival_dirty = true;
                     }
 
-                    // Survival loot drops + ore XP + mining exhaustion
+                    // Survival data-driven loot drops (Silk Touch + Fortune + Tool Tier) + ore XP + tool durability wear!
                     if gamemode == 0 {
-                        let ore_xp = blocks::block_xp_reward(old);
+                        let silk_touch = held_item.enchant_level_by_name("silk_touch") > 0;
+                        let ore_xp = if silk_touch { 0 } else { blocks::block_xp_reward(old) };
+                        let dmg_seed = current_tick
+                            .wrapping_mul(6364136223846793005)
+                            ^ (action.location.x as u64)
+                            ^ ((action.location.z as u64) << 16);
                         if let Some(p) = guard.players.get_mut(&entity_id) {
                             p.vitals.add_exhaustion(0.005);
                             if ore_xp > 0 {
@@ -1215,13 +1293,30 @@ impl TenantRuntime {
                                     comp,
                                 ));
                             }
+                            // Apply real vanilla tool durability wear & sync held slot!
+                            let slot_idx = 36 + (p.held_slot as usize % 9);
+                            if p.inventory.slots[slot_idx].max_damage() > 0 {
+                                let wear = atomic_data::item_def(p.inventory.slots[slot_idx].item_id.max(0) as u16)
+                                    .tool_damage_per_block
+                                    .max(1) as u16;
+                                p.inventory.slots[slot_idx].apply_durability_damage(wear, dmg_seed);
+                                let sid = p.inventory.next_state_id();
+                                let _ = tx.try_send(encode_container_set_slot(
+                                    0,
+                                    sid,
+                                    slot_idx as i16,
+                                    p.inventory.slots[slot_idx],
+                                    comp,
+                                ));
+                                guard.survival_dirty = true;
+                            }
                         }
-                        let tier = items::pickaxe_tier(held_item.item_id);
-                        if let Some((drop_id, drop_cnt)) = blocks::block_survival_drop(old, tier) {
+                        let drops = blocks::roll_block_survival_drops(old, held_item, dmg_seed);
+                        for drop_item in drops {
                             self.spawn_dropped_item_locked(
                                 &mut guard,
                                 dim,
-                                ItemStack::new(drop_id, drop_cnt),
+                                drop_item,
                                 action.location.x as f64 + 0.5,
                                 action.location.y as f64 + 0.3,
                                 action.location.z as f64 + 0.5,
@@ -1289,24 +1384,34 @@ impl TenantRuntime {
                 return;
             }
 
-            // Furnace -> open Furnace screen + sync progress properties
-            if blocks::is_furnace(clicked) {
+            // Furnace / Blast Furnace / Smoker -> open matching cooking screen + sync progress properties
+            if blocks::is_furnace(clicked) || blocks::is_blast_furnace(clicked) || blocks::is_smoker(clicked) {
+                let (station, mtype, title) = if blocks::is_blast_furnace(clicked) {
+                    (1u8, menu_type::BLAST_FURNACE, "Blast Furnace")
+                } else if blocks::is_smoker(clicked) {
+                    (2u8, menu_type::SMOKER, "Smoker")
+                } else {
+                    (0u8, menu_type::FURNACE, "Furnace")
+                };
                 let f = match guard
                     .block_entities
                     .entry((dim, pkt.location))
-                    .or_insert_with(|| BlockEntityState::Furnace(FurnaceState::default()))
+                    .or_insert_with(|| BlockEntityState::Furnace(FurnaceState::new_station(station)))
                 {
                     BlockEntityState::Furnace(f) => f.clone(),
-                    _ => FurnaceState::default(),
+                    _ => FurnaceState::new_station(station),
                 };
                 if let Some(p) = guard.players.get_mut(&entity_id) {
                     let wid = p.next_window_id;
                     p.next_window_id = (p.next_window_id % 100) + 1;
                     p.open_window = Some(OpenWindow {
                         window_id: wid,
-                        kind: OpenWindowKind::Furnace { pos: pkt.location },
+                        kind: OpenWindowKind::Furnace {
+                            pos: pkt.location,
+                            station,
+                        },
                     });
-                    let _ = tx.try_send(encode_open_screen(wid, menu_type::FURNACE, "Furnace", comp));
+                    let _ = tx.try_send(encode_open_screen(wid, mtype, title, comp));
                     let mut slots = vec![ItemStack::EMPTY; 39];
                     slots[0] = f.input;
                     slots[1] = f.fuel;
@@ -1328,8 +1433,8 @@ impl TenantRuntime {
                 return;
             }
 
-            // Chest -> open 27-slot chest screen
-            if blocks::is_chest(clicked) {
+            // Chest / Barrel -> open 27-slot screen
+            if blocks::is_chest(clicked) || atomic_data::block_def_for_state(clicked).name == "barrel" {
                 let ch = match guard
                     .block_entities
                     .entry((dim, pkt.location))
@@ -1349,6 +1454,183 @@ impl TenantRuntime {
                     let mut slots = vec![ItemStack::EMPTY; 63];
                     slots[0..27].copy_from_slice(&ch.slots);
                     slots[27..63].copy_from_slice(&p.inventory.slots[9..45]);
+                    let _ = tx.try_send(encode_container_set_content(
+                        wid,
+                        p.inventory.next_state_id(),
+                        &slots,
+                        p.inventory.cursor,
+                        comp,
+                    ));
+                }
+                let _ = tx.try_send(encode_block_changed_ack(pkt.sequence, comp));
+                return;
+            }
+
+            // Ender Chest -> per-player 27-slot cloud storage
+            if blocks::is_ender_chest(clicked) {
+                if let Some(p) = guard.players.get_mut(&entity_id) {
+                    let wid = p.next_window_id;
+                    p.next_window_id = (p.next_window_id % 100) + 1;
+                    p.open_window = Some(OpenWindow {
+                        window_id: wid,
+                        kind: OpenWindowKind::EnderChest,
+                    });
+                    let _ = tx.try_send(encode_open_screen(wid, menu_type::GENERIC_9X3, "Ender Chest", comp));
+                    let mut slots = vec![ItemStack::EMPTY; 63];
+                    slots[0..27].copy_from_slice(&p.inventory.ender_chest);
+                    slots[27..63].copy_from_slice(&p.inventory.slots[9..45]);
+                    let _ = tx.try_send(encode_container_set_content(
+                        wid,
+                        p.inventory.next_state_id(),
+                        &slots,
+                        p.inventory.cursor,
+                        comp,
+                    ));
+                }
+                let _ = tx.try_send(encode_block_changed_ack(pkt.sequence, comp));
+                return;
+            }
+
+            // Brewing Stand -> 5-slot screen + brew_time & fuel properties
+            if blocks::is_brewing_stand(clicked) {
+                let bs = match guard
+                    .block_entities
+                    .entry((dim, pkt.location))
+                    .or_insert_with(|| BlockEntityState::BrewingStand(BrewingStandState::default()))
+                {
+                    BlockEntityState::BrewingStand(b) => b.clone(),
+                    _ => BrewingStandState::default(),
+                };
+                if let Some(p) = guard.players.get_mut(&entity_id) {
+                    let wid = p.next_window_id;
+                    p.next_window_id = (p.next_window_id % 100) + 1;
+                    p.open_window = Some(OpenWindow {
+                        window_id: wid,
+                        kind: OpenWindowKind::BrewingStand { pos: pkt.location },
+                    });
+                    let _ = tx.try_send(encode_open_screen(wid, menu_type::BREWING_STAND, "Brewing Stand", comp));
+                    let mut slots = vec![ItemStack::EMPTY; 41];
+                    slots[0..5].copy_from_slice(&bs.slots);
+                    slots[5..41].copy_from_slice(&p.inventory.slots[9..45]);
+                    let _ = tx.try_send(encode_container_set_content(
+                        wid,
+                        p.inventory.next_state_id(),
+                        &slots,
+                        p.inventory.cursor,
+                        comp,
+                    ));
+                    let _ = tx.try_send(encode_container_set_data(wid, 0, bs.brew_time as i16, comp));
+                    let _ = tx.try_send(encode_container_set_data(wid, 1, bs.fuel_charges as i16, comp));
+                }
+                let _ = tx.try_send(encode_block_changed_ack(pkt.sequence, comp));
+                return;
+            }
+
+            // Hopper -> 5-slot screen
+            if blocks::is_hopper(clicked) {
+                let hp = match guard
+                    .block_entities
+                    .entry((dim, pkt.location))
+                    .or_insert_with(|| BlockEntityState::Hopper(HopperState::default()))
+                {
+                    BlockEntityState::Hopper(h) => h.clone(),
+                    _ => HopperState::default(),
+                };
+                if let Some(p) = guard.players.get_mut(&entity_id) {
+                    let wid = p.next_window_id;
+                    p.next_window_id = (p.next_window_id % 100) + 1;
+                    p.open_window = Some(OpenWindow {
+                        window_id: wid,
+                        kind: OpenWindowKind::Hopper { pos: pkt.location },
+                    });
+                    let _ = tx.try_send(encode_open_screen(wid, menu_type::HOPPER, "Item Hopper", comp));
+                    let mut slots = vec![ItemStack::EMPTY; 41];
+                    slots[0..5].copy_from_slice(&hp.slots);
+                    slots[5..41].copy_from_slice(&p.inventory.slots[9..45]);
+                    let _ = tx.try_send(encode_container_set_content(
+                        wid,
+                        p.inventory.next_state_id(),
+                        &slots,
+                        p.inventory.cursor,
+                        comp,
+                    ));
+                }
+                let _ = tx.try_send(encode_block_changed_ack(pkt.sequence, comp));
+                return;
+            }
+
+            // Stonecutter -> 2-slot screen (all 254 stonecutting recipes)
+            if blocks::is_stonecutter(clicked) {
+                if let Some(p) = guard.players.get_mut(&entity_id) {
+                    let wid = p.next_window_id;
+                    p.next_window_id = (p.next_window_id % 100) + 1;
+                    p.open_window = Some(OpenWindow {
+                        window_id: wid,
+                        kind: OpenWindowKind::Stonecutter {
+                            input: ItemStack::EMPTY,
+                            selected: 0,
+                        },
+                    });
+                    let _ = tx.try_send(encode_open_screen(wid, menu_type::STONECUTTER, "Stonecutter", comp));
+                    let mut slots = vec![ItemStack::EMPTY; 38];
+                    slots[2..38].copy_from_slice(&p.inventory.slots[9..45]);
+                    let _ = tx.try_send(encode_container_set_content(
+                        wid,
+                        p.inventory.next_state_id(),
+                        &slots,
+                        p.inventory.cursor,
+                        comp,
+                    ));
+                }
+                let _ = tx.try_send(encode_block_changed_ack(pkt.sequence, comp));
+                return;
+            }
+
+            // Smithing Table -> 4-slot screen (Netherite gear upgrades!)
+            if blocks::is_smithing_table(clicked) {
+                if let Some(p) = guard.players.get_mut(&entity_id) {
+                    let wid = p.next_window_id;
+                    p.next_window_id = (p.next_window_id % 100) + 1;
+                    p.open_window = Some(OpenWindow {
+                        window_id: wid,
+                        kind: OpenWindowKind::Smithing {
+                            template: ItemStack::EMPTY,
+                            base: ItemStack::EMPTY,
+                            addition: ItemStack::EMPTY,
+                            output: ItemStack::EMPTY,
+                        },
+                    });
+                    let _ = tx.try_send(encode_open_screen(wid, menu_type::SMITHING, "Upgrade Gear", comp));
+                    let mut slots = vec![ItemStack::EMPTY; 40];
+                    slots[4..40].copy_from_slice(&p.inventory.slots[9..45]);
+                    let _ = tx.try_send(encode_container_set_content(
+                        wid,
+                        p.inventory.next_state_id(),
+                        &slots,
+                        p.inventory.cursor,
+                        comp,
+                    ));
+                }
+                let _ = tx.try_send(encode_block_changed_ack(pkt.sequence, comp));
+                return;
+            }
+
+            // Anvil -> 3-slot repair & enchantment-combining screen
+            if blocks::is_anvil(clicked) {
+                if let Some(p) = guard.players.get_mut(&entity_id) {
+                    let wid = p.next_window_id;
+                    p.next_window_id = (p.next_window_id % 100) + 1;
+                    p.open_window = Some(OpenWindow {
+                        window_id: wid,
+                        kind: OpenWindowKind::Anvil {
+                            left: ItemStack::EMPTY,
+                            right: ItemStack::EMPTY,
+                            output: ItemStack::EMPTY,
+                        },
+                    });
+                    let _ = tx.try_send(encode_open_screen(wid, menu_type::ANVIL, "Repair & Name", comp));
+                    let mut slots = vec![ItemStack::EMPTY; 39];
+                    slots[3..39].copy_from_slice(&p.inventory.slots[9..45]);
                     let _ = tx.try_send(encode_container_set_content(
                         wid,
                         p.inventory.next_state_id(),
@@ -1597,14 +1879,15 @@ impl TenantRuntime {
         let comp = self.compression;
         let mut arrow_spawn: Option<(Dimension, f64, f64, f64, f32, f32)> = None;
 
+        let seed_now = guard.meta.world_age as u64 ^ (entity_id as u64);
         if let Some(p) = guard.players.get_mut(&entity_id) {
             let slot_idx = 36 + (p.held_slot as usize % 9);
             let held = p.inventory.slots[slot_idx];
             if held.is_empty() {
                 return;
             }
-            // 1. Food consumption (including Golden Apple)
-            if p.vitals.try_eat(held.item_id) {
+            // 1. Food consumption (ALL vanilla foods + compiled CONSUME_EFFECTS!)
+            if p.vitals.try_eat_with_rng(held.item_id, seed_now) {
                 if p.gamemode == 0 {
                     p.inventory.consume_held(p.held_slot, 1);
                     let sid = p.inventory.next_state_id();
@@ -1623,8 +1906,65 @@ impl TenantRuntime {
                     p.vitals.saturation,
                     comp,
                 ));
+                for ev in p.vitals.effects.take_sync_events() {
+                    match ev {
+                        EffectSyncEvent::Add { effect_id, amplifier, duration_ticks } => {
+                            let _ = p.tx.try_send(encode_update_mob_effect(
+                                entity_id,
+                                effect_id,
+                                amplifier,
+                                duration_ticks,
+                                0x06,
+                                comp,
+                            ));
+                        }
+                        EffectSyncEvent::Remove { effect_id } => {
+                            let _ = p.tx.try_send(encode_remove_mob_effect(entity_id, effect_id, comp));
+                        }
+                    }
+                }
                 p.vitals.dirty_health = false;
                 guard.survival_dirty = true;
+                return;
+            }
+            // 1b. Potion drinking -> apply compiled potion effects & return Glass Bottle!
+            if held.item_id == items::POTION && p.vitals.drink_potion(held.potion_id) {
+                if p.gamemode == 0 {
+                    p.inventory.slots[slot_idx] = ItemStack::new(items::GLASS_BOTTLE, 1);
+                    let sid = p.inventory.next_state_id();
+                    let _ = p.tx.try_send(encode_container_set_slot(
+                        0,
+                        sid,
+                        slot_idx as i16,
+                        p.inventory.slots[slot_idx],
+                        comp,
+                    ));
+                }
+                let _ = p.tx.try_send(encode_entity_event(entity_id, 9, comp));
+                let _ = p.tx.try_send(encode_set_health(
+                    p.vitals.health,
+                    p.vitals.food,
+                    p.vitals.saturation,
+                    comp,
+                ));
+                for ev in p.vitals.effects.take_sync_events() {
+                    if let EffectSyncEvent::Add { effect_id, amplifier, duration_ticks } = ev {
+                        let _ = p.tx.try_send(encode_update_mob_effect(
+                            entity_id,
+                            effect_id,
+                            amplifier,
+                            duration_ticks,
+                            0x06,
+                            comp,
+                        ));
+                    }
+                }
+                guard.survival_dirty = true;
+                return;
+            }
+            // 1c. Shield raising (`IF_BLOCKS_ATTACKS`)
+            if (atomic_data::item_def(held.item_id.max(0) as u16).flags & item_flags::BLOCKS_ATTACKS) != 0 {
+                p.vitals.is_blocking = !p.vitals.is_blocking;
                 return;
             }
             // 2. Right-click quick armor equip (swaps held armor piece directly into armor slot 5..=8!)
@@ -1740,24 +2080,40 @@ impl TenantRuntime {
         let mut drop_pos = None;
         if let Some(p) = guard.players.get_mut(&entity_id) {
             if let Some(win) = p.open_window.take() {
-                if let OpenWindowKind::CraftingTable { grid, .. } = win.kind {
-                    for it in grid {
-                        if !it.is_empty() {
-                            let rem = p.inventory.add_item(it.item_id, it.count);
-                            if rem > 0 {
-                                return_items.push(ItemStack::new(it.item_id, rem));
-                            }
+                let mut transient: Vec<ItemStack> = Vec::new();
+                match win.kind {
+                    OpenWindowKind::CraftingTable { grid, .. } => transient.extend_from_slice(&grid),
+                    OpenWindowKind::Stonecutter { input, .. } => transient.push(input),
+                    OpenWindowKind::Smithing { template, base, addition, .. } => {
+                        transient.extend_from_slice(&[template, base, addition]);
+                    }
+                    OpenWindowKind::Anvil { left, right, .. } => {
+                        transient.extend_from_slice(&[left, right]);
+                    }
+                    _ => {}
+                }
+                for it in transient {
+                    if !it.is_empty() {
+                        let rem = p.inventory.add_stack(it);
+                        if rem > 0 {
+                            let mut left = it;
+                            left.count = rem;
+                            return_items.push(left);
                         }
                     }
+                }
+                if !return_items.is_empty() {
                     drop_pos = Some((p.dimension, p.x, p.y + 1.0, p.z));
                 }
             }
             if !p.inventory.cursor.is_empty() {
                 let c = p.inventory.cursor;
                 p.inventory.cursor = ItemStack::EMPTY;
-                let rem = p.inventory.add_item(c.item_id, c.count);
+                let rem = p.inventory.add_stack(c);
                 if rem > 0 {
-                    return_items.push(ItemStack::new(c.item_id, rem));
+                    let mut left = c;
+                    left.count = rem;
+                    return_items.push(left);
                     drop_pos = Some((p.dimension, p.x, p.y + 1.0, p.z));
                 }
             }
@@ -1804,12 +2160,7 @@ impl TenantRuntime {
                     |i| i == 0,
                     &mut |s| {
                         for idx in 1..=4 {
-                            if !s[idx].is_empty() {
-                                s[idx].count -= 1;
-                                if s[idx].count == 0 {
-                                    s[idx] = ItemStack::EMPTY;
-                                }
-                            }
+                            consume_craft_slot(&mut s[idx]);
                         }
                         let g = [s[1], s[2], s[3], s[4]];
                         s[0] = match_crafting_recipe(2, 2, &g).unwrap_or(ItemStack::EMPTY);
@@ -1852,12 +2203,7 @@ impl TenantRuntime {
                             |i| i == 0,
                             &mut |s| {
                                 for idx in 1..=9 {
-                                    if !s[idx].is_empty() {
-                                        s[idx].count -= 1;
-                                        if s[idx].count == 0 {
-                                            s[idx] = ItemStack::EMPTY;
-                                        }
-                                    }
+                                    consume_craft_slot(&mut s[idx]);
                                 }
                                 s[0] = match_crafting_recipe(3, 3, &s[1..10]).unwrap_or(ItemStack::EMPTY);
                             },
@@ -1887,10 +2233,10 @@ impl TenantRuntime {
                     }
                     guard.survival_dirty = true;
                 }
-                Some(OpenWindowKind::Furnace { pos }) => {
+                Some(OpenWindowKind::Furnace { pos, station }) => {
                     let mut f = match guard.block_entities.get(&(dim, pos)) {
                         Some(BlockEntityState::Furnace(fs)) => fs.clone(),
-                        _ => FurnaceState::default(),
+                        _ => FurnaceState::new_station(station),
                     };
                     let mut awarded_xp = 0i32;
                     if let Some(p) = guard.players.get_mut(&entity_id) {
@@ -1979,6 +2325,281 @@ impl TenantRuntime {
                     guard.block_entities.insert((dim, pos), BlockEntityState::Chest(ch));
                     guard.survival_dirty = true;
                 }
+                Some(OpenWindowKind::EnderChest) => {
+                    if let Some(p) = guard.players.get_mut(&entity_id) {
+                        let mut slots = vec![ItemStack::EMPTY; 63];
+                        slots[0..27].copy_from_slice(&p.inventory.ender_chest);
+                        slots[27..63].copy_from_slice(&p.inventory.slots[9..45]);
+                        let mut cursor = p.inventory.cursor;
+                        dropped = handle_slot_click(
+                            &mut slots,
+                            &mut cursor,
+                            &mut p.inventory.drag,
+                            pkt.slot,
+                            pkt.button,
+                            pkt.mode,
+                            54,
+                            |_| false,
+                            &mut |_| {},
+                            &mut |_| {},
+                        );
+                        p.inventory.ender_chest.copy_from_slice(&slots[0..27]);
+                        p.inventory.slots[9..45].copy_from_slice(&slots[27..63]);
+                        p.inventory.cursor = cursor;
+                        let sid = p.inventory.next_state_id();
+                        let _ = tx.try_send(encode_container_set_content(
+                            pkt.window_id,
+                            sid,
+                            &slots,
+                            cursor,
+                            comp,
+                        ));
+                    }
+                    guard.survival_dirty = true;
+                }
+                Some(OpenWindowKind::BrewingStand { pos }) => {
+                    let mut bs = match guard.block_entities.get(&(dim, pos)) {
+                        Some(BlockEntityState::BrewingStand(b)) => b.clone(),
+                        _ => BrewingStandState::default(),
+                    };
+                    if let Some(p) = guard.players.get_mut(&entity_id) {
+                        let mut slots = vec![ItemStack::EMPTY; 41];
+                        slots[0..5].copy_from_slice(&bs.slots);
+                        slots[5..41].copy_from_slice(&p.inventory.slots[9..45]);
+                        let mut cursor = p.inventory.cursor;
+                        dropped = handle_slot_click(
+                            &mut slots,
+                            &mut cursor,
+                            &mut p.inventory.drag,
+                            pkt.slot,
+                            pkt.button,
+                            pkt.mode,
+                            32,
+                            |_| false,
+                            &mut |_| {},
+                            &mut |_| {},
+                        );
+                        bs.slots.copy_from_slice(&slots[0..5]);
+                        p.inventory.slots[9..45].copy_from_slice(&slots[5..41]);
+                        p.inventory.cursor = cursor;
+                        let sid = p.inventory.next_state_id();
+                        let _ = tx.try_send(encode_container_set_content(
+                            pkt.window_id,
+                            sid,
+                            &slots,
+                            cursor,
+                            comp,
+                        ));
+                    }
+                    guard.block_entities.insert((dim, pos), BlockEntityState::BrewingStand(bs));
+                    guard.survival_dirty = true;
+                }
+                Some(OpenWindowKind::Hopper { pos }) => {
+                    let mut hp = match guard.block_entities.get(&(dim, pos)) {
+                        Some(BlockEntityState::Hopper(h)) => h.clone(),
+                        _ => HopperState::default(),
+                    };
+                    if let Some(p) = guard.players.get_mut(&entity_id) {
+                        let mut slots = vec![ItemStack::EMPTY; 41];
+                        slots[0..5].copy_from_slice(&hp.slots);
+                        slots[5..41].copy_from_slice(&p.inventory.slots[9..45]);
+                        let mut cursor = p.inventory.cursor;
+                        dropped = handle_slot_click(
+                            &mut slots,
+                            &mut cursor,
+                            &mut p.inventory.drag,
+                            pkt.slot,
+                            pkt.button,
+                            pkt.mode,
+                            32,
+                            |_| false,
+                            &mut |_| {},
+                            &mut |_| {},
+                        );
+                        hp.slots.copy_from_slice(&slots[0..5]);
+                        p.inventory.slots[9..45].copy_from_slice(&slots[5..41]);
+                        p.inventory.cursor = cursor;
+                        let sid = p.inventory.next_state_id();
+                        let _ = tx.try_send(encode_container_set_content(
+                            pkt.window_id,
+                            sid,
+                            &slots,
+                            cursor,
+                            comp,
+                        ));
+                    }
+                    guard.block_entities.insert((dim, pos), BlockEntityState::Hopper(hp));
+                    guard.survival_dirty = true;
+                }
+                Some(OpenWindowKind::Stonecutter { input, selected }) => {
+                    if let Some(p) = guard.players.get_mut(&entity_id) {
+                        let mut slots = vec![ItemStack::EMPTY; 38];
+                        slots[0] = input;
+                        let compute_sc = |inp: ItemStack, sel: usize| -> ItemStack {
+                            if inp.is_empty() || inp.item_id <= 0 {
+                                return ItemStack::EMPTY;
+                            }
+                            let recs = atomic_data::stonecutting_for_item(inp.item_id as u16);
+                            recs.get(sel)
+                                .or_else(|| recs.first())
+                                .and_then(|&ri| atomic_data::STONECUTTING_RECIPES.get(ri as usize))
+                                .map(|r| ItemStack::new(r.output_id as i32, r.output_count))
+                                .unwrap_or(ItemStack::EMPTY)
+                        };
+                        slots[1] = compute_sc(input, selected);
+                        slots[2..38].copy_from_slice(&p.inventory.slots[9..45]);
+                        let mut cursor = p.inventory.cursor;
+                        dropped = handle_slot_click(
+                            &mut slots,
+                            &mut cursor,
+                            &mut p.inventory.drag,
+                            pkt.slot,
+                            pkt.button,
+                            pkt.mode,
+                            29,
+                            |i| i == 1,
+                            &mut |s| {
+                                consume_craft_slot(&mut s[0]);
+                                s[1] = compute_sc(s[0], selected);
+                            },
+                            &mut |s| {
+                                s[1] = compute_sc(s[0], selected);
+                            },
+                        );
+                        p.inventory.slots[9..45].copy_from_slice(&slots[2..38]);
+                        p.inventory.cursor = cursor;
+                        p.open_window = Some(OpenWindow {
+                            window_id: pkt.window_id,
+                            kind: OpenWindowKind::Stonecutter {
+                                input: slots[0],
+                                selected,
+                            },
+                        });
+                        let sid = p.inventory.next_state_id();
+                        let _ = tx.try_send(encode_container_set_content(
+                            pkt.window_id,
+                            sid,
+                            &slots,
+                            cursor,
+                            comp,
+                        ));
+                    }
+                    guard.survival_dirty = true;
+                }
+                Some(OpenWindowKind::Smithing { template, base, addition, output }) => {
+                    if let Some(p) = guard.players.get_mut(&entity_id) {
+                        let mut slots = vec![ItemStack::EMPTY; 40];
+                        slots[0] = template;
+                        slots[1] = base;
+                        slots[2] = addition;
+                        slots[3] = output;
+                        slots[4..40].copy_from_slice(&p.inventory.slots[9..45]);
+                        let compute_sm = |s: &[ItemStack]| -> ItemStack {
+                            if s[0].is_empty() || s[1].is_empty() || s[2].is_empty() {
+                                return ItemStack::EMPTY;
+                            }
+                            if let Some(out_id) = atomic_data::match_smithing(
+                                s[0].item_id as u16,
+                                s[1].item_id as u16,
+                                s[2].item_id as u16,
+                            ) {
+                                let mut out = s[1];
+                                out.item_id = out_id as i32;
+                                out.count = 1;
+                                out
+                            } else {
+                                ItemStack::EMPTY
+                            }
+                        };
+                        let mut cursor = p.inventory.cursor;
+                        dropped = handle_slot_click(
+                            &mut slots,
+                            &mut cursor,
+                            &mut p.inventory.drag,
+                            pkt.slot,
+                            pkt.button,
+                            pkt.mode,
+                            31,
+                            |i| i == 3,
+                            &mut |s| {
+                                consume_craft_slot(&mut s[0]);
+                                consume_craft_slot(&mut s[1]);
+                                consume_craft_slot(&mut s[2]);
+                                s[3] = compute_sm(s);
+                            },
+                            &mut |s| {
+                                s[3] = compute_sm(s);
+                            },
+                        );
+                        p.inventory.slots[9..45].copy_from_slice(&slots[4..40]);
+                        p.inventory.cursor = cursor;
+                        p.open_window = Some(OpenWindow {
+                            window_id: pkt.window_id,
+                            kind: OpenWindowKind::Smithing {
+                                template: slots[0],
+                                base: slots[1],
+                                addition: slots[2],
+                                output: slots[3],
+                            },
+                        });
+                        let sid = p.inventory.next_state_id();
+                        let _ = tx.try_send(encode_container_set_content(
+                            pkt.window_id,
+                            sid,
+                            &slots,
+                            cursor,
+                            comp,
+                        ));
+                    }
+                    guard.survival_dirty = true;
+                }
+                Some(OpenWindowKind::Anvil { left, right, output }) => {
+                    if let Some(p) = guard.players.get_mut(&entity_id) {
+                        let mut slots = vec![ItemStack::EMPTY; 39];
+                        slots[0] = left;
+                        slots[1] = right;
+                        slots[2] = output;
+                        slots[3..39].copy_from_slice(&p.inventory.slots[9..45]);
+                        let mut cursor = p.inventory.cursor;
+                        dropped = handle_slot_click(
+                            &mut slots,
+                            &mut cursor,
+                            &mut p.inventory.drag,
+                            pkt.slot,
+                            pkt.button,
+                            pkt.mode,
+                            30,
+                            |i| i == 2,
+                            &mut |s| {
+                                s[0] = ItemStack::EMPTY;
+                                s[1] = ItemStack::EMPTY;
+                                s[2] = ItemStack::EMPTY;
+                            },
+                            &mut |s| {
+                                s[2] = compute_anvil_result(s[0], s[1]);
+                            },
+                        );
+                        p.inventory.slots[9..45].copy_from_slice(&slots[3..39]);
+                        p.inventory.cursor = cursor;
+                        p.open_window = Some(OpenWindow {
+                            window_id: pkt.window_id,
+                            kind: OpenWindowKind::Anvil {
+                                left: slots[0],
+                                right: slots[1],
+                                output: slots[2],
+                            },
+                        });
+                        let sid = p.inventory.next_state_id();
+                        let _ = tx.try_send(encode_container_set_content(
+                            pkt.window_id,
+                            sid,
+                            &slots,
+                            cursor,
+                            comp,
+                        ));
+                    }
+                    guard.survival_dirty = true;
+                }
                 None => {}
             }
         }
@@ -1988,7 +2609,8 @@ impl TenantRuntime {
         }
     }
 
-    /// Damage a player with vanilla armor reduction, 10-tick i-frames, knockback, and death drops.
+    /// Damage a player with data-driven damage flags, Shield blocking, armor+EPF reduction,
+    /// durability wear, 10-tick i-frames, knockback, Totem of Undying, and death drops.
     fn damage_player_locked(
         &self,
         guard: &mut TenantInner,
@@ -1999,19 +2621,134 @@ impl TenantRuntime {
         knockback: Option<(f64, f64, f64)>,
     ) -> bool {
         let comp = self.compression;
-        let Some((dim, armor, tough, is_creative, username)) = guard.players.get(&target_eid).map(|p| {
-            let (a, t) = p.inventory.total_armor();
-            (p.dimension, a, t, p.gamemode == 1, p.username.clone())
-        }) else {
+        let dflags = atomic_data::damage_type_def(damage_type)
+            .map(|d| d.tag_mask)
+            .unwrap_or(0);
+        let Some((dim, armor, tough, ench_mult, has_shield, is_creative, username)) =
+            guard.players.get(&target_eid).map(|p| {
+                let (a, t) = p.inventory.total_armor();
+                let armor_slots = p.inventory.armor_slots();
+                let (em, _thorns) = armor_enchant_mitigation(&armor_slots, dflags);
+                let main = p.inventory.hotbar_slot(p.held_slot);
+                let off = p.inventory.slots[45];
+                let shield = (atomic_data::item_def(main.item_id.max(0) as u16).flags
+                    & item_flags::BLOCKS_ATTACKS)
+                    != 0
+                    || (atomic_data::item_def(off.item_id.max(0) as u16).flags
+                        & item_flags::BLOCKS_ATTACKS)
+                        != 0;
+                (p.dimension, a, t, em, shield, p.gamemode == 1, p.username.clone())
+            })
+        else {
             return false;
         };
 
         let outcome = match guard.players.get_mut(&target_eid) {
-            Some(p) => p.vitals.apply_damage(raw_damage, damage_type, armor, tough, is_creative),
+            Some(p) => p.vitals.apply_damage_full(
+                raw_damage,
+                damage_type,
+                armor,
+                tough,
+                ench_mult,
+                has_shield,
+                is_creative,
+            ),
             None => return false,
         };
+        if outcome.blocked_by_shield {
+            // Damage shield durability by 1 + play shield block event (29)
+            let seed_now = guard.meta.world_age as u64 ^ (target_eid as u64);
+            if let Some(p) = guard.players.get_mut(&target_eid) {
+                let main_idx = 36 + (p.held_slot as usize % 9);
+                let idx = if (atomic_data::item_def(p.inventory.slots[main_idx].item_id.max(0) as u16).flags
+                    & item_flags::BLOCKS_ATTACKS)
+                    != 0
+                {
+                    main_idx
+                } else {
+                    45
+                };
+                p.inventory.slots[idx].apply_durability_damage(1, seed_now);
+                let sid = p.inventory.next_state_id();
+                let _ = p.tx.try_send(encode_container_set_slot(0, sid, idx as i16, p.inventory.slots[idx], comp));
+            }
+            guard.broadcast_dim(dim, encode_entity_event(target_eid, 29, comp));
+            return false;
+        }
         if !outcome.applied {
             return false;
+        }
+
+        // Totem of Undying check (`item_flags::DEATH_PROTECTION`) on fatal non-void damage!
+        let mut saved_by_totem = false;
+        if outcome.died && damage_type != damage_type_id::OUT_OF_WORLD {
+            if let Some(p) = guard.players.get_mut(&target_eid) {
+                let main_idx = 36 + (p.held_slot as usize % 9);
+                let totem_slot = if (atomic_data::item_def(p.inventory.slots[45].item_id.max(0) as u16).flags
+                    & item_flags::DEATH_PROTECTION)
+                    != 0
+                {
+                    Some(45usize)
+                } else if (atomic_data::item_def(p.inventory.slots[main_idx].item_id.max(0) as u16).flags
+                    & item_flags::DEATH_PROTECTION)
+                    != 0
+                {
+                    Some(main_idx)
+                } else {
+                    None
+                };
+                if let Some(ts) = totem_slot {
+                    p.inventory.slots[ts] = ItemStack::EMPTY;
+                    p.vitals.trigger_totem_of_undying();
+                    let sid = p.inventory.next_state_id();
+                    let _ = p.tx.try_send(encode_container_set_slot(0, sid, ts as i16, ItemStack::EMPTY, comp));
+                    for ev in p.vitals.effects.take_sync_events() {
+                        match ev {
+                            EffectSyncEvent::Add { effect_id, amplifier, duration_ticks } => {
+                                let _ = p.tx.try_send(encode_update_mob_effect(
+                                    target_eid,
+                                    effect_id,
+                                    amplifier,
+                                    duration_ticks,
+                                    0x06,
+                                    comp,
+                                ));
+                            }
+                            EffectSyncEvent::Remove { effect_id } => {
+                                let _ = p.tx.try_send(encode_remove_mob_effect(target_eid, effect_id, comp));
+                            }
+                        }
+                    }
+                    saved_by_totem = true;
+                }
+            }
+            if saved_by_totem {
+                guard.broadcast_dim(dim, encode_entity_event(target_eid, 35, comp));
+            }
+        }
+
+        // Armor durability wear on full non-armor-bypassing hits
+        if outcome.full_hit && !saved_by_totem && (dflags & atomic_data::damage_flags::BYPASSES_ARMOR) == 0 {
+            let seed_now = guard.meta.world_age as u64 ^ (target_eid as u64);
+            if let Some(p) = guard.players.get_mut(&target_eid) {
+                let mut wore = false;
+                for idx in 5..=8 {
+                    if p.inventory.slots[idx].max_damage() > 0 {
+                        p.inventory.slots[idx].apply_durability_damage(1, seed_now.wrapping_add(idx as u64));
+                        wore = true;
+                    }
+                }
+                if wore {
+                    let sid = p.inventory.next_state_id();
+                    let _ = p.tx.try_send(encode_container_set_content(
+                        0,
+                        sid,
+                        &p.inventory.slots,
+                        p.inventory.cursor,
+                        comp,
+                    ));
+                }
+            }
         }
 
         if let Some(p) = guard.players.get_mut(&target_eid) {
@@ -2037,7 +2774,7 @@ impl TenantRuntime {
             }
         }
 
-        if outcome.died {
+        if outcome.died && !saved_by_totem {
             let mut death_drops = Vec::new();
             let mut dpos = (0.0, 64.0, 0.0);
             if let Some(p) = guard.players.get_mut(&target_eid) {
@@ -2068,15 +2805,12 @@ impl TenantRuntime {
         true
     }
 
-    /// Handle melee combat (`INTERACT` action=1 Attack) on both Players (PvP) and Mobs (PvE).
+    /// Handle melee combat (`INTERACT` action=1 Attack) AND mob interaction (action=0 feeding/breeding/shearing).
     pub fn handle_interact(&self, attacker_eid: i32, pkt: &InteractPacket) {
-        if pkt.action != 1 {
-            return;
-        }
         let mut guard = self.inner.lock();
         let comp = self.compression;
         let now_tick = guard.meta.world_age.max(0) as u64;
-        let Some((dim, ax, ay, az, held_item, sprinting, falling, is_dead, last_atk)) =
+        let Some((dim, ax, ay, az, held_item, held_slot, gamemode, sprinting, falling, is_dead, last_atk, melee_eff)) =
             guard.players.get(&attacker_eid).map(|p| {
                 (
                     p.dimension,
@@ -2084,10 +2818,13 @@ impl TenantRuntime {
                     p.y,
                     p.z,
                     p.inventory.hotbar_slot(p.held_slot),
+                    p.held_slot,
+                    p.gamemode,
                     p.vitals.is_sprinting,
                     !p.on_ground && p.vitals.fall_distance > 0.1,
                     p.vitals.is_dead,
                     p.last_attack_tick,
+                    p.vitals.melee_effect_modifier(),
                 )
             })
         else {
@@ -2097,13 +2834,108 @@ impl TenantRuntime {
             return;
         }
 
+        // Action 0 / 2: Right-click mob interaction (feeding/breeding via `breed_tag` & shearing Sheep!)
+        if pkt.action == 0 || pkt.action == 2 {
+            if let Some(idx) = guard
+                .mobs
+                .iter()
+                .position(|m| m.entity_id == pkt.entity_id && m.dimension == dim)
+            {
+                let (etype, mx, my, mz, can_feed, is_sheep_shear) = {
+                    let m = &guard.mobs[idx];
+                    let shear = held_item.item_id == items::SHEARS
+                        && matches!(m.extra, MobExtra::Sheep { sheared: false });
+                    (
+                        m.entity_type_id,
+                        m.x,
+                        m.y,
+                        m.z,
+                        m.is_tempted_by(held_item.item_id) && m.love_ticks == 0,
+                        shear,
+                    )
+                };
+                if is_sheep_shear {
+                    guard.mobs[idx].extra = MobExtra::Sheep { sheared: true };
+                    self.spawn_dropped_item_locked(
+                        &mut guard,
+                        dim,
+                        ItemStack::new(items::WHITE_WOOL, 2),
+                        mx,
+                        my + 0.5,
+                        mz,
+                    );
+                    return;
+                }
+                if can_feed {
+                    guard.mobs[idx].love_ticks = 600;
+                    if gamemode == 0 {
+                        if let Some(p) = guard.players.get_mut(&attacker_eid) {
+                            let slot_idx = 36 + (held_slot as usize % 9);
+                            p.inventory.consume_held(held_slot, 1);
+                            let sid = p.inventory.next_state_id();
+                            let _ = p.tx.try_send(encode_container_set_slot(
+                                0,
+                                sid,
+                                slot_idx as i16,
+                                p.inventory.slots[slot_idx],
+                                comp,
+                            ));
+                        }
+                    }
+                    // Look for a nearby partner of the same entity_type_id in love -> spawn baby!
+                    let partner_idx = guard.mobs.iter().enumerate().position(|(i, other)| {
+                        i != idx
+                            && other.dimension == dim
+                            && other.entity_type_id == etype
+                            && other.love_ticks > 0
+                            && (other.x - mx).powi(2) + (other.z - mz).powi(2) <= 64.0
+                    });
+                    if let Some(pidx) = partner_idx {
+                        guard.mobs[idx].love_ticks = 0;
+                        guard.mobs[pidx].love_ticks = 0;
+                        let eid = self.alloc_entity_id();
+                        let uuid = Uuid::new_v4();
+                        let mut baby = WorldMob::new(eid, uuid, etype, dim, mx, my, mz);
+                        baby.is_baby = true;
+                        guard.broadcast_dim(
+                            dim,
+                            encode_spawn_entity(eid, uuid, baby.entity_type(), mx, my, mz, 0.0, 0.0, comp),
+                        );
+                        guard.mobs.push(baby);
+                    }
+                }
+            }
+            return;
+        }
+
+        if pkt.action != 1 {
+            return;
+        }
+
         let elapsed_ticks = if last_atk == 0 { 100 } else { now_tick.saturating_sub(last_atk) };
         let cd_mult = attack_cooldown_multiplier(elapsed_ticks, held_item.item_id);
-        let base_dmg = items::attack_damage(held_item.item_id) * cd_mult;
-        let dmg = if falling && cd_mult > 0.9 { base_dmg * 1.5 } else { base_dmg };
+        let raw_base = (items::attack_damage(held_item.item_id) + melee_eff).max(0.5);
+        let base_dmg = raw_base * cd_mult;
+        let dmg_core = if falling && cd_mult > 0.9 { base_dmg * 1.5 } else { base_dmg };
+        let dmg_seed = now_tick.wrapping_mul(6364136223846793005) ^ (pkt.entity_id as u64);
+
         if let Some(p) = guard.players.get_mut(&attacker_eid) {
             p.last_attack_tick = now_tick;
             p.vitals.add_exhaustion(0.1);
+            if gamemode == 0 {
+                let slot_idx = 36 + (held_slot as usize % 9);
+                if p.inventory.slots[slot_idx].max_damage() > 0 {
+                    p.inventory.slots[slot_idx].apply_durability_damage(1, dmg_seed);
+                    let sid = p.inventory.next_state_id();
+                    let _ = p.tx.try_send(encode_container_set_slot(
+                        0,
+                        sid,
+                        slot_idx as i16,
+                        p.inventory.slots[slot_idx],
+                        comp,
+                    ));
+                }
+            }
         }
 
         // Case 1: Attacking another Player (PvP)
@@ -2117,48 +2949,66 @@ impl TenantRuntime {
             }
             let dist_sq = (vx - ax).powi(2) + (vy - ay).powi(2) + (vz - az).powi(2);
             if dist_sq <= 36.0 {
-                let kb = knockback_vector(ax, az, vx, vz, sprinting);
+                let (ench_dmg, kb_lvl, fire_t, _) = weapon_enchant_bonuses(held_item, false, false);
+                let total_dmg = dmg_core + ench_dmg * cd_mult;
+                let (mut kx, ky, mut kz) = knockback_vector(ax, az, vx, vz, sprinting);
+                if kb_lvl > 0 {
+                    let scale = 1.0 + 0.5 * (kb_lvl as f64);
+                    kx *= scale;
+                    kz *= scale;
+                }
+                if fire_t > 0 {
+                    if let Some(vp) = guard.players.get_mut(&pkt.entity_id) {
+                        vp.vitals.fire_ticks = vp.vitals.fire_ticks.max(fire_t);
+                    }
+                }
                 self.damage_player_locked(
                     &mut guard,
                     pkt.entity_id,
-                    dmg,
+                    total_dmg,
                     damage_type_id::PLAYER_ATTACK,
                     Some(attacker_eid),
-                    Some(kb),
+                    Some((kx, ky, kz)),
                 );
             }
             return;
         }
 
-        // Case 2: Attacking a Mob (PvE)
+        // Case 2: Attacking ANY of the 151 Mob / Entity types (PvE)
         let mob_idx = guard
             .mobs
             .iter()
             .position(|m| m.entity_id == pkt.entity_id && m.dimension == dim);
         if let Some(idx) = mob_idx {
-            let (mx, my, mz, invuln) = {
+            let (mx, my, mz, invuln, is_undead, is_arthropod) = {
                 let m = &guard.mobs[idx];
-                (m.x, m.y, m.z, m.invulnerable_ticks)
+                (m.x, m.y, m.z, m.invulnerable_ticks, m.is_undead(), m.is_arthropod())
             };
             let dist_sq = (mx - ax).powi(2) + (my - ay).powi(2) + (mz - az).powi(2);
             if dist_sq > 36.0 || invuln > 10 {
                 return;
             }
-            let (kx, ky, kz) = knockback_vector(ax, az, mx, mz, sprinting);
+            let (ench_dmg, kb_lvl, fire_t, looting_lvl) =
+                weapon_enchant_bonuses(held_item, is_undead, is_arthropod);
+            let total_dmg = dmg_core + ench_dmg * cd_mult;
+            let (mut kx, ky, mut kz) = knockback_vector(ax, az, mx, mz, sprinting);
+            if kb_lvl > 0 {
+                let scale = 1.0 + 0.5 * (kb_lvl as f64);
+                kx *= scale;
+                kz *= scale;
+            }
             let died = {
                 let m = &mut guard.mobs[idx];
-                m.health -= dmg;
+                m.health -= total_dmg;
                 m.invulnerable_ticks = 20;
-                m.vx = kx * 0.5;
-                m.vy = ky;
-                m.vz = kz * 0.5;
-                if !m.kind.is_hostile() {
-                    m.goal = AiGoal::PanicFlee { ticks_left: 60 };
-                } else {
-                    m.goal = AiGoal::ChasePlayer {
-                        target_eid: attacker_eid,
-                    };
+                if fire_t > 0 && (m.def().flags & entity_flags::FIRE_IMMUNE) == 0 {
+                    m.fire_ticks = m.fire_ticks.max(fire_t);
                 }
+                let kb_res = (1.0 - m.def().knockback_res as f64).clamp(0.0, 1.0);
+                m.vx = kx * 0.5 * kb_res;
+                m.vy = ky * kb_res;
+                m.vz = kz * 0.5 * kb_res;
+                m.on_damaged(Some(attacker_eid), dmg_seed);
                 m.health <= 0.0
             };
 
@@ -2179,7 +3029,42 @@ impl TenantRuntime {
                 let dead = guard.mobs.remove(idx);
                 guard.broadcast_dim(dim, encode_entity_event(dead.entity_id, 3, comp));
                 guard.broadcast_dim(dim, encode_remove_entities(&[dead.entity_id], comp));
-                let (drops, xp) = dead.kind.death_drops();
+                // Slime / Magma Cube death splitting!
+                if let MobExtra::Slime { size } = dead.extra {
+                    if size > 1 {
+                        let child_size = size / 2;
+                        for off in [-0.5f64, 0.5f64] {
+                            let ceid = self.alloc_entity_id();
+                            let cuuid = Uuid::new_v4();
+                            let child = WorldMob::new_slime_child(
+                                ceid,
+                                cuuid,
+                                dead.entity_type_id,
+                                dim,
+                                dead.x + off,
+                                dead.y + 0.2,
+                                dead.z - off,
+                                child_size,
+                            );
+                            guard.broadcast_dim(
+                                dim,
+                                encode_spawn_entity(
+                                    ceid,
+                                    cuuid,
+                                    child.entity_type(),
+                                    child.x,
+                                    child.y,
+                                    child.z,
+                                    0.0,
+                                    0.0,
+                                    comp,
+                                ),
+                            );
+                            guard.mobs.push(child);
+                        }
+                    }
+                }
+                let (drops, xp) = dead.roll_death_drops(true, looting_lvl, dmg_seed);
                 for drop_item in drops {
                     self.spawn_dropped_item_locked(&mut guard, dim, drop_item, dead.x, dead.y + 0.3, dead.z);
                 }
@@ -2399,18 +3284,7 @@ impl TenantRuntime {
             "summon" if parts.len() >= 2 => {
                 let raw_name = parts[1].to_ascii_lowercase();
                 let clean = raw_name.strip_prefix("minecraft:").unwrap_or(&raw_name);
-                let kind = match clean {
-                    "pig" => Some(MobKind::Pig),
-                    "cow" => Some(MobKind::Cow),
-                    "sheep" => Some(MobKind::Sheep),
-                    "chicken" => Some(MobKind::Chicken),
-                    "zombie" => Some(MobKind::Zombie),
-                    "skeleton" => Some(MobKind::Skeleton),
-                    "creeper" => Some(MobKind::Creeper),
-                    "spider" => Some(MobKind::Spider),
-                    _ => None,
-                };
-                if let Some(k) = kind {
+                if let Some(etype_id) = atomic_data::entity_id_by_name(clean) {
                     let eid = self.alloc_entity_id();
                     let uuid = Uuid::new_v4();
                     let (mx, my, mz) = if parts.len() >= 5 {
@@ -2422,17 +3296,159 @@ impl TenantRuntime {
                     } else {
                         (px + 2.0, py, pz)
                     };
-                    let mob = WorldMob::new(eid, uuid, k, dim, mx, my, mz);
+                    let mob = WorldMob::new(eid, uuid, etype_id, dim, mx, my, mz);
                     guard.broadcast_dim(
                         dim,
                         encode_spawn_entity(eid, uuid, mob.entity_type(), mx, my, mz, 0.0, 0.0, comp),
                     );
                     guard.mobs.push(mob);
                     let _ = tx.try_send(encode_system_chat(
-                        &format!("Summoned {:?} (entity #{eid})", k),
+                        &format!("Summoned minecraft:{clean} (entity #{eid})"),
                         false,
                         comp,
                     ));
+                }
+            }
+            "enchant" if parts.len() >= 2 => {
+                // /enchant [@s] <enchantment> [level]
+                let off = if parts.len() >= 3 && (parts[1].starts_with('@') || atomic_data::enchantment_by_name(parts[1]).is_none()) {
+                    2
+                } else {
+                    1
+                };
+                if parts.len() > off {
+                    let ename = parts[off].to_ascii_lowercase();
+                    let lvl = parts.get(off + 1).and_then(|s| s.parse::<u8>().ok()).unwrap_or(1).max(1);
+                    if let Some(edef) = atomic_data::enchantment_by_name(&ename) {
+                        let clamped = lvl.min(edef.max_level.max(1));
+                        if let Some(p) = guard.players.get_mut(&entity_id) {
+                            let slot_idx = 36 + (p.held_slot as usize % 9);
+                            if !p.inventory.slots[slot_idx].is_empty() {
+                                p.inventory.slots[slot_idx].set_enchant(edef.id, clamped);
+                                let sid = p.inventory.next_state_id();
+                                let _ = tx.try_send(encode_container_set_slot(
+                                    0,
+                                    sid,
+                                    slot_idx as i16,
+                                    p.inventory.slots[slot_idx],
+                                    comp,
+                                ));
+                                let _ = tx.try_send(encode_system_chat(
+                                    &format!("Applied enchantment {} {} to held item", edef.name, clamped),
+                                    false,
+                                    comp,
+                                ));
+                                guard.survival_dirty = true;
+                            }
+                        }
+                    }
+                }
+            }
+            "effect" if parts.len() >= 2 => {
+                // /effect give [@s] <effect> [seconds] [amplifier]  OR  /effect clear [@s] [effect]
+                match parts[1] {
+                    "clear" => {
+                        if let Some(p) = guard.players.get_mut(&entity_id) {
+                            p.vitals.effects.clear();
+                            for ev in p.vitals.effects.take_sync_events() {
+                                if let EffectSyncEvent::Remove { effect_id } = ev {
+                                    let _ = tx.try_send(encode_remove_mob_effect(entity_id, effect_id, comp));
+                                }
+                            }
+                        }
+                        let _ = tx.try_send(encode_system_chat("Cleared effects", false, comp));
+                    }
+                    "give" if parts.len() >= 3 => {
+                        let off = if parts.len() >= 4 && (parts[2].starts_with('@') || atomic_data::status_effect_by_name(parts[2]).is_none()) {
+                            3
+                        } else {
+                            2
+                        };
+                        if parts.len() > off {
+                            let ef_name = parts[off].to_ascii_lowercase();
+                            let secs = parts.get(off + 1).and_then(|s| s.parse::<i32>().ok()).unwrap_or(30).clamp(1, 10000);
+                            let amp = parts.get(off + 2).and_then(|s| s.parse::<u8>().ok()).unwrap_or(0);
+                            if let Some(sdef) = atomic_data::status_effect_by_name(&ef_name) {
+                                if let Some(p) = guard.players.get_mut(&entity_id) {
+                                    p.vitals.apply_status_effect(sdef.id, amp, secs * 20);
+                                    for ev in p.vitals.effects.take_sync_events() {
+                                        if let EffectSyncEvent::Add { effect_id, amplifier, duration_ticks } = ev {
+                                            let _ = tx.try_send(encode_update_mob_effect(
+                                                entity_id,
+                                                effect_id,
+                                                amplifier,
+                                                duration_ticks,
+                                                0x06,
+                                                comp,
+                                            ));
+                                        }
+                                    }
+                                    if p.vitals.dirty_health {
+                                        let _ = tx.try_send(encode_set_health(
+                                            p.vitals.health,
+                                            p.vitals.food,
+                                            p.vitals.saturation,
+                                            comp,
+                                        ));
+                                        p.vitals.dirty_health = false;
+                                    }
+                                }
+                                let _ = tx.try_send(encode_system_chat(
+                                    &format!("Applied effect {} to player", sdef.name),
+                                    false,
+                                    comp,
+                                ));
+                            }
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            "fill" if parts.len() >= 8 => {
+                let parse_coord = |tok: &str, base: f64| -> Option<i32> {
+                    if let Some(rest) = tok.strip_prefix('~') {
+                        let delta = if rest.is_empty() { 0 } else { rest.parse::<i32>().ok()? };
+                        Some(base.floor() as i32 + delta)
+                    } else {
+                        tok.parse::<i32>().ok()
+                    }
+                };
+                if let (Some(x1), Some(y1), Some(z1), Some(x2), Some(y2), Some(z2)) = (
+                    parse_coord(parts[1], px),
+                    parse_coord(parts[2], py),
+                    parse_coord(parts[3], pz),
+                    parse_coord(parts[4], px),
+                    parse_coord(parts[5], py),
+                    parse_coord(parts[6], pz),
+                ) {
+                    if let Some(state) = blocks::block_from_name(parts[7]) {
+                        let (lx, hx) = (x1.min(x2), x1.max(x2));
+                        let (ly, hy) = (y1.min(y2), y1.max(y2));
+                        let (lz, hz) = (z1.min(z2), z1.max(z2));
+                        let vol = ((hx - lx + 1) as i64) * ((hy - ly + 1) as i64) * ((hz - lz + 1) as i64);
+                        if vol > 0 && vol <= 4096 {
+                            let mut filled = 0u32;
+                            for bx in lx..=hx {
+                                for by in ly..=hy {
+                                    for bz in lz..=hz {
+                                        let bp = BlockPos::new(bx, by, bz);
+                                        if let Some((_, ev)) = guard
+                                            .world_for_mut(dim)
+                                            .set_block_with_events(bp, state, current_tick, interner)
+                                        {
+                                            self.broadcast_world_events_locked(&mut guard, dim, ev);
+                                            filled += 1;
+                                        }
+                                    }
+                                }
+                            }
+                            let _ = tx.try_send(encode_system_chat(
+                                &format!("Successfully filled {filled} blocks"),
+                                false,
+                                comp,
+                            ));
+                        }
+                    }
                 }
             }
             "damage" if parts.len() >= 2 => {
@@ -2667,41 +3683,135 @@ impl TenantRuntime {
             }
         }
 
-        // 2. Tick active Furnaces (200-tick smelting + lit block state + live CONTAINER_SET_DATA sync!)
+        // 2. Tick active Furnaces / Blast Furnaces / Smokers, Brewing Stands & Hoppers!
         if !guard.block_entities.is_empty() {
             let t0 = Instant::now();
-            let mut lit_flips: Vec<(Dimension, BlockPos, bool)> = Vec::new();
+            let mut lit_flips: Vec<(Dimension, BlockPos, u8, bool)> = Vec::new();
             let mut dirty_furnaces: Vec<(Dimension, BlockPos, u16, u16, u16, u16, ItemStack, ItemStack, ItemStack)> = Vec::new();
+            let mut dirty_brews: Vec<(Dimension, BlockPos, u16, u8, [ItemStack; 5])> = Vec::new();
+            let mut hopper_positions: Vec<(Dimension, BlockPos)> = Vec::new();
+
             for (&(dim, pos), be) in &mut guard.block_entities {
-                if let BlockEntityState::Furnace(f) = be {
-                    if f.is_lit() || !f.input.is_empty() {
-                        let (flipped, now_lit, dirty) = f.tick();
-                        if flipped {
-                            lit_flips.push((dim, pos, now_lit));
+                match be {
+                    BlockEntityState::Furnace(f) => {
+                        if f.is_lit() || !f.input.is_empty() {
+                            let (flipped, now_lit, dirty) = f.tick();
+                            if flipped {
+                                lit_flips.push((dim, pos, f.station, now_lit));
+                            }
+                            if dirty {
+                                dirty_furnaces.push((
+                                    dim,
+                                    pos,
+                                    f.lit_time_remaining,
+                                    f.lit_total_time,
+                                    f.cook_time_spent,
+                                    f.cook_total_time,
+                                    f.input,
+                                    f.fuel,
+                                    f.output,
+                                ));
+                            }
                         }
-                        if dirty {
-                            dirty_furnaces.push((
-                                dim,
-                                pos,
-                                f.lit_time_remaining,
-                                f.lit_total_time,
-                                f.cook_time_spent,
-                                f.cook_total_time,
-                                f.input,
-                                f.fuel,
-                                f.output,
-                            ));
+                    }
+                    BlockEntityState::BrewingStand(bs) => {
+                        if bs.tick() {
+                            dirty_brews.push((dim, pos, bs.brew_time, bs.fuel_charges, bs.slots));
+                        }
+                    }
+                    BlockEntityState::Hopper(h) => {
+                        if h.cooldown > 0 {
+                            h.cooldown -= 1;
+                        } else {
+                            hopper_positions.push((dim, pos));
+                        }
+                    }
+                    BlockEntityState::Chest(_) => {}
+                }
+            }
+
+            // Hopper item transfer (every 8 ticks: pull dropped items above, pull container above, push container below)
+            for (hdim, hpos) in hopper_positions {
+                let mut transferred = false;
+                // A. Vacuum dropped item entities sitting on top of hopper
+                let mut picked_idx = None;
+                for (di, drop_ent) in guard.dropped_items.iter().enumerate() {
+                    if drop_ent.dimension == hdim
+                        && (drop_ent.x - (hpos.x as f64 + 0.5)).abs() <= 0.75
+                        && (drop_ent.z - (hpos.z as f64 + 0.5)).abs() <= 0.75
+                        && drop_ent.y >= hpos.y as f64
+                        && drop_ent.y <= hpos.y as f64 + 1.5
+                    {
+                        picked_idx = Some(di);
+                        break;
+                    }
+                }
+                if let Some(di) = picked_idx {
+                    let drop_item = guard.dropped_items[di].item;
+                    let inserted = match guard.block_entities.get_mut(&(hdim, hpos)) {
+                        Some(BlockEntityState::Hopper(h)) => h.insert_one(drop_item),
+                        _ => false,
+                    };
+                    if inserted {
+                        guard.dropped_items[di].item.count -= 1;
+                        if guard.dropped_items[di].item.count == 0 {
+                            let rem = guard.dropped_items.remove(di);
+                            guard.broadcast_dim(hdim, encode_remove_entities(&[rem.entity_id], comp));
+                        }
+                        transferred = true;
+                    }
+                }
+                // B. Push 1 item from hopper into Chest/Furnace/Hopper directly below
+                let below = BlockPos::new(hpos.x, hpos.y - 1, hpos.z);
+                if guard.block_entities.contains_key(&(hdim, below)) {
+                    let popped = match guard.block_entities.get_mut(&(hdim, hpos)) {
+                        Some(BlockEntityState::Hopper(h)) => h.take_one(),
+                        _ => None,
+                    };
+                    if let Some(item) = popped {
+                        let pushed = match guard.block_entities.get_mut(&(hdim, below)) {
+                            Some(BlockEntityState::Chest(ch)) => insert_into_slice(&mut ch.slots, item),
+                            Some(BlockEntityState::Hopper(bh)) => bh.insert_one(item),
+                            Some(BlockEntityState::Furnace(bf)) => {
+                                if bf.input.is_empty() {
+                                    bf.input = item;
+                                    true
+                                } else if bf.input.can_stack_with(&item)
+                                    && bf.input.count < bf.input.max_stack_size()
+                                {
+                                    bf.input.count += 1;
+                                    true
+                                } else {
+                                    false
+                                }
+                            }
+                            _ => false,
+                        };
+                        if pushed {
+                            transferred = true;
+                        } else if let Some(BlockEntityState::Hopper(h)) =
+                            guard.block_entities.get_mut(&(hdim, hpos))
+                        {
+                            let _ = h.insert_one(item);
                         }
                     }
                 }
+                if transferred {
+                    if let Some(BlockEntityState::Hopper(h)) = guard.block_entities.get_mut(&(hdim, hpos)) {
+                        h.cooldown = 8;
+                    }
+                    guard.survival_dirty = true;
+                }
             }
-            for (dim, pos, now_lit) in lit_flips {
-                let st = if now_lit {
-                    blocks::FURNACE_LIT
+
+            for (dim, pos, station, now_lit) in lit_flips {
+                let st = if station == 0 {
+                    if now_lit { blocks::FURNACE_LIT } else { blocks::FURNACE_UNLIT }
                 } else {
-                    blocks::FURNACE_UNLIT
+                    // Preserve Blast Furnace / Smoker block state cleanly
+                    guard.world_for_mut(dim).get_block(pos)
                 };
-                if guard.world_for_mut(dim).set_block_raw(pos, st, interner).is_some() {
+                if station == 0 && guard.world_for_mut(dim).set_block_raw(pos, st, interner).is_some() {
                     guard.broadcast_dim(dim, encode_block_update(pos, st as i32, comp));
                 }
             }
@@ -2710,7 +3820,7 @@ impl TenantRuntime {
                 for p in guard.players.values_mut() {
                     if let Some(OpenWindow {
                         window_id,
-                        kind: OpenWindowKind::Furnace { pos: fpos },
+                        kind: OpenWindowKind::Furnace { pos: fpos, .. },
                     }) = &p.open_window
                     {
                         for &(dim, pos, lit_r, lit_t, cook_s, cook_t, inp, fuel, out) in &dirty_furnaces {
@@ -2733,15 +3843,42 @@ impl TenantRuntime {
                     }
                 }
             }
+            if !dirty_brews.is_empty() {
+                guard.survival_dirty = true;
+                for p in guard.players.values_mut() {
+                    if let Some(OpenWindow {
+                        window_id,
+                        kind: OpenWindowKind::BrewingStand { pos: bpos },
+                    }) = &p.open_window
+                    {
+                        for &(dim, pos, btime, fuel, slots) in &dirty_brews {
+                            if p.dimension == dim && *bpos == pos {
+                                let wid = *window_id;
+                                if global_tick % 5 == 0 || btime == 0 {
+                                    let _ = p.tx.try_send(encode_container_set_data(wid, 0, btime as i16, comp));
+                                    let _ = p.tx.try_send(encode_container_set_data(wid, 1, fuel as i16, comp));
+                                }
+                                if btime == 0 {
+                                    let sid = p.inventory.next_state_id();
+                                    for (si, &it) in slots.iter().enumerate() {
+                                        let _ = p.tx.try_send(encode_container_set_slot(wid, sid, si as i16, it, comp));
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             timings.furnaces_ns += t0.elapsed().as_nanos() as u64;
         }
 
-        // 3. Survival Player Vitals (i-frames, hunger/regen, drowning, lava/fire, portal cooldown)
+        // 3. Survival Player Vitals + Status Effects Sync + Mining Crack Stage Progress
         {
             let t0 = Instant::now();
             let diff = guard.settings.difficulty;
             let player_ids: Vec<i32> = guard.players.keys().copied().collect();
             let mut env_hits: Vec<(i32, f32, i32)> = Vec::new();
+            let mut crack_updates: Vec<(Dimension, i32, BlockPos, u8)> = Vec::new();
             for eid in player_ids {
                 let Some((dim, x, y, z, gm)) = guard
                     .players
@@ -2771,6 +3908,32 @@ impl TenantRuntime {
                     } else if let Some((dmg, dtype)) = p.vitals.tick(diff, in_water, in_lava, gm == 1) {
                         env_hits.push((eid, dmg, dtype));
                     }
+                    // Broadcast active mining crack stage (0..=9)
+                    if let Some((mpos, start_t, total_t)) = p.mining {
+                        if total_t > 0 && global_tick % 4 == 0 {
+                            let elapsed = global_tick.saturating_sub(start_t) as u32;
+                            let stage = ((elapsed * 9) / total_t).min(9) as u8;
+                            crack_updates.push((dim, eid, mpos, stage));
+                        }
+                    }
+                    // Flush status effect sync packets (UPDATE_MOB_EFFECT / REMOVE_MOB_EFFECT)
+                    for ev in p.vitals.effects.take_sync_events() {
+                        match ev {
+                            EffectSyncEvent::Add { effect_id, amplifier, duration_ticks } => {
+                                let _ = p.tx.try_send(encode_update_mob_effect(
+                                    eid,
+                                    effect_id,
+                                    amplifier,
+                                    duration_ticks,
+                                    0x06,
+                                    comp,
+                                ));
+                            }
+                            EffectSyncEvent::Remove { effect_id } => {
+                                let _ = p.tx.try_send(encode_remove_mob_effect(eid, effect_id, comp));
+                            }
+                        }
+                    }
                     if p.vitals.dirty_health {
                         let _ = p.tx.try_send(encode_set_health(
                             p.vitals.health,
@@ -2781,6 +3944,9 @@ impl TenantRuntime {
                         p.vitals.dirty_health = false;
                     }
                 }
+            }
+            for (dim, eid, mpos, stage) in crack_updates {
+                guard.broadcast_dim(dim, encode_block_destruction(eid, mpos, stage, comp));
             }
             for (eid, dmg, dtype) in env_hits {
                 self.damage_player_locked(&mut guard, eid, dmg, dtype, None, None);
@@ -2811,7 +3977,7 @@ impl TenantRuntime {
             }
         }
 
-        // 5. Goal-Driven Mob AI (passive wander/panic, hostile chase/melee, Creeper fuse, daylight burn, night spawns)
+        // 5. Compositional Data-Driven Mob AI (ALL 151 MC 1.21.8 entity types via EntityTypeDef flags + goals!)
         {
             let t0 = Instant::now();
             let diff = guard.settings.difficulty;
@@ -2831,178 +3997,104 @@ impl TenantRuntime {
                     .map(|p| (p.dimension, p.x, p.z))
                 {
                     let h = global_tick.wrapping_mul(6364136223846793005) ^ self.tenant_hash;
-                    let kind = match h % 4 {
-                        0 => MobKind::Zombie,
-                        1 => MobKind::Skeleton,
-                        2 => MobKind::Creeper,
-                        _ => MobKind::Spider,
-                    };
-                    let angle = ((h >> 8) & 0xFF) as f64 / 256.0 * std::f64::consts::TAU;
-                    let mx = px + angle.cos() * 14.0;
-                    let mz = pz + angle.sin() * 14.0;
-                    let my = (surface_height(guard.meta.seed, mx.floor() as i32, mz.floor() as i32) + 1) as f64;
-                    let eid = self.alloc_entity_id();
-                    let uuid = Uuid::new_v4();
-                    let mob = WorldMob::new(eid, uuid, kind, dim, mx, my, mz);
-                    guard.broadcast_dim(
-                        dim,
-                        encode_spawn_entity(eid, uuid, mob.entity_type(), mx, my, mz, 0.0, 0.0, comp),
-                    );
-                    guard.mobs.push(mob);
+                    let pool = ["zombie", "skeleton", "creeper", "spider", "enderman", "witch"];
+                    let chosen_name = pool[(h as usize) % pool.len()];
+                    if let Some(etype_id) = atomic_data::entity_id_by_name(chosen_name) {
+                        let angle = ((h >> 8) & 0xFF) as f64 / 256.0 * std::f64::consts::TAU;
+                        let mx = px + angle.cos() * 14.0;
+                        let mz = pz + angle.sin() * 14.0;
+                        let my = (surface_height(guard.meta.seed, mx.floor() as i32, mz.floor() as i32) + 1) as f64;
+                        let eid = self.alloc_entity_id();
+                        let uuid = Uuid::new_v4();
+                        let mob = WorldMob::new(eid, uuid, etype_id, dim, mx, my, mz);
+                        guard.broadcast_dim(
+                            dim,
+                            encode_spawn_entity(eid, uuid, mob.entity_type(), mx, my, mz, 0.0, 0.0, comp),
+                        );
+                        guard.mobs.push(mob);
+                    }
                 }
             }
 
             if !guard.mobs.is_empty() && (global_tick % 2 == 0) {
-                let player_targets: Vec<(i32, Dimension, f64, f64, f64, bool)> = guard
+                let player_targets: Vec<AiPlayerTarget> = guard
                     .players
                     .values()
-                    .map(|p| (p.entity_id, p.dimension, p.x, p.y, p.z, p.gamemode == 0 && !p.vitals.is_dead))
+                    .map(|p| AiPlayerTarget {
+                        entity_id: p.entity_id,
+                        dimension: p.dimension,
+                        x: p.x,
+                        y: p.y,
+                        z: p.z,
+                        held_item_id: p.inventory.hotbar_slot(p.held_slot).item_id,
+                        valid_survival: p.gamemode == 0 && !p.vitals.is_dead,
+                    })
                     .collect();
 
                 let mut mob_pkts: Vec<(Dimension, Bytes)> = Vec::new();
-                let mut mob_attacks: Vec<(i32, i32, f32, (f64, f64, f64))> = Vec::new();
-                let mut skel_shots: Vec<(i32, Dimension, f64, f64, f64, f64, f64, f64)> = Vec::new();
-                let mut creeper_blasts: Vec<(usize, Dimension, BlockPos)> = Vec::new();
-                let mut burned_dead: Vec<usize> = Vec::new();
+                let mut ai_events: Vec<MobStepEvent> = Vec::new();
                 let seed = guard.meta.seed;
 
                 for idx in 0..guard.mobs.len() {
-                    let mob = &mut guard.mobs[idx];
-                    if mob.invulnerable_ticks > 0 {
-                        mob.invulnerable_ticks = mob.invulnerable_ticks.saturating_sub(2);
+                    let (dim, mx, my, mz, is_flying, is_aquatic) = {
+                        let m = &guard.mobs[idx];
+                        let fl = m.def().flags;
+                        (
+                            m.dimension,
+                            m.x,
+                            m.y,
+                            m.z,
+                            (fl & entity_flags::FLYING) != 0,
+                            (fl & entity_flags::AQUATIC) != 0,
+                        )
+                    };
+                    let foot_blk = guard
+                        .world_for(dim)
+                        .map(|w| w.get_block(BlockPos::new(mx.floor() as i32, my.floor() as i32, mz.floor() as i32)))
+                        .unwrap_or(blocks::AIR);
+                    let in_water = blocks::is_water(foot_blk);
+
+                    let alive = step_mob_compositional(
+                        idx,
+                        &mut guard.mobs[idx],
+                        &player_targets,
+                        diff,
+                        is_night,
+                        global_tick,
+                        seed,
+                        in_water,
+                        &mut ai_events,
+                    );
+                    if !alive {
+                        continue;
                     }
-                    if mob.attack_cooldown > 0 {
-                        mob.attack_cooldown = mob.attack_cooldown.saturating_sub(2);
-                    }
 
-                    // Daylight undead burning (Zombies & Skeletons)
-                    if !is_night && mob.dimension == Dimension::Overworld && mob.kind.burns_in_daylight() && global_tick % 20 == 0 {
-                        mob.health -= 2.0;
-                        mob_pkts.push((mob.dimension, encode_hurt_animation(mob.entity_id, 0.0, comp)));
-                        if mob.health <= 0.0 {
-                            burned_dead.push(idx);
-                            continue;
-                        }
-                    }
-
-                    // Target selection for hostile mobs (within 16 blocks of a survival player)
-                    if mob.kind.is_hostile() && diff > 0 {
-                        let mut best_target: Option<(i32, f64, f64, f64, f64)> = None;
-                        for &(pid, pdim, px, py, pz, valid) in &player_targets {
-                            if !valid || pdim != mob.dimension {
-                                continue;
-                            }
-                            let d2 = (px - mob.x).powi(2) + (py - mob.y).powi(2) + (pz - mob.z).powi(2);
-                            if d2 <= 256.0 && best_target.map(|b| d2 < b.4).unwrap_or(true) {
-                                best_target = Some((pid, px, py, pz, d2));
-                            }
-                        }
-
-                        if let Some((pid, px, _py, pz, d2)) = best_target {
-                            mob.goal = AiGoal::ChasePlayer { target_eid: pid };
-                            let dx = px - mob.x;
-                            let dz = pz - mob.z;
-                            let dist = (dx * dx + dz * dz).sqrt().max(1e-4);
-                            mob.yaw = (-dx).atan2(dz).to_degrees() as f32;
-
-                            // Creeper 30-tick fuse within 3.2 blocks; Skeleton ranged arrows (4..15 blocks); Melee <= 2 blocks!
-                            if mob.kind == MobKind::Creeper {
-                                if d2 <= 10.24 {
-                                    mob.creeper_fuse += 2;
-                                    if mob.creeper_fuse >= 30 {
-                                        creeper_blasts.push((
-                                            idx,
-                                            mob.dimension,
-                                            BlockPos::new(mob.x.floor() as i32, mob.y.floor() as i32, mob.z.floor() as i32),
-                                        ));
-                                        continue;
-                                    }
-                                } else {
-                                    mob.creeper_fuse = mob.creeper_fuse.saturating_sub(2);
-                                }
-                            } else if mob.kind == MobKind::Skeleton && d2 <= 225.0 && mob.attack_cooldown == 0 {
-                                mob.attack_cooldown = 40;
-                                let spd = 1.6;
-                                let vx = (dx / dist) * spd;
-                                let vz = (dz / dist) * spd;
-                                let vy = ((_py + 1.0 - (mob.y + 1.5)) / dist) * spd + 0.12;
-                                skel_shots.push((mob.entity_id, mob.dimension, mob.x, mob.y + 1.5, mob.z, vx, vy, vz));
-                            } else if d2 <= 4.0 && mob.attack_cooldown == 0 {
-                                let dmg = mob.kind.melee_damage(diff);
-                                if dmg > 0.0 {
-                                    mob.attack_cooldown = 20;
-                                    let kb = knockback_vector(mob.x, mob.z, px, pz, false);
-                                    mob_attacks.push((mob.entity_id, pid, dmg, kb));
-                                }
-                            }
-
-                            if d2 > 2.25 {
-                                let spd = mob.kind.move_speed();
-                                mob.vx = (dx / dist) * spd;
-                                mob.vz = (dz / dist) * spd;
-                            } else {
-                                mob.vx = 0.0;
-                                mob.vz = 0.0;
-                            }
+                    let (vx, vy, vz) = {
+                        let m = &guard.mobs[idx];
+                        (m.vx, m.vy, m.vz)
+                    };
+                    if vx.abs() > 1e-4 || vz.abs() > 1e-4 || (is_flying && vy.abs() > 1e-4) {
+                        let nx = mx + vx;
+                        let nz = mz + vz;
+                        let new_y = if is_flying {
+                            (my + vy).clamp(dim.min_y() as f64 + 2.0, 220.0)
+                        } else if is_aquatic && in_water {
+                            my
                         } else {
-                            mob.creeper_fuse = 0;
-                            mob.goal = AiGoal::Wander;
-                        }
-                    }
-
-                    // Passive Wander / Panic Flee
-                    match mob.goal {
-                        AiGoal::PanicFlee { ticks_left } => {
-                            // Damp knockback into normal vanilla panic flee speed
-                            let cur_spd = (mob.vx * mob.vx + mob.vz * mob.vz).sqrt();
-                            let flee_spd = mob.kind.move_speed() * 1.35;
-                            if cur_spd > flee_spd {
-                                let scale = flee_spd / cur_spd;
-                                mob.vx *= scale;
-                                mob.vz *= scale;
-                            }
-                            if ticks_left <= 2 {
-                                mob.goal = AiGoal::Wander;
-                            } else {
-                                mob.goal = AiGoal::PanicFlee {
-                                    ticks_left: ticks_left - 2,
-                                };
-                            }
-                        }
-                        AiGoal::Idle | AiGoal::Wander => {
-                            if mob.move_timer == 0 {
-                                let h = (global_tick.wrapping_mul(6364136223846793005)
-                                    ^ (mob.entity_id as u64))
-                                    .wrapping_add(seed);
-                                let angle = ((h & 0xFF) as f64 / 256.0) * std::f64::consts::TAU;
-                                let spd = mob.kind.move_speed();
-                                mob.vx = angle.cos() * spd;
-                                mob.vz = angle.sin() * spd;
-                                mob.yaw = angle.to_degrees() as f32;
-                                mob.move_timer = 15 + ((h >> 8) % 25) as u16;
-                            } else {
-                                mob.move_timer = mob.move_timer.saturating_sub(1);
-                            }
-                        }
-                        AiGoal::ChasePlayer { .. } => {}
-                    }
-
-                    if mob.vx.abs() > 1e-4 || mob.vz.abs() > 1e-4 {
-                        let nx = mob.x + mob.vx;
-                        let nz = mob.z + mob.vz;
-                        let dim = mob.dimension;
-                        let cur_y = mob.y;
-                        let new_y = guard
-                            .world_for(dim)
-                            .and_then(|w| resolve_mob_ground_y(w, nx, cur_y, nz))
-                            .unwrap_or_else(|| (surface_height(seed, nx.floor() as i32, nz.floor() as i32) + 1) as f64);
+                            guard
+                                .world_for(dim)
+                                .and_then(|w| resolve_mob_ground_y(w, nx, my, nz))
+                                .unwrap_or_else(|| {
+                                    (surface_height(seed, nx.floor() as i32, nz.floor() as i32) + 1) as f64
+                                })
+                        };
                         let mob = &mut guard.mobs[idx];
                         mob.x = nx;
                         mob.y = new_y;
                         mob.z = nz;
                         mob_pkts.push((
                             dim,
-                            encode_teleport_entity(mob.entity_id, mob.x, mob.y, mob.z, mob.yaw, 0.0, true, comp),
+                            encode_teleport_entity(mob.entity_id, mob.x, mob.y, mob.z, mob.yaw, 0.0, !is_flying, comp),
                         ));
                     }
                 }
@@ -3010,25 +4102,48 @@ impl TenantRuntime {
                 for (dim, pkt) in mob_pkts {
                     guard.broadcast_dim(dim, pkt);
                 }
-                for (mob_eid, pid, dmg, kb) in mob_attacks {
-                    self.damage_player_locked(
-                        &mut guard,
-                        pid,
-                        dmg,
-                        damage_type_id::MOB_ATTACK,
-                        Some(mob_eid),
-                        Some(kb),
-                    );
-                }
-                for (sid, dim, sx, sy, sz, vx, vy, vz) in skel_shots {
-                    self.spawn_arrow_locked(&mut guard, sid, dim, sx, sy, sz, vx, vy, vz, 3.0);
+
+                let mut to_remove: Vec<usize> = Vec::new();
+                let mut creeper_blasts: Vec<(Dimension, BlockPos)> = Vec::new();
+
+                for ev in ai_events {
+                    match ev {
+                        MobStepEvent::HurtAnim { entity_id, dim } => {
+                            guard.broadcast_dim(dim, encode_hurt_animation(entity_id, 0.0, comp));
+                        }
+                        MobStepEvent::MeleePlayer { mob_eid, player_eid, damage, kb } => {
+                            self.damage_player_locked(
+                                &mut guard,
+                                player_eid,
+                                damage,
+                                damage_type_id::MOB_ATTACK,
+                                Some(mob_eid),
+                                Some(kb),
+                            );
+                        }
+                        MobStepEvent::WardenSonicBoom { mob_eid, player_eid, damage } => {
+                            self.damage_player_locked(
+                                &mut guard,
+                                player_eid,
+                                damage,
+                                damage_type_id::SONIC_BOOM,
+                                Some(mob_eid),
+                                None,
+                            );
+                        }
+                        MobStepEvent::RangedShot { mob_eid, dim, x, y, z, vx, vy, vz, damage } => {
+                            self.spawn_arrow_locked(&mut guard, mob_eid, dim, x, y, z, vx, vy, vz, damage);
+                        }
+                        MobStepEvent::CreeperExplode { mob_idx, dim, pos } => {
+                            to_remove.push(mob_idx);
+                            creeper_blasts.push((dim, pos));
+                        }
+                        MobStepEvent::DiedNatural { mob_idx } => {
+                            to_remove.push(mob_idx);
+                        }
+                    }
                 }
 
-                // Remove creepers & burned undead in reverse index order
-                let mut to_remove: Vec<usize> = burned_dead;
-                for &(idx, _, _) in &creeper_blasts {
-                    to_remove.push(idx);
-                }
                 to_remove.sort_unstable();
                 to_remove.dedup();
                 for idx in to_remove.into_iter().rev() {
@@ -3037,14 +4152,14 @@ impl TenantRuntime {
                         guard.broadcast_dim(dead.dimension, encode_remove_entities(&[dead.entity_id], comp));
                     }
                 }
-                for (_, dim, pos) in creeper_blasts {
+                for (dim, pos) in creeper_blasts {
                     self.detonate_explosion_locked(&mut guard, dim, pos, 3.0, global_tick, interner);
                 }
             }
             timings.mob_ai_ns += t0.elapsed().as_nanos() as u64;
         }
 
-        // 5b. Arrow Projectiles (Bow & Skeleton arrows): gravity, drag, entity & solid block impact!
+        // 5b. Arrow Projectiles (Bow & Skeleton/Ranged arrows): gravity, drag, entity & solid block impact!
         if !guard.arrows.is_empty() {
             let mut remove_arrows: Vec<usize> = Vec::new();
             let mut player_hits: Vec<(i32, i32, f32, (f64, f64, f64))> = Vec::new();
@@ -3075,7 +4190,6 @@ impl TenantRuntime {
                     continue;
                 }
 
-                // Check Player hit
                 let mut hit = false;
                 for p in guard.players.values() {
                     if p.entity_id == shooter || p.dimension != dim || p.vitals.is_dead {
@@ -3092,7 +4206,6 @@ impl TenantRuntime {
                 if hit {
                     continue;
                 }
-                // Check Mob hit
                 for (mi, m) in guard.mobs.iter().enumerate() {
                     if m.entity_id == shooter || m.dimension != dim {
                         continue;
@@ -3123,6 +4236,7 @@ impl TenantRuntime {
                     if m.invulnerable_ticks <= 10 {
                         m.health -= dmg;
                         m.invulnerable_ticks = 20;
+                        m.on_damaged(Some(shooter), global_tick ^ (m.entity_id as u64));
                         let eid = m.entity_id;
                         let dim = m.dimension;
                         let died = m.health <= 0.0;
@@ -3142,7 +4256,7 @@ impl TenantRuntime {
                     let dead = guard.mobs.remove(mi);
                     guard.broadcast_dim(dead.dimension, encode_entity_event(dead.entity_id, 3, comp));
                     guard.broadcast_dim(dead.dimension, encode_remove_entities(&[dead.entity_id], comp));
-                    let (drops, xp) = dead.kind.death_drops();
+                    let (drops, xp) = dead.roll_death_drops(true, 0, global_tick ^ (dead.entity_id as u64));
                     for it in drops {
                         self.spawn_dropped_item_locked(&mut guard, dead.dimension, it, dead.x, dead.y + 0.3, dead.z);
                     }
