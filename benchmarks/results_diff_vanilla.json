@@ -1,0 +1,206 @@
+{
+  "mc_version": "1.21.8",
+  "protocol_version": 772,
+  "atomic_offline_survival": {
+    "all_passed": true,
+    "passed_count": 14,
+    "tests": {
+      "block_break_place_ack": {
+        "acks_received": 1,
+        "broken_to_air": true,
+        "passed": true,
+        "placed_cobblestone": true
+      },
+      "combat_iframes_and_respawn": {
+        "damage_and_knockback_synced": true,
+        "death_and_respawn_restored_hp": true,
+        "hp_after_double_hit": 13.0,
+        "passed": true,
+        "ten_tick_iframes_enforced": true
+      },
+      "containers_chest_and_furnace_smelting": {
+        "chest_opened": true,
+        "furnace_lit_progress_synced": true,
+        "furnace_opened": true,
+        "passed": true
+      },
+      "crafting_table_3x3_iron_pickaxe": {
+        "crafted_iron_pickaxe": true,
+        "crafting_table_opened": true,
+        "passed": true
+      },
+      "dimension_end_travel": {
+        "end_chunks_streamed": 81,
+        "passed": true,
+        "respawned_in_end": true
+      },
+      "dimension_nether_travel": {
+        "nether_chunks_streamed": 81,
+        "passed": true,
+        "respawned_in_nether": true
+      },
+      "farming_hoe_tilling_and_bonemeal": {
+        "bonemeal_grew_wheat": true,
+        "passed": true,
+        "tilled_farmland": true
+      },
+      "fluid_water_flow_and_lava_mix": {
+        "lava_fizz_event": true,
+        "lava_water_obsidian": true,
+        "passed": true,
+        "water_spread_level1": true
+      },
+      "gravity_sand_physics": {
+        "fell_from_origin": true,
+        "passed": true,
+        "sand_pos": [
+          2,
+          70,
+          0
+        ]
+      },
+      "inventory_and_2x2_crafting": {
+        "crafted_4_oak_planks": true,
+        "passed": true,
+        "received_oak_log": true
+      },
+      "inventory_drop_item_entity": {
+        "item_entity_69_spawned": true,
+        "passed": true
+      },
+      "mob_summon_pve_combat_and_loot": {
+        "cow_killed": true,
+        "cow_spawned": true,
+        "loot_item_entity_dropped": true,
+        "passed": true
+      },
+      "protocol_handshake_spawn": {
+        "chunks_received": 9,
+        "entity_id": 10,
+        "passed": true,
+        "playable_ms": 39.75
+      },
+      "redstone_lever_wire_lamp": {
+        "passed": true,
+        "redstone_lamp_lit": true,
+        "wire_power_15": true
+      }
+    },
+    "total_count": 14
+  },
+  "atomic_online_mode_crypto": {
+    "chunks_received": 81,
+    "encrypted_aes128_cfb8": true,
+    "encrypted_chat_echo": true,
+    "passed": true,
+    "playable_ms": 25.72,
+    "test": "online_mode_rsa_aes_auth",
+    "mojang_session_calls": 1,
+    "verified_server_hash_sample": "68fa68605a227d40d19330ec368895fc3c7de528"
+  },
+  "paper_1_21_8_differential": {
+    "boot_secs": 44.03,
+    "probe": {
+      "addr": "127.0.0.1:25605",
+      "chat_count": 1,
+      "chunks_received": 117,
+      "entity_id": 27,
+      "host": "127.0.0.1",
+      "ok": true,
+      "playable_ms": 686.204,
+      "spawn_pos": [
+        8.5,
+        -60.0,
+        6.0
+      ],
+      "spawned_entities": 6
+    },
+    "diff": {
+      "all_passed": true,
+      "passed_count": 14,
+      "tests": {
+        "block_break_place_ack": {
+          "acks_received": 1,
+          "broken_to_air": true,
+          "passed": true,
+          "placed_cobblestone": true
+        },
+        "combat_iframes_and_respawn": {
+          "damage_and_knockback_synced": true,
+          "death_and_respawn_restored_hp": true,
+          "hp_after_double_hit": 18.375999450683594,
+          "passed": true,
+          "ten_tick_iframes_enforced": true
+        },
+        "containers_chest_and_furnace_smelting": {
+          "chest_opened": true,
+          "furnace_lit_progress_synced": true,
+          "furnace_opened": true,
+          "passed": true
+        },
+        "crafting_table_3x3_iron_pickaxe": {
+          "crafted_iron_pickaxe": true,
+          "crafting_table_opened": true,
+          "passed": true
+        },
+        "dimension_end_travel": {
+          "end_chunks_streamed": 5,
+          "passed": true,
+          "respawned_in_end": true
+        },
+        "dimension_nether_travel": {
+          "nether_chunks_streamed": 5,
+          "passed": true,
+          "respawned_in_nether": true
+        },
+        "farming_hoe_tilling_and_bonemeal": {
+          "bonemeal_grew_wheat": true,
+          "passed": true,
+          "tilled_farmland": true
+        },
+        "fluid_water_flow_and_lava_mix": {
+          "lava_fizz_event": true,
+          "lava_water_obsidian": true,
+          "passed": true,
+          "water_spread_level1": true
+        },
+        "gravity_sand_physics": {
+          "fell_from_origin": true,
+          "passed": true,
+          "sand_pos": [
+            3,
+            -54,
+            1
+          ]
+        },
+        "inventory_and_2x2_crafting": {
+          "crafted_4_oak_planks": true,
+          "passed": true,
+          "received_oak_log": true
+        },
+        "inventory_drop_item_entity": {
+          "item_entity_69_spawned": true,
+          "passed": true
+        },
+        "mob_summon_pve_combat_and_loot": {
+          "cow_killed": true,
+          "cow_spawned": true,
+          "loot_item_entity_dropped": true,
+          "passed": true
+        },
+        "protocol_handshake_spawn": {
+          "chunks_received": 13,
+          "entity_id": 35,
+          "passed": true,
+          "playable_ms": 262.14
+        },
+        "redstone_lever_wire_lamp": {
+          "passed": true,
+          "redstone_lamp_lit": true,
+          "wire_power_15": true
+        }
+      },
+      "total_count": 14
+    }
+  }
+}
