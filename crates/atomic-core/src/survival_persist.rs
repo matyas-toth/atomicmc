@@ -1,0 +1,201 @@
+//! Lazy CoW Survival State Persistence (inventories, vitals, XP, dimension, chests, furnaces, Nether/End deltas).
+//!
+//! Stored in `<data_dir>/tenants/<host>/.atomic/survival.json` ONLY when modified,
+//! preserving AtomicMC's 43 B RAM / 88 B disk dormant world baseline!
+
+use crate::combat::PlayerVitals;
+use crate::inventory::{BlockEntityState, ChestState, FurnaceState, PlayerInventory, SerItem};
+use crate::panel::tenant_root_dir;
+use atomic_protocol::items::ItemStack;
+use atomic_protocol::types::BlockPos;
+use atomic_world::Dimension;
+use rustc_hash::FxHashMap;
+use serde::{Deserialize, Serialize};
+use std::fs;
+use std::path::Path;
+use uuid::Uuid;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SavedPlayerSurvival {
+    pub uuid: String,
+    pub dimension: u8,
+    pub health: f32,
+    pub food: i32,
+    pub saturation: f32,
+    pub xp_total: i32,
+    pub inventory: Vec<(u8, SerItem)>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub enum SavedBlockEntity {
+    Chest {
+        dim: u8,
+        x: i32,
+        y: i32,
+        z: i32,
+        slots: Vec<(u8, SerItem)>,
+    },
+    Furnace {
+        dim: u8,
+        x: i32,
+        y: i32,
+        z: i32,
+        input: Option<SerItem>,
+        fuel: Option<SerItem>,
+        output: Option<SerItem>,
+        lit_rem: u16,
+        lit_tot: u16,
+        cook_spent: u16,
+        stored_xp: f32,
+    },
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct TenantSurvivalSave {
+    pub players: Vec<SavedPlayerSurvival>,
+    pub block_entities: Vec<SavedBlockEntity>,
+    pub nether_deltas: Vec<(i32, i32, i32, u16)>,
+    pub end_deltas: Vec<(i32, i32, i32, u16)>,
+}
+
+pub fn load_survival_state(data_dir: &Path, host: &str) -> Option<TenantSurvivalSave> {
+    let path = tenant_root_dir(data_dir, host)
+        .join(".atomic")
+        .join("survival.json");
+    let raw = fs::read_to_string(path).ok()?;
+    serde_json::from_str(&raw).ok()
+}
+
+pub fn save_survival_state(
+    data_dir: &Path,
+    host: &str,
+    save: &TenantSurvivalSave,
+) -> std::io::Result<()> {
+    if save.players.is_empty()
+        && save.block_entities.is_empty()
+        && save.nether_deltas.is_empty()
+        && save.end_deltas.is_empty()
+    {
+        return Ok(());
+    }
+    let dir = tenant_root_dir(data_dir, host).join(".atomic");
+    fs::create_dir_all(&dir)?;
+    let bytes = serde_json::to_vec(save).unwrap_or_default();
+    fs::write(dir.join("survival.json"), bytes)
+}
+
+pub fn hydrate_block_entities(
+    saved: &[SavedBlockEntity],
+) -> FxHashMap<(Dimension, BlockPos), BlockEntityState> {
+    let mut map = FxHashMap::default();
+    for entry in saved {
+        match entry {
+            SavedBlockEntity::Chest {
+                dim,
+                x,
+                y,
+                z,
+                slots,
+            } => {
+                let mut ch = ChestState::default();
+                for (idx, it) in slots {
+                    if (*idx as usize) < 27 {
+                        ch.slots[*idx as usize] = it.clone().into();
+                    }
+                }
+                map.insert(
+                    (Dimension::from_u8(*dim), BlockPos::new(*x, *y, *z)),
+                    BlockEntityState::Chest(ch),
+                );
+            }
+            SavedBlockEntity::Furnace {
+                dim,
+                x,
+                y,
+                z,
+                input,
+                fuel,
+                output,
+                lit_rem,
+                lit_tot,
+                cook_spent,
+                stored_xp,
+            } => {
+                let f = FurnaceState {
+                    input: input.clone().map(Into::into).unwrap_or(ItemStack::EMPTY),
+                    fuel: fuel.clone().map(Into::into).unwrap_or(ItemStack::EMPTY),
+                    output: output.clone().map(Into::into).unwrap_or(ItemStack::EMPTY),
+                    lit_time_remaining: *lit_rem,
+                    lit_total_time: *lit_tot,
+                    cook_time_spent: *cook_spent,
+                    cook_total_time: 200,
+                    stored_xp: *stored_xp,
+                };
+                map.insert(
+                    (Dimension::from_u8(*dim), BlockPos::new(*x, *y, *z)),
+                    BlockEntityState::Furnace(f),
+                );
+            }
+        }
+    }
+    map
+}
+
+pub fn serialize_block_entities(
+    map: &FxHashMap<(Dimension, BlockPos), BlockEntityState>,
+) -> Vec<SavedBlockEntity> {
+    let mut out = Vec::with_capacity(map.len());
+    for (&(dim, pos), state) in map {
+        match state {
+            BlockEntityState::Chest(ch) => {
+                let slots: Vec<(u8, SerItem)> = ch
+                    .slots
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, s)| !s.is_empty())
+                    .map(|(i, s)| (i as u8, (*s).into()))
+                    .collect();
+                out.push(SavedBlockEntity::Chest {
+                    dim: dim as u8,
+                    x: pos.x,
+                    y: pos.y,
+                    z: pos.z,
+                    slots,
+                });
+            }
+            BlockEntityState::Furnace(f) => {
+                out.push(SavedBlockEntity::Furnace {
+                    dim: dim as u8,
+                    x: pos.x,
+                    y: pos.y,
+                    z: pos.z,
+                    input: (!f.input.is_empty()).then(|| f.input.into()),
+                    fuel: (!f.fuel.is_empty()).then(|| f.fuel.into()),
+                    output: (!f.output.is_empty()).then(|| f.output.into()),
+                    lit_rem: f.lit_time_remaining,
+                    lit_tot: f.lit_total_time,
+                    cook_spent: f.cook_time_spent,
+                    stored_xp: f.stored_xp,
+                });
+            }
+        }
+    }
+    out
+}
+
+pub fn build_player_survival_record(
+    uuid: Uuid,
+    dim: Dimension,
+    vitals: &PlayerVitals,
+    inv: &PlayerInventory,
+) -> SavedPlayerSurvival {
+    SavedPlayerSurvival {
+        uuid: uuid.to_string(),
+        dimension: dim as u8,
+        health: vitals.health,
+        food: vitals.food,
+        saturation: vitals.saturation,
+        xp_total: vitals.xp_total,
+        inventory: inv.to_sparse_vec(),
+    }
+}
