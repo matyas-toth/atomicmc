@@ -46,7 +46,36 @@ fn direct_strong_power(world: &TenantWorld, pos: BlockPos, target: BlockPos) -> 
             }
         }
     }
+    if let Some((dir, powered)) = blocks::observer_decode(st) {
+        if powered {
+            // Observer outputs power 15 out its BACK (opposite its facing dir!)
+            let (dx, dy, dz) = dir6_offset(dir);
+            if pos.x - dx == target.x && pos.y - dy == target.y && pos.z - dz == target.z {
+                return 15;
+            }
+        }
+    }
+    if let Some((facing, _, powered)) = blocks::comparator_decode(st) {
+        if powered {
+            let (ox, oz) = repeater_front_offset(facing);
+            if pos.x + ox == target.x && pos.y == target.y && pos.z + oz == target.z {
+                return 15;
+            }
+        }
+    }
     0
+}
+
+#[inline]
+fn dir6_offset(dir: u8) -> (i32, i32, i32) {
+    match dir % 6 {
+        0 => (0, 0, -1), // N
+        1 => (1, 0, 0),  // E
+        2 => (0, 0, 1),  // S
+        3 => (-1, 0, 0), // W
+        4 => (0, 1, 0),  // U
+        _ => (0, -1, 0), // D
+    }
 }
 
 #[inline]
@@ -122,6 +151,9 @@ fn wire_connects_to(st: u16) -> bool {
         || st == blocks::REDSTONE_LAMP_LIT
         || st == blocks::REDSTONE_LAMP_UNLIT
         || blocks::is_piston(st)
+        || blocks::is_sticky_piston(st)
+        || blocks::observer_decode(st).is_some()
+        || blocks::comparator_decode(st).is_some()
         || blocks::is_oak_door(st)
         || st == blocks::TNT
 }
@@ -262,8 +294,20 @@ pub fn propagate_redstone(
         }
     }
 
-    // 3. Evaluate all neighboring redstone components (lamps, doors, torches, repeaters, pistons, TNT)
+    // 3. Evaluate all neighboring redstone components (lamps, doors, torches, repeaters, comparators, observers, pistons, TNT)
     for cpos in affected_components {
+        // Trigger Observers whose front face is `origin`!
+        let cst = world.get_block(cpos);
+        if let Some((dir, powered)) = blocks::observer_decode(cst) {
+            let (dx, dy, dz) = dir6_offset(dir);
+            if cpos.x + dx == origin.x && cpos.y + dy == origin.y && cpos.z + dz == origin.z && !powered {
+                let on = blocks::observer_encode(dir, true);
+                if world.set_block_raw(cpos, on, interner).is_some() {
+                    res.block_updates.push((cpos, on));
+                    world.schedule_tick(cpos, current_tick + 2, ScheduledTickKind::Redstone);
+                }
+            }
+        }
         evaluate_component(world, cpos, current_tick, interner, &mut res);
     }
 
@@ -331,23 +375,47 @@ fn evaluate_component(
         return;
     }
 
-    // Piston (pushes up to 12 movable blocks in its facing direction!)
-    if blocks::is_piston(st) {
-        let powered = received_power(world, pos) > 0;
-        let extended = blocks::piston_extended(st);
-        let dir_idx = if extended {
-            st - blocks::PISTON_EXTENDED_MIN
+    // Comparator (compare & subtract modes with 2-tick delay!)
+    if let Some((facing, subtract, powered)) = blocks::comparator_decode(st) {
+        let (fx, fz) = repeater_front_offset(facing);
+        let back = BlockPos::new(pos.x - fx, pos.y, pos.z - fz);
+        let side_l = BlockPos::new(pos.x - fz, pos.y, pos.z + fx);
+        let side_r = BlockPos::new(pos.x + fz, pos.y, pos.z - fx);
+        let rear_p = blocks::redstone_wire_power(world.get_block(back))
+            .unwrap_or_else(|| received_power(world, back));
+        let side_p = blocks::redstone_wire_power(world.get_block(side_l))
+            .unwrap_or(0)
+            .max(blocks::redstone_wire_power(world.get_block(side_r)).unwrap_or(0));
+        let out_p = if subtract {
+            rear_p.saturating_sub(side_p)
+        } else if rear_p >= side_p {
+            rear_p
         } else {
-            st - blocks::PISTON_UNEXTENDED_MIN
+            0
         };
-        let (dx, dy, dz) = match dir_idx {
-            0 => (0, 0, -1), // N
-            1 => (1, 0, 0),  // E
-            2 => (0, 0, 1),  // S
-            3 => (-1, 0, 0), // W
-            4 => (0, 1, 0),  // U
-            _ => (0, -1, 0), // D
+        let should_power = out_p > 0;
+        if should_power != powered {
+            world.schedule_tick(pos, current_tick + 2, ScheduledTickKind::Redstone);
+        }
+        return;
+    }
+
+    // Piston & Sticky Piston (pushes up to 12 movable blocks; Sticky Piston pulls block on retraction!)
+    if blocks::is_piston(st) || blocks::is_sticky_piston(st) {
+        let is_sticky = blocks::is_sticky_piston(st);
+        let powered = received_power(world, pos) > 0;
+        let extended = if is_sticky {
+            blocks::sticky_piston_extended(st)
+        } else {
+            blocks::piston_extended(st)
         };
+        let (ext_min, unext_min) = if is_sticky {
+            (blocks::STICKY_PISTON_EXTENDED_MIN, blocks::STICKY_PISTON_UNEXTENDED_MIN)
+        } else {
+            (blocks::PISTON_EXTENDED_MIN, blocks::PISTON_UNEXTENDED_MIN)
+        };
+        let dir_idx = if extended { st - ext_min } else { st - unext_min };
+        let (dx, dy, dz) = dir6_offset(dir_idx as u8);
         if powered && !extended {
             // Scan push line (max 12 blocks)
             let mut line = Vec::new();
@@ -365,7 +433,6 @@ fn evaluate_component(
                 line.push((p, bst));
             }
             if can_push {
-                // Shift blocks from far end back to piston face
                 for &(p, bst) in line.iter().rev() {
                     let dst = BlockPos::new(p.x + dx, p.y + dy, p.z + dz);
                     if world.set_block_raw(dst, bst, interner).is_some() {
@@ -377,7 +444,7 @@ fn evaluate_component(
                 if world.set_block_raw(head_pos, head_st, interner).is_some() {
                     res.block_updates.push((head_pos, head_st));
                 }
-                let ext_st = blocks::PISTON_EXTENDED_MIN + dir_idx;
+                let ext_st = ext_min + dir_idx;
                 if world.set_block_raw(pos, ext_st, interner).is_some() {
                     res.block_updates.push((pos, ext_st));
                 }
@@ -387,7 +454,25 @@ fn evaluate_component(
             if world.set_block_raw(head_pos, blocks::AIR, interner).is_some() {
                 res.block_updates.push((head_pos, blocks::AIR));
             }
-            let unext_st = blocks::PISTON_UNEXTENDED_MIN + dir_idx;
+            // Sticky Piston retracts the block directly beyond its head!
+            if is_sticky {
+                let pull_pos = BlockPos::new(pos.x + dx * 2, pos.y + dy * 2, pos.z + dz * 2);
+                let pull_st = world.get_block(pull_pos);
+                if !blocks::is_air(pull_st)
+                    && !blocks::is_fluid(pull_st)
+                    && !blocks::is_blast_proof(pull_st)
+                    && !blocks::is_chest(pull_st)
+                    && !blocks::is_furnace(pull_st)
+                {
+                    if world.set_block_raw(pull_pos, blocks::AIR, interner).is_some() {
+                        res.block_updates.push((pull_pos, blocks::AIR));
+                    }
+                    if world.set_block_raw(head_pos, pull_st, interner).is_some() {
+                        res.block_updates.push((head_pos, pull_st));
+                    }
+                }
+            }
+            let unext_st = unext_min + dir_idx;
             if world.set_block_raw(pos, unext_st, interner).is_some() {
                 res.block_updates.push((pos, unext_st));
             }
@@ -453,6 +538,51 @@ pub fn step_redstone_tick(
         let mut res = RedstoneStepResult::default();
         if should_power != powered {
             let target = blocks::repeater_encode(delay, facing, locked, should_power);
+            if world.set_block_raw(pos, target, interner).is_some() {
+                res.block_updates.push((pos, target));
+                let prop = propagate_redstone(world, pos, current_tick, interner);
+                res.block_updates.extend(prop.block_updates);
+                res.ignited_tnt.extend(prop.ignited_tnt);
+            }
+        }
+        return res;
+    }
+
+    if let Some((dir, powered)) = blocks::observer_decode(st) {
+        if powered {
+            let off = blocks::observer_encode(dir, false);
+            let mut res = RedstoneStepResult::default();
+            if world.set_block_raw(pos, off, interner).is_some() {
+                res.block_updates.push((pos, off));
+                let prop = propagate_redstone(world, pos, current_tick, interner);
+                res.block_updates.extend(prop.block_updates);
+                res.ignited_tnt.extend(prop.ignited_tnt);
+            }
+            return res;
+        }
+    }
+
+    if let Some((facing, subtract, powered)) = blocks::comparator_decode(st) {
+        let (fx, fz) = repeater_front_offset(facing);
+        let back = BlockPos::new(pos.x - fx, pos.y, pos.z - fz);
+        let side_l = BlockPos::new(pos.x - fz, pos.y, pos.z + fx);
+        let side_r = BlockPos::new(pos.x + fz, pos.y, pos.z - fx);
+        let rear_p = blocks::redstone_wire_power(world.get_block(back))
+            .unwrap_or_else(|| received_power(world, back));
+        let side_p = blocks::redstone_wire_power(world.get_block(side_l))
+            .unwrap_or(0)
+            .max(blocks::redstone_wire_power(world.get_block(side_r)).unwrap_or(0));
+        let out_p = if subtract {
+            rear_p.saturating_sub(side_p)
+        } else if rear_p >= side_p {
+            rear_p
+        } else {
+            0
+        };
+        let should_power = out_p > 0;
+        let mut res = RedstoneStepResult::default();
+        if should_power != powered {
+            let target = blocks::comparator_encode(facing, subtract, should_power);
             if world.set_block_raw(pos, target, interner).is_some() {
                 res.block_updates.push((pos, target));
                 let prop = propagate_redstone(world, pos, current_tick, interner);

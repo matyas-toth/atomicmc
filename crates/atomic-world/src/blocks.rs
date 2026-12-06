@@ -2,7 +2,11 @@
 //!
 //! Verified against official MC 1.21.8 extracted block registry.
 
-use atomic_protocol::items;
+use atomic_data::{
+    block_def, block_def_for_state, block_flags, default_state_by_name, item_def,
+    roll_block_loot, state_flags, state_to_block_id,
+};
+use atomic_protocol::items::{self, ItemStack};
 
 // Core terrain & ores
 pub const AIR: u16 = 0;
@@ -161,59 +165,128 @@ pub const fn is_fluid(state: u16) -> bool {
 }
 
 #[inline]
-pub const fn is_portal(state: u16) -> bool {
-    state == NETHER_PORTAL_X || state == NETHER_PORTAL_Z || state == END_PORTAL
+pub fn is_portal(state: u16) -> bool {
+    (state_flags(state) & block_flags::PORTAL) != 0
 }
 
 #[inline]
-pub const fn is_bed(state: u16) -> bool {
-    state >= 1731 && state <= 1746
+pub fn is_bed(state: u16) -> bool {
+    (state_flags(state) & block_flags::BED) != 0
 }
 
-/// Vanilla experience points dropped when breaking an ore block in survival mode.
+/// Vanilla experience points dropped when breaking any ore/sculk/spawner block in survival mode (`atomic_data`).
 #[inline]
-pub const fn block_xp_reward(state: u16) -> i32 {
-    match state {
-        COAL_ORE => 1,
-        REDSTONE_ORE | 5912 => 3,
-        LAPIS_ORE => 3,
-        DIAMOND_ORE | EMERALD_ORE => 5,
-        _ => 0,
+pub fn block_xp_reward(state: u16) -> i32 {
+    let b = block_def_for_state(state);
+    if b.xp_max == 0 {
+        0
+    } else {
+        ((b.xp_min as i32) + (b.xp_max as i32)) / 2
     }
 }
 
 #[inline]
-pub const fn is_replaceable_by_fluid(state: u16) -> bool {
+pub fn is_replaceable_by_fluid(state: u16) -> bool {
     state == AIR
-        || state == SHORT_GRASS
+        || (state_flags(state) & block_flags::REPLACEABLE) != 0 && !is_fluid(state)
         || state == TORCH
         || is_redstone_wire(state)
         || (state >= WHEAT_BASE && state <= WHEAT_MAX)
 }
 
 #[inline]
-pub const fn is_breakable(state: u16) -> bool {
-    state != AIR && state != BEDROCK && !is_fluid(state) && !is_portal(state)
+pub fn is_breakable(state: u16) -> bool {
+    state != AIR
+        && !is_fluid(state)
+        && !is_portal(state)
+        && block_def_for_state(state).hardness >= 0.0
 }
 
 #[inline]
-pub const fn is_blast_proof(state: u16) -> bool {
-    state == BEDROCK || state == OBSIDIAN || is_fluid(state) || is_portal(state)
+pub fn is_blast_proof(state: u16) -> bool {
+    let b = block_def_for_state(state);
+    b.hardness < 0.0 || b.blast_resistance >= 100.0 || is_fluid(state) || is_portal(state)
 }
 
 #[inline]
-pub const fn is_gravity_block(state: u16) -> bool {
-    state == SAND || state == GRAVEL
+pub fn is_gravity_block(state: u16) -> bool {
+    (state_flags(state) & block_flags::GRAVITY) != 0
 }
 
 #[inline]
-pub const fn is_furnace(state: u16) -> bool {
-    state >= 4358 && state <= 4365
+pub fn is_furnace(state: u16) -> bool {
+    block_def_for_state(state).name == "furnace"
 }
 
 #[inline]
-pub const fn is_chest(state: u16) -> bool {
-    state >= 3018 && state <= 3041
+pub fn is_blast_furnace(state: u16) -> bool {
+    block_def_for_state(state).name == "blast_furnace"
+}
+
+#[inline]
+pub fn is_smoker(state: u16) -> bool {
+    block_def_for_state(state).name == "smoker"
+}
+
+#[inline]
+pub fn is_brewing_stand(state: u16) -> bool {
+    block_def_for_state(state).name == "brewing_stand"
+}
+
+#[inline]
+pub fn is_enchanting_table(state: u16) -> bool {
+    block_def_for_state(state).name == "enchanting_table"
+}
+
+#[inline]
+pub fn is_anvil(state: u16) -> bool {
+    matches!(
+        block_def_for_state(state).name,
+        "anvil" | "chipped_anvil" | "damaged_anvil"
+    )
+}
+
+#[inline]
+pub fn is_stonecutter(state: u16) -> bool {
+    block_def_for_state(state).name == "stonecutter"
+}
+
+#[inline]
+pub fn is_smithing_table(state: u16) -> bool {
+    block_def_for_state(state).name == "smithing_table"
+}
+
+#[inline]
+pub fn is_chest(state: u16) -> bool {
+    matches!(
+        block_def_for_state(state).name,
+        "chest" | "trapped_chest" | "barrel"
+    )
+}
+
+#[inline]
+pub fn is_ender_chest(state: u16) -> bool {
+    block_def_for_state(state).name == "ender_chest"
+}
+
+#[inline]
+pub fn is_hopper(state: u16) -> bool {
+    block_def_for_state(state).name == "hopper"
+}
+
+#[inline]
+pub fn is_observer(state: u16) -> bool {
+    block_def_for_state(state).name == "observer"
+}
+
+#[inline]
+pub fn is_comparator(state: u16) -> bool {
+    block_def_for_state(state).name == "comparator"
+}
+
+#[inline]
+pub fn state_block_id(state: u16) -> u16 {
+    state_to_block_id(state)
 }
 
 #[inline]
@@ -349,164 +422,109 @@ pub const fn piston_extended(state: u16) -> bool {
     state >= PISTON_EXTENDED_MIN && state <= PISTON_EXTENDED_MAX
 }
 
-/// Solid opaque block capable of conducting strong redstone power.
+pub const STICKY_PISTON_EXTENDED_MIN: u16 = 2035;
+pub const STICKY_PISTON_EXTENDED_MAX: u16 = 2040;
+pub const STICKY_PISTON_UNEXTENDED_MIN: u16 = 2041;
+pub const STICKY_PISTON_UNEXTENDED_MAX: u16 = 2046;
+
 #[inline]
-pub const fn is_solid_conductor(state: u16) -> bool {
-    !is_air(state)
-        && !is_fluid(state)
-        && !is_redstone_wire(state)
-        && !is_lever(state)
-        && !is_stone_button(state)
-        && !is_repeater(state)
-        && !is_oak_door(state)
-        && !is_portal(state)
-        && state != GLASS
-        && state != TORCH
-        && state != REDSTONE_TORCH_LIT
-        && state != REDSTONE_TORCH_UNLIT
-        && state != SHORT_GRASS
-        && state != SUGAR_CANE
-        && !(state >= WHEAT_BASE && state <= WHEAT_MAX)
+pub const fn is_sticky_piston(state: u16) -> bool {
+    state >= STICKY_PISTON_EXTENDED_MIN && state <= STICKY_PISTON_UNEXTENDED_MAX
 }
 
 #[inline]
-pub const fn is_solid_collision(state: u16) -> bool {
-    !is_air(state)
-        && !is_fluid(state)
-        && !is_portal(state)
-        && state != SHORT_GRASS
-        && state != TORCH
-        && state != REDSTONE_TORCH_LIT
-        && state != REDSTONE_TORCH_UNLIT
-        && !is_redstone_wire(state)
-        && !(state >= WHEAT_BASE && state <= WHEAT_MAX)
+pub const fn sticky_piston_extended(state: u16) -> bool {
+    state >= STICKY_PISTON_EXTENDED_MIN && state <= STICKY_PISTON_EXTENDED_MAX
 }
 
-/// Vanilla survival block loot table respecting tool harvest tier (0=hand, 1=wood, 2=stone, 3=iron, 4=diamond).
-pub fn block_survival_drop(state: u16, pickaxe_tier: u8) -> Option<(i32, u8)> {
-    match state {
-        STONE => (pickaxe_tier >= 1).then_some((items::COBBLESTONE, 1)),
-        COBBLESTONE => (pickaxe_tier >= 1).then_some((items::COBBLESTONE, 1)),
-        DEEPSLATE => (pickaxe_tier >= 1).then_some((items::COBBLESTONE, 1)),
-        GRASS_BLOCK | DIRT | FARMLAND_DRY..=FARMLAND_WET => Some((items::DIRT, 1)),
-        OAK_PLANKS => Some((items::OAK_PLANKS, 1)),
-        SPRUCE_PLANKS => Some((items::SPRUCE_PLANKS, 1)),
-        BIRCH_PLANKS => Some((items::BIRCH_PLANKS, 1)),
-        OAK_LOG => Some((items::OAK_LOG, 1)),
-        SPRUCE_LOG => Some((items::SPRUCE_LOG, 1)),
-        BIRCH_LOG => Some((items::BIRCH_LOG, 1)),
-        SAND => Some((items::SAND, 1)),
-        GRAVEL => Some((items::GRAVEL, 1)),
-        COAL_ORE => (pickaxe_tier >= 1).then_some((items::COAL, 1)),
-        IRON_ORE => (pickaxe_tier >= 2).then_some((items::RAW_IRON, 1)),
-        GOLD_ORE => (pickaxe_tier >= 3).then_some((items::RAW_GOLD, 1)),
-        DIAMOND_ORE => (pickaxe_tier >= 3).then_some((items::DIAMOND, 1)),
-        EMERALD_ORE => (pickaxe_tier >= 3).then_some((items::EMERALD, 1)),
-        LAPIS_ORE => (pickaxe_tier >= 2).then_some((items::LAPIS_LAZULI, 4)),
-        REDSTONE_ORE | 5912 => (pickaxe_tier >= 3).then_some((items::REDSTONE, 4)),
-        OBSIDIAN => (pickaxe_tier >= 4).then_some((items::OBSIDIAN, 1)),
-        IRON_BLOCK => (pickaxe_tier >= 2).then_some((items::IRON_BLOCK, 1)),
-        GOLD_BLOCK => (pickaxe_tier >= 3).then_some((items::GOLD_BLOCK, 1)),
-        DIAMOND_BLOCK => (pickaxe_tier >= 3).then_some((items::DIAMOND_BLOCK, 1)),
-        COAL_BLOCK => (pickaxe_tier >= 1).then_some((items::COAL_BLOCK, 1)),
-        EMERALD_BLOCK => (pickaxe_tier >= 3).then_some((items::EMERALD_BLOCK, 1)),
-        LAPIS_BLOCK => (pickaxe_tier >= 2).then_some((items::LAPIS_BLOCK, 1)),
-        STONE_BRICKS => (pickaxe_tier >= 1).then_some((items::STONE_BRICKS, 1)),
-        BRICKS => (pickaxe_tier >= 1).then_some((items::BRICKS, 1)),
-        BOOKSHELF => Some((items::BOOK, 3)),
-        ENCHANTING_TABLE => (pickaxe_tier >= 1).then_some((items::ENCHANTING_TABLE, 1)),
-        ANVIL..=9919 => (pickaxe_tier >= 1).then_some((items::ANVIL, 1)),
-        WHITE_WOOL => Some((items::WHITE_WOOL, 1)),
-        HAY_BLOCK | 11614..=11616 => Some((items::HAY_BLOCK, 1)),
-        OAK_SAPLING | 30 => Some((items::OAK_SAPLING, 1)),
-        OAK_FENCE | 5996..=6027 => Some((items::OAK_FENCE, 1)),
-        LADDER | 4750..=4757 => Some((items::LADDER, 1)),
-        OAK_PRESSURE_PLATE | 5892 => Some((items::OAK_PRESSURE_PLATE, 1)),
-        s if is_bed(s) => Some((items::WHITE_BED, 1)),
-        CRAFTING_TABLE => Some((items::CRAFTING_TABLE, 1)),
-        s if is_furnace(s) => (pickaxe_tier >= 1).then_some((items::FURNACE, 1)),
-        s if is_chest(s) => Some((items::CHEST, 1)),
-        TORCH => Some((items::TORCH, 1)),
-        REDSTONE_TORCH_LIT | REDSTONE_TORCH_UNLIT => Some((items::REDSTONE_TORCH, 1)),
-        REDSTONE_BLOCK => (pickaxe_tier >= 1).then_some((items::REDSTONE_BLOCK, 1)),
-        REDSTONE_LAMP_LIT | REDSTONE_LAMP_UNLIT => Some((items::REDSTONE_LAMP, 1)),
-        TNT => Some((items::TNT, 1)),
-        NETHERRACK => (pickaxe_tier >= 1).then_some((items::NETHERRACK, 1)),
-        SOUL_SAND => Some((items::SOUL_SAND, 1)),
-        GLOWSTONE => Some((items::GLOWSTONE_DUST, 3)),
-        END_STONE => (pickaxe_tier >= 1).then_some((items::END_STONE, 1)),
-        SUGAR_CANE => Some((items::SUGAR_CANE, 1)),
-        WHEAT_MAX => Some((items::WHEAT, 1)),
-        WHEAT_BASE..=4348 => Some((items::WHEAT_SEEDS, 1)),
-        s if is_redstone_wire(s) => Some((items::REDSTONE, 1)),
-        s if is_lever(s) => Some((items::LEVER, 1)),
-        s if is_stone_button(s) => Some((items::STONE_BUTTON, 1)),
-        s if is_repeater(s) => Some((items::REPEATER, 1)),
-        s if is_piston(s) => Some((items::PISTON, 1)),
-        s if is_oak_door(s) => Some((items::OAK_DOOR, 1)),
-        _ => None,
+pub const OBSERVER_MIN: u16 = 13573;
+pub const OBSERVER_MAX: u16 = 13584;
+
+/// Decode Observer `(facing_dir 0..6 = N,E,S,W,U,D, powered: bool)`.
+#[inline]
+pub const fn observer_decode(state: u16) -> Option<(u8, bool)> {
+    if state < OBSERVER_MIN || state > OBSERVER_MAX {
+        return None;
     }
+    let idx = state - OBSERVER_MIN;
+    Some(((idx / 2) as u8, (idx % 2) == 0))
 }
 
-/// Convert a held item ID to the block state placed on right-click (`USE_ITEM_ON`).
+#[inline]
+pub const fn observer_encode(dir: u8, powered: bool) -> u16 {
+    OBSERVER_MIN + ((dir % 6) as u16) * 2 + if powered { 0 } else { 1 }
+}
+
+pub const COMPARATOR_MIN: u16 = 9984;
+pub const COMPARATOR_MAX: u16 = 9999;
+
+/// Decode Comparator `(facing 0..4 = N,S,W,E, subtract: bool, powered: bool)`.
+#[inline]
+pub const fn comparator_decode(state: u16) -> Option<(u8, bool, bool)> {
+    if state < COMPARATOR_MIN || state > COMPARATOR_MAX {
+        return None;
+    }
+    let idx = state - COMPARATOR_MIN;
+    let powered = (idx % 2) == 0;
+    let subtract = ((idx / 2) % 2) == 1;
+    let facing = ((idx / 4) % 4) as u8;
+    Some((facing, subtract, powered))
+}
+
+#[inline]
+pub const fn comparator_encode(facing: u8, subtract: bool, powered: bool) -> u16 {
+    COMPARATOR_MIN
+        + ((facing % 4) as u16) * 4
+        + if subtract { 2 } else { 0 }
+        + if powered { 0 } else { 1 }
+}
+
+/// Solid opaque block capable of conducting strong redstone power (`atomic_data` O(1) bitflag).
+#[inline]
+pub fn is_solid_conductor(state: u16) -> bool {
+    (state_flags(state) & block_flags::REDSTONE_CONDUCTOR) != 0
+}
+
+/// Solid collision block across ALL 27,946 MC 1.21.8 states (`atomic_data` O(1) bitflag).
+#[inline]
+pub fn is_solid_collision(state: u16) -> bool {
+    (state_flags(state) & block_flags::SOLID) != 0 && !is_fluid(state) && !is_portal(state)
+}
+
+/// Evaluate ALL 1,023 official MC 1.21.8 block loot tables respecting tool tier, Silk Touch, and Fortune!
+pub fn roll_block_survival_drops(state: u16, held: ItemStack, rng_seed: u64) -> Vec<ItemStack> {
+    let silk = held.enchant_level_by_name("silk_touch") > 0;
+    let fortune = held.enchant_level_by_name("fortune");
+    roll_block_loot(state, held.item_id.max(0) as u16, silk, fortune, rng_seed)
+        .into_iter()
+        .map(|(id, cnt)| ItemStack::new(id as i32, cnt))
+        .collect()
+}
+
+/// Backwards-compatible wrapper for legacy callers.
+pub fn block_survival_drop(state: u16, pickaxe_tier: u8) -> Option<(i32, u8)> {
+    let tool = match pickaxe_tier {
+        1 => items::WOODEN_PICKAXE,
+        2 => items::STONE_PICKAXE,
+        3 => items::IRON_PICKAXE,
+        4.. => items::DIAMOND_PICKAXE,
+        _ => 0,
+    };
+    let drops = roll_block_loot(state, tool as u16, false, 0, state as u64);
+    drops.first().map(|&(id, cnt)| (id as i32, cnt))
+}
+
+/// Convert ANY of the 1,416 MC 1.21.8 held item IDs to its placed block state (`atomic_data`).
+#[inline]
 pub fn item_to_placed_block(item_id: i32) -> Option<u16> {
-    match item_id {
-        items::STONE => Some(STONE),
-        items::GRASS_BLOCK => Some(GRASS_BLOCK),
-        items::DIRT => Some(DIRT),
-        items::COBBLESTONE => Some(COBBLESTONE),
-        items::OAK_PLANKS => Some(OAK_PLANKS),
-        items::SPRUCE_PLANKS => Some(SPRUCE_PLANKS),
-        items::BIRCH_PLANKS => Some(BIRCH_PLANKS),
-        items::SAND => Some(SAND),
-        items::GRAVEL => Some(GRAVEL),
-        items::OAK_LOG => Some(OAK_LOG),
-        items::SPRUCE_LOG => Some(SPRUCE_LOG),
-        items::BIRCH_LOG => Some(BIRCH_LOG),
-        items::GLASS => Some(GLASS),
-        items::OBSIDIAN => Some(OBSIDIAN),
-        items::TORCH => Some(TORCH),
-        items::CHEST => Some(CHEST),
-        items::CRAFTING_TABLE => Some(CRAFTING_TABLE),
-        items::FURNACE => Some(FURNACE_UNLIT),
-        items::NETHERRACK => Some(NETHERRACK),
-        items::SOUL_SAND => Some(SOUL_SAND),
-        items::GLOWSTONE => Some(GLOWSTONE),
-        items::END_STONE => Some(END_STONE),
-        items::REDSTONE => Some(REDSTONE_WIRE_DEFAULT),
-        items::REDSTONE_TORCH => Some(REDSTONE_TORCH_LIT),
-        items::REDSTONE_BLOCK => Some(REDSTONE_BLOCK),
-        items::REPEATER => Some(REPEATER_DEFAULT),
-        items::PISTON => Some(PISTON_DEFAULT),
-        items::LEVER => Some(LEVER_FLOOR_UNPOWERED),
-        items::STONE_BUTTON => Some(STONE_BUTTON_FLOOR_UNPOWERED),
-        items::TNT => Some(TNT),
-        items::REDSTONE_LAMP => Some(REDSTONE_LAMP_UNLIT),
-        items::OAK_DOOR => Some(OAK_DOOR_LOWER_CLOSED),
-        items::WATER_BUCKET => Some(WATER),
-        items::LAVA_BUCKET => Some(LAVA),
-        items::WHEAT_SEEDS => Some(WHEAT_BASE),
-        items::SUGAR_CANE => Some(SUGAR_CANE),
-        items::OAK_SAPLING => Some(OAK_SAPLING),
-        items::IRON_BLOCK => Some(IRON_BLOCK),
-        items::GOLD_BLOCK => Some(GOLD_BLOCK),
-        items::DIAMOND_BLOCK => Some(DIAMOND_BLOCK),
-        items::COAL_BLOCK => Some(COAL_BLOCK),
-        items::EMERALD_BLOCK => Some(EMERALD_BLOCK),
-        items::LAPIS_BLOCK => Some(LAPIS_BLOCK),
-        items::BOOKSHELF => Some(BOOKSHELF),
-        items::ENCHANTING_TABLE => Some(ENCHANTING_TABLE),
-        items::STONE_BRICKS => Some(STONE_BRICKS),
-        items::BRICKS => Some(BRICKS),
-        items::OAK_FENCE => Some(OAK_FENCE),
-        items::LADDER => Some(LADDER),
-        items::OAK_PRESSURE_PLATE => Some(OAK_PRESSURE_PLATE),
-        items::STICKY_PISTON => Some(STICKY_PISTON),
-        items::ANVIL => Some(ANVIL),
-        items::WHITE_WOOL => Some(WHITE_WOOL),
-        items::HAY_BLOCK => Some(HAY_BLOCK),
-        items::WHITE_BED => Some(WHITE_BED),
-        _ => None,
+    if item_id <= 0 {
+        return None;
+    }
+    let bid = item_def(item_id as u16).placed_block;
+    if bid == u16::MAX {
+        None
+    } else {
+        Some(block_def(bid).default_state)
     }
 }
 
@@ -525,83 +543,20 @@ pub fn block_from_hotbar_slot(slot: u8) -> u16 {
     }
 }
 
+/// O(log N) lookup across ALL 1,105 official MC 1.21.8 block names (plus friendly aliases & `[...]` stripping)!
 pub fn block_from_name(name: &str) -> Option<u16> {
     let base = name.split('[').next().unwrap_or(name);
     let clean = base.strip_prefix("minecraft:").unwrap_or(base);
-    match clean {
-        "air" => Some(AIR),
-        "stone" => Some(STONE),
-        "grass_block" | "grass" => Some(GRASS_BLOCK),
-        "dirt" => Some(DIRT),
-        "cobblestone" | "cobble" => Some(COBBLESTONE),
-        "oak_planks" | "planks" => Some(OAK_PLANKS),
-        "spruce_planks" => Some(SPRUCE_PLANKS),
-        "birch_planks" => Some(BIRCH_PLANKS),
-        "bedrock" => Some(BEDROCK),
-        "water" => Some(WATER),
-        "lava" => Some(LAVA),
-        "sand" => Some(SAND),
-        "gravel" => Some(GRAVEL),
-        "gold_ore" => Some(GOLD_ORE),
-        "iron_ore" => Some(IRON_ORE),
-        "coal_ore" => Some(COAL_ORE),
-        "diamond_ore" => Some(DIAMOND_ORE),
-        "redstone_ore" => Some(REDSTONE_ORE),
-        "lapis_ore" => Some(LAPIS_ORE),
-        "copper_ore" => Some(COPPER_ORE),
-        "oak_log" | "log" => Some(OAK_LOG),
-        "spruce_log" => Some(SPRUCE_LOG),
-        "birch_log" => Some(BIRCH_LOG),
-        "oak_leaves" | "leaves" => Some(OAK_LEAVES),
-        "glass" => Some(GLASS),
-        "obsidian" => Some(OBSIDIAN),
-        "gold_block" => Some(GOLD_BLOCK),
-        "tnt" => Some(TNT),
-        "torch" => Some(TORCH),
-        "chest" => Some(CHEST),
-        "crafting_table" => Some(CRAFTING_TABLE),
-        "furnace" => Some(FURNACE_UNLIT),
-        "diamond_block" => Some(DIAMOND_BLOCK),
-        "snow_block" | "snow" => Some(SNOW_BLOCK),
-        "clay" => Some(CLAY),
-        "sugar_cane" => Some(SUGAR_CANE),
-        "netherrack" => Some(NETHERRACK),
-        "soul_sand" => Some(SOUL_SAND),
-        "glowstone" => Some(GLOWSTONE),
-        "nether_portal" => Some(NETHER_PORTAL_X),
-        "end_stone" => Some(END_STONE),
-        "deepslate" => Some(DEEPSLATE),
-        "redstone_wire" | "redstone" => Some(REDSTONE_WIRE_DEFAULT),
-        "redstone_torch" => Some(REDSTONE_TORCH_LIT),
-        "redstone_block" => Some(REDSTONE_BLOCK),
-        "lever" => Some(LEVER_FLOOR_UNPOWERED),
-        "stone_button" => Some(STONE_BUTTON_FLOOR_UNPOWERED),
-        "repeater" => Some(REPEATER_DEFAULT),
-        "redstone_lamp" => Some(REDSTONE_LAMP_UNLIT),
-        "piston" => Some(PISTON_DEFAULT),
-        "oak_door" => Some(OAK_DOOR_LOWER_CLOSED),
-        "farmland" => Some(FARMLAND_WET),
-        "wheat" => Some(WHEAT_BASE),
-        "oak_sapling" => Some(OAK_SAPLING),
-        "end_portal" => Some(END_PORTAL),
-        "end_portal_frame" => Some(END_PORTAL_FRAME),
-        "white_bed" | "bed" => Some(WHITE_BED),
-        "iron_block" => Some(IRON_BLOCK),
-        "coal_block" => Some(COAL_BLOCK),
-        "emerald_ore" => Some(EMERALD_ORE),
-        "emerald_block" => Some(EMERALD_BLOCK),
-        "lapis_block" => Some(LAPIS_BLOCK),
-        "bookshelf" => Some(BOOKSHELF),
-        "enchanting_table" => Some(ENCHANTING_TABLE),
-        "stone_bricks" => Some(STONE_BRICKS),
-        "bricks" => Some(BRICKS),
-        "oak_fence" => Some(OAK_FENCE),
-        "ladder" => Some(LADDER),
-        "oak_pressure_plate" => Some(OAK_PRESSURE_PLATE),
-        "sticky_piston" => Some(STICKY_PISTON),
-        "anvil" => Some(ANVIL),
-        "white_wool" | "wool" => Some(WHITE_WOOL),
-        "hay_block" => Some(HAY_BLOCK),
-        _ => None,
-    }
+    let aliased = match clean {
+        "grass" => "grass_block",
+        "cobble" => "cobblestone",
+        "planks" => "oak_planks",
+        "log" => "oak_log",
+        "leaves" => "oak_leaves",
+        "snow" => "snow_block",
+        "redstone" => "redstone_wire",
+        "bed" => "white_bed",
+        other => other,
+    };
+    default_state_by_name(aliased)
 }

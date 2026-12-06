@@ -5,6 +5,7 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
+atomic-data = { path = "../atomic-data" }
 aes.workspace = true
 bytes.workspace = true
 cfb8.workspace = true

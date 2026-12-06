@@ -677,6 +677,9 @@ fn is_redstone_relevant(st: u16) -> bool {
         || st == blocks::REDSTONE_LAMP_LIT
         || st == blocks::REDSTONE_LAMP_UNLIT
         || blocks::is_piston(st)
+        || blocks::is_sticky_piston(st)
+        || blocks::observer_decode(st).is_some()
+        || blocks::comparator_decode(st).is_some()
         || blocks::is_oak_door(st)
         || st == blocks::TNT
 }
@@ -929,6 +932,23 @@ mod tests {
         assert_eq!(blocks::redstone_wire_power(world.get_block(BlockPos::new(1, 121, 0))), Some(15));
         assert_eq!(blocks::redstone_wire_power(world.get_block(BlockPos::new(2, 121, 0))), Some(14));
         assert_eq!(world.get_block(BlockPos::new(3, 121, 0)), blocks::REDSTONE_LAMP_LIT);
+
+        // Sticky Piston facing East (dir=1): pushes Stone at x=2 -> x=3, then retracts it back to x=2!
+        let sp_pos = BlockPos::new(1, 125, 0);
+        world.set_block_raw(sp_pos, blocks::STICKY_PISTON_UNEXTENDED_MIN + 1, &interner);
+        world.set_block_raw(BlockPos::new(2, 125, 0), blocks::STONE, &interner);
+        world.set_block_with_events(BlockPos::new(0, 125, 0), blocks::REDSTONE_BLOCK, 5, &interner);
+        assert_eq!(world.get_block(BlockPos::new(3, 125, 0)), blocks::STONE);
+        world.set_block_with_events(BlockPos::new(0, 125, 0), blocks::AIR, 6, &interner);
+        assert_eq!(world.get_block(BlockPos::new(2, 125, 0)), blocks::STONE);
+        assert_eq!(world.get_block(BlockPos::new(3, 125, 0)), blocks::AIR);
+
+        // Observer facing East (dir=1) at (5,125,0): placing Stone at (6,125,0) triggers 2-tick pulse!
+        world.set_block_raw(BlockPos::new(5, 125, 0), blocks::observer_encode(1, false), &interner);
+        world.set_block_with_events(BlockPos::new(6, 125, 0), blocks::STONE, 10, &interner);
+        assert_eq!(blocks::observer_decode(world.get_block(BlockPos::new(5, 125, 0))), Some((1, true)));
+        world.process_scheduled_ticks_full(12, &interner);
+        assert_eq!(blocks::observer_decode(world.get_block(BlockPos::new(5, 125, 0))), Some((1, false)));
 
         // Nether portal 4x5 obsidian frame -> ignites 2x3 interior!
         for x in 10..=13 {

@@ -731,8 +731,13 @@ pub fn write_slot(w: &mut PacketWriter, item: ItemStack) {
     } else {
         w.write_varint(item.count as i32);
         w.write_varint(item.item_id);
-        w.write_varint(0); // added components
+        let add_cnt = if item.damage > 0 { 1 } else { 0 };
+        w.write_varint(add_cnt); // added components
         w.write_varint(0); // removed components
+        if item.damage > 0 {
+            w.write_varint(3); // minecraft:damage component ID = 3
+            w.write_varint(item.damage as i32);
+        }
     }
 }
 
@@ -744,11 +749,14 @@ pub fn read_slot(r: &mut PacketReader<'_>) -> ProtoResult<ItemStack> {
     let item_id = r.read_varint()?;
     let add_count = r.read_varint()?.max(0) as usize;
     let rem_count = r.read_varint()?.max(0) as usize;
-    // Handle common vanilla added components (e.g., minecraft:damage = 3 -> VarInt, max_stack_size = 1 -> VarInt, max_damage = 2 -> VarInt, repair_cost = 19 -> VarInt)
+    let mut damage = 0u16;
     for _ in 0..add_count {
         let comp_id = r.read_varint()?;
         match comp_id {
-            1 | 2 | 3 | 19 => {
+            3 => {
+                damage = r.read_varint()?.clamp(0, u16::MAX as i32) as u16;
+            }
+            1 | 2 | 19 => {
                 let _ = r.read_varint()?;
             }
             _ => {
@@ -761,7 +769,50 @@ pub fn read_slot(r: &mut PacketReader<'_>) -> ProtoResult<ItemStack> {
     for _ in 0..rem_count {
         let _ = r.read_varint()?;
     }
-    Ok(ItemStack::new(item_id, count.min(64) as u8))
+    let mut st = ItemStack::new(item_id, count.min(64) as u8);
+    st.damage = damage;
+    Ok(st)
+}
+
+pub fn encode_update_mob_effect(
+    entity_id: i32,
+    effect_id: u8,
+    amplifier: u8,
+    duration_ticks: i32,
+    flags: u8,
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_cb::UPDATE_MOB_EFFECT, compression, |w| {
+        w.write_varint(entity_id);
+        w.write_varint(effect_id as i32);
+        w.write_varint(amplifier as i32);
+        w.write_varint(duration_ticks);
+        w.write_u8(flags);
+    })
+}
+
+pub fn encode_remove_mob_effect(
+    entity_id: i32,
+    effect_id: u8,
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_cb::REMOVE_MOB_EFFECT, compression, |w| {
+        w.write_varint(entity_id);
+        w.write_varint(effect_id as i32);
+    })
+}
+
+pub fn encode_block_destruction(
+    breaker_entity_id: i32,
+    pos: BlockPos,
+    stage: u8,
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_cb::BLOCK_DESTRUCTION, compression, |w| {
+        w.write_varint(breaker_entity_id);
+        w.write_position(pos);
+        w.write_u8(stage);
+    })
 }
 
 pub fn encode_open_screen(

@@ -75,6 +75,7 @@ pub mod play_sb {
 pub mod play_cb {
     pub const ADD_ENTITY: i32 = 0x01;
     pub const BLOCK_CHANGED_ACK: i32 = 0x04;
+    pub const BLOCK_DESTRUCTION: i32 = 0x05;
     pub const BLOCK_UPDATE: i32 = 0x08;
     pub const CHANGE_DIFFICULTY: i32 = 0x0A;
     pub const CHUNK_BATCH_FINISHED: i32 = 0x0B;
@@ -102,6 +103,7 @@ pub mod play_cb {
     pub const PLAYER_INFO_UPDATE: i32 = 0x3F;
     pub const PLAYER_POSITION: i32 = 0x41;
     pub const REMOVE_ENTITIES: i32 = 0x46;
+    pub const REMOVE_MOB_EFFECT: i32 = 0x47;
     pub const RESPAWN: i32 = 0x4B;
     pub const ROTATE_HEAD: i32 = 0x4C;
     pub const SECTION_BLOCKS_UPDATE: i32 = 0x4D;
@@ -118,13 +120,24 @@ pub mod play_cb {
     pub const SYSTEM_CHAT: i32 = 0x72;
     pub const TAKE_ITEM_ENTITY: i32 = 0x75;
     pub const TELEPORT_ENTITY: i32 = 0x76;
+    pub const UPDATE_MOB_EFFECT: i32 = 0x7D;
 }
 
 pub mod menu_type {
     pub const GENERIC_9X3: i32 = 2;
     pub const GENERIC_9X6: i32 = 5;
+    pub const GENERIC_3X3: i32 = 6;
+    pub const ANVIL: i32 = 8;
+    pub const BLAST_FURNACE: i32 = 10;
+    pub const BREWING_STAND: i32 = 11;
     pub const CRAFTING: i32 = 12;
+    pub const ENCHANTMENT: i32 = 13;
     pub const FURNACE: i32 = 14;
+    pub const GRINDSTONE: i32 = 15;
+    pub const HOPPER: i32 = 16;
+    pub const SMITHING: i32 = 21;
+    pub const SMOKER: i32 = 22;
+    pub const STONECUTTER: i32 = 24;
 }
 
 /// Exact `minecraft:dimension_type` registry indices from `registry_packets.json`.
@@ -144,9 +157,12 @@ pub mod damage_type_id {
     pub const GENERIC: i32 = 18;
     pub const IN_FIRE: i32 = 21;
     pub const LAVA: i32 = 24;
+    pub const MAGIC: i32 = 27;
     pub const MOB_ATTACK: i32 = 28;
     pub const ON_FIRE: i32 = 31;
     pub const OUT_OF_WORLD: i32 = 32;
     pub const PLAYER_ATTACK: i32 = 34;
+    pub const SONIC_BOOM: i32 = 36;
     pub const STARVE: i32 = 39;
+    pub const WITHER: i32 = 47;
 }
