@@ -48,6 +48,8 @@ pub struct SurvivalBot {
     pub respawns: Vec<String>,
     pub spawned_entities: Vec<(i32, i32)>, // (eid, entity_type)
     pub removed_entities: Vec<i32>,
+    pub mob_effects: Vec<(i32, i32, i32)>, // (eid, effect_id, amplifier)
+    pub removed_effects: Vec<(i32, i32)>,  // (eid, effect_id)
     pub chat_messages: Vec<String>,
 }
 
@@ -224,6 +226,8 @@ impl SurvivalBot {
             respawns: Vec::new(),
             spawned_entities: Vec::new(),
             removed_entities: Vec::new(),
+            mob_effects: Vec::new(),
+            removed_effects: Vec::new(),
             chat_messages: Vec::new(),
         };
 
@@ -410,6 +414,18 @@ impl SurvivalBot {
                             break;
                         }
                     }
+                }
+            }
+            play_cb::UPDATE_MOB_EFFECT => {
+                let mut r = PacketReader::new(payload);
+                if let (Ok(eid), Ok(eff_id), Ok(amp)) = (r.read_varint(), r.read_varint(), r.read_varint()) {
+                    self.mob_effects.push((eid, eff_id, amp));
+                }
+            }
+            play_cb::REMOVE_MOB_EFFECT => {
+                let mut r = PacketReader::new(payload);
+                if let (Ok(eid), Ok(eff_id)) = (r.read_varint(), r.read_varint()) {
+                    self.removed_effects.push((eid, eff_id));
                 }
             }
             play_cb::SYSTEM_CHAT => {
@@ -1039,7 +1055,277 @@ pub async fn run_diff_suite(addr: &str, host: &str, online_mode_only: bool) -> s
         }),
     );
 
-    // 13. Multi-Dimension Travel (Overworld -> The Nether via pure vanilla `/execute in minecraft:the_nether run tp @s 0 64 0`!)
+    // 13. Data-Driven 1,345-Recipe Crafting: Blast Furnace (5 iron_ingot + furnace + 3 smooth_stone)!
+    bot.open_screens.clear();
+    let _ = bot.send_command("clear").await;
+    let _ = bot.drain_for(Duration::from_millis(150)).await;
+    let smooth_stone_id = items::item_from_name("smooth_stone").unwrap_or(0);
+    let blast_furnace_id = items::item_from_name("blast_furnace").unwrap_or(0);
+    let _ = bot.send_command("give @s iron_ingot 5").await;
+    let _ = bot.send_command("give @s furnace 1").await;
+    let _ = bot.send_command("give @s smooth_stone 3").await;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    let _ = bot.send_place(ct_pos, 1, seq).await;
+    seq += 1;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    let bf_wid = bot.last_window_id;
+    let bf_ct_opened = bot.open_screens.iter().any(|&(_, t)| t == menu_type::CRAFTING);
+    let mut crafted_blast_furnace = false;
+    if bf_ct_opened {
+        if let Some(ii) = bot.last_window_slots.iter().position(|s| s.item_id == items::IRON_INGOT) {
+            let _ = bot.send_click(bf_wid, ii as i16, 0, 0).await;
+            let _ = bot.drain_for(Duration::from_millis(80)).await;
+            for slot in [1i16, 2, 3, 4, 6] {
+                let _ = bot.send_click(bf_wid, slot, 1, 0).await;
+            }
+            let _ = bot.drain_for(Duration::from_millis(100)).await;
+        }
+        if let Some(fi) = bot.last_window_slots.iter().position(|s| s.item_id == items::FURNACE) {
+            let _ = bot.send_click(bf_wid, fi as i16, 0, 0).await;
+            let _ = bot.send_click(bf_wid, 5, 1, 0).await;
+            let _ = bot.drain_for(Duration::from_millis(100)).await;
+        }
+        if let Some(si) = bot.last_window_slots.iter().position(|s| s.item_id == smooth_stone_id) {
+            let _ = bot.send_click(bf_wid, si as i16, 0, 0).await;
+            let _ = bot.drain_for(Duration::from_millis(80)).await;
+            for slot in [7i16, 8, 9] {
+                let _ = bot.send_click(bf_wid, slot, 1, 0).await;
+            }
+            let _ = bot.drain_for(Duration::from_millis(150)).await;
+        }
+        let _ = bot.send_click(bf_wid, 0, 0, 1).await;
+        let _ = bot.drain_for(Duration::from_millis(250)).await;
+        let _ = bot.send(&encode_container_close_sb(bf_wid, bot.compression)).await;
+        let _ = bot.drain_for(Duration::from_millis(200)).await;
+        crafted_blast_furnace = bot.inv_slots.iter().any(|s| s.item_id == blast_furnace_id)
+            || bot.last_window_slots.iter().any(|s| s.item_id == blast_furnace_id);
+    }
+    tests.insert(
+        "data_driven_crafting_blast_furnace".into(),
+        serde_json::json!({
+            "passed": bf_ct_opened && crafted_blast_furnace,
+            "crafted_blast_furnace": crafted_blast_furnace
+        }),
+    );
+
+    // 14. Blast Furnace 100-Tick (2x Speed) Smelting!
+    bot.open_screens.clear();
+    let _ = bot.send_command("clear").await;
+    let _ = bot.drain_for(Duration::from_millis(150)).await;
+    let bf_pos = BlockPos::new(bx + 1, by, bz - 2);
+    let _ = bot
+        .send_command(&format!("setblock {} {} {} blast_furnace", bf_pos.x, bf_pos.y, bf_pos.z))
+        .await;
+    let _ = bot.send_command("give @s raw_iron 1").await;
+    let _ = bot.send_command("give @s coal 1").await;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    let _ = bot.send_place(bf_pos, 1, seq).await;
+    seq += 1;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    let blast_opened = bot.open_screens.iter().any(|&(_, t)| t == menu_type::BLAST_FURNACE);
+    let blast_wid = bot.last_window_id;
+    let mut blast_smelted = false;
+    if blast_opened {
+        if let Some(ri) = bot.last_window_slots.iter().position(|s| s.item_id == items::RAW_IRON) {
+            let _ = bot.send_click(blast_wid, ri as i16, 0, 0).await;
+            let _ = bot.send_click(blast_wid, 0, 0, 0).await;
+            let _ = bot.drain_for(Duration::from_millis(120)).await;
+        }
+        if let Some(ci) = bot.last_window_slots.iter().position(|s| s.item_id == items::COAL) {
+            let _ = bot.send_click(blast_wid, ci as i16, 0, 0).await;
+            let _ = bot.send_click(blast_wid, 1, 0, 0).await;
+        }
+        let deadline = Instant::now() + Duration::from_millis(6500);
+        while Instant::now() < deadline {
+            let _ = bot.drain_for(Duration::from_millis(250)).await;
+            if bot
+                .last_window_slots
+                .get(2)
+                .map(|s| s.item_id == items::IRON_INGOT && s.count >= 1)
+                .unwrap_or(false)
+            {
+                blast_smelted = true;
+                break;
+            }
+        }
+        let _ = bot.send(&encode_container_close_sb(blast_wid, bot.compression)).await;
+        let _ = bot.drain_for(Duration::from_millis(150)).await;
+    }
+    tests.insert(
+        "blast_furnace_100tick_smelting".into(),
+        serde_json::json!({
+            "passed": blast_opened && blast_smelted,
+            "blast_furnace_opened": blast_opened,
+            "smelted_iron_ingot_in_100_ticks": blast_smelted
+        }),
+    );
+
+    // 15. Compositional 151-Entity Registry: Summon Blaze, Enderman & Warden with exact MC 1.21.8 IDs!
+    bot.spawned_entities.clear();
+    let blaze_type = atomic_data::entity_id_by_name("blaze").unwrap_or(0) as i32;
+    let enderman_type = atomic_data::entity_id_by_name("enderman").unwrap_or(0) as i32;
+    let iron_golem_type = atomic_data::entity_id_by_name("iron_golem").unwrap_or(0) as i32;
+    let _ = bot.send_command(&format!("summon blaze {} {} {}", bx + 4, by + 1, bz + 4)).await;
+    let _ = bot.send_command(&format!("summon enderman {} {} {}", bx + 5, by + 1, bz + 4)).await;
+    let _ = bot.send_command(&format!("summon iron_golem {} {} {}", bx + 6, by + 1, bz + 4)).await;
+    let _ = bot.drain_for(Duration::from_millis(400)).await;
+    let has_blaze = bot.spawned_entities.iter().any(|&(_, t)| t == blaze_type);
+    let has_enderman = bot.spawned_entities.iter().any(|&(_, t)| t == enderman_type);
+    let has_golem = bot.spawned_entities.iter().any(|&(_, t)| t == iron_golem_type);
+    tests.insert(
+        "compositional_151_entity_registry".into(),
+        serde_json::json!({
+            "passed": has_blaze && has_enderman && has_golem,
+            "blaze_spawned_exact_id": has_blaze,
+            "enderman_spawned_exact_id": has_enderman,
+            "iron_golem_spawned_exact_id": has_golem
+        }),
+    );
+
+    // 16. Status Effects (`UPDATE_MOB_EFFECT` / `REMOVE_MOB_EFFECT`) + Sharpness V Enchanted Combat!
+    bot.mob_effects.clear();
+    bot.removed_effects.clear();
+    let _ = bot.send_command("effect give @s speed 20 1").await;
+    let _ = bot.drain_for(Duration::from_millis(300)).await;
+    let got_speed = bot
+        .mob_effects
+        .iter()
+        .any(|&(eid, eff, amp)| eid == bot.entity_id && eff == 0 && amp == 1);
+    let _ = bot.send_command("effect clear @s").await;
+    let _ = bot.drain_for(Duration::from_millis(300)).await;
+    let cleared_speed = bot
+        .removed_effects
+        .iter()
+        .any(|&(eid, eff)| eid == bot.entity_id && eff == 0);
+
+    // Sharpness V Diamond Sword kills a 20-HP Zombie in 2 hits (10 dmg/hit vs 7 unenchanted)!
+    bot.spawned_entities.clear();
+    bot.removed_entities.clear();
+    let _ = bot.send_command("clear").await;
+    let _ = bot.drain_for(Duration::from_millis(150)).await;
+    let _ = bot.send_command("give @s diamond_sword 1").await;
+    let _ = bot.drain_for(Duration::from_millis(200)).await;
+    if let Some(sw_idx) = bot.inv_slots.iter().skip(36).position(|s| s.item_id == items::DIAMOND_SWORD) {
+        let pkt = atomic_protocol::types::build_packet(play_sb::SET_CARRIED_ITEM, bot.compression, |w| {
+            w.write_i16(sw_idx as i16);
+        });
+        let _ = bot.send(&pkt).await;
+    }
+    let _ = bot.drain_for(Duration::from_millis(150)).await;
+    let _ = bot.send_command("enchant @s smite 5").await;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    let zombie_type = atomic_data::entity_id_by_name("zombie").unwrap_or(0) as i32;
+    let _ = bot.send_command(&format!("summon zombie {} {} {}", bx + 1, by, bz)).await;
+    let _ = bot.drain_for(Duration::from_millis(300)).await;
+    let z_eid = bot
+        .spawned_entities
+        .iter()
+        .rev()
+        .find(|&&(_, t)| t == zombie_type)
+        .map(|&(eid, _)| eid);
+    let mut smite5_2hit_kill = false;
+    if let Some(zeid) = z_eid {
+        for _ in 0..2 {
+            let _ = bot.send_attack(zeid).await;
+            let _ = bot.send_tick_end().await;
+            let _ = bot.drain_for(Duration::from_millis(750)).await;
+            if bot.removed_entities.contains(&zeid) {
+                break;
+            }
+        }
+        // Vanilla PaperMC plays a 20-tick (1000ms) death animation before sending REMOVE_ENTITIES
+        if !bot.removed_entities.contains(&zeid) {
+            let _ = bot.drain_for(Duration::from_millis(600)).await;
+        }
+        smite5_2hit_kill = bot.removed_entities.contains(&zeid);
+    }
+    tests.insert(
+        "status_effects_and_enchanted_combat".into(),
+        serde_json::json!({
+            "passed": got_speed && cleared_speed && smite5_2hit_kill,
+            "update_mob_effect_speed_synced": got_speed,
+            "remove_mob_effect_synced": cleared_speed,
+            "smite_v_two_hit_undead_kill": smite5_2hit_kill
+        }),
+    );
+
+    // 17. Tool Durability Wear (`minecraft:damage` component) + Survival Mining Loot!
+    bot.spawned_entities.clear();
+    let _ = bot.send_command("clear").await;
+    let _ = bot.drain_for(Duration::from_millis(150)).await;
+    let _ = bot.send_command("give @s diamond_pickaxe 1").await;
+    let _ = bot.drain_for(Duration::from_millis(200)).await;
+    let mut pick_slot_idx = 0usize;
+    if let Some(pi) = bot.inv_slots.iter().skip(36).position(|s| s.item_id == items::DIAMOND_PICKAXE) {
+        pick_slot_idx = 36 + pi;
+        let pkt = atomic_protocol::types::build_packet(play_sb::SET_CARRIED_ITEM, bot.compression, |w| {
+            w.write_i16(pi as i16);
+        });
+        let _ = bot.send(&pkt).await;
+    }
+    let mine_pos = BlockPos::new(bx, by, bz + 1);
+    let _ = bot
+        .send_command(&format!("setblock {} {} {} stone", mine_pos.x, mine_pos.y, mine_pos.z))
+        .await;
+    let _ = bot.drain_for(Duration::from_millis(200)).await;
+    let _ = bot.send_dig(mine_pos, 0, seq).await;
+    seq += 1;
+    let _ = bot.drain_for(Duration::from_millis(450)).await;
+    let _ = bot.send_dig(mine_pos, 2, seq).await;
+    let _ = bot.drain_for(Duration::from_millis(350)).await;
+    let dur_wore = bot.inv_slots.get(pick_slot_idx).map(|s| s.damage >= 1).unwrap_or(false);
+    let mined_drop = bot
+        .spawned_entities
+        .iter()
+        .any(|&(_, etype)| etype == atomic_protocol::ITEM_ENTITY_TYPE_ID);
+    tests.insert(
+        "tool_durability_and_mining_loot".into(),
+        serde_json::json!({
+            "passed": dur_wore && mined_drop,
+            "pickaxe_durability_decreased": dur_wore,
+            "stone_loot_dropped": mined_drop
+        }),
+    );
+
+    // 18. `/fill` Multi-Block Command + Observer Block-Update Detection!
+    bot.block_updates.clear();
+    let _ = bot
+        .send_command(&format!("fill {} {} {} {} {} {} stone", bx - 3, by + 2, bz + 2, bx - 1, by + 2, bz + 2))
+        .await;
+    let _ = bot.drain_for(Duration::from_millis(300)).await;
+    let filled_3 = (bx - 3..=bx - 1)
+        .filter(|&x| {
+            bot.block_updates
+                .iter()
+                .any(|&(p, s)| p == BlockPos::new(x, by + 2, bz + 2) && s == blocks::STONE as i32)
+        })
+        .count()
+        == 3;
+    let obs_pos = BlockPos::new(bx - 2, by + 3, bz + 2);
+    let obs_front = BlockPos::new(bx - 2, by + 3, bz + 3);
+    let _ = bot
+        .send_command(&format!("setblock {} {} {} observer[facing=south]", obs_pos.x, obs_pos.y, obs_pos.z))
+        .await;
+    let _ = bot.drain_for(Duration::from_millis(200)).await;
+    bot.block_updates.clear();
+    let _ = bot
+        .send_command(&format!("setblock {} {} {} stone", obs_front.x, obs_front.y, obs_front.z))
+        .await;
+    let _ = bot.drain_for(Duration::from_millis(300)).await;
+    let observer_pulsed = bot
+        .block_updates
+        .iter()
+        .any(|&(p, s)| p == obs_pos && blocks::observer_decode(s as u16).map(|(_, pow)| pow).unwrap_or(false));
+    tests.insert(
+        "fill_command_and_observer_pulse".into(),
+        serde_json::json!({
+            "passed": filled_3 && observer_pulsed,
+            "fill_placed_3_stone": filled_3,
+            "observer_detected_update_and_pulsed": observer_pulsed
+        }),
+    );
+
+    // 19. Multi-Dimension Travel (Overworld -> The Nether via pure vanilla `/execute in minecraft:the_nether run tp @s 0 64 0`!)
     bot.respawns.clear();
     let chunks_before = bot.chunks_received;
     let _ = bot.send_command("execute in minecraft:the_nether run tp @s 0 64 0").await;

@@ -3,8 +3,13 @@
   "protocol_version": 772,
   "atomic_offline_survival": {
     "all_passed": true,
-    "passed_count": 14,
+    "passed_count": 20,
     "tests": {
+      "blast_furnace_100tick_smelting": {
+        "blast_furnace_opened": true,
+        "passed": true,
+        "smelted_iron_ingot_in_100_ticks": true
+      },
       "block_break_place_ack": {
         "acks_received": 1,
         "broken_to_air": true,
@@ -18,6 +23,12 @@
         "passed": true,
         "ten_tick_iframes_enforced": true
       },
+      "compositional_151_entity_registry": {
+        "blaze_spawned_exact_id": true,
+        "enderman_spawned_exact_id": true,
+        "iron_golem_spawned_exact_id": true,
+        "passed": true
+      },
       "containers_chest_and_furnace_smelting": {
         "chest_opened": true,
         "furnace_lit_progress_synced": true,
@@ -27,6 +38,10 @@
       "crafting_table_3x3_iron_pickaxe": {
         "crafted_iron_pickaxe": true,
         "crafting_table_opened": true,
+        "passed": true
+      },
+      "data_driven_crafting_blast_furnace": {
+        "crafted_blast_furnace": true,
         "passed": true
       },
       "dimension_end_travel": {
@@ -43,6 +58,11 @@
         "bonemeal_grew_wheat": true,
         "passed": true,
         "tilled_farmland": true
+      },
+      "fill_command_and_observer_pulse": {
+        "fill_placed_3_stone": true,
+        "observer_detected_update_and_pulsed": true,
+        "passed": true
       },
       "fluid_water_flow_and_lava_mix": {
         "lava_fizz_event": true,
@@ -78,47 +98,63 @@
         "chunks_received": 9,
         "entity_id": 10,
         "passed": true,
-        "playable_ms": 39.75
+        "playable_ms": 24.25
       },
       "redstone_lever_wire_lamp": {
         "passed": true,
         "redstone_lamp_lit": true,
         "wire_power_15": true
+      },
+      "status_effects_and_enchanted_combat": {
+        "passed": true,
+        "remove_mob_effect_synced": true,
+        "smite_v_two_hit_undead_kill": true,
+        "update_mob_effect_speed_synced": true
+      },
+      "tool_durability_and_mining_loot": {
+        "passed": true,
+        "pickaxe_durability_decreased": true,
+        "stone_loot_dropped": true
       }
     },
-    "total_count": 14
+    "total_count": 20
   },
   "atomic_online_mode_crypto": {
     "chunks_received": 81,
     "encrypted_aes128_cfb8": true,
     "encrypted_chat_echo": true,
     "passed": true,
-    "playable_ms": 25.72,
+    "playable_ms": 26.37,
     "test": "online_mode_rsa_aes_auth",
     "mojang_session_calls": 1,
-    "verified_server_hash_sample": "68fa68605a227d40d19330ec368895fc3c7de528"
+    "verified_server_hash_sample": "c9e2df1ff5bf103f13b8e32d092e949bb7d14cc"
   },
   "paper_1_21_8_differential": {
-    "boot_secs": 44.03,
+    "boot_secs": 59.33,
     "probe": {
       "addr": "127.0.0.1:25605",
       "chat_count": 1,
       "chunks_received": 117,
-      "entity_id": 27,
+      "entity_id": 21,
       "host": "127.0.0.1",
       "ok": true,
-      "playable_ms": 686.204,
+      "playable_ms": 689.122,
       "spawn_pos": [
-        8.5,
+        10.5,
         -60.0,
-        6.0
+        4.0
       ],
-      "spawned_entities": 6
+      "spawned_entities": 3
     },
     "diff": {
       "all_passed": true,
-      "passed_count": 14,
+      "passed_count": 20,
       "tests": {
+        "blast_furnace_100tick_smelting": {
+          "blast_furnace_opened": true,
+          "passed": true,
+          "smelted_iron_ingot_in_100_ticks": true
+        },
         "block_break_place_ack": {
           "acks_received": 1,
           "broken_to_air": true,
@@ -132,6 +168,12 @@
           "passed": true,
           "ten_tick_iframes_enforced": true
         },
+        "compositional_151_entity_registry": {
+          "blaze_spawned_exact_id": true,
+          "enderman_spawned_exact_id": true,
+          "iron_golem_spawned_exact_id": true,
+          "passed": true
+        },
         "containers_chest_and_furnace_smelting": {
           "chest_opened": true,
           "furnace_lit_progress_synced": true,
@@ -143,13 +185,17 @@
           "crafting_table_opened": true,
           "passed": true
         },
+        "data_driven_crafting_blast_furnace": {
+          "crafted_blast_furnace": true,
+          "passed": true
+        },
         "dimension_end_travel": {
-          "end_chunks_streamed": 5,
+          "end_chunks_streamed": 9,
           "passed": true,
           "respawned_in_end": true
         },
         "dimension_nether_travel": {
-          "nether_chunks_streamed": 5,
+          "nether_chunks_streamed": 6,
           "passed": true,
           "respawned_in_nether": true
         },
@@ -157,6 +203,11 @@
           "bonemeal_grew_wheat": true,
           "passed": true,
           "tilled_farmland": true
+        },
+        "fill_command_and_observer_pulse": {
+          "fill_placed_3_stone": true,
+          "observer_detected_update_and_pulsed": true,
+          "passed": true
         },
         "fluid_water_flow_and_lava_mix": {
           "lava_fizz_event": true,
@@ -168,9 +219,9 @@
           "fell_from_origin": true,
           "passed": true,
           "sand_pos": [
-            3,
+            2,
             -54,
-            1
+            8
           ]
         },
         "inventory_and_2x2_crafting": {
@@ -190,17 +241,28 @@
         },
         "protocol_handshake_spawn": {
           "chunks_received": 13,
-          "entity_id": 35,
+          "entity_id": 27,
           "passed": true,
-          "playable_ms": 262.14
+          "playable_ms": 265.16
         },
         "redstone_lever_wire_lamp": {
           "passed": true,
           "redstone_lamp_lit": true,
           "wire_power_15": true
+        },
+        "status_effects_and_enchanted_combat": {
+          "passed": true,
+          "remove_mob_effect_synced": true,
+          "smite_v_two_hit_undead_kill": true,
+          "update_mob_effect_speed_synced": true
+        },
+        "tool_durability_and_mining_loot": {
+          "passed": true,
+          "pickaxe_durability_decreased": true,
+          "stone_loot_dropped": true
         }
       },
-      "total_count": 14
+      "total_count": 20
     }
   }
 }

@@ -41,15 +41,15 @@ All measurements are real, reproducible, and verified using the exact same Minec
 
 ---
 
-## Vanilla 1.21.8 Survival Parity & Automated Differential Testing
+## Data-Driven Vanilla 1.21.8 Survival Parity & Automated Differential Testing
 
-AtomicMC implements genuine vanilla survival gameplay across **Overworld, The Nether, and The End** without sacrificing dormant zero-idle economics (`~57.7 B` private RAM / `86.9 B` disk per dormant world, `0` active tenants on idle):
+AtomicMC compiles official Minecraft 1.21.8 (Protocol 772) registries, recipes, tags, combat tables, and loot tables offline (`tools/gen_vanilla_data.py`) into dense numeric `.rodata` slices inside `crates/atomic-data` (**0 bytes RAM per tenant**, zero runtime JSON or string lookups), preserving dormant zero-idle economics (`58.62 B` private RAM / `86.89 B` disk per dormant world, `0` active tenants on idle):
 
-- **Protocol & Online-Mode Crypto**: Shared 1024-bit RSA keypair, Mojang signed SHA-1 `hasJoined` verification (`--online-mode`, `--session-server`), transparent AES-128-CFB8 stream cipher.
-- **World Generation & Dimensions**: Multi-biome Overworld (Plains, Oak/Birch Forest, Taiga, Desert, Snowy Peaks, Ocean) with 3D caves & stratified ores; procedural **The Nether** (bedrock roof/floor, lava sea, soul sand, glowstone) and **The End** (End Stone island + 8 obsidian pillars), allocated lazily (`0 B` until entered).
-- **Fluids, Redstone, Crops & Portals**: Vanilla shortest-path-to-drop water flow (5-tick, infinite 2-source, drainage), Overworld/Nether lava, water+lava mixing (Obsidian / Cobblestone / Stone + fizz `1501`), connected wire-graph BFS redstone (`0..=15`, torches, levers, buttons, repeaters, lamps, doors, pistons, TNT), hoe tilling, wheat/sapling/bone meal growth, Nether & End portals.
-- **Inventories, Crafting & Containers**: 46-slot player inventories, **100+ static vanilla recipes** (2×2 & 3×3 crafting table, Mode 0–6 clicks including Mode 5 drag-paint & Mode 4 `Q` drops), persistent chests, ticking furnaces (200-tick smelting, fuel, lit block flip, XP), lazy `.atomic/survival.json` persistence.
-- **Combat, Projectiles & Goal-Driven Mob AI**: Vanilla armor defense/toughness formula, 1.9+ attack cooldown, critical hits, 10-tick i-frames with delta-upgrade, bow & arrow projectiles, beds & respawn, passive wander/panic & hostile chase/melee/Creeper fuse/Skeleton arrows/daylight undead burn + authentic vanilla mob loot drops.
+- **Compiled Official MC 1.21.8 Registries (`atomic-data`)**: **1,105 blocks / 27,946 states** (O(1) binary LUTs + 1,220 compiled block loot entries with Silk Touch/Fortune/tool-tier), **1,416 items** (durability, food + 13 consume effects, armor, tools, 269 fuels), **151 entity types** (attributes, hitboxes, flags, compositional AI goals, 112 entity loot entries), **1,345 compiled numeric recipes** (673 shaped, 295 shapeless via stack-allocated bipartite matcher, 114 cooking, 254 stonecutting, 9 smithing), **412 `[u64; WORDS]` tag bitsets** (2-instruction O(1) membership tests), **42 enchantments**, **39 status effects**, **46 potions**, **63 brewing recipes**, and **49 damage types**.
+- **Compositional AI Engine (All 151 Entities)**: Replaces hardcoded `MobKind` match bloat with composable trait bitflags (`BURNS_IN_DAYLIGHT`, `WATER_SENSITIVE`, `FIRE_IMMUNE`, `FLYING`, `AQUATIC`, `UNDEAD`, `ARTHROPOD`) + reusable AI goals (`PANIC_FLEE`, `TEMPT_FOOD` via `breed_tag`, `MELEE_ATTACK`, `RANGED_BOW/CROSSBOW/TRIDENT/FIREBALL/WIND`, `NEUTRAL_ANGER`, `SWELL_EXPLODE`, `ENDERMAN_TELEPORT`, `SLIME_HOP_SPLIT`, `IRON_GOLEM_DEFEND`, `SONIC_BOOM`, `BOSS_WITHER/DRAGON`), innate mob armor, animal feeding/breeding, and compiled Looting/Fire-Aspect entity loot drops.
+- **Protocol & Online-Mode Crypto**: Shared 1024-bit RSA keypair, Mojang signed SHA-1 `hasJoined` verification (`--online-mode`, `--session-server`), transparent AES-128-CFB8 stream cipher, and 16-byte zero-alloc `ItemStack` wire serialization for `minecraft:damage (3)` & `minecraft:enchantments (10)`.
+- **World Generation, Redstone & Physics**: Multi-biome Overworld with 3D caves & stratified ores; lazily allocated **The Nether** & **The End** (`0 B` until entered); vanilla shortest-path-to-drop water flow & Overworld/Nether lava mixing; connected wire-graph BFS redstone (`0..=15`, torches, levers, buttons, repeaters, comparators, observers, lamps, doors, pistons, sticky pistons with retraction, TNT), mining-time crack stages (`BLOCK_DESTRUCTION`), hoe tilling, wheat/sapling/bone meal growth, Nether & End portals.
+- **Workstations, Enchanting, Effects & Brewing**: 46-slot player inventories + 27-slot Ender Chest, all **968 crafting recipes** (2×2 & 3×3 Crafting Table with Mode 0–6 clicks), **Furnace / Blast Furnace (100t) / Smoker (100t)**, **Brewing Stand** (63 recipes), **Stonecutter** (254), **Smithing Table** (Netherite upgrades), **Anvil** (repair/combine), ticking **Hoppers**, Shield blocking, Totem of Undying, 39 synced status effects (`UPDATE_MOB_EFFECT` / `REMOVE_MOB_EFFECT`), 42 enchantments (Sharpness, Smite, Bane, Knockback, Fire Aspect, Looting, Protection, Thorns, Efficiency, Unbreaking, Silk Touch, Fortune), and `/enchant`, `/effect`, `/fill`, `/summon` (all 151 entities).
 
 ### Automated Wire-Level Differential Suite (`python benchmarks/diff_vanilla.py`)
 
@@ -57,35 +57,38 @@ Identical Protocol 772 test client executed side-by-side against **AtomicMC** an
 
 | Target | Passed | Verified Subsystems |
 |---|---:|---|
-| **AtomicMC (Offline Survival)** | **14 / 14** | Handshake/chunks, block break/place/ACK, falling sand, water spread + lava->obsidian + fizz, lever->wire(15)->lamp, 2×2 crafting, 3×3 Crafting Table Mode-5 drag (`iron_pickaxe`), chest + furnace smelting progress, Mode-4 `Q` drop (`ItemEntity 69`), 2-client PvP + 10-tick i-frames + death/respawn, Cow summon + PvE sword combat + loot drop, hoe tilling + bone meal growth, Overworld->Nether, Nether->The End |
-| **AtomicMC (Online-Mode Crypto)** | **PASS** | 1024-bit RSA key exchange + Mojang SHA-1 `hasJoined` (`session_calls=1`) + continuous AES-128-CFB8 encrypted chunks & chat echo (`26.79 ms` playable) |
-| **PaperMC 1.21.8 (Vanilla Baseline)** | **14 / 14** | Exact same 14 wire-level test suites passing 1:1 (`boot=44.03s`, `playable=274–733 ms`) |
+| **AtomicMC (Offline Survival)** | **20 / 20** | Handshake/chunks, block break/place/ACK, falling sand, water spread + lava->obsidian + fizz, lever->wire(15)->lamp, 2×2 crafting, 3×3 Crafting Table Mode-5 drag (`iron_pickaxe`), chest + furnace smelting progress, Mode-4 `Q` drop (`ItemEntity 69`), 2-client PvP + 10-tick i-frames + death/respawn, Cow summon + PvE sword combat + loot drop, hoe tilling + bone meal growth, data-driven Blast Furnace crafting, Blast Furnace 100-tick smelting, compositional 151-entity summon (`blaze`/`enderman`/`iron_golem` exact IDs), status effects (`UPDATE_MOB_EFFECT`/`REMOVE_MOB_EFFECT`) + Smite V undead combat with innate mob armor, tool durability (`minecraft:damage`) + mining loot, `/fill` + Observer 2-tick pulse, Overworld->Nether, Nether->The End |
+| **AtomicMC (Online-Mode Crypto)** | **PASS** | 1024-bit RSA key exchange + Mojang SHA-1 `hasJoined` (`session_calls=1`) + continuous AES-128-CFB8 encrypted chunks & chat echo (`26.13 ms` playable) |
+| **PaperMC 1.21.8 (Vanilla Baseline)** | **20 / 20** | Exact same 20 wire-level test suites passing 1:1 (`boot=59.33s`, `playable=264–642 ms`) |
 
 ### Per-Subsystem Resource Cost Ablation (500 Simultaneous Survival Worlds, `results_survival.json`)
 
 | Workload (500 Active Worlds) | Joined | TPS | Avg MSPT | Server RAM (KB/world) | CPU Cores | `fluids_us` | `vitals_us` | `mob_ai_us` | `items_us` | Post-Hib |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `baseline` (move + mine + caves + vitals + mobs) | 500/500 | **20.00** | 7.01 ms | 43.74 MB (89.6 KB) | 1.91c | 0 µs | 562 µs | 1,005 µs | 0 µs | **0** |
-| `+fluids` (water flow + lava/water obsidian) | 500/500 | **20.00** | 7.88 ms | 45.89 MB (94.0 KB) | 1.88c | 1,886 µs | 616 µs | 880 µs | 0 µs | **0** |
-| `+redstone` (continuous lever->wire->lamp) | 500/500 | **20.00** | 5.71 ms | 45.04 MB (92.2 KB) | 1.73c | 0 µs | 605 µs | 928 µs | 0 µs | **0** |
-| `+crafting` (2×2 clicks + furnaces) | 500/500 | **20.00** | 10.45 ms | 44.04 MB (90.2 KB) | 1.79c | 0 µs | 665 µs | 904 µs | 0 µs | **0** |
-| `+combat` (zombies + melee + i-frames + food) | 500/500 | **20.00** | 10.52 ms | 43.77 MB (89.6 KB) | 1.78c | 0 µs | 635 µs | 1,027 µs | 12 µs | **0** |
-| **`full` (ALL survival subsystems active)** | 500/500 | **20.00** | **10.49 ms** | **47.00 MB (96.3 KB)** | 1.86c | 1,735 µs | 676 µs | 1,030 µs | 70 µs | **0** |
-| **`full_online` (ALL + RSA-1024 + AES-128-CFB8)** | 500/500 | **20.00** | **11.08 ms** | **47.83 MB (98.0 KB)** | 1.87c | 2,258 µs | 673 µs | 1,054 µs | 57 µs | **0** |
+| `baseline` (move + mine + caves + vitals + mobs) | 500/500 | **20.00** | 7.63 ms | 46.26 MB (94.7 KB) | 1.82c | 0 µs | 706 µs | 1,126 µs | 0 µs | **0** |
+| `+fluids` (water flow + lava/water obsidian) | 500/500 | **20.00** | 7.21 ms | 48.34 MB (99.0 KB) | 1.79c | 1,876 µs | 623 µs | 867 µs | 0 µs | **0** |
+| `+redstone` (continuous lever->wire->lamp) | 500/500 | **20.00** | 6.71 ms | 46.43 MB (95.1 KB) | 1.77c | 0 µs | 681 µs | 1,136 µs | 0 µs | **0** |
+| `+crafting` (968 data-driven recipes + furnaces) | 500/500 | **20.00** | 9.48 ms | 45.96 MB (94.1 KB) | 1.93c | 0 µs | 742 µs | 1,265 µs | 0 µs | **0** |
+| `+combat` (151-entity AI + effects + enchants) | 500/500 | **20.00** | 9.23 ms | 45.25 MB (92.7 KB) | 1.69c | 0 µs | 717 µs | 1,213 µs | 15 µs | **0** |
+| **`full` (ALL survival subsystems active)** | 500/500 | **20.00** | **17.39 ms** | **47.51 MB (97.3 KB)** | 1.83c | 1,565 µs | 1,200 µs | 1,328 µs | 70 µs | **0** |
+| **`full_online` (ALL + RSA-1024 + AES-128-CFB8)** | 499/500 | **20.00** | **10.24 ms** | **50.45 MB (103.5 KB)** | 1.87c | 2,415 µs | 805 µs | 1,339 µs | 48 µs | **0** |
 
-### Sustained Full-Survival Density Scaling (All Subsystems Active Simultaneously)
+### Sustained Full-Survival Density Scaling (All Data-Driven Subsystems Active Simultaneously)
 
 | Target Worlds | Active Joined (Failed) | Ramp Time | TPS | Avg / Max MSPT | Server RAM (KB/world) | Client RAM | Total System RAM | CPU Cores | Disk | Post-Hib |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| **100** | 100 / 100 (0) | 0.97 s | **20.00** | 2.81 / 79.43 ms | 32.52 MB (333.0 KB) | 10.37 MB | 42.89 MB | 1.08c | 0.29 MB | **0** |
-| **500** | 500 / 500 (0) | 5.19 s | **20.00** | 8.20 / 94.08 ms | 48.40 MB (99.1 KB) | 21.08 MB | 69.48 MB | 1.89c | 1.42 MB | **0** |
-| **1,000** | 1,000 / 1,000 (0) | 12.17 s | **20.00** | 22.58 / 68.14 ms | 59.70 MB (61.1 KB) | 30.10 MB | 89.80 MB | 1.62c | 3.07 MB | **0** |
-| **2,000** | **2,000 / 2,000 (0)** | 25.65 s | **20.00** | **8.28 / 23.18 ms** | **99.71 MB (51.1 KB)** | 53.20 MB | **152.91 MB** | 2.05c | 7.34 MB | **0** |
-| **4,000** | **3,078** ok (598 join timeout) | 200.1 s | **20.00** | **6.20 / 12.78 ms** | **170.35 MB (56.7 KB)** | 155.14 MB | **325.49 MB** | 1.95c | 33.94 MB | **0** |
+| **100** | 100 / 100 (0) | 1.11 s | **20.00** | 2.45 / 93.36 ms | 33.98 MB (348.0 KB) | 10.30 MB | 44.28 MB | 1.06c | 0.28 MB | **0** |
+| **500** | 500 / 500 (0) | 5.48 s | **20.00** | 8.96 / 142.11 ms | 49.07 MB (100.5 KB) | 21.04 MB | 70.11 MB | 1.91c | 1.45 MB | **0** |
+| **1,000** | **1,000 / 1,000 (0)** | 11.71 s | **20.00** | **8.11 / 28.68 ms** | **65.35 MB (66.9 KB)** | 31.43 MB | **96.78 MB** | 1.88c | 3.04 MB | **0** |
+| **2,000** | **2,000 / 2,000 (0)** | 29.17 s | **20.00** | **10.09 / 46.58 ms** | **111.27 MB (57.0 KB)** | 55.61 MB | **166.88 MB** | 1.93c | 7.53 MB | **0** |
+| **4,000** | **2,965** ok (485 join timeout) | 200.0 s | **20.00** | **7.98 / 21.41 ms** | **184.45 MB (63.7 KB)** | 152.58 MB | **337.03 MB** | 1.92c | 32.19 MB | **0** |
 
 ---
 
 ## Workspace Layout
+
+- [`tools/gen_vanilla_data.py`](tools/gen_vanilla_data.py): Offline compiler converting official MC 1.21.8 JSON registries, recipes, tags, and PaperMC JAR loot tables into `.rodata` Rust tables and binary state LUTs.
+- [`crates/atomic-data`](crates/atomic-data): Zero-per-tenant-RAM compiled MC 1.21.8 registries (1,105 blocks / 27,946 states, 1,416 items, 151 entities, 1,345 numeric recipes, 412 `[u64; WORDS]` tag bitsets, 42 enchantments, 39 status effects, 46 potions, 63 brewing recipes, 49 damage types, 1,332 compiled loot entries).
 
 - [`crates/atomic-protocol`](crates/atomic-protocol): Zero-copy Minecraft 1.21.8 (Protocol 772) codec, framing, Zlib compression, network NBT, and globally shared pre-encoded `RegistryData` assets.
 - [`crates/atomic-world`](crates/atomic-world): Deterministic Overworld generator, zero-allocation direct wire chunk encoder, two-tier Sparse → CoW Materialized `ChunkOverlay`, global `xxh3` `SectionInterner`, bounded `SharedChunkWireCache`, and falling-block scheduled ticks.
