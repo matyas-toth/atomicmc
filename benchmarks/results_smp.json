@@ -1,0 +1,28 @@
+{
+  "scenario": "100 isolated SMP worlds x 10 players/world (1,000 concurrent multiplayer bots)",
+  "bench": {
+    "avg_playable_join_ms": 145.524,
+    "joins_per_sec": 1492.6,
+    "players_failed": 0,
+    "players_joined_ok": 1000,
+    "players_per_tenant": 10,
+    "ramp_up_sec": 0.67,
+    "tenants_requested": 100,
+    "total_actions_sent": 20081,
+    "total_chunks_received": 9000,
+    "total_play_packets_rx": 510335,
+    "total_players_requested": 1000
+  },
+  "peak_server": {
+    "active_tenants": 100,
+    "online_players": 1000,
+    "working_set_mb": 40.82,
+    "private_mb": 35.84,
+    "avg_mspt": 12.056,
+    "effective_tps": 20.0,
+    "wire_cache_hits": 11489,
+    "wire_cache_misses": 1644,
+    "os_threads": 10
+  },
+  "post_hibernation_active": 0
+}

@@ -1,0 +1,352 @@
+{
+  "verify": {
+    "auto_hibernation_to_zero_active": true,
+    "block_persisted_across_hibernation": true,
+    "block_tenant_isolation": true,
+    "chat_tenant_isolation": true,
+    "falling_sand_tick_physics": true,
+    "ok": true,
+    "status_ping_motd_preview": "{\"description\":{\"text\":\"AtomicMC Serverless World [sleeping-test.atomic.local] (",
+    "status_ping_ms": 0.433,
+    "status_ping_no_wake": true,
+    "wake_on_join_playable_ms": 2.848
+  },
+  "dormant_100k": {
+    "provisioned_worlds": 100000,
+    "provision_time_sec": 0.52,
+    "cold_recovery_from_disk_ms": 527.74,
+    "idle_working_set_mb": 9.39,
+    "idle_private_mb": 4.64,
+    "bytes_ram_per_dormant_world": 98.5,
+    "private_bytes_per_dormant_world": 48.7,
+    "idle_cpu_pct_of_1_core": 0.443,
+    "os_threads": 10,
+    "os_handles": 88,
+    "total_disk_mb": 8.29,
+    "bytes_disk_per_world": 86.9,
+    "cold_start": {
+      "avg_chunks_per_join": 9.0,
+      "playable_cold_start_ms": {
+        "avg": 5.431,
+        "max": 8.896,
+        "min": 3.835,
+        "p50": 5.524,
+        "p95": 7.309,
+        "p99": 8.896
+      },
+      "view_distance": 4,
+      "worlds_tested": 50
+    },
+    "post_hibernation_active": 0,
+    "sys_free_gb_remaining": 19.24
+  },
+  "dormant_500k": {
+    "provisioned_worlds": 500000,
+    "provision_time_sec": 0.528,
+    "cold_recovery_from_disk_ms": 513.97,
+    "idle_working_set_mb": 24.25,
+    "idle_private_mb": 19.54,
+    "bytes_ram_per_dormant_world": 50.9,
+    "private_bytes_per_dormant_world": 41.0,
+    "idle_cpu_pct_of_1_core": 0.0,
+    "os_threads": 10,
+    "os_handles": 88,
+    "total_disk_mb": 41.86,
+    "bytes_disk_per_world": 87.8,
+    "cold_start": {
+      "avg_chunks_per_join": 9.0,
+      "playable_cold_start_ms": {
+        "avg": 7.291,
+        "max": 25.61,
+        "min": 4.689,
+        "p50": 6.571,
+        "p95": 10.106,
+        "p99": 25.61
+      },
+      "view_distance": 4,
+      "worlds_tested": 50
+    },
+    "post_hibernation_active": 0,
+    "sys_free_gb_remaining": 19.21
+  },
+  "density_unique_seeds": [
+    {
+      "config": {
+        "tenants": 500,
+        "vd": 4,
+        "compression": 256,
+        "shared_seed": null
+      },
+      "bench": {
+        "avg_playable_join_ms": 249.153,
+        "joins_per_sec": 696.8,
+        "players_failed": 0,
+        "players_joined_ok": 500,
+        "players_per_tenant": 1,
+        "ramp_up_sec": 0.718,
+        "tenants_requested": 500,
+        "total_actions_sent": 10110,
+        "total_chunks_received": 4500,
+        "total_play_packets_rx": 75856,
+        "total_players_requested": 500
+      },
+      "peak_server": {
+        "active_tenants": 500,
+        "online_players": 500,
+        "working_set_mb": 34.45,
+        "private_mb": 29.26,
+        "kb_ram_per_active_world": 70.55,
+        "os_threads": 10,
+        "os_handles": 607,
+        "steady_avg_mspt": 140.764,
+        "peak_max_mspt": 488.817,
+        "effective_tps": 19.64,
+        "steady_cpu_cores_used": 0.697,
+        "wire_cache_hits": 0,
+        "wire_cache_misses": 40500,
+        "sys_free_gb_remaining": 19.23
+      },
+      "post_hibernation": {
+        "active_tenants": 0,
+        "total_hibernations": 500,
+        "working_set_mb": 22.91,
+        "storage_disk_kb": 166.02
+      }
+    },
+    {
+      "config": {
+        "tenants": 1000,
+        "vd": 4,
+        "compression": 256,
+        "shared_seed": null
+      },
+      "bench": {
+        "avg_playable_join_ms": 473.149,
+        "joins_per_sec": 432.7,
+        "players_failed": 0,
+        "players_joined_ok": 1000,
+        "players_per_tenant": 1,
+        "ramp_up_sec": 2.311,
+        "tenants_requested": 1000,
+        "total_actions_sent": 22245,
+        "total_chunks_received": 9000,
+        "total_play_packets_rx": 124194,
+        "total_players_requested": 1000
+      },
+      "peak_server": {
+        "active_tenants": 1000,
+        "online_players": 1000,
+        "working_set_mb": 49.29,
+        "private_mb": 44.16,
+        "kb_ram_per_active_world": 50.47,
+        "os_threads": 10,
+        "os_handles": 1123,
+        "steady_avg_mspt": 498.034,
+        "peak_max_mspt": 853.229,
+        "effective_tps": 1.6,
+        "steady_cpu_cores_used": 2.005,
+        "wire_cache_hits": 0,
+        "wire_cache_misses": 74942,
+        "sys_free_gb_remaining": 19.2
+      },
+      "post_hibernation": {
+        "active_tenants": 0,
+        "total_hibernations": 1000,
+        "working_set_mb": 27.56,
+        "storage_disk_kb": 332.03
+      }
+    },
+    {
+      "config": {
+        "tenants": 2000,
+        "vd": 4,
+        "compression": 256,
+        "shared_seed": null
+      },
+      "bench": {
+        "avg_playable_join_ms": 817.603,
+        "joins_per_sec": 271.2,
+        "players_failed": 0,
+        "players_joined_ok": 2000,
+        "players_per_tenant": 1,
+        "ramp_up_sec": 7.375,
+        "tenants_requested": 2000,
+        "total_actions_sent": 58009,
+        "total_chunks_received": 18000,
+        "total_play_packets_rx": 193434,
+        "total_players_requested": 2000
+      },
+      "peak_server": {
+        "active_tenants": 2000,
+        "online_players": 2000,
+        "working_set_mb": 71.36,
+        "private_mb": 66.51,
+        "kb_ram_per_active_world": 36.54,
+        "os_threads": 10,
+        "os_handles": 2154,
+        "steady_avg_mspt": 984.542,
+        "peak_max_mspt": 1772.944,
+        "effective_tps": 0.93,
+        "steady_cpu_cores_used": 2.495,
+        "wire_cache_hits": 0,
+        "wire_cache_misses": 145024,
+        "sys_free_gb_remaining": 19.16
+      },
+      "post_hibernation": {
+        "active_tenants": 0,
+        "total_hibernations": 2000,
+        "working_set_mb": 31.25,
+        "storage_disk_kb": 664.06
+      }
+    },
+    {
+      "config": {
+        "tenants": 4000,
+        "vd": 4,
+        "compression": 256,
+        "shared_seed": null
+      },
+      "bench": {
+        "avg_playable_join_ms": 1438.863,
+        "joins_per_sec": 169.8,
+        "players_failed": 1,
+        "players_joined_ok": 3999,
+        "players_per_tenant": 1,
+        "ramp_up_sec": 23.549,
+        "tenants_requested": 4000,
+        "total_actions_sent": 194517,
+        "total_chunks_received": 35991,
+        "total_play_packets_rx": 380941,
+        "total_players_requested": 4000
+      },
+      "peak_server": {
+        "active_tenants": 3999,
+        "online_players": 3999,
+        "working_set_mb": 115.02,
+        "private_mb": 110.92,
+        "kb_ram_per_active_world": 29.45,
+        "os_threads": 7,
+        "os_handles": 4216,
+        "steady_avg_mspt": 1497.748,
+        "peak_max_mspt": 2173.23,
+        "effective_tps": 0.65,
+        "steady_cpu_cores_used": 2.444,
+        "wire_cache_hits": 0,
+        "wire_cache_misses": 287679,
+        "sys_free_gb_remaining": 19.11
+      },
+      "post_hibernation": {
+        "active_tenants": 0,
+        "total_hibernations": 3999,
+        "working_set_mb": 32.64,
+        "storage_disk_kb": 1327.79
+      }
+    },
+    {
+      "config": {
+        "tenants": 6000,
+        "vd": 4,
+        "compression": 256,
+        "shared_seed": null
+      },
+      "bench": {
+        "avg_playable_join_ms": 1720.79,
+        "joins_per_sec": 144.8,
+        "players_failed": 1,
+        "players_joined_ok": 5999,
+        "players_per_tenant": 1,
+        "ramp_up_sec": 41.433,
+        "tenants_requested": 6000,
+        "total_actions_sent": 409494,
+        "total_chunks_received": 53991,
+        "total_play_packets_rx": 606900,
+        "total_players_requested": 6000
+      },
+      "peak_server": {
+        "active_tenants": 5999,
+        "online_players": 5999,
+        "working_set_mb": 154.67,
+        "private_mb": 151.45,
+        "kb_ram_per_active_world": 26.4,
+        "os_threads": 7,
+        "os_handles": 3911,
+        "steady_avg_mspt": 1636.899,
+        "peak_max_mspt": 2410.338,
+        "effective_tps": 0.62,
+        "steady_cpu_cores_used": 2.512,
+        "wire_cache_hits": 0,
+        "wire_cache_misses": 465649,
+        "sys_free_gb_remaining": 19.25
+      },
+      "post_hibernation": {
+        "active_tenants": 0,
+        "total_hibernations": 5999,
+        "working_set_mb": 34.08,
+        "storage_disk_kb": 1991.86
+      }
+    }
+  ],
+  "density_shared_template_2000": {
+    "config": {
+      "tenants": 2000,
+      "vd": 4,
+      "compression": 256,
+      "shared_seed": 424242
+    },
+    "bench": {
+      "avg_playable_join_ms": 394.464,
+      "joins_per_sec": 592.8,
+      "players_failed": 1,
+      "players_joined_ok": 1999,
+      "players_per_tenant": 1,
+      "ramp_up_sec": 3.372,
+      "tenants_requested": 2000,
+      "total_actions_sent": 46010,
+      "total_chunks_received": 17991,
+      "total_play_packets_rx": 398021,
+      "total_players_requested": 2000
+    },
+    "peak_server": {
+      "active_tenants": 1999,
+      "online_players": 1999,
+      "working_set_mb": 60.65,
+      "private_mb": 56.3,
+      "kb_ram_per_active_world": 31.07,
+      "os_threads": 10,
+      "os_handles": 2153,
+      "steady_avg_mspt": 3.417,
+      "peak_max_mspt": 24.746,
+      "effective_tps": 20.0,
+      "steady_cpu_cores_used": 0.341,
+      "wire_cache_hits": 161785,
+      "wire_cache_misses": 134,
+      "sys_free_gb_remaining": 19.21
+    },
+    "post_hibernation": {
+      "active_tenants": 0,
+      "total_hibernations": 1999,
+      "working_set_mb": 12.02,
+      "storage_disk_kb": 780.93
+    }
+  },
+  "churn_10k": {
+    "churn": {
+      "avg_playable_wake_ms": 32.475,
+      "duration_secs": 10,
+      "errors": 504,
+      "tenant_pool": 10000,
+      "wake_sessions_completed": 5848,
+      "wakes_per_sec": 584.8,
+      "workers": 32
+    },
+    "server_post_churn": {
+      "total_wakes": 5848,
+      "avg_wake_latency_us": 27.2,
+      "total_hibernations": 5848,
+      "active_tenants": 0,
+      "working_set_mb": 23.93,
+      "effective_tps": 20.0,
+      "storage_disk_kb": 1945.6
+    }
+  }
+}

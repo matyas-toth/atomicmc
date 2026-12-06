@@ -1,0 +1,13 @@
+[package]
+name = "atomic-world"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+atomic-protocol = { path = "../atomic-protocol" }
+bytes.workspace = true
+dashmap.workspace = true
+parking_lot.workspace = true
+rustc-hash.workspace = true
+xxhash-rust.workspace = true

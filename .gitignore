@@ -1,0 +1,7 @@
+.research/
+target/
+benchmarks/data/
+dashboard/node_modules/
+dashboard/.next/
+*.log
+*.tmp

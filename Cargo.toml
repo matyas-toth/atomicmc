@@ -1,0 +1,40 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/atomic-protocol",
+    "crates/atomic-world",
+    "crates/atomic-storage",
+    "crates/atomic-core",
+    "crates/atomic-server",
+    "crates/atomic-bench",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+authors = ["AtomicMC Contributors"]
+
+[workspace.dependencies]
+bytes = "1.10"
+clap = { version = "4.5", features = ["derive"] }
+crc32fast = "1.4"
+dashmap = "6.1"
+flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
+parking_lot = "0.12"
+rustc-hash = "2.1"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "2.0"
+tokio = { version = "1.44", features = ["rt-multi-thread", "net", "io-util", "sync", "time", "macros", "signal"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+uuid = { version = "1.16", features = ["v3", "v4"] }
+xxhash-rust = { version = "0.8", features = ["xxh3"] }
+rayon = "1.10"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

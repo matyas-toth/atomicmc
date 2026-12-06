@@ -1,0 +1,26 @@
+{
+  "engine": "PaperMC 1.21.8 (build 60, JDK 21, -Xms512M -Xmx1024M, G1GC, allow-nether=false, view-distance=8)",
+  "single_server": {
+    "fresh_world_cold_start_sec": 28.664,
+    "persisted_world_cold_start_sec": 15.101,
+    "idle_working_set_mb": 1094.59,
+    "idle_private_mb": 1125.23,
+    "persisted_idle_working_set_mb": 814.42,
+    "idle_cpu_percent_of_1_core": 4.68,
+    "os_threads": 56,
+    "os_handles": 774,
+    "world_disk_mb": 3.63,
+    "total_instance_disk_mb": 245.0
+  },
+  "three_concurrent_servers": {
+    "avg_cold_start_sec": 28.335,
+    "total_working_set_mb": 3269.86,
+    "total_private_mb": 3349.61,
+    "per_server_working_set_mb": 1089.95,
+    "total_os_threads": 160,
+    "total_idle_cpu_percent_of_1_core": 21.61
+  },
+  "extrapolated_32gb_host_safe_cap_24gb": {
+    "max_servers_by_ram": 22
+  }
+}
