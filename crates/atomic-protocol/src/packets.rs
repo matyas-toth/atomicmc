@@ -731,12 +731,31 @@ pub fn write_slot(w: &mut PacketWriter, item: ItemStack) {
     } else {
         w.write_varint(item.count as i32);
         w.write_varint(item.item_id);
-        let add_cnt = if item.damage > 0 { 1 } else { 0 };
+        let has_dmg = item.damage > 0;
+        let has_ench = item.enchant_bits != 0;
+        let add_cnt = (has_dmg as i32) + (has_ench as i32);
         w.write_varint(add_cnt); // added components
         w.write_varint(0); // removed components
-        if item.damage > 0 {
+        if has_dmg {
             w.write_varint(3); // minecraft:damage component ID = 3
             w.write_varint(item.damage as i32);
+        }
+        if has_ench {
+            w.write_varint(10); // minecraft:enchantments component ID = 10
+            let mut pairs = [(0u8, 0u8); 4];
+            let mut n = 0usize;
+            for i in 0..4 {
+                let entry = ((item.enchant_bits >> (i * 16)) & 0xFFFF) as u16;
+                if entry != 0 {
+                    pairs[n] = (((entry & 0xFF) as u8).saturating_sub(1), ((entry >> 8) & 0xFF) as u8);
+                    n += 1;
+                }
+            }
+            w.write_varint(n as i32);
+            for &(eid, lvl) in &pairs[..n] {
+                w.write_varint(eid as i32);
+                w.write_varint(lvl as i32);
+            }
         }
     }
 }
@@ -749,15 +768,26 @@ pub fn read_slot(r: &mut PacketReader<'_>) -> ProtoResult<ItemStack> {
     let item_id = r.read_varint()?;
     let add_count = r.read_varint()?.max(0) as usize;
     let rem_count = r.read_varint()?.max(0) as usize;
-    let mut damage = 0u16;
+    let mut st = ItemStack::new(item_id, count.min(64) as u8);
     for _ in 0..add_count {
         let comp_id = r.read_varint()?;
         match comp_id {
             3 => {
-                damage = r.read_varint()?.clamp(0, u16::MAX as i32) as u16;
+                st.damage = r.read_varint()?.clamp(0, u16::MAX as i32) as u16;
             }
-            1 | 2 | 19 => {
+            10 | 34 => {
+                let cnt = r.read_varint()?.max(0) as usize;
+                for _ in 0..cnt {
+                    let eid = r.read_varint()? as u8;
+                    let lvl = r.read_varint()? as u8;
+                    st.set_enchant(eid, lvl);
+                }
+            }
+            1 | 2 | 16 => {
                 let _ = r.read_varint()?;
+            }
+            18 => {
+                let _ = r.read_bool()?;
             }
             _ => {
                 return Err(crate::types::ProtoError::InvalidData(format!(
@@ -769,8 +799,6 @@ pub fn read_slot(r: &mut PacketReader<'_>) -> ProtoResult<ItemStack> {
     for _ in 0..rem_count {
         let _ = r.read_varint()?;
     }
-    let mut st = ItemStack::new(item_id, count.min(64) as u8);
-    st.damage = damage;
     Ok(st)
 }
 

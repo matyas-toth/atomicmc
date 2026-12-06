@@ -2999,7 +2999,8 @@ impl TenantRuntime {
             }
             let died = {
                 let m = &mut guard.mobs[idx];
-                m.health -= total_dmg;
+                let mitigated_dmg = crate::combat::apply_armor_reduction(total_dmg, m.def().armor, 0.0);
+                m.health -= mitigated_dmg;
                 m.invulnerable_ticks = 20;
                 if fire_t > 0 && (m.def().flags & entity_flags::FIRE_IMMUNE) == 0 {
                     m.fire_ticks = m.fire_ticks.max(fire_t);
@@ -4234,7 +4235,8 @@ impl TenantRuntime {
             for (mi, shooter, dmg, (kx, ky, kz)) in mob_hits {
                 if let Some(m) = guard.mobs.get_mut(mi) {
                     if m.invulnerable_ticks <= 10 {
-                        m.health -= dmg;
+                        let mitigated_dmg = crate::combat::apply_armor_reduction(dmg, m.def().armor, 0.0);
+                        m.health -= mitigated_dmg;
                         m.invulnerable_ticks = 20;
                         m.on_damaged(Some(shooter), global_tick ^ (m.entity_id as u64));
                         let eid = m.entity_id;
