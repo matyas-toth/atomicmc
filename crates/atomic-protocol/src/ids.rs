@@ -1,4 +1,4 @@
-//! Exact Minecraft Java Edition 1.21.8 (Protocol 772) packet IDs.
+//! Exact Minecraft Java Edition 1.21.8 (Protocol 772) packet, menu, dimension & damage IDs.
 
 pub mod handshake_sb {
     pub const INTENTION: i32 = 0x00;
@@ -16,11 +16,13 @@ pub mod status_cb {
 
 pub mod login_sb {
     pub const HELLO: i32 = 0x00;
+    pub const KEY: i32 = 0x01;
     pub const LOGIN_ACKNOWLEDGED: i32 = 0x03;
 }
 
 pub mod login_cb {
     pub const LOGIN_DISCONNECT: i32 = 0x00;
+    pub const HELLO: i32 = 0x01; // Encryption Request
     pub const LOGIN_FINISHED: i32 = 0x02;
     pub const LOGIN_COMPRESSION: i32 = 0x03;
 }
@@ -48,47 +50,103 @@ pub mod play_sb {
     pub const CHAT_COMMAND: i32 = 0x06;
     pub const CHAT: i32 = 0x08;
     pub const CHUNK_BATCH_RECEIVED: i32 = 0x0A;
+    pub const CLIENT_COMMAND: i32 = 0x0B;
     pub const CLIENT_TICK_END: i32 = 0x0C;
+    pub const CONTAINER_CLICK: i32 = 0x11;
+    pub const CONTAINER_CLOSE: i32 = 0x12;
+    pub const INTERACT: i32 = 0x19;
     pub const KEEP_ALIVE: i32 = 0x1B;
     pub const MOVE_PLAYER_POS: i32 = 0x1D;
     pub const MOVE_PLAYER_POS_ROT: i32 = 0x1E;
     pub const MOVE_PLAYER_ROT: i32 = 0x1F;
     pub const MOVE_PLAYER_STATUS_ONLY: i32 = 0x20;
+    pub const PLACE_RECIPE: i32 = 0x26;
     pub const PLAYER_ACTION: i32 = 0x28;
+    pub const PLAYER_COMMAND: i32 = 0x29;
+    pub const PLAYER_INPUT: i32 = 0x2A;
     pub const PLAYER_LOADED: i32 = 0x2B;
     pub const SET_CARRIED_ITEM: i32 = 0x34;
+    pub const SET_CREATIVE_MODE_SLOT: i32 = 0x37;
     pub const SWING: i32 = 0x3C;
     pub const USE_ITEM_ON: i32 = 0x3F;
+    pub const USE_ITEM: i32 = 0x40;
 }
 
 pub mod play_cb {
     pub const ADD_ENTITY: i32 = 0x01;
     pub const BLOCK_CHANGED_ACK: i32 = 0x04;
     pub const BLOCK_UPDATE: i32 = 0x08;
+    pub const CHANGE_DIFFICULTY: i32 = 0x0A;
     pub const CHUNK_BATCH_FINISHED: i32 = 0x0B;
     pub const CHUNK_BATCH_START: i32 = 0x0C;
+    pub const CONTAINER_CLOSE: i32 = 0x11;
+    pub const CONTAINER_SET_CONTENT: i32 = 0x12;
+    pub const CONTAINER_SET_DATA: i32 = 0x13;
+    pub const CONTAINER_SET_SLOT: i32 = 0x14;
+    pub const DAMAGE_EVENT: i32 = 0x19;
     pub const DISCONNECT: i32 = 0x1C;
+    pub const ENTITY_EVENT: i32 = 0x1E;
     pub const FORGET_LEVEL_CHUNK: i32 = 0x21;
     pub const GAME_EVENT: i32 = 0x22;
+    pub const HURT_ANIMATION: i32 = 0x24;
     pub const KEEP_ALIVE: i32 = 0x26;
     pub const LEVEL_CHUNK_WITH_LIGHT: i32 = 0x27;
+    pub const LEVEL_EVENT: i32 = 0x28;
     pub const LOGIN: i32 = 0x2B;
     pub const MOVE_ENTITY_POS: i32 = 0x2E;
     pub const MOVE_ENTITY_POS_ROT: i32 = 0x2F;
     pub const MOVE_ENTITY_ROT: i32 = 0x31;
+    pub const OPEN_SCREEN: i32 = 0x34;
     pub const PLAYER_ABILITIES: i32 = 0x39;
     pub const PLAYER_INFO_REMOVE: i32 = 0x3E;
     pub const PLAYER_INFO_UPDATE: i32 = 0x3F;
     pub const PLAYER_POSITION: i32 = 0x41;
     pub const REMOVE_ENTITIES: i32 = 0x46;
+    pub const RESPAWN: i32 = 0x4B;
     pub const ROTATE_HEAD: i32 = 0x4C;
+    pub const SECTION_BLOCKS_UPDATE: i32 = 0x4D;
     pub const SET_CHUNK_CACHE_CENTER: i32 = 0x57;
     pub const SET_CHUNK_CACHE_RADIUS: i32 = 0x58;
     pub const SET_DEFAULT_SPAWN_POSITION: i32 = 0x5A;
     pub const SET_ENTITY_DATA: i32 = 0x5C;
+    pub const SET_ENTITY_MOTION: i32 = 0x5E;
+    pub const SET_EXPERIENCE: i32 = 0x60;
     pub const SET_HEALTH: i32 = 0x61;
     pub const SET_HELD_SLOT: i32 = 0x62;
     pub const SET_TIME: i32 = 0x6A;
+    pub const SOUND: i32 = 0x6E;
     pub const SYSTEM_CHAT: i32 = 0x72;
+    pub const TAKE_ITEM_ENTITY: i32 = 0x75;
     pub const TELEPORT_ENTITY: i32 = 0x76;
+}
+
+pub mod menu_type {
+    pub const GENERIC_9X3: i32 = 2;
+    pub const GENERIC_9X6: i32 = 5;
+    pub const CRAFTING: i32 = 12;
+    pub const FURNACE: i32 = 14;
+}
+
+/// Exact `minecraft:dimension_type` registry indices from `registry_packets.json`.
+pub mod dimension_type_id {
+    pub const OVERWORLD: i32 = 0;
+    pub const OVERWORLD_CAVES: i32 = 1;
+    pub const THE_END: i32 = 2;
+    pub const THE_NETHER: i32 = 3;
+}
+
+/// Exact `minecraft:damage_type` registry indices from `registry_packets.json`.
+pub mod damage_type_id {
+    pub const ARROW: i32 = 0;
+    pub const DROWN: i32 = 6;
+    pub const EXPLOSION: i32 = 9;
+    pub const FALL: i32 = 10;
+    pub const GENERIC: i32 = 18;
+    pub const IN_FIRE: i32 = 21;
+    pub const LAVA: i32 = 24;
+    pub const MOB_ATTACK: i32 = 28;
+    pub const ON_FIRE: i32 = 31;
+    pub const OUT_OF_WORLD: i32 = 32;
+    pub const PLAYER_ATTACK: i32 = 34;
+    pub const STARVE: i32 = 39;
 }

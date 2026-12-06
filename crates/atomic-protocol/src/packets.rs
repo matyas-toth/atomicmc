@@ -1,4 +1,5 @@
 use crate::ids::*;
+use crate::items::ItemStack;
 use crate::types::{build_packet, BlockPos, PacketReader, PacketWriter, ProtoResult};
 use crate::{MC_VERSION, PLAYER_ENTITY_TYPE_ID, PROTOCOL_VERSION};
 use bytes::Bytes;
@@ -94,11 +95,97 @@ pub fn encode_set_compression(threshold: i32) -> Bytes {
 }
 
 pub fn encode_login_success(uuid: Uuid, username: &str, compression: Option<usize>) -> Bytes {
+    encode_login_success_with_props(uuid, username, &[], compression)
+}
+
+pub fn encode_login_success_with_props(
+    uuid: Uuid,
+    username: &str,
+    properties: &[(String, String, Option<String>)],
+    compression: Option<usize>,
+) -> Bytes {
     build_packet(login_cb::LOGIN_FINISHED, compression, |w| {
         w.write_uuid(uuid);
         w.write_str(username);
-        w.write_varint(0); // 0 properties
+        w.write_varint(properties.len() as i32);
+        for (name, value, sig) in properties {
+            w.write_str(name);
+            w.write_str(value);
+            match sig {
+                Some(s) => {
+                    w.write_bool(true);
+                    w.write_str(s);
+                }
+                None => w.write_bool(false),
+            }
+        }
     })
+}
+
+#[derive(Debug, Clone)]
+pub struct EncryptionRequestPacket {
+    pub server_id: String,
+    pub public_key: Vec<u8>,
+    pub verify_token: Vec<u8>,
+    pub should_authenticate: bool,
+}
+
+impl EncryptionRequestPacket {
+    pub fn encode(&self) -> Bytes {
+        build_packet(login_cb::HELLO, None, |w| {
+            w.write_str(&self.server_id);
+            w.write_varint(self.public_key.len() as i32);
+            w.write_bytes(&self.public_key);
+            w.write_varint(self.verify_token.len() as i32);
+            w.write_bytes(&self.verify_token);
+            w.write_bool(self.should_authenticate);
+        })
+    }
+
+    pub fn decode(data: &[u8]) -> ProtoResult<Self> {
+        let mut r = PacketReader::new(data);
+        let server_id = r.read_str(20)?;
+        let pk_len = r.read_varint()?.max(0) as usize;
+        let public_key = r.read_bytes(pk_len)?.to_vec();
+        let vt_len = r.read_varint()?.max(0) as usize;
+        let verify_token = r.read_bytes(vt_len)?.to_vec();
+        let should_authenticate = r.read_bool()?;
+        Ok(Self {
+            server_id,
+            public_key,
+            verify_token,
+            should_authenticate,
+        })
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct EncryptionResponsePacket {
+    pub shared_secret: Vec<u8>,
+    pub verify_token: Vec<u8>,
+}
+
+impl EncryptionResponsePacket {
+    pub fn encode(&self) -> Bytes {
+        build_packet(login_sb::KEY, None, |w| {
+            w.write_varint(self.shared_secret.len() as i32);
+            w.write_bytes(&self.shared_secret);
+            w.write_varint(self.verify_token.len() as i32);
+            w.write_bytes(&self.verify_token);
+        })
+    }
+
+    pub fn decode(data: &[u8]) -> ProtoResult<Self> {
+        let mut r = PacketReader::new(data);
+        let ss_len = r.read_varint()?.max(0) as usize;
+        let shared_secret = r.read_bytes(ss_len)?.to_vec();
+        let vt_len = r.read_varint()?.max(0) as usize;
+        let verify_token = r.read_bytes(vt_len)?.to_vec();
+        Ok(Self {
+            shared_secret,
+            verify_token,
+        })
+    }
 }
 
 pub fn encode_login_disconnect(reason: &str, compression: Option<usize>) -> Bytes {
@@ -178,19 +265,50 @@ pub fn encode_login_play(
     gamemode: u8,
     compression: Option<usize>,
 ) -> Bytes {
+    encode_login_play_dim(
+        entity_id,
+        false,
+        dimension_type_id::OVERWORLD,
+        "minecraft:overworld",
+        63,
+        max_players,
+        view_distance,
+        simulation_distance,
+        seed_hash,
+        gamemode,
+        compression,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn encode_login_play_dim(
+    entity_id: i32,
+    is_hardcore: bool,
+    dim_type_id: i32,
+    dim_name: &str,
+    sea_level: i32,
+    max_players: i32,
+    view_distance: i32,
+    simulation_distance: i32,
+    seed_hash: i64,
+    gamemode: u8,
+    compression: Option<usize>,
+) -> Bytes {
     build_packet(play_cb::LOGIN, compression, |w| {
         w.write_i32(entity_id);
-        w.write_bool(false); // is_hardcore
-        w.write_varint(1); // dimension count
+        w.write_bool(is_hardcore);
+        w.write_varint(3); // Overworld, Nether, End
         w.write_str("minecraft:overworld");
+        w.write_str("minecraft:the_nether");
+        w.write_str("minecraft:the_end");
         w.write_varint(max_players);
         w.write_varint(view_distance);
         w.write_varint(simulation_distance);
         w.write_bool(false); // reduced_debug_info
         w.write_bool(true); // enable_respawn_screen
         w.write_bool(false); // do_limited_crafting
-        w.write_varint(0); // dimension_type index (overworld)
-        w.write_str("minecraft:overworld");
+        w.write_varint(dim_type_id);
+        w.write_str(dim_name);
         w.write_i64(seed_hash);
         w.write_u8(gamemode);
         w.write_i8(-1); // previous_gamemode
@@ -198,7 +316,7 @@ pub fn encode_login_play(
         w.write_bool(false); // is_flat
         w.write_bool(false); // has_death_location
         w.write_varint(0); // portal_cooldown
-        w.write_varint(63); // sea_level
+        w.write_varint(sea_level);
         w.write_bool(false); // enforces_secure_chat
     })
 }
@@ -603,4 +721,378 @@ pub fn write_chunk_header(w: &mut PacketWriter, cx: i32, cz: i32) {
     w.write_varint(play_cb::LEVEL_CHUNK_WITH_LIGHT);
     w.write_i32(cx);
     w.write_i32(cz);
+}
+
+// ======================== SURVIVAL: CONTAINERS, ITEMS, COMBAT, RESPAWN ========================
+
+pub fn write_slot(w: &mut PacketWriter, item: ItemStack) {
+    if item.is_empty() {
+        w.write_varint(0);
+    } else {
+        w.write_varint(item.count as i32);
+        w.write_varint(item.item_id);
+        w.write_varint(0); // added components
+        w.write_varint(0); // removed components
+    }
+}
+
+pub fn read_slot(r: &mut PacketReader<'_>) -> ProtoResult<ItemStack> {
+    let count = r.read_varint()?;
+    if count <= 0 {
+        return Ok(ItemStack::EMPTY);
+    }
+    let item_id = r.read_varint()?;
+    let add_count = r.read_varint()?.max(0) as usize;
+    let rem_count = r.read_varint()?.max(0) as usize;
+    // Handle common vanilla added components (e.g., minecraft:damage = 3 -> VarInt, max_stack_size = 1 -> VarInt, max_damage = 2 -> VarInt, repair_cost = 19 -> VarInt)
+    for _ in 0..add_count {
+        let comp_id = r.read_varint()?;
+        match comp_id {
+            1 | 2 | 3 | 19 => {
+                let _ = r.read_varint()?;
+            }
+            _ => {
+                return Err(crate::types::ProtoError::InvalidData(format!(
+                    "unsupported slot component {comp_id}"
+                )));
+            }
+        }
+    }
+    for _ in 0..rem_count {
+        let _ = r.read_varint()?;
+    }
+    Ok(ItemStack::new(item_id, count.min(64) as u8))
+}
+
+pub fn encode_open_screen(
+    window_id: i32,
+    window_type: i32,
+    title: &str,
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_cb::OPEN_SCREEN, compression, |w| {
+        w.write_varint(window_id);
+        w.write_varint(window_type);
+        w.write_nbt_text(title);
+    })
+}
+
+pub fn encode_container_close_cb(window_id: i32, compression: Option<usize>) -> Bytes {
+    build_packet(play_cb::CONTAINER_CLOSE, compression, |w| {
+        w.write_varint(window_id);
+    })
+}
+
+pub fn encode_container_set_content(
+    window_id: i32,
+    state_id: i32,
+    slots: &[ItemStack],
+    carried: ItemStack,
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_cb::CONTAINER_SET_CONTENT, compression, |w| {
+        w.write_varint(window_id);
+        w.write_varint(state_id);
+        w.write_varint(slots.len() as i32);
+        for &st in slots {
+            write_slot(w, st);
+        }
+        write_slot(w, carried);
+    })
+}
+
+pub fn encode_container_set_slot(
+    window_id: i32,
+    state_id: i32,
+    slot: i16,
+    item: ItemStack,
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_cb::CONTAINER_SET_SLOT, compression, |w| {
+        w.write_varint(window_id);
+        w.write_varint(state_id);
+        w.write_i16(slot);
+        write_slot(w, item);
+    })
+}
+
+pub fn encode_container_set_data(
+    window_id: i32,
+    property: i16,
+    value: i16,
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_cb::CONTAINER_SET_DATA, compression, |w| {
+        w.write_varint(window_id);
+        w.write_i16(property);
+        w.write_i16(value);
+    })
+}
+
+pub fn encode_set_health(
+    health: f32,
+    food: i32,
+    saturation: f32,
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_cb::SET_HEALTH, compression, |w| {
+        w.write_f32(health);
+        w.write_varint(food);
+        w.write_f32(saturation);
+    })
+}
+
+pub fn encode_set_experience(
+    progress: f32,
+    level: i32,
+    total_xp: i32,
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_cb::SET_EXPERIENCE, compression, |w| {
+        w.write_f32(progress.clamp(0.0, 1.0));
+        w.write_varint(level);
+        w.write_varint(total_xp);
+    })
+}
+
+pub fn encode_damage_event(
+    entity_id: i32,
+    damage_type: i32,
+    cause_entity_id: Option<i32>,
+    direct_entity_id: Option<i32>,
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_cb::DAMAGE_EVENT, compression, |w| {
+        w.write_varint(entity_id);
+        w.write_varint(damage_type);
+        w.write_varint(cause_entity_id.map(|id| id + 1).unwrap_or(0));
+        w.write_varint(direct_entity_id.map(|id| id + 1).unwrap_or(0));
+        w.write_bool(false); // no explicit source pos
+    })
+}
+
+pub fn encode_hurt_animation(entity_id: i32, yaw: f32, compression: Option<usize>) -> Bytes {
+    build_packet(play_cb::HURT_ANIMATION, compression, |w| {
+        w.write_varint(entity_id);
+        w.write_f32(yaw);
+    })
+}
+
+pub fn encode_entity_event(entity_id: i32, status: u8, compression: Option<usize>) -> Bytes {
+    build_packet(play_cb::ENTITY_EVENT, compression, |w| {
+        w.write_i32(entity_id); // i32 BE, NOT VarInt!
+        w.write_u8(status);
+    })
+}
+
+pub fn encode_set_entity_motion(
+    entity_id: i32,
+    vx: f64,
+    vy: f64,
+    vz: f64,
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_cb::SET_ENTITY_MOTION, compression, |w| {
+        w.write_varint(entity_id);
+        w.write_i16((vx.clamp(-3.9, 3.9) * 8000.0) as i16);
+        w.write_i16((vy.clamp(-3.9, 3.9) * 8000.0) as i16);
+        w.write_i16((vz.clamp(-3.9, 3.9) * 8000.0) as i16);
+    })
+}
+
+pub fn encode_level_event(
+    event_id: i32,
+    pos: BlockPos,
+    data: i32,
+    disable_relative_volume: bool,
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_cb::LEVEL_EVENT, compression, |w| {
+        w.write_i32(event_id);
+        w.write_position(pos);
+        w.write_i32(data);
+        w.write_bool(disable_relative_volume);
+    })
+}
+
+pub fn encode_take_item_entity(
+    collected_id: i32,
+    collector_id: i32,
+    pickup_count: i32,
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_cb::TAKE_ITEM_ENTITY, compression, |w| {
+        w.write_varint(collected_id);
+        w.write_varint(collector_id);
+        w.write_varint(pickup_count);
+    })
+}
+
+pub fn encode_change_difficulty(
+    difficulty: u8,
+    locked: bool,
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_cb::CHANGE_DIFFICULTY, compression, |w| {
+        w.write_varint(difficulty as i32); // Protocol 772: VarInt!
+        w.write_bool(locked);
+    })
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn encode_respawn(
+    dim_type_id: i32,
+    dim_name: &str,
+    hashed_seed: i64,
+    gamemode: u8,
+    prev_gamemode: i8,
+    sea_level: i32,
+    data_kept: u8,
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_cb::RESPAWN, compression, |w| {
+        w.write_varint(dim_type_id);
+        w.write_str(dim_name);
+        w.write_i64(hashed_seed);
+        w.write_u8(gamemode);
+        w.write_i8(prev_gamemode);
+        w.write_bool(false); // is_debug
+        w.write_bool(false); // is_flat
+        w.write_bool(false); // has_death_location
+        w.write_varint(0); // portal_cooldown
+        w.write_varint(sea_level);
+        w.write_u8(data_kept); // LAST field in Protocol 772!
+    })
+}
+
+/// Send EntityMetadata for a dropped `ItemEntity` (index 8, type 7=Slot in MC 1.21.8).
+pub fn encode_item_entity_metadata(
+    entity_id: i32,
+    item: ItemStack,
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_cb::SET_ENTITY_DATA, compression, |w| {
+        w.write_varint(entity_id);
+        w.write_u8(8); // ItemEntity DATA_ITEM index = 8
+        w.write_varint(7); // EntityDataSerializer SLOT = 7
+        write_slot(w, item);
+        w.write_u8(0xFF); // End of metadata
+    })
+}
+
+#[derive(Debug, Clone)]
+pub struct ContainerClickPacket {
+    pub window_id: i32,
+    pub state_id: i32,
+    pub slot: i16,
+    pub button: i8,
+    pub mode: i32, // 0=Pickup, 1=QuickMove, 2=Swap, 3=Clone, 4=Throw, 5=QuickCraft, 6=PickupAll
+}
+
+impl ContainerClickPacket {
+    pub fn decode(data: &[u8]) -> ProtoResult<Self> {
+        let mut r = PacketReader::new(data);
+        Ok(Self {
+            window_id: r.read_varint()?,
+            state_id: r.read_varint()?,
+            slot: r.read_i16()?,
+            button: r.read_i8()?,
+            mode: r.read_varint()?,
+        })
+    }
+
+    pub fn encode(&self, compression: Option<usize>) -> Bytes {
+        build_packet(play_sb::CONTAINER_CLICK, compression, |w| {
+            w.write_varint(self.window_id);
+            w.write_varint(self.state_id);
+            w.write_i16(self.slot);
+            w.write_i8(self.button);
+            w.write_varint(self.mode);
+            w.write_varint(0); // changed_slots count
+            w.write_bool(false); // carried_item OptionalHashedStack absent
+        })
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct InteractPacket {
+    pub entity_id: i32,
+    pub action: i32, // 0=Interact, 1=Attack, 2=InteractAt
+    pub sneaking: bool,
+}
+
+impl InteractPacket {
+    pub fn decode(data: &[u8]) -> ProtoResult<Self> {
+        let mut r = PacketReader::new(data);
+        let entity_id = r.read_varint()?;
+        let action = r.read_varint()?;
+        if action == 2 {
+            let _ = r.read_f32()?;
+            let _ = r.read_f32()?;
+            let _ = r.read_f32()?;
+        }
+        if action == 0 || action == 2 {
+            let _ = r.read_varint()?; // hand
+        }
+        let sneaking = r.read_bool()?;
+        Ok(Self {
+            entity_id,
+            action,
+            sneaking,
+        })
+    }
+
+    pub fn encode_attack(entity_id: i32, sneaking: bool, compression: Option<usize>) -> Bytes {
+        build_packet(play_sb::INTERACT, compression, |w| {
+            w.write_varint(entity_id);
+            w.write_varint(1); // Attack
+            w.write_bool(sneaking);
+        })
+    }
+}
+
+pub fn decode_set_creative_slot(data: &[u8]) -> ProtoResult<(i16, ItemStack)> {
+    let mut r = PacketReader::new(data);
+    let slot = r.read_i16()?;
+    let item = read_slot(&mut r)?;
+    Ok((slot, item))
+}
+
+pub fn encode_set_creative_slot(
+    slot: i16,
+    item: ItemStack,
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_sb::SET_CREATIVE_MODE_SLOT, compression, |w| {
+        w.write_i16(slot);
+        write_slot(w, item);
+    })
+}
+
+pub fn decode_use_item(data: &[u8]) -> ProtoResult<(i32, i32)> {
+    let mut r = PacketReader::new(data);
+    let hand = r.read_varint()?;
+    let sequence = r.read_varint()?;
+    Ok((hand, sequence))
+}
+
+pub fn encode_use_item(hand: i32, sequence: i32, compression: Option<usize>) -> Bytes {
+    build_packet(play_sb::USE_ITEM, compression, |w| {
+        w.write_varint(hand);
+        w.write_varint(sequence);
+        w.write_f32(0.0);
+        w.write_f32(0.0);
+    })
+}
+
+pub fn encode_client_command(action: i32, compression: Option<usize>) -> Bytes {
+    build_packet(play_sb::CLIENT_COMMAND, compression, |w| {
+        w.write_varint(action);
+    })
+}
+
+pub fn encode_container_close_sb(window_id: i32, compression: Option<usize>) -> Bytes {
+    build_packet(play_sb::CONTAINER_CLOSE, compression, |w| {
+        w.write_varint(window_id);
+    })
 }

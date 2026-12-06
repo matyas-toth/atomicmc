@@ -373,6 +373,11 @@ impl<'a> PacketReader<'a> {
     }
 
     #[inline]
+    pub fn read_bytes(&mut self, len: usize) -> ProtoResult<&'a [u8]> {
+        self.read_slice(len)
+    }
+
+    #[inline]
     pub fn read_u8(&mut self) -> ProtoResult<u8> {
         if self.pos >= self.data.len() {
             return Err(ProtoError::Eof);
@@ -461,6 +466,21 @@ impl<'a> PacketReader<'a> {
         for _ in 0..5 {
             let byte = self.read_u8()?;
             result |= ((byte & 0x7F) as i32) << shift;
+            if (byte & 0x80) == 0 {
+                return Ok(result);
+            }
+            shift += 7;
+        }
+        Err(ProtoError::VarIntTooLong)
+    }
+
+    #[inline]
+    pub fn read_varlong(&mut self) -> ProtoResult<i64> {
+        let mut result: i64 = 0;
+        let mut shift = 0;
+        for _ in 0..10 {
+            let byte = self.read_u8()?;
+            result |= ((byte & 0x7F) as i64) << shift;
             if (byte & 0x80) == 0 {
                 return Ok(result);
             }
