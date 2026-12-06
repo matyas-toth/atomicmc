@@ -2,6 +2,8 @@
 //!
 //! Speaks exact Minecraft 1.21.8 wire protocol — verified against BOTH PaperMC 1.21.8 and AtomicMC!
 
+mod survival;
+
 use atomic_protocol::ids::*;
 use atomic_protocol::packets::*;
 use atomic_protocol::types::{try_decode_frame, BlockPos, PacketReader};
@@ -93,6 +95,39 @@ enum Command {
         prefix: String,
         #[arg(long, default_value_t = 4)]
         view_distance: i8,
+    },
+    /// Run 10-suite vanilla survival differential test battery over MC 1.21.8 TCP wire
+    Diff {
+        #[arg(long, default_value = "127.0.0.1:25565")]
+        addr: String,
+        #[arg(long, default_value = "diff.atomic.local")]
+        host: String,
+        /// Only run the encrypted online-mode RSA-1024 + AES-128-CFB8 auth test
+        #[arg(long, default_value_t = false)]
+        online_mode: bool,
+    },
+    /// Realistic sustained survival gameplay benchmark across T simultaneous worlds
+    Survival {
+        #[arg(long, default_value = "127.0.0.1:25565")]
+        addr: String,
+        #[arg(long, default_value_t = 100)]
+        tenants: usize,
+        #[arg(long, default_value_t = 1)]
+        players_per_tenant: usize,
+        #[arg(long, default_value_t = 4)]
+        view_distance: i8,
+        #[arg(long, default_value_t = 12)]
+        hold_secs: u64,
+        #[arg(long, default_value_t = 64)]
+        join_concurrency: usize,
+        #[arg(long, default_value = "surv-")]
+        prefix: String,
+        /// baseline | fluids | redstone | crafting | combat | full
+        #[arg(long, default_value = "full")]
+        workload: String,
+        /// Optional override for join deadline seconds (default: max(60, tenants / 20))
+        #[arg(long)]
+        join_deadline_secs: Option<u64>,
     },
 }
 
@@ -930,6 +965,39 @@ async fn main() {
                 "wakes_per_sec": ((ok as f64 / duration_secs as f64) * 10.0).round() / 10.0,
                 "avg_playable_wake_ms": (avg_ms * 1000.0).round() / 1000.0,
             });
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+        }
+        Command::Diff {
+            addr,
+            host,
+            online_mode,
+        } => {
+            let res = survival::run_diff_suite(&addr, &host, online_mode).await;
+            println!("{}", serde_json::to_string_pretty(&res).unwrap());
+        }
+        Command::Survival {
+            addr,
+            tenants,
+            players_per_tenant,
+            view_distance,
+            hold_secs,
+            join_concurrency,
+            prefix,
+            workload,
+            join_deadline_secs,
+        } => {
+            let res = survival::run_survival_workload(
+                &addr,
+                tenants,
+                players_per_tenant,
+                view_distance,
+                hold_secs,
+                join_concurrency,
+                &prefix,
+                &workload,
+                join_deadline_secs,
+            )
+            .await;
             println!("{}", serde_json::to_string_pretty(&res).unwrap());
         }
     }

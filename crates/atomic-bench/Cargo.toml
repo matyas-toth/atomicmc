@@ -6,8 +6,10 @@ license.workspace = true
 
 [dependencies]
 atomic-protocol = { path = "../atomic-protocol" }
+atomic-world = { path = "../atomic-world" }
 bytes.workspace = true
 clap.workspace = true
+rand.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tokio.workspace = true

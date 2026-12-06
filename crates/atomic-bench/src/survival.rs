@@ -1,0 +1,1339 @@
+//! MC 1.21.8 (Protocol 772) Survival Differential Test Battery & Sustained Survival Workload Driver.
+//!
+//! Speaks pure Minecraft 1.21.8 wire protocol — works identically against PaperMC 1.21.8 AND AtomicMC,
+//! including full online-mode 1024-bit RSA + AES-128-CFB8 stream encryption!
+
+use atomic_protocol::crypto::{encrypt_with_spki_der, Aes128Cfb8Pair};
+use atomic_protocol::ids::*;
+use atomic_protocol::items::{self, ItemStack};
+use atomic_protocol::packets::*;
+use atomic_protocol::types::{try_decode_frame, BlockPos, PacketReader};
+use atomic_protocol::PROTOCOL_VERSION;
+use atomic_world::blocks;
+use bytes::BytesMut;
+use rand::RngCore;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::TcpStream;
+use uuid::Uuid;
+
+pub struct SurvivalBot {
+    stream: TcpStream,
+    buf: BytesMut,
+    cipher: Option<Aes128Cfb8Pair>,
+    compression: Option<usize>,
+    pub entity_id: i32,
+    pub x: f64,
+    pub y: f64,
+    pub z: f64,
+    pub health: f32,
+    pub food: i32,
+    pub chunks_received: usize,
+    pub playable_ms: f64,
+    pub encrypted: bool,
+    pub block_updates: Vec<(BlockPos, i32)>,
+    pub acks_received: usize,
+    pub level_events: Vec<(i32, BlockPos, i32)>,
+    pub open_screens: Vec<(i32, i32)>, // (window_id, menu_type)
+    pub container_data: Vec<(i32, i16, i16)>,
+    pub inv_slots: Vec<ItemStack>,
+    pub last_window_slots: Vec<ItemStack>,
+    pub last_window_id: i32,
+    pub state_id: i32,
+    pub damage_events: usize,
+    pub hurt_anims: usize,
+    pub motions_received: usize,
+    pub respawns: Vec<String>,
+    pub spawned_entities: Vec<(i32, i32)>, // (eid, entity_type)
+    pub removed_entities: Vec<i32>,
+    pub chat_messages: Vec<String>,
+}
+
+async fn write_raw(
+    stream: &mut TcpStream,
+    cipher: &mut Option<Aes128Cfb8Pair>,
+    data: &[u8],
+) -> Result<(), String> {
+    if let Some(c) = cipher.as_mut() {
+        let mut enc = data.to_vec();
+        c.encrypt_in_place(&mut enc);
+        stream.write_all(&enc).await.map_err(|e| e.to_string())
+    } else {
+        stream.write_all(data).await.map_err(|e| e.to_string())
+    }
+}
+
+async fn read_next(
+    stream: &mut TcpStream,
+    cipher: &mut Option<Aes128Cfb8Pair>,
+    buf: &mut BytesMut,
+    compressed: bool,
+) -> Result<(i32, bytes::Bytes), String> {
+    let deadline = Instant::now() + Duration::from_secs(12);
+    loop {
+        if let Some(pkt) = try_decode_frame(buf, compressed).map_err(|e| e.to_string())? {
+            return Ok(pkt);
+        }
+        let rem = deadline.saturating_duration_since(Instant::now());
+        if rem.is_zero() {
+            return Err("read timeout".into());
+        }
+        let prev = buf.len();
+        let n = tokio::time::timeout(rem, stream.read_buf(buf))
+            .await
+            .map_err(|_| "read timeout".to_string())?
+            .map_err(|e| e.to_string())?;
+        if n == 0 {
+            return Err("eof".into());
+        }
+        if let Some(c) = cipher.as_mut() {
+            c.decrypt_in_place(&mut buf[prev..prev + n]);
+        }
+    }
+}
+
+impl SurvivalBot {
+    pub async fn connect(
+        addr: &str,
+        virtual_host: &str,
+        username: &str,
+        view_distance: i8,
+    ) -> Result<Self, String> {
+        let t0 = Instant::now();
+        let mut stream = crate::connect_tcp_multi_ip(addr).await?;
+        let _ = stream.set_nodelay(true);
+        let port: u16 = addr.rsplit(':').next().and_then(|s| s.parse().ok()).unwrap_or(25565);
+
+        let hs = HandshakePacket {
+            protocol_version: PROTOCOL_VERSION,
+            server_address: virtual_host.to_string(),
+            server_port: port,
+            next_state: 2,
+        };
+        let uuid = Uuid::new_v3(&Uuid::NAMESPACE_OID, format!("OfflinePlayer:{username}").as_bytes());
+        let login = LoginStartPacket {
+            username: username.to_string(),
+            uuid,
+        };
+        let mut init = Vec::with_capacity(128);
+        init.extend_from_slice(&hs.encode());
+        init.extend_from_slice(&login.encode());
+        stream.write_all(&init).await.map_err(|e| e.to_string())?;
+
+        let mut buf = BytesMut::with_capacity(4096);
+        let mut cipher: Option<Aes128Cfb8Pair> = None;
+        let mut compression: Option<usize> = None;
+        let mut encrypted = false;
+
+        // Login loop (handles BOTH offline & online-mode RSA+AES-128-CFB8!)
+        loop {
+            let (pid, payload) = read_next(&mut stream, &mut cipher, &mut buf, compression.is_some()).await?;
+            match pid {
+                login_cb::HELLO => {
+                    let req = EncryptionRequestPacket::decode(&payload).map_err(|e| e.to_string())?;
+                    let mut secret = [0u8; 16];
+                    rand::thread_rng().fill_bytes(&mut secret);
+                    let enc_secret = encrypt_with_spki_der(&req.public_key, &secret)?;
+                    let enc_token = encrypt_with_spki_der(&req.public_key, &req.verify_token)?;
+                    let resp = EncryptionResponsePacket {
+                        shared_secret: enc_secret,
+                        verify_token: enc_token,
+                    };
+                    stream.write_all(&resp.encode()).await.map_err(|e| e.to_string())?;
+                    let mut new_cipher = Aes128Cfb8Pair::new(&secret)?;
+                    if !buf.is_empty() {
+                        new_cipher.decrypt_in_place(&mut buf);
+                    }
+                    cipher = Some(new_cipher);
+                    encrypted = true;
+                }
+                login_cb::LOGIN_COMPRESSION => {
+                    let mut r = PacketReader::new(&payload);
+                    let thresh = r.read_varint().map_err(|e| e.to_string())?;
+                    if thresh >= 0 {
+                        compression = Some(thresh as usize);
+                    }
+                }
+                login_cb::LOGIN_FINISHED => {
+                    let mut out = Vec::with_capacity(128);
+                    out.extend_from_slice(&encode_login_acknowledged(compression));
+                    out.extend_from_slice(&encode_client_info(view_distance, compression));
+                    write_raw(&mut stream, &mut cipher, &out).await?;
+                    break;
+                }
+                login_cb::LOGIN_DISCONNECT => {
+                    return Err(format!("login disconnect: {}", String::from_utf8_lossy(&payload)));
+                }
+                _ => {}
+            }
+        }
+
+        // Configuration loop
+        loop {
+            let (pid, payload) = read_next(&mut stream, &mut cipher, &mut buf, compression.is_some()).await?;
+            match pid {
+                config_cb::SELECT_KNOWN_PACKS => {
+                    write_raw(&mut stream, &mut cipher, &encode_known_packs_sb(compression)).await?;
+                }
+                config_cb::KEEP_ALIVE => {
+                    let mut r = PacketReader::new(&payload);
+                    if let Ok(id) = r.read_i64() {
+                        let ka = atomic_protocol::types::build_packet(config_sb::KEEP_ALIVE, compression, |w| {
+                            w.write_i64(id)
+                        });
+                        let _ = write_raw(&mut stream, &mut cipher, &ka).await;
+                    }
+                }
+                config_cb::FINISH_CONFIGURATION => {
+                    write_raw(&mut stream, &mut cipher, &encode_finish_configuration_sb(compression)).await?;
+                    break;
+                }
+                config_cb::DISCONNECT => return Err("config disconnect".into()),
+                _ => {}
+            }
+        }
+
+        let mut bot = Self {
+            stream,
+            buf,
+            cipher,
+            compression,
+            entity_id: 0,
+            x: 0.0,
+            y: 64.0,
+            z: 0.0,
+            health: 20.0,
+            food: 20,
+            chunks_received: 0,
+            playable_ms: 0.0,
+            encrypted,
+            block_updates: Vec::new(),
+            acks_received: 0,
+            level_events: Vec::new(),
+            open_screens: Vec::new(),
+            container_data: Vec::new(),
+            inv_slots: vec![ItemStack::EMPTY; 46],
+            last_window_slots: Vec::new(),
+            last_window_id: 0,
+            state_id: 1,
+            damage_events: 0,
+            hurt_anims: 0,
+            motions_received: 0,
+            respawns: Vec::new(),
+            spawned_entities: Vec::new(),
+            removed_entities: Vec::new(),
+            chat_messages: Vec::new(),
+        };
+
+        let mut got_login = false;
+        let mut got_pos = false;
+        while !(got_login && got_pos && bot.chunks_received >= 1) {
+            let (pid, payload) =
+                read_next(&mut bot.stream, &mut bot.cipher, &mut bot.buf, bot.compression.is_some()).await?;
+            if pid == play_cb::LOGIN {
+                got_login = true;
+            }
+            if pid == play_cb::PLAYER_POSITION {
+                got_pos = true;
+            }
+            bot.handle_play_packet(pid, &payload).await?;
+        }
+        bot.playable_ms = t0.elapsed().as_secs_f64() * 1000.0;
+        // Send vanilla MC 1.21.4+ ServerboundPlayerLoaded (0x2B) + initial position confirmation!
+        let loaded = atomic_protocol::types::build_packet(play_sb::PLAYER_LOADED, bot.compression, |_| {});
+        let _ = write_raw(&mut bot.stream, &mut bot.cipher, &loaded).await;
+        let _ = bot.send_move(bot.x, bot.y, bot.z, true).await;
+        Ok(bot)
+    }
+
+    async fn handle_play_packet(&mut self, pid: i32, payload: &[u8]) -> Result<(), String> {
+        match pid {
+            play_cb::LOGIN => {
+                let mut r = PacketReader::new(payload);
+                if let Ok(eid) = r.read_i32() {
+                    self.entity_id = eid;
+                }
+            }
+            play_cb::PLAYER_POSITION => {
+                let mut r = PacketReader::new(payload);
+                if let (Ok(tp_id), Ok(px), Ok(py), Ok(pz)) =
+                    (r.read_varint(), r.read_f64(), r.read_f64(), r.read_f64())
+                {
+                    self.x = px;
+                    self.y = py;
+                    self.z = pz;
+                    let ack = encode_accept_teleportation(tp_id, self.compression);
+                    let _ = write_raw(&mut self.stream, &mut self.cipher, &ack).await;
+                }
+            }
+            play_cb::LEVEL_CHUNK_WITH_LIGHT => {
+                self.chunks_received += 1;
+            }
+            play_cb::CHUNK_BATCH_FINISHED => {
+                let ack = encode_chunk_batch_received(64.0, self.compression);
+                let _ = write_raw(&mut self.stream, &mut self.cipher, &ack).await;
+            }
+            play_cb::KEEP_ALIVE => {
+                let mut r = PacketReader::new(payload);
+                if let Ok(id) = r.read_i64() {
+                    let _ = write_raw(&mut self.stream, &mut self.cipher, &encode_keep_alive_sb(id, self.compression)).await;
+                }
+            }
+            play_cb::BLOCK_UPDATE => {
+                let mut r = PacketReader::new(payload);
+                if let (Ok(pos), Ok(st)) = (r.read_position(), r.read_varint()) {
+                    self.block_updates.push((pos, st));
+                }
+            }
+            play_cb::SECTION_BLOCKS_UPDATE => {
+                let mut r = PacketReader::new(payload);
+                if let (Ok(encoded_sec), Ok(cnt)) = (r.read_i64(), r.read_varint()) {
+                    let sec_x = (encoded_sec >> 42) as i32;
+                    let sec_z = ((encoded_sec << 22) >> 42) as i32;
+                    let sec_y = ((encoded_sec << 44) >> 44) as i32;
+                    for _ in 0..cnt.max(0) {
+                        if let Ok(raw) = r.read_varlong() {
+                            let val = raw as u64;
+                            let local = (val & 0xFFF) as i32;
+                            let state_id = (val >> 12) as i32;
+                            let rel_x = (local >> 8) & 0xF;
+                            let rel_z = (local >> 4) & 0xF;
+                            let rel_y = local & 0xF;
+                            self.block_updates.push((
+                                BlockPos::new(
+                                    (sec_x << 4) + rel_x,
+                                    (sec_y << 4) + rel_y,
+                                    (sec_z << 4) + rel_z,
+                                ),
+                                state_id,
+                            ));
+                        } else {
+                            break;
+                        }
+                    }
+                }
+            }
+            play_cb::BLOCK_CHANGED_ACK => {
+                self.acks_received += 1;
+            }
+            play_cb::LEVEL_EVENT => {
+                let mut r = PacketReader::new(payload);
+                if let (Ok(ev_id), Ok(pos), Ok(data)) = (r.read_i32(), r.read_position(), r.read_i32()) {
+                    self.level_events.push((ev_id, pos, data));
+                }
+            }
+            play_cb::OPEN_SCREEN => {
+                let mut r = PacketReader::new(payload);
+                if let (Ok(wid), Ok(mtype)) = (r.read_varint(), r.read_varint()) {
+                    self.open_screens.push((wid, mtype));
+                    self.last_window_id = wid;
+                }
+            }
+            play_cb::CONTAINER_SET_CONTENT => {
+                let mut r = PacketReader::new(payload);
+                if let (Ok(wid), Ok(sid), Ok(cnt)) = (r.read_varint(), r.read_varint(), r.read_varint()) {
+                    self.state_id = sid;
+                    let mut slots = Vec::with_capacity(cnt.max(0) as usize);
+                    for _ in 0..cnt.max(0) {
+                        if let Ok(it) = read_slot(&mut r) {
+                            slots.push(it);
+                        } else {
+                            break;
+                        }
+                    }
+                    if wid == 0 {
+                        self.inv_slots = slots;
+                    } else {
+                        self.last_window_id = wid;
+                        self.last_window_slots = slots;
+                    }
+                }
+            }
+            play_cb::CONTAINER_SET_SLOT => {
+                let mut r = PacketReader::new(payload);
+                if let (Ok(wid), Ok(sid), Ok(slot), Ok(it)) =
+                    (r.read_varint(), r.read_varint(), r.read_i16(), read_slot(&mut r))
+                {
+                    self.state_id = sid;
+                    if wid == 0 && (slot as usize) < self.inv_slots.len() {
+                        self.inv_slots[slot as usize] = it;
+                    } else if wid > 0 && (slot as usize) < self.last_window_slots.len() {
+                        self.last_window_slots[slot as usize] = it;
+                    }
+                }
+            }
+            play_cb::CONTAINER_SET_DATA => {
+                let mut r = PacketReader::new(payload);
+                if let (Ok(wid), Ok(prop), Ok(val)) = (r.read_varint(), r.read_i16(), r.read_i16()) {
+                    self.container_data.push((wid, prop, val));
+                }
+            }
+            play_cb::SET_HEALTH => {
+                let mut r = PacketReader::new(payload);
+                if let (Ok(hp), Ok(food)) = (r.read_f32(), r.read_varint()) {
+                    self.health = hp;
+                    self.food = food;
+                }
+            }
+            play_cb::DAMAGE_EVENT => {
+                self.damage_events += 1;
+            }
+            play_cb::HURT_ANIMATION => {
+                self.hurt_anims += 1;
+            }
+            play_cb::SET_ENTITY_MOTION => {
+                self.motions_received += 1;
+            }
+            play_cb::RESPAWN => {
+                let mut r = PacketReader::new(payload);
+                if r.read_varint().is_ok() {
+                    if let Ok(dim_name) = r.read_str(64) {
+                        self.respawns.push(dim_name);
+                    }
+                }
+            }
+            play_cb::ADD_ENTITY => {
+                let mut r = PacketReader::new(payload);
+                if let (Ok(eid), Ok(_uuid), Ok(etype)) = (r.read_varint(), r.read_uuid(), r.read_varint()) {
+                    self.spawned_entities.push((eid, etype));
+                }
+            }
+            play_cb::REMOVE_ENTITIES => {
+                let mut r = PacketReader::new(payload);
+                if let Ok(cnt) = r.read_varint() {
+                    for _ in 0..cnt.max(0) {
+                        if let Ok(eid) = r.read_varint() {
+                            self.removed_entities.push(eid);
+                        } else {
+                            break;
+                        }
+                    }
+                }
+            }
+            play_cb::SYSTEM_CHAT => {
+                let s = String::from_utf8_lossy(payload).to_string();
+                self.chat_messages.push(s);
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    pub async fn drain_for(&mut self, dur: Duration) -> usize {
+        let deadline = Instant::now() + dur;
+        let mut count = 0usize;
+        loop {
+            while let Ok(Some((pid, payload))) =
+                try_decode_frame(&mut self.buf, self.compression.is_some())
+            {
+                let _ = self.handle_play_packet(pid, &payload).await;
+                count += 1;
+            }
+            let rem = deadline.saturating_duration_since(Instant::now());
+            if rem.is_zero() {
+                return count;
+            }
+            let prev = self.buf.len();
+            match tokio::time::timeout(rem, self.stream.read_buf(&mut self.buf)).await {
+                Ok(Ok(n)) if n > 0 => {
+                    if let Some(c) = self.cipher.as_mut() {
+                        c.decrypt_in_place(&mut self.buf[prev..prev + n]);
+                    }
+                }
+                _ => return count,
+            }
+        }
+    }
+
+    pub async fn send(&mut self, pkt: &[u8]) -> Result<(), String> {
+        write_raw(&mut self.stream, &mut self.cipher, pkt).await
+    }
+
+    pub async fn send_command(&mut self, cmd: &str) -> Result<(), String> {
+        let pkt = atomic_protocol::types::build_packet(play_sb::CHAT_COMMAND, self.compression, |w| {
+            w.write_str(cmd);
+        });
+        self.send(&pkt).await
+    }
+
+    pub async fn send_chat(&mut self, msg: &str) -> Result<(), String> {
+        let pkt = encode_chat_message_sb(msg, self.compression);
+        self.send(&pkt).await
+    }
+
+    pub async fn send_move(&mut self, x: f64, y: f64, z: f64, on_ground: bool) -> Result<(), String> {
+        self.x = x;
+        self.y = y;
+        self.z = z;
+        let pkt = encode_move_player_pos_rot(x, y, z, 0.0, 0.0, on_ground, self.compression);
+        self.send(&pkt).await
+    }
+
+    pub async fn send_tick_end(&mut self) -> Result<(), String> {
+        let pkt = atomic_protocol::types::build_packet(play_sb::CLIENT_TICK_END, self.compression, |_| {});
+        self.send(&pkt).await
+    }
+
+    pub async fn send_place(&mut self, loc: BlockPos, face: i32, seq: i32) -> Result<(), String> {
+        let pkt = UseItemOnPacket {
+            hand: 0,
+            location: loc,
+            face,
+            cursor_x: 0.5,
+            cursor_y: 0.5,
+            cursor_z: 0.5,
+            inside_block: false,
+            world_border_hit: false,
+            sequence: seq,
+        }
+        .encode(self.compression);
+        self.send(&pkt).await?;
+        self.send_tick_end().await
+    }
+
+    pub async fn send_dig(&mut self, loc: BlockPos, status: i32, seq: i32) -> Result<(), String> {
+        let pkt = PlayerActionPacket {
+            status,
+            location: loc,
+            face: 1,
+            sequence: seq,
+        }
+        .encode(self.compression);
+        self.send(&pkt).await?;
+        self.send_tick_end().await
+    }
+
+    pub async fn send_click(&mut self, wid: i32, slot: i16, button: i8, mode: i32) -> Result<(), String> {
+        let pkt = ContainerClickPacket {
+            window_id: wid,
+            state_id: self.state_id,
+            slot,
+            button,
+            mode,
+        }
+        .encode(self.compression);
+        self.send(&pkt).await
+    }
+
+    pub async fn send_attack(&mut self, target_eid: i32) -> Result<(), String> {
+        let pkt = InteractPacket::encode_attack(target_eid, false, self.compression);
+        self.send(&pkt).await
+    }
+
+    pub async fn send_respawn_req(&mut self) -> Result<(), String> {
+        let pkt = encode_client_command(0, self.compression);
+        self.send(&pkt).await
+    }
+
+    pub async fn send_use_item(&mut self, seq: i32) -> Result<(), String> {
+        let pkt = encode_use_item(0, seq, self.compression);
+        self.send(&pkt).await
+    }
+}
+
+/// Automated 10-suite vanilla survival parity test battery (runs over real MC 1.21.8 TCP wire!).
+pub async fn run_diff_suite(addr: &str, host: &str, online_mode_only: bool) -> serde_json::Value {
+    if online_mode_only {
+        let res = SurvivalBot::connect(addr, host, "OnlineTester", 4).await;
+        return match res {
+            Ok(mut bot) => {
+                let _ = bot.send_chat("encrypted-hello").await;
+                let _ = bot.drain_for(Duration::from_millis(300)).await;
+                let chat_ok = bot.chat_messages.iter().any(|m| m.contains("encrypted-hello"));
+                serde_json::json!({
+                    "test": "online_mode_rsa_aes_auth",
+                    "passed": bot.encrypted && bot.chunks_received >= 1 && chat_ok,
+                    "encrypted_aes128_cfb8": bot.encrypted,
+                    "chunks_received": bot.chunks_received,
+                    "playable_ms": (bot.playable_ms * 100.0).round() / 100.0,
+                    "encrypted_chat_echo": chat_ok
+                })
+            }
+            Err(e) => serde_json::json!({
+                "test": "online_mode_rsa_aes_auth",
+                "passed": false,
+                "error": e
+            }),
+        };
+    }
+
+    let mut tests = serde_json::Map::new();
+
+    // 1. Handshake, Status, Login, Compression, Configuration, Play Spawn & Chunks
+    let mut bot = match SurvivalBot::connect(addr, host, "DiffBotA", 4).await {
+        Ok(b) => b,
+        Err(e) => {
+            return serde_json::json!({ "fatal_error": e });
+        }
+    };
+    let wait_deadline = Instant::now() + Duration::from_millis(1500);
+    while bot.chunks_received < 9 && Instant::now() < wait_deadline {
+        let _ = bot.drain_for(Duration::from_millis(120)).await;
+    }
+    tests.insert(
+        "protocol_handshake_spawn".into(),
+        serde_json::json!({
+            "passed": bot.entity_id > 0 && bot.chunks_received >= 9,
+            "entity_id": bot.entity_id,
+            "chunks_received": bot.chunks_received,
+            "playable_ms": (bot.playable_ms * 100.0).round() / 100.0
+        }),
+    );
+
+    // Connect DiffBotB early so vanilla's 60-tick (3.0s) spawn-invulnerability expires during tests 2..7!
+    let mut bot_b = SurvivalBot::connect(addr, host, "DiffBotB", 4).await.ok();
+    let bot_b_joined_at = Instant::now();
+
+    // Base test coordinates within vanilla 4.5-block player interaction reach!
+    let bx = bot.x.floor() as i32;
+    let by = bot.y.floor() as i32;
+    let bz = bot.z.floor() as i32;
+    let mut seq = 1i32;
+
+    // 2. Block Placement, Breaking & ACK (within 2-block vanilla reach!)
+    bot.block_updates.clear();
+    bot.acks_received = 0;
+    let _ = bot.send_command("gamemode creative").await;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    let dig_pos = BlockPos::new(bx + 2, by, bz);
+    let _ = bot
+        .send_command(&format!("setblock {} {} {} cobblestone", dig_pos.x, dig_pos.y, dig_pos.z))
+        .await;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    let placed_ok = bot
+        .block_updates
+        .iter()
+        .any(|&(p, s)| p == dig_pos && s == blocks::COBBLESTONE as i32);
+    let _ = bot.send_dig(dig_pos, 0, seq).await;
+    seq += 1;
+    let _ = bot.drain_for(Duration::from_millis(350)).await;
+    let broken_ok = bot
+        .block_updates
+        .iter()
+        .any(|&(p, s)| p == dig_pos && s == blocks::AIR as i32);
+    let _ = bot.send_command("gamemode survival").await;
+    let _ = bot.drain_for(Duration::from_millis(200)).await;
+    tests.insert(
+        "block_break_place_ack".into(),
+        serde_json::json!({
+            "passed": placed_ok && broken_ok && bot.acks_received >= 1,
+            "placed_cobblestone": placed_ok,
+            "broken_to_air": broken_ok,
+            "acks_received": bot.acks_received
+        }),
+    );
+
+    // 3. Falling Sand Gravity Physics
+    bot.block_updates.clear();
+    let sand_pos = BlockPos::new(bx + 2, by + 6, bz);
+    let _ = bot
+        .send_command(&format!("setblock {} {} {} sand", sand_pos.x, sand_pos.y, sand_pos.z))
+        .await;
+    let _ = bot.drain_for(Duration::from_millis(500)).await;
+    let sand_fell = bot
+        .block_updates
+        .iter()
+        .any(|&(p, s)| p == sand_pos && s == blocks::AIR as i32);
+    tests.insert(
+        "gravity_sand_physics".into(),
+        serde_json::json!({
+            "passed": sand_fell,
+            "sand_pos": [sand_pos.x, sand_pos.y, sand_pos.z],
+            "fell_from_origin": sand_fell
+        }),
+    );
+
+    // 4. Fluids: Walled stone channel so vanilla shortest-path-to-drop flows along +X into lava -> Obsidian + Fizz
+    bot.block_updates.clear();
+    bot.level_events.clear();
+    let fy = by + 2;
+    for dx in 0..=4 {
+        let _ = bot
+            .send_command(&format!("setblock {} {} {} stone", bx + 4 + dx, fy, bz))
+            .await;
+        let _ = bot
+            .send_command(&format!("setblock {} {} {} stone", bx + 4 + dx, fy + 1, bz - 1))
+            .await;
+        let _ = bot
+            .send_command(&format!("setblock {} {} {} stone", bx + 4 + dx, fy + 1, bz + 1))
+            .await;
+    }
+    let _ = bot
+        .send_command(&format!("setblock {} {} {} stone", bx + 3, fy + 1, bz))
+        .await;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    let _ = bot
+        .send_command(&format!("setblock {} {} {} water", bx + 4, fy + 1, bz))
+        .await;
+    let _ = bot.drain_for(Duration::from_millis(600)).await;
+    let water_spread = bot
+        .block_updates
+        .iter()
+        .any(|&(p, s)| p == BlockPos::new(bx + 5, fy + 1, bz) && s == blocks::water_state(1) as i32);
+    let _ = bot
+        .send_command(&format!("setblock {} {} {} lava", bx + 6, fy + 1, bz))
+        .await;
+    let _ = bot.drain_for(Duration::from_millis(600)).await;
+    let obsidian_formed = bot
+        .block_updates
+        .iter()
+        .any(|&(p, s)| p == BlockPos::new(bx + 6, fy + 1, bz) && s == blocks::OBSIDIAN as i32);
+    let fizz_emitted = bot.level_events.iter().any(|&(ev, _, _)| ev == 1501);
+    tests.insert(
+        "fluid_water_flow_and_lava_mix".into(),
+        serde_json::json!({
+            "passed": water_spread && obsidian_formed,
+            "water_spread_level1": water_spread,
+            "lava_water_obsidian": obsidian_formed,
+            "lava_fizz_event": fizz_emitted
+        }),
+    );
+
+    // 5. Redstone: Lever -> Wire (power 15) -> Redstone Lamp (within 2.5 blocks reach!)
+    bot.block_updates.clear();
+    let ry = by;
+    let rx = bx - 2;
+    for dx in 0..=2 {
+        let _ = bot
+            .send_command(&format!("setblock {} {} {} stone", rx - dx, ry - 1, bz))
+            .await;
+    }
+    let _ = bot
+        .send_command(&format!("setblock {} {} {} lever[face=floor]", rx, ry, bz))
+        .await;
+    let _ = bot
+        .send_command(&format!("setblock {} {} {} redstone_wire", rx - 1, ry, bz))
+        .await;
+    let _ = bot
+        .send_command(&format!("setblock {} {} {} redstone_lamp", rx - 2, ry, bz))
+        .await;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    // Right-click lever within 2 blocks reach!
+    let _ = bot.send_place(BlockPos::new(rx, ry, bz), 1, seq).await;
+    seq += 1;
+    let _ = bot.drain_for(Duration::from_millis(350)).await;
+    let wire_powered = bot.block_updates.iter().any(|&(p, s)| {
+        p == BlockPos::new(rx - 1, ry, bz) && blocks::redstone_wire_power(s as u16) == Some(15)
+    });
+    let lamp_lit = bot
+        .block_updates
+        .iter()
+        .any(|&(p, s)| p == BlockPos::new(rx - 2, ry, bz) && s == blocks::REDSTONE_LAMP_LIT as i32);
+    tests.insert(
+        "redstone_lever_wire_lamp".into(),
+        serde_json::json!({
+            "passed": wire_powered && lamp_lit,
+            "wire_power_15": wire_powered,
+            "redstone_lamp_lit": lamp_lit
+        }),
+    );
+
+    // 6. Inventory + 2x2 Crafting (`oak_log` -> `4x oak_planks` via pure vanilla `/give @s` + `CONTAINER_CLICK`!)
+    let _ = bot.send_command("give @s oak_log 2").await;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    let log_slot = bot
+        .inv_slots
+        .iter()
+        .position(|s| s.item_id == items::OAK_LOG)
+        .map(|i| i as i16);
+    let mut crafted_planks = false;
+    if let Some(src) = log_slot {
+        let _ = bot.send_click(0, src, 0, 0).await;
+        let _ = bot.send_click(0, 1, 1, 0).await;
+        let _ = bot.send_click(0, src, 0, 0).await;
+        let _ = bot.drain_for(Duration::from_millis(200)).await;
+        let _ = bot.send_click(0, 0, 0, 1).await;
+        let _ = bot.drain_for(Duration::from_millis(250)).await;
+        crafted_planks = bot
+            .inv_slots
+            .iter()
+            .any(|s| s.item_id == items::OAK_PLANKS && s.count >= 4);
+    }
+    tests.insert(
+        "inventory_and_2x2_crafting".into(),
+        serde_json::json!({
+            "passed": log_slot.is_some() && crafted_planks,
+            "received_oak_log": log_slot.is_some(),
+            "crafted_4_oak_planks": crafted_planks
+        }),
+    );
+
+    // 7. Containers: Open Chest & Furnace + live smelting progress (`CONTAINER_SET_DATA`, within 2 blocks reach!)
+    bot.open_screens.clear();
+    bot.container_data.clear();
+    let chest_pos = BlockPos::new(bx, by, bz + 2);
+    let furn_pos = BlockPos::new(bx + 1, by, bz + 2);
+    let _ = bot
+        .send_command(&format!("setblock {} {} {} chest", chest_pos.x, chest_pos.y, chest_pos.z))
+        .await;
+    let _ = bot
+        .send_command(&format!("setblock {} {} {} furnace", furn_pos.x, furn_pos.y, furn_pos.z))
+        .await;
+    let _ = bot.send_command("give @s raw_iron 1").await;
+    let _ = bot.send_command("give @s coal 1").await;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    let _ = bot.send_place(chest_pos, 1, seq).await;
+    seq += 1;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    let chest_opened = bot.open_screens.iter().any(|&(_, t)| t == menu_type::GENERIC_9X3);
+    let _ = bot.send(&encode_container_close_sb(bot.last_window_id, bot.compression)).await;
+
+    let _ = bot.send_place(furn_pos, 1, seq).await;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    let furnace_wid = bot.last_window_id;
+    let furnace_opened = bot.open_screens.iter().any(|&(_, t)| t == menu_type::FURNACE);
+    if furnace_opened {
+        if let Some(iron_idx) = bot.last_window_slots.iter().position(|s| s.item_id == items::RAW_IRON) {
+            let _ = bot.send_click(furnace_wid, iron_idx as i16, 0, 0).await;
+            let _ = bot.send_click(furnace_wid, 0, 0, 0).await;
+        }
+        if let Some(coal_idx) = bot.last_window_slots.iter().position(|s| s.item_id == items::COAL) {
+            let _ = bot.send_click(furnace_wid, coal_idx as i16, 0, 0).await;
+            let _ = bot.send_click(furnace_wid, 1, 0, 0).await;
+        }
+        let _ = bot.drain_for(Duration::from_millis(500)).await;
+        let _ = bot.send(&encode_container_close_sb(furnace_wid, bot.compression)).await;
+    }
+    let furnace_lit_progress = bot.container_data.iter().any(|&(_, prop, val)| prop == 0 && val > 0);
+    tests.insert(
+        "containers_chest_and_furnace_smelting".into(),
+        serde_json::json!({
+            "passed": chest_opened && furnace_opened && furnace_lit_progress,
+            "chest_opened": chest_opened,
+            "furnace_opened": furnace_opened,
+            "furnace_lit_progress_synced": furnace_lit_progress
+        }),
+    );
+
+    // 8. Combat, 10-tick I-Frames, Knockback & Death/Respawn with 2 independent clients!
+    let mut combat_ok = false;
+    let mut iframes_ok = false;
+    let mut respawn_ok = false;
+    let mut hp_after_hit = 20.0f32;
+    if let Some(mut victim) = bot_b.take() {
+        // Ensure vanilla's 60-tick (3.0s) join spawn-invulnerability has elapsed
+        if let Some(rem) = Duration::from_millis(3200).checked_sub(bot_b_joined_at.elapsed()) {
+            let _ = victim.drain_for(rem).await;
+        } else {
+            let _ = victim.drain_for(Duration::from_millis(150)).await;
+        }
+        let _ = bot.send_command("gamemode survival").await;
+        let _ = victim.send_command("gamemode survival").await;
+        let _ = bot.send_command("give @s diamond_sword 1").await;
+        // Teleport DiffBotB directly next to DiffBotA legitimately via /tp (avoids vanilla speed-check!)
+        let _ = victim
+            .send_command(&format!("tp @s {} {} {}", bx + 1, by, bz))
+            .await;
+        let _ = bot.drain_for(Duration::from_millis(250)).await;
+        let _ = victim.drain_for(Duration::from_millis(250)).await;
+        if let Some(sw_idx) = bot.inv_slots.iter().skip(36).position(|s| s.item_id == items::DIAMOND_SWORD) {
+            let pkt = atomic_protocol::types::build_packet(play_sb::SET_CARRIED_ITEM, bot.compression, |w| {
+                w.write_i16(sw_idx as i16);
+            });
+            let _ = bot.send(&pkt).await;
+        }
+        let _ = bot.drain_for(Duration::from_millis(150)).await;
+        victim.damage_events = 0;
+        victim.motions_received = 0;
+        // Strike 1 + immediate Strike 2 inside 10-tick i-frames!
+        let _ = bot.send_attack(victim.entity_id).await;
+        let _ = bot.send_attack(victim.entity_id).await;
+        let _ = bot.send_tick_end().await;
+        let _ = victim.drain_for(Duration::from_millis(350)).await;
+        hp_after_hit = victim.health;
+        combat_ok = victim.health < 20.0 && victim.damage_events >= 1 && victim.motions_received >= 1;
+        iframes_ok = victim.health >= 11.0 && victim.health <= 19.5;
+
+        victim.respawns.clear();
+        let _ = victim.send_command("kill @s").await;
+        let _ = victim.drain_for(Duration::from_millis(400)).await;
+        let _ = victim.send_respawn_req().await;
+        let _ = victim.drain_for(Duration::from_millis(450)).await;
+        respawn_ok = !victim.respawns.is_empty() && (victim.health - 20.0).abs() < 0.01;
+    }
+    tests.insert(
+        "combat_iframes_and_respawn".into(),
+        serde_json::json!({
+            "passed": combat_ok && iframes_ok && respawn_ok,
+            "hp_after_double_hit": hp_after_hit,
+            "damage_and_knockback_synced": combat_ok,
+            "ten_tick_iframes_enforced": iframes_ok,
+            "death_and_respawn_restored_hp": respawn_ok
+        }),
+    );
+
+    // 9. 3x3 Crafting Table + Mode 5 Right-Drag Paint -> Iron Pickaxe!
+    bot.open_screens.clear();
+    let _ = bot.send_command("clear").await;
+    let _ = bot.drain_for(Duration::from_millis(150)).await;
+    let ct_pos = BlockPos::new(bx, by, bz - 2);
+    let _ = bot
+        .send_command(&format!("setblock {} {} {} crafting_table", ct_pos.x, ct_pos.y, ct_pos.z))
+        .await;
+    let _ = bot.send_command("give @s iron_ingot 3").await;
+    let _ = bot.send_command("give @s stick 2").await;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    let _ = bot.send_place(ct_pos, 1, seq).await;
+    seq += 1;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    let ct_wid = bot.last_window_id;
+    let ct_opened = bot.open_screens.iter().any(|&(_, t)| t == menu_type::CRAFTING);
+    let mut crafted_pickaxe = false;
+    if ct_opened {
+        if let Some(iron_idx) = bot.last_window_slots.iter().position(|s| s.item_id == items::IRON_INGOT) {
+            let _ = bot.send_click(ct_wid, iron_idx as i16, 0, 0).await;
+            let _ = bot.drain_for(Duration::from_millis(100)).await;
+            // Vanilla Mode 5 right-drag paint across top row (slots 1, 2, 3)!
+            let _ = bot.send_click(ct_wid, -999, 4, 5).await;
+            let _ = bot.send_click(ct_wid, 1, 5, 5).await;
+            let _ = bot.send_click(ct_wid, 2, 5, 5).await;
+            let _ = bot.send_click(ct_wid, 3, 5, 5).await;
+            let _ = bot.send_click(ct_wid, -999, 6, 5).await;
+            let _ = bot.drain_for(Duration::from_millis(150)).await;
+        }
+        if let Some(stick_idx) = bot.last_window_slots.iter().position(|s| s.item_id == items::STICK) {
+            let _ = bot.send_click(ct_wid, stick_idx as i16, 0, 0).await;
+            let _ = bot.drain_for(Duration::from_millis(100)).await;
+            let _ = bot.send_click(ct_wid, 5, 1, 0).await;
+            let _ = bot.send_click(ct_wid, 8, 1, 0).await;
+            let _ = bot.drain_for(Duration::from_millis(200)).await;
+        }
+        // Shift-click output slot 0 to craft iron_pickaxe!
+        let _ = bot.send_click(ct_wid, 0, 0, 1).await;
+        let _ = bot.drain_for(Duration::from_millis(250)).await;
+        let _ = bot.send(&encode_container_close_sb(ct_wid, bot.compression)).await;
+        let _ = bot.drain_for(Duration::from_millis(200)).await;
+        crafted_pickaxe = bot.inv_slots.iter().any(|s| s.item_id == items::IRON_PICKAXE)
+            || bot.last_window_slots.iter().any(|s| s.item_id == items::IRON_PICKAXE);
+    }
+    tests.insert(
+        "crafting_table_3x3_iron_pickaxe".into(),
+        serde_json::json!({
+            "passed": ct_opened && crafted_pickaxe,
+            "crafting_table_opened": ct_opened,
+            "crafted_iron_pickaxe": crafted_pickaxe
+        }),
+    );
+
+    // 10. Mode 4 Inventory Throw (Q) -> Dropped ItemEntity (type 69)!
+    bot.spawned_entities.clear();
+    let _ = bot.send_command("give @s cobblestone 2").await;
+    let _ = bot.drain_for(Duration::from_millis(200)).await;
+    let mut dropped_item_spawned = false;
+    if let Some(cob_slot) = bot.inv_slots.iter().position(|s| s.item_id == items::COBBLESTONE) {
+        let _ = bot.send_click(0, cob_slot as i16, 0, 4).await;
+        let _ = bot.drain_for(Duration::from_millis(300)).await;
+        dropped_item_spawned = bot
+            .spawned_entities
+            .iter()
+            .any(|&(_, etype)| etype == atomic_protocol::ITEM_ENTITY_TYPE_ID);
+    }
+    tests.insert(
+        "inventory_drop_item_entity".into(),
+        serde_json::json!({
+            "passed": dropped_item_spawned,
+            "item_entity_69_spawned": dropped_item_spawned
+        }),
+    );
+
+    // 11. PvE Mob AI Summon, Sword Combat & Loot Drop (Cow -> Beef/Leather ItemEntity 69)!
+    bot.spawned_entities.clear();
+    bot.removed_entities.clear();
+    let _ = bot.send_command("give @s diamond_sword 1").await;
+    let _ = bot.drain_for(Duration::from_millis(200)).await;
+    if let Some(sw_idx) = bot.inv_slots.iter().skip(36).position(|s| s.item_id == items::DIAMOND_SWORD) {
+        let pkt = atomic_protocol::types::build_packet(play_sb::SET_CARRIED_ITEM, bot.compression, |w| {
+            w.write_i16(sw_idx as i16);
+        });
+        let _ = bot.send(&pkt).await;
+    }
+    let _ = bot
+        .send_command(&format!("summon cow {} {} {}", bx + 1, by, bz))
+        .await;
+    let _ = bot.drain_for(Duration::from_millis(300)).await;
+    let cow_eid = bot
+        .spawned_entities
+        .iter()
+        .rev()
+        .find(|&&(_, etype)| etype == atomic_protocol::COW_ENTITY_TYPE_ID)
+        .map(|&(eid, _)| eid);
+    let mut cow_killed = false;
+    let mut loot_dropped = false;
+    if let Some(ceid) = cow_eid {
+        for _ in 0..3 {
+            let _ = bot.send_attack(ceid).await;
+            let _ = bot.send_tick_end().await;
+            let _ = bot.drain_for(Duration::from_millis(650)).await;
+            if bot.removed_entities.contains(&ceid) {
+                break;
+            }
+        }
+        cow_killed = bot.removed_entities.contains(&ceid);
+        loot_dropped = bot
+            .spawned_entities
+            .iter()
+            .any(|&(_, etype)| etype == atomic_protocol::ITEM_ENTITY_TYPE_ID);
+    }
+    tests.insert(
+        "mob_summon_pve_combat_and_loot".into(),
+        serde_json::json!({
+            "passed": cow_eid.is_some() && cow_killed && loot_dropped,
+            "cow_spawned": cow_eid.is_some(),
+            "cow_killed": cow_killed,
+            "loot_item_entity_dropped": loot_dropped
+        }),
+    );
+
+    // 12. Farming: Hoe Tilling (Grass -> Farmland) & Bone Meal Crop Growth!
+    bot.block_updates.clear();
+    let farm_soil = BlockPos::new(bx - 1, by - 1, bz - 1);
+    let farm_crop = BlockPos::new(bx - 1, by, bz - 1);
+    let _ = bot.send_command("clear").await;
+    let _ = bot.drain_for(Duration::from_millis(150)).await;
+    let _ = bot
+        .send_command(&format!("setblock {} {} {} grass_block", farm_soil.x, farm_soil.y, farm_soil.z))
+        .await;
+    let _ = bot
+        .send_command(&format!("setblock {} {} {} air", farm_crop.x, farm_crop.y, farm_crop.z))
+        .await;
+    let _ = bot.send_command("give @s iron_hoe 1").await;
+    let _ = bot.send_command("give @s bone_meal 4").await;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    if let Some(hoe_idx) = bot.inv_slots.iter().skip(36).position(|s| s.item_id == items::IRON_HOE) {
+        let pkt = atomic_protocol::types::build_packet(play_sb::SET_CARRIED_ITEM, bot.compression, |w| {
+            w.write_i16(hoe_idx as i16);
+        });
+        let _ = bot.send(&pkt).await;
+    }
+    let _ = bot.send_place(farm_soil, 1, seq).await;
+    seq += 1;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    let tilled_farmland = bot.block_updates.iter().any(|&(p, s)| {
+        p == farm_soil && (blocks::FARMLAND_DRY as i32..=blocks::FARMLAND_WET as i32).contains(&s)
+    });
+
+    bot.block_updates.clear();
+    let _ = bot
+        .send_command(&format!("setblock {} {} {} wheat", farm_crop.x, farm_crop.y, farm_crop.z))
+        .await;
+    let _ = bot.drain_for(Duration::from_millis(200)).await;
+    if let Some(bm_idx) = bot.inv_slots.iter().skip(36).position(|s| s.item_id == items::BONE_MEAL) {
+        let pkt = atomic_protocol::types::build_packet(play_sb::SET_CARRIED_ITEM, bot.compression, |w| {
+            w.write_i16(bm_idx as i16);
+        });
+        let _ = bot.send(&pkt).await;
+    }
+    let _ = bot.send_place(farm_crop, 1, seq).await;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    let bonemeal_grew = bot.block_updates.iter().any(|&(p, s)| {
+        p == farm_crop && s > blocks::WHEAT_BASE as i32 && s <= blocks::WHEAT_MAX as i32
+    });
+    tests.insert(
+        "farming_hoe_tilling_and_bonemeal".into(),
+        serde_json::json!({
+            "passed": tilled_farmland && bonemeal_grew,
+            "tilled_farmland": tilled_farmland,
+            "bonemeal_grew_wheat": bonemeal_grew
+        }),
+    );
+
+    // 13. Multi-Dimension Travel (Overworld -> The Nether via pure vanilla `/execute in minecraft:the_nether run tp @s 0 64 0`!)
+    bot.respawns.clear();
+    let chunks_before = bot.chunks_received;
+    let _ = bot.send_command("execute in minecraft:the_nether run tp @s 0 64 0").await;
+    let _ = bot.drain_for(Duration::from_millis(600)).await;
+    let entered_nether = bot.respawns.iter().any(|d| d.contains("nether"));
+    let nether_chunks = bot.chunks_received > chunks_before;
+    tests.insert(
+        "dimension_nether_travel".into(),
+        serde_json::json!({
+            "passed": entered_nether && nether_chunks,
+            "respawned_in_nether": entered_nether,
+            "nether_chunks_streamed": bot.chunks_received.saturating_sub(chunks_before)
+        }),
+    );
+
+    // 14. Multi-Dimension Travel (The Nether -> The End via pure vanilla `/execute in minecraft:the_end run tp @s 0 64 0`!)
+    bot.respawns.clear();
+    let chunks_before_end = bot.chunks_received;
+    let _ = bot.send_command("execute in minecraft:the_end run tp @s 0 64 0").await;
+    let _ = bot.drain_for(Duration::from_millis(700)).await;
+    let entered_end = bot.respawns.iter().any(|d| d.contains("the_end"));
+    let end_chunks = bot.chunks_received > chunks_before_end;
+    tests.insert(
+        "dimension_end_travel".into(),
+        serde_json::json!({
+            "passed": entered_end && end_chunks,
+            "respawned_in_end": entered_end,
+            "end_chunks_streamed": bot.chunks_received.saturating_sub(chunks_before_end)
+        }),
+    );
+
+    let total = tests.len();
+    let passed = tests
+        .values()
+        .filter(|v| v.get("passed").and_then(|b| b.as_bool()) == Some(true))
+        .count();
+
+    serde_json::json!({
+        "passed_count": passed,
+        "total_count": total,
+        "all_passed": passed == total,
+        "tests": tests
+    })
+}
+
+async fn wait_stop(rx: &mut tokio::sync::watch::Receiver<bool>) {
+    let _ = rx.wait_for(|&s| s).await;
+}
+
+/// Realistic sustained multi-tenant survival gameplay benchmark (independent clients across T worlds).
+#[allow(clippy::too_many_arguments)]
+pub async fn run_survival_workload(
+    addr: &str,
+    tenants: usize,
+    players_per_tenant: usize,
+    view_distance: i8,
+    hold_secs: u64,
+    join_concurrency: usize,
+    prefix: &str,
+    workload: &str,
+    join_deadline_override: Option<u64>,
+) -> serde_json::Value {
+    let total_bots = tenants * players_per_tenant;
+    let join_deadline_secs = join_deadline_override.unwrap_or_else(|| 60u64.max((total_bots as u64).div_ceil(20)));
+    let sem = Arc::new(tokio::sync::Semaphore::new(join_concurrency.max(1)));
+    let joined = Arc::new(AtomicU64::new(0));
+    let failed = Arc::new(AtomicU64::new(0));
+    let chunks_rx = Arc::new(AtomicU64::new(0));
+    let pkts_rx = Arc::new(AtomicU64::new(0));
+    let actions = Arc::new(AtomicU64::new(0));
+    let play_sum_us = Arc::new(AtomicU64::new(0));
+
+    let t0 = Instant::now();
+    let (stop_tx, stop_rx) = tokio::sync::watch::channel(false);
+    let mut handles = Vec::with_capacity(total_bots);
+
+    for t_idx in 0..tenants {
+        let host = format!("{prefix}{t_idx:06}.atomic.local");
+        for p_idx in 0..players_per_tenant {
+            let addr_c = addr.to_string();
+            let host_c = host.clone();
+            let user = format!("S{t_idx}_{p_idx}");
+            let wl = workload.to_string();
+            let sem_c = Arc::clone(&sem);
+            let joined_c = Arc::clone(&joined);
+            let failed_c = Arc::clone(&failed);
+            let chunks_c = Arc::clone(&chunks_rx);
+            let pkts_c = Arc::clone(&pkts_rx);
+            let acts_c = Arc::clone(&actions);
+            let play_c = Arc::clone(&play_sum_us);
+            let mut stop_c = stop_rx.clone();
+
+            handles.push(tokio::spawn(async move {
+                if *stop_c.borrow() {
+                    return;
+                }
+                let permit = tokio::select! {
+                    biased;
+                    _ = wait_stop(&mut stop_c) => return,
+                    p = sem_c.acquire() => match p {
+                        Ok(p) => p,
+                        Err(_) => return,
+                    },
+                };
+                if *stop_c.borrow() {
+                    drop(permit);
+                    return;
+                }
+                let res = tokio::select! {
+                    biased;
+                    _ = wait_stop(&mut stop_c) => {
+                        drop(permit);
+                        return;
+                    }
+                    r = SurvivalBot::connect(&addr_c, &host_c, &user, view_distance) => r,
+                };
+                drop(permit);
+
+                // If stop was signalled while connecting, exit immediately!
+                if *stop_c.borrow() {
+                    return;
+                }
+
+                let mut bot = match res {
+                    Ok(b) => b,
+                    Err(_) => {
+                        failed_c.fetch_add(1, Ordering::Relaxed);
+                        return;
+                    }
+                };
+                joined_c.fetch_add(1, Ordering::Relaxed);
+                chunks_c.fetch_add(bot.chunks_received as u64, Ordering::Relaxed);
+                play_c.fetch_add((bot.playable_ms * 1000.0) as u64, Ordering::Relaxed);
+
+                if *stop_c.borrow() {
+                    return;
+                }
+
+                let bx = bot.x.floor() as i32;
+                let by = bot.y.floor() as i32;
+                let bz = bot.z.floor() as i32;
+
+                // Setup workload-specific active survival subsystems on tick 0!
+                match wl.as_str() {
+                    "fluids" | "full" => {
+                        let _ = bot.send_command(&format!("setblock {} {} {} stone", bx + 3, by + 1, bz)).await;
+                        let _ = bot.send_command(&format!("setblock {} {} {} water", bx + 3, by + 2, bz)).await;
+                        let _ = bot.send_command(&format!("setblock {} {} {} lava", bx + 5, by + 2, bz)).await;
+                        acts_c.fetch_add(3, Ordering::Relaxed);
+                    }
+                    _ => {}
+                }
+                match wl.as_str() {
+                    "redstone" | "full" => {
+                        let _ = bot.send_command(&format!("setblock {} {} {} lever", bx - 3, by + 2, bz)).await;
+                        let _ = bot.send_command(&format!("setblock {} {} {} redstone_wire", bx - 2, by + 2, bz)).await;
+                        let _ = bot.send_command(&format!("setblock {} {} {} redstone_lamp", bx - 1, by + 2, bz)).await;
+                        acts_c.fetch_add(3, Ordering::Relaxed);
+                    }
+                    _ => {}
+                }
+                match wl.as_str() {
+                    "crafting" | "full" => {
+                        let _ = bot.send_command("give oak_log 8").await;
+                        let _ = bot.send_command("give raw_iron 4").await;
+                        let _ = bot.send_command("give coal 2").await;
+                        let _ = bot.send_command(&format!("setblock {} {} {} furnace", bx, by + 1, bz + 2)).await;
+                        acts_c.fetch_add(4, Ordering::Relaxed);
+                    }
+                    _ => {}
+                }
+                match wl.as_str() {
+                    "combat" | "full" => {
+                        let _ = bot.send_command("give iron_sword 1").await;
+                        let _ = bot.send_command("give bread 4").await;
+                        let _ = bot.send_command("summon zombie").await;
+                        acts_c.fetch_add(3, Ordering::Relaxed);
+                    }
+                    _ => {}
+                }
+
+                let mut seq = 1i32;
+                let mut step = 0u32;
+                let mut ticker = tokio::time::interval(Duration::from_millis(400));
+
+                loop {
+                    if *stop_c.borrow() {
+                        break;
+                    }
+                    let stopped = tokio::select! {
+                        biased;
+                        _ = wait_stop(&mut stop_c) => true,
+                        _ = ticker.tick() => false,
+                    };
+                    if stopped || *stop_c.borrow() {
+                        break;
+                    }
+                    step += 1;
+                    // Realistic sustained survival movement
+                    let dx = if step % 2 == 0 { 0.45 } else { -0.45 };
+                    let _ = bot.send_move(bot.x + dx, bot.y, bot.z + 0.25, true).await;
+                    acts_c.fetch_add(1, Ordering::Relaxed);
+
+                    if matches!(wl.as_str(), "redstone" | "full") && step % 2 == 0 {
+                        // Toggle lever repeatedly -> continuous wire-graph BFS + lamp toggles!
+                        let _ = bot.send_place(BlockPos::new(bx - 3, by + 2, bz), 1, seq).await;
+                        seq += 1;
+                        acts_c.fetch_add(1, Ordering::Relaxed);
+                    }
+                    if matches!(wl.as_str(), "crafting" | "full") && step == 2 {
+                        // Craft oak_log -> 4x oak_planks via real CONTAINER_CLICK
+                        let _ = bot.send_click(0, 36, 0, 0).await;
+                        let _ = bot.send_click(0, 1, 1, 0).await;
+                        let _ = bot.send_click(0, 36, 0, 0).await;
+                        let _ = bot.send_click(0, 0, 0, 1).await;
+                        acts_c.fetch_add(4, Ordering::Relaxed);
+                    }
+                    if matches!(wl.as_str(), "combat" | "full") && step % 3 == 0 {
+                        if let Some(&(eid, _)) = bot.spawned_entities.last() {
+                            let _ = bot.send_attack(eid).await;
+                            acts_c.fetch_add(1, Ordering::Relaxed);
+                        }
+                        let _ = bot.send_use_item(seq).await;
+                        seq += 1;
+                    }
+                    if step == 3 {
+                        let _ = bot.send_dig(BlockPos::new(bx + 1, by - 1, bz + 1), 2, seq).await;
+                        seq += 1;
+                        acts_c.fetch_add(1, Ordering::Relaxed);
+                    }
+
+                    let n = tokio::select! {
+                        biased;
+                        _ = wait_stop(&mut stop_c) => break,
+                        n = bot.drain_for(Duration::from_millis(40)) => n,
+                    };
+                    pkts_c.fetch_add(n as u64, Ordering::Relaxed);
+                }
+            }));
+        }
+    }
+
+    let join_deadline = Instant::now() + Duration::from_secs(join_deadline_secs);
+    let mut join_timed_out = false;
+    while (joined.load(Ordering::Relaxed) + failed.load(Ordering::Relaxed)) < total_bots as u64 {
+        if Instant::now() >= join_deadline {
+            join_timed_out = true;
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    let ramp_secs = t0.elapsed().as_secs_f64();
+
+    tokio::time::sleep(Duration::from_secs(hold_secs)).await;
+    let _ = stop_tx.send(true);
+
+    // Backstop: overall timeout around joining bot handles, aborting any stragglers.
+    let mut aborted_handles = 0usize;
+    let shutdown_deadline = Instant::now() + Duration::from_secs(10);
+    for h in &mut handles {
+        let rem = shutdown_deadline.saturating_duration_since(Instant::now());
+        if rem.is_zero() {
+            h.abort();
+            aborted_handles += 1;
+            continue;
+        }
+        if tokio::time::timeout(rem, &mut *h).await.is_err() {
+            h.abort();
+            aborted_handles += 1;
+        }
+    }
+
+    let ok = joined.load(Ordering::Relaxed);
+    let fail = failed.load(Ordering::Relaxed);
+    let avg_play_ms = if ok > 0 {
+        (play_sum_us.load(Ordering::Relaxed) as f64 / ok as f64) / 1000.0
+    } else {
+        0.0
+    };
+
+    serde_json::json!({
+        "workload": workload,
+        "tenants_requested": tenants,
+        "players_per_tenant": players_per_tenant,
+        "join_deadline_secs": join_deadline_secs,
+        "join_timed_out": join_timed_out,
+        "aborted_handles": aborted_handles,
+        "players_joined_ok": ok,
+        "players_failed": fail,
+        "ramp_up_sec": (ramp_secs * 1000.0).round() / 1000.0,
+        "joins_per_sec": ((ok as f64 / ramp_secs.max(0.001)) * 10.0).round() / 10.0,
+        "avg_playable_join_ms": (avg_play_ms * 1000.0).round() / 1000.0,
+        "total_chunks_received": chunks_rx.load(Ordering::Relaxed),
+        "total_survival_actions": actions.load(Ordering::Relaxed),
+        "total_play_packets_rx": pkts_rx.load(Ordering::Relaxed),
+    })
+}
