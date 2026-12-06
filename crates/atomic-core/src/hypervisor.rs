@@ -8,7 +8,9 @@ use crate::files;
 use crate::panel::{
     self, AccessLists, AuditEvent, BackupSummary, ConsoleLine, ScheduleTask, TenantSettings,
 };
-use crate::tenant::{TenantDetail, TenantRuntime, TenantSummary};
+use crate::survival_persist;
+use crate::tenant::{SubsystemTimings, TenantDetail, TenantRuntime, TenantSummary};
+use atomic_protocol::crypto::ServerKeypair;
 use atomic_protocol::packets::encode_play_disconnect;
 use atomic_protocol::shared::SharedProtocolAssets;
 use atomic_protocol::types::BlockPos;
@@ -21,7 +23,7 @@ use rustc_hash::FxBuildHasher;
 use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use std::time::Instant;
 
 #[derive(Debug, Clone)]
@@ -38,6 +40,10 @@ pub struct HypervisorConfig {
     pub tick_threads: usize,
     pub chunk_threads: usize,
     pub spawn_ambient_mobs: bool,
+    /// Enable Mojang online-mode RSA-1024 + AES-128-CFB8 authentication globally.
+    pub online_mode: bool,
+    /// Session server base URL (defaults to official Mojang sessionserver; overridable for differential tests).
+    pub session_server_url: String,
     /// Optional template seed mode: if `Some(seed)`, newly auto-created tenants share a base seed
     /// (demonstrating maximal cross-tenant template CoW deduplication); if `None`, each tenant gets
     /// a unique deterministic seed derived from its hostname!
@@ -51,7 +57,7 @@ impl Default for HypervisorConfig {
             data_dir: PathBuf::from("./atomic_data"),
             storage_shards: 16,
             max_view_distance: 6,
-            default_gamemode: 1,
+            default_gamemode: 0,
             default_max_players: 20,
             compression_threshold: Some(256),
             hibernate_grace_ticks: 20, // 1 second grace after last player leaves
@@ -59,6 +65,8 @@ impl Default for HypervisorConfig {
             tick_threads: 2,
             chunk_threads: 2,
             spawn_ambient_mobs: true,
+            online_mode: false,
+            session_server_url: "https://sessionserver.mojang.com".into(),
             shared_template_seed: None,
         }
     }
@@ -90,6 +98,14 @@ pub struct HypervisorMetrics {
     pub mc_version: &'static str,
     pub protocol_version: i32,
     pub bind_addr: String,
+    pub online_mode: bool,
+    // Per-subsystem average CPU cost per tick (microseconds)
+    pub sub_fluids_us: f64,
+    pub sub_redstone_us: f64,
+    pub sub_furnaces_us: f64,
+    pub sub_vitals_us: f64,
+    pub sub_mob_ai_us: f64,
+    pub sub_items_us: f64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -116,6 +132,10 @@ pub struct Hypervisor {
     pub chunk_pool: rayon::ThreadPool,
     /// Backpressure semaphore limiting in-flight background outer-ring batches so Phase-1 core joins stay <5ms!
     pub outer_ring_sem: Arc<tokio::sync::Semaphore>,
+    /// Globally shared 1024-bit RSA keypair for online-mode authentication (lazy -> 0 ms boot in offline mode).
+    pub rsa_keypair: OnceLock<Arc<ServerKeypair>>,
+    /// Shared HTTP client for Mojang sessionserver verification.
+    pub http_client: reqwest::Client,
 
     // Telemetry
     pub global_tick: AtomicU64,
@@ -125,6 +145,13 @@ pub struct Hypervisor {
     pub recent_tick_ns_sum: AtomicU64,
     pub recent_tick_count: AtomicU64,
     pub max_tick_ns: AtomicU64,
+    // Per-subsystem nanosecond accumulators (rolling 200-tick window)
+    pub sub_fluids_ns: AtomicU64,
+    pub sub_redstone_ns: AtomicU64,
+    pub sub_furnaces_ns: AtomicU64,
+    pub sub_vitals_ns: AtomicU64,
+    pub sub_mob_ai_ns: AtomicU64,
+    pub sub_items_ns: AtomicU64,
 }
 
 impl Hypervisor {
@@ -149,6 +176,17 @@ impl Hypervisor {
             aliases.insert(alias, target);
         }
 
+        let rsa_keypair = OnceLock::new();
+        if config.online_mode {
+            if let Ok(kp) = ServerKeypair::generate() {
+                let _ = rsa_keypair.set(Arc::new(kp));
+            }
+        }
+        let http_client = reqwest::Client::builder()
+            .timeout(std::time::Duration::from_secs(5))
+            .build()
+            .expect("failed to build reqwest client");
+
         Ok(Arc::new(Self {
             config,
             started_at: Instant::now(),
@@ -161,6 +199,8 @@ impl Hypervisor {
             tick_pool,
             chunk_pool,
             outer_ring_sem,
+            rsa_keypair,
+            http_client,
             global_tick: AtomicU64::new(0),
             total_wakes: AtomicU64::new(0),
             total_wake_ns: AtomicU64::new(0),
@@ -168,7 +208,32 @@ impl Hypervisor {
             recent_tick_ns_sum: AtomicU64::new(0),
             recent_tick_count: AtomicU64::new(0),
             max_tick_ns: AtomicU64::new(0),
+            sub_fluids_ns: AtomicU64::new(0),
+            sub_redstone_ns: AtomicU64::new(0),
+            sub_furnaces_ns: AtomicU64::new(0),
+            sub_vitals_ns: AtomicU64::new(0),
+            sub_mob_ai_ns: AtomicU64::new(0),
+            sub_items_ns: AtomicU64::new(0),
         }))
+    }
+
+    pub fn shared_keypair(&self) -> Arc<ServerKeypair> {
+        Arc::clone(
+            self.rsa_keypair
+                .get_or_init(|| Arc::new(ServerKeypair::generate().expect("rsa keygen"))),
+        )
+    }
+
+    pub fn is_online_mode_for_host(&self, raw_host: &str) -> bool {
+        if self.config.online_mode {
+            return true;
+        }
+        let host = self.resolve_host(raw_host);
+        let h = AtomicStore::tenant_hash(&host);
+        if let Some(active) = self.active_tenants.get(&h) {
+            return active.inner.lock().settings.online_mode;
+        }
+        panel::load_settings(&self.config.data_dir, &host).online_mode
     }
 
     pub fn normalize_host(raw: &str) -> String {
@@ -251,6 +316,7 @@ impl Hypervisor {
         let cur_tick = self.global_tick.load(Ordering::Relaxed);
         let settings = panel::load_settings(&self.config.data_dir, &host);
         let access = panel::load_access_lists(&self.config.data_dir, &host);
+        let survival_save = survival_persist::load_survival_state(&self.config.data_dir, &host);
         let runtime = TenantRuntime::new(
             h,
             meta,
@@ -258,6 +324,7 @@ impl Hypervisor {
             access,
             &snap.block_deltas,
             snap.players,
+            survival_save,
             self.config.compression_threshold,
             cur_tick,
             self.config.spawn_ambient_mobs,
@@ -329,36 +396,40 @@ impl Hypervisor {
         let grace = self.config.hibernate_grace_ticks;
         let interner = &self.interner;
 
-        let results: Vec<(u64, bool, Vec<(atomic_protocol::types::BlockPos, u16)>, Option<PersistedTenantMeta>)> =
+        let results: Vec<(u64, String, crate::tenant::TenantTickResult)> =
             if active_list.len() >= 32 {
                 self.tick_pool.install(|| {
                     active_list
                         .par_iter()
-                        .map(|t| {
-                            let (hib, deltas, meta) = t.tick(tick, grace, interner);
-                            (t.tenant_hash, hib, deltas, meta)
-                        })
+                        .map(|t| (t.tenant_hash, t.host.clone(), t.tick(tick, grace, interner)))
                         .collect()
                 })
             } else {
                 active_list
                     .iter()
-                    .map(|t| {
-                        let (hib, deltas, meta) = t.tick(tick, grace, interner);
-                        (t.tenant_hash, hib, deltas, meta)
-                    })
+                    .map(|t| (t.tenant_hash, t.host.clone(), t.tick(tick, grace, interner)))
                     .collect()
             };
 
-        for (h, should_hib, deltas, meta) in results {
-            if !deltas.is_empty() {
-                let _ = self.store.append_block_deltas(h, &deltas);
+        let mut tick_sub = SubsystemTimings::default();
+        for (h, host, res) in results {
+            tick_sub.fluids_ns += res.timings.fluids_ns;
+            tick_sub.redstone_ns += res.timings.redstone_ns;
+            tick_sub.furnaces_ns += res.timings.furnaces_ns;
+            tick_sub.vitals_ns += res.timings.vitals_ns;
+            tick_sub.mob_ai_ns += res.timings.mob_ai_ns;
+            tick_sub.items_ns += res.timings.items_ns;
+
+            if !res.dirty_deltas.is_empty() {
+                let _ = self.store.append_block_deltas(h, &res.dirty_deltas);
             }
-            if let Some(m) = meta {
+            if let Some(m) = res.meta_snapshot {
                 let _ = self.store.save_tenant_meta(h, &m);
             }
-            if should_hib {
-                // Re-verify still empty before removing from active map (prevents wake race!)
+            if let Some(sv) = res.survival_save {
+                let _ = survival_persist::save_survival_state(&self.config.data_dir, &host, &sv);
+            }
+            if res.should_hibernate {
                 let removed = self
                     .active_tenants
                     .remove_if(&h, |_, t| t.online_players() == 0);
@@ -370,14 +441,26 @@ impl Hypervisor {
 
         let dt_ns = t0.elapsed().as_nanos() as u64;
         self.recent_tick_ns_sum.fetch_add(dt_ns, Ordering::Relaxed);
+        self.sub_fluids_ns.fetch_add(tick_sub.fluids_ns, Ordering::Relaxed);
+        self.sub_redstone_ns.fetch_add(tick_sub.redstone_ns, Ordering::Relaxed);
+        self.sub_furnaces_ns.fetch_add(tick_sub.furnaces_ns, Ordering::Relaxed);
+        self.sub_vitals_ns.fetch_add(tick_sub.vitals_ns, Ordering::Relaxed);
+        self.sub_mob_ai_ns.fetch_add(tick_sub.mob_ai_ns, Ordering::Relaxed);
+        self.sub_items_ns.fetch_add(tick_sub.items_ns, Ordering::Relaxed);
+
         let cnt = self.recent_tick_count.fetch_add(1, Ordering::Relaxed) + 1;
         let prev_max = self.max_tick_ns.load(Ordering::Relaxed);
         if dt_ns > prev_max {
             self.max_tick_ns.store(dt_ns, Ordering::Relaxed);
         }
-        // Reset rolling window every 200 ticks (10s)
         if cnt >= 200 {
             self.recent_tick_ns_sum.store(dt_ns, Ordering::Relaxed);
+            self.sub_fluids_ns.store(tick_sub.fluids_ns, Ordering::Relaxed);
+            self.sub_redstone_ns.store(tick_sub.redstone_ns, Ordering::Relaxed);
+            self.sub_furnaces_ns.store(tick_sub.furnaces_ns, Ordering::Relaxed);
+            self.sub_vitals_ns.store(tick_sub.vitals_ns, Ordering::Relaxed);
+            self.sub_mob_ai_ns.store(tick_sub.mob_ai_ns, Ordering::Relaxed);
+            self.sub_items_ns.store(tick_sub.items_ns, Ordering::Relaxed);
             self.recent_tick_count.store(1, Ordering::Relaxed);
             self.max_tick_ns.store(dt_ns, Ordering::Relaxed);
         }
@@ -460,6 +543,13 @@ impl Hypervisor {
             mc_version: atomic_protocol::MC_VERSION,
             protocol_version: atomic_protocol::PROTOCOL_VERSION,
             bind_addr: self.config.bind_addr.clone(),
+            online_mode: self.config.online_mode,
+            sub_fluids_us: ((self.sub_fluids_ns.load(Ordering::Relaxed) as f64 / cnt as f64) / 1_000.0 * 100.0).round() / 100.0,
+            sub_redstone_us: ((self.sub_redstone_ns.load(Ordering::Relaxed) as f64 / cnt as f64) / 1_000.0 * 100.0).round() / 100.0,
+            sub_furnaces_us: ((self.sub_furnaces_ns.load(Ordering::Relaxed) as f64 / cnt as f64) / 1_000.0 * 100.0).round() / 100.0,
+            sub_vitals_us: ((self.sub_vitals_ns.load(Ordering::Relaxed) as f64 / cnt as f64) / 1_000.0 * 100.0).round() / 100.0,
+            sub_mob_ai_us: ((self.sub_mob_ai_ns.load(Ordering::Relaxed) as f64 / cnt as f64) / 1_000.0 * 100.0).round() / 100.0,
+            sub_items_us: ((self.sub_items_ns.load(Ordering::Relaxed) as f64 / cnt as f64) / 1_000.0 * 100.0).round() / 100.0,
         }
     }
 

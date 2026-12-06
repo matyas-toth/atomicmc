@@ -68,6 +68,18 @@ struct Args {
     #[arg(long, default_value_t = false)]
     no_mobs: bool,
 
+    /// Default gamemode for newly provisioned worlds (0=Survival, 1=Creative)
+    #[arg(long, default_value_t = 0)]
+    gamemode: u8,
+
+    /// Enable Mojang online-mode authentication (RSA-1024 + AES-128-CFB8)
+    #[arg(long, default_value_t = false)]
+    online_mode: bool,
+
+    /// Session server URL for online-mode auth (defaults to official Mojang sessionserver)
+    #[arg(long, default_value = "https://sessionserver.mojang.com")]
+    session_server: String,
+
     /// Optional Bearer API key for securing the REST v1 Control Plane API
     #[arg(long)]
     api_key: Option<String>,
@@ -97,7 +109,7 @@ fn main() {
             data_dir: args.data_dir.clone(),
             storage_shards: args.storage_shards,
             max_view_distance: args.view_distance,
-            default_gamemode: 1,
+            default_gamemode: args.gamemode,
             default_max_players: 20,
             compression_threshold: if args.compression == 0 {
                 None
@@ -109,6 +121,8 @@ fn main() {
             tick_threads: args.tick_threads,
             chunk_threads: args.chunk_threads,
             spawn_ambient_mobs: !args.no_mobs,
+            online_mode: args.online_mode,
+            session_server_url: args.session_server.clone(),
             shared_template_seed: args.shared_seed,
         };
 

@@ -1,8 +1,11 @@
+pub mod combat;
 pub mod conn;
 pub mod files;
 pub mod hypervisor;
+pub mod inventory;
+pub mod mob_ai;
 pub mod panel;
+pub mod survival_persist;
 pub mod tenant;
 
-pub use hypervisor::{Hypervisor, HypervisorConfig, HypervisorMetrics, TenantListPage};
-pub use tenant::{PlayerSnapshot, TenantDetail, TenantSummary};
+pub use hypervisor::{Hypervisor, HypervisorConfig, HypervisorMetrics};
