@@ -1,6 +1,7 @@
 pub mod blocks;
 pub mod fluids;
 pub mod generator;
+pub mod lighting;
 pub mod overlay;
 pub mod redstone;
 pub mod section;

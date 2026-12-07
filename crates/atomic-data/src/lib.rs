@@ -415,6 +415,17 @@ pub fn state_luminance(state_id: u16) -> u8 {
         .get(state_id as usize)
         .copied()
         .unwrap_or(0)
+        & 0x0F
+}
+
+#[inline]
+pub fn state_opacity(state_id: u16) -> u8 {
+    (generated::blocks::STATE_LUM_BYTES
+        .get(state_id as usize)
+        .copied()
+        .unwrap_or(0)
+        >> 4)
+        & 0x0F
 }
 
 #[inline]

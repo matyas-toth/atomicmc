@@ -7,7 +7,7 @@
 use crate::blocks;
 use crate::fluids;
 use crate::generator::{
-    encode_procedural_chunk_direct_dim, finish_chunk_packet_dim, generate_chunk_dim,
+    encode_procedural_chunk_direct_dim, generate_chunk_dim,
     procedural_block_at_dim, GeneratedChunk,
 };
 use crate::redstone;
@@ -693,7 +693,15 @@ pub fn encode_generated_chunk_packet(
     for sec in &chunk.sections {
         sec.encode_wire(&mut sec_writer);
     }
-    finish_chunk_packet_dim(chunk.dimension, pos, &chunk.surface_heights, &sec_writer.buf, compression)
+    let light = crate::lighting::compute_chunk_light(chunk.dimension, &chunk.sections);
+    crate::generator::finish_chunk_packet_with_light(
+        chunk.dimension,
+        pos,
+        &chunk.surface_heights,
+        &sec_writer.buf,
+        &light,
+        compression,
+    )
 }
 
 pub enum ChunkOverlaySnapshot {

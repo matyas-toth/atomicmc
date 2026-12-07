@@ -517,22 +517,32 @@ def main():
             sid = int(st["id"])
             state_to_block[sid] = bid
             sf = base_flags
-            if st.get("air", False):
+            raw_sf = int(st.get("state_flags", 0))
+            if (raw_sf & (1 << 0)) != 0:
                 sf |= BF_AIR | BF_REPLACEABLE
-            if st.get("replaceable", False):
-                sf |= BF_REPLACEABLE
-            if st.get("tool_required", False):
-                sf |= BF_TOOL_REQUIRED
-            if st.get("burnable", False):
+            if (raw_sf & (1 << 1)) != 0:
                 sf |= BF_BURNABLE
-            if st.get("is_full_cube", False):
+            if (raw_sf & (1 << 2)) != 0:
+                sf |= BF_TOOL_REQUIRED
+            if (raw_sf & (1 << 4)) != 0:
+                sf |= BF_REPLACEABLE
+            if (raw_sf & (1 << 7)) != 0 or st.get("collision_shapes") == [0]:
                 sf |= BF_FULL_CUBE | BF_SOLID
-            elif st.get("collision_shapes"):
+            elif (raw_sf & (1 << 6)) != 0 or st.get("collision_shapes"):
                 sf |= BF_SOLID
-            if st.get("opaque", False) and (sf & BF_FULL_CUBE) and not (sf & (BF_AIR | BF_FLUID | BF_PORTAL)):
+            if (raw_sf & (1 << 8)) != 0 and not (sf & (BF_AIR | BF_FLUID | BF_PORTAL)):
                 sf |= BF_REDSTONE_CONDUCTOR
             state_flags[sid] = sf
-            state_lum[sid] = int(st.get("luminance", 0)) & 0xFF
+            lum = int(st.get("luminance", 0)) & 0x0F
+            op = st.get("opacity", None)
+            if op is None:
+                if name in ("water", "ice", "frosted_ice", "cobweb") or name.endswith("_leaves"):
+                    op = 1
+                else:
+                    op = 0
+            op = int(op) & 0x0F
+            # Pack (opacity << 4) | luminance into 1 byte -> 0 extra RAM!
+            state_lum[sid] = (op << 4) | lum
 
         block_defs.append((
             bid, name, def_st, min_st, max_st, iid, hardness, blast, slip,

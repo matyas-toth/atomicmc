@@ -52,6 +52,7 @@ pub mod play_sb {
     pub const CHUNK_BATCH_RECEIVED: i32 = 0x0A;
     pub const CLIENT_COMMAND: i32 = 0x0B;
     pub const CLIENT_TICK_END: i32 = 0x0C;
+    pub const CONTAINER_BUTTON_CLICK: i32 = 0x10;
     pub const CONTAINER_CLICK: i32 = 0x11;
     pub const CONTAINER_CLOSE: i32 = 0x12;
     pub const INTERACT: i32 = 0x19;
@@ -60,11 +61,15 @@ pub mod play_sb {
     pub const MOVE_PLAYER_POS_ROT: i32 = 0x1E;
     pub const MOVE_PLAYER_ROT: i32 = 0x1F;
     pub const MOVE_PLAYER_STATUS_ONLY: i32 = 0x20;
+    pub const MOVE_VEHICLE: i32 = 0x21;
+    pub const PADDLE_BOAT: i32 = 0x22;
     pub const PLACE_RECIPE: i32 = 0x26;
     pub const PLAYER_ACTION: i32 = 0x28;
     pub const PLAYER_COMMAND: i32 = 0x29;
     pub const PLAYER_INPUT: i32 = 0x2A;
     pub const PLAYER_LOADED: i32 = 0x2B;
+    pub const RENAME_ITEM: i32 = 0x2F;
+    pub const SELECT_TRADE: i32 = 0x32;
     pub const SET_CARRIED_ITEM: i32 = 0x34;
     pub const SET_CREATIVE_MODE_SLOT: i32 = 0x37;
     pub const SWING: i32 = 0x3C;
@@ -76,7 +81,9 @@ pub mod play_cb {
     pub const ADD_ENTITY: i32 = 0x01;
     pub const BLOCK_CHANGED_ACK: i32 = 0x04;
     pub const BLOCK_DESTRUCTION: i32 = 0x05;
+    pub const BLOCK_ENTITY_DATA: i32 = 0x06;
     pub const BLOCK_UPDATE: i32 = 0x08;
+    pub const BOSS_EVENT: i32 = 0x09;
     pub const CHANGE_DIFFICULTY: i32 = 0x0A;
     pub const CHUNK_BATCH_FINISHED: i32 = 0x0B;
     pub const CHUNK_BATCH_START: i32 = 0x0C;
@@ -93,10 +100,13 @@ pub mod play_cb {
     pub const KEEP_ALIVE: i32 = 0x26;
     pub const LEVEL_CHUNK_WITH_LIGHT: i32 = 0x27;
     pub const LEVEL_EVENT: i32 = 0x28;
+    pub const LIGHT_UPDATE: i32 = 0x2A;
     pub const LOGIN: i32 = 0x2B;
+    pub const MERCHANT_OFFERS: i32 = 0x2D;
     pub const MOVE_ENTITY_POS: i32 = 0x2E;
     pub const MOVE_ENTITY_POS_ROT: i32 = 0x2F;
     pub const MOVE_ENTITY_ROT: i32 = 0x31;
+    pub const MOVE_VEHICLE: i32 = 0x32;
     pub const OPEN_SCREEN: i32 = 0x34;
     pub const PLAYER_ABILITIES: i32 = 0x39;
     pub const PLAYER_INFO_REMOVE: i32 = 0x3E;
@@ -115,6 +125,7 @@ pub mod play_cb {
     pub const SET_EXPERIENCE: i32 = 0x60;
     pub const SET_HEALTH: i32 = 0x61;
     pub const SET_HELD_SLOT: i32 = 0x62;
+    pub const SET_PASSENGERS: i32 = 0x64;
     pub const SET_TIME: i32 = 0x6A;
     pub const SOUND: i32 = 0x6E;
     pub const SYSTEM_CHAT: i32 = 0x72;

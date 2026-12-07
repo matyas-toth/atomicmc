@@ -283,6 +283,7 @@ pub fn step_mob_compositional(
     global_tick: u64,
     seed: u64,
     in_water: bool,
+    sky_exposed: bool,
     events: &mut Vec<MobStepEvent>,
 ) -> bool {
     let def = mob.def();
@@ -323,9 +324,10 @@ pub fn step_mob_compositional(
         }
     }
 
-    // 2. Environmental trait: Daylight undead burning
+    // 2. Environmental trait: Daylight undead burning (ONLY when exposed to sky light >= 15!)
     if !is_night
         && !in_water
+        && sky_exposed
         && mob.dimension == Dimension::Overworld
         && (flags & entity_flags::BURNS_IN_DAYLIGHT) != 0
         && global_tick % 20 == 0

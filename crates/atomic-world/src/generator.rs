@@ -780,6 +780,60 @@ pub fn finish_chunk_packet(
     finish_chunk_packet_dim(Dimension::Overworld, pos, surface_heights, section_bytes, compression)
 }
 
+pub fn finish_chunk_packet_with_light(
+    dim: Dimension,
+    pos: ChunkPos,
+    surface_heights: &[i16; 256],
+    section_bytes: &[u8],
+    light: &crate::lighting::ChunkLightData,
+    compression: Option<usize>,
+) -> Bytes {
+    let min_y = dim.min_y();
+    let max_val = (dim.height() as i32).min(511);
+    let mut hm_longs = [0u64; 37];
+    for (i, &h) in surface_heights.iter().enumerate() {
+        let val = ((h as i32) - min_y).clamp(0, max_val) as u64;
+        let long_idx = i / 7;
+        let shift = (i % 7) * 9;
+        hm_longs[long_idx] |= val << shift;
+    }
+
+    let mut w = PacketWriter::with_capacity(section_bytes.len() + 13_000);
+    write_chunk_header(&mut w, pos.x, pos.z);
+
+    w.write_varint(2);
+    for &hm_id in &[1i32, 4i32] {
+        w.write_varint(hm_id);
+        w.write_varint(37);
+        for &l in &hm_longs {
+            w.write_u64(l);
+        }
+    }
+
+    w.write_varint(section_bytes.len() as i32);
+    w.write_bytes(section_bytes);
+
+    // 0 block entities in chunk packet
+    w.write_varint(0);
+
+    // Write real computed 4-bit sky + block light NibbleArrays!
+    light.write_wire(&mut w);
+
+    w.frame(compression)
+}
+
+pub fn encode_light_update_packet(
+    pos: ChunkPos,
+    light: &crate::lighting::ChunkLightData,
+    compression: Option<usize>,
+) -> Bytes {
+    atomic_protocol::types::build_packet(atomic_protocol::ids::play_cb::LIGHT_UPDATE, compression, |w| {
+        w.write_varint(pos.x);
+        w.write_varint(pos.z);
+        light.write_wire(w);
+    })
+}
+
 pub fn finish_chunk_packet_dim(
     dim: Dimension,
     pos: ChunkPos,

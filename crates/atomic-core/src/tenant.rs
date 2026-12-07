@@ -806,8 +806,45 @@ impl TenantRuntime {
         ev: WorldMutationEvents,
     ) {
         let comp = self.compression;
+        let mut light_dirty_chunk: Option<ChunkPos> = None;
         for (pos, st) in ev.block_updates {
+            if atomic_data::state_luminance(st) > 0 {
+                light_dirty_chunk = Some(ChunkPos::from_block(pos.x, pos.z));
+            }
             guard.broadcast_dim(dim, encode_block_update(pos, st as i32, comp));
+        }
+        if let Some(cpos) = light_dirty_chunk {
+            // Recompute & broadcast real MC 1.21.8 LIGHT_UPDATE (0x2A) for light-emitting block changes!
+            let interner = SectionInterner::new();
+            let seed = guard.meta.seed;
+            let snap = guard.world_for(dim).map(|w| w.snapshot_chunk_overlay(cpos));
+            if let Some(snap) = snap {
+                let mut cg = atomic_world::generator::generate_chunk_dim(dim, seed, cpos, &interner);
+                match snap {
+                    ChunkOverlaySnapshot::Sparse(deltas) => {
+                        let min_y = dim.min_y();
+                        for (k, st) in deltas {
+                            let (lx, y, lz) = atomic_world::overlay::unpack_local_pos(k, min_y);
+                            let sec_idx = ((y - min_y) / 16) as usize;
+                            let ly = ((y - min_y) % 16) as usize;
+                            if let Some(sec_arc) = cg.sections.get_mut(sec_idx) {
+                                let mut s = (**sec_arc).clone();
+                                s.set(lx, ly, lz, st);
+                                *sec_arc = Arc::new(s);
+                            }
+                        }
+                    }
+                    ChunkOverlaySnapshot::Materialized(secs) => {
+                        cg.sections = secs;
+                    }
+                    ChunkOverlaySnapshot::Unmodified => {}
+                }
+                let light = atomic_world::lighting::compute_chunk_light(dim, &cg.sections);
+                guard.broadcast_dim(
+                    dim,
+                    atomic_world::generator::encode_light_update_packet(cpos, &light, comp),
+                );
+            }
         }
         for fizz_pos in ev.fizzes {
             guard.broadcast_dim(dim, encode_level_event(1501, fizz_pos, 0, false, comp));
@@ -4005,14 +4042,21 @@ impl TenantRuntime {
                         let mx = px + angle.cos() * 14.0;
                         let mz = pz + angle.sin() * 14.0;
                         let my = (surface_height(guard.meta.seed, mx.floor() as i32, mz.floor() as i32) + 1) as f64;
-                        let eid = self.alloc_entity_id();
-                        let uuid = Uuid::new_v4();
-                        let mob = WorldMob::new(eid, uuid, etype_id, dim, mx, my, mz);
-                        guard.broadcast_dim(
-                            dim,
-                            encode_spawn_entity(eid, uuid, mob.entity_type(), mx, my, mz, 0.0, 0.0, comp),
-                        );
-                        guard.mobs.push(mob);
+                        let spawn_bp = BlockPos::new(mx.floor() as i32, my.floor() as i32, mz.floor() as i32);
+                        let blk_light = guard
+                            .world_for(dim)
+                            .map(|w| atomic_world::lighting::sample_light_at(w, spawn_bp).1)
+                            .unwrap_or(0);
+                        if blk_light == 0 {
+                            let eid = self.alloc_entity_id();
+                            let uuid = Uuid::new_v4();
+                            let mob = WorldMob::new(eid, uuid, etype_id, dim, mx, my, mz);
+                            guard.broadcast_dim(
+                                dim,
+                                encode_spawn_entity(eid, uuid, mob.entity_type(), mx, my, mz, 0.0, 0.0, comp),
+                            );
+                            guard.mobs.push(mob);
+                        }
                     }
                 }
             }
@@ -4049,11 +4093,23 @@ impl TenantRuntime {
                             (fl & entity_flags::AQUATIC) != 0,
                         )
                     };
+                    let foot_bp = BlockPos::new(mx.floor() as i32, my.floor() as i32, mz.floor() as i32);
                     let foot_blk = guard
                         .world_for(dim)
-                        .map(|w| w.get_block(BlockPos::new(mx.floor() as i32, my.floor() as i32, mz.floor() as i32)))
+                        .map(|w| w.get_block(foot_bp))
                         .unwrap_or(blocks::AIR);
                     let in_water = blocks::is_water(foot_blk);
+                    let sky_exposed = if !is_night
+                        && global_tick % 20 == 0
+                        && (guard.mobs[idx].def().flags & entity_flags::BURNS_IN_DAYLIGHT) != 0
+                    {
+                        guard
+                            .world_for(dim)
+                            .map(|w| atomic_world::lighting::sample_light_at(w, foot_bp).0 >= 15)
+                            .unwrap_or(true)
+                    } else {
+                        false
+                    };
 
                     let alive = step_mob_compositional(
                         idx,
@@ -4064,6 +4120,7 @@ impl TenantRuntime {
                         global_tick,
                         seed,
                         in_water,
+                        sky_exposed,
                         &mut ai_events,
                     );
                     if !alive {

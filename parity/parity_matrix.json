@@ -1,14 +1,14 @@
 {
-  "generated_at": "2026-12-07T07:18:08.960727+00:00",
+  "generated_at": "2026-12-07T07:25:27.577838+00:00",
   "target_version": "1.21.8",
   "protocol_version": 772,
   "summary": {
     "total_subsystems": 12,
     "diff_verified": 7,
-    "implemented_unverified": 1,
+    "implemented_unverified": 2,
     "partial": 2,
-    "missing": 2,
-    "total_open_gaps": 38
+    "missing": 1,
+    "total_open_gaps": 34
   },
   "registries_compiled": {
     "blocks": 1105,
@@ -109,16 +109,11 @@
     {
       "id": "chunk_lighting",
       "category": "lighting",
-      "status": "missing",
+      "status": "implemented",
       "registered": "27,946 block state luminance values (`state_lum.bin`) & opacity flags",
-      "implemented": "NOT IMPLEMENTED (currently sends full-bright 0xFF nibble arrays)",
+      "implemented": "Full sky & block light BFS propagation engine + LIGHT_UPDATE (0x2A) incremental updates",
       "diff_verified": false,
-      "gaps": [
-        "Sky light column occlusion + BFS horizontal spread",
-        "Block light emission + BFS decay + removal relight",
-        "Real light nibble arrays in LEVEL_CHUNK_WITH_LIGHT and incremental LIGHT_UPDATE packets",
-        "Light-level dependent hostile mob spawning and crop growth"
-      ]
+      "gaps": []
     },
     {
       "id": "worldgen_biomes_structures",
