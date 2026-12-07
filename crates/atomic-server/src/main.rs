@@ -52,8 +52,8 @@ struct Args {
     #[arg(long, default_value_t = 2)]
     tick_threads: usize,
 
-    /// Dedicated chunk generation & Zlib compression worker threads
-    #[arg(long, default_value_t = 2)]
+    /// Dedicated chunk generation & Zlib compression worker threads (0 = auto-detect up to 4 cores)
+    #[arg(long, default_value_t = 0)]
     chunk_threads: usize,
 
     /// Pre-provision N dormant persistent Minecraft worlds into Frozen storage on boot
@@ -119,7 +119,13 @@ fn main() {
             hibernate_grace_ticks: args.hibernate_ticks,
             wire_cache_entries: args.wire_cache,
             tick_threads: args.tick_threads,
-            chunk_threads: args.chunk_threads,
+            chunk_threads: if args.chunk_threads == 0 {
+                std::thread::available_parallelism()
+                    .map(|n| n.get().saturating_sub(2).clamp(2, 4))
+                    .unwrap_or(2)
+            } else {
+                args.chunk_threads
+            },
             spawn_ambient_mobs: !args.no_mobs,
             online_mode: args.online_mode,
             session_server_url: args.session_server.clone(),

@@ -1711,6 +1711,8 @@ pub async fn run_survival_workload(
 
     let t0 = Instant::now();
     let (stop_tx, stop_rx) = tokio::sync::watch::channel(false);
+    let sample_errors = Arc::new(std::sync::Mutex::new(Vec::<String>::new()));
+
     let mut handles = Vec::with_capacity(total_bots);
 
     for t_idx in 0..tenants {
@@ -1725,6 +1727,7 @@ pub async fn run_survival_workload(
             let failed_c = Arc::clone(&failed);
             let chunks_c = Arc::clone(&chunks_rx);
             let pkts_c = Arc::clone(&pkts_rx);
+            let errs_c = Arc::clone(&sample_errors);
             let acts_c = Arc::clone(&actions);
             let play_c = Arc::clone(&play_sum_us);
             let mut stop_c = stop_rx.clone();
@@ -1762,8 +1765,13 @@ pub async fn run_survival_workload(
 
                 let mut bot = match res {
                     Ok(b) => b,
-                    Err(_) => {
+                    Err(e) => {
                         failed_c.fetch_add(1, Ordering::Relaxed);
+                        if let Ok(mut g) = errs_c.lock() {
+                            if g.len() < 8 {
+                                g.push(e);
+                            }
+                        }
                         return;
                     }
                 };
@@ -1932,5 +1940,6 @@ pub async fn run_survival_workload(
         "total_chunks_received": chunks_rx.load(Ordering::Relaxed),
         "total_survival_actions": actions.load(Ordering::Relaxed),
         "total_play_packets_rx": pkts_rx.load(Ordering::Relaxed),
+        "sample_errors": sample_errors.lock().map(|g| g.clone()).unwrap_or_default(),
     })
 }

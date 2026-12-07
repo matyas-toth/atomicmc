@@ -146,7 +146,7 @@
         "chunks_received": 9,
         "entity_id": 10,
         "passed": true,
-        "playable_ms": 61.84
+        "playable_ms": 33.95
       },
       "redstone_lever_wire_lamp": {
         "passed": true,
@@ -183,17 +183,17 @@
     "total_count": 28
   },
   "atomic_online_mode_crypto": {
-    "chunks_received": 57,
+    "chunks_received": 81,
     "encrypted_aes128_cfb8": true,
     "encrypted_chat_echo": true,
     "passed": true,
-    "playable_ms": 64.46,
+    "playable_ms": 40.48,
     "test": "online_mode_rsa_aes_auth",
     "mojang_session_calls": 1,
-    "verified_server_hash_sample": "-1f3fda63d7a860df0b77c58385d5305f0909deb6"
+    "verified_server_hash_sample": "-65b41efa361d76bafe299504b0ef9961f7054b31"
   },
   "paper_1_21_8_differential": {
-    "boot_secs": 65.86,
+    "boot_secs": 66.4,
     "probe": {
       "addr": "127.0.0.1:25605",
       "chat_count": 1,
@@ -201,13 +201,13 @@
       "entity_id": 31,
       "host": "127.0.0.1",
       "ok": true,
-      "playable_ms": 675.84,
+      "playable_ms": 626.796,
       "spawn_pos": [
-        6.5,
+        -4.5,
         -60.0,
-        3.0
+        10.0
       ],
-      "spawned_entities": 11
+      "spawned_entities": 5
     },
     "diff": {
       "all_passed": true,
@@ -263,12 +263,12 @@
           "passed": true
         },
         "dimension_end_travel": {
-          "end_chunks_streamed": 12,
+          "end_chunks_streamed": 5,
           "passed": true,
           "respawned_in_end": true
         },
         "dimension_nether_travel": {
-          "nether_chunks_streamed": 12,
+          "nether_chunks_streamed": 5,
           "passed": true,
           "respawned_in_nether": true
         },
@@ -302,9 +302,9 @@
           "fell_from_origin": true,
           "passed": true,
           "sand_pos": [
-            6,
+            5,
             -54,
-            -6
+            -3
           ]
         },
         "grindstone_workstation_open": {
@@ -327,9 +327,9 @@
           ],
           "last_chats": [
             "\n\t\u0000\u0004with\n\u0000\u0000\u0000\u0003\u0003\u0000\u0000\u0000\u0000\u0000\u0002\u0000\b\u0000\u0005color\u0000\u0005white\n\u0000\u000bhover_event\b\u0000\u0002id\u0000\u0011minecraft:oak_log\b\u0000\u0006action\u0000\tshow_item\u0003\u0000\u0005count\u0000\u0000\u0000\u0001\u0000\t\u0000\u0004with\n\u0000\u0000\u0000\u0001\t\u0000\u0005extra\n\u0000\u0000\u0000\u0001\b\u0000\ttranslate\u0000\u0017block.minecraft.oak_log\u0000\b\u0000\u0004text\u0000\u0000\u0000\b\u0000\ttranslate\u0000\u0014chat.square_brackets\u0000\n\u0000\u000bclick_event\b\u0000\u0007command\u0000\u000f/tell DiffBotA \b\u0000\u0006action\u0000\u000fsuggest_command\u0000\b\u0000\tinsertion\u0000\bDiffBotA\n\u0000\u000bhover_event\b\u0000\u0004name\u0000\bDiffBotA\b\u0000\u0002id\u0000\u0010minecraft:player\b\u0000\u0006action\u0000\u000bshow_entity\u000b\u0000\u0004uuid\u0000\u0000\u0000\u0004n\u0138/\u07562M\ufffd\ufffd\"\u0006~'\ufffd|\u0000\b\u0000\u0004text\u0000\bDiffBotA\u0000\b\u0000\ttranslate\u0000\u001ccommands.give.success.single\u0000\u0000",
+            "\n\t\u0000\u0004with\u0003\u0000\u0000\u0000\u0003\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\b\u0000\ttranslate\u0000\u0019commands.setblock.success\u0000\u0000",
             "\n\t\u0000\u0004with\u0003\u0000\u0000\u0000\u0003\u0000\u0000\u0000\u0000\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\b\u0000\ttranslate\u0000\u0019commands.setblock.success\u0000\u0000",
-            "\n\t\u0000\u0004with\u0003\u0000\u0000\u0000\u0003\u0000\u0000\u0000\u0001\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\b\u0000\ttranslate\u0000\u0019commands.setblock.success\u0000\u0000",
-            "\n\t\u0000\u0004with\u0003\u0000\u0000\u0000\u0003\u0000\u0000\u0000\u0002\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\b\u0000\ttranslate\u0000\u0019commands.setblock.success\u0000\u0000"
+            "\n\t\u0000\u0004with\u0003\u0000\u0000\u0000\u0003\u0000\u0000\u0000\u0001\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\b\u0000\ttranslate\u0000\u0019commands.setblock.success\u0000\u0000"
           ],
           "passed": true,
           "received_oak_log": true
@@ -351,10 +351,10 @@
           "passed": true
         },
         "protocol_handshake_spawn": {
-          "chunks_received": 13,
-          "entity_id": 46,
+          "chunks_received": 12,
+          "entity_id": 37,
           "passed": true,
-          "playable_ms": 320.69
+          "playable_ms": 273.17
         },
         "redstone_lever_wire_lamp": {
           "passed": true,

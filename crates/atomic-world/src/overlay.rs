@@ -7,11 +7,12 @@
 use crate::blocks;
 use crate::fluids;
 use crate::generator::{
-    encode_procedural_chunk_direct_dim, generate_chunk_dim,
-    procedural_block_at_dim, GeneratedChunk,
+    encode_procedural_chunk_direct_dim_with_router, generate_chunk_dim,
+    generate_chunk_dim_with_router, procedural_block_at_dim, GeneratedChunk,
 };
 use crate::redstone;
 use crate::section::{ChunkSection, SectionInterner};
+use crate::vanilla_noise::VanillaOverworldRouter;
 use crate::{ChunkPos, Dimension};
 use atomic_protocol::types::{BlockPos, PacketWriter};
 use bytes::Bytes;
@@ -761,13 +762,41 @@ pub fn encode_chunk_from_snapshot_dim(
     interner: &SectionInterner,
     wire_cache: &SharedChunkWireCache,
 ) -> Bytes {
+    encode_chunk_from_snapshot_dim_with_router(
+        dim,
+        seed,
+        pos,
+        snap,
+        compression,
+        interner,
+        wire_cache,
+        None,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn encode_chunk_from_snapshot_dim_with_router(
+    dim: Dimension,
+    seed: u64,
+    pos: ChunkPos,
+    snap: &ChunkOverlaySnapshot,
+    compression: Option<usize>,
+    interner: &SectionInterner,
+    wire_cache: &SharedChunkWireCache,
+    router: Option<&VanillaOverworldRouter>,
+) -> Bytes {
     let min_y = dim.min_y();
     match snap {
-        ChunkOverlaySnapshot::Unmodified => {
-            wire_cache.get_or_encode_unmodified_dim(dim, seed, pos, compression, interner)
-        }
+        ChunkOverlaySnapshot::Unmodified => wire_cache.get_or_encode_unmodified_dim_with_router(
+            dim,
+            seed,
+            pos,
+            compression,
+            interner,
+            router,
+        ),
         ChunkOverlaySnapshot::Sparse(deltas) => {
-            let mut chunk_gen = generate_chunk_dim(dim, seed, pos, interner);
+            let mut chunk_gen = generate_chunk_dim_with_router(dim, seed, pos, interner, router);
             for &(k, st) in deltas {
                 let (dlx, dy, dlz) = unpack_local_pos(k, min_y);
                 let sec_idx = ((dy - min_y) / 16) as usize;
@@ -829,7 +858,19 @@ impl SharedChunkWireCache {
         seed: u64,
         pos: ChunkPos,
         compression: Option<usize>,
+        interner: &SectionInterner,
+    ) -> Bytes {
+        self.get_or_encode_unmodified_dim_with_router(dim, seed, pos, compression, interner, None)
+    }
+
+    pub fn get_or_encode_unmodified_dim_with_router(
+        &self,
+        dim: Dimension,
+        seed: u64,
+        pos: ChunkPos,
+        compression: Option<usize>,
         _interner: &SectionInterner,
+        router: Option<&VanillaOverworldRouter>,
     ) -> Bytes {
         let key = (dim, seed, pos.x, pos.z);
         if let Some(hit) = self.map.get(&key) {
@@ -837,7 +878,7 @@ impl SharedChunkWireCache {
             return hit.value().clone();
         }
         self.misses.fetch_add(1, Ordering::Relaxed);
-        let pkt = encode_procedural_chunk_direct_dim(dim, seed, pos, compression);
+        let pkt = encode_procedural_chunk_direct_dim_with_router(dim, seed, pos, compression, router);
         if self.max_entries > 0 {
             if self.map.len() >= self.max_entries {
                 let mut to_remove = Vec::with_capacity(64);

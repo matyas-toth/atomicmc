@@ -132,6 +132,9 @@ pub struct Hypervisor {
     pub chunk_pool: rayon::ThreadPool,
     /// Backpressure semaphore limiting in-flight background outer-ring batches so Phase-1 core joins stay <5ms!
     pub outer_ring_sem: Arc<tokio::sync::Semaphore>,
+    /// Number of connections currently in Phase-1 (wake + 3x3 core chunk streaming).
+    /// While > 0, Phase-2 background outer-ring tasks yield so `chunk_pool` gives 100% priority to joining players!
+    pub phase1_inflight: std::sync::atomic::AtomicUsize,
     /// Globally shared 1024-bit RSA keypair for online-mode authentication (lazy -> 0 ms boot in offline mode).
     pub rsa_keypair: OnceLock<Arc<ServerKeypair>>,
     /// Shared HTTP client for Mojang sessionserver verification.
@@ -170,7 +173,9 @@ impl Hypervisor {
             .thread_name(|i| format!("atomic-chunk-{i}"))
             .build()
             .expect("failed to build rayon chunk pool");
-        let outer_ring_sem = Arc::new(tokio::sync::Semaphore::new(config.chunk_threads.max(1) * 4));
+        let outer_ring_sem = Arc::new(tokio::sync::Semaphore::new(
+            (config.chunk_threads / 2).max(1),
+        ));
         let aliases = DashMap::with_capacity_and_hasher(64, FxBuildHasher);
         for (alias, target) in panel::load_aliases(&config.data_dir).entries {
             aliases.insert(alias, target);
@@ -199,6 +204,7 @@ impl Hypervisor {
             tick_pool,
             chunk_pool,
             outer_ring_sem,
+            phase1_inflight: std::sync::atomic::AtomicUsize::new(0),
             rsa_keypair,
             http_client,
             global_tick: AtomicU64::new(0),
@@ -314,9 +320,15 @@ impl Hypervisor {
         }
 
         let cur_tick = self.global_tick.load(Ordering::Relaxed);
-        let settings = panel::load_settings(&self.config.data_dir, &host);
-        let access = panel::load_access_lists(&self.config.data_dir, &host);
-        let survival_save = survival_persist::load_survival_state(&self.config.data_dir, &host);
+        let (settings, access, survival_save) = if is_new {
+            (TenantSettings::default(), AccessLists::default(), None)
+        } else {
+            (
+                panel::load_settings(&self.config.data_dir, &host),
+                panel::load_access_lists(&self.config.data_dir, &host),
+                survival_persist::load_survival_state(&self.config.data_dir, &host),
+            )
+        };
         let runtime = TenantRuntime::new(
             h,
             meta,

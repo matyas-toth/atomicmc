@@ -5284,11 +5284,11 @@ impl TenantRuntime {
                                 {
                                     let clearance = (guard.mobs[idx].def().height.ceil() as i32).clamp(1, 3);
                                     let fire_imm = (guard.mobs[idx].def().flags & entity_flags::FIRE_IMMUNE) != 0;
+                                    guard.mobs[idx].path_cooldown = 20;
                                     if let Some(w) = guard.world_for(dim) {
-                                        let nodes = pathfinding::find_walk_path(w, cur_bp, tgt_bp, clearance, fire_imm, 128);
+                                        let nodes = pathfinding::find_walk_path(w, cur_bp, tgt_bp, clearance, fire_imm, 64);
                                         if !nodes.is_empty() {
                                             guard.mobs[idx].path = nodes;
-                                            guard.mobs[idx].path_cooldown = 10;
                                         }
                                     }
                                 }
@@ -5324,23 +5324,36 @@ impl TenantRuntime {
                         } else if is_aquatic && in_water {
                             (mx + step_vx, my, mz + step_vz)
                         } else if let Some(w) = guard.world_for(dim) {
-                            let width = (guard.mobs[idx].def().width as f64).clamp(0.4, 1.8);
-                            let h = (guard.mobs[idx].def().height as f64).clamp(0.5, 2.9);
-                            let res = pathfinding::step_aabb_physics(
-                                w,
-                                mx,
-                                my,
-                                mz,
-                                step_vx,
-                                vy,
-                                step_vz,
-                                width,
-                                h,
-                                0.08,
-                                0.91,
-                            );
-                            let gy = resolve_mob_ground_y(w, res.x, res.y, res.z).unwrap_or(res.y);
-                            (res.x, gy, res.z)
+                            let cand_x = mx + step_vx;
+                            let cand_z = mz + step_vz;
+                            let cbx = cand_x.floor() as i32;
+                            let cby = my.floor() as i32;
+                            let cbz = cand_z.floor() as i32;
+                            // Fast-path open-ground check (2 block lookups); only invoke full 3D swept AABB when adjacent to solid obstacle!
+                            let open_ahead = !blocks::is_solid_collision(w.get_block(BlockPos::new(cbx, cby, cbz)))
+                                && !blocks::is_solid_collision(w.get_block(BlockPos::new(cbx, cby + 1, cbz)));
+                            if open_ahead {
+                                let gy = resolve_mob_ground_y(w, cand_x, my, cand_z).unwrap_or(my);
+                                (cand_x, gy, cand_z)
+                            } else {
+                                let width = (guard.mobs[idx].def().width as f64).clamp(0.4, 1.8);
+                                let h = (guard.mobs[idx].def().height as f64).clamp(0.5, 2.9);
+                                let res = pathfinding::step_aabb_physics(
+                                    w,
+                                    mx,
+                                    my,
+                                    mz,
+                                    step_vx,
+                                    vy,
+                                    step_vz,
+                                    width,
+                                    h,
+                                    0.08,
+                                    0.91,
+                                );
+                                let gy = resolve_mob_ground_y(w, res.x, res.y, res.z).unwrap_or(res.y);
+                                (res.x, gy, res.z)
+                            }
                         } else {
                             let rx = mx + step_vx;
                             let rz = mz + step_vz;

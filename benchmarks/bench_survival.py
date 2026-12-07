@@ -350,6 +350,7 @@ def run_trial(
             "aborted_handles": int(bench_json.get("aborted_handles", 0)),
             "players_joined_ok": joined_ok,
             "players_failed": int(bench_json.get("players_failed", 0)),
+            "sample_errors": bench_json.get("sample_errors", []),
             "peak_active_tenants_sampled": max(0, peak_active_count),
             "ramp_up_sec": float(bench_json.get("ramp_up_sec", 0.0)),
             "wall_secs": round(wall_secs, 2),

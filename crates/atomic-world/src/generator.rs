@@ -14,7 +14,10 @@ use crate::section::{ChunkSection, SectionInterner};
 use crate::structures::{
     end_fountain_block_at, nether_fortress_block_at, stamp_overworld_structures_section,
 };
-use crate::vanilla_noise::{biome_name, overworld_chunk_grid, ChunkDensityGrid};
+use crate::vanilla_noise::{
+    biome_name, overworld_chunk_grid_for_stream_with_router, with_overworld_chunk_grid,
+    ChunkDensityGrid, VanillaOverworldRouter,
+};
 use crate::{ChunkPos, Dimension, SECTION_VOLUME, WORLD_MIN_Y};
 use atomic_data::default_state_by_name;
 use atomic_protocol::packets::write_chunk_header;
@@ -149,7 +152,7 @@ pub fn surface_height(seed: u64, wx: i32, wz: i32) -> i32 {
     let cz = wz.div_euclid(16);
     let lx = wx.rem_euclid(16) as usize;
     let lz = wz.rem_euclid(16) as usize;
-    overworld_chunk_grid(seed, cx, cz).surface_at(lx, lz)
+    with_overworld_chunk_grid(seed, cx, cz, |g| g.surface_at(lx, lz))
 }
 
 /// Official MC 1.21.8 SurfaceRules top/subsurface block selection for any of the 65 biomes.
@@ -399,81 +402,82 @@ pub fn procedural_block_at(seed: u64, wx: i32, wy: i32, wz: i32) -> u16 {
     let cz = wz.div_euclid(16);
     let lx = wx.rem_euclid(16) as usize;
     let lz = wz.rem_euclid(16) as usize;
-    let grid = overworld_chunk_grid(seed, cx, cz);
-    let surf = grid.surface_at(lx, lz);
-    if wy > surf + 7 && wy > SEA_LEVEL {
-        return blocks::AIR;
-    }
-    let biome_id = grid.biome_at(lx, lz);
-    let (top_blk, sub_blk, can_grass) = biome_surface_blocks(biome_id, surf);
-
-    if wy > surf {
-        if wy <= SEA_LEVEL {
-            return if wy == SEA_LEVEL
-                && matches!(biome_name(biome_id), "frozen_ocean" | "deep_frozen_ocean" | "frozen_river")
-            {
-                default_state_by_name("ice").unwrap_or(blocks::WATER)
-            } else {
-                blocks::WATER
-            };
+    with_overworld_chunk_grid(seed, cx, cz, |grid| {
+        let surf = grid.surface_at(lx, lz);
+        if wy > surf + 7 && wy > SEA_LEVEL {
+            return blocks::AIR;
         }
-        if wy <= surf + 7 {
-            let bx0 = cx * 16;
-            let bz0 = cz * 16;
-            for tx in (bx0 + 2)..=(bx0 + 13) {
-                if (tx - wx).abs() > 2 || tx.rem_euclid(5) != 2 {
-                    continue;
-                }
-                let tlx = (tx - bx0) as usize;
-                for tz in (bz0 + 2)..=(bz0 + 13) {
-                    if (tz - wz).abs() > 2 || tz.rem_euclid(5) != 2 {
+        let biome_id = grid.biome_at(lx, lz);
+        let (top_blk, sub_blk, can_grass) = biome_surface_blocks(biome_id, surf);
+
+        if wy > surf {
+            if wy <= SEA_LEVEL {
+                return if wy == SEA_LEVEL
+                    && matches!(biome_name(biome_id), "frozen_ocean" | "deep_frozen_ocean" | "frozen_river")
+                {
+                    default_state_by_name("ice").unwrap_or(blocks::WATER)
+                } else {
+                    blocks::WATER
+                };
+            }
+            if wy <= surf + 7 {
+                let bx0 = cx * 16;
+                let bz0 = cz * 16;
+                for tx in (bx0 + 2)..=(bx0 + 13) {
+                    if (tx - wx).abs() > 2 || tx.rem_euclid(5) != 2 {
                         continue;
                     }
-                    let tlz = (tz - bz0) as usize;
-                    let ts = grid.surface_at(tlx, tlz);
-                    let tb = grid.biome_at(tlx, tlz);
-                    if let Some((log_b, leaf_b)) = tree_species_for_biome(seed, tx, tz, ts, tb) {
-                        let dy = wy - ts;
-                        if tx == wx && tz == wz && (1..=4).contains(&dy) {
-                            return log_b;
+                    let tlx = (tx - bx0) as usize;
+                    for tz in (bz0 + 2)..=(bz0 + 13) {
+                        if (tz - wz).abs() > 2 || tz.rem_euclid(5) != 2 {
+                            continue;
                         }
-                        if (3..=5).contains(&dy) {
-                            let dx = (tx - wx).abs();
-                            let dz = (tz - wz).abs();
-                            if dy == 5 && dx + dz <= 1 {
-                                return leaf_b;
-                            } else if dy < 5 && dx <= 2 && dz <= 2 && !(dx == 2 && dz == 2) {
-                                return leaf_b;
+                        let tlz = (tz - bz0) as usize;
+                        let ts = grid.surface_at(tlx, tlz);
+                        let tb = grid.biome_at(tlx, tlz);
+                        if let Some((log_b, leaf_b)) = tree_species_for_biome(seed, tx, tz, ts, tb) {
+                            let dy = wy - ts;
+                            if tx == wx && tz == wz && (1..=4).contains(&dy) {
+                                return log_b;
+                            }
+                            if (3..=5).contains(&dy) {
+                                let dx = (tx - wx).abs();
+                                let dz = (tz - wz).abs();
+                                if dy == 5 && dx + dz <= 1 {
+                                    return leaf_b;
+                                } else if dy < 5 && dx <= 2 && dz <= 2 && !(dx == 2 && dz == 2) {
+                                    return leaf_b;
+                                }
                             }
                         }
                     }
                 }
             }
+            if wy == surf + 1 && can_grass && surf >= SEA_LEVEL && (hash2d(seed ^ 0x99A5_5555, wx, wz) & 0x0F) == 0 {
+                return blocks::SHORT_GRASS;
+            }
+            return blocks::AIR;
         }
-        if wy == surf + 1 && can_grass && surf >= SEA_LEVEL && (hash2d(seed ^ 0x99A5_5555, wx, wz) & 0x0F) == 0 {
-            return blocks::SHORT_GRASS;
-        }
-        return blocks::AIR;
-    }
 
-    let d = grid.sample_block(lx, wy, lz);
-    if d <= 0.0 {
-        return if wy <= -54 {
-            blocks::LAVA
-        } else if wy <= SEA_LEVEL && wy >= surf - 2 {
-            blocks::WATER
+        let d = grid.sample_block(lx, wy, lz);
+        if d <= 0.0 {
+            return if wy <= -54 {
+                blocks::LAVA
+            } else if wy <= SEA_LEVEL && wy >= surf - 2 {
+                blocks::WATER
+            } else {
+                blocks::AIR
+            };
+        }
+
+        if wy == surf {
+            if surf < SEA_LEVEL { blocks::SAND } else { top_blk }
+        } else if wy >= surf - 3 {
+            sub_blk
         } else {
-            blocks::AIR
-        };
-    }
-
-    if wy == surf {
-        if surf < SEA_LEVEL { blocks::SAND } else { top_blk }
-    } else if wy >= surf - 3 {
-        sub_blk
-    } else {
-        underground_ore_or_stone(seed, wx, wy, wz)
-    }
+            underground_ore_or_stone(seed, wx, wy, wz)
+        }
+    })
 }
 
 pub struct GeneratedChunk {
@@ -692,6 +696,16 @@ pub fn encode_procedural_chunk_direct_dim(
     pos: ChunkPos,
     compression: Option<usize>,
 ) -> Bytes {
+    encode_procedural_chunk_direct_dim_with_router(dim, seed, pos, compression, None)
+}
+
+pub fn encode_procedural_chunk_direct_dim_with_router(
+    dim: Dimension,
+    seed: u64,
+    pos: ChunkPos,
+    compression: Option<usize>,
+    router: Option<&VanillaOverworldRouter>,
+) -> Bytes {
     let bx0 = pos.x * 16;
     let bz0 = pos.z * 16;
 
@@ -739,7 +753,7 @@ pub fn encode_procedural_chunk_direct_dim(
         return finish_chunk_packet_dim(dim, pos, &heights, &sec_writer.buf, compression);
     }
 
-    let grid = overworld_chunk_grid(seed, pos.x, pos.z);
+    let grid = overworld_chunk_grid_for_stream_with_router(seed, pos.x, pos.z, router);
     let mut surf_map = [0i32; 256];
     for i in 0..256 {
         surf_map[i] = grid.surf_map[i] as i32;
@@ -960,6 +974,16 @@ pub fn generate_chunk_dim(
     pos: ChunkPos,
     interner: &SectionInterner,
 ) -> GeneratedChunk {
+    generate_chunk_dim_with_router(dim, seed, pos, interner, None)
+}
+
+pub fn generate_chunk_dim_with_router(
+    dim: Dimension,
+    seed: u64,
+    pos: ChunkPos,
+    interner: &SectionInterner,
+    router: Option<&VanillaOverworldRouter>,
+) -> GeneratedChunk {
     let bx0 = pos.x * 16;
     let bz0 = pos.z * 16;
     let num_sec = dim.num_sections();
@@ -1004,7 +1028,7 @@ pub fn generate_chunk_dim(
         };
     }
 
-    let grid = overworld_chunk_grid(seed, pos.x, pos.z);
+    let grid = overworld_chunk_grid_for_stream_with_router(seed, pos.x, pos.z, router);
     let mut surf_map = [0i32; 256];
     for i in 0..256 {
         surf_map[i] = grid.surf_map[i] as i32;
