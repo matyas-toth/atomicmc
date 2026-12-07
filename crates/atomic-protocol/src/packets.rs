@@ -1299,19 +1299,31 @@ pub fn encode_set_creative_slot(
     })
 }
 
-pub fn decode_use_item(data: &[u8]) -> ProtoResult<(i32, i32)> {
+pub fn decode_use_item(data: &[u8]) -> ProtoResult<(i32, i32, f32, f32)> {
     let mut r = PacketReader::new(data);
     let hand = r.read_varint()?;
     let sequence = r.read_varint()?;
-    Ok((hand, sequence))
+    let yaw = r.read_f32().unwrap_or(0.0);
+    let pitch = r.read_f32().unwrap_or(0.0);
+    Ok((hand, sequence, yaw, pitch))
 }
 
 pub fn encode_use_item(hand: i32, sequence: i32, compression: Option<usize>) -> Bytes {
+    encode_use_item_rot(hand, sequence, 0.0, 0.0, compression)
+}
+
+pub fn encode_use_item_rot(
+    hand: i32,
+    sequence: i32,
+    yaw: f32,
+    pitch: f32,
+    compression: Option<usize>,
+) -> Bytes {
     build_packet(play_sb::USE_ITEM, compression, |w| {
         w.write_varint(hand);
         w.write_varint(sequence);
-        w.write_f32(0.0);
-        w.write_f32(0.0);
+        w.write_f32(yaw);
+        w.write_f32(pitch);
     })
 }
 

@@ -526,10 +526,22 @@ impl SurvivalBot {
     }
 
     pub async fn send_move(&mut self, x: f64, y: f64, z: f64, on_ground: bool) -> Result<(), String> {
+        self.send_move_rot(x, y, z, 0.0, 0.0, on_ground).await
+    }
+
+    pub async fn send_move_rot(
+        &mut self,
+        x: f64,
+        y: f64,
+        z: f64,
+        yaw: f32,
+        pitch: f32,
+        on_ground: bool,
+    ) -> Result<(), String> {
         self.x = x;
         self.y = y;
         self.z = z;
-        let pkt = encode_move_player_pos_rot(x, y, z, 0.0, 0.0, on_ground, self.compression);
+        let pkt = encode_move_player_pos_rot(x, y, z, yaw, pitch, on_ground, self.compression);
         self.send(&pkt).await
     }
 
@@ -591,6 +603,11 @@ impl SurvivalBot {
 
     pub async fn send_use_item(&mut self, seq: i32) -> Result<(), String> {
         let pkt = encode_use_item(0, seq, self.compression);
+        self.send(&pkt).await
+    }
+
+    pub async fn send_use_item_rot(&mut self, seq: i32, yaw: f32, pitch: f32) -> Result<(), String> {
+        let pkt = encode_use_item_rot(0, seq, yaw, pitch, self.compression);
         self.send(&pkt).await
     }
 }
@@ -1212,28 +1229,6 @@ pub async fn run_diff_suite(addr: &str, host: &str, online_mode_only: bool) -> s
         }),
     );
 
-    // 15. Compositional 151-Entity Registry: Summon Blaze, Enderman & Warden with exact MC 1.21.8 IDs!
-    bot.spawned_entities.clear();
-    let blaze_type = atomic_data::entity_id_by_name("blaze").unwrap_or(0) as i32;
-    let enderman_type = atomic_data::entity_id_by_name("enderman").unwrap_or(0) as i32;
-    let iron_golem_type = atomic_data::entity_id_by_name("iron_golem").unwrap_or(0) as i32;
-    let _ = bot.send_command(&format!("summon blaze {} {} {}", bx + 4, by + 1, bz + 4)).await;
-    let _ = bot.send_command(&format!("summon enderman {} {} {}", bx + 5, by + 1, bz + 4)).await;
-    let _ = bot.send_command(&format!("summon iron_golem {} {} {}", bx + 6, by + 1, bz + 4)).await;
-    let _ = bot.drain_for(Duration::from_millis(400)).await;
-    let has_blaze = bot.spawned_entities.iter().any(|&(_, t)| t == blaze_type);
-    let has_enderman = bot.spawned_entities.iter().any(|&(_, t)| t == enderman_type);
-    let has_golem = bot.spawned_entities.iter().any(|&(_, t)| t == iron_golem_type);
-    tests.insert(
-        "compositional_151_entity_registry".into(),
-        serde_json::json!({
-            "passed": has_blaze && has_enderman && has_golem,
-            "blaze_spawned_exact_id": has_blaze,
-            "enderman_spawned_exact_id": has_enderman,
-            "iron_golem_spawned_exact_id": has_golem
-        }),
-    );
-
     // 16. Status Effects (`UPDATE_MOB_EFFECT` / `REMOVE_MOB_EFFECT`) + Sharpness V Enchanted Combat!
     bot.mob_effects.clear();
     bot.removed_effects.clear();
@@ -1617,7 +1612,432 @@ pub async fn run_diff_suite(addr: &str, host: &str, online_mode_only: bool) -> s
         }),
     );
 
-    // 26. Boss Mob (Wither): Summon Wither -> ADD_ENTITY(wither) + BOSS_EVENT(0x09, Add=0)!
+    // 26. Directional Log Axis Placement: place oak_log against East face (+X) of stone -> exact axis=x state!
+    bot.block_updates.clear();
+    let _ = bot.send_command("clear").await;
+    let _ = bot.send_command("give @s oak_log 2").await;
+    let anchor_pos = BlockPos::new(bx, by, bz + 2);
+    let log_pos = BlockPos::new(bx + 1, by, bz + 2);
+    let _ = bot.send_command(&format!("setblock {} {} {} stone", anchor_pos.x, anchor_pos.y, anchor_pos.z)).await;
+    let _ = bot.send_command(&format!("setblock {} {} {} air", log_pos.x, log_pos.y, log_pos.z)).await;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    if let Some(li) = bot.inv_slots.iter().skip(36).position(|s| s.item_id == items::OAK_LOG) {
+        let pkt = atomic_protocol::types::build_packet(play_sb::SET_CARRIED_ITEM, bot.compression, |w| {
+            w.write_i16(li as i16);
+        });
+        let _ = bot.send(&pkt).await;
+    }
+    let _ = bot.drain_for(Duration::from_millis(100)).await;
+    let _ = bot.send_place(anchor_pos, 5, seq).await; // face 5 = East (+X)
+    seq += 1;
+    let _ = bot.drain_for(Duration::from_millis(300)).await;
+    let oak_log_id = atomic_data::block_id_by_name("oak_log").unwrap_or(0);
+    let expected_log_x = atomic_data::resolve_placement_state(oak_log_id, 5, 0.5, 0.0, 0.0, false) as i32;
+    let log_axis_x = bot.block_updates.iter().any(|&(p, s)| p == log_pos && s == expected_log_x);
+    tests.insert(
+        "directional_log_axis_placement".into(),
+        serde_json::json!({
+            "passed": log_axis_x,
+            "expected_axis_x_state": expected_log_x,
+            "placed_exact_axis_x": log_axis_x
+        }),
+    );
+
+    // 27. Double-Slab Merge Placement: bottom oak_slab + click top face with oak_slab -> exact oak_slab[type=double]!
+    bot.block_updates.clear();
+    let _ = bot.send_command("clear").await;
+    let _ = bot.drain_for(Duration::from_millis(150)).await;
+    let _ = bot.send_command("give @s oak_slab 2").await;
+    let slab_pos = BlockPos::new(bx + 2, by, bz + 1);
+    let _ = bot.send_command(&format!("setblock {} {} {} stone", slab_pos.x, slab_pos.y - 1, slab_pos.z)).await;
+    let _ = bot.send_command(&format!("setblock {} {} {} air", slab_pos.x, slab_pos.y + 1, slab_pos.z)).await;
+    let _ = bot.send_command(&format!("setblock {} {} {} oak_slab[type=bottom]", slab_pos.x, slab_pos.y, slab_pos.z)).await;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    let oak_slab_item = atomic_data::item_id_by_name("oak_slab").unwrap_or(0) as i32;
+    if let Some(si) = bot.inv_slots.iter().skip(36).position(|s| s.item_id == oak_slab_item) {
+        let pkt = atomic_protocol::types::build_packet(play_sb::SET_CARRIED_ITEM, bot.compression, |w| {
+            w.write_i16(si as i16);
+        });
+        let _ = bot.send(&pkt).await;
+    }
+    let _ = bot.drain_for(Duration::from_millis(100)).await;
+    bot.block_updates.clear();
+    let _ = bot.send_place(slab_pos, 1, seq).await; // face 1 = Up -> merge into double slab
+    seq += 1;
+    let _ = bot.drain_for(Duration::from_millis(300)).await;
+    let oak_slab_bid = atomic_data::block_id_by_name("oak_slab").unwrap_or(0);
+    let oak_slab_bottom = atomic_data::BLOCKS[oak_slab_bid as usize].min_state + 3;
+    let expected_double = atomic_data::try_merge_double_slab(oak_slab_bottom, oak_slab_bid).unwrap_or(0) as i32;
+    let slab_merged = bot.block_updates.iter().any(|&(p, s)| p == slab_pos && s == expected_double);
+    let slab_seen: Vec<i32> = bot.block_updates.iter().filter(|&&(p, _)| p == slab_pos).map(|&(_, s)| s).collect();
+    tests.insert(
+        "double_slab_merge_placement".into(),
+        serde_json::json!({
+            "passed": slab_merged,
+            "expected_double_state": expected_double,
+            "seen_states": slab_seen,
+            "merged_to_double_slab": slab_merged
+        }),
+    );
+
+    // 29. Bubble Column Creation: Soul Sand beneath Water Source -> server creates bubble_column[drag=false] (14016)!
+    bot.block_updates.clear();
+    let bc_sand = BlockPos::new(bx + 3, by - 1, bz - 2);
+    let bc_water = BlockPos::new(bx + 3, by, bz - 2);
+    let _ = bot.send_command(&format!("setblock {} {} {} stone", bc_water.x + 1, bc_water.y, bc_water.z)).await;
+    let _ = bot.send_command(&format!("setblock {} {} {} stone", bc_water.x - 1, bc_water.y, bc_water.z)).await;
+    let _ = bot.send_command(&format!("setblock {} {} {} stone", bc_water.x, bc_water.y, bc_water.z + 1)).await;
+    let _ = bot.send_command(&format!("setblock {} {} {} stone", bc_water.x, bc_water.y, bc_water.z - 1)).await;
+    let _ = bot.send_command(&format!("setblock {} {} {} soul_sand", bc_sand.x, bc_sand.y, bc_sand.z)).await;
+    let _ = bot.send_command(&format!("setblock {} {} {} water", bc_water.x, bc_water.y, bc_water.z)).await;
+    let _ = bot.drain_for(Duration::from_millis(1250)).await; // vanilla schedules 20-tick (1000ms) bubble column update
+    let bubble_created = bot.block_updates.iter().any(|&(p, s)| p == bc_water && s == blocks::BUBBLE_COLUMN_UP as i32);
+    tests.insert(
+        "bubble_column_soul_sand_water".into(),
+        serde_json::json!({
+            "passed": bubble_created,
+            "bubble_column_up_created": bubble_created
+        }),
+    );
+
+    // 30. Shulker Box Workstation: Open SHULKER_BOX (20), store Diamond, close & mine -> item dropped!
+    bot.open_screens.clear();
+    bot.spawned_entities.clear();
+    let _ = bot.send_command("clear").await;
+    let _ = bot.send_command("give @s diamond 1").await;
+    let _ = bot.send_command("give @s diamond_pickaxe 1").await;
+    let sb_pos = BlockPos::new(bx - 2, by, bz - 2);
+    let _ = bot.send_command(&format!("setblock {} {} {} air", sb_pos.x, sb_pos.y + 1, sb_pos.z)).await;
+    let _ = bot.send_command(&format!("setblock {} {} {} shulker_box", sb_pos.x, sb_pos.y, sb_pos.z)).await;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    let _ = bot.send_place(sb_pos, 1, seq).await;
+    seq += 1;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    let sb_wid = bot.last_window_id;
+    let sb_opened = bot.open_screens.iter().any(|&(_, m)| m == menu_type::SHULKER_BOX);
+    if sb_opened {
+        if let Some(di) = bot.last_window_slots.iter().position(|s| s.item_id == items::DIAMOND) {
+            let _ = bot.send_click(sb_wid, di as i16, 0, 0).await;
+            let _ = bot.send_click(sb_wid, 0, 0, 0).await;
+            let _ = bot.drain_for(Duration::from_millis(200)).await;
+        }
+        let _ = bot.send(&encode_container_close_sb(sb_wid, bot.compression)).await;
+        let _ = bot.drain_for(Duration::from_millis(150)).await;
+    }
+    if let Some(pi) = bot.inv_slots.iter().skip(36).position(|s| s.item_id == items::DIAMOND_PICKAXE) {
+        let pkt = atomic_protocol::types::build_packet(play_sb::SET_CARRIED_ITEM, bot.compression, |w| {
+            w.write_i16(pi as i16);
+        });
+        let _ = bot.send(&pkt).await;
+    }
+    let _ = bot.send_dig(sb_pos, 0, seq).await;
+    seq += 1;
+    let _ = bot.drain_for(Duration::from_millis(550)).await;
+    let _ = bot.send_dig(sb_pos, 2, seq).await;
+    seq += 1;
+    let _ = bot.drain_for(Duration::from_millis(350)).await;
+    let sb_dropped = bot.spawned_entities.iter().any(|&(_, t)| t == atomic_protocol::ITEM_ENTITY_TYPE_ID);
+    tests.insert(
+        "shulker_box_open_store_and_drop".into(),
+        serde_json::json!({
+            "passed": sb_opened && sb_dropped,
+            "shulker_screen_opened": sb_opened,
+            "shulker_item_dropped": sb_dropped
+        }),
+    );
+
+    // 31. Beacon Workstation: 3x3 Iron Block pyramid + Beacon -> OPEN_SCREEN(BEACON = 9)!
+    bot.open_screens.clear();
+    let bcn_pos = BlockPos::new(bx - 3, by, bz - 2);
+    let _ = bot.send_command(&format!("fill {} {} {} {} {} {} iron_block", bcn_pos.x - 1, bcn_pos.y - 1, bcn_pos.z - 1, bcn_pos.x + 1, bcn_pos.y - 1, bcn_pos.z + 1)).await;
+    let _ = bot.send_command(&format!("setblock {} {} {} beacon", bcn_pos.x, bcn_pos.y, bcn_pos.z)).await;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    let _ = bot.send_place(bcn_pos, 1, seq).await;
+    seq += 1;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    let bcn_opened = bot.open_screens.iter().any(|&(_, m)| m == menu_type::BEACON);
+    if bcn_opened {
+        let _ = bot.send(&encode_container_close_sb(bot.last_window_id, bot.compression)).await;
+    }
+    tests.insert(
+        "beacon_workstation_open".into(),
+        serde_json::json!({
+            "passed": bcn_opened,
+            "beacon_screen_opened": bcn_opened
+        }),
+    );
+
+    // 32. Loom Workstation: Right-click Loom -> OPEN_SCREEN(LOOM = 18)!
+    bot.open_screens.clear();
+    let loom_pos = BlockPos::new(bx - 2, by, bz - 1);
+    let _ = bot.send_command(&format!("setblock {} {} {} loom", loom_pos.x, loom_pos.y, loom_pos.z)).await;
+    let _ = bot.drain_for(Duration::from_millis(200)).await;
+    let _ = bot.send_place(loom_pos, 1, seq).await;
+    seq += 1;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    let loom_opened = bot.open_screens.iter().any(|&(_, m)| m == menu_type::LOOM);
+    if loom_opened {
+        let _ = bot.send(&encode_container_close_sb(bot.last_window_id, bot.compression)).await;
+    }
+    tests.insert(
+        "loom_workstation_open".into(),
+        serde_json::json!({
+            "passed": loom_opened,
+            "loom_screen_opened": loom_opened
+        }),
+    );
+
+    // 33. Cartography Table Workstation: Right-click -> OPEN_SCREEN(CARTOGRAPHY_TABLE = 23)!
+    bot.open_screens.clear();
+    let carto_pos = BlockPos::new(bx - 3, by, bz - 1);
+    let _ = bot.send_command(&format!("setblock {} {} {} cartography_table", carto_pos.x, carto_pos.y, carto_pos.z)).await;
+    let _ = bot.drain_for(Duration::from_millis(200)).await;
+    let _ = bot.send_place(carto_pos, 1, seq).await;
+    seq += 1;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    let carto_opened = bot.open_screens.iter().any(|&(_, m)| m == menu_type::CARTOGRAPHY_TABLE);
+    if carto_opened {
+        let _ = bot.send(&encode_container_close_sb(bot.last_window_id, bot.compression)).await;
+    }
+    tests.insert(
+        "cartography_table_open".into(),
+        serde_json::json!({
+            "passed": carto_opened,
+            "cartography_screen_opened": carto_opened
+        }),
+    );
+
+    // 34. Slime Block Sticky Piston Multi-Block Push & Pull!
+    bot.block_updates.clear();
+    let sp_pos = BlockPos::new(bx + 2, by + 3, bz - 2);
+    let sl_pos = BlockPos::new(bx + 3, by + 3, bz - 2);
+    let gb_pos = BlockPos::new(bx + 4, by + 3, bz - 2);
+    let gb_pushed = BlockPos::new(bx + 5, by + 3, bz - 2);
+    let sp_pwr = BlockPos::new(bx + 2, by + 4, bz - 2);
+    let slime_st = atomic_data::default_state_by_name("slime_block").unwrap_or(0) as i32;
+    let gold_st = atomic_data::default_state_by_name("gold_block").unwrap_or(0) as i32;
+    let _ = bot.send_command(&format!("fill {} {} {} {} {} {} air", sp_pos.x, sp_pos.y, sp_pos.z, sp_pos.x + 5, sp_pos.y + 1, sp_pos.z)).await;
+    let _ = bot.send_command(&format!("setblock {} {} {} sticky_piston[facing=east]", sp_pos.x, sp_pos.y, sp_pos.z)).await;
+    let _ = bot.send_command(&format!("setblock {} {} {} slime_block", sl_pos.x, sl_pos.y, sl_pos.z)).await;
+    let _ = bot.send_command(&format!("setblock {} {} {} gold_block", gb_pos.x, gb_pos.y, gb_pos.z)).await;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    bot.block_updates.clear();
+    let _ = bot.send_command(&format!("setblock {} {} {} redstone_block", sp_pwr.x, sp_pwr.y, sp_pwr.z)).await;
+    let _ = bot.drain_for(Duration::from_millis(400)).await;
+    let pushed_both = bot.block_updates.iter().any(|&(p, s)| p == gb_pos && s == slime_st)
+        && bot.block_updates.iter().any(|&(p, s)| p == gb_pushed && s == gold_st);
+    bot.block_updates.clear();
+    let _ = bot.send_command(&format!("setblock {} {} {} air", sp_pwr.x, sp_pwr.y, sp_pwr.z)).await;
+    let _ = bot.drain_for(Duration::from_millis(400)).await;
+    let pulled_both = bot.block_updates.iter().any(|&(p, s)| p == sl_pos && s == slime_st)
+        && bot.block_updates.iter().any(|&(p, s)| p == gb_pos && s == gold_st);
+    tests.insert(
+        "slime_block_sticky_piston_push_pull".into(),
+        serde_json::json!({
+            "passed": pushed_both && pulled_both,
+            "slime_and_gold_pushed": pushed_both,
+            "slime_and_gold_pulled_back": pulled_both
+        }),
+    );
+
+    // 35. Live Comparator Container Analog Readout: Chest -> Comparator[facing=west] -> Redstone Wire!
+    bot.block_updates.clear();
+    let _ = bot.send_command("clear").await;
+    let _ = bot.send_command("give @s cobblestone 64").await;
+    let cmp_chest = BlockPos::new(bx - 1, by + 2, bz - 3);
+    let cmp_pos = BlockPos::new(bx, by + 2, bz - 3);
+    let cmp_wire = BlockPos::new(bx + 1, by + 2, bz - 3);
+    let _ = bot.send_command(&format!("fill {} {} {} {} {} {} stone", cmp_chest.x, cmp_chest.y - 1, cmp_chest.z, cmp_wire.x, cmp_wire.y - 1, cmp_wire.z)).await;
+    let _ = bot.send_command(&format!("setblock {} {} {} chest", cmp_chest.x, cmp_chest.y, cmp_chest.z)).await;
+    let _ = bot.send_command(&format!("setblock {} {} {} comparator[facing=west]", cmp_pos.x, cmp_pos.y, cmp_pos.z)).await;
+    let _ = bot.send_command(&format!("setblock {} {} {} redstone_wire", cmp_wire.x, cmp_wire.y, cmp_wire.z)).await;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    bot.open_screens.clear();
+    bot.block_updates.clear();
+    let _ = bot.send_place(cmp_chest, 1, seq).await;
+    seq += 1;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    let cwid = bot.last_window_id;
+    if let Some(ci) = bot.last_window_slots.iter().position(|s| s.item_id == items::COBBLESTONE) {
+        let _ = bot.send_click(cwid, ci as i16, 0, 0).await;
+        let _ = bot.send_click(cwid, 0, 0, 0).await;
+        let _ = bot.drain_for(Duration::from_millis(350)).await;
+    }
+    let _ = bot.send(&encode_container_close_sb(cwid, bot.compression)).await;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    let cmp_powered = bot
+        .block_updates
+        .iter()
+        .any(|&(p, s)| p == cmp_pos && blocks::comparator_decode(s as u16).map(|(_, _, pw)| pw).unwrap_or(false));
+    let wire_powered = bot
+        .block_updates
+        .iter()
+        .any(|&(p, s)| p == cmp_wire && blocks::redstone_wire_power(s as u16).unwrap_or(0) >= 1);
+    tests.insert(
+        "comparator_container_analog_readout".into(),
+        serde_json::json!({
+            "passed": cmp_powered && wire_powered,
+            "comparator_powered": cmp_powered,
+            "wire_analog_signal": wire_powered
+        }),
+    );
+
+    // 36. Ender Pearl Throw: Spawn ender_pearl entity + teleport player + deal 5.0 fall damage!
+    bot.spawned_entities.clear();
+    let _ = bot.send_command("clear").await;
+    let _ = bot.send_command("give @s ender_pearl 1").await;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    let ep_item = atomic_data::item_id_by_name("ender_pearl").unwrap_or(0) as i32;
+    let ep_etype = atomic_data::entity_id_by_name("ender_pearl").unwrap_or(0) as i32;
+    if let Some(ei) = bot.inv_slots.iter().skip(36).position(|s| s.item_id == ep_item) {
+        let pkt = atomic_protocol::types::build_packet(play_sb::SET_CARRIED_ITEM, bot.compression, |w| {
+            w.write_i16(ei as i16);
+        });
+        let _ = bot.send(&pkt).await;
+    }
+    let _ = bot.send_command(&format!("setblock {} {} {} stone", bx, by - 1, bz)).await;
+    let _ = bot.drain_for(Duration::from_millis(100)).await;
+    let hp_before_pearl = bot.health;
+    let _ = bot.send_move_rot(bx as f64 + 0.5, by as f64, bz as f64 + 0.5, 0.0, 82.0, true).await;
+    let _ = bot.drain_for(Duration::from_millis(100)).await;
+    let _ = bot.send_use_item_rot(seq, 0.0, 82.0).await;
+    seq += 1;
+    let _ = bot.drain_for(Duration::from_millis(750)).await;
+    let pearl_spawned = bot.spawned_entities.iter().any(|&(_, t)| t == ep_etype);
+    let pearl_damaged = bot.health <= hp_before_pearl - 4.0;
+    let _ = bot.send_move_rot(bx as f64 + 0.5, by as f64, bz as f64 + 0.5, 0.0, 0.0, true).await;
+    let _ = bot.drain_for(Duration::from_millis(100)).await;
+    tests.insert(
+        "ender_pearl_throw_and_damage".into(),
+        serde_json::json!({
+            "passed": pearl_spawned && pearl_damaged,
+            "ender_pearl_spawned": pearl_spawned,
+            "fall_damage_dealt": pearl_damaged,
+            "hp_before": hp_before_pearl,
+            "hp_after": bot.health
+        }),
+    );
+
+    // 37. Wind Charge Throw: Give wind_charge -> USE_ITEM -> ADD_ENTITY(wind_charge)!
+    bot.spawned_entities.clear();
+    let _ = bot.send_command("clear").await;
+    let _ = bot.send_command("give @s wind_charge 1").await;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    let wc_item = atomic_data::item_id_by_name("wind_charge").unwrap_or(0) as i32;
+    let wc_etype = atomic_data::entity_id_by_name("wind_charge").unwrap_or(0) as i32;
+    if let Some(wi) = bot.inv_slots.iter().skip(36).position(|s| s.item_id == wc_item) {
+        let pkt = atomic_protocol::types::build_packet(play_sb::SET_CARRIED_ITEM, bot.compression, |w| {
+            w.write_i16(wi as i16);
+        });
+        let _ = bot.send(&pkt).await;
+    }
+    let _ = bot.drain_for(Duration::from_millis(100)).await;
+    let _ = bot.send_use_item(seq).await;
+    let _ = bot.drain_for(Duration::from_millis(350)).await;
+    let wc_spawned = bot.spawned_entities.iter().any(|&(_, t)| t == wc_etype);
+    tests.insert(
+        "wind_charge_projectile_spawn".into(),
+        serde_json::json!({
+            "passed": wc_spawned,
+            "wind_charge_spawned": wc_spawned
+        }),
+    );
+
+    // 38. Horse Mount & Sneak Dismount: Summon Horse -> right-click with empty hand -> SET_PASSENGERS -> Sneak!
+    bot.spawned_entities.clear();
+    bot.passengers_events.clear();
+    let _ = bot.send_command("clear").await;
+    let horse_etype = atomic_data::entity_id_by_name("horse").unwrap_or(0) as i32;
+    let _ = bot.send_command(&format!("summon horse {} {} {}", bx + 1, by, bz)).await;
+    let _ = bot.drain_for(Duration::from_millis(350)).await;
+    let mut horse_mounted = false;
+    let mut horse_dismounted = false;
+    if let Some(&(heid, _)) = bot.spawned_entities.iter().find(|&&(_, et)| et == horse_etype) {
+        let _ = bot.send(&encode_interact_use(heid, 0, false, bot.compression)).await;
+        let _ = bot.drain_for(Duration::from_millis(350)).await;
+        horse_mounted = bot.passengers_events.iter().any(|(vid, ps)| *vid == heid && ps.contains(&bot.entity_id));
+        let sneak_pkt = atomic_protocol::types::build_packet(play_sb::PLAYER_INPUT, bot.compression, |w| {
+            w.write_u8(0x20);
+        });
+        let _ = bot.send(&sneak_pkt).await;
+        let _ = bot.drain_for(Duration::from_millis(350)).await;
+        horse_dismounted = bot.passengers_events.iter().any(|(vid, ps)| *vid == heid && ps.is_empty());
+        let unsneak = atomic_protocol::types::build_packet(play_sb::PLAYER_INPUT, bot.compression, |w| {
+            w.write_u8(0x00);
+        });
+        let _ = bot.send(&unsneak).await;
+        let _ = bot.send_move(bx as f64 + 0.5, by as f64, bz as f64 + 0.5, true).await;
+        let _ = bot.drain_for(Duration::from_millis(150)).await;
+    }
+    tests.insert(
+        "horse_mount_and_dismount".into(),
+        serde_json::json!({
+            "passed": horse_mounted && horse_dismounted,
+            "horse_mounted": horse_mounted,
+            "horse_dismounted": horse_dismounted
+        }),
+    );
+
+    // 39. Minecart on Rail Mount & Sneak Dismount!
+    bot.spawned_entities.clear();
+    bot.passengers_events.clear();
+    let mc_etype = atomic_data::entity_id_by_name("minecart").unwrap_or(0) as i32;
+    let _ = bot.send_command(&format!("setblock {} {} {} stone", bx - 1, by - 1, bz)).await;
+    let _ = bot.send_command(&format!("setblock {} {} {} air", bx - 1, by + 1, bz)).await;
+    let _ = bot.send_command(&format!("setblock {} {} {} rail", bx - 1, by, bz)).await;
+    let _ = bot.drain_for(Duration::from_millis(150)).await;
+    let _ = bot.send_command(&format!("summon minecart {} {} {}", bx - 1, by, bz)).await;
+    let _ = bot.drain_for(Duration::from_millis(350)).await;
+    let mut mc_mounted = false;
+    let mut mc_dismounted = false;
+    if let Some(&(meid, _)) = bot.spawned_entities.iter().find(|&&(_, et)| et == mc_etype) {
+        let _ = bot.send(&encode_interact_use(meid, 0, false, bot.compression)).await;
+        let _ = bot.drain_for(Duration::from_millis(350)).await;
+        mc_mounted = bot.passengers_events.iter().any(|(vid, ps)| *vid == meid && ps.contains(&bot.entity_id));
+        let sneak_pkt = atomic_protocol::types::build_packet(play_sb::PLAYER_INPUT, bot.compression, |w| {
+            w.write_u8(0x20);
+        });
+        let _ = bot.send(&sneak_pkt).await;
+        let _ = bot.drain_for(Duration::from_millis(350)).await;
+        mc_dismounted = bot.passengers_events.iter().any(|(vid, ps)| *vid == meid && ps.is_empty());
+        let unsneak = atomic_protocol::types::build_packet(play_sb::PLAYER_INPUT, bot.compression, |w| {
+            w.write_u8(0x00);
+        });
+        let _ = bot.send(&unsneak).await;
+    }
+    tests.insert(
+        "minecart_rail_mount_and_dismount".into(),
+        serde_json::json!({
+            "passed": mc_mounted && mc_dismounted,
+            "minecart_mounted": mc_mounted,
+            "minecart_dismounted": mc_dismounted
+        }),
+    );
+
+    // 38b. Compositional 151-Entity Registry: Summon Blaze, Enderman & Iron Golem right before leaving Overworld!
+    bot.spawned_entities.clear();
+    let blaze_type = atomic_data::entity_id_by_name("blaze").unwrap_or(0) as i32;
+    let enderman_type = atomic_data::entity_id_by_name("enderman").unwrap_or(0) as i32;
+    let iron_golem_type = atomic_data::entity_id_by_name("iron_golem").unwrap_or(0) as i32;
+    let _ = bot.send_command(&format!("summon blaze {} {} {}", bx + 4, by + 1, bz + 4)).await;
+    let _ = bot.send_command(&format!("summon enderman {} {} {}", bx + 5, by + 1, bz + 4)).await;
+    let _ = bot.send_command(&format!("summon iron_golem {} {} {}", bx + 6, by + 1, bz + 4)).await;
+    let _ = bot.drain_for(Duration::from_millis(400)).await;
+    let has_blaze = bot.spawned_entities.iter().any(|&(_, t)| t == blaze_type);
+    let has_enderman = bot.spawned_entities.iter().any(|&(_, t)| t == enderman_type);
+    let has_golem = bot.spawned_entities.iter().any(|&(_, t)| t == iron_golem_type);
+    tests.insert(
+        "compositional_151_entity_registry".into(),
+        serde_json::json!({
+            "passed": has_blaze && has_enderman && has_golem,
+            "blaze_spawned_exact_id": has_blaze,
+            "enderman_spawned_exact_id": has_enderman,
+            "iron_golem_spawned_exact_id": has_golem
+        }),
+    );
+
+    // 39. Boss Mob (Wither): Summon Wither -> ADD_ENTITY(wither) + BOSS_EVENT(0x09, Add=0)!
+    // Run right before leaving the Overworld so the Wither never interferes with Overworld tests!
     bot.spawned_entities.clear();
     bot.boss_events.clear();
     let wither_type_id = atomic_data::entity_id_by_name("wither").unwrap_or(141) as i32;
@@ -1636,7 +2056,7 @@ pub async fn run_diff_suite(addr: &str, host: &str, online_mode_only: bool) -> s
         }),
     );
 
-    // 27. Multi-Dimension Travel (Overworld -> The Nether via pure vanilla `/execute in minecraft:the_nether run tp @s 0 64 0`!)
+    // 40. Multi-Dimension Travel (Overworld -> The Nether via pure vanilla `/execute in minecraft:the_nether run tp @s 0 64 0`!)
     bot.respawns.clear();
     let chunks_before = bot.chunks_received;
     let _ = bot.send_command("execute in minecraft:the_nether run tp @s 0 64 0").await;
@@ -1652,7 +2072,7 @@ pub async fn run_diff_suite(addr: &str, host: &str, online_mode_only: bool) -> s
         }),
     );
 
-    // 14. Multi-Dimension Travel (The Nether -> The End via pure vanilla `/execute in minecraft:the_end run tp @s 0 64 0`!)
+    // 41. Multi-Dimension Travel (The Nether -> The End via pure vanilla `/execute in minecraft:the_end run tp @s 0 64 0`!)
     bot.respawns.clear();
     let chunks_before_end = bot.chunks_received;
     let _ = bot.send_command("execute in minecraft:the_end run tp @s 0 64 0").await;
@@ -1665,6 +2085,20 @@ pub async fn run_diff_suite(addr: &str, host: &str, online_mode_only: bool) -> s
             "passed": entered_end && end_chunks,
             "respawned_in_end": entered_end,
             "end_chunks_streamed": bot.chunks_received.saturating_sub(chunks_before_end)
+        }),
+    );
+
+    // 42. Ender Dragon Boss Spawn in The End: Summon ender_dragon -> ADD_ENTITY(ender_dragon)!
+    bot.spawned_entities.clear();
+    let dragon_etype = atomic_data::entity_id_by_name("ender_dragon").unwrap_or(0) as i32;
+    let _ = bot.send_command("summon ender_dragon 0 76 0").await;
+    let _ = bot.drain_for(Duration::from_millis(400)).await;
+    let dragon_spawned = bot.spawned_entities.iter().any(|&(_, t)| t == dragon_etype);
+    tests.insert(
+        "boss_ender_dragon_spawn_in_end".into(),
+        serde_json::json!({
+            "passed": dragon_spawned,
+            "ender_dragon_spawned": dragon_spawned
         }),
     );
 

@@ -207,6 +207,10 @@ def test_paper_differential() -> dict:
                 break
         if not ready:
             return {"error": "PaperMC 1.21.8 timed out booting"}
+        if srv.stdin is not None:
+            srv.stdin.write("gamerule doMobSpawning false\nkill @e[type=slime]\n")
+            srv.stdin.flush()
+            time.sleep(0.5)
 
         # Give ops via console as well (PaperMC offline UUID uses "OfflinePlayer:" with MD5 v3)
         srv.stdin.write("op DiffBotA\nop DiffBotB\n")
@@ -237,7 +241,7 @@ def test_paper_differential() -> dict:
 
 
 def main():
-    print("[1/3] Running 28-suite Protocol 772 survival verification on AtomicMC...")
+    print("[1/3] Running 42-suite Protocol 772 survival verification on AtomicMC...")
     atomic_off = test_atomic_offline()
     print(f"  AtomicMC Offline Survival: {atomic_off.get('passed_count')}/{atomic_off.get('total_count')} passed")
 

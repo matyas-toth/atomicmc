@@ -216,12 +216,13 @@ fn dir6_offset(dir: u8) -> (i32, i32, i32) {
 
 #[inline]
 fn repeater_front_offset(facing: u8) -> (i32, i32) {
-    // 0=N(0,-1), 1=S(0,1), 2=W(-1,0), 3=E(1,0)
+    // Exact vanilla Mojang DiodeBlock convention: `facing` (0=N, 1=S, 2=W, 3=E) points toward
+    // the INPUT (back), while the OUTPUT (front) is `facing.getOpposite()`.
     match facing % 4 {
-        0 => (0, -1),
-        1 => (0, 1),
-        2 => (-1, 0),
-        _ => (1, 0),
+        0 => (0, 1),  // facing=north -> input North(0,-1), output South(0,+1)
+        1 => (0, -1), // facing=south -> input South(0,+1), output North(0,-1)
+        2 => (1, 0),  // facing=west  -> input West(-1,0), output East(+1,0)
+        _ => (-1, 0), // facing=east  -> input East(+1,0), output West(-1,0)
     }
 }
 

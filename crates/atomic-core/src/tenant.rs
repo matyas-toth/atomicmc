@@ -2568,7 +2568,7 @@ impl TenantRuntime {
     /// Handle `USE_ITEM (0x40)` — food, potions, lingering potions, Ender Pearls, Wind Charges,
     /// Bow (`Power`/`Punch`/`Flame`/`Infinity`), Crossbow (`Multishot`/`Piercing`), Trident (`Loyalty`/`Riptide`/`Channeling`),
     /// Shield raising, Elytra Firework Rocket boost, and right-click armor equip!
-    pub fn handle_use_item(&self, entity_id: i32) {
+    pub fn handle_use_item(&self, entity_id: i32, rot: Option<(f32, f32)>) {
         let mut guard = self.inner.lock();
         let comp = self.compression;
         let mut proj_spawns: Vec<(Dimension, f64, f64, f64, f64, f64, f64, f32, ProjectileKind)> = Vec::new();
@@ -2576,6 +2576,10 @@ impl TenantRuntime {
 
         let seed_now = guard.meta.world_age as u64 ^ (entity_id as u64);
         if let Some(p) = guard.players.get_mut(&entity_id) {
+            if let Some((yaw, pitch)) = rot {
+                p.yaw = yaw;
+                p.pitch = pitch;
+            }
             let slot_idx = 36 + (p.held_slot as usize % 9);
             let held = p.inventory.slots[slot_idx];
             if held.is_empty() {
@@ -4544,20 +4548,29 @@ impl TenantRuntime {
                     return;
                 }
                 if is_mountable {
-                    if let MobExtra::Saddled { rider_eid, .. } = &mut guard.mobs[idx].extra {
-                        if rider_eid.is_none() {
-                            *rider_eid = Some(attacker_eid);
-                            let meid = guard.mobs[idx].entity_id;
-                            let (mx, my, mz) = (guard.mobs[idx].x, guard.mobs[idx].y, guard.mobs[idx].z);
-                            if let Some(p) = guard.players.get_mut(&attacker_eid) {
-                                p.riding_vehicle = Some(meid);
-                                p.x = mx;
-                                p.y = my + 0.6;
-                                p.z = mz;
-                            }
-                            guard.broadcast_dim(dim, encode_set_passengers(meid, &[attacker_eid], comp));
-                            return;
+                    let is_equine = matches!(mname, "horse" | "donkey" | "mule");
+                    let can_mount = matches!(guard.mobs[idx].extra, MobExtra::Saddled { rider_eid: None, .. })
+                        || (is_equine && held_item.is_empty());
+                    if can_mount {
+                        let prev_owner = match guard.mobs[idx].extra {
+                            MobExtra::Saddled { owner_eid, .. } => owner_eid,
+                            MobExtra::Tamed { owner_eid } => Some(owner_eid),
+                            _ => None,
+                        };
+                        guard.mobs[idx].extra = MobExtra::Saddled {
+                            owner_eid: prev_owner,
+                            rider_eid: Some(attacker_eid),
+                        };
+                        let meid = guard.mobs[idx].entity_id;
+                        let (mx, my, mz) = (guard.mobs[idx].x, guard.mobs[idx].y, guard.mobs[idx].z);
+                        if let Some(p) = guard.players.get_mut(&attacker_eid) {
+                            p.riding_vehicle = Some(meid);
+                            p.x = mx;
+                            p.y = my + 0.6;
+                            p.z = mz;
                         }
+                        guard.broadcast_dim(dim, encode_set_passengers(meid, &[attacker_eid], comp));
+                        return;
                     }
                 }
 
@@ -6786,10 +6799,18 @@ impl TenantRuntime {
                     remove_arrows.push(i);
                     continue;
                 }
+                let mid_pos = BlockPos::new(
+                    (nx - vx * 0.5).floor() as i32,
+                    (ny - guard.arrows[i].vy * 0.5).floor() as i32,
+                    (nz - vz * 0.5).floor() as i32,
+                );
                 let hit_pos = BlockPos::new(nx.floor() as i32, ny.floor() as i32, nz.floor() as i32);
                 let hit_block = guard
                     .world_for(dim)
-                    .map(|w| blocks::is_solid_collision(w.get_block(hit_pos)))
+                    .map(|w| {
+                        blocks::is_solid_collision(w.get_block(mid_pos))
+                            || blocks::is_solid_collision(w.get_block(hit_pos))
+                    })
                     .unwrap_or(false);
                 if hit_block {
                     match kind {

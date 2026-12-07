@@ -3,6 +3,7 @@ pub mod fluids;
 pub mod generated_worldgen;
 pub mod generator;
 pub mod lighting;
+pub mod mca;
 pub mod overlay;
 pub mod redstone;
 pub mod section;

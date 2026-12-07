@@ -809,7 +809,9 @@ pub fn block_from_hotbar_slot(slot: u8) -> u16 {
 
 /// O(log N) lookup across ALL 1,105 official MC 1.21.8 block names (plus friendly aliases & `[...]` stripping)!
 pub fn block_from_name(name: &str) -> Option<u16> {
-    let base = name.split('[').next().unwrap_or(name);
+    let mut split = name.splitn(2, '[');
+    let base = split.next().unwrap_or(name);
+    let props_raw = split.next().map(|s| s.trim_end_matches(']'));
     let clean = base.strip_prefix("minecraft:").unwrap_or(base);
     let aliased = match clean {
         "grass" => "grass_block",
@@ -822,5 +824,99 @@ pub fn block_from_name(name: &str) -> Option<u16> {
         "bed" => "white_bed",
         other => other,
     };
-    default_state_by_name(aliased)
+    let mut state = default_state_by_name(aliased)?;
+    if let Some(props) = props_raw {
+        let mut facing_str: Option<&str> = None;
+        let mut mode_subtract = false;
+        let mut powered = false;
+        let mut delay: u8 = 1;
+        let mut waterlogged: Option<bool> = None;
+        let mut slab_type: Option<&str> = None;
+        for kv in props.split(',') {
+            let mut it = kv.splitn(2, '=');
+            let k = it.next().unwrap_or("").trim();
+            let v = it.next().unwrap_or("").trim();
+            match k {
+                "facing" => facing_str = Some(v),
+                "mode" => mode_subtract = v == "subtract",
+                "powered" => powered = v == "true",
+                "delay" => delay = v.parse::<u8>().unwrap_or(1),
+                "waterlogged" => waterlogged = Some(v == "true"),
+                "type" => slab_type = Some(v),
+                _ => {}
+            }
+        }
+        let dir6 = |s: &str| -> u8 {
+            match s {
+                "north" => 0,
+                "east" => 1,
+                "south" => 2,
+                "west" => 3,
+                "up" => 4,
+                "down" => 5,
+                _ => 0,
+            }
+        };
+        let dir4 = |s: &str| -> u8 {
+            match s {
+                "north" => 0,
+                "south" => 1,
+                "west" => 2,
+                "east" => 3,
+                _ => 0,
+            }
+        };
+        match aliased {
+            "piston" => {
+                if let Some(f) = facing_str {
+                    state = PISTON_UNEXTENDED_MIN + dir6(f) as u16;
+                }
+            }
+            "sticky_piston" => {
+                if let Some(f) = facing_str {
+                    state = STICKY_PISTON_UNEXTENDED_MIN + dir6(f) as u16;
+                }
+            }
+            "observer" => {
+                if let Some(f) = facing_str {
+                    state = observer_encode(dir6(f), powered);
+                }
+            }
+            "comparator" => {
+                let f = facing_str.map(dir4).unwrap_or(0);
+                state = comparator_encode(f, mode_subtract, powered);
+            }
+            "repeater" => {
+                let f = facing_str.map(dir4).unwrap_or(0);
+                state = repeater_encode(delay, f, false, powered);
+            }
+            "dispenser" => {
+                if let Some(f) = facing_str {
+                    state = DISPENSER_MIN + (dir6(f) as u16) * 2 + 1;
+                }
+            }
+            "dropper" => {
+                if let Some(f) = facing_str {
+                    state = DROPPER_MIN + (dir6(f) as u16) * 2 + 1;
+                }
+            }
+            _ => {
+                if let Some(st) = slab_type {
+                    if let Some(bid) = atomic_data::block_id_by_name(aliased) {
+                        let base_min = atomic_data::BLOCKS[bid as usize].min_state;
+                        state = match st {
+                            "top" => base_min + 1,
+                            "bottom" => base_min + 3,
+                            "double" => base_min + 5,
+                            _ => state,
+                        };
+                    }
+                }
+            }
+        }
+        if let Some(wl) = waterlogged {
+            state = atomic_data::set_waterlogged(state, wl);
+        }
+    }
+    Some(state)
 }

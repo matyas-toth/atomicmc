@@ -694,8 +694,8 @@ fn dispatch_play_packet(
             }
         }
         play_sb::USE_ITEM => {
-            if decode_use_item(payload).is_ok() {
-                tenant.handle_use_item(entity_id);
+            if let Ok((_hand, _seq, yaw, pitch)) = decode_use_item(payload) {
+                tenant.handle_use_item(entity_id, Some((yaw, pitch)));
             }
         }
         play_sb::INTERACT => {

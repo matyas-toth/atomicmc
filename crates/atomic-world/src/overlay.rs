@@ -1339,20 +1339,20 @@ mod tests {
         assert_eq!(world.get_block(BlockPos::new(2, 131, 0)), blocks::GOLD_BLOCK);
         assert_eq!(world.get_block(BlockPos::new(3, 131, 0)), blocks::AIR);
 
-        // 2. Live Comparator container readout: Chest at (10,130,0) -> Comparator facing East at (11,130,0) -> Wire at (12,130,0)
+        // 2. Live Comparator container readout: Chest at (10,130,0) -> Comparator facing West (input=-X, output=+X) at (11,130,0) -> Wire at (12,130,0)
         let chest_pos = BlockPos::new(10, 130, 0);
         let cmp_pos = BlockPos::new(11, 130, 0);
         let wire_pos = BlockPos::new(12, 130, 0);
         world.set_block_raw(BlockPos::new(11, 129, 0), blocks::STONE, &interner);
         world.set_block_raw(BlockPos::new(12, 129, 0), blocks::STONE, &interner);
         world.set_block_raw(chest_pos, blocks::CHEST, &interner);
-        world.set_block_raw(cmp_pos, blocks::comparator_encode(3, false, false), &interner); // facing East (3)
+        world.set_block_raw(cmp_pos, blocks::comparator_encode(2, false, false), &interner); // facing West (2): reads West, outputs East
         world.set_block_raw(wire_pos, blocks::REDSTONE_WIRE_DEFAULT, &interner);
 
         // Update chest signal to 9 -> Comparator powers after 2 ticks and drives wire to exact power 9!
         world.update_container_signal(chest_pos, 9, 10, &interner);
         world.process_scheduled_ticks_full(12, &interner);
-        assert_eq!(blocks::comparator_decode(world.get_block(cmp_pos)), Some((3, false, true)));
+        assert_eq!(blocks::comparator_decode(world.get_block(cmp_pos)), Some((2, false, true)));
         assert_eq!(blocks::redstone_wire_power(world.get_block(wire_pos)), Some(9));
     }
 }
