@@ -881,11 +881,124 @@ impl HopperState {
 }
 
 #[derive(Debug, Clone)]
+pub struct DispenserState {
+    pub slots: [ItemStack; 9],
+}
+
+impl Default for DispenserState {
+    fn default() -> Self {
+        Self {
+            slots: [ItemStack::EMPTY; 9],
+        }
+    }
+}
+
+impl DispenserState {
+    /// Pick a uniform random non-empty slot index (`0..9`) and pop 1 item from it!
+    pub fn take_random_one(&mut self, seed: u64) -> Option<ItemStack> {
+        let mut non_empty = [0usize; 9];
+        let mut n = 0usize;
+        for (i, s) in self.slots.iter().enumerate() {
+            if !s.is_empty() {
+                non_empty[n] = i;
+                n += 1;
+            }
+        }
+        if n == 0 {
+            return None;
+        }
+        let chosen = non_empty[(seed as usize) % n];
+        let mut one = self.slots[chosen];
+        one.count = 1;
+        self.slots[chosen].count -= 1;
+        if self.slots[chosen].count == 0 {
+            self.slots[chosen] = ItemStack::EMPTY;
+        }
+        Some(one)
+    }
+
+    pub fn insert_one(&mut self, item: ItemStack) -> bool {
+        let mut one = item;
+        one.count = 1;
+        insert_into_slice(&mut self.slots, one)
+    }
+}
+
+/// Vanilla Grindstone disenchantment & durability repair:
+/// - Single enchanted item -> strips non-curse enchantments and refunds XP (15 XP per enchant level).
+/// - Two matching damaged items -> combines durability (+5% bonus), strips non-curse enchantments, refunds XP.
+pub fn compute_grindstone_result(top: ItemStack, bottom: ItemStack) -> (ItemStack, i32) {
+    let strip_enchants = |mut it: ItemStack| -> (ItemStack, i32) {
+        let mut xp = 0i32;
+        if it.item_id == items::ENCHANTED_BOOK {
+            if let Some(ex) = it.extra() {
+                for &(_, lvl) in &ex.stored_enchantments {
+                    xp += (lvl as i32) * 15;
+                }
+            }
+            return (ItemStack::new(items::BOOK, 1), xp.max(15));
+        }
+        let enchs = it.all_enchantments();
+        if enchs.is_empty() {
+            return (it, 0);
+        }
+        let mut kept = Vec::new();
+        for (eid, lvl) in enchs {
+            let name = atomic_data::ENCHANTMENTS
+                .get(eid as usize)
+                .map(|e| e.name)
+                .unwrap_or("");
+            if name.contains("curse") {
+                kept.push((eid, lvl));
+            } else {
+                xp += (lvl as i32) * 15;
+            }
+        }
+        it.enchant_bits = 0;
+        for (eid, lvl) in kept {
+            it.set_enchant(eid, lvl);
+        }
+        (it, xp)
+    };
+
+    if !top.is_empty() && bottom.is_empty() {
+        let (out, xp) = strip_enchants(top);
+        if xp > 0 {
+            return (out, xp);
+        }
+        return (ItemStack::EMPTY, 0);
+    }
+    if top.is_empty() && !bottom.is_empty() {
+        let (out, xp) = strip_enchants(bottom);
+        if xp > 0 {
+            return (out, xp);
+        }
+        return (ItemStack::EMPTY, 0);
+    }
+    if !top.is_empty() && !bottom.is_empty() && top.item_id == bottom.item_id {
+        let max_d = top.max_damage();
+        if max_d > 0 {
+            let rem1 = max_d.saturating_sub(top.damage) as u32;
+            let rem2 = max_d.saturating_sub(bottom.damage) as u32;
+            let bonus = (max_d as u32 * 5) / 100;
+            let combined = (rem1 + rem2 + bonus).min(max_d as u32);
+            let mut res = ItemStack::new(top.item_id, 1);
+            res.damage = (max_d as u32).saturating_sub(combined) as u16;
+            let (_, xp1) = strip_enchants(top);
+            let (_, xp2) = strip_enchants(bottom);
+            return (res, xp1 + xp2);
+        }
+    }
+    (ItemStack::EMPTY, 0)
+}
+
+#[derive(Debug, Clone)]
 pub enum BlockEntityState {
     Chest(ChestState),
     Furnace(FurnaceState),
     BrewingStand(BrewingStandState),
     Hopper(HopperState),
+    Dispenser(DispenserState),
 }
 
 // ======================== OPEN CONTAINER WINDOW ========================
@@ -909,6 +1022,14 @@ pub enum OpenWindowKind {
     },
     Hopper {
         pos: BlockPos,
+    },
+    Dispenser {
+        pos: BlockPos,
+    },
+    Grindstone {
+        top: ItemStack,
+        bottom: ItemStack,
+        output: ItemStack,
     },
     Stonecutter {
         input: ItemStack,
@@ -1307,5 +1428,16 @@ mod tests {
         let offers = default_villager_offers();
         assert!(offers.len() >= 3);
         assert!(offers.iter().all(|o| !o.result.is_empty() && o.max_uses > 0));
+
+        // 4. Grindstone disenchantment + XP refund & Dispenser random slot extraction
+        let (clean_sw, xp_back) = compute_grindstone_result(combined, ItemStack::EMPTY);
+        assert_eq!(clean_sw.item_id, items::DIAMOND_SWORD);
+        assert_eq!(clean_sw.enchant_level(sharp_id), 0);
+        assert!(xp_back >= 30, "expected >=30 XP from Sharpness II disenchant, got {xp_back}");
+
+        let mut disp = DispenserState::default();
+        assert!(disp.insert_one(ItemStack::new(items::ARROW, 1)));
+        assert_eq!(disp.take_random_one(7), Some(ItemStack::new(items::ARROW, 1)));
+        assert_eq!(disp.take_random_one(7), None);
     }
 }

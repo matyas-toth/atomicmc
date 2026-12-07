@@ -479,6 +479,216 @@ pub const fn comparator_encode(facing: u8, subtract: bool, powered: bool) -> u16
         + if powered { 0 } else { 1 }
 }
 
+// Dispenser (566..=577) & Dropper (10153..=10164): 6 facings (N,E,S,W,U,D) x triggered (0=true, 1=false)
+pub const DISPENSER_MIN: u16 = 566;
+pub const DISPENSER_MAX: u16 = 577;
+pub const DROPPER_MIN: u16 = 10153;
+pub const DROPPER_MAX: u16 = 10164;
+
+#[inline]
+pub const fn is_dispenser(state: u16) -> bool {
+    state >= DISPENSER_MIN && state <= DISPENSER_MAX
+}
+
+#[inline]
+pub const fn is_dropper(state: u16) -> bool {
+    state >= DROPPER_MIN && state <= DROPPER_MAX
+}
+
+#[inline]
+pub const fn dispenser_decode(state: u16) -> Option<(bool, u8, bool)> {
+    if is_dispenser(state) {
+        let idx = state - DISPENSER_MIN;
+        Some((false, (idx / 2) as u8, (idx % 2) == 0))
+    } else if is_dropper(state) {
+        let idx = state - DROPPER_MIN;
+        Some((true, (idx / 2) as u8, (idx % 2) == 0))
+    } else {
+        None
+    }
+}
+
+#[inline]
+pub const fn dispenser_encode(is_dropper: bool, dir: u8, triggered: bool) -> u16 {
+    let base = if is_dropper { DROPPER_MIN } else { DISPENSER_MIN };
+    base + ((dir % 6) as u16) * 2 + if triggered { 0 } else { 1 }
+}
+
+// Pressure Plates: Stone (5826..=5827), Oak (5892..=5893), Gold/Light (9952..=9967), Iron/Heavy (9968..=9983)
+pub const STONE_PLATE_ON: u16 = 5826;
+pub const STONE_PLATE_OFF: u16 = 5827;
+pub const OAK_PLATE_ON: u16 = 5892;
+pub const OAK_PLATE_OFF: u16 = 5893;
+pub const LIGHT_PLATE_MIN: u16 = 9952;
+pub const LIGHT_PLATE_MAX: u16 = 9967;
+pub const HEAVY_PLATE_MIN: u16 = 9968;
+pub const HEAVY_PLATE_MAX: u16 = 9983;
+
+#[inline]
+pub const fn is_pressure_plate(state: u16) -> bool {
+    state == STONE_PLATE_ON
+        || state == STONE_PLATE_OFF
+        || state == OAK_PLATE_ON
+        || state == OAK_PLATE_OFF
+        || (state >= LIGHT_PLATE_MIN && state <= HEAVY_PLATE_MAX)
+}
+
+#[inline]
+pub const fn pressure_plate_power(state: u16) -> u8 {
+    if state == STONE_PLATE_ON || state == OAK_PLATE_ON {
+        15
+    } else if state >= LIGHT_PLATE_MIN && state <= LIGHT_PLATE_MAX {
+        (state - LIGHT_PLATE_MIN) as u8
+    } else if state >= HEAVY_PLATE_MIN && state <= HEAVY_PLATE_MAX {
+        (state - HEAVY_PLATE_MIN) as u8
+    } else {
+        0
+    }
+}
+
+#[inline]
+pub const fn set_pressure_plate_power(state: u16, power: u8) -> u16 {
+    let p = if power > 15 { 15 } else { power };
+    if state == STONE_PLATE_ON || state == STONE_PLATE_OFF {
+        if p > 0 { STONE_PLATE_ON } else { STONE_PLATE_OFF }
+    } else if state == OAK_PLATE_ON || state == OAK_PLATE_OFF {
+        if p > 0 { OAK_PLATE_ON } else { OAK_PLATE_OFF }
+    } else if state >= LIGHT_PLATE_MIN && state <= LIGHT_PLATE_MAX {
+        LIGHT_PLATE_MIN + p as u16
+    } else if state >= HEAVY_PLATE_MIN && state <= HEAVY_PLATE_MAX {
+        HEAVY_PLATE_MIN + p as u16
+    } else {
+        state
+    }
+}
+
+// Oak & Iron Trapdoors (6140..=6203, 11288..=11351): bit2=open(0=true,4=false), bit1=powered(0=true,2=false)
+pub const OAK_TRAPDOOR_MIN: u16 = 6140;
+pub const OAK_TRAPDOOR_MAX: u16 = 6203;
+pub const IRON_TRAPDOOR_MIN: u16 = 11288;
+pub const IRON_TRAPDOOR_MAX: u16 = 11351;
+
+#[inline]
+pub const fn is_oak_trapdoor(state: u16) -> bool {
+    state >= OAK_TRAPDOOR_MIN && state <= OAK_TRAPDOOR_MAX
+}
+
+#[inline]
+pub const fn is_iron_trapdoor(state: u16) -> bool {
+    state >= IRON_TRAPDOOR_MIN && state <= IRON_TRAPDOOR_MAX
+}
+
+#[inline]
+pub const fn is_trapdoor(state: u16) -> bool {
+    is_oak_trapdoor(state) || is_iron_trapdoor(state)
+}
+
+#[inline]
+pub const fn trapdoor_open(state: u16) -> bool {
+    let base = if is_oak_trapdoor(state) {
+        OAK_TRAPDOOR_MIN
+    } else if is_iron_trapdoor(state) {
+        IRON_TRAPDOOR_MIN
+    } else {
+        return false;
+    };
+    (((state - base) >> 2) & 1) == 0
+}
+
+#[inline]
+pub const fn set_trapdoor_open(state: u16, open: bool, powered: bool) -> u16 {
+    let base = if is_oak_trapdoor(state) {
+        OAK_TRAPDOOR_MIN
+    } else if is_iron_trapdoor(state) {
+        IRON_TRAPDOOR_MIN
+    } else {
+        return state;
+    };
+    let idx = (state - base) & !0b110;
+    let o = if open { 0 } else { 4 };
+    let p = if powered { 0 } else { 2 };
+    base + idx + o + p
+}
+
+// Oak Fence Gate (7368..=7399): bit1=open(0=true,2=false), bit0=powered(0=true,1=false)
+pub const OAK_FENCE_GATE_MIN: u16 = 7368;
+pub const OAK_FENCE_GATE_MAX: u16 = 7399;
+
+#[inline]
+pub const fn is_fence_gate(state: u16) -> bool {
+    state >= OAK_FENCE_GATE_MIN && state <= OAK_FENCE_GATE_MAX
+}
+
+#[inline]
+pub const fn fence_gate_open(state: u16) -> bool {
+    if !is_fence_gate(state) {
+        return false;
+    }
+    (((state - OAK_FENCE_GATE_MIN) >> 1) & 1) == 0
+}
+
+#[inline]
+pub const fn set_fence_gate_open(state: u16, open: bool, powered: bool) -> u16 {
+    if !is_fence_gate(state) {
+        return state;
+    }
+    let idx = (state - OAK_FENCE_GATE_MIN) & !0b11;
+    let o = if open { 0 } else { 2 };
+    let p = if powered { 0 } else { 1 };
+    OAK_FENCE_GATE_MIN + idx + o + p
+}
+
+// Daylight Detector (10000..=10031): 10000..=10015 inverted=true power 0..15; 10016..=10031 inverted=false power 0..15
+pub const DAYLIGHT_DETECTOR_MIN: u16 = 10000;
+pub const DAYLIGHT_DETECTOR_MAX: u16 = 10031;
+
+#[inline]
+pub const fn daylight_detector_decode(state: u16) -> Option<(bool, u8)> {
+    if state < DAYLIGHT_DETECTOR_MIN || state > DAYLIGHT_DETECTOR_MAX {
+        return None;
+    }
+    let idx = state - DAYLIGHT_DETECTOR_MIN;
+    Some((idx < 16, (idx % 16) as u8))
+}
+
+#[inline]
+pub const fn daylight_detector_encode(inverted: bool, power: u8) -> u16 {
+    let p = if power > 15 { 15 } else { power } as u16;
+    DAYLIGHT_DETECTOR_MIN + if inverted { 0 } else { 16 } + p
+}
+
+// Grindstone (19493..=19504)
+pub const GRINDSTONE_MIN: u16 = 19493;
+pub const GRINDSTONE_MAX: u16 = 19504;
+
+#[inline]
+pub const fn is_grindstone(state: u16) -> bool {
+    state >= GRINDSTONE_MIN && state <= GRINDSTONE_MAX
+}
+
+/// Exact Vanilla Minecraft Comparator container fullness signal (0..=15):
+/// `non_empty == 0 ? 0 : floor(sum(count / max_stack) / total_slots * 14) + 1`
+pub fn comparator_container_signal(slots: &[ItemStack]) -> u8 {
+    if slots.is_empty() {
+        return 0;
+    }
+    let mut non_empty = 0u32;
+    let mut fill_sum = 0.0f32;
+    for s in slots {
+        if !s.is_empty() {
+            non_empty += 1;
+            let max_s = (s.max_stack_size().max(1)) as f32;
+            fill_sum += (s.count as f32 / max_s).min(1.0);
+        }
+    }
+    if non_empty == 0 {
+        0
+    } else {
+        let ratio = fill_sum / (slots.len() as f32);
+        ((ratio * 14.0).floor() as u8 + 1).min(15)
+    }
+}
+
 /// Solid opaque block capable of conducting strong redstone power (`atomic_data` O(1) bitflag).
 #[inline]
 pub fn is_solid_conductor(state: u16) -> bool {

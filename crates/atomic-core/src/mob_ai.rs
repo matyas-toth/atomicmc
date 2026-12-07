@@ -31,6 +31,7 @@ pub enum MobExtra {
     Sheep { sheared: bool },
     Warden { sonic_cd: u8 },
     Enderman { tp_cd: u8 },
+    Tamed { owner_eid: i32 },
 }
 
 pub struct WorldMob {
@@ -536,6 +537,29 @@ pub fn step_mob_compositional(
                 *fuse = 0;
             }
             mob.goal = AiGoal::Wander;
+        }
+    }
+
+    // 4b. Tamed companion (Wolf / Cat / Horse) follows its owner when > 3.5 blocks away!
+    if let MobExtra::Tamed { owner_eid } = mob.extra {
+        if let Some(owner) = players
+            .iter()
+            .find(|pt| pt.entity_id == owner_eid && pt.dimension == mob.dimension)
+        {
+            let dx = owner.x - mob.x;
+            let dz = owner.z - mob.z;
+            let d2 = dx * dx + dz * dz;
+            mob.yaw = (-dx).atan2(dz).to_degrees() as f32;
+            if d2 > 12.25 {
+                let dist = d2.sqrt().max(1e-4);
+                let spd = mob.step_speed() * 1.25;
+                mob.vx = (dx / dist) * spd;
+                mob.vz = (dz / dist) * spd;
+            } else {
+                mob.vx = 0.0;
+                mob.vz = 0.0;
+            }
+            return true;
         }
     }
 

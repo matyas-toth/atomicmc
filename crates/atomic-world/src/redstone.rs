@@ -26,6 +26,7 @@ const HORIZ_4: [(i32, i32); 4] = [(0, -1), (0, 1), (-1, 0), (1, 0)]; // N, S, W,
 pub struct RedstoneStepResult {
     pub block_updates: Vec<(BlockPos, u16)>,
     pub ignited_tnt: Vec<BlockPos>,
+    pub triggered_dispensers: Vec<BlockPos>,
 }
 
 /// Direct strong power emitted by a non-wire source block at `pos` toward `target`.
@@ -36,6 +37,17 @@ fn direct_strong_power(world: &TenantWorld, pos: BlockPos, target: BlockPos) -> 
     }
     if blocks::lever_powered(st) || blocks::button_powered(st) {
         return 15;
+    }
+    if blocks::is_pressure_plate(st) {
+        let pp = blocks::pressure_plate_power(st);
+        if pp > 0 {
+            return pp;
+        }
+    }
+    if let Some((_, dpow)) = blocks::daylight_detector_decode(st) {
+        if dpow > 0 {
+            return dpow;
+        }
     }
     if let Some((_, facing, _, powered)) = blocks::repeater_decode(st) {
         if powered {
@@ -154,6 +166,12 @@ fn wire_connects_to(st: u16) -> bool {
         || blocks::is_sticky_piston(st)
         || blocks::observer_decode(st).is_some()
         || blocks::comparator_decode(st).is_some()
+        || blocks::is_dispenser(st)
+        || blocks::is_dropper(st)
+        || blocks::is_pressure_plate(st)
+        || blocks::is_trapdoor(st)
+        || blocks::is_fence_gate(st)
+        || blocks::daylight_detector_decode(st).is_some()
         || blocks::is_oak_door(st)
         || st == blocks::TNT
 }
@@ -347,6 +365,45 @@ fn evaluate_component(
         return;
     }
 
+    // Trapdoor (Oak & Iron)
+    if blocks::is_trapdoor(st) {
+        let powered = received_power(world, pos) > 0;
+        let target = blocks::set_trapdoor_open(st, powered, powered);
+        if target != st && world.set_block_raw(pos, target, interner).is_some() {
+            res.block_updates.push((pos, target));
+        }
+        return;
+    }
+
+    // Fence Gate
+    if blocks::is_fence_gate(st) {
+        let powered = received_power(world, pos) > 0;
+        let target = blocks::set_fence_gate_open(st, powered, powered);
+        if target != st && world.set_block_raw(pos, target, interner).is_some() {
+            res.block_updates.push((pos, target));
+        }
+        return;
+    }
+
+    // Dispenser & Dropper (rising-edge trigger with quasi-connectivity check at pos.up()!)
+    if let Some((is_dropper, dir, triggered)) = blocks::dispenser_decode(st) {
+        let above = BlockPos::new(pos.x, pos.y + 1, pos.z);
+        let powered = received_power(world, pos) > 0 || received_power(world, above) > 0;
+        if powered && !triggered {
+            let next = blocks::dispenser_encode(is_dropper, dir, true);
+            if world.set_block_raw(pos, next, interner).is_some() {
+                res.block_updates.push((pos, next));
+            }
+            res.triggered_dispensers.push(pos);
+        } else if !powered && triggered {
+            let next = blocks::dispenser_encode(is_dropper, dir, false);
+            if world.set_block_raw(pos, next, interner).is_some() {
+                res.block_updates.push((pos, next));
+            }
+        }
+        return;
+    }
+
     // Redstone Torch (inverter with 2-tick delay when supporting block below is powered)
     if st == blocks::REDSTONE_TORCH_LIT || st == blocks::REDSTONE_TORCH_UNLIT {
         let below = BlockPos::new(pos.x, pos.y - 1, pos.z);
@@ -499,16 +556,31 @@ pub fn step_redstone_tick(
 ) -> RedstoneStepResult {
     let st = world.get_block(pos);
 
-    if kind == ScheduledTickKind::ButtonOff && blocks::button_powered(st) {
-        let off = blocks::set_button_powered(st, false);
-        let mut res = RedstoneStepResult::default();
-        if world.set_block_raw(pos, off, interner).is_some() {
-            res.block_updates.push((pos, off));
-            let prop = propagate_redstone(world, pos, current_tick, interner);
-            res.block_updates.extend(prop.block_updates);
-            res.ignited_tnt.extend(prop.ignited_tnt);
+    if kind == ScheduledTickKind::ButtonOff {
+        if blocks::button_powered(st) {
+            let off = blocks::set_button_powered(st, false);
+            let mut res = RedstoneStepResult::default();
+            if world.set_block_raw(pos, off, interner).is_some() {
+                res.block_updates.push((pos, off));
+                let prop = propagate_redstone(world, pos, current_tick, interner);
+                res.block_updates.extend(prop.block_updates);
+                res.ignited_tnt.extend(prop.ignited_tnt);
+                res.triggered_dispensers.extend(prop.triggered_dispensers);
+            }
+            return res;
         }
-        return res;
+        if blocks::is_pressure_plate(st) && blocks::pressure_plate_power(st) > 0 {
+            let off = blocks::set_pressure_plate_power(st, 0);
+            let mut res = RedstoneStepResult::default();
+            if world.set_block_raw(pos, off, interner).is_some() {
+                res.block_updates.push((pos, off));
+                let prop = propagate_redstone(world, pos, current_tick, interner);
+                res.block_updates.extend(prop.block_updates);
+                res.ignited_tnt.extend(prop.ignited_tnt);
+                res.triggered_dispensers.extend(prop.triggered_dispensers);
+            }
+            return res;
+        }
     }
 
     if st == blocks::REDSTONE_TORCH_LIT || st == blocks::REDSTONE_TORCH_UNLIT {

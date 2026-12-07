@@ -6,8 +6,8 @@
 
 use crate::combat::PlayerVitals;
 use crate::inventory::{
-    BlockEntityState, BrewingStandState, ChestState, FurnaceState, HopperState, PlayerInventory,
-    SerItem,
+    BlockEntityState, BrewingStandState, ChestState, DispenserState, FurnaceState, HopperState,
+    PlayerInventory, SerItem,
 };
 use crate::panel::tenant_root_dir;
 use atomic_protocol::items::ItemStack;
@@ -66,6 +66,13 @@ pub enum SavedBlockEntity {
         fuel_charges: u8,
     },
     Hopper {
+        dim: u8,
+        x: i32,
+        y: i32,
+        z: i32,
+        slots: Vec<(u8, SerItem)>,
+    },
+    Dispenser {
         dim: u8,
         x: i32,
         y: i32,
@@ -204,6 +211,24 @@ pub fn hydrate_block_entities(
                     BlockEntityState::Hopper(h),
                 );
             }
+            SavedBlockEntity::Dispenser {
+                dim,
+                x,
+                y,
+                z,
+                slots,
+            } => {
+                let mut d = DispenserState::default();
+                for (idx, it) in slots {
+                    if (*idx as usize) < 9 {
+                        d.slots[*idx as usize] = it.clone().into();
+                    }
+                }
+                map.insert(
+                    (Dimension::from_u8(*dim), BlockPos::new(*x, *y, *z)),
+                    BlockEntityState::Dispenser(d),
+                );
+            }
         }
     }
     map
@@ -274,6 +299,22 @@ pub fn serialize_block_entities(
                     .map(|(i, s)| (i as u8, (*s).into()))
                     .collect();
                 out.push(SavedBlockEntity::Hopper {
+                    dim: dim as u8,
+                    x: pos.x,
+                    y: pos.y,
+                    z: pos.z,
+                    slots,
+                });
+            }
+            BlockEntityState::Dispenser(d) => {
+                let slots: Vec<(u8, SerItem)> = d
+                    .slots
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, s)| !s.is_empty())
+                    .map(|(i, s)| (i as u8, (*s).into()))
+                    .collect();
+                out.push(SavedBlockEntity::Dispenser {
                     dim: dim as u8,
                     x: pos.x,
                     y: pos.y,

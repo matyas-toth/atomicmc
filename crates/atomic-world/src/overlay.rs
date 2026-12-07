@@ -98,6 +98,7 @@ pub struct WorldMutationEvents {
     pub block_updates: Vec<(BlockPos, u16)>,
     pub fizzes: Vec<BlockPos>,
     pub ignited_tnt: Vec<BlockPos>,
+    pub triggered_dispensers: Vec<BlockPos>,
     pub fluids_ns: u64,
     pub redstone_ns: u64,
 }
@@ -323,6 +324,7 @@ impl TenantWorld {
             events.redstone_ns += t0.elapsed().as_nanos() as u64;
             events.block_updates.extend(rres.block_updates);
             events.ignited_tnt.extend(rres.ignited_tnt);
+            events.triggered_dispensers.extend(rres.triggered_dispensers);
         }
 
         Some((old, events))
@@ -436,6 +438,7 @@ impl TenantWorld {
                     events.redstone_ns += t0.elapsed().as_nanos() as u64;
                     events.block_updates.extend(rres.block_updates);
                     events.ignited_tnt.extend(rres.ignited_tnt);
+                    events.triggered_dispensers.extend(rres.triggered_dispensers);
                 }
                 ScheduledTickKind::Crop => {
                     let st = self.get_block(pos);
@@ -680,6 +683,12 @@ fn is_redstone_relevant(st: u16) -> bool {
         || blocks::is_sticky_piston(st)
         || blocks::observer_decode(st).is_some()
         || blocks::comparator_decode(st).is_some()
+        || blocks::is_dispenser(st)
+        || blocks::is_dropper(st)
+        || blocks::is_pressure_plate(st)
+        || blocks::is_trapdoor(st)
+        || blocks::is_fence_gate(st)
+        || blocks::daylight_detector_decode(st).is_some()
         || blocks::is_oak_door(st)
         || st == blocks::TNT
 }
@@ -970,5 +979,35 @@ mod tests {
         let lit = world.try_ignite_nether_portal(BlockPos::new(11, 131, 0), &interner);
         assert_eq!(lit.len(), 6);
         assert_eq!(world.get_block(BlockPos::new(11, 131, 0)), blocks::NETHER_PORTAL_X);
+
+        // Dispenser rising-edge + Trapdoor + Fence Gate + Pressure Plate + Comparator fullness!
+        let disp_pos = BlockPos::new(0, 140, 0);
+        world.set_block_raw(disp_pos, blocks::dispenser_encode(false, 1, false), &interner);
+        let (_, ev) = world
+            .set_block_with_events(BlockPos::new(0, 141, 0), blocks::REDSTONE_BLOCK, 20, &interner)
+            .unwrap();
+        assert!(ev.triggered_dispensers.contains(&disp_pos), "Dispenser should trigger on power");
+
+        let td_pos = BlockPos::new(4, 140, 0);
+        world.set_block_raw(td_pos, 6155, &interner); // closed oak trapdoor
+        assert!(!blocks::trapdoor_open(world.get_block(td_pos)));
+        world.set_block_with_events(BlockPos::new(3, 140, 0), blocks::REDSTONE_BLOCK, 21, &interner);
+        assert!(blocks::trapdoor_open(world.get_block(td_pos)), "Trapdoor should open on power");
+
+        let fg_pos = BlockPos::new(7, 140, 0);
+        world.set_block_raw(fg_pos, 7375, &interner); // closed oak fence gate
+        assert!(!blocks::fence_gate_open(world.get_block(fg_pos)));
+        world.set_block_with_events(BlockPos::new(6, 140, 0), blocks::REDSTONE_BLOCK, 22, &interner);
+        assert!(blocks::fence_gate_open(world.get_block(fg_pos)), "Fence gate should open on power");
+
+        // Exact vanilla Comparator container signal formula: empty=0, 1/27 full=1, 27/27 full=15
+        let mut chest_slots = [atomic_protocol::items::ItemStack::EMPTY; 27];
+        assert_eq!(blocks::comparator_container_signal(&chest_slots), 0);
+        chest_slots[0] = atomic_protocol::items::ItemStack::new(atomic_protocol::items::STONE, 1);
+        assert_eq!(blocks::comparator_container_signal(&chest_slots), 1);
+        for s in &mut chest_slots {
+            *s = atomic_protocol::items::ItemStack::new(atomic_protocol::items::STONE, 64);
+        }
+        assert_eq!(blocks::comparator_container_signal(&chest_slots), 15);
     }
 }

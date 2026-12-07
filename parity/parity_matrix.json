@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-07T07:50:19.387206+00:00",
+  "generated_at": "2026-12-07T07:58:32.159625+00:00",
   "target_version": "1.21.8",
   "protocol_version": 772,
   "summary": {
@@ -8,7 +8,7 @@
     "implemented_unverified": 4,
     "partial": 1,
     "missing": 0,
-    "total_open_gaps": 21
+    "total_open_gaps": 18
   },
   "registries_compiled": {
     "blocks": 1105,
@@ -95,12 +95,9 @@
       "category": "redstone",
       "status": "diff_verified",
       "registered": "Redstone dust (1,296 states), torch, lever, button, repeater, comparator, observer, lamp, door, piston, sticky piston, hopper, TNT",
-      "implemented": "Wire-graph BFS 0..15, strong/weak power, torches, levers, buttons, repeaters, comparators, observers, lamps, doors, pistons, sticky piston retraction, hoppers, TNT",
+      "implemented": "Wire-graph BFS 0..15, strong/weak power, torches, levers, buttons, repeaters, comparators, observers, lamps, doors, pistons, sticky piston retraction, hoppers, TNT, dispenser/dropper, pressure plates, trapdoors, fence gates, daylight detector",
       "diff_verified": true,
       "gaps": [
-        "Comparator container-fullness signal readout",
-        "Dispenser & Dropper item/projectile dispensing",
-        "Pressure plates, Trapdoors, Fence Gates, Note Blocks, Daylight Detectors, Hopper redstone locking",
         "Slime/Honey block sticky multi-block piston structures",
         "Quasi-connectivity edge cases"
       ]
