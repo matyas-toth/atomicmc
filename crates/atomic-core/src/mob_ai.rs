@@ -69,6 +69,8 @@ pub struct WorldMob {
 pub enum VehicleKind {
     Boat,
     Minecart,
+    ChestMinecart,
+    HopperMinecart,
 }
 
 pub struct VehicleEntity {
@@ -86,6 +88,8 @@ pub struct VehicleEntity {
     pub vy: f64,
     pub vz: f64,
     pub passenger_eid: Option<i32>,
+    /// Lazy 27-slot mobile container for ChestMinecart & HopperMinecart (0 heap bytes for Boat/Minecart!).
+    pub container: Option<Box<[ItemStack; 27]>>,
 }
 
 impl WorldMob {

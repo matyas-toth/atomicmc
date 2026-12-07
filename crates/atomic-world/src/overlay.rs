@@ -118,6 +118,8 @@ pub struct TenantWorld {
     /// Exact 0..=15 Comparator analog fullness signals for containers (Chest, Furnace, Hopper, Dispenser, ShulkerBox).
     /// Empty map costs 0 heap bytes until a container is populated!
     pub container_signals: FxHashMap<BlockPos, u8>,
+    /// O(1) index of active Sculk Sensors in this world (0 heap bytes when empty!).
+    pub sculk_sensors: FxHashSet<BlockPos>,
 }
 
 impl TenantWorld {
@@ -135,6 +137,7 @@ impl TenantWorld {
             dirty_deltas: Vec::new(),
             total_mutations: 0,
             container_signals: FxHashMap::default(),
+            sculk_sensors: FxHashSet::default(),
         }
     }
 
@@ -374,17 +377,36 @@ impl TenantWorld {
             events.block_updates.extend(bu);
         }
 
+        // Maintain O(1) Sculk Sensor index
+        if blocks::sculk_sensor_decode(new_state).is_some() {
+            self.sculk_sensors.insert(pos);
+        } else if !self.sculk_sensors.is_empty() && blocks::sculk_sensor_decode(old).is_some() {
+            self.sculk_sensors.remove(&pos);
+        }
+
         // Dynamic horizontal side-connections (fences, glass panes, iron bars, walls)
         self.update_horizontal_connections(pos, interner, &mut events.block_updates);
 
-        // Immediate redstone propagation if redstone-relevant block changed
-        if is_redstone_relevant(new_state) || is_redstone_relevant(old) || self.has_redstone_neighbor(pos) {
+        // Immediate redstone propagation if redstone-relevant block changed (plus QC neighbor below!)
+        let below_is_qc = {
+            let b = self.get_block(BlockPos::new(pos.x, pos.y - 1, pos.z));
+            blocks::is_piston(b) || blocks::is_sticky_piston(b) || blocks::is_dispenser(b) || blocks::is_dropper(b)
+        };
+        if is_redstone_relevant(new_state) || is_redstone_relevant(old) || self.has_redstone_neighbor(pos) || below_is_qc {
             let t0 = Instant::now();
             let rres = redstone::propagate_redstone(self, pos, current_tick, interner);
             events.redstone_ns += t0.elapsed().as_nanos() as u64;
             events.block_updates.extend(rres.block_updates);
             events.ignited_tnt.extend(rres.ignited_tnt);
             events.triggered_dispensers.extend(rres.triggered_dispensers);
+        }
+
+        // Sculk Sensor vibration detection on block edits within 8 blocks!
+        if !self.sculk_sensors.is_empty() && blocks::sculk_sensor_decode(new_state).is_none() {
+            let sres = redstone::trigger_sculk_vibration(self, pos, current_tick, interner);
+            events.block_updates.extend(sres.block_updates);
+            events.ignited_tnt.extend(sres.ignited_tnt);
+            events.triggered_dispensers.extend(sres.triggered_dispensers);
         }
 
         Some((old, events))
@@ -1498,5 +1520,29 @@ mod tests {
         assert_eq!(atomic_data::oxidize_copper_state(wcu1), None);
         assert_eq!(atomic_data::unwax_copper_state(wcu1), Some(cu1));
         assert_eq!(atomic_data::scrape_copper_state(cu1), Some(cu0));
+
+        // 4. Quasi-Connectivity (BUD) Piston: Redstone Block at y+2 (diagonal/above air) powers Piston at y when updated!
+        let qc_piston = BlockPos::new(20, 130, 5);
+        let qc_blk = BlockPos::new(21, 130, 5);
+        let qc_pwr = BlockPos::new(20, 132, 5);
+        world.set_block_raw(qc_piston, blocks::PISTON_UNEXTENDED_MIN + 1, &interner); // facing east
+        world.set_block_raw(qc_blk, blocks::STONE, &interner);
+        world.set_block_raw(qc_pwr, blocks::REDSTONE_BLOCK, &interner);
+        // Trigger neighbor update at qc_piston + (0, 1, 0) -> piston senses QC power at pos.up() and extends!
+        world.set_block_raw(BlockPos::new(20, 131, 5), blocks::DIRT, &interner);
+        world.set_block_with_events(BlockPos::new(20, 131, 5), blocks::AIR, 50, &interner);
+        assert!(blocks::piston_extended(world.get_block(qc_piston)));
+        assert_eq!(world.get_block(BlockPos::new(22, 130, 5)), blocks::STONE);
+
+        // 5. Sculk Sensor vibration detection & 30-tick cooldown reset!
+        let sculk = BlockPos::new(30, 130, 5);
+        let sculk_inact = blocks::sculk_sensor_encode(0, 0, false);
+        world.set_block_with_events(sculk, sculk_inact, 60, &interner);
+        // Place a block 3 blocks away -> activates sculk sensor with power 12!
+        world.set_block_with_events(BlockPos::new(33, 130, 5), blocks::STONE, 61, &interner);
+        let dec = blocks::sculk_sensor_decode(world.get_block(sculk));
+        assert_eq!(dec, Some((12, 1, false)));
+        world.process_scheduled_ticks_full(91, &interner);
+        assert_eq!(blocks::sculk_sensor_decode(world.get_block(sculk)), Some((0, 0, false)));
     }
 }

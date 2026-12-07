@@ -2574,13 +2574,37 @@ impl TenantRuntime {
             }
         }
 
-        // 3b. Boat / Minecart vehicle placement -> spawn VehicleEntity!
+        // 3b. Boat / Minecart / ChestMinecart / HopperMinecart / End Crystal placement!
         if !held_item.is_empty() {
             let iname = items::item_name(held_item.item_id);
+            if iname == "end_crystal" && (clicked == blocks::OBSIDIAN || clicked == blocks::BEDROCK) {
+                if let Some(ec_id) = atomic_data::entity_id_by_name("end_crystal") {
+                    let eid = self.alloc_entity_id();
+                    let uuid = Uuid::new_v4();
+                    let (ex, ey, ez) = (pkt.location.x as f64 + 0.5, pkt.location.y as f64 + 1.0, pkt.location.z as f64 + 0.5);
+                    let ec = WorldMob::new(eid, uuid, ec_id, dim, ex, ey, ez);
+                    guard.broadcast_dim(dim, encode_spawn_entity(eid, uuid, ec.entity_type(), ex, ey, ez, 0.0, 0.0, comp));
+                    guard.mobs.push(ec);
+                    if gamemode == 0 {
+                        if let Some(p) = guard.players.get_mut(&entity_id) {
+                            let slot_idx = 36 + (held_slot as usize % 9);
+                            p.inventory.consume_held(held_slot, 1);
+                            let sid = p.inventory.next_state_id();
+                            let _ = tx.try_send(encode_container_set_slot(0, sid, slot_idx as i16, p.inventory.slots[slot_idx], comp));
+                        }
+                    }
+                    let _ = tx.try_send(encode_block_changed_ack(pkt.sequence, comp));
+                    return;
+                }
+            }
             let vehicle_spec = if iname.ends_with("_boat") || iname.ends_with("_raft") {
                 atomic_data::entity_id_by_name(iname).map(|eid| (eid, VehicleKind::Boat))
             } else if iname == "minecart" {
                 atomic_data::entity_id_by_name("minecart").map(|eid| (eid, VehicleKind::Minecart))
+            } else if iname == "chest_minecart" {
+                atomic_data::entity_id_by_name("chest_minecart").map(|eid| (eid, VehicleKind::ChestMinecart))
+            } else if iname == "hopper_minecart" {
+                atomic_data::entity_id_by_name("hopper_minecart").map(|eid| (eid, VehicleKind::HopperMinecart))
             } else {
                 None
             };
@@ -2590,6 +2614,12 @@ impl TenantRuntime {
                 let vx = target.x as f64 + 0.5;
                 let vy = target.y as f64 + 0.1;
                 let vz = target.z as f64 + 0.5;
+                let container = match vkind {
+                    VehicleKind::ChestMinecart | VehicleKind::HopperMinecart => {
+                        Some(Box::new([ItemStack::EMPTY; 27]))
+                    }
+                    _ => None,
+                };
                 let veh = VehicleEntity {
                     entity_id: vid,
                     uuid: vuuid,
@@ -2605,6 +2635,7 @@ impl TenantRuntime {
                     vy: 0.0,
                     vz: 0.0,
                     passenger_eid: None,
+                    container,
                 };
                 guard.broadcast_dim(
                     dim,
@@ -3487,6 +3518,43 @@ impl TenantRuntime {
                     }
                     guard.block_entities.insert((dim, pos), BlockEntityState::Chest(ch));
                     comparator_dirty_pos = Some(pos);
+                    guard.survival_dirty = true;
+                }
+                Some(OpenWindowKind::VehicleChest { vehicle_eid }) => {
+                    let mut vslots = guard
+                        .vehicles
+                        .iter()
+                        .find(|v| v.entity_id == vehicle_eid)
+                        .and_then(|v| v.container.as_deref().copied())
+                        .unwrap_or([ItemStack::EMPTY; 27]);
+                    if let Some(p) = guard.players.get_mut(&entity_id) {
+                        let mut slots = vec![ItemStack::EMPTY; 63];
+                        slots[0..27].copy_from_slice(&vslots);
+                        slots[27..63].copy_from_slice(&p.inventory.slots[9..45]);
+                        let mut cursor = p.inventory.cursor;
+                        dropped = handle_slot_click(
+                            &mut slots,
+                            &mut cursor,
+                            &mut p.inventory.drag,
+                            pkt.slot,
+                            pkt.button,
+                            pkt.mode,
+                            54,
+                            |_| false,
+                            &mut |_| {},
+                            &mut |_| {},
+                        );
+                        vslots.copy_from_slice(&slots[0..27]);
+                        p.inventory.slots[9..45].copy_from_slice(&slots[27..63]);
+                        p.inventory.cursor = cursor;
+                        let sid = p.inventory.next_state_id();
+                        let _ = tx.try_send(encode_container_set_content(pkt.window_id, sid, &slots, cursor, comp));
+                    }
+                    if let Some(v) = guard.vehicles.iter_mut().find(|v| v.entity_id == vehicle_eid) {
+                        if let Some(c) = v.container.as_deref_mut() {
+                            *c = vslots;
+                        }
+                    }
                     guard.survival_dirty = true;
                 }
                 Some(OpenWindowKind::ShulkerBox { pos }) => {
@@ -4479,12 +4547,41 @@ impl TenantRuntime {
 
         // Action 0 / 2: Right-click Vehicle (mount), Villager (trading), or Mob (feeding/breeding/shearing)
         if pkt.action == 0 || pkt.action == 2 {
-            // 0a. Mount VehicleEntity (Boat / Minecart) via SET_PASSENGERS (0x64)!
+            // 0a. Mount VehicleEntity (Boat / Minecart) or Open Mobile Container (ChestMinecart / HopperMinecart)!
             if let Some(vidx) = guard
                 .vehicles
                 .iter()
                 .position(|v| v.entity_id == pkt.entity_id && v.dimension == dim)
             {
+                let vkind = guard.vehicles[vidx].kind;
+                if matches!(vkind, VehicleKind::ChestMinecart | VehicleKind::HopperMinecart) {
+                    let vid = guard.vehicles[vidx].entity_id;
+                    let vslots = guard.vehicles[vidx]
+                        .container
+                        .as_deref()
+                        .copied()
+                        .unwrap_or([ItemStack::EMPTY; 27]);
+                    let title = if vkind == VehicleKind::HopperMinecart {
+                        "Minecart with Hopper"
+                    } else {
+                        "Minecart with Chest"
+                    };
+                    if let Some(p) = guard.players.get_mut(&attacker_eid) {
+                        let wid = p.next_window_id;
+                        p.next_window_id = (p.next_window_id % 100) + 1;
+                        p.open_window = Some(OpenWindow {
+                            window_id: wid,
+                            kind: OpenWindowKind::VehicleChest { vehicle_eid: vid },
+                        });
+                        let _ = p.tx.try_send(encode_open_screen(wid, menu_type::GENERIC_9X3, title, comp));
+                        let mut slots = vec![ItemStack::EMPTY; 63];
+                        slots[0..27].copy_from_slice(&vslots);
+                        slots[27..63].copy_from_slice(&p.inventory.slots[9..45]);
+                        let sid = p.inventory.next_state_id();
+                        let _ = p.tx.try_send(encode_container_set_content(wid, sid, &slots, p.inventory.cursor, comp));
+                    }
+                    return;
+                }
                 let can_board = guard.vehicles[vidx].passenger_eid.is_none()
                     || guard.vehicles[vidx].passenger_eid == Some(attacker_eid);
                 if can_board {
@@ -4666,6 +4763,15 @@ impl TenantRuntime {
                         guard.broadcast_dim(dim, encode_set_passengers(meid, &[attacker_eid], comp));
                         return;
                     }
+                }
+
+                // 0c2. Armadillo Brushing -> drop armadillo_scute!
+                if mname == "armadillo" && held_name == "brush" {
+                    let (mx, my, mz) = (guard.mobs[idx].x, guard.mobs[idx].y, guard.mobs[idx].z);
+                    if let Some(scute_id) = atomic_data::item_id_by_name("armadillo_scute") {
+                        self.spawn_dropped_item_locked(&mut guard, dim, ItemStack::new(scute_id as i32, 1), mx, my + 0.4, mz);
+                    }
+                    return;
                 }
 
                 // 0d. Wolf / Cat / Horse Taming (Bone -> Wolf, Cod/Salmon -> Cat, Apple/Wheat -> Horse)!
@@ -4858,12 +4964,19 @@ impl TenantRuntime {
             return;
         }
 
-        // Case 2: Attacking ANY of the 151 Mob / Entity types (PvE)
+        // Case 2: Attacking ANY of the 151 Mob / Entity types (PvE + End Crystal detonation!)
         let mob_idx = guard
             .mobs
             .iter()
             .position(|m| m.entity_id == pkt.entity_id && m.dimension == dim);
         if let Some(idx) = mob_idx {
+            if guard.mobs[idx].def().name == "end_crystal" {
+                let ec = guard.mobs.remove(idx);
+                guard.broadcast_dim(dim, encode_remove_entities(&[ec.entity_id], comp));
+                let pos = BlockPos::new(ec.x.floor() as i32, ec.y.floor() as i32, ec.z.floor() as i32);
+                self.detonate_explosion_locked(&mut guard, dim, pos, 6.0, now_tick, interner);
+                return;
+            }
             let (mx, my, mz, invuln, is_undead, is_arthropod) = {
                 let m = &guard.mobs[idx];
                 (m.x, m.y, m.z, m.invulnerable_ticks, m.is_undead(), m.is_arthropod())
@@ -5656,11 +5769,21 @@ impl TenantRuntime {
                     } else {
                         (px + 2.0, py, pz)
                     };
-                    if clean.ends_with("_boat") || clean.ends_with("_raft") || clean == "minecart" {
-                        let vkind = if clean == "minecart" {
-                            VehicleKind::Minecart
-                        } else {
-                            VehicleKind::Boat
+                    if clean.ends_with("_boat")
+                        || clean.ends_with("_raft")
+                        || matches!(clean, "minecart" | "chest_minecart" | "hopper_minecart")
+                    {
+                        let vkind = match clean {
+                            "minecart" => VehicleKind::Minecart,
+                            "chest_minecart" => VehicleKind::ChestMinecart,
+                            "hopper_minecart" => VehicleKind::HopperMinecart,
+                            _ => VehicleKind::Boat,
+                        };
+                        let container = match vkind {
+                            VehicleKind::ChestMinecart | VehicleKind::HopperMinecart => {
+                                Some(Box::new([ItemStack::EMPTY; 27]))
+                            }
+                            _ => None,
                         };
                         let veh = VehicleEntity {
                             entity_id: eid,
@@ -5677,6 +5800,7 @@ impl TenantRuntime {
                             vy: 0.0,
                             vz: 0.0,
                             passenger_eid: None,
+                            container,
                         };
                         guard.broadcast_dim(
                             dim,
@@ -6862,7 +6986,7 @@ impl TenantRuntime {
                                 v.vy = 0.0;
                             }
                         }
-                        VehicleKind::Minecart => {
+                        VehicleKind::Minecart | VehicleKind::ChestMinecart | VehicleKind::HopperMinecart => {
                             let bname = atomic_data::block_def_for_state(blk_here).name;
                             if bname == "powered_rail" {
                                 // Powered rail accelerates minecart along current velocity
@@ -6927,8 +7051,120 @@ impl TenantRuntime {
                 for (dim, pkt) in veh_pkts {
                     guard.broadcast_dim(dim, pkt);
                 }
+                // HopperMinecart item vacuum: pull dropped items within 1.5 blocks into its 27-slot container!
+                if !guard.dropped_items.is_empty() {
+                    let mut sucked: Vec<(usize, usize)> = Vec::new();
+                    for (vi, v) in guard.vehicles.iter().enumerate() {
+                        if v.kind != VehicleKind::HopperMinecart || v.container.is_none() {
+                            continue;
+                        }
+                        for (di, it) in guard.dropped_items.iter().enumerate() {
+                            if it.dimension == v.dimension
+                                && (it.x - v.x).powi(2) + (it.y - v.y).powi(2) + (it.z - v.z).powi(2) <= 2.25
+                            {
+                                sucked.push((vi, di));
+                            }
+                        }
+                    }
+                    let mut rm_di: Vec<usize> = Vec::new();
+                    for (vi, di) in sucked {
+                        if rm_di.contains(&di) {
+                            continue;
+                        }
+                        let st = guard.dropped_items[di].item;
+                        if let Some(c) = guard.vehicles[vi].container.as_deref_mut() {
+                            if let Some(slot) = c.iter_mut().find(|s| s.is_empty()) {
+                                *slot = st;
+                                rm_di.push(di);
+                            }
+                        }
+                    }
+                    rm_di.sort_unstable();
+                    for di in rm_di.into_iter().rev() {
+                        let it = guard.dropped_items.remove(di);
+                        guard.broadcast_dim(it.dimension, encode_remove_entities(&[it.entity_id], comp));
+                    }
+                }
             }
             timings.mob_ai_ns += t0.elapsed().as_nanos() as u64;
+        }
+
+        // 5d. End Crystal Dragon Healing + Sniffer Seed-Digging + Allay Item Delivery (every 20 ticks, O(1) skip when absent!)
+        if global_tick % 20 == 0 && !guard.mobs.is_empty() {
+            let mut crystal_heals: Vec<(usize, Dimension, Uuid, f32)> = Vec::new();
+            let mut sniffer_drops: Vec<(Dimension, ItemStack, f64, f64, f64)> = Vec::new();
+            let mut allay_delivers: Vec<(usize, i32)> = Vec::new();
+
+            let crystal_positions: Vec<(Dimension, f64, f64, f64)> = guard
+                .mobs
+                .iter()
+                .filter(|m| m.def().name == "end_crystal")
+                .map(|m| (m.dimension, m.x, m.y, m.z))
+                .collect();
+
+            for (mi, m) in guard.mobs.iter().enumerate() {
+                let mname = m.def().name;
+                if mname == "ender_dragon" && !crystal_positions.is_empty() {
+                    if crystal_positions.iter().any(|&(cdim, cx, cy, cz)| {
+                        cdim == m.dimension && (cx - m.x).powi(2) + (cy - m.y).powi(2) + (cz - m.z).powi(2) <= 1024.0
+                    }) {
+                        let max_hp = m.max_health();
+                        if m.health < max_hp {
+                            let new_hp = (m.health + 10.0).min(max_hp);
+                            crystal_heals.push((mi, m.dimension, m.uuid, new_hp));
+                        }
+                    }
+                } else if mname == "sniffer" && ((global_tick ^ (m.entity_id as u64)) % 200 == 0) {
+                    let seed_name = if (global_tick / 200) % 2 == 0 {
+                        "torchflower_seeds"
+                    } else {
+                        "pitcher_pod"
+                    };
+                    if let Some(iid) = atomic_data::item_id_by_name(seed_name) {
+                        sniffer_drops.push((m.dimension, ItemStack::new(iid as i32, 1), m.x, m.y + 0.3, m.z));
+                    }
+                } else if mname == "allay" && !guard.dropped_items.is_empty() {
+                    if let Some(di) = guard.dropped_items.iter().position(|it| {
+                        it.dimension == m.dimension && (it.x - m.x).powi(2) + (it.z - m.z).powi(2) <= 64.0
+                    }) {
+                        if let Some(p) = guard.players.values().find(|p| p.dimension == m.dimension && !p.vitals.is_dead) {
+                            allay_delivers.push((di, p.entity_id));
+                        }
+                    }
+                }
+            }
+            for (mi, dim, uuid, new_hp) in crystal_heals {
+                if let Some(m) = guard.mobs.get_mut(mi) {
+                    m.health = new_hp;
+                    let frac = (new_hp / m.max_health().max(1.0)).clamp(0.0, 1.0);
+                    guard.broadcast_dim(dim, encode_boss_event_health(uuid, frac, comp));
+                }
+            }
+            for (dim, st, x, y, z) in sniffer_drops {
+                self.spawn_dropped_item_locked(&mut guard, dim, st, x, y, z);
+            }
+            allay_delivers.sort_by_key(|&(di, _)| di);
+            allay_delivers.dedup_by_key(|x| x.0);
+            for (di, peid) in allay_delivers.into_iter().rev() {
+                if di < guard.dropped_items.len() {
+                    let it = guard.dropped_items[di].item;
+                    let delivered = if let Some(p) = guard.players.get_mut(&peid) {
+                        if p.inventory.add_item(it.item_id, it.count) == 0 {
+                            let sid = p.inventory.next_state_id();
+                            let _ = p.tx.try_send(encode_container_set_content(0, sid, &p.inventory.slots, p.inventory.cursor, comp));
+                            true
+                        } else {
+                            false
+                        }
+                    } else {
+                        false
+                    };
+                    if delivered {
+                        let rem = guard.dropped_items.remove(di);
+                        guard.broadcast_dim(rem.dimension, encode_remove_entities(&[rem.entity_id], comp));
+                    }
+                }
+            }
         }
 
         // 5b. Projectiles (Arrow w/ Punch/Flame/Piercing, Trident w/ Loyalty/Channeling, EnderPearl, WindCharge, WitherSkull)

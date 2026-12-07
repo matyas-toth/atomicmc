@@ -1086,6 +1086,9 @@ pub enum OpenWindowKind {
     ShulkerBox {
         pos: BlockPos,
     },
+    VehicleChest {
+        vehicle_eid: i32,
+    },
     EnderChest,
     BrewingStand {
         pos: BlockPos,

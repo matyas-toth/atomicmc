@@ -512,6 +512,28 @@ pub const fn observer_encode(dir: u8, powered: bool) -> u16 {
 pub const COMPARATOR_MIN: u16 = 9984;
 pub const COMPARATOR_MAX: u16 = 9999;
 
+pub const SCULK_SENSOR_MIN: u16 = 23379;
+pub const SCULK_SENSOR_MAX: u16 = 23474;
+
+/// Decode Sculk Sensor `(power 0..=15, phase 0=inactive/1=active/2=cooldown, waterlogged: bool)`.
+#[inline]
+pub const fn sculk_sensor_decode(state: u16) -> Option<(u8, u8, bool)> {
+    if state < SCULK_SENSOR_MIN || state > SCULK_SENSOR_MAX {
+        return None;
+    }
+    let idx = state - SCULK_SENSOR_MIN;
+    let waterlogged = (idx % 2) == 0;
+    let phase = ((idx / 2) % 3) as u8;
+    let power = (idx / 6) as u8;
+    Some((power, phase, waterlogged))
+}
+
+#[inline]
+pub const fn sculk_sensor_encode(power: u8, phase: u8, waterlogged: bool) -> u16 {
+    let p = if power > 15 { 15 } else { power } as u16;
+    SCULK_SENSOR_MIN + p * 6 + ((phase % 3) as u16) * 2 + if waterlogged { 0 } else { 1 }
+}
+
 /// Decode Comparator `(facing 0..4 = N,S,W,E, subtract: bool, powered: bool)`.
 #[inline]
 pub const fn comparator_decode(state: u16) -> Option<(u8, bool, bool)> {

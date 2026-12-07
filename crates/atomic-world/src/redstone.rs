@@ -49,6 +49,11 @@ fn direct_strong_power(world: &TenantWorld, pos: BlockPos, target: BlockPos) -> 
             return dpow;
         }
     }
+    if let Some((spow, sphase, _)) = blocks::sculk_sensor_decode(st) {
+        if sphase == 1 && spow > 0 {
+            return spow;
+        }
+    }
     if let Some((_, facing, _, powered)) = blocks::repeater_decode(st) {
         if powered {
             // Repeater outputs in front of its facing direction
@@ -567,10 +572,11 @@ fn evaluate_component(
         return;
     }
 
-    // Piston & Sticky Piston (vanilla 12-block structure resolver with Slime & Honey block adhesion!)
+    // Piston & Sticky Piston (vanilla 12-block structure resolver + Slime/Honey adhesion + Java Quasi-Connectivity!)
     if blocks::is_piston(st) || blocks::is_sticky_piston(st) {
         let is_sticky = blocks::is_sticky_piston(st);
-        let powered = received_power(world, pos) > 0;
+        let above = BlockPos::new(pos.x, pos.y + 1, pos.z);
+        let powered = received_power(world, pos) > 0 || received_power(world, above) > 0;
         let extended = if is_sticky {
             blocks::sticky_piston_extended(st)
         } else {
@@ -691,6 +697,20 @@ pub fn step_redstone_tick(
             }
             return res;
         }
+        if let Some((_, phase, wl)) = blocks::sculk_sensor_decode(st) {
+            if phase != 0 {
+                let off = blocks::sculk_sensor_encode(0, 0, wl);
+                let mut res = RedstoneStepResult::default();
+                if world.set_block_raw(pos, off, interner).is_some() {
+                    res.block_updates.push((pos, off));
+                    let prop = propagate_redstone(world, pos, current_tick, interner);
+                    res.block_updates.extend(prop.block_updates);
+                    res.ignited_tnt.extend(prop.ignited_tnt);
+                    res.triggered_dispensers.extend(prop.triggered_dispensers);
+                }
+                return res;
+            }
+        }
     }
 
     if st == blocks::REDSTONE_TORCH_LIT || st == blocks::REDSTONE_TORCH_UNLIT {
@@ -761,4 +781,42 @@ pub fn step_redstone_tick(
     }
 
     RedstoneStepResult::default()
+}
+
+/// Trigger any inactive Sculk Sensor within 8 blocks of `origin` (O(1) instant skip when `world.sculk_sensors.is_empty()`!).
+/// Emits distance-mapped redstone power `1..=15` and schedules 30-tick deactivation!
+pub fn trigger_sculk_vibration(
+    world: &mut TenantWorld,
+    origin: BlockPos,
+    current_tick: u64,
+    interner: &SectionInterner,
+) -> RedstoneStepResult {
+    let mut res = RedstoneStepResult::default();
+    if world.sculk_sensors.is_empty() {
+        return res;
+    }
+    let mut found: Vec<(BlockPos, u8, bool)> = Vec::new();
+    for &bp in &world.sculk_sensors {
+        let d2 = (bp.x - origin.x).pow(2) + (bp.y - origin.y).pow(2) + (bp.z - origin.z).pow(2);
+        if d2 > 0 && d2 <= 64 {
+            let st = world.get_block(bp);
+            if let Some((_, 0, wl)) = blocks::sculk_sensor_decode(st) {
+                let dist = (d2 as f32).sqrt().round() as u8;
+                let power = 15u8.saturating_sub(dist).clamp(1, 15);
+                found.push((bp, power, wl));
+            }
+        }
+    }
+    for (sp, power, wl) in found {
+        let active = blocks::sculk_sensor_encode(power, 1, wl);
+        if world.set_block_raw(sp, active, interner).is_some() {
+            res.block_updates.push((sp, active));
+            world.schedule_tick(sp, current_tick + 30, ScheduledTickKind::ButtonOff);
+            let prop = propagate_redstone(world, sp, current_tick, interner);
+            res.block_updates.extend(prop.block_updates);
+            res.ignited_tnt.extend(prop.ignited_tnt);
+            res.triggered_dispensers.extend(prop.triggered_dispensers);
+        }
+    }
+    res
 }
