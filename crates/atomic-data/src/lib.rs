@@ -21,7 +21,9 @@ pub mod generated {
     pub mod tags;
 }
 
-pub use generated::blocks::{BLOCKS, BLOCK_LOOT_ENTRIES, BLOCK_NAMES, NUM_BLOCKS, NUM_BLOCK_STATES};
+pub use generated::blocks::{
+    BLOCKS, BLOCK_LOOT_ENTRIES, BLOCK_NAMES, BLOCK_PLACEMENT, NUM_BLOCKS, NUM_BLOCK_STATES,
+};
 pub use generated::combat_data::{
     BREWING_RECIPES, DAMAGE_TYPES, ENCHANTMENTS, POTIONS, POTION_EFFECTS, STATUS_EFFECTS,
 };
@@ -153,6 +155,34 @@ pub mod loot_flags {
 }
 
 // ==================== CORE DEFINITION STRUCTS ====================
+
+pub mod placement_kind {
+    pub const DEFAULT: u8 = 0;
+    pub const AXIS: u8 = 1;
+    pub const SLAB: u8 = 2;
+    pub const OPPOSITE_H: u8 = 3;
+    pub const SAME_H: u8 = 4;
+    pub const OPPOSITE_6: u8 = 5;
+    pub const OBSERVER_6: u8 = 6;
+    pub const CLICKED_FACE_6: u8 = 7;
+    pub const HOPPER: u8 = 8;
+    pub const WALL_ATTACH: u8 = 9;
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct BlockPlacementDef {
+    pub kind: u8,
+    /// `[x, y, z]` state IDs (`u16::MAX` if N/A)
+    pub axis_states: [u16; 3],
+    /// `[north, south, west, east, up, down]` state IDs (`u16::MAX` if N/A)
+    pub facing_states: [u16; 6],
+    /// `[north, south, west, east]` state IDs for `half=top` (stairs & trapdoors)
+    pub facing_top: [u16; 4],
+    /// `[bottom, top, double]` state IDs for slabs
+    pub slab_states: [u16; 3],
+    /// Associated wall-mounted block ID (`wall_torch`, `oak_wall_sign`, etc.), or `u16::MAX`
+    pub wall_variant: u16,
+}
 
 #[derive(Debug, Clone, Copy)]
 pub struct BlockDef {
@@ -426,6 +456,224 @@ pub fn state_opacity(state_id: u16) -> u8 {
         .unwrap_or(0)
         >> 4)
         & 0x0F
+}
+
+#[inline]
+fn state_waterlog_raw(state_id: u16) -> u16 {
+    let idx = (state_id as usize) * 2;
+    let b = generated::blocks::STATE_WATERLOG_BYTES;
+    if idx + 1 < b.len() {
+        u16::from_le_bytes([b[idx], b[idx + 1]])
+    } else {
+        0x7FFF
+    }
+}
+
+/// Returns true iff this exact block state currently has `waterlogged=true`.
+#[inline]
+pub fn is_waterlogged(state_id: u16) -> bool {
+    (state_waterlog_raw(state_id) & 0x8000) != 0
+}
+
+/// Returns true iff this block state supports the `waterlogged` property.
+#[inline]
+pub fn is_waterloggable(state_id: u16) -> bool {
+    (state_waterlog_raw(state_id) & 0x7FFF) != 0x7FFF
+}
+
+/// Toggle `waterlogged` on a waterloggable block state, returning the exact new state ID.
+#[inline]
+pub fn toggle_waterlogged(state_id: u16) -> Option<u16> {
+    let other = state_waterlog_raw(state_id) & 0x7FFF;
+    if other == 0x7FFF {
+        None
+    } else {
+        Some(other)
+    }
+}
+
+/// Force `waterlogged=want` on `state_id` if supported; otherwise returns `state_id` unchanged.
+#[inline]
+pub fn set_waterlogged(state_id: u16, want: bool) -> u16 {
+    if is_waterlogged(state_id) == want {
+        state_id
+    } else {
+        toggle_waterlogged(state_id).unwrap_or(state_id)
+    }
+}
+
+/// Return the next `age + 1` state for any age-bearing block (crops, fire, cocoa, sweet berries, etc.),
+/// or `None` if at max age or not an ageable block.
+#[inline]
+pub fn next_age_state(state_id: u16) -> Option<u16> {
+    let idx = (state_id as usize) * 2;
+    let b = generated::blocks::STATE_NEXT_AGE_BYTES;
+    if idx + 1 < b.len() {
+        let v = u16::from_le_bytes([b[idx], b[idx + 1]]);
+        if v != 0xFFFF {
+            return Some(v);
+        }
+    }
+    None
+}
+
+/// Data-driven MC 1.21.8 block placement state resolver for ALL 1,105 blocks!
+///
+/// - `block_id`: target block being placed
+/// - `face`: MC `USE_ITEM_ON` clicked face (`0=Down, 1=Up, 2=North, 3=South, 4=West, 5=East`)
+/// - `cursor_y`: fractional click height `0.0..=1.0` on the clicked face
+/// - `player_yaw`, `player_pitch`: placing player's look angles in degrees
+/// - `existing_water`: true if target cell currently contains a `WATER` source block
+pub fn resolve_placement_state(
+    block_id: u16,
+    face: i32,
+    cursor_y: f32,
+    player_yaw: f32,
+    player_pitch: f32,
+    existing_water: bool,
+) -> u16 {
+    let def = block_def(block_id);
+    let pl = match BLOCK_PLACEMENT.get(block_id as usize) {
+        Some(p) => p,
+        None => return set_waterlogged(def.default_state, existing_water),
+    };
+
+    // Wall-mounted variant (torch -> wall_torch, oak_sign -> oak_wall_sign) when clicked on a horizontal side face!
+    if pl.wall_variant != u16::MAX && (2..=5).contains(&face) {
+        if let Some(wpl) = BLOCK_PLACEMENT.get(pl.wall_variant as usize) {
+            let fi = (face - 2) as usize; // 0=N, 1=S, 2=W, 3=E
+            let st = wpl.facing_states[fi];
+            if st != u16::MAX {
+                return set_waterlogged(st, existing_water);
+            }
+        }
+    }
+
+    // Player horizontal look quadrant: 0=South, 1=West, 2=North, 3=East
+    let q = ((player_yaw.rem_euclid(360.0) + 45.0) / 90.0).floor() as usize & 3;
+    let same_h: usize = match q {
+        0 => 1, // south
+        1 => 2, // west
+        2 => 0, // north
+        _ => 3, // east
+    };
+    let opp_h: usize = match same_h {
+        0 => 1,
+        1 => 0,
+        2 => 3,
+        _ => 2,
+    };
+    let is_top_half = face == 0 || (face != 1 && cursor_y > 0.5);
+
+    let chosen = match pl.kind {
+        placement_kind::AXIS => {
+            let ax = match face {
+                4 | 5 => 0, // x
+                2 | 3 => 2, // z
+                _ => 1,     // y
+            };
+            pl.axis_states[ax]
+        }
+        placement_kind::SLAB => {
+            if is_top_half {
+                pl.slab_states[1] // top
+            } else {
+                pl.slab_states[0] // bottom
+            }
+        }
+        placement_kind::OPPOSITE_H => {
+            if is_top_half && pl.facing_top[opp_h] != u16::MAX {
+                pl.facing_top[opp_h]
+            } else {
+                pl.facing_states[opp_h]
+            }
+        }
+        placement_kind::SAME_H => {
+            if is_top_half && pl.facing_top[same_h] != u16::MAX {
+                pl.facing_top[same_h]
+            } else {
+                pl.facing_states[same_h]
+            }
+        }
+        placement_kind::OPPOSITE_6 => {
+            let fi = if player_pitch < -45.0 {
+                5 // down (faces toward player looking up)
+            } else if player_pitch > 45.0 {
+                4 // up (faces toward player looking down)
+            } else {
+                opp_h
+            };
+            pl.facing_states[fi]
+        }
+        placement_kind::OBSERVER_6 => {
+            let fi = if player_pitch < -45.0 {
+                4 // up (observer face points where player looks!)
+            } else if player_pitch > 45.0 {
+                5 // down
+            } else {
+                same_h
+            };
+            pl.facing_states[fi]
+        }
+        placement_kind::CLICKED_FACE_6 => {
+            let fi = match face {
+                0 => 5, // down
+                1 => 4, // up
+                2 => 0, // north
+                3 => 1, // south
+                4 => 2, // west
+                5 => 3, // east
+                _ => 4,
+            };
+            pl.facing_states[fi]
+        }
+        placement_kind::HOPPER => {
+            // Hopper points INTO the block it was clicked against (or down if placed on top/bottom)
+            let fi = match face {
+                2 => 1, // clicked north face -> points south into block
+                3 => 0, // clicked south face -> points north into block
+                4 => 3, // clicked west face -> points east into block
+                5 => 2, // clicked east face -> points west into block
+                _ => 5, // down
+            };
+            pl.facing_states[fi]
+        }
+        placement_kind::WALL_ATTACH => {
+            let fi = match face {
+                2 => 0,
+                3 => 1,
+                4 => 2,
+                5 => 3,
+                _ => opp_h,
+            };
+            pl.facing_states[fi]
+        }
+        _ => def.default_state,
+    };
+
+    let final_st = if chosen == u16::MAX {
+        def.default_state
+    } else {
+        chosen
+    };
+    set_waterlogged(final_st, existing_water)
+}
+
+/// If clicking an existing slab with the SAME slab block, return its `type=double` merged state!
+#[inline]
+pub fn try_merge_double_slab(existing_state: u16, placing_block_id: u16) -> Option<u16> {
+    if state_to_block_id(existing_state) != placing_block_id {
+        return None;
+    }
+    let pl = BLOCK_PLACEMENT.get(placing_block_id as usize)?;
+    if pl.kind == placement_kind::SLAB
+        && pl.slab_states[2] != u16::MAX
+        && existing_state != pl.slab_states[2]
+    {
+        Some(pl.slab_states[2])
+    } else {
+        None
+    }
 }
 
 #[inline]
@@ -912,5 +1160,42 @@ mod tests {
         let water_p = POTIONS.iter().find(|p| p.name == "water").unwrap().id;
         let awkward_p = POTIONS.iter().find(|p| p.name == "awkward").unwrap().id;
         assert_eq!(match_brewing(water_p, nwart), Some(awkward_p));
+
+        // 9. Data-driven placement states, double-slab merging, waterlogging & age progression
+        let oak_log_b = block_id_by_name("oak_log").unwrap();
+        let log_x = resolve_placement_state(oak_log_b, 4, 0.5, 0.0, 0.0, false);
+        let log_y = resolve_placement_state(oak_log_b, 1, 0.5, 0.0, 0.0, false);
+        let log_z = resolve_placement_state(oak_log_b, 2, 0.5, 0.0, 0.0, false);
+        assert_ne!(log_x, log_y);
+        assert_ne!(log_y, log_z);
+        assert_eq!(log_y, default_state_by_name("oak_log").unwrap());
+
+        let slab_b = block_id_by_name("oak_slab").unwrap();
+        let slab_bot = resolve_placement_state(slab_b, 1, 0.2, 0.0, 0.0, false);
+        let slab_top = resolve_placement_state(slab_b, 0, 0.8, 0.0, 0.0, false);
+        let slab_wl = resolve_placement_state(slab_b, 1, 0.2, 0.0, 0.0, true);
+        assert_ne!(slab_bot, slab_top);
+        assert!(!is_waterlogged(slab_bot));
+        assert!(is_waterlogged(slab_wl));
+        assert_eq!(toggle_waterlogged(slab_bot), Some(slab_wl));
+        assert_eq!(toggle_waterlogged(slab_wl), Some(slab_bot));
+        let dbl = try_merge_double_slab(slab_bot, slab_b).unwrap();
+        assert_ne!(dbl, slab_bot);
+        assert_ne!(dbl, slab_top);
+
+        let torch_b = block_id_by_name("torch").unwrap();
+        let wall_t = resolve_placement_state(torch_b, 2, 0.5, 0.0, 0.0, false);
+        assert_eq!(block_def_for_state(wall_t).name, "wall_torch");
+
+        let stairs_b = block_id_by_name("oak_stairs").unwrap();
+        let st_n = resolve_placement_state(stairs_b, 1, 0.2, 180.0, 0.0, false);
+        let st_s = resolve_placement_state(stairs_b, 1, 0.2, 0.0, 0.0, false);
+        let st_top = resolve_placement_state(stairs_b, 0, 0.8, 180.0, 0.0, false);
+        assert_ne!(st_n, st_s);
+        assert_ne!(st_n, st_top);
+
+        let wheat_0 = default_state_by_name("wheat").unwrap();
+        let wheat_1 = next_age_state(wheat_0).unwrap();
+        assert_eq!(wheat_1, wheat_0 + 1);
     }
 }

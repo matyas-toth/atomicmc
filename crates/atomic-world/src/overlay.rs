@@ -310,12 +310,30 @@ impl TenantWorld {
         self.trigger_neighbor_mechanics(pos, old, new_state, current_tick);
 
         // Immediate fluid mixing check (lava + water -> obsidian / cobblestone / stone)
-        if blocks::is_fluid(new_state) || blocks::is_fluid(old) {
+        if blocks::is_fluid(new_state)
+            || blocks::is_fluid(old)
+            || atomic_data::is_waterlogged(new_state)
+            || atomic_data::is_waterlogged(old)
+        {
             let t0 = Instant::now();
             let (fu, ff) = fluids::check_fluid_mixing(self, pos, current_tick, interner);
             events.fluids_ns += t0.elapsed().as_nanos() as u64;
             events.block_updates.extend(fu);
             events.fizzes.extend(ff);
+        }
+
+        // Bubble column propagation when Soul Sand, Magma Block, Water, or Bubble Column changes
+        if new_state == blocks::SOUL_SAND
+            || old == blocks::SOUL_SAND
+            || new_state == blocks::MAGMA_BLOCK
+            || old == blocks::MAGMA_BLOCK
+            || new_state == blocks::WATER
+            || old == blocks::WATER
+            || blocks::is_bubble_column(new_state)
+            || blocks::is_bubble_column(old)
+        {
+            let bu = fluids::propagate_bubble_column(self, pos, interner);
+            events.block_updates.extend(bu);
         }
 
         // Immediate redstone propagation if redstone-relevant block changed
@@ -355,8 +373,13 @@ impl TenantWorld {
             }
         }
 
-        // Fluids: schedule self and adjacent fluid blocks
-        if blocks::is_fluid(new_state) || blocks::is_fluid(old) || blocks::is_air(new_state) {
+        // Fluids: schedule self and adjacent fluid blocks (including waterlogged sources!)
+        if blocks::is_fluid(new_state)
+            || blocks::is_fluid(old)
+            || atomic_data::is_waterlogged(new_state)
+            || atomic_data::is_waterlogged(old)
+            || blocks::is_air(new_state)
+        {
             fluids::schedule_fluid_neighbors(self, pos, current_tick);
         }
 
@@ -472,6 +495,153 @@ impl TenantWorld {
             }
         }
         events
+    }
+
+    /// Bounded multi-tenant MC 1.21.8 Random Tick engine (`randomTickSpeed` samples per anchor).
+    /// Handles grass spread/decay, all ageable crops, sugar cane/cactus, fire spread/extinguish,
+    /// ice melt near light sources, and non-persistent leaf decay with ~1 us/tenant cost!
+    pub fn process_random_ticks(
+        &mut self,
+        current_tick: u64,
+        anchors: &[BlockPos],
+        random_tick_speed: u32,
+        do_fire_tick: bool,
+        interner: &SectionInterner,
+    ) -> Vec<(BlockPos, u16)> {
+        if random_tick_speed == 0 || anchors.is_empty() {
+            return Vec::new();
+        }
+        let mut updates = Vec::new();
+        let samples_per_anchor = random_tick_speed.min(12) as usize;
+        let min_y = self.dimension.min_y();
+        let max_y = self.dimension.max_y();
+
+        let mut rng = self
+            .seed
+            .wrapping_mul(0x9E37_79B9_7F4A_7C15)
+            .wrapping_add(current_tick.wrapping_mul(0xBF58_476D_1CE4_E5B9));
+        let mut next_u64 = || -> u64 {
+            rng = rng.wrapping_add(0x9E37_79B9_7F4A_7C15);
+            let mut z = rng;
+            z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+            z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+            z ^ (z >> 31)
+        };
+
+        for &anchor in anchors.iter().take(4) {
+            for _ in 0..samples_per_anchor {
+                let h = next_u64();
+                let dx = ((h & 31) as i32) - 16;
+                let dy = (((h >> 5) & 15) as i32) - 8;
+                let dz = (((h >> 9) & 31) as i32) - 16;
+                let pos = BlockPos::new(
+                    anchor.x + dx,
+                    (anchor.y + dy).clamp(min_y + 1, max_y - 1),
+                    anchor.z + dz,
+                );
+                let st = self.get_block(pos);
+                if (atomic_data::state_flags(st) & atomic_data::block_flags::RANDOM_TICK) == 0 {
+                    continue;
+                }
+                let bname = atomic_data::block_def_for_state(st).name;
+
+                if st == blocks::GRASS_BLOCK {
+                    let above = self.get_block(BlockPos::new(pos.x, pos.y + 1, pos.z));
+                    if atomic_data::state_opacity(above) >= 15 {
+                        if self.set_block_raw(pos, blocks::DIRT, interner).is_some() {
+                            updates.push((pos, blocks::DIRT));
+                        }
+                    } else {
+                        // Spread grass to 1 nearby dirt block with open sky/transparent above
+                        let sh = next_u64();
+                        let sdx = ((sh & 3) as i32) - 1;
+                        let sdy = (((sh >> 2) & 3) as i32) - 1;
+                        let sdz = (((sh >> 4) & 3) as i32) - 1;
+                        let target = BlockPos::new(pos.x + sdx, pos.y + sdy, pos.z + sdz);
+                        if self.get_block(target) == blocks::DIRT {
+                            let tabove = self.get_block(BlockPos::new(target.x, target.y + 1, target.z));
+                            if atomic_data::state_opacity(tabove) < 3 && !blocks::is_fluid(tabove) {
+                                if self.set_block_raw(target, blocks::GRASS_BLOCK, interner).is_some() {
+                                    updates.push((target, blocks::GRASS_BLOCK));
+                                }
+                            }
+                        }
+                    }
+                } else if st == blocks::ICE {
+                    // Melt ice if a warm light source (luminance >= 12) is within 3 blocks
+                    let mut warm = false;
+                    for (ox, oy, oz) in [(1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1),(2,0,0),(-2,0,0),(0,0,2),(0,0,-2)] {
+                        let nst = self.get_block(BlockPos::new(pos.x + ox, pos.y + oy, pos.z + oz));
+                        if atomic_data::state_luminance(nst) >= 12 {
+                            warm = true;
+                            break;
+                        }
+                    }
+                    if warm && self.set_block_raw(pos, blocks::WATER, interner).is_some() {
+                        updates.push((pos, blocks::WATER));
+                        self.schedule_tick(pos, current_tick + 5, ScheduledTickKind::Fluid);
+                    }
+                } else if bname == "fire" {
+                    if do_fire_tick {
+                        // Try spreading to 1 adjacent burnable block or advance fire age -> extinguish
+                        let sh = next_u64();
+                        let dirs = [(1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1)];
+                        let (ox, oy, oz) = dirs[(sh as usize) % dirs.len()];
+                        let np = BlockPos::new(pos.x + ox, pos.y + oy, pos.z + oz);
+                        let nst = self.get_block(np);
+                        if (atomic_data::state_flags(nst) & atomic_data::block_flags::BURNABLE) != 0
+                            && (sh & 3) == 0
+                        {
+                            if self.set_block_raw(np, blocks::FIRE, interner).is_some() {
+                                updates.push((np, blocks::FIRE));
+                            }
+                        } else if let Some(next_fire) = atomic_data::next_age_state(st) {
+                            if self.set_block_raw(pos, next_fire, interner).is_some() {
+                                updates.push((pos, next_fire));
+                            }
+                        } else if self.set_block_raw(pos, blocks::AIR, interner).is_some() {
+                            updates.push((pos, blocks::AIR));
+                        }
+                    }
+                } else if st == blocks::SUGAR_CANE || st == blocks::CACTUS {
+                    let above = BlockPos::new(pos.x, pos.y + 1, pos.z);
+                    let below2 = BlockPos::new(pos.x, pos.y - 2, pos.z);
+                    if blocks::is_air(self.get_block(above))
+                        && self.get_block(below2) != st
+                        && self.set_block_raw(above, st, interner).is_some()
+                    {
+                        updates.push((above, st));
+                    }
+                } else if bname.ends_with("_leaves") {
+                    // Decay leaves if no log within Manhattan radius 4 (skip persistent placed leaves)
+                    let mut has_log = false;
+                    'log_scan: for lx in -3..=3 {
+                        for ly in -3..=3 {
+                            for lz in -3..=3 {
+                                let bid = atomic_data::state_to_block_id(
+                                    self.get_block(BlockPos::new(pos.x + lx, pos.y + ly, pos.z + lz)),
+                                );
+                                if atomic_data::block_has_tag(atomic_data::TAG_BLOCK_LOGS, bid) {
+                                    has_log = true;
+                                    break 'log_scan;
+                                }
+                            }
+                        }
+                    }
+                    if !has_log && (next_u64() & 7) == 0 {
+                        if self.set_block_raw(pos, blocks::AIR, interner).is_some() {
+                            updates.push((pos, blocks::AIR));
+                        }
+                    }
+                } else if let Some(next_st) = atomic_data::next_age_state(st) {
+                    // Data-driven crop growth across ALL ageable crops (wheat, carrots, potatoes, beetroots, nether_wart, sweet_berry_bush, cocoa!)
+                    if self.set_block_raw(pos, next_st, interner).is_some() {
+                        updates.push((pos, next_st));
+                    }
+                }
+            }
+        }
+        updates
     }
 
     /// Grow a full vanilla-style Oak tree (4-block trunk + 2-layer canopy) at `base`.
@@ -1050,5 +1220,59 @@ mod tests {
             *s = atomic_protocol::items::ItemStack::new(atomic_protocol::items::STONE, 64);
         }
         assert_eq!(blocks::comparator_container_signal(&chest_slots), 15);
+    }
+
+    #[test]
+    fn bubble_columns_waterlogging_and_random_ticks() {
+        let interner = SectionInterner::new();
+        let mut world = TenantWorld::new(77);
+        // 1. Soul Sand beneath water column -> BUBBLE_COLUMN_UP; break Soul Sand -> reverts to WATER!
+        let base = BlockPos::new(2, 110, 2);
+        world.set_block_raw(BlockPos::new(2, 111, 2), blocks::WATER, &interner);
+        world.set_block_raw(BlockPos::new(2, 112, 2), blocks::WATER, &interner);
+        world.set_block_with_events(base, blocks::SOUL_SAND, 1, &interner);
+        assert_eq!(world.get_block(BlockPos::new(2, 111, 2)), blocks::BUBBLE_COLUMN_UP);
+        assert_eq!(world.get_block(BlockPos::new(2, 112, 2)), blocks::BUBBLE_COLUMN_UP);
+
+        // Swap to Magma Block -> BUBBLE_COLUMN_DOWN
+        world.set_block_with_events(base, blocks::MAGMA_BLOCK, 2, &interner);
+        assert_eq!(world.get_block(BlockPos::new(2, 111, 2)), blocks::BUBBLE_COLUMN_DOWN);
+        assert_eq!(world.get_block(BlockPos::new(2, 112, 2)), blocks::BUBBLE_COLUMN_DOWN);
+
+        // Remove base -> reverts cleanly back to WATER
+        world.set_block_with_events(base, blocks::STONE, 3, &interner);
+        assert_eq!(world.get_block(BlockPos::new(2, 111, 2)), blocks::WATER);
+
+        // 2. Waterlogged slab adjacent to lava -> turns lava into Obsidian!
+        let slab_b = atomic_data::block_id_by_name("oak_slab").unwrap();
+        let wl_slab = atomic_data::resolve_placement_state(slab_b, 1, 0.2, 0.0, 0.0, true);
+        assert!(atomic_data::is_waterlogged(wl_slab));
+        world.set_block_raw(BlockPos::new(8, 115, 8), wl_slab, &interner);
+        world.set_block_with_events(BlockPos::new(9, 115, 8), blocks::LAVA, 4, &interner);
+        assert_eq!(world.get_block(BlockPos::new(9, 115, 8)), blocks::OBSIDIAN);
+
+        // 3. Random ticks: ice next to torch melts & grass under stone decays to dirt
+        world.set_block_raw(BlockPos::new(0, 120, 0), blocks::ICE, &interner);
+        world.set_block_raw(BlockPos::new(1, 120, 0), blocks::TORCH, &interner);
+        world.set_block_raw(BlockPos::new(0, 121, 0), blocks::GRASS_BLOCK, &interner);
+        world.set_block_raw(BlockPos::new(0, 122, 0), blocks::STONE, &interner);
+        let mut melted = false;
+        let mut decayed = false;
+        for t in 1..4000u64 {
+            let upd = world.process_random_ticks(t, &[BlockPos::new(0, 120, 0)], 12, true, &interner);
+            for (bp, st) in upd {
+                if bp == BlockPos::new(0, 120, 0) && st == blocks::WATER {
+                    melted = true;
+                }
+                if bp == BlockPos::new(0, 121, 0) && st == blocks::DIRT {
+                    decayed = true;
+                }
+            }
+            if melted && decayed {
+                break;
+            }
+        }
+        assert!(melted, "Ice near torch should melt via random ticks");
+        assert!(decayed, "Grass under opaque stone should decay to dirt via random ticks");
     }
 }

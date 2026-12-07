@@ -82,6 +82,19 @@ pub const STICKY_PISTON: u16 = 2041;
 pub const ANVIL: u16 = 9916;
 pub const WHITE_WOOL: u16 = 2093;
 pub const HAY_BLOCK: u16 = 11615;
+pub const MAGMA_BLOCK: u16 = 13566;
+pub const BUBBLE_COLUMN_DOWN: u16 = 14015; // drag=true (Magma Block)
+pub const BUBBLE_COLUMN_UP: u16 = 14016;   // drag=false (Soul Sand)
+pub const ICE: u16 = 5958;
+pub const FIRE: u16 = 2437;
+pub const CACTUS: u16 = 5960;
+pub const SLIME_BLOCK: u16 = 11253;
+pub const HONEY_BLOCK: u16 = 20505;
+pub const BEACON: u16 = 8702;
+pub const LOOM: u16 = 19459;
+pub const CARTOGRAPHY_TABLE: u16 = 19491;
+pub const LECTERN: u16 = 19508;
+pub const SHULKER_BOX: u16 = 13589;
 
 // Redstone exact ranges (Protocol 772 / MC 1.21.8)
 pub const REDSTONE_WIRE_MIN: u16 = 3042;
@@ -162,6 +175,47 @@ pub const fn lava_state(level: u8) -> u16 {
 #[inline]
 pub const fn is_fluid(state: u16) -> bool {
     is_water(state) || is_lava(state)
+}
+
+#[inline]
+pub const fn is_bubble_column(state: u16) -> bool {
+    state == BUBBLE_COLUMN_DOWN || state == BUBBLE_COLUMN_UP
+}
+
+#[inline]
+pub fn is_water_or_waterlogged(state: u16) -> bool {
+    is_water(state) || is_bubble_column(state) || atomic_data::is_waterlogged(state)
+}
+
+#[inline]
+pub fn is_shulker_box(state: u16) -> bool {
+    let n = block_def_for_state(state).name;
+    n == "shulker_box" || n.ends_with("_shulker_box")
+}
+
+#[inline]
+pub fn is_beacon(state: u16) -> bool {
+    block_def_for_state(state).name == "beacon"
+}
+
+#[inline]
+pub fn is_loom(state: u16) -> bool {
+    block_def_for_state(state).name == "loom"
+}
+
+#[inline]
+pub fn is_cartography_table(state: u16) -> bool {
+    block_def_for_state(state).name == "cartography_table"
+}
+
+#[inline]
+pub fn is_lectern(state: u16) -> bool {
+    block_def_for_state(state).name == "lectern"
+}
+
+#[inline]
+pub const fn is_sticky_block(state: u16) -> bool {
+    state == SLIME_BLOCK || state == HONEY_BLOCK
 }
 
 #[inline]

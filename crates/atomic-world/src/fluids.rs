@@ -23,6 +23,8 @@ impl FluidKind {
     pub fn of_block(state: u16) -> Option<(Self, u8)> {
         if let Some(lvl) = blocks::water_level(state) {
             Some((Self::Water, lvl))
+        } else if atomic_data::is_waterlogged(state) || blocks::is_bubble_column(state) {
+            Some((Self::Water, 0))
         } else if let Some(lvl) = blocks::lava_level(state) {
             Some((Self::Lava, lvl))
         } else {
@@ -66,15 +68,15 @@ pub fn check_fluid_mixing(
     let mut fizzes = Vec::new();
     let cur = world.get_block(pos);
 
-    // Case 1: `pos` is LAVA -> check if any horizontal or above neighbor is WATER
+    // Case 1: `pos` is LAVA -> check if any horizontal or above neighbor is WATER (or waterlogged/bubble column!)
     if let Some(lava_lvl) = blocks::lava_level(cur) {
         let mut touches_water = false;
         let above = BlockPos::new(pos.x, pos.y + 1, pos.z);
-        if blocks::is_water(world.get_block(above)) {
+        if blocks::is_water_or_waterlogged(world.get_block(above)) {
             touches_water = true;
         }
         for (dx, dz) in HORIZONTAL_DIRS {
-            if blocks::is_water(world.get_block(BlockPos::new(pos.x + dx, pos.y, pos.z + dz))) {
+            if blocks::is_water_or_waterlogged(world.get_block(BlockPos::new(pos.x + dx, pos.y, pos.z + dz))) {
                 touches_water = true;
                 break;
             }
@@ -356,4 +358,53 @@ pub fn step_fluid_tick(
     }
 
     (updates, fizzes)
+}
+
+/// Propagate MC 1.21.8 Bubble Columns upward from Soul Sand (`drag=false`) or Magma Block (`drag=true`),
+/// or revert orphaned bubble columns back to `WATER` source blocks when the base block is removed!
+pub fn propagate_bubble_column(
+    world: &mut TenantWorld,
+    changed: BlockPos,
+    interner: &SectionInterner,
+) -> Vec<(BlockPos, u16)> {
+    let mut updates = Vec::new();
+    let max_y = world.dimension.max_y();
+
+    // Find the column base: either `changed` itself (if soul_sand/magma/air below water) or scan downward through bubble columns
+    let mut base_y = changed.y;
+    while base_y > world.dimension.min_y() {
+        let st = world.get_block(BlockPos::new(changed.x, base_y, changed.z));
+        if blocks::is_bubble_column(st) || st == blocks::WATER {
+            base_y -= 1;
+        } else {
+            break;
+        }
+    }
+    let base_st = world.get_block(BlockPos::new(changed.x, base_y, changed.z));
+    let desired = if base_st == blocks::SOUL_SAND {
+        Some(blocks::BUBBLE_COLUMN_UP)
+    } else if base_st == blocks::MAGMA_BLOCK {
+        Some(blocks::BUBBLE_COLUMN_DOWN)
+    } else {
+        None
+    };
+
+    let mut y = base_y + 1;
+    let limit = (base_y + 64).min(max_y);
+    while y <= limit {
+        let p = BlockPos::new(changed.x, y, changed.z);
+        let st = world.get_block(p);
+        if st == blocks::WATER || blocks::is_bubble_column(st) {
+            let target = desired.unwrap_or(blocks::WATER);
+            if st != target {
+                if world.set_block_raw(p, target, interner).is_some() {
+                    updates.push((p, target));
+                }
+            }
+            y += 1;
+        } else {
+            break;
+        }
+    }
+    updates
 }

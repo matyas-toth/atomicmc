@@ -229,6 +229,8 @@ def main():
     print("Loading official MC 1.21.8 extracted datasets...")
 
     blocks_raw = json.load(open(os.path.join(FERRUM_EXT, "blocks.json")))["blocks"]
+    props_raw = json.load(open(os.path.join(FERRUM_EXT, "properties.json")))
+    props_by_hash = {int(p["hash_key"]): p for p in props_raw}
     items_raw = json.load(open(os.path.join(FERRUM_EXT, "items.json")))
     entities_raw = json.load(open(os.path.join(FERRUM_EXT, "entities.json")))
     recipes_raw = json.load(open(os.path.join(FERRUM_EXT, "recipes.json")))
@@ -413,6 +415,30 @@ def main():
     state_to_block = [0] * num_states
     state_flags = [0] * num_states
     state_lum = [0] * num_states
+    state_waterlog = [0x7FFF] * num_states
+    state_next_age = [0xFFFF] * num_states
+
+    def prop_values(p: dict) -> list[str]:
+        t = p["type"]
+        if t == "boolean":
+            return ["true", "false"]
+        if t == "int":
+            return [str(i) for i in range(int(p["min"]), int(p["max"]) + 1)]
+        return list(p["values"])
+
+    # Placement kinds (matches atomic_data::placement_kind)
+    PL_DEFAULT = 0
+    PL_AXIS = 1
+    PL_SLAB = 2
+    PL_OPPOSITE_H = 3
+    PL_SAME_H = 4
+    PL_OPPOSITE_6 = 5
+    PL_OBSERVER_6 = 6
+    PL_CLICKED_FACE_6 = 7
+    PL_HOPPER = 8
+    PL_WALL_ATTACH = 9
+
+    placement_defs = []
 
     pickaxe_set = block_tag_sets.get("minecraft:mineable/pickaxe", set())
     axe_set = block_tag_sets.get("minecraft:mineable/axe", set())
@@ -460,6 +486,7 @@ def main():
         b = blocks_by_id.get(bid)
         if b is None:
             block_defs.append((bid, "air", 0, 0, 0, 0, 0.0, 0.0, 0.6, 0, 0, 0, 0, 0, 0))
+            placement_defs.append((PL_DEFAULT, [0xFFFF]*3, [0xFFFF]*6, [0xFFFF]*4, [0xFFFF]*3, 0xFFFF))
             continue
         name = b["name"]
         def_st = int(b["default_state_id"])
@@ -510,8 +537,136 @@ def main():
             base_flags |= BF_PORTAL
         if bid in beds_set:
             base_flags |= BF_BED | BF_INTERACTIVE
-        if bid in crops_set or bid in saplings_set or name in ("sugar_cane", "bamboo", "cactus", "grass_block", "farmland", "fire"):
+        if bid in crops_set or bid in saplings_set or name in ("sugar_cane", "bamboo", "cactus", "grass_block", "farmland", "fire", "ice", "sweet_berry_bush", "nether_wart") or name.endswith("_leaves"):
             base_flags |= BF_RANDOM_TICK
+
+        # Decode exact Cartesian property coordinates for every state of this block!
+        prop_specs = []
+        for hk in b.get("properties", []):
+            pinfo = props_by_hash.get(int(hk))
+            if pinfo:
+                prop_specs.append((pinfo["serialized_name"], prop_values(pinfo)))
+        strides = []
+        acc = 1
+        for _, pvals in reversed(prop_specs):
+            strides.append(acc)
+            acc *= len(pvals)
+        strides.reverse()
+
+        def decode_props(rel_idx: int) -> dict[str, str]:
+            out = {}
+            for (pname, pvals), st_sz in zip(prop_specs, strides):
+                out[pname] = pvals[(rel_idx // st_sz) % len(pvals)]
+            return out
+
+        def encode_props(overrides: dict[str, str], base_rel: int) -> int:
+            cur = decode_props(base_rel)
+            cur.update(overrides)
+            rel = 0
+            for (pname, pvals), st_sz in zip(prop_specs, strides):
+                v = cur.get(pname)
+                if v not in pvals:
+                    return 0xFFFF
+                rel += pvals.index(v) * st_sz
+            return min_st + rel
+
+        prop_names = {pn for pn, _ in prop_specs}
+        def_rel = def_st - min_st
+
+        # Waterlog & Age LUTs across all states of this block
+        has_wl = "waterlogged" in prop_names
+        has_age = "age" in prop_names
+        age_vals = next((pv for pn, pv in prop_specs if pn == "age"), []) if has_age else []
+        for st in b["states"]:
+            sid = int(st["id"])
+            rel = sid - min_st
+            if has_wl:
+                pm = decode_props(rel)
+                is_wl = pm["waterlogged"] == "true"
+                toggled = encode_props({"waterlogged": "false" if is_wl else "true"}, rel)
+                state_waterlog[sid] = (0x8000 if is_wl else 0) | (toggled & 0x7FFF)
+            if has_age and age_vals:
+                pm = decode_props(rel)
+                cur_a = pm["age"]
+                ai = age_vals.index(cur_a)
+                if ai + 1 < len(age_vals):
+                    state_next_age[sid] = encode_props({"age": age_vals[ai + 1]}, rel)
+
+        # Build data-driven placement LUT for this block!
+        axis_states = [0xFFFF, 0xFFFF, 0xFFFF]
+        facing_states = [0xFFFF] * 6  # [north, south, west, east, up, down]
+        facing_top = [0xFFFF] * 4     # [north, south, west, east] for half=top
+        slab_states = [0xFFFF, 0xFFFF, 0xFFFF]  # [bottom, top, double]
+        wall_variant = 0xFFFF
+        pl_kind = PL_DEFAULT
+
+        if "axis" in prop_names:
+            axis_vals = next(pv for pn, pv in prop_specs if pn == "axis")
+            if "x" in axis_vals and "y" in axis_vals and "z" in axis_vals:
+                pl_kind = PL_AXIS
+                axis_states = [
+                    encode_props({"axis": "x"}, def_rel),
+                    encode_props({"axis": "y"}, def_rel),
+                    encode_props({"axis": "z"}, def_rel),
+                ]
+        elif "type" in prop_names and name.endswith("_slab"):
+            pl_kind = PL_SLAB
+            slab_states = [
+                encode_props({"type": "bottom", "waterlogged": "false"} if has_wl else {"type": "bottom"}, def_rel),
+                encode_props({"type": "top", "waterlogged": "false"} if has_wl else {"type": "top"}, def_rel),
+                encode_props({"type": "double", "waterlogged": "false"} if has_wl else {"type": "double"}, def_rel),
+            ]
+        elif "facing" in prop_names:
+            fvals = next(pv for pn, pv in prop_specs if pn == "facing")
+            has_half = "half" in prop_names and "top" in next(pv for pn, pv in prop_specs if pn == "half")
+            base_ovr = {"waterlogged": "false"} if has_wl else {}
+            if has_half:
+                base_ovr_bot = {**base_ovr, "half": "bottom"}
+                base_ovr_top = {**base_ovr, "half": "top"}
+            else:
+                base_ovr_bot = base_ovr
+                base_ovr_top = None
+            for fi, fname in enumerate(("north", "south", "west", "east", "up", "down")):
+                if fname in fvals:
+                    facing_states[fi] = encode_props({**base_ovr_bot, "facing": fname}, def_rel)
+                    if fi < 4 and base_ovr_top is not None:
+                        facing_top[fi] = encode_props({**base_ovr_top, "facing": fname}, def_rel)
+            if name == "hopper":
+                pl_kind = PL_HOPPER
+            elif name == "observer":
+                pl_kind = PL_OBSERVER_6
+            elif "up" in fvals and "down" in fvals:
+                if name in ("end_rod", "lightning_rod", "amethyst_cluster", "large_amethyst_bud", "medium_amethyst_bud", "small_amethyst_bud") or name.endswith("shulker_box"):
+                    pl_kind = PL_CLICKED_FACE_6
+                else:
+                    pl_kind = PL_OPPOSITE_6
+            elif name.endswith("_stairs") or name.endswith("_door") or name.endswith("_fence_gate") or name in ("repeater", "comparator"):
+                pl_kind = PL_SAME_H
+            elif name in ("ladder", "wall_torch", "soul_wall_torch", "redstone_wall_torch", "tripwire_hook", "cocoa") or name.endswith("_wall_sign") or name.endswith("_wall_banner") or name.endswith("_button") or name == "lever":
+                pl_kind = PL_WALL_ATTACH
+            else:
+                pl_kind = PL_OPPOSITE_H
+
+        WALL_MAP = {
+            "torch": "wall_torch",
+            "soul_torch": "soul_wall_torch",
+            "redstone_torch": "redstone_wall_torch",
+            "oak_sign": "oak_wall_sign",
+            "spruce_sign": "spruce_wall_sign",
+            "birch_sign": "birch_wall_sign",
+            "jungle_sign": "jungle_wall_sign",
+            "acacia_sign": "acacia_wall_sign",
+            "dark_oak_sign": "dark_oak_wall_sign",
+            "mangrove_sign": "mangrove_wall_sign",
+            "cherry_sign": "cherry_wall_sign",
+            "bamboo_sign": "bamboo_wall_sign",
+            "crimson_sign": "crimson_wall_sign",
+            "warped_sign": "warped_wall_sign",
+        }
+        if name in WALL_MAP and WALL_MAP[name] in block_name_to_id:
+            wall_variant = block_name_to_id[WALL_MAP[name]]
+
+        placement_defs.append((pl_kind, axis_states, facing_states, facing_top, slab_states, wall_variant))
 
         for st in b["states"]:
             sid = int(st["id"])
@@ -561,15 +716,28 @@ def main():
         f.write(struct.pack(f"<{num_states}H", *state_flags))
     with open(os.path.join(OUT_DIR, "state_lum.bin"), "wb") as f:
         f.write(bytes(state_lum))
+    with open(os.path.join(OUT_DIR, "state_waterlog.bin"), "wb") as f:
+        f.write(struct.pack(f"<{num_states}H", *state_waterlog))
+    with open(os.path.join(OUT_DIR, "state_next_age.bin"), "wb") as f:
+        f.write(struct.pack(f"<{num_states}H", *state_next_age))
 
     with open(os.path.join(OUT_DIR, "blocks.rs"), "w", encoding="utf-8") as f:
         f.write("// AUTO-GENERATED by tools/gen_vanilla_data.py from official MC 1.21.8 blocks.\n\n")
-        f.write("use crate::{BlockDef, LootEntryDef};\n\n")
+        f.write("use crate::{BlockDef, BlockPlacementDef, LootEntryDef};\n\n")
         f.write(f"pub const NUM_BLOCKS: usize = {num_blocks};\n")
         f.write(f"pub const NUM_BLOCK_STATES: usize = {num_states};\n\n")
         f.write('pub static STATE_TO_BLOCK_BYTES: &[u8] = include_bytes!("state_to_block.bin");\n')
         f.write('pub static STATE_FLAGS_BYTES: &[u8] = include_bytes!("state_flags.bin");\n')
-        f.write('pub static STATE_LUM_BYTES: &[u8] = include_bytes!("state_lum.bin");\n\n')
+        f.write('pub static STATE_LUM_BYTES: &[u8] = include_bytes!("state_lum.bin");\n')
+        f.write('pub static STATE_WATERLOG_BYTES: &[u8] = include_bytes!("state_waterlog.bin");\n')
+        f.write('pub static STATE_NEXT_AGE_BYTES: &[u8] = include_bytes!("state_next_age.bin");\n\n')
+        f.write(f"pub static BLOCK_PLACEMENT: [BlockPlacementDef; {num_blocks}] = [\n")
+        for (pk, ax, fc, ft, sl, wv) in placement_defs:
+            f.write(
+                f"    BlockPlacementDef {{ kind: {pk}, axis_states: {ax}, "
+                f"facing_states: {fc}, facing_top: {ft}, slab_states: {sl}, wall_variant: {wv} }},\n"
+            )
+        f.write("];\n\n")
         f.write(f"pub static BLOCKS: [BlockDef; {num_blocks}] = [\n")
         for (bid, name, def_st, min_st, max_st, iid, h, bl, sl, tm, mt, x0, x1, ls, ll) in block_defs:
             f.write(

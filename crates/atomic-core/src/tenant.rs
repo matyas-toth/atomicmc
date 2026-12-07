@@ -1493,13 +1493,15 @@ impl TenantRuntime {
     ) {
         let mut guard = self.inner.lock();
         let comp = self.compression;
-        let Some((dim, held_slot, gamemode, sneaking, held_item, tx)) =
+        let Some((dim, held_slot, gamemode, sneaking, player_yaw, player_pitch, held_item, tx)) =
             guard.players.get(&entity_id).map(|p| {
                 (
                     p.dimension,
                     p.held_slot,
                     p.gamemode,
                     p.vitals.is_sneaking,
+                    p.yaw,
+                    p.pitch,
                     p.inventory.hotbar_slot(p.held_slot),
                     p.tx.clone(),
                 )
@@ -2054,13 +2056,18 @@ impl TenantRuntime {
             return;
         }
 
-        // 1c. Bone Meal (instant crop growth & Oak Sapling -> full Oak Tree!)
+        // 1c. Bone Meal (data-driven crop growth across ALL ageable crops & Oak Sapling -> full Oak Tree!)
         if held_item.item_id == items::BONE_MEAL {
             let mut used_bm = false;
-            if clicked >= blocks::WHEAT_BASE && clicked < blocks::WHEAT_MAX {
-                let next = (clicked + 3).min(blocks::WHEAT_MAX);
-                if guard.world_for_mut(dim).set_block_raw(pkt.location, next, interner).is_some() {
-                    guard.broadcast_dim(dim, encode_block_update(pkt.location, next as i32, comp));
+            if let Some(first_next) = atomic_data::next_age_state(clicked) {
+                let mut cur_st = first_next;
+                for _ in 0..2 {
+                    if let Some(n) = atomic_data::next_age_state(cur_st) {
+                        cur_st = n;
+                    }
+                }
+                if guard.world_for_mut(dim).set_block_raw(pkt.location, cur_st, interner).is_some() {
+                    guard.broadcast_dim(dim, encode_block_update(pkt.location, cur_st as i32, comp));
                     used_bm = true;
                 }
             } else if clicked == blocks::OAK_SAPLING {
@@ -2108,20 +2115,34 @@ impl TenantRuntime {
             return;
         }
 
-        // 3. Empty Bucket: scoop water/lava source!
+        // 3. Empty Bucket: scoop water/lava source OR drain a waterlogged block!
         if held_item.item_id == items::BUCKET {
-            let check = if blocks::is_fluid(clicked) { pkt.location } else { target };
-            let st = guard.world_for_mut(dim).get_block(check);
-            let filled = if blocks::water_level(st) == Some(0) {
-                Some(items::WATER_BUCKET)
-            } else if blocks::lava_level(st) == Some(0) {
-                Some(items::LAVA_BUCKET)
+            let (check, replacement, filled) = if atomic_data::is_waterlogged(clicked) {
+                (
+                    pkt.location,
+                    atomic_data::toggle_waterlogged(clicked).unwrap_or(clicked),
+                    Some(items::WATER_BUCKET),
+                )
             } else {
-                None
+                let c = if blocks::is_fluid(clicked) { pkt.location } else { target };
+                let st = guard.world_for_mut(dim).get_block(c);
+                if blocks::water_level(st) == Some(0) || blocks::is_bubble_column(st) {
+                    (c, blocks::AIR, Some(items::WATER_BUCKET))
+                } else if blocks::lava_level(st) == Some(0) {
+                    (c, blocks::AIR, Some(items::LAVA_BUCKET))
+                } else if atomic_data::is_waterlogged(st) {
+                    (
+                        c,
+                        atomic_data::toggle_waterlogged(st).unwrap_or(st),
+                        Some(items::WATER_BUCKET),
+                    )
+                } else {
+                    (c, blocks::AIR, None)
+                }
             };
             if let Some(new_item_id) = filled {
                 if let Some((_, ev)) =
-                    guard.world_for_mut(dim).set_block_with_events(check, blocks::AIR, current_tick, interner)
+                    guard.world_for_mut(dim).set_block_with_events(check, replacement, current_tick, interner)
                 {
                     self.broadcast_world_events_locked(&mut guard, dim, ev);
                 }
@@ -2129,6 +2150,40 @@ impl TenantRuntime {
                     if let Some(p) = guard.players.get_mut(&entity_id) {
                         let slot_idx = 36 + (held_slot as usize % 9);
                         p.inventory.slots[slot_idx] = ItemStack::new(new_item_id, 1);
+                        let sid = p.inventory.next_state_id();
+                        let _ = tx.try_send(encode_container_set_slot(
+                            0,
+                            sid,
+                            slot_idx as i16,
+                            p.inventory.slots[slot_idx],
+                            comp,
+                        ));
+                    }
+                    guard.survival_dirty = true;
+                }
+                let _ = tx.try_send(encode_block_changed_ack(pkt.sequence, comp));
+                return;
+            }
+        }
+
+        // 3a. Water Bucket into a waterloggable block -> set `waterlogged=true`!
+        if held_item.item_id == items::WATER_BUCKET
+            && atomic_data::is_waterloggable(clicked)
+            && !atomic_data::is_waterlogged(clicked)
+        {
+            if let Some(wl_state) = atomic_data::toggle_waterlogged(clicked) {
+                if let Some((_, ev)) = guard.world_for_mut(dim).set_block_with_events(
+                    pkt.location,
+                    wl_state,
+                    current_tick,
+                    interner,
+                ) {
+                    self.broadcast_world_events_locked(&mut guard, dim, ev);
+                }
+                if gamemode == 0 {
+                    if let Some(p) = guard.players.get_mut(&entity_id) {
+                        let slot_idx = 36 + (held_slot as usize % 9);
+                        p.inventory.slots[slot_idx] = ItemStack::new(items::BUCKET, 1);
                         let sid = p.inventory.next_state_id();
                         let _ = tx.try_send(encode_container_set_slot(
                             0,
@@ -2202,8 +2257,8 @@ impl TenantRuntime {
             }
         }
 
-        // 4. Block Placement (respects real inventory in Survival; falls back to hotbar preset in Creative!)
-        let block_id_opt = if !held_item.is_empty() {
+        // 4. Data-driven Block Placement (exact axis/facing/half/slab/wall-torch/waterlogged states across ALL 1,105 blocks!)
+        let raw_state_opt = if !held_item.is_empty() {
             blocks::item_to_placed_block(held_item.item_id)
         } else if gamemode == 1 {
             Some(blocks::block_from_hotbar_slot(held_slot))
@@ -2211,10 +2266,36 @@ impl TenantRuntime {
             None
         };
 
-        if let Some(block_id) = block_id_opt {
-            if let Some((_, ev)) =
-                guard.world_for_mut(dim).set_block_with_events(target, block_id, current_tick, interner)
+        if let Some(raw_state) = raw_state_opt {
+            let placing_bid = atomic_data::state_to_block_id(raw_state);
+            let (place_pos, final_state) = if let Some(double_st) =
+                atomic_data::try_merge_double_slab(clicked, placing_bid)
             {
+                // Clicking an existing slab with the same slab merges into `type=double`!
+                (pkt.location, double_st)
+            } else if held_item.item_id == items::WATER_BUCKET || held_item.item_id == items::LAVA_BUCKET {
+                (target, raw_state)
+            } else {
+                let target_existing = guard.world_for_mut(dim).get_block(target);
+                let target_is_water = blocks::water_level(target_existing) == Some(0)
+                    || blocks::is_bubble_column(target_existing);
+                let resolved = atomic_data::resolve_placement_state(
+                    placing_bid,
+                    pkt.face,
+                    pkt.cursor_y,
+                    player_yaw,
+                    player_pitch,
+                    target_is_water,
+                );
+                (target, resolved)
+            };
+
+            if let Some((_, ev)) = guard.world_for_mut(dim).set_block_with_events(
+                place_pos,
+                final_state,
+                current_tick,
+                interner,
+            ) {
                 self.broadcast_world_events_locked(&mut guard, dim, ev);
                 if gamemode == 0 && !held_item.is_empty() {
                     if let Some(p) = guard.players.get_mut(&entity_id) {
@@ -4830,6 +4911,26 @@ impl TenantRuntime {
             }
         }
 
+        // 1b. Bounded Random Ticks (grass spread/decay, all crops, fire, ice melt, leaf decay)
+        if global_tick % 4 == (self.tenant_hash % 4) {
+            for dim in [Dimension::Overworld, Dimension::TheNether, Dimension::TheEnd] {
+                let anchors: Vec<BlockPos> = guard
+                    .players
+                    .values()
+                    .filter(|p| p.dimension == dim)
+                    .map(|p| BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32))
+                    .collect();
+                if !anchors.is_empty() {
+                    let updates = guard
+                        .world_for_mut(dim)
+                        .process_random_ticks(global_tick, &anchors, 3, true, interner);
+                    for (bp, st) in updates {
+                        guard.broadcast_dim(dim, encode_block_update(bp, st as i32, comp));
+                    }
+                }
+            }
+        }
+
         // 2. Tick active Furnaces / Blast Furnaces / Smokers, Brewing Stands & Hoppers!
         if !guard.block_entities.is_empty() {
             let t0 = Instant::now();
@@ -5045,20 +5146,39 @@ impl TenantRuntime {
                     .world_for(dim)
                     .map(|w| w.get_block(BlockPos::new(x.floor() as i32, y.floor() as i32, z.floor() as i32)))
                     .unwrap_or(blocks::AIR);
+                let below_b = guard
+                    .world_for(dim)
+                    .map(|w| w.get_block(BlockPos::new(x.floor() as i32, (y - 0.1).floor() as i32, z.floor() as i32)))
+                    .unwrap_or(blocks::AIR);
                 let head_b = guard
                     .world_for(dim)
                     .map(|w| w.get_block(BlockPos::new(x.floor() as i32, (y + 1.5).floor() as i32, z.floor() as i32)))
                     .unwrap_or(blocks::AIR);
-                let in_water = blocks::is_water(head_b);
+                let in_bubble_up = foot_b == blocks::BUBBLE_COLUMN_UP || head_b == blocks::BUBBLE_COLUMN_UP;
+                let in_bubble_down = foot_b == blocks::BUBBLE_COLUMN_DOWN || head_b == blocks::BUBBLE_COLUMN_DOWN;
+                let in_water = (blocks::is_water(head_b) || atomic_data::is_waterlogged(head_b))
+                    && !in_bubble_up
+                    && !in_bubble_down;
                 let in_lava = blocks::is_lava(foot_b) || blocks::is_lava(head_b);
+                let on_magma = below_b == blocks::MAGMA_BLOCK;
                 let void_y = guard.world_for(dim).map(|w| w.dimension.min_y() - 32).unwrap_or(-96) as f64;
 
                 if let Some(p) = guard.players.get_mut(&eid) {
                     if p.portal_cooldown > 0 {
                         p.portal_cooldown -= 1;
                     }
+                    if in_bubble_up || in_bubble_down {
+                        // Bubble columns refill air supply & push player vertically!
+                        p.vitals.air_ticks = 300;
+                        if global_tick % 4 == 0 {
+                            let vy = if in_bubble_up { 0.65 } else { -0.35 };
+                            let _ = p.tx.try_send(encode_set_entity_motion(eid, 0.0, vy, 0.0, comp));
+                        }
+                    }
                     if y < void_y {
                         env_hits.push((eid, 4.0, damage_type_id::OUT_OF_WORLD));
+                    } else if on_magma && gm != 1 && !p.vitals.is_sneaking && global_tick % 10 == 0 {
+                        env_hits.push((eid, 1.0, damage_type_id::IN_FIRE));
                     } else if let Some((dmg, dtype)) = p.vitals.tick(diff, in_water, in_lava, gm == 1) {
                         env_hits.push((eid, dmg, dtype));
                     }
