@@ -355,8 +355,8 @@ pub async fn handle_connection(mut stream: TcpStream, hv: Arc<Hypervisor>) {
         return;
     };
 
-    // Step 2: Enter Play state — bounded channel (backpressure = 128 packets)
-    let (tx, mut rx) = mpsc::channel::<Bytes>(128);
+    // Step 2: Enter Play state — bounded channel (256 packets; Phase 2 outer chunks always leave >=96 slots headroom!)
+    let (tx, mut rx) = mpsc::channel::<Bytes>(256);
     let plan = match tenant.add_player(
         player_uuid,
         username.clone(),
@@ -475,6 +475,13 @@ pub async fn handle_connection(mut stream: TcpStream, hv: Arc<Hypervisor>) {
                 };
                 drop(_permit);
                 for p in pkts {
+                    // Never starve gameplay packets (`try_send`): wait if channel has <96 slots free
+                    while tx.capacity() < 96 {
+                        if tx.is_closed() {
+                            return;
+                        }
+                        tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+                    }
                     if tx.send(p).await.is_err() {
                         return;
                     }

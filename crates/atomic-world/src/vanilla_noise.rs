@@ -794,7 +794,40 @@ impl VanillaOverworldRouter {
             }
         }
 
-        ChunkDensityGrid { density, biomes }
+        let mut grid = ChunkDensityGrid {
+            density,
+            biomes,
+            surf_map: [63i16; 256],
+            max_surf: 63,
+        };
+        let mut max_s = 63i32;
+        for lz in 0..16usize {
+            let row_z = lz << 4;
+            for lx in 0..16usize {
+                let mut top_y = -60i32;
+                let mut y = 252i32;
+                while y >= -60 {
+                    if grid.sample_block(lx, y, lz) > 0.0 {
+                        let mut ry = (y + 3).min(255);
+                        while ry >= y {
+                            if grid.sample_block(lx, ry, lz) > 0.0 {
+                                top_y = ry;
+                                break;
+                            }
+                            ry -= 1;
+                        }
+                        break;
+                    }
+                    y -= 4;
+                }
+                grid.surf_map[row_z | lx] = top_y as i16;
+                if top_y > max_s {
+                    max_s = top_y;
+                }
+            }
+        }
+        grid.max_surf = max_s as i16;
+        grid
     }
 
     /// Fast exact Overworld surface height at `(x, z)` from the official `finalDensity` router!
@@ -1029,10 +1062,12 @@ impl VanillaOverworldRouter {
     }
 }
 
-/// Pre-sampled `5 x 49 x 5` `finalDensity` grid + `4 x 4` Overworld biome grid for one chunk.
+/// Pre-sampled `5 x 49 x 5` `finalDensity` grid + `4 x 4` Overworld biome grid + `16 x 16` surface heights for one chunk (~5.4 KB).
 pub struct ChunkDensityGrid {
     pub density: [f32; 5 * 49 * 5],
     pub biomes: [u8; 16],
+    pub surf_map: [i16; 256],
+    pub max_surf: i16,
 }
 
 impl ChunkDensityGrid {
@@ -1074,10 +1109,39 @@ impl ChunkDensityGrid {
     pub fn biome_at(&self, lx: usize, lz: usize) -> u8 {
         self.biomes[(lz >> 2) * 4 + (lx >> 2)]
     }
+
+    #[inline]
+    pub fn surface_at(&self, lx: usize, lz: usize) -> i32 {
+        self.surf_map[(lz << 4) | lx] as i32
+    }
 }
 
 /// Global bounded seed -> `VanillaOverworldRouter` cache (capped at 256 active seeds -> O(1) RAM!).
 static ROUTER_CACHE: OnceLock<DashMap<u64, Arc<VanillaOverworldRouter>>> = OnceLock::new();
+/// Global bounded `(seed, cx, cz)` -> `ChunkDensityGrid` cache (capped at 2,048 chunks -> <=11 MB global, 0 B/tenant!).
+/// Makes single-block `procedural_block_at` & `surface_height` queries O(1) (~40ns) and 100% consistent with chunk gen!
+static CHUNK_GRID_CACHE: OnceLock<DashMap<(u64, i32, i32), Arc<ChunkDensityGrid>>> = OnceLock::new();
+
+pub fn overworld_chunk_grid(seed: u64, cx: i32, cz: i32) -> Arc<ChunkDensityGrid> {
+    let map = CHUNK_GRID_CACHE.get_or_init(DashMap::new);
+    let key = (seed, cx, cz);
+    if let Some(existing) = map.get(&key) {
+        return Arc::clone(existing.value());
+    }
+    if map.len() >= 2048 {
+        let mut to_rm = Vec::with_capacity(64);
+        for e in map.iter().take(64) {
+            to_rm.push(*e.key());
+        }
+        for k in to_rm {
+            map.remove(&k);
+        }
+    }
+    let router = overworld_router(seed);
+    let grid = Arc::new(router.sample_chunk_grid(cx, cz));
+    map.insert(key, Arc::clone(&grid));
+    grid
+}
 
 pub fn overworld_router(seed: u64) -> Arc<VanillaOverworldRouter> {
     let map = ROUTER_CACHE.get_or_init(DashMap::new);

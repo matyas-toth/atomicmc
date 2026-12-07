@@ -819,7 +819,7 @@ impl TenantRuntime {
         let comp = self.compression;
         let mut light_dirty_chunk: Option<ChunkPos> = None;
         for (pos, st) in ev.block_updates {
-            if atomic_data::state_luminance(st) > 0 {
+            if !blocks::is_fluid(st) && atomic_data::state_luminance(st) > 0 {
                 light_dirty_chunk = Some(ChunkPos::from_block(pos.x, pos.z));
             }
             guard.broadcast_dim(dim, encode_block_update(pos, st as i32, comp));
@@ -4403,23 +4403,52 @@ impl TenantRuntime {
                     } else {
                         (px + 2.0, py, pz)
                     };
-                    let mob = WorldMob::new(eid, uuid, etype_id, dim, mx, my, mz);
-                    guard.broadcast_dim(
-                        dim,
-                        encode_spawn_entity(eid, uuid, mob.entity_type(), mx, my, mz, 0.0, 0.0, comp),
-                    );
-                    if clean == "ender_dragon" {
+                    if clean.ends_with("_boat") || clean.ends_with("_raft") || clean == "minecart" {
+                        let vkind = if clean == "minecart" {
+                            VehicleKind::Minecart
+                        } else {
+                            VehicleKind::Boat
+                        };
+                        let veh = VehicleEntity {
+                            entity_id: eid,
+                            uuid,
+                            entity_type_id: etype_id,
+                            kind: vkind,
+                            dimension: dim,
+                            x: mx,
+                            y: my,
+                            z: mz,
+                            yaw: 0.0,
+                            pitch: 0.0,
+                            vx: 0.0,
+                            vy: 0.0,
+                            vz: 0.0,
+                            passenger_eid: None,
+                        };
                         guard.broadcast_dim(
                             dim,
-                            encode_boss_event_add(uuid, "Ender Dragon", 1.0, 0, 0, 0x04, comp),
+                            encode_spawn_entity(eid, uuid, etype_id as i32, mx, my, mz, 0.0, 0.0, comp),
                         );
-                    } else if clean == "wither" {
+                        guard.vehicles.push(veh);
+                    } else {
+                        let mob = WorldMob::new(eid, uuid, etype_id, dim, mx, my, mz);
                         guard.broadcast_dim(
                             dim,
-                            encode_boss_event_add(uuid, "Wither", 1.0, 5, 0, 0x05, comp),
+                            encode_spawn_entity(eid, uuid, mob.entity_type(), mx, my, mz, 0.0, 0.0, comp),
                         );
+                        if clean == "ender_dragon" {
+                            guard.broadcast_dim(
+                                dim,
+                                encode_boss_event_add(uuid, "Ender Dragon", 1.0, 0, 0, 0x04, comp),
+                            );
+                        } else if clean == "wither" {
+                            guard.broadcast_dim(
+                                dim,
+                                encode_boss_event_add(uuid, "Wither", 1.0, 5, 0, 0x05, comp),
+                            );
+                        }
+                        guard.mobs.push(mob);
                     }
-                    guard.mobs.push(mob);
                     let _ = tx.try_send(encode_system_chat(
                         &format!("Summoned minecraft:{clean} (entity #{eid})"),
                         false,

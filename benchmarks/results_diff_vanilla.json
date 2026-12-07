@@ -3,8 +3,13 @@
   "protocol_version": 772,
   "atomic_offline_survival": {
     "all_passed": true,
-    "passed_count": 20,
+    "passed_count": 28,
     "tests": {
+      "anvil_open_and_live_rename": {
+        "anvil_opened": true,
+        "anvil_output_produced": true,
+        "passed": true
+      },
       "blast_furnace_100tick_smelting": {
         "blast_furnace_opened": true,
         "passed": true,
@@ -15,6 +20,11 @@
         "broken_to_air": true,
         "passed": true,
         "placed_cobblestone": true
+      },
+      "boss_wither_spawn_and_boss_bar": {
+        "boss_bar_added": true,
+        "passed": true,
+        "wither_spawned": true
       },
       "combat_iframes_and_respawn": {
         "damage_and_knockback_synced": true,
@@ -54,9 +64,19 @@
         "passed": true,
         "respawned_in_nether": true
       },
+      "enchanting_table_open_and_offers": {
+        "enchanting_screen_opened": true,
+        "level_offers_synced": true,
+        "passed": true
+      },
       "farming_hoe_tilling_and_bonemeal": {
         "bonemeal_grew_wheat": true,
+        "hoe_idx": 0,
         "passed": true,
+        "soil_seen": [
+          9,
+          4350
+        ],
         "tilled_farmland": true
       },
       "fill_command_and_observer_pulse": {
@@ -79,13 +99,41 @@
           0
         ]
       },
+      "grindstone_workstation_open": {
+        "grindstone_screen_opened": true,
+        "passed": true
+      },
       "inventory_and_2x2_crafting": {
         "crafted_4_oak_planks": true,
+        "inv_non_empty": [
+          [
+            9,
+            36,
+            4
+          ],
+          [
+            36,
+            134,
+            1
+          ]
+        ],
+        "last_chats": [
+          "\n\b\u0000\u0004text\u0000\u000fGave oak_log x2\u0000\u0000",
+          "\n\b\u0000\u0004text\u0000\u0017SETBLOCK -4 64 0 = 8202\u0000\u0000",
+          "\n\b\u0000\u0004text\u0000\u0017SETBLOCK -3 64 0 = 4202\u0000\u0000",
+          "\n\b\u0000\u0004text\u0000\u0017SETBLOCK -2 64 0 = 5811\u0000\u0000"
+        ],
         "passed": true,
         "received_oak_log": true
       },
       "inventory_drop_item_entity": {
         "item_entity_69_spawned": true,
+        "passed": true
+      },
+      "lighting_torch_light_update": {
+        "chunk_light_sections": 81,
+        "glowstone_placed_lum15": true,
+        "light_update_packets": 1,
         "passed": true
       },
       "mob_summon_pve_combat_and_loot": {
@@ -98,12 +146,16 @@
         "chunks_received": 9,
         "entity_id": 10,
         "passed": true,
-        "playable_ms": 24.25
+        "playable_ms": 61.84
       },
       "redstone_lever_wire_lamp": {
         "passed": true,
         "redstone_lamp_lit": true,
         "wire_power_15": true
+      },
+      "redstone_trapdoor_activation": {
+        "passed": true,
+        "trapdoor_opened_by_redstone": true
       },
       "status_effects_and_enchanted_combat": {
         "passed": true,
@@ -115,41 +167,57 @@
         "passed": true,
         "pickaxe_durability_decreased": true,
         "stone_loot_dropped": true
+      },
+      "vehicle_boat_mount_and_dismount": {
+        "boat_spawned": true,
+        "dismounted_on_sneak": true,
+        "mounted_set_passengers": true,
+        "passed": true
+      },
+      "villager_trading_merchant_offers": {
+        "merchant_offers_received": 4,
+        "merchant_screen_opened": true,
+        "passed": true
       }
     },
-    "total_count": 20
+    "total_count": 28
   },
   "atomic_online_mode_crypto": {
-    "chunks_received": 81,
+    "chunks_received": 57,
     "encrypted_aes128_cfb8": true,
     "encrypted_chat_echo": true,
     "passed": true,
-    "playable_ms": 26.37,
+    "playable_ms": 64.46,
     "test": "online_mode_rsa_aes_auth",
     "mojang_session_calls": 1,
-    "verified_server_hash_sample": "c9e2df1ff5bf103f13b8e32d092e949bb7d14cc"
+    "verified_server_hash_sample": "-1f3fda63d7a860df0b77c58385d5305f0909deb6"
   },
   "paper_1_21_8_differential": {
-    "boot_secs": 59.33,
+    "boot_secs": 65.86,
     "probe": {
       "addr": "127.0.0.1:25605",
       "chat_count": 1,
       "chunks_received": 117,
-      "entity_id": 21,
+      "entity_id": 31,
       "host": "127.0.0.1",
       "ok": true,
-      "playable_ms": 689.122,
+      "playable_ms": 675.84,
       "spawn_pos": [
-        10.5,
+        6.5,
         -60.0,
-        4.0
+        3.0
       ],
-      "spawned_entities": 3
+      "spawned_entities": 11
     },
     "diff": {
       "all_passed": true,
-      "passed_count": 20,
+      "passed_count": 28,
       "tests": {
+        "anvil_open_and_live_rename": {
+          "anvil_opened": true,
+          "anvil_output_produced": true,
+          "passed": true
+        },
         "blast_furnace_100tick_smelting": {
           "blast_furnace_opened": true,
           "passed": true,
@@ -160,6 +228,11 @@
           "broken_to_air": true,
           "passed": true,
           "placed_cobblestone": true
+        },
+        "boss_wither_spawn_and_boss_bar": {
+          "boss_bar_added": true,
+          "passed": true,
+          "wither_spawned": true
         },
         "combat_iframes_and_respawn": {
           "damage_and_knockback_synced": true,
@@ -190,18 +263,28 @@
           "passed": true
         },
         "dimension_end_travel": {
-          "end_chunks_streamed": 9,
+          "end_chunks_streamed": 12,
           "passed": true,
           "respawned_in_end": true
         },
         "dimension_nether_travel": {
-          "nether_chunks_streamed": 6,
+          "nether_chunks_streamed": 12,
           "passed": true,
           "respawned_in_nether": true
         },
+        "enchanting_table_open_and_offers": {
+          "enchanting_screen_opened": true,
+          "level_offers_synced": true,
+          "passed": true
+        },
         "farming_hoe_tilling_and_bonemeal": {
           "bonemeal_grew_wheat": true,
+          "hoe_idx": 0,
           "passed": true,
+          "soil_seen": [
+            4350,
+            4350
+          ],
           "tilled_farmland": true
         },
         "fill_command_and_observer_pulse": {
@@ -219,18 +302,46 @@
           "fell_from_origin": true,
           "passed": true,
           "sand_pos": [
-            2,
+            6,
             -54,
-            8
+            -6
           ]
+        },
+        "grindstone_workstation_open": {
+          "grindstone_screen_opened": true,
+          "passed": true
         },
         "inventory_and_2x2_crafting": {
           "crafted_4_oak_planks": true,
+          "inv_non_empty": [
+            [
+              36,
+              134,
+              1
+            ],
+            [
+              44,
+              36,
+              4
+            ]
+          ],
+          "last_chats": [
+            "\n\t\u0000\u0004with\n\u0000\u0000\u0000\u0003\u0003\u0000\u0000\u0000\u0000\u0000\u0002\u0000\b\u0000\u0005color\u0000\u0005white\n\u0000\u000bhover_event\b\u0000\u0002id\u0000\u0011minecraft:oak_log\b\u0000\u0006action\u0000\tshow_item\u0003\u0000\u0005count\u0000\u0000\u0000\u0001\u0000\t\u0000\u0004with\n\u0000\u0000\u0000\u0001\t\u0000\u0005extra\n\u0000\u0000\u0000\u0001\b\u0000\ttranslate\u0000\u0017block.minecraft.oak_log\u0000\b\u0000\u0004text\u0000\u0000\u0000\b\u0000\ttranslate\u0000\u0014chat.square_brackets\u0000\n\u0000\u000bclick_event\b\u0000\u0007command\u0000\u000f/tell DiffBotA \b\u0000\u0006action\u0000\u000fsuggest_command\u0000\b\u0000\tinsertion\u0000\bDiffBotA\n\u0000\u000bhover_event\b\u0000\u0004name\u0000\bDiffBotA\b\u0000\u0002id\u0000\u0010minecraft:player\b\u0000\u0006action\u0000\u000bshow_entity\u000b\u0000\u0004uuid\u0000\u0000\u0000\u0004n\u0138/\u07562M\ufffd\ufffd\"\u0006~'\ufffd|\u0000\b\u0000\u0004text\u0000\bDiffBotA\u0000\b\u0000\ttranslate\u0000\u001ccommands.give.success.single\u0000\u0000",
+            "\n\t\u0000\u0004with\u0003\u0000\u0000\u0000\u0003\u0000\u0000\u0000\u0000\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\b\u0000\ttranslate\u0000\u0019commands.setblock.success\u0000\u0000",
+            "\n\t\u0000\u0004with\u0003\u0000\u0000\u0000\u0003\u0000\u0000\u0000\u0001\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\b\u0000\ttranslate\u0000\u0019commands.setblock.success\u0000\u0000",
+            "\n\t\u0000\u0004with\u0003\u0000\u0000\u0000\u0003\u0000\u0000\u0000\u0002\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\ufffd\b\u0000\ttranslate\u0000\u0019commands.setblock.success\u0000\u0000"
+          ],
           "passed": true,
           "received_oak_log": true
         },
         "inventory_drop_item_entity": {
           "item_entity_69_spawned": true,
+          "passed": true
+        },
+        "lighting_torch_light_update": {
+          "chunk_light_sections": 117,
+          "glowstone_placed_lum15": true,
+          "light_update_packets": 0,
           "passed": true
         },
         "mob_summon_pve_combat_and_loot": {
@@ -241,14 +352,18 @@
         },
         "protocol_handshake_spawn": {
           "chunks_received": 13,
-          "entity_id": 27,
+          "entity_id": 46,
           "passed": true,
-          "playable_ms": 265.16
+          "playable_ms": 320.69
         },
         "redstone_lever_wire_lamp": {
           "passed": true,
           "redstone_lamp_lit": true,
           "wire_power_15": true
+        },
+        "redstone_trapdoor_activation": {
+          "passed": true,
+          "trapdoor_opened_by_redstone": true
         },
         "status_effects_and_enchanted_combat": {
           "passed": true,
@@ -260,9 +375,20 @@
           "passed": true,
           "pickaxe_durability_decreased": true,
           "stone_loot_dropped": true
+        },
+        "vehicle_boat_mount_and_dismount": {
+          "boat_spawned": true,
+          "dismounted_on_sneak": true,
+          "mounted_set_passengers": true,
+          "passed": true
+        },
+        "villager_trading_merchant_offers": {
+          "merchant_offers_received": 2,
+          "merchant_screen_opened": true,
+          "passed": true
         }
       },
-      "total_count": 20
+      "total_count": 28
     }
   }
 }

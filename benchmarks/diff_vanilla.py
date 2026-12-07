@@ -237,7 +237,7 @@ def test_paper_differential() -> dict:
 
 
 def main():
-    print("[1/3] Running 20-suite Protocol 772 survival verification on AtomicMC...")
+    print("[1/3] Running 28-suite Protocol 772 survival verification on AtomicMC...")
     atomic_off = test_atomic_offline()
     print(f"  AtomicMC Offline Survival: {atomic_off.get('passed_count')}/{atomic_off.get('total_count')} passed")
 

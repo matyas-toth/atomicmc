@@ -14,7 +14,7 @@ use crate::section::{ChunkSection, SectionInterner};
 use crate::structures::{
     end_fountain_block_at, nether_fortress_block_at, stamp_overworld_structures_section,
 };
-use crate::vanilla_noise::{biome_name, overworld_router, ChunkDensityGrid};
+use crate::vanilla_noise::{biome_name, overworld_chunk_grid, ChunkDensityGrid};
 use crate::{ChunkPos, Dimension, SECTION_VOLUME, WORLD_MIN_Y};
 use atomic_data::default_state_by_name;
 use atomic_protocol::packets::write_chunk_header;
@@ -145,7 +145,11 @@ pub fn biome_at(seed: u64, wx: i32, wz: i32, surf_y: i32) -> BiomeKind {
 /// Deterministic Overworld terrain surface height at `(wx, wz)` using the official MC 1.21.8 NoiseRouter!
 #[inline]
 pub fn surface_height(seed: u64, wx: i32, wz: i32) -> i32 {
-    overworld_router(seed).find_surface_y(wx, wz)
+    let cx = wx.div_euclid(16);
+    let cz = wz.div_euclid(16);
+    let lx = wx.rem_euclid(16) as usize;
+    let lz = wz.rem_euclid(16) as usize;
+    overworld_chunk_grid(seed, cx, cz).surface_at(lx, lz)
 }
 
 /// Official MC 1.21.8 SurfaceRules top/subsurface block selection for any of the 65 biomes.
@@ -391,12 +395,16 @@ pub fn procedural_block_at(seed: u64, wx: i32, wy: i32, wz: i32) -> u16 {
         };
     }
 
-    let router = overworld_router(seed);
-    let surf = router.find_surface_y(wx, wz);
+    let cx = wx.div_euclid(16);
+    let cz = wz.div_euclid(16);
+    let lx = wx.rem_euclid(16) as usize;
+    let lz = wz.rem_euclid(16) as usize;
+    let grid = overworld_chunk_grid(seed, cx, cz);
+    let surf = grid.surface_at(lx, lz);
     if wy > surf + 7 && wy > SEA_LEVEL {
         return blocks::AIR;
     }
-    let biome_id = router.sample_biome_at(wx, surf, wz);
+    let biome_id = grid.biome_at(lx, lz);
     let (top_blk, sub_blk, can_grass) = biome_surface_blocks(biome_id, surf);
 
     if wy > surf {
@@ -410,20 +418,20 @@ pub fn procedural_block_at(seed: u64, wx: i32, wy: i32, wz: i32) -> u16 {
             };
         }
         if wy <= surf + 7 {
-            let cx = wx.div_euclid(16);
-            let cz = wz.div_euclid(16);
             let bx0 = cx * 16;
             let bz0 = cz * 16;
             for tx in (bx0 + 2)..=(bx0 + 13) {
                 if (tx - wx).abs() > 2 || tx.rem_euclid(5) != 2 {
                     continue;
                 }
+                let tlx = (tx - bx0) as usize;
                 for tz in (bz0 + 2)..=(bz0 + 13) {
                     if (tz - wz).abs() > 2 || tz.rem_euclid(5) != 2 {
                         continue;
                     }
-                    let ts = router.find_surface_y(tx, tz);
-                    let tb = router.sample_biome_at(tx, ts, tz);
+                    let tlz = (tz - bz0) as usize;
+                    let ts = grid.surface_at(tlx, tlz);
+                    let tb = grid.biome_at(tlx, tlz);
                     if let Some((log_b, leaf_b)) = tree_species_for_biome(seed, tx, tz, ts, tb) {
                         let dy = wy - ts;
                         if tx == wx && tz == wz && (1..=4).contains(&dy) {
@@ -448,7 +456,7 @@ pub fn procedural_block_at(seed: u64, wx: i32, wy: i32, wz: i32) -> u16 {
         return blocks::AIR;
     }
 
-    let d = router.eval_df_point(crate::generated_worldgen::DF_FINAL_DENSITY, wx, wy, wz);
+    let d = grid.sample_block(lx, wy, lz);
     if d <= 0.0 {
         return if wy <= -54 {
             blocks::LAVA
@@ -472,39 +480,6 @@ pub struct GeneratedChunk {
     pub dimension: Dimension,
     pub sections: Vec<Arc<ChunkSection>>,
     pub surface_heights: [i16; 256],
-}
-
-/// Extract per-column top solid Y (`surf_map`) directly from the MC 1.21.8 4x8x4 `ChunkDensityGrid`!
-fn compute_chunk_surface_from_grid(grid: &ChunkDensityGrid) -> ([i32; 256], i32) {
-    let mut surf_map = [SEA_LEVEL; 256];
-    let mut max_surf = SEA_LEVEL;
-    for lz in 0..16usize {
-        let row_z = lz << 4;
-        for lx in 0..16usize {
-            let mut top_y = -60;
-            // Coarse scan top-down by 4, then refine exact surface block
-            let mut y = 252;
-            while y >= -60 {
-                if grid.sample_block(lx, y, lz) > 0.0 {
-                    let mut ry = (y + 3).min(255);
-                    while ry >= y {
-                        if grid.sample_block(lx, ry, lz) > 0.0 {
-                            top_y = ry;
-                            break;
-                        }
-                        ry -= 1;
-                    }
-                    break;
-                }
-                y -= 4;
-            }
-            surf_map[row_z | lx] = top_y;
-            if top_y > max_surf {
-                max_surf = top_y;
-            }
-        }
-    }
-    (surf_map, max_surf)
 }
 
 #[inline]
@@ -764,9 +739,12 @@ pub fn encode_procedural_chunk_direct_dim(
         return finish_chunk_packet_dim(dim, pos, &heights, &sec_writer.buf, compression);
     }
 
-    let router = overworld_router(seed);
-    let grid = router.sample_chunk_grid(pos.x, pos.z);
-    let (surf_map, max_surf) = compute_chunk_surface_from_grid(&grid);
+    let grid = overworld_chunk_grid(seed, pos.x, pos.z);
+    let mut surf_map = [0i32; 256];
+    for i in 0..256 {
+        surf_map[i] = grid.surf_map[i] as i32;
+    }
+    let max_surf = grid.max_surf as i32;
     let mut heights = [0i16; 256];
     let mut trees: [(usize, usize, i32, u16, u16); 16] = [(0, 0, 0, 0, 0); 16];
     let mut tree_count = 0usize;
@@ -1026,9 +1004,12 @@ pub fn generate_chunk_dim(
         };
     }
 
-    let router = overworld_router(seed);
-    let grid = router.sample_chunk_grid(pos.x, pos.z);
-    let (surf_map, max_surf) = compute_chunk_surface_from_grid(&grid);
+    let grid = overworld_chunk_grid(seed, pos.x, pos.z);
+    let mut surf_map = [0i32; 256];
+    for i in 0..256 {
+        surf_map[i] = grid.surf_map[i] as i32;
+    }
+    let max_surf = grid.max_surf as i32;
     let mut heights = [0i16; 256];
     let mut trees: Vec<(usize, usize, i32, u16, u16)> = Vec::new();
 

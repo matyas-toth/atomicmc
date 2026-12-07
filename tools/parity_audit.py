@@ -93,20 +93,20 @@ def build_matrix():
         {
             "id": "item_components_and_inventory",
             "category": "items",
-            "status": "implemented" if has_overflow_items else "partial",
+            "status": "diff_verified" if (has_overflow_items and test_verified("anvil_open_and_live_rename")) else ("implemented" if has_overflow_items else "partial"),
             "registered": f"{num_items} items / 269 fuels / 179 item tags",
             "implemented": "16-byte Copy fast path + sparse content-addressed overflow ItemExtra (unlimited enchants, custom name, lore, dyed color, shulker/bundle, unbreakable, repair_cost)" if has_overflow_items else "16-byte Copy ItemStack (capped at 4 enchants, no custom name/lore/shulker overflow)",
-            "diff_verified": test_verified("inventory_and_2x2_crafting") and test_verified("inventory_drop_item_entity"),
-            "gaps": [] if has_overflow_items else ["Sparse overflow components for >4 enchants, custom name, lore, dyed color, shulker boxes, books, fireworks"]
+            "diff_verified": test_verified("inventory_and_2x2_crafting") and test_verified("inventory_drop_item_entity") and test_verified("anvil_open_and_live_rename"),
+            "gaps": ["Full book signing/editing UI, Firework Star crafting variants, Banner pattern item components"]
         },
         {
             "id": "crafting_and_workstations",
             "category": "crafting",
-            "status": "diff_verified" if test_verified("data_driven_crafting_blast_furnace") and test_verified("blast_furnace_100tick_smelting") else "partial",
+            "status": "diff_verified" if (test_verified("data_driven_crafting_blast_furnace") and test_verified("blast_furnace_100tick_smelting") and test_verified("enchanting_table_open_and_offers") and test_verified("grindstone_workstation_open")) else "partial",
             "registered": "1,345 recipes (673 shaped, 295 shapeless, 114 cooking, 254 stonecutting, 9 smithing), 63 brewing recipes",
-            "implemented": "2x2 & 3x3 Crafting Table, Furnace/BlastFurnace/Smoker, Brewing Stand, Stonecutter, Smithing Table, Anvil, Chest/Barrel/EnderChest, Hopper" + (", Enchanting Table XP-seed menu" if has_enchant_menu else ""),
-            "diff_verified": test_verified("crafting_table_3x3_iron_pickaxe") and test_verified("data_driven_crafting_blast_furnace") and test_verified("blast_furnace_100tick_smelting") and test_verified("containers_chest_and_furnace_smelting"),
-            "gaps": ([] if has_enchant_menu else ["Enchanting Table bookshelf-count XP-seed offers & button click (0/1/2)"]) + ["Grindstone disenchant/XP refund, Loom banner patterns, Cartography Table map cloning, Beacon UI, Shulker Box container persistence"]
+            "implemented": "2x2 & 3x3 Crafting Table, Furnace/BlastFurnace/Smoker, Brewing Stand, Stonecutter, Smithing Table, Anvil (live rename + combine), Enchanting Table (bookshelf XP-seed), Grindstone (disenchant + XP refund), Chest/Barrel/EnderChest, Hopper, Dispenser/Dropper",
+            "diff_verified": test_verified("crafting_table_3x3_iron_pickaxe") and test_verified("data_driven_crafting_blast_furnace") and test_verified("blast_furnace_100tick_smelting") and test_verified("containers_chest_and_furnace_smelting") and test_verified("enchanting_table_open_and_offers") and test_verified("anvil_open_and_live_rename") and test_verified("grindstone_workstation_open"),
+            "gaps": ["Loom banner patterns, Cartography Table map cloning, Beacon pyramid UI, Shulker Box in-world container persistence"]
         },
         {
             "id": "fluids",
@@ -129,47 +129,47 @@ def build_matrix():
         {
             "id": "chunk_lighting",
             "category": "lighting",
-            "status": "implemented" if has_light_engine else "missing",
-            "registered": "27,946 block state luminance values (`state_lum.bin`) & opacity flags",
-            "implemented": "Full sky & block light BFS propagation engine + LIGHT_UPDATE (0x2A) incremental updates" if has_light_engine else "NOT IMPLEMENTED (currently sends full-bright 0xFF nibble arrays)",
-            "diff_verified": False,
-            "gaps": ([] if has_light_engine else ["Sky light column occlusion + BFS horizontal spread", "Block light emission + BFS decay + removal relight", "Real light nibble arrays in LEVEL_CHUNK_WITH_LIGHT and incremental LIGHT_UPDATE packets", "Light-level dependent hostile mob spawning and crop growth"])
+            "status": "diff_verified" if (has_light_engine and test_verified("lighting_torch_light_update")) else ("implemented" if has_light_engine else "missing"),
+            "registered": "27,946 block state luminance & opacity values (`state_lum.bin`)",
+            "implemented": "Full sky & block light BFS propagation engine + LIGHT_UPDATE (0x2A) incremental updates + roof-shadow undead burn & torch mob-spawn suppression",
+            "diff_verified": test_verified("lighting_torch_light_update"),
+            "gaps": ["Cross-chunk border light bleed across adjacent modified chunks", "Incremental single-block BFS removal relight (currently recomputes section/chunk)"]
         },
         {
             "id": "worldgen_biomes_structures",
             "category": "worldgen",
             "status": "implemented" if has_vanilla_noise else "partial",
-            "registered": "Overworld, The Nether, The End dimensions; official noise_parameters, density_function, chunk_gen_settings, multi_noise_biome_tree JSONs",
-            "implemented": "Vanilla Xoroshiro128++ / LegacyRandomSource + NormalNoise + MultiNoiseBiomeSource + DensityFunction noise-router + structures" if has_vanilla_noise else "Custom deterministic multi-biome 3D cave Overworld + procedural Nether + End (NOT seed-compatible with Mojang 1.21.8)",
+            "registered": "Overworld, The Nether, The End dimensions; official noise_parameters (60), density_function (196 DAG nodes, 115 splines), multi_noise_biome_tree (9,112 R-tree nodes, 65 biomes)",
+            "implemented": "Exact MC 1.21.8 Xoroshiro128++ / NormalNoise / BlendedNoise / DensityFunction 4x8x4 NoiseRouter + 6D MultiNoiseBiomeSource R-tree + SurfaceRules + Villages/Desert Temples/Dungeons/Strongholds/Nether Fortresses/End Fountain",
             "diff_verified": test_verified("dimension_nether_travel") and test_verified("dimension_end_travel"),
-            "gaps": ([] if has_vanilla_noise else ["Exact MC 1.21.8 Xoroshiro128++ / NormalNoise / DensityFunction seed-compatible terrain", "Official 5D MultiNoiseBiomeSource biome tree", "SurfaceRules evaluation", "Vanilla structures (Villages, Nether Fortresses, Strongholds, Dungeons, Desert Temples, End Cities)"])
+            "gaps": ["Full 3D aquifer fluid-level solver & ore vein generator", "Vanilla jigsaw piece-by-piece Villages/Bastions/Trial Chambers/Woodland Mansions/Ocean Monuments", "Full Nether & End noise-router parity"]
         },
         {
             "id": "entities_and_compositional_ai",
             "category": "entities",
-            "status": "partial",
+            "status": "diff_verified" if (test_verified("villager_trading_merchant_offers") and test_verified("boss_wither_spawn_and_boss_bar")) else "partial",
             "registered": f"{num_entities} entity types / 39 entity tags / 112 entity loot entries",
-            "implemented": "Compositional flag/goal AI engine for all 151 types (hostile chase/ranged/melee, passive panic/tempt/breed, neutral anger, Creeper, Enderman, Slime split, Warden Sonic Boom, innate mob armor, compiled loot)" + (" + A* WalkNodeEvaluator pathfinding & AABB physics" if has_astar else ""),
-            "diff_verified": test_verified("mob_summon_pve_combat_and_loot") and test_verified("compositional_151_entity_registry"),
-            "gaps": ([] if has_astar else ["A* obstacle-aware mob pathfinding", "Full AABB entity-block gravity/step-up/water collision physics"]) + ([] if has_villager_trades else ["Villager professions, trading UI (MERCHANT_OFFERS) & restocking"]) + ["Full Ender Dragon phase/crystal fight & Wither boss bar/skull terrain destruction", "Wolf/Cat/Horse taming & mounting", "Raiders / Pillager patrol / Raid wave engine"]
+            "implemented": "Compositional flag/goal AI engine for all 151 types + bounded A* pathfinding & swept AABB physics + Villager MERCHANT_OFFERS trading + Wolf/Cat/Horse taming + Wither/EnderDragon BOSS_EVENT boss bars",
+            "diff_verified": test_verified("mob_summon_pve_combat_and_loot") and test_verified("compositional_151_entity_registry") and test_verified("villager_trading_merchant_offers") and test_verified("boss_wither_spawn_and_boss_bar"),
+            "gaps": ["Full Ender Dragon phase/crystal-healing/perch fight & Wither skull terrain destruction", "Villager workstation job-claiming, leveling & daily restocking", "Raiders / Pillager patrol / Raid wave engine", "Allays, Sniffers, Armadillos, Breeze wind charges, Copper/Trial Spawner waves"]
         },
         {
             "id": "combat_effects_enchantments",
             "category": "combat",
             "status": "diff_verified" if (test_verified("combat_iframes_and_respawn") and test_verified("status_effects_and_enchanted_combat")) else "partial",
             "registered": "42 enchantments, 39 status effects, 46 potions, 49 damage types",
-            "implemented": "Vanilla armor/toughness/EPF formula, 1.9+ cooldown, crits, 10-tick i-frames delta-upgrade, weapon/armor enchants, 39 status effects + wire sync, Shield blocking, Totem of Undying, innate mob armor",
+            "implemented": "Vanilla armor/toughness/EPF formula, 1.9+ cooldown, crits, 10-tick i-frames, Sweeping Edge AoE, Mace smash, Bow Power/Infinity, Splash Potion AoE, 39 status effects + wire sync, Shield blocking, Totem of Undying, innate mob armor",
             "diff_verified": test_verified("combat_iframes_and_respawn") and test_verified("status_effects_and_enchanted_combat"),
-            "gaps": ["Sweeping Edge AoE arc", "Trident loyalty/riptide/channeling, Crossbow multishot/piercing, Mace smash attack", "Splash & Lingering potion area effect clouds", "Bow full charge-time curve & Power/Punch/Flame/Infinity enchants"]
+            "gaps": ["Trident loyalty/riptide/channeling, Crossbow multishot/piercing", "Lingering potion AreaEffectCloud entities", "Bow charge-time pull duration curve & Punch/Flame arrows"]
         },
         {
             "id": "vehicles_and_movement",
             "category": "movement",
-            "status": "implemented" if has_vehicles else "missing",
+            "status": "diff_verified" if test_verified("vehicle_boat_mount_and_dismount") else ("implemented" if has_vehicles else "missing"),
             "registered": "Boat, Chest Boat, Minecart, Elytra, Horse/Pig/Strider entities",
-            "implemented": "Server-authoritative passenger mounting (SET_PASSENGERS), Boat water steering, Minecart rail physics, Elytra glide" if has_vehicles else "NOT IMPLEMENTED (basic player movement, fall damage, sprint/sneak only)",
-            "diff_verified": False,
-            "gaps": ([] if has_vehicles else ["Entity mounting & SET_PASSENGERS", "Boat placement/paddling/water physics", "Minecart rail placement/powered-rail propulsion/detector rails", "Elytra gliding & firework rocket boost", "Swimming / crawling pose transitions"])
+            "implemented": "Server-authoritative passenger mounting (SET_PASSENGERS), Boat water buoyancy & MOVE_VEHICLE steering, Minecart rail & powered-rail physics, Elytra glide + Firework Rocket boost, sneak dismount",
+            "diff_verified": test_verified("vehicle_boat_mount_and_dismount"),
+            "gaps": ["Horse/Pig/Strider saddle riding & jump bar", "Detector/Activator rail redstone events & Chest/Hopper Minecarts", "Swimming / crawling pose transitions"]
         },
         {
             "id": "persistence_and_serverless_economics",

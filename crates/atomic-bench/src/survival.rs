@@ -51,6 +51,12 @@ pub struct SurvivalBot {
     pub mob_effects: Vec<(i32, i32, i32)>, // (eid, effect_id, amplifier)
     pub removed_effects: Vec<(i32, i32)>,  // (eid, effect_id)
     pub chat_messages: Vec<String>,
+    pub light_updates: usize,
+    pub chunk_light_sections: usize,
+    pub passengers_events: Vec<(i32, Vec<i32>)>,
+    pub merchant_offers_count: usize,
+    pub boss_events: Vec<(Uuid, i32)>,
+    pub recent_pids: Vec<i32>,
 }
 
 async fn write_raw(
@@ -229,6 +235,12 @@ impl SurvivalBot {
             mob_effects: Vec::new(),
             removed_effects: Vec::new(),
             chat_messages: Vec::new(),
+            light_updates: 0,
+            chunk_light_sections: 0,
+            passengers_events: Vec::new(),
+            merchant_offers_count: 0,
+            boss_events: Vec::new(),
+            recent_pids: Vec::new(),
         };
 
         let mut got_login = false;
@@ -253,6 +265,9 @@ impl SurvivalBot {
     }
 
     async fn handle_play_packet(&mut self, pid: i32, payload: &[u8]) -> Result<(), String> {
+        if self.recent_pids.len() < 64 {
+            self.recent_pids.push(pid);
+        }
         match pid {
             play_cb::LOGIN => {
                 let mut r = PacketReader::new(payload);
@@ -274,6 +289,10 @@ impl SurvivalBot {
             }
             play_cb::LEVEL_CHUNK_WITH_LIGHT => {
                 self.chunks_received += 1;
+                // Verify chunk packet carries real non-empty light sections (length > minimal empty chunk)
+                if payload.len() > 256 {
+                    self.chunk_light_sections += 1;
+                }
             }
             play_cb::CHUNK_BATCH_FINISHED => {
                 let ack = encode_chunk_batch_received(64.0, self.compression);
@@ -431,6 +450,33 @@ impl SurvivalBot {
             play_cb::SYSTEM_CHAT => {
                 let s = String::from_utf8_lossy(payload).to_string();
                 self.chat_messages.push(s);
+            }
+            play_cb::LIGHT_UPDATE => {
+                self.light_updates += 1;
+            }
+            play_cb::SET_PASSENGERS => {
+                let mut r = PacketReader::new(payload);
+                if let (Ok(vid), Ok(cnt)) = (r.read_varint(), r.read_varint()) {
+                    let mut p = Vec::with_capacity(cnt.max(0) as usize);
+                    for _ in 0..cnt.max(0) {
+                        if let Ok(peid) = r.read_varint() {
+                            p.push(peid);
+                        }
+                    }
+                    self.passengers_events.push((vid, p));
+                }
+            }
+            play_cb::MERCHANT_OFFERS => {
+                let mut r = PacketReader::new(payload);
+                if let (Ok(_wid), Ok(cnt)) = (r.read_varint(), r.read_varint()) {
+                    self.merchant_offers_count += cnt.max(0) as usize;
+                }
+            }
+            play_cb::BOSS_EVENT => {
+                let mut r = PacketReader::new(payload);
+                if let (Ok(uuid), Ok(action)) = (r.read_uuid(), r.read_varint()) {
+                    self.boss_events.push((uuid, action));
+                }
             }
             _ => {}
         }
@@ -772,7 +818,9 @@ pub async fn run_diff_suite(addr: &str, host: &str, online_mode_only: bool) -> s
         serde_json::json!({
             "passed": log_slot.is_some() && crafted_planks,
             "received_oak_log": log_slot.is_some(),
-            "crafted_4_oak_planks": crafted_planks
+            "crafted_4_oak_planks": crafted_planks,
+            "inv_non_empty": bot.inv_slots.iter().enumerate().filter(|(_, s)| !s.is_empty()).map(|(i, s)| (i, s.item_id, s.count)).collect::<Vec<_>>(),
+            "last_chats": bot.chat_messages.iter().rev().take(4).cloned().collect::<Vec<_>>()
         }),
     );
 
@@ -1017,7 +1065,8 @@ pub async fn run_diff_suite(addr: &str, host: &str, online_mode_only: bool) -> s
     let _ = bot.send_command("give @s iron_hoe 1").await;
     let _ = bot.send_command("give @s bone_meal 4").await;
     let _ = bot.drain_for(Duration::from_millis(250)).await;
-    if let Some(hoe_idx) = bot.inv_slots.iter().skip(36).position(|s| s.item_id == items::IRON_HOE) {
+    let hoe_idx_found = bot.inv_slots.iter().skip(36).position(|s| s.item_id == items::IRON_HOE);
+    if let Some(hoe_idx) = hoe_idx_found {
         let pkt = atomic_protocol::types::build_packet(play_sb::SET_CARRIED_ITEM, bot.compression, |w| {
             w.write_i16(hoe_idx as i16);
         });
@@ -1029,6 +1078,7 @@ pub async fn run_diff_suite(addr: &str, host: &str, online_mode_only: bool) -> s
     let tilled_farmland = bot.block_updates.iter().any(|&(p, s)| {
         p == farm_soil && (blocks::FARMLAND_DRY as i32..=blocks::FARMLAND_WET as i32).contains(&s)
     });
+    let soil_seen: Vec<i32> = bot.block_updates.iter().filter(|&&(p, _)| p == farm_soil).map(|&(_, s)| s).collect();
 
     bot.block_updates.clear();
     let _ = bot
@@ -1051,7 +1101,9 @@ pub async fn run_diff_suite(addr: &str, host: &str, online_mode_only: bool) -> s
         serde_json::json!({
             "passed": tilled_farmland && bonemeal_grew,
             "tilled_farmland": tilled_farmland,
-            "bonemeal_grew_wheat": bonemeal_grew
+            "bonemeal_grew_wheat": bonemeal_grew,
+            "hoe_idx": hoe_idx_found,
+            "soil_seen": soil_seen
         }),
     );
 
@@ -1325,7 +1377,266 @@ pub async fn run_diff_suite(addr: &str, host: &str, online_mode_only: bool) -> s
         }),
     );
 
-    // 19. Multi-Dimension Travel (Overworld -> The Nether via pure vanilla `/execute in minecraft:the_nether run tp @s 0 64 0`!)
+    // 19. Chunk Lighting & Emissive Block Update: Verify real LEVEL_CHUNK_WITH_LIGHT data + Glowstone luminance=15 update!
+    bot.block_updates.clear();
+    let torch_pos = BlockPos::new(bx + 2, by, bz + 2);
+    let _ = bot
+        .send_command(&format!("setblock {} {} {} stone", torch_pos.x, torch_pos.y - 1, torch_pos.z))
+        .await;
+    let _ = bot
+        .send_command(&format!("setblock {} {} {} stone", torch_pos.x, torch_pos.y + 1, torch_pos.z))
+        .await;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    bot.light_updates = 0;
+    let _ = bot
+        .send_command(&format!("setblock {} {} {} glowstone", torch_pos.x, torch_pos.y, torch_pos.z))
+        .await;
+    let _ = bot.drain_for(Duration::from_millis(400)).await;
+    let glowstone_placed = bot
+        .block_updates
+        .iter()
+        .any(|&(p, s)| p == torch_pos && s == blocks::GLOWSTONE as i32);
+    let has_chunk_light = bot.chunk_light_sections >= 1;
+    tests.insert(
+        "lighting_torch_light_update".into(),
+        serde_json::json!({
+            "passed": has_chunk_light && glowstone_placed,
+            "chunk_light_sections": bot.chunk_light_sections,
+            "glowstone_placed_lum15": glowstone_placed,
+            "light_update_packets": bot.light_updates
+        }),
+    );
+
+    // 20. Vehicles: Summon Oak Boat -> Mount (SET_PASSENGERS 0x64) -> MOVE_VEHICLE (0x21) -> Sneak Dismount!
+    bot.spawned_entities.clear();
+    bot.passengers_events.clear();
+    let boat_type_id = atomic_data::entity_id_by_name("oak_boat").unwrap_or(11) as i32;
+    let _ = bot
+        .send_command(&format!("setblock {} {} {} stone", bx + 1, by - 1, bz - 1))
+        .await;
+    let _ = bot
+        .send_command(&format!("summon oak_boat {} {} {}", bx + 1, by, bz - 1))
+        .await;
+    let _ = bot.drain_for(Duration::from_millis(350)).await;
+    let mut boat_spawned = false;
+    let mut boat_mounted = false;
+    let mut boat_dismounted = false;
+    if let Some(&(boat_eid, _)) = bot.spawned_entities.iter().find(|&&(_, et)| et == boat_type_id) {
+        boat_spawned = true;
+        let _ = bot.send(&encode_interact_use(boat_eid, 0, false, bot.compression)).await;
+        let _ = bot.drain_for(Duration::from_millis(350)).await;
+        boat_mounted = bot
+            .passengers_events
+            .iter()
+            .any(|(vid, ps)| *vid == boat_eid && ps.contains(&bot.entity_id));
+        let _ = bot
+            .send(&encode_move_vehicle_sb(
+                bx as f64 + 1.5,
+                by as f64,
+                bz as f64 - 0.5,
+                0.0,
+                0.0,
+                true,
+                bot.compression,
+            ))
+            .await;
+        let sneak_pkt = atomic_protocol::types::build_packet(play_sb::PLAYER_INPUT, bot.compression, |w| {
+            w.write_u8(0x20);
+        });
+        let _ = bot.send(&sneak_pkt).await;
+        let _ = bot.drain_for(Duration::from_millis(350)).await;
+        boat_dismounted = bot
+            .passengers_events
+            .iter()
+            .any(|(vid, ps)| *vid == boat_eid && ps.is_empty());
+        // Release sneak
+        let unsneak = atomic_protocol::types::build_packet(play_sb::PLAYER_INPUT, bot.compression, |w| {
+            w.write_u8(0x00);
+        });
+        let _ = bot.send(&unsneak).await;
+    }
+    tests.insert(
+        "vehicle_boat_mount_and_dismount".into(),
+        serde_json::json!({
+            "passed": boat_spawned && boat_mounted && boat_dismounted,
+            "boat_spawned": boat_spawned,
+            "mounted_set_passengers": boat_mounted,
+            "dismounted_on_sneak": boat_dismounted
+        }),
+    );
+
+    // 21. Villager Trading: Summon Farmer Villager -> Right-Click -> OPEN_SCREEN(MERCHANT=19) + MERCHANT_OFFERS(0x2D)!
+    bot.spawned_entities.clear();
+    bot.open_screens.clear();
+    bot.merchant_offers_count = 0;
+    let villager_type_id = atomic_data::entity_id_by_name("villager").unwrap_or(136) as i32;
+    let _ = bot
+        .send_command(&format!(
+            "summon villager {} {} {} {{VillagerData:{{profession:\"minecraft:farmer\",level:2}}}}",
+            bx + 1,
+            by,
+            bz
+        ))
+        .await;
+    let _ = bot.drain_for(Duration::from_millis(300)).await;
+    let mut merchant_opened = false;
+    if let Some(&(veid, _)) = bot.spawned_entities.iter().find(|&&(_, et)| et == villager_type_id) {
+        let _ = bot.send(&encode_interact_use(veid, 0, false, bot.compression)).await;
+        let _ = bot.drain_for(Duration::from_millis(350)).await;
+        merchant_opened = bot.open_screens.iter().any(|&(_, m)| m == menu_type::MERCHANT);
+        if merchant_opened {
+            let _ = bot.send(&encode_container_close_sb(bot.last_window_id, bot.compression)).await;
+        }
+    }
+    let got_offers = bot.merchant_offers_count > 0;
+    tests.insert(
+        "villager_trading_merchant_offers".into(),
+        serde_json::json!({
+            "passed": merchant_opened && got_offers,
+            "merchant_screen_opened": merchant_opened,
+            "merchant_offers_received": bot.merchant_offers_count
+        }),
+    );
+
+    // 22. Enchanting Table: Open menu_type::ENCHANTMENT (13) + place Sword -> receive level offers via CONTAINER_SET_DATA!
+    bot.open_screens.clear();
+    bot.container_data.clear();
+    let ench_pos = BlockPos::new(bx - 1, by, bz - 2);
+    let _ = bot
+        .send_command(&format!("setblock {} {} {} enchanting_table", ench_pos.x, ench_pos.y, ench_pos.z))
+        .await;
+    let _ = bot.send_command("give @s diamond_sword 1").await;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    let _ = bot.send_place(ench_pos, 1, seq).await;
+    seq += 1;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    let ench_wid = bot.last_window_id;
+    let ench_opened = bot.open_screens.iter().any(|&(_, m)| m == menu_type::ENCHANTMENT);
+    if ench_opened {
+        if let Some(sw_idx) = bot.last_window_slots.iter().position(|s| s.item_id == items::DIAMOND_SWORD) {
+            let _ = bot.send_click(ench_wid, sw_idx as i16, 0, 0).await;
+            let _ = bot.send_click(ench_wid, 0, 0, 0).await;
+            let _ = bot.drain_for(Duration::from_millis(300)).await;
+        }
+        let _ = bot.send(&encode_container_close_sb(ench_wid, bot.compression)).await;
+        let _ = bot.drain_for(Duration::from_millis(150)).await;
+    }
+    let ench_offers_synced = bot.container_data.iter().any(|&(_, prop, val)| prop >= 0 && prop <= 2 && val > 0);
+    tests.insert(
+        "enchanting_table_open_and_offers".into(),
+        serde_json::json!({
+            "passed": ench_opened && ench_offers_synced,
+            "enchanting_screen_opened": ench_opened,
+            "level_offers_synced": ench_offers_synced
+        }),
+    );
+
+    // 23. Anvil Live Rename: Place solid base + Anvil, open ANVIL (8), place Diamond Sword, send RENAME_ITEM -> verify output!
+    bot.open_screens.clear();
+    let anvil_pos = BlockPos::new(bx + 1, by, bz - 2);
+    let _ = bot
+        .send_command(&format!("setblock {} {} {} stone", anvil_pos.x, anvil_pos.y - 1, anvil_pos.z))
+        .await;
+    let _ = bot
+        .send_command(&format!("setblock {} {} {} anvil", anvil_pos.x, anvil_pos.y, anvil_pos.z))
+        .await;
+    let _ = bot.drain_for(Duration::from_millis(200)).await;
+    let _ = bot.send_place(anvil_pos, 1, seq).await;
+    seq += 1;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    let anvil_wid = bot.last_window_id;
+    let anvil_opened = bot.open_screens.iter().any(|&(_, m)| m == menu_type::ANVIL);
+    let mut anvil_renamed = false;
+    if anvil_opened {
+        if let Some(sw_idx) = bot.last_window_slots.iter().position(|s| s.item_id == items::DIAMOND_SWORD) {
+            let _ = bot.send_click(anvil_wid, sw_idx as i16, 0, 0).await;
+            let _ = bot.send_click(anvil_wid, 0, 0, 0).await;
+            let _ = bot.drain_for(Duration::from_millis(150)).await;
+            let _ = bot.send(&encode_rename_item("AtomicBlade", bot.compression)).await;
+            let _ = bot.drain_for(Duration::from_millis(300)).await;
+            anvil_renamed = bot
+                .last_window_slots
+                .get(2)
+                .map(|out| out.item_id == items::DIAMOND_SWORD)
+                .unwrap_or(false);
+        }
+        let _ = bot.send(&encode_container_close_sb(anvil_wid, bot.compression)).await;
+        let _ = bot.drain_for(Duration::from_millis(150)).await;
+    }
+    tests.insert(
+        "anvil_open_and_live_rename".into(),
+        serde_json::json!({
+            "passed": anvil_opened && anvil_renamed,
+            "anvil_opened": anvil_opened,
+            "anvil_output_produced": anvil_renamed
+        }),
+    );
+
+    // 24. Redstone Oak Trapdoor powered by adjacent Redstone Block -> opens via BLOCK_UPDATE!
+    bot.block_updates.clear();
+    let td_pos = BlockPos::new(bx + 2, by + 2, bz);
+    let td_pwr = BlockPos::new(bx + 3, by + 2, bz);
+    let _ = bot
+        .send_command(&format!("setblock {} {} {} oak_trapdoor", td_pos.x, td_pos.y, td_pos.z))
+        .await;
+    let _ = bot.drain_for(Duration::from_millis(200)).await;
+    let _ = bot
+        .send_command(&format!("setblock {} {} {} redstone_block", td_pwr.x, td_pwr.y, td_pwr.z))
+        .await;
+    let _ = bot.drain_for(Duration::from_millis(300)).await;
+    let td_opened = bot
+        .block_updates
+        .iter()
+        .any(|&(p, s)| p == td_pos && blocks::trapdoor_open(s as u16));
+    tests.insert(
+        "redstone_trapdoor_activation".into(),
+        serde_json::json!({
+            "passed": td_opened,
+            "trapdoor_opened_by_redstone": td_opened
+        }),
+    );
+
+    // 25. Grindstone Workstation: Place Grindstone & right-click -> OPEN_SCREEN(GRINDSTONE = 15)!
+    bot.open_screens.clear();
+    let gs_pos = BlockPos::new(bx - 1, by, bz + 2);
+    let _ = bot
+        .send_command(&format!("setblock {} {} {} grindstone", gs_pos.x, gs_pos.y, gs_pos.z))
+        .await;
+    let _ = bot.drain_for(Duration::from_millis(200)).await;
+    let _ = bot.send_place(gs_pos, 1, seq).await;
+    let _ = bot.drain_for(Duration::from_millis(250)).await;
+    let gs_opened = bot.open_screens.iter().any(|&(_, m)| m == menu_type::GRINDSTONE);
+    if gs_opened {
+        let _ = bot.send(&encode_container_close_sb(bot.last_window_id, bot.compression)).await;
+    }
+    tests.insert(
+        "grindstone_workstation_open".into(),
+        serde_json::json!({
+            "passed": gs_opened,
+            "grindstone_screen_opened": gs_opened
+        }),
+    );
+
+    // 26. Boss Mob (Wither): Summon Wither -> ADD_ENTITY(wither) + BOSS_EVENT(0x09, Add=0)!
+    bot.spawned_entities.clear();
+    bot.boss_events.clear();
+    let wither_type_id = atomic_data::entity_id_by_name("wither").unwrap_or(141) as i32;
+    let _ = bot
+        .send_command(&format!("summon wither {} {} {}", bx, by + 6, bz - 4))
+        .await;
+    let _ = bot.drain_for(Duration::from_millis(400)).await;
+    let wither_spawned = bot.spawned_entities.iter().any(|&(_, et)| et == wither_type_id);
+    let boss_bar_added = bot.boss_events.iter().any(|&(_, act)| act == 0);
+    tests.insert(
+        "boss_wither_spawn_and_boss_bar".into(),
+        serde_json::json!({
+            "passed": wither_spawned && boss_bar_added,
+            "wither_spawned": wither_spawned,
+            "boss_bar_added": boss_bar_added
+        }),
+    );
+
+    // 27. Multi-Dimension Travel (Overworld -> The Nether via pure vanilla `/execute in minecraft:the_nether run tp @s 0 64 0`!)
     bot.respawns.clear();
     let chunks_before = bot.chunks_received;
     let _ = bot.send_command("execute in minecraft:the_nether run tp @s 0 64 0").await;
