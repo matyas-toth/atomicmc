@@ -67,15 +67,139 @@ fn direct_strong_power(world: &TenantWorld, pos: BlockPos, target: BlockPos) -> 
             }
         }
     }
-    if let Some((facing, _, powered)) = blocks::comparator_decode(st) {
+    if let Some((facing, subtract, powered)) = blocks::comparator_decode(st) {
         if powered {
             let (ox, oz) = repeater_front_offset(facing);
             if pos.x + ox == target.x && pos.y == target.y && pos.z + oz == target.z {
-                return 15;
+                return comparator_output_power(world, pos, facing, subtract).max(1);
             }
         }
     }
     0
+}
+
+/// Compute exact vanilla Comparator analog output power (`0..=15`) including container fullness readout
+/// (both directly behind the comparator AND through a solid conducting block behind it!).
+pub fn comparator_output_power(world: &TenantWorld, pos: BlockPos, facing: u8, subtract: bool) -> u8 {
+    let (fx, fz) = repeater_front_offset(facing);
+    let back = BlockPos::new(pos.x - fx, pos.y, pos.z - fz);
+    let side_l = BlockPos::new(pos.x - fz, pos.y, pos.z + fx);
+    let side_r = BlockPos::new(pos.x + fz, pos.y, pos.z - fx);
+
+    let back_st = world.get_block(back);
+    let mut rear_p = world.container_signal(back);
+    if rear_p == 0 && blocks::is_solid_conductor(back_st) {
+        let back2 = BlockPos::new(back.x - fx, back.y, back.z - fz);
+        rear_p = world.container_signal(back2);
+    }
+    let wire_or_direct = blocks::redstone_wire_power(back_st)
+        .unwrap_or_else(|| direct_strong_power(world, back, pos));
+    rear_p = rear_p.max(wire_or_direct);
+
+    let side_p = blocks::redstone_wire_power(world.get_block(side_l))
+        .unwrap_or(0)
+        .max(blocks::redstone_wire_power(world.get_block(side_r)).unwrap_or(0));
+    if subtract {
+        rear_p.saturating_sub(side_p)
+    } else if rear_p >= side_p {
+        rear_p
+    } else {
+        0
+    }
+}
+
+#[inline]
+fn is_piston_movable(st: u16) -> bool {
+    !blocks::is_air(st)
+        && !blocks::is_fluid(st)
+        && !blocks::is_blast_proof(st)
+        && (atomic_data::state_flags(st) & atomic_data::block_flags::CONTAINER) == 0
+        && !blocks::is_beacon(st)
+        && !(blocks::is_piston(st) && blocks::piston_extended(st))
+        && !(blocks::is_sticky_piston(st) && blocks::sticky_piston_extended(st))
+}
+
+/// Vanilla 12-block Piston Structure Resolver supporting Slime & Honey sticky block adhesion
+/// (Slime sticks to movable blocks except Honey; Honey sticks to movable blocks except Slime!).
+fn resolve_piston_structure(
+    world: &TenantWorld,
+    piston_pos: BlockPos,
+    start: BlockPos,
+    dx: i32,
+    dy: i32,
+    dz: i32,
+    ignore_pos: Option<BlockPos>,
+) -> Option<Vec<(BlockPos, u16)>> {
+    let start_st = world.get_block(start);
+    if blocks::is_air(start_st) || blocks::is_fluid(start_st) {
+        return Some(Vec::new());
+    }
+    if !is_piston_movable(start_st) {
+        return None;
+    }
+
+    let mut visited: FxHashSet<BlockPos> = FxHashSet::default();
+    let mut order: Vec<(BlockPos, u16)> = Vec::new();
+    let mut queue: VecDeque<BlockPos> = VecDeque::new();
+    visited.insert(start);
+    queue.push_back(start);
+
+    while let Some(cur) = queue.pop_front() {
+        let cur_st = world.get_block(cur);
+        if blocks::is_air(cur_st) || blocks::is_fluid(cur_st) {
+            continue;
+        }
+        if cur == piston_pos || Some(cur) == ignore_pos || !is_piston_movable(cur_st) {
+            return None;
+        }
+        order.push((cur, cur_st));
+        if order.len() > 12 {
+            return None;
+        }
+
+        // 1. Block directly ahead in push/pull direction must also move (unless air/fluid/ignored)
+        let ahead = BlockPos::new(cur.x + dx, cur.y + dy, cur.z + dz);
+        if ahead == piston_pos {
+            return None;
+        }
+        if Some(ahead) != ignore_pos {
+            let ahead_st = world.get_block(ahead);
+            if !blocks::is_air(ahead_st) && !blocks::is_fluid(ahead_st) {
+                if !is_piston_movable(ahead_st) {
+                    return None;
+                }
+                if visited.insert(ahead) {
+                    queue.push_back(ahead);
+                }
+            }
+        }
+
+        // 2. Sticky adhesion (Slime / Honey blocks pull orthogonal neighbors, but Slime <-> Honey never stick!)
+        if blocks::is_sticky_block(cur_st) {
+            for (nx, ny, nz) in CARDINAL_6 {
+                let nb = BlockPos::new(cur.x + nx, cur.y + ny, cur.z + nz);
+                if nb == piston_pos || Some(nb) == ignore_pos || visited.contains(&nb) {
+                    continue;
+                }
+                let nb_st = world.get_block(nb);
+                if blocks::is_air(nb_st) || blocks::is_fluid(nb_st) || !is_piston_movable(nb_st) {
+                    continue;
+                }
+                if (cur_st == blocks::SLIME_BLOCK && nb_st == blocks::HONEY_BLOCK)
+                    || (cur_st == blocks::HONEY_BLOCK && nb_st == blocks::SLIME_BLOCK)
+                {
+                    continue;
+                }
+                if visited.insert(nb) {
+                    queue.push_back(nb);
+                }
+            }
+        }
+    }
+
+    // Sort descending along push direction so farthest blocks move first without clobbering!
+    order.sort_by_key(|(p, _)| -(p.x * dx + p.y * dy + p.z * dz));
+    Some(order)
 }
 
 #[inline]
@@ -432,24 +556,9 @@ fn evaluate_component(
         return;
     }
 
-    // Comparator (compare & subtract modes with 2-tick delay!)
+    // Comparator (compare & subtract modes + container fullness readout with 2-tick delay!)
     if let Some((facing, subtract, powered)) = blocks::comparator_decode(st) {
-        let (fx, fz) = repeater_front_offset(facing);
-        let back = BlockPos::new(pos.x - fx, pos.y, pos.z - fz);
-        let side_l = BlockPos::new(pos.x - fz, pos.y, pos.z + fx);
-        let side_r = BlockPos::new(pos.x + fz, pos.y, pos.z - fx);
-        let rear_p = blocks::redstone_wire_power(world.get_block(back))
-            .unwrap_or_else(|| received_power(world, back));
-        let side_p = blocks::redstone_wire_power(world.get_block(side_l))
-            .unwrap_or(0)
-            .max(blocks::redstone_wire_power(world.get_block(side_r)).unwrap_or(0));
-        let out_p = if subtract {
-            rear_p.saturating_sub(side_p)
-        } else if rear_p >= side_p {
-            rear_p
-        } else {
-            0
-        };
+        let out_p = comparator_output_power(world, pos, facing, subtract);
         let should_power = out_p > 0;
         if should_power != powered {
             world.schedule_tick(pos, current_tick + 2, ScheduledTickKind::Redstone);
@@ -457,7 +566,7 @@ fn evaluate_component(
         return;
     }
 
-    // Piston & Sticky Piston (pushes up to 12 movable blocks; Sticky Piston pulls block on retraction!)
+    // Piston & Sticky Piston (vanilla 12-block structure resolver with Slime & Honey block adhesion!)
     if blocks::is_piston(st) || blocks::is_sticky_piston(st) {
         let is_sticky = blocks::is_sticky_piston(st);
         let powered = received_power(world, pos) > 0;
@@ -474,29 +583,24 @@ fn evaluate_component(
         let dir_idx = if extended { st - ext_min } else { st - unext_min };
         let (dx, dy, dz) = dir6_offset(dir_idx as u8);
         if powered && !extended {
-            // Scan push line (max 12 blocks)
-            let mut line = Vec::new();
-            let mut can_push = true;
-            for step in 1..=13 {
-                let p = BlockPos::new(pos.x + dx * step, pos.y + dy * step, pos.z + dz * step);
-                let bst = world.get_block(p);
-                if blocks::is_air(bst) || blocks::is_fluid(bst) {
-                    break;
-                }
-                if step == 13 || blocks::is_blast_proof(bst) || blocks::is_chest(bst) || blocks::is_furnace(bst) {
-                    can_push = false;
-                    break;
-                }
-                line.push((p, bst));
-            }
-            if can_push {
-                for &(p, bst) in line.iter().rev() {
+            let start = BlockPos::new(pos.x + dx, pos.y + dy, pos.z + dz);
+            if let Some(moved) = resolve_piston_structure(world, pos, start, dx, dy, dz, None) {
+                let mut written_dsts: FxHashSet<BlockPos> = FxHashSet::default();
+                for &(p, bst) in &moved {
                     let dst = BlockPos::new(p.x + dx, p.y + dy, p.z + dz);
+                    written_dsts.insert(dst);
                     if world.set_block_raw(dst, bst, interner).is_some() {
                         res.block_updates.push((dst, bst));
                     }
                 }
                 let head_pos = BlockPos::new(pos.x + dx, pos.y + dy, pos.z + dz);
+                for &(p, _) in &moved {
+                    if p != head_pos && !written_dsts.contains(&p) {
+                        if world.set_block_raw(p, blocks::AIR, interner).is_some() {
+                            res.block_updates.push((p, blocks::AIR));
+                        }
+                    }
+                }
                 let head_st = blocks::PISTON_HEAD_BASE + dir_idx;
                 if world.set_block_raw(head_pos, head_st, interner).is_some() {
                     res.block_updates.push((head_pos, head_st));
@@ -511,21 +615,26 @@ fn evaluate_component(
             if world.set_block_raw(head_pos, blocks::AIR, interner).is_some() {
                 res.block_updates.push((head_pos, blocks::AIR));
             }
-            // Sticky Piston retracts the block directly beyond its head!
+            // Sticky Piston retracts attached block (and any Slime/Honey assembly up to 12 blocks!)
             if is_sticky {
                 let pull_pos = BlockPos::new(pos.x + dx * 2, pos.y + dy * 2, pos.z + dz * 2);
-                let pull_st = world.get_block(pull_pos);
-                if !blocks::is_air(pull_st)
-                    && !blocks::is_fluid(pull_st)
-                    && !blocks::is_blast_proof(pull_st)
-                    && !blocks::is_chest(pull_st)
-                    && !blocks::is_furnace(pull_st)
+                if let Some(pulled) =
+                    resolve_piston_structure(world, pos, pull_pos, -dx, -dy, -dz, Some(head_pos))
                 {
-                    if world.set_block_raw(pull_pos, blocks::AIR, interner).is_some() {
-                        res.block_updates.push((pull_pos, blocks::AIR));
+                    let mut written_dsts: FxHashSet<BlockPos> = FxHashSet::default();
+                    for &(p, bst) in &pulled {
+                        let dst = BlockPos::new(p.x - dx, p.y - dy, p.z - dz);
+                        written_dsts.insert(dst);
+                        if world.set_block_raw(dst, bst, interner).is_some() {
+                            res.block_updates.push((dst, bst));
+                        }
                     }
-                    if world.set_block_raw(head_pos, pull_st, interner).is_some() {
-                        res.block_updates.push((head_pos, pull_st));
+                    for &(p, _) in &pulled {
+                        if !written_dsts.contains(&p) {
+                            if world.set_block_raw(p, blocks::AIR, interner).is_some() {
+                                res.block_updates.push((p, blocks::AIR));
+                            }
+                        }
                     }
                 }
             }
@@ -635,22 +744,7 @@ pub fn step_redstone_tick(
     }
 
     if let Some((facing, subtract, powered)) = blocks::comparator_decode(st) {
-        let (fx, fz) = repeater_front_offset(facing);
-        let back = BlockPos::new(pos.x - fx, pos.y, pos.z - fz);
-        let side_l = BlockPos::new(pos.x - fz, pos.y, pos.z + fx);
-        let side_r = BlockPos::new(pos.x + fz, pos.y, pos.z - fx);
-        let rear_p = blocks::redstone_wire_power(world.get_block(back))
-            .unwrap_or_else(|| received_power(world, back));
-        let side_p = blocks::redstone_wire_power(world.get_block(side_l))
-            .unwrap_or(0)
-            .max(blocks::redstone_wire_power(world.get_block(side_r)).unwrap_or(0));
-        let out_p = if subtract {
-            rear_p.saturating_sub(side_p)
-        } else if rear_p >= side_p {
-            rear_p
-        } else {
-            0
-        };
+        let out_p = comparator_output_power(world, pos, facing, subtract);
         let should_power = out_p > 0;
         let mut res = RedstoneStepResult::default();
         if should_power != powered {

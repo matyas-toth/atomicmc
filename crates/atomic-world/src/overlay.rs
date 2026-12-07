@@ -115,6 +115,9 @@ pub struct TenantWorld {
     pub scheduled_pending: FxHashSet<(BlockPos, ScheduledTickKind)>,
     pub dirty_deltas: Vec<(BlockPos, u16)>,
     pub total_mutations: u64,
+    /// Exact 0..=15 Comparator analog fullness signals for containers (Chest, Furnace, Hopper, Dispenser, ShulkerBox).
+    /// Empty map costs 0 heap bytes until a container is populated!
+    pub container_signals: FxHashMap<BlockPos, u8>,
 }
 
 impl TenantWorld {
@@ -131,6 +134,41 @@ impl TenantWorld {
             scheduled_pending: FxHashSet::default(),
             dirty_deltas: Vec::new(),
             total_mutations: 0,
+            container_signals: FxHashMap::default(),
+        }
+    }
+
+    #[inline]
+    pub fn container_signal(&self, pos: BlockPos) -> u8 {
+        self.container_signals.get(&pos).copied().unwrap_or(0)
+    }
+
+    /// Update a container's comparator fullness signal (0..=15) and notify nearby Comparators!
+    pub fn update_container_signal(
+        &mut self,
+        pos: BlockPos,
+        signal: u8,
+        current_tick: u64,
+        interner: &SectionInterner,
+    ) -> WorldMutationEvents {
+        let clamped = signal.min(15);
+        let prev = self.container_signal(pos);
+        if prev == clamped {
+            return WorldMutationEvents::default();
+        }
+        if clamped == 0 {
+            self.container_signals.remove(&pos);
+        } else {
+            self.container_signals.insert(pos, clamped);
+        }
+        let rres = redstone::propagate_redstone(self, pos, current_tick, interner);
+        WorldMutationEvents {
+            block_updates: rres.block_updates,
+            fizzes: Vec::new(),
+            ignited_tnt: rres.ignited_tnt,
+            triggered_dispensers: rres.triggered_dispensers,
+            fluids_ns: 0,
+            redstone_ns: 0,
         }
     }
 
@@ -1274,5 +1312,47 @@ mod tests {
         }
         assert!(melted, "Ice near torch should melt via random ticks");
         assert!(decayed, "Grass under opaque stone should decay to dirt via random ticks");
+    }
+
+    #[test]
+    fn slime_honey_sticky_pistons_and_comparator_container_readout() {
+        let interner = SectionInterner::new();
+        let mut world = TenantWorld::new(88);
+
+        // 1. Sticky Piston facing East (dir=1) at (1,130,0) pushes a Slime Block at (2,130,0)
+        //    with an attached Gold Block ABOVE it at (2,131,0) AND a non-sticking Honey Block at (2,129,0)!
+        let ppos = BlockPos::new(1, 130, 0);
+        world.set_block_raw(ppos, blocks::STICKY_PISTON_UNEXTENDED_MIN + 1, &interner);
+        world.set_block_raw(BlockPos::new(2, 130, 0), blocks::SLIME_BLOCK, &interner);
+        world.set_block_raw(BlockPos::new(2, 131, 0), blocks::GOLD_BLOCK, &interner);
+        world.set_block_raw(BlockPos::new(2, 129, 0), blocks::HONEY_BLOCK, &interner);
+
+        // Power piston -> Slime + Gold move to x=3, Honey stays at x=2!
+        world.set_block_with_events(BlockPos::new(0, 130, 0), blocks::REDSTONE_BLOCK, 1, &interner);
+        assert_eq!(world.get_block(BlockPos::new(3, 130, 0)), blocks::SLIME_BLOCK);
+        assert_eq!(world.get_block(BlockPos::new(3, 131, 0)), blocks::GOLD_BLOCK);
+        assert_eq!(world.get_block(BlockPos::new(2, 129, 0)), blocks::HONEY_BLOCK, "Slime must NOT stick to Honey");
+
+        // Unpower piston -> Sticky piston pulls BOTH Slime and attached Gold back to x=2!
+        world.set_block_with_events(BlockPos::new(0, 130, 0), blocks::AIR, 2, &interner);
+        assert_eq!(world.get_block(BlockPos::new(2, 130, 0)), blocks::SLIME_BLOCK);
+        assert_eq!(world.get_block(BlockPos::new(2, 131, 0)), blocks::GOLD_BLOCK);
+        assert_eq!(world.get_block(BlockPos::new(3, 131, 0)), blocks::AIR);
+
+        // 2. Live Comparator container readout: Chest at (10,130,0) -> Comparator facing East at (11,130,0) -> Wire at (12,130,0)
+        let chest_pos = BlockPos::new(10, 130, 0);
+        let cmp_pos = BlockPos::new(11, 130, 0);
+        let wire_pos = BlockPos::new(12, 130, 0);
+        world.set_block_raw(BlockPos::new(11, 129, 0), blocks::STONE, &interner);
+        world.set_block_raw(BlockPos::new(12, 129, 0), blocks::STONE, &interner);
+        world.set_block_raw(chest_pos, blocks::CHEST, &interner);
+        world.set_block_raw(cmp_pos, blocks::comparator_encode(3, false, false), &interner); // facing East (3)
+        world.set_block_raw(wire_pos, blocks::REDSTONE_WIRE_DEFAULT, &interner);
+
+        // Update chest signal to 9 -> Comparator powers after 2 ticks and drives wire to exact power 9!
+        world.update_container_signal(chest_pos, 9, 10, &interner);
+        world.process_scheduled_ticks_full(12, &interner);
+        assert_eq!(blocks::comparator_decode(world.get_block(cmp_pos)), Some((3, false, true)));
+        assert_eq!(blocks::redstone_wire_power(world.get_block(wire_pos)), Some(9));
     }
 }

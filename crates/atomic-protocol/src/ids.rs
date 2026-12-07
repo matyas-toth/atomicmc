@@ -55,6 +55,7 @@ pub mod play_sb {
     pub const CONTAINER_BUTTON_CLICK: i32 = 0x10;
     pub const CONTAINER_CLICK: i32 = 0x11;
     pub const CONTAINER_CLOSE: i32 = 0x12;
+    pub const EDIT_BOOK: i32 = 0x17;
     pub const INTERACT: i32 = 0x19;
     pub const KEEP_ALIVE: i32 = 0x1B;
     pub const MOVE_PLAYER_POS: i32 = 0x1D;
@@ -70,6 +71,7 @@ pub mod play_sb {
     pub const PLAYER_LOADED: i32 = 0x2B;
     pub const RENAME_ITEM: i32 = 0x2F;
     pub const SELECT_TRADE: i32 = 0x32;
+    pub const SET_BEACON: i32 = 0x33;
     pub const SET_CARRIED_ITEM: i32 = 0x34;
     pub const SET_CREATIVE_MODE_SLOT: i32 = 0x37;
     pub const SWING: i32 = 0x3C;
@@ -107,6 +109,7 @@ pub mod play_cb {
     pub const MOVE_ENTITY_POS_ROT: i32 = 0x2F;
     pub const MOVE_ENTITY_ROT: i32 = 0x31;
     pub const MOVE_VEHICLE: i32 = 0x32;
+    pub const OPEN_BOOK: i32 = 0x33;
     pub const OPEN_SCREEN: i32 = 0x34;
     pub const PLAYER_ABILITIES: i32 = 0x39;
     pub const PLAYER_INFO_REMOVE: i32 = 0x3E;
@@ -139,6 +142,7 @@ pub mod menu_type {
     pub const GENERIC_9X6: i32 = 5;
     pub const GENERIC_3X3: i32 = 6;
     pub const ANVIL: i32 = 8;
+    pub const BEACON: i32 = 9;
     pub const BLAST_FURNACE: i32 = 10;
     pub const BREWING_STAND: i32 = 11;
     pub const CRAFTING: i32 = 12;

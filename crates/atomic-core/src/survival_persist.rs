@@ -6,8 +6,8 @@
 
 use crate::combat::PlayerVitals;
 use crate::inventory::{
-    BlockEntityState, BrewingStandState, ChestState, DispenserState, FurnaceState, HopperState,
-    PlayerInventory, SerItem,
+    BeaconState, BlockEntityState, BrewingStandState, ChestState, DispenserState, FurnaceState,
+    HopperState, PlayerInventory, SerItem,
 };
 use crate::panel::tenant_root_dir;
 use atomic_protocol::items::ItemStack;
@@ -78,6 +78,22 @@ pub enum SavedBlockEntity {
         y: i32,
         z: i32,
         slots: Vec<(u8, SerItem)>,
+    },
+    ShulkerBox {
+        dim: u8,
+        x: i32,
+        y: i32,
+        z: i32,
+        slots: Vec<(u8, SerItem)>,
+    },
+    Beacon {
+        dim: u8,
+        x: i32,
+        y: i32,
+        z: i32,
+        level: u8,
+        primary_effect: i32,
+        secondary_effect: i32,
     },
 }
 
@@ -229,6 +245,42 @@ pub fn hydrate_block_entities(
                     BlockEntityState::Dispenser(d),
                 );
             }
+            SavedBlockEntity::ShulkerBox {
+                dim,
+                x,
+                y,
+                z,
+                slots,
+            } => {
+                let mut ch = ChestState::default();
+                for (idx, it) in slots {
+                    if (*idx as usize) < 27 {
+                        ch.slots[*idx as usize] = it.clone().into();
+                    }
+                }
+                map.insert(
+                    (Dimension::from_u8(*dim), BlockPos::new(*x, *y, *z)),
+                    BlockEntityState::ShulkerBox(ch),
+                );
+            }
+            SavedBlockEntity::Beacon {
+                dim,
+                x,
+                y,
+                z,
+                level,
+                primary_effect,
+                secondary_effect,
+            } => {
+                map.insert(
+                    (Dimension::from_u8(*dim), BlockPos::new(*x, *y, *z)),
+                    BlockEntityState::Beacon(BeaconState {
+                        level: *level,
+                        primary_effect: *primary_effect,
+                        secondary_effect: *secondary_effect,
+                    }),
+                );
+            }
         }
     }
     map
@@ -320,6 +372,33 @@ pub fn serialize_block_entities(
                     y: pos.y,
                     z: pos.z,
                     slots,
+                });
+            }
+            BlockEntityState::ShulkerBox(ch) => {
+                let slots: Vec<(u8, SerItem)> = ch
+                    .slots
+                    .iter()
+                    .enumerate()
+                    .filter(|(_, s)| !s.is_empty())
+                    .map(|(i, s)| (i as u8, (*s).into()))
+                    .collect();
+                out.push(SavedBlockEntity::ShulkerBox {
+                    dim: dim as u8,
+                    x: pos.x,
+                    y: pos.y,
+                    z: pos.z,
+                    slots,
+                });
+            }
+            BlockEntityState::Beacon(b) => {
+                out.push(SavedBlockEntity::Beacon {
+                    dim: dim as u8,
+                    x: pos.x,
+                    y: pos.y,
+                    z: pos.z,
+                    level: b.level,
+                    primary_effect: b.primary_effect,
+                    secondary_effect: b.secondary_effect,
                 });
             }
         }

@@ -710,7 +710,40 @@ fn dispatch_play_packet(
         }
         play_sb::CONTAINER_CLICK => {
             if let Ok(pkt) = ContainerClickPacket::decode(payload) {
-                tenant.handle_container_click(entity_id, &pkt);
+                let tick = hv.global_tick.load(Ordering::Relaxed);
+                tenant.handle_container_click(entity_id, &pkt, tick, &hv.interner);
+            }
+        }
+        play_sb::SET_BEACON => {
+            let mut r = PacketReader::new(payload);
+            let prim = if r.read_bool().unwrap_or(false) {
+                r.read_varint().ok()
+            } else {
+                None
+            };
+            let sec = if r.read_bool().unwrap_or(false) {
+                r.read_varint().ok()
+            } else {
+                None
+            };
+            tenant.handle_set_beacon(entity_id, prim, sec);
+        }
+        play_sb::EDIT_BOOK => {
+            let mut r = PacketReader::new(payload);
+            if let Ok(slot) = r.read_varint() {
+                let page_count = r.read_varint().unwrap_or(0).clamp(0, 100) as usize;
+                let mut pages = Vec::with_capacity(page_count);
+                for _ in 0..page_count {
+                    if let Ok(pg) = r.read_str(1024) {
+                        pages.push(pg);
+                    }
+                }
+                let title = if r.read_bool().unwrap_or(false) {
+                    r.read_str(64).ok()
+                } else {
+                    None
+                };
+                tenant.handle_edit_book(entity_id, slot, pages, title);
             }
         }
         play_sb::RENAME_ITEM => {

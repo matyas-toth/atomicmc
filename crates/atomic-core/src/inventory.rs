@@ -992,13 +992,80 @@ pub fn compute_grindstone_result(top: ItemStack, bottom: ItemStack) -> (ItemStac
     (ItemStack::EMPTY, 0)
 }
 
+#[derive(Debug, Clone, Default)]
+pub struct BeaconState {
+    pub level: u8,
+    /// MC 1.21.8 status effect registry ID (-1 = none)
+    pub primary_effect: i32,
+    pub secondary_effect: i32,
+}
+
+impl BeaconState {
+    /// Scan vanilla 1..=4 tier mineral pyramid beneath a Beacon (`iron/gold/diamond/emerald/netherite` blocks)
+    /// and verify clear sky access above the Beacon!
+    pub fn scan_pyramid(world: &atomic_world::overlay::TenantWorld, pos: BlockPos) -> u8 {
+        // Sky beam check: every block above pos up to y=pos.y+32 must be non-opaque (or glass/bedrock)
+        for dy in 1..=32 {
+            let st = world.get_block(BlockPos::new(pos.x, pos.y + dy, pos.z));
+            if atomic_data::state_opacity(st) >= 15 && st != atomic_world::blocks::BEDROCK {
+                return 0;
+            }
+        }
+        let mut level = 0u8;
+        for tier in 1..=4i32 {
+            let y = pos.y - tier;
+            let mut full = true;
+            'layer: for dx in -tier..=tier {
+                for dz in -tier..=tier {
+                    let st = world.get_block(BlockPos::new(pos.x + dx, y, pos.z + dz));
+                    let name = atomic_data::block_def_for_state(st).name;
+                    if !matches!(
+                        name,
+                        "iron_block" | "gold_block" | "diamond_block" | "emerald_block" | "netherite_block"
+                    ) {
+                        full = false;
+                        break 'layer;
+                    }
+                }
+            }
+            if full {
+                level = tier as u8;
+            } else {
+                break;
+            }
+        }
+        level
+    }
+}
+
 #[derive(Debug, Clone)]
 pub enum BlockEntityState {
     Chest(ChestState),
+    ShulkerBox(ChestState),
     Furnace(FurnaceState),
     BrewingStand(BrewingStandState),
     Hopper(HopperState),
     Dispenser(DispenserState),
+    Beacon(BeaconState),
+}
+
+impl BlockEntityState {
+    /// Exact vanilla Comparator analog signal (0..=15) for any container block entity.
+    pub fn comparator_signal(&self) -> u8 {
+        use atomic_world::blocks::comparator_container_signal;
+        match self {
+            BlockEntityState::Chest(c) | BlockEntityState::ShulkerBox(c) => {
+                comparator_container_signal(&c.slots)
+            }
+            BlockEntityState::Furnace(f) => {
+                comparator_container_signal(&[f.input, f.fuel, f.output])
+            }
+            BlockEntityState::BrewingStand(bs) => comparator_container_signal(&bs.slots),
+            BlockEntityState::Hopper(h) => comparator_container_signal(&h.slots),
+            BlockEntityState::Dispenser(d) => comparator_container_signal(&d.slots),
+            BlockEntityState::Beacon(_) => 0,
+        }
+    }
 }
 
 // ======================== OPEN CONTAINER WINDOW ========================
@@ -1016,6 +1083,9 @@ pub enum OpenWindowKind {
     Chest {
         pos: BlockPos,
     },
+    ShulkerBox {
+        pos: BlockPos,
+    },
     EnderChest,
     BrewingStand {
         pos: BlockPos,
@@ -1025,6 +1095,27 @@ pub enum OpenWindowKind {
     },
     Dispenser {
         pos: BlockPos,
+    },
+    Beacon {
+        pos: BlockPos,
+        payment: ItemStack,
+    },
+    Loom {
+        banner: ItemStack,
+        dye: ItemStack,
+        pattern: ItemStack,
+        output: ItemStack,
+        selected: i32,
+    },
+    CartographyTable {
+        map_slot: ItemStack,
+        add_slot: ItemStack,
+        output: ItemStack,
+    },
+    Lectern {
+        pos: BlockPos,
+        page: i16,
+        book: ItemStack,
     },
     Grindstone {
         top: ItemStack,
