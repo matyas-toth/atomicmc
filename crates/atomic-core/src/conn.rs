@@ -700,7 +700,7 @@ fn dispatch_play_packet(
         }
         play_sb::INTERACT => {
             if let Ok(pkt) = InteractPacket::decode(payload) {
-                tenant.handle_interact(entity_id, &pkt);
+                tenant.handle_interact(entity_id, &pkt, &hv.interner);
             }
         }
         play_sb::CONTAINER_BUTTON_CLICK => {

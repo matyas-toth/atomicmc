@@ -22,7 +22,7 @@ pub enum AiGoal {
     ChaseMob { target_eid: i32 },
 }
 
-/// Tiny 4-byte extra runtime state only for entities with genuinely unique stateful mechanics.
+/// Compact extra runtime state only for entities with genuinely unique stateful mechanics.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MobExtra {
     None,
@@ -32,6 +32,9 @@ pub enum MobExtra {
     Warden { sonic_cd: u8 },
     Enderman { tp_cd: u8 },
     Tamed { owner_eid: i32 },
+    Saddled { owner_eid: Option<i32>, rider_eid: Option<i32> },
+    Dragon { phase: u8, phase_ticks: u16 },
+    Villager { profession: u8, level: u8, xp: u16 },
 }
 
 pub struct WorldMob {
@@ -103,6 +106,8 @@ impl WorldMob {
             SpecialHook::Sheep => MobExtra::Sheep { sheared: false },
             SpecialHook::Warden => MobExtra::Warden { sonic_cd: 0 },
             SpecialHook::Enderman => MobExtra::Enderman { tp_cd: 0 },
+            SpecialHook::EnderDragon => MobExtra::Dragon { phase: 0, phase_ticks: 160 },
+            SpecialHook::Villager => MobExtra::Villager { profession: 0, level: 1, xp: 0 },
             _ => MobExtra::None,
         };
         Self {
@@ -295,6 +300,9 @@ pub enum MobStepEvent {
     HurtAnim { entity_id: i32, dim: Dimension },
     MeleePlayer { mob_eid: i32, player_eid: i32, damage: f32, kb: (f64, f64, f64) },
     RangedShot { mob_eid: i32, dim: Dimension, x: f64, y: f64, z: f64, vx: f64, vy: f64, vz: f64, damage: f32 },
+    WitherSkullShot { mob_eid: i32, dim: Dimension, x: f64, y: f64, z: f64, vx: f64, vy: f64, vz: f64, blue: bool },
+    WindChargeShot { mob_eid: i32, dim: Dimension, x: f64, y: f64, z: f64, vx: f64, vy: f64, vz: f64 },
+    DragonBreath { dim: Dimension, x: f64, y: f64, z: f64 },
     CreeperExplode { mob_idx: usize, dim: Dimension, pos: BlockPos },
     WardenSonicBoom { mob_eid: i32, player_eid: i32, damage: f32 },
     DiedNatural { mob_idx: usize },
@@ -482,17 +490,79 @@ pub fn step_mob_compositional(
                 let vx = (dx / dist) * spd;
                 let vz = (dz / dist) * spd;
                 let vy = ((py + 1.0 - (mob.y + def.eye_height as f64)) / dist) * spd + 0.10;
-                events.push(MobStepEvent::RangedShot {
-                    mob_eid: mob.entity_id,
-                    dim: mob.dimension,
-                    x: mob.x,
-                    y: mob.y + def.eye_height as f64,
-                    z: mob.z,
-                    vx,
-                    vy,
-                    vz,
-                    damage: dmg,
-                });
+                if (goals & goal_flags::BOSS_WITHER) != 0 {
+                    events.push(MobStepEvent::WitherSkullShot {
+                        mob_eid: mob.entity_id,
+                        dim: mob.dimension,
+                        x: mob.x,
+                        y: mob.y + def.eye_height as f64,
+                        z: mob.z,
+                        vx,
+                        vy,
+                        vz,
+                        blue: (global_tick % 128) == 0,
+                    });
+                } else if (goals & goal_flags::RANGED_WIND) != 0 {
+                    events.push(MobStepEvent::WindChargeShot {
+                        mob_eid: mob.entity_id,
+                        dim: mob.dimension,
+                        x: mob.x,
+                        y: mob.y + def.eye_height as f64,
+                        z: mob.z,
+                        vx,
+                        vy,
+                        vz,
+                    });
+                } else {
+                    events.push(MobStepEvent::RangedShot {
+                        mob_eid: mob.entity_id,
+                        dim: mob.dimension,
+                        x: mob.x,
+                        y: mob.y + def.eye_height as f64,
+                        z: mob.z,
+                        vx,
+                        vy,
+                        vz,
+                        damage: dmg,
+                    });
+                }
+            }
+            // C2. Ender Dragon multi-phase controller (0=Circling, 1=Strafing, 2=Perching at End Fountain + Dragon Breath!)
+            if let MobExtra::Dragon { phase, phase_ticks } = &mut mob.extra {
+                *phase_ticks = phase_ticks.saturating_sub(2);
+                if *phase_ticks == 0 {
+                    *phase = (*phase + 1) % 3;
+                    *phase_ticks = match *phase {
+                        0 => 160,
+                        1 => 100,
+                        _ => 120,
+                    };
+                }
+                match *phase {
+                    0 => {
+                        let a = (global_tick as f64 * 0.04) % std::f64::consts::TAU;
+                        let tx = a.cos() * 28.0;
+                        let tz = a.sin() * 28.0;
+                        mob.vx = ((tx - mob.x) * 0.08).clamp(-0.6, 0.6);
+                        mob.vz = ((tz - mob.z) * 0.08).clamp(-0.6, 0.6);
+                        mob.vy = ((76.0 - mob.y) * 0.08).clamp(-0.3, 0.3);
+                    }
+                    2 => {
+                        // Perch over End Fountain (0, 66, 0) & emit Dragon Breath cloud!
+                        mob.vx = ((0.5 - mob.x) * 0.1).clamp(-0.4, 0.4);
+                        mob.vz = ((0.5 - mob.z) * 0.1).clamp(-0.4, 0.4);
+                        mob.vy = ((66.0 - mob.y) * 0.1).clamp(-0.3, 0.3);
+                        if mob.x * mob.x + mob.z * mob.z < 16.0 && *phase_ticks % 40 == 0 {
+                            events.push(MobStepEvent::DragonBreath {
+                                dim: mob.dimension,
+                                x: px,
+                                y: py,
+                                z: pz,
+                            });
+                        }
+                    }
+                    _ => {}
+                }
             }
             // D. Melee Combat (including Spider leap & Slime/Boss contact)
             if (goals
@@ -659,11 +729,21 @@ pub struct PrimedTntEntity {
     pub fuse_ticks: u16,
 }
 
+#[derive(Debug, Clone, Copy)]
+pub enum ProjectileKind {
+    Arrow { punch: u8, flame: bool, pierce_left: u8 },
+    Trident { loyalty: u8, channeling: bool, item: ItemStack },
+    EnderPearl,
+    WindCharge,
+    WitherSkull { blue: bool },
+}
+
 pub struct ArrowProjectile {
     pub entity_id: i32,
     pub uuid: Uuid,
     pub shooter_id: i32,
     pub dimension: Dimension,
+    pub kind: ProjectileKind,
     pub x: f64,
     pub y: f64,
     pub z: f64,
@@ -672,6 +752,31 @@ pub struct ArrowProjectile {
     pub vz: f64,
     pub damage: f32,
     pub age_ticks: u16,
+}
+
+/// Persistent AoE status-effect cloud (Lingering Potions & Ender Dragon Breath!).
+pub struct AreaEffectCloud {
+    pub entity_id: i32,
+    pub uuid: Uuid,
+    pub dimension: Dimension,
+    pub x: f64,
+    pub y: f64,
+    pub z: f64,
+    pub radius: f64,
+    pub effect_id: u8,
+    pub amplifier: u8,
+    pub effect_duration: i32,
+    pub ticks_left: u16,
+}
+
+/// Active multi-wave Pillager Raid state (triggered by Bad Omen near a Villager!).
+pub struct ActiveRaid {
+    pub uuid: Uuid,
+    pub dimension: Dimension,
+    pub center: BlockPos,
+    pub wave: u8,
+    pub max_waves: u8,
+    pub raider_eids: Vec<i32>,
 }
 
 /// Find solid standing Y near `(x, cur_y, z)` so mobs step cleanly over 1-block ledges and caves.

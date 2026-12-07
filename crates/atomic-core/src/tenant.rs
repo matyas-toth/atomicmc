@@ -23,9 +23,9 @@ use crate::inventory::{
     FurnaceState, HopperState, MerchantSession, OpenWindow, OpenWindowKind, PlayerInventory,
 };
 use crate::mob_ai::{
-    resolve_mob_ground_y, step_mob_compositional, AiGoal, AiPlayerTarget, ArrowProjectile,
-    DroppedItemEntity, MobExtra, MobStepEvent, PrimedTntEntity, VehicleEntity, VehicleKind,
-    WorldMob,
+    resolve_mob_ground_y, step_mob_compositional, ActiveRaid, AiGoal, AiPlayerTarget,
+    AreaEffectCloud, ArrowProjectile, DroppedItemEntity, MobExtra, MobStepEvent, PrimedTntEntity,
+    ProjectileKind, VehicleEntity, VehicleKind, WorldMob,
 };
 use crate::pathfinding;
 use crate::panel::{now_epoch, AccessLists, ConsoleLine, TenantSettings};
@@ -124,6 +124,8 @@ pub struct TenantInner {
     pub dropped_items: Vec<DroppedItemEntity>,
     pub primed_tnts: Vec<PrimedTntEntity>,
     pub arrows: Vec<ArrowProjectile>,
+    pub area_clouds: Vec<AreaEffectCloud>,
+    pub active_raid: Option<ActiveRaid>,
     pub console_logs: VecDeque<ConsoleLine>,
     pub empty_since_tick: Option<u64>,
     pub last_flush_tick: u64,
@@ -386,6 +388,8 @@ impl TenantRuntime {
                 dropped_items: Vec::new(),
                 primed_tnts: Vec::new(),
                 arrows: Vec::new(),
+                area_clouds: Vec::new(),
+                active_raid: None,
                 console_logs,
                 empty_since_tick: None,
                 last_flush_tick: current_tick,
@@ -2561,11 +2565,14 @@ impl TenantRuntime {
         let _ = tx.try_send(encode_block_changed_ack(pkt.sequence, comp));
     }
 
-    /// Handle `USE_ITEM (0x40)` — eating food, right-click armor equip, or firing a Bow & Arrow!
+    /// Handle `USE_ITEM (0x40)` — food, potions, lingering potions, Ender Pearls, Wind Charges,
+    /// Bow (`Power`/`Punch`/`Flame`/`Infinity`), Crossbow (`Multishot`/`Piercing`), Trident (`Loyalty`/`Riptide`/`Channeling`),
+    /// Shield raising, Elytra Firework Rocket boost, and right-click armor equip!
     pub fn handle_use_item(&self, entity_id: i32) {
         let mut guard = self.inner.lock();
         let comp = self.compression;
-        let mut arrow_spawn: Option<(Dimension, f64, f64, f64, f32, f32, f32)> = None;
+        let mut proj_spawns: Vec<(Dimension, f64, f64, f64, f64, f64, f64, f32, ProjectileKind)> = Vec::new();
+        let mut cloud_spawn: Option<(Dimension, f64, f64, f64, u8)> = None;
 
         let seed_now = guard.meta.world_age as u64 ^ (entity_id as u64);
         if let Some(p) = guard.players.get_mut(&entity_id) {
@@ -2574,6 +2581,7 @@ impl TenantRuntime {
             if held.is_empty() {
                 return;
             }
+            let held_name = items::item_name(held.item_id);
             // 1. Food consumption (ALL vanilla foods + compiled CONSUME_EFFECTS!)
             if p.vitals.try_eat_with_rng(held.item_id, seed_now) {
                 if p.gamemode == 0 {
@@ -2750,10 +2758,163 @@ impl TenantRuntime {
                 guard.survival_dirty = true;
                 return;
             }
-            // 3. Bow & Arrow shooting (respects Power & Infinity enchantments!)
-            if held.item_id == items::BOW {
+            // 2d. Lingering Potion -> spawn persistent AreaEffectCloud (600 ticks, shrinking radius 3.0 -> 0.5)!
+            if held_name == "lingering_potion" {
+                cloud_spawn = Some((p.dimension, p.x, p.y, p.z, held.potion_id));
+                if p.gamemode == 0 {
+                    p.inventory.consume_held(p.held_slot, 1);
+                    let sid = p.inventory.next_state_id();
+                    let _ = p.tx.try_send(encode_container_set_slot(
+                        0,
+                        sid,
+                        slot_idx as i16,
+                        p.inventory.slots[slot_idx],
+                        comp,
+                    ));
+                }
+                guard.survival_dirty = true;
+            }
+            // 2e. Ender Pearl throw -> teleports thrower + deals exact vanilla 5.0 fall damage on landing!
+            else if held_name == "ender_pearl" {
+                let yaw_rad = (p.yaw as f64).to_radians();
+                let pitch_rad = (p.pitch as f64).to_radians();
+                let spd = 1.5;
+                proj_spawns.push((
+                    p.dimension,
+                    p.x,
+                    p.y + 1.5,
+                    p.z,
+                    -yaw_rad.sin() * pitch_rad.cos() * spd,
+                    -pitch_rad.sin() * spd + 0.15,
+                    yaw_rad.cos() * pitch_rad.cos() * spd,
+                    0.0,
+                    ProjectileKind::EnderPearl,
+                ));
+                if p.gamemode == 0 {
+                    p.inventory.consume_held(p.held_slot, 1);
+                    let sid = p.inventory.next_state_id();
+                    let _ = p.tx.try_send(encode_container_set_slot(
+                        0,
+                        sid,
+                        slot_idx as i16,
+                        p.inventory.slots[slot_idx],
+                        comp,
+                    ));
+                }
+                guard.survival_dirty = true;
+            }
+            // 2f. Breeze Wind Charge -> AoE knockback burst + flips nearby doors/trapdoors/levers/fence gates!
+            else if held_name == "wind_charge" {
+                let yaw_rad = (p.yaw as f64).to_radians();
+                let pitch_rad = (p.pitch as f64).to_radians();
+                let spd = 1.6;
+                proj_spawns.push((
+                    p.dimension,
+                    p.x,
+                    p.y + 1.5,
+                    p.z,
+                    -yaw_rad.sin() * pitch_rad.cos() * spd,
+                    -pitch_rad.sin() * spd,
+                    yaw_rad.cos() * pitch_rad.cos() * spd,
+                    1.0,
+                    ProjectileKind::WindCharge,
+                ));
+                if p.gamemode == 0 {
+                    p.inventory.consume_held(p.held_slot, 1);
+                    let sid = p.inventory.next_state_id();
+                    let _ = p.tx.try_send(encode_container_set_slot(
+                        0,
+                        sid,
+                        slot_idx as i16,
+                        p.inventory.slots[slot_idx],
+                        comp,
+                    ));
+                }
+                guard.survival_dirty = true;
+            }
+            // 2g. Trident (`Riptide` dash in water / thrown `Trident` with `Loyalty` return & `Channeling` lightning!)
+            else if held_name == "trident" {
+                let riptide = held.enchant_level_by_name("riptide");
+                let loyalty = held.enchant_level_by_name("loyalty");
+                let channeling = held.enchant_level_by_name("channeling") > 0;
+                let yaw_rad = (p.yaw as f64).to_radians();
+                let pitch_rad = (p.pitch as f64).to_radians();
+                if riptide > 0 {
+                    let boost = 1.2 + 0.5 * (riptide as f64);
+                    let vx = -yaw_rad.sin() * pitch_rad.cos() * boost;
+                    let vy = -pitch_rad.sin() * boost + 0.25;
+                    let vz = yaw_rad.cos() * pitch_rad.cos() * boost;
+                    let _ = p.tx.try_send(encode_set_entity_motion(entity_id, vx, vy, vz, comp));
+                } else {
+                    let spd = 2.5;
+                    let thrown_item = held;
+                    proj_spawns.push((
+                        p.dimension,
+                        p.x,
+                        p.y + 1.5,
+                        p.z,
+                        -yaw_rad.sin() * pitch_rad.cos() * spd,
+                        -pitch_rad.sin() * spd,
+                        yaw_rad.cos() * pitch_rad.cos() * spd,
+                        8.0,
+                        ProjectileKind::Trident { loyalty, channeling, item: thrown_item },
+                    ));
+                    if p.gamemode == 0 {
+                        p.inventory.consume_held(p.held_slot, 1);
+                        let sid = p.inventory.next_state_id();
+                        let _ = p.tx.try_send(encode_container_set_slot(
+                            0,
+                            sid,
+                            slot_idx as i16,
+                            p.inventory.slots[slot_idx],
+                            comp,
+                        ));
+                    }
+                    guard.survival_dirty = true;
+                }
+            }
+            // 2h. Crossbow (`Multishot` 3-bolt spread + `Piercing` multi-target pass-through!)
+            else if held_name == "crossbow" {
+                let multishot = held.enchant_level_by_name("multishot") > 0;
+                let pierce = held.enchant_level_by_name("piercing");
+                let can_fire = p.gamemode == 1 || p.inventory.consume_item_anywhere(items::ARROW, 1);
+                if can_fire {
+                    if p.gamemode == 0 {
+                        let sid = p.inventory.next_state_id();
+                        let _ = p.tx.try_send(encode_container_set_content(
+                            0,
+                            sid,
+                            &p.inventory.slots,
+                            p.inventory.cursor,
+                            comp,
+                        ));
+                    }
+                    let angles: &[f64] = if multishot { &[-10.0, 0.0, 10.0] } else { &[0.0] };
+                    let spd = 3.15;
+                    let pitch_rad = (p.pitch as f64).to_radians();
+                    for &deg in angles {
+                        let yaw_rad = ((p.yaw as f64) + deg).to_radians();
+                        proj_spawns.push((
+                            p.dimension,
+                            p.x,
+                            p.y + 1.5,
+                            p.z,
+                            -yaw_rad.sin() * pitch_rad.cos() * spd,
+                            -pitch_rad.sin() * spd,
+                            yaw_rad.cos() * pitch_rad.cos() * spd,
+                            9.0,
+                            ProjectileKind::Arrow { punch: 0, flame: false, pierce_left: pierce },
+                        ));
+                    }
+                    guard.survival_dirty = true;
+                }
+            }
+            // 3. Bow & Arrow shooting (respects Power, Punch, Flame & Infinity enchantments!)
+            else if held.item_id == items::BOW {
                 let has_infinity = held.enchant_level_by_name("infinity") > 0;
                 let power_lvl = held.enchant_level_by_name("power");
+                let punch_lvl = held.enchant_level_by_name("punch");
+                let has_flame = held.enchant_level_by_name("flame") > 0;
                 let can_fire = p.gamemode == 1
                     || (has_infinity && p.inventory.slots.iter().any(|s| s.item_id == items::ARROW))
                     || p.inventory.consume_item_anywhere(items::ARROW, 1);
@@ -2769,21 +2930,137 @@ impl TenantRuntime {
                         ));
                     }
                     let bonus_dmg = if power_lvl > 0 { 6.0 * (1.0 + 0.25 * (power_lvl as f32 + 1.0)) } else { 6.0 };
-                    arrow_spawn = Some((p.dimension, p.x, p.y + 1.5, p.z, p.yaw, p.pitch, bonus_dmg));
+                    let yaw_rad = (p.yaw as f64).to_radians();
+                    let pitch_rad = (p.pitch as f64).to_radians();
+                    let speed = 2.4;
+                    proj_spawns.push((
+                        p.dimension,
+                        p.x,
+                        p.y + 1.5,
+                        p.z,
+                        -yaw_rad.sin() * pitch_rad.cos() * speed,
+                        -pitch_rad.sin() * speed,
+                        yaw_rad.cos() * pitch_rad.cos() * speed,
+                        bonus_dmg,
+                        ProjectileKind::Arrow {
+                            punch: punch_lvl,
+                            flame: has_flame,
+                            pierce_left: 0,
+                        },
+                    ));
                     guard.survival_dirty = true;
                 }
             }
         }
 
-        if let Some((dim, x, y, z, yaw, pitch, dmg)) = arrow_spawn {
-            let yaw_rad = (yaw as f64).to_radians();
-            let pitch_rad = (pitch as f64).to_radians();
-            let speed = 2.4;
-            let vx = -yaw_rad.sin() * pitch_rad.cos() * speed;
-            let vy = -pitch_rad.sin() * speed;
-            let vz = yaw_rad.cos() * pitch_rad.cos() * speed;
-            self.spawn_arrow_locked(&mut guard, entity_id, dim, x, y, z, vx, vy, vz, dmg);
+        if let Some((dim, x, y, z, pot_id)) = cloud_spawn {
+            if let Some(pdef) = atomic_data::POTIONS.get(pot_id as usize) {
+                let effs = &atomic_data::POTION_EFFECTS
+                    [pdef.effect_start as usize..(pdef.effect_start as usize + pdef.effect_len as usize)];
+                if let Some(ef) = effs.first() {
+                    self.spawn_area_cloud_locked(
+                        &mut guard,
+                        dim,
+                        x,
+                        y,
+                        z,
+                        3.0,
+                        ef.effect_id,
+                        ef.amplifier,
+                        (ef.duration_ticks as i32 / 4).max(20),
+                        600,
+                    );
+                }
+            }
         }
+
+        for (dim, x, y, z, vx, vy, vz, dmg, kind) in proj_spawns {
+            self.spawn_projectile_locked(&mut guard, entity_id, dim, x, y, z, vx, vy, vz, dmg, kind);
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn spawn_area_cloud_locked(
+        &self,
+        guard: &mut TenantInner,
+        dim: Dimension,
+        x: f64,
+        y: f64,
+        z: f64,
+        radius: f64,
+        effect_id: u8,
+        amplifier: u8,
+        effect_duration: i32,
+        ticks_left: u16,
+    ) {
+        if guard.area_clouds.len() >= 16 {
+            return;
+        }
+        let eid = self.alloc_entity_id();
+        let uuid = Uuid::new_v4();
+        let comp = self.compression;
+        let etype = atomic_data::entity_id_by_name("area_effect_cloud").unwrap_or(2) as i32;
+        guard.broadcast_dim(dim, encode_spawn_entity(eid, uuid, etype, x, y, z, 0.0, 0.0, comp));
+        guard.area_clouds.push(AreaEffectCloud {
+            entity_id: eid,
+            uuid,
+            dimension: dim,
+            x,
+            y,
+            z,
+            radius,
+            effect_id,
+            amplifier,
+            effect_duration,
+            ticks_left,
+        });
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn spawn_projectile_locked(
+        &self,
+        guard: &mut TenantInner,
+        shooter_id: i32,
+        dim: Dimension,
+        x: f64,
+        y: f64,
+        z: f64,
+        vx: f64,
+        vy: f64,
+        vz: f64,
+        damage: f32,
+        kind: ProjectileKind,
+    ) {
+        if guard.arrows.len() >= 48 {
+            return;
+        }
+        let eid = self.alloc_entity_id();
+        let uuid = Uuid::new_v4();
+        let comp = self.compression;
+        let etype = match kind {
+            ProjectileKind::Arrow { .. } => ARROW_ENTITY_TYPE_ID,
+            ProjectileKind::Trident { .. } => atomic_data::entity_id_by_name("trident").unwrap_or(ARROW_ENTITY_TYPE_ID as u16) as i32,
+            ProjectileKind::EnderPearl => atomic_data::entity_id_by_name("ender_pearl").unwrap_or(ARROW_ENTITY_TYPE_ID as u16) as i32,
+            ProjectileKind::WindCharge => atomic_data::entity_id_by_name("wind_charge").unwrap_or(ARROW_ENTITY_TYPE_ID as u16) as i32,
+            ProjectileKind::WitherSkull { .. } => atomic_data::entity_id_by_name("wither_skull").unwrap_or(ARROW_ENTITY_TYPE_ID as u16) as i32,
+        };
+        guard.broadcast_dim(dim, encode_spawn_entity(eid, uuid, etype, x, y, z, 0.0, 0.0, comp));
+        guard.broadcast_dim(dim, encode_set_entity_motion(eid, vx, vy, vz, comp));
+        guard.arrows.push(ArrowProjectile {
+            entity_id: eid,
+            uuid,
+            shooter_id,
+            dimension: dim,
+            kind,
+            x,
+            y,
+            z,
+            vx,
+            vy,
+            vz,
+            damage,
+            age_ticks: 0,
+        });
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -2800,22 +3077,10 @@ impl TenantRuntime {
         vz: f64,
         damage: f32,
     ) {
-        if guard.arrows.len() >= 32 {
-            return;
-        }
-        let eid = self.alloc_entity_id();
-        let uuid = Uuid::new_v4();
-        let comp = self.compression;
-        guard.broadcast_dim(
-            dim,
-            encode_spawn_entity(eid, uuid, ARROW_ENTITY_TYPE_ID, x, y, z, 0.0, 0.0, comp),
-        );
-        guard.broadcast_dim(dim, encode_set_entity_motion(eid, vx, vy, vz, comp));
-        guard.arrows.push(ArrowProjectile {
-            entity_id: eid,
-            uuid,
+        self.spawn_projectile_locked(
+            guard,
             shooter_id,
-            dimension: dim,
+            dim,
             x,
             y,
             z,
@@ -2823,8 +3088,8 @@ impl TenantRuntime {
             vy,
             vz,
             damage,
-            age_ticks: 0,
-        });
+            ProjectileKind::Arrow { punch: 0, flame: false, pierce_left: 0 },
+        );
     }
 
     pub fn handle_set_held_slot(&self, entity_id: i32, slot: u8) {
@@ -4086,7 +4351,7 @@ impl TenantRuntime {
     }
 
     /// Handle melee combat (`INTERACT` action=1 Attack) AND mob interaction (action=0 feeding/breeding/shearing).
-    pub fn handle_interact(&self, attacker_eid: i32, pkt: &InteractPacket) {
+    pub fn handle_interact(&self, attacker_eid: i32, pkt: &InteractPacket, interner: &SectionInterner) {
         let mut guard = self.inner.lock();
         let comp = self.compression;
         let now_tick = guard.meta.world_age.max(0) as u64;
@@ -4151,6 +4416,53 @@ impl TenantRuntime {
                 let mname = guard.mobs[idx].def().name;
                 if mname == "villager" || mname == "wandering_trader" {
                     let meid = guard.mobs[idx].entity_id;
+                    let title = if mname == "wandering_trader" {
+                        "Wandering Trader"
+                    } else {
+                        // Scan 5x3x5 around Villager to claim nearby vanilla job workstation!
+                        let vbp = BlockPos::new(
+                            guard.mobs[idx].x.floor() as i32,
+                            guard.mobs[idx].y.floor() as i32,
+                            guard.mobs[idx].z.floor() as i32,
+                        );
+                        let mut claimed_prof: Option<(u8, &'static str)> = None;
+                        if let Some(w) = guard.world_for(dim) {
+                            'ws_scan: for dx in -4..=4 {
+                                for dy in -1..=2 {
+                                    for dz in -4..=4 {
+                                        let bn = atomic_data::block_def_for_state(
+                                            w.get_block(BlockPos::new(vbp.x + dx, vbp.y + dy, vbp.z + dz)),
+                                        )
+                                        .name;
+                                        let p = match bn {
+                                            "composter" => Some((1, "Farmer")),
+                                            "lectern" => Some((2, "Librarian")),
+                                            "brewing_stand" => Some((3, "Cleric")),
+                                            "blast_furnace" => Some((4, "Armorer")),
+                                            "grindstone" => Some((5, "Weaponsmith")),
+                                            "smithing_table" => Some((6, "Toolsmith")),
+                                            "stonecutter" => Some((7, "Mason")),
+                                            "loom" => Some((8, "Shepherd")),
+                                            "cartography_table" => Some((9, "Cartographer")),
+                                            _ => None,
+                                        };
+                                        if p.is_some() {
+                                            claimed_prof = p;
+                                            break 'ws_scan;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if let Some((pid, pname)) = claimed_prof {
+                            if let MobExtra::Villager { profession, .. } = &mut guard.mobs[idx].extra {
+                                *profession = pid;
+                            }
+                            pname
+                        } else {
+                            "Villager"
+                        }
+                    };
                     if let Some(p) = guard.players.get_mut(&attacker_eid) {
                         let wid = p.next_window_id;
                         p.next_window_id = (p.next_window_id % 100) + 1;
@@ -4182,11 +4494,6 @@ impl TenantRuntime {
                             window_id: wid,
                             kind: OpenWindowKind::Merchant(ms),
                         });
-                        let title = if mname == "wandering_trader" {
-                            "Wandering Trader"
-                        } else {
-                            "Villager"
-                        };
                         let _ = p.tx.try_send(encode_open_screen(wid, menu_type::MERCHANT, title, comp));
                         let mut slots = vec![ItemStack::EMPTY; 39];
                         slots[3..39].copy_from_slice(&p.inventory.slots[9..45]);
@@ -4211,8 +4518,50 @@ impl TenantRuntime {
                     return;
                 }
 
-                // 0c. Wolf / Cat / Horse Taming (Bone -> Wolf, Cod/Salmon -> Cat, Apple/Wheat -> Horse)!
+                // 0c. Horse / Donkey / Mule / Pig / Strider Saddle Equip & Riding!
                 let held_name = items::item_name(held_item.item_id);
+                let is_mountable = matches!(mname, "horse" | "donkey" | "mule" | "pig" | "strider");
+                if is_mountable && held_name == "saddle" && !matches!(guard.mobs[idx].extra, MobExtra::Saddled { .. }) {
+                    guard.mobs[idx].extra = MobExtra::Saddled {
+                        owner_eid: Some(attacker_eid),
+                        rider_eid: None,
+                    };
+                    if gamemode == 0 {
+                        if let Some(p) = guard.players.get_mut(&attacker_eid) {
+                            let slot_idx = 36 + (held_slot as usize % 9);
+                            p.inventory.consume_held(held_slot, 1);
+                            let sid = p.inventory.next_state_id();
+                            let _ = p.tx.try_send(encode_container_set_slot(
+                                0,
+                                sid,
+                                slot_idx as i16,
+                                p.inventory.slots[slot_idx],
+                                comp,
+                            ));
+                        }
+                    }
+                    guard.broadcast_dim(dim, encode_entity_event(guard.mobs[idx].entity_id, 7, comp));
+                    return;
+                }
+                if is_mountable {
+                    if let MobExtra::Saddled { rider_eid, .. } = &mut guard.mobs[idx].extra {
+                        if rider_eid.is_none() {
+                            *rider_eid = Some(attacker_eid);
+                            let meid = guard.mobs[idx].entity_id;
+                            let (mx, my, mz) = (guard.mobs[idx].x, guard.mobs[idx].y, guard.mobs[idx].z);
+                            if let Some(p) = guard.players.get_mut(&attacker_eid) {
+                                p.riding_vehicle = Some(meid);
+                                p.x = mx;
+                                p.y = my + 0.6;
+                                p.z = mz;
+                            }
+                            guard.broadcast_dim(dim, encode_set_passengers(meid, &[attacker_eid], comp));
+                            return;
+                        }
+                    }
+                }
+
+                // 0d. Wolf / Cat / Horse Taming (Bone -> Wolf, Cod/Salmon -> Cat, Apple/Wheat -> Horse)!
                 let is_tame_item = (mname == "wolf" && held_name == "bone")
                     || (mname == "cat" && matches!(held_name, "cod" | "salmon"))
                     || (mname == "horse" && matches!(held_name, "apple" | "golden_apple" | "wheat"));
@@ -4514,6 +4863,44 @@ impl TenantRuntime {
                 let dead = guard.mobs.remove(idx);
                 guard.broadcast_dim(dim, encode_entity_event(dead.entity_id, 3, comp));
                 guard.broadcast_dim(dim, encode_remove_entities(&[dead.entity_id], comp));
+                // Ender Dragon death: place Dragon Egg on End Fountain + activate End Exit Portal + 12,000 XP!
+                if dead.def().name == "ender_dragon" {
+                    if let Some(egg_st) = atomic_data::default_state_by_name("dragon_egg") {
+                        let egg_pos = BlockPos::new(0, 68, 0);
+                        let _ = guard.world_for_mut(dim).set_block_raw(egg_pos, egg_st, interner);
+                        guard.broadcast_dim(dim, encode_block_update(egg_pos, egg_st as i32, comp));
+                    }
+                    for dx in -1..=1 {
+                        for dz in -1..=1 {
+                            if dx == 0 && dz == 0 {
+                                continue;
+                            }
+                            let ep = BlockPos::new(dx, 64, dz);
+                            let _ = guard.world_for_mut(dim).set_block_raw(ep, blocks::END_PORTAL, interner);
+                            guard.broadcast_dim(dim, encode_block_update(ep, blocks::END_PORTAL as i32, comp));
+                        }
+                    }
+                    if let Some(p) = guard.players.get_mut(&attacker_eid) {
+                        p.vitals.add_xp(12_000);
+                        let _ = p.tx.try_send(encode_set_experience(
+                            p.vitals.xp_progress,
+                            p.vitals.xp_level,
+                            p.vitals.xp_total,
+                            comp,
+                        ));
+                    }
+                } else if dead.def().name == "wither" {
+                    if let Some(ns_id) = atomic_data::item_id_by_name("nether_star") {
+                        self.spawn_dropped_item_locked(
+                            &mut guard,
+                            dim,
+                            ItemStack::new(ns_id as i32, 1),
+                            dead.x,
+                            dead.y + 0.5,
+                            dead.z,
+                        );
+                    }
+                }
                 // Slime / Magma Cube death splitting!
                 if let MobExtra::Slime { size } = dead.extra {
                     if size > 1 {
@@ -4860,6 +5247,11 @@ impl TenantRuntime {
             v.z = z;
             v.yaw = yaw;
             v.pitch = pitch;
+        } else if let Some(m) = guard.mobs.iter_mut().find(|m| m.entity_id == vid && m.dimension == dim) {
+            m.x = x;
+            m.y = y;
+            m.z = z;
+            m.yaw = yaw;
         }
         if let Some(p) = guard.players.get_mut(&entity_id) {
             p.x = x;
@@ -4914,6 +5306,10 @@ impl TenantRuntime {
         if let Some((vid, dim)) = dismount {
             if let Some(v) = guard.vehicles.iter_mut().find(|v| v.entity_id == vid) {
                 v.passenger_eid = None;
+            } else if let Some(m) = guard.mobs.iter_mut().find(|m| m.entity_id == vid) {
+                if let MobExtra::Saddled { owner_eid, .. } = m.extra {
+                    m.extra = MobExtra::Saddled { owner_eid, rider_eid: None };
+                }
             }
             guard.broadcast_dim(dim, encode_set_passengers(vid, &[], comp));
         }
@@ -6163,6 +6559,44 @@ impl TenantRuntime {
                         MobStepEvent::RangedShot { mob_eid, dim, x, y, z, vx, vy, vz, damage } => {
                             self.spawn_arrow_locked(&mut guard, mob_eid, dim, x, y, z, vx, vy, vz, damage);
                         }
+                        MobStepEvent::WitherSkullShot { mob_eid, dim, x, y, z, vx, vy, vz, blue } => {
+                            self.spawn_projectile_locked(
+                                &mut guard,
+                                mob_eid,
+                                dim,
+                                x,
+                                y,
+                                z,
+                                vx,
+                                vy,
+                                vz,
+                                8.0,
+                                ProjectileKind::WitherSkull { blue },
+                            );
+                        }
+                        MobStepEvent::WindChargeShot { mob_eid, dim, x, y, z, vx, vy, vz } => {
+                            self.spawn_projectile_locked(
+                                &mut guard,
+                                mob_eid,
+                                dim,
+                                x,
+                                y,
+                                z,
+                                vx,
+                                vy,
+                                vz,
+                                1.0,
+                                ProjectileKind::WindCharge,
+                            );
+                        }
+                        MobStepEvent::DragonBreath { dim, x, y, z } => {
+                            let harm_id = atomic_data::STATUS_EFFECTS
+                                .iter()
+                                .find(|e| e.name == "instant_damage")
+                                .map(|e| e.id)
+                                .unwrap_or(6);
+                            self.spawn_area_cloud_locked(&mut guard, dim, x, y, z, 3.0, harm_id, 0, 1, 160);
+                        }
                         MobStepEvent::CreeperExplode { mob_idx, dim, pos } => {
                             to_remove.push(mob_idx);
                             creeper_blasts.push((dim, pos));
@@ -6189,20 +6623,31 @@ impl TenantRuntime {
                 }
             }
 
-            // 5a. Tick Vehicles (Boats: water buoyancy/gravity; Minecarts: rail friction & powered-rail boost)
+            // 5a. Tick Vehicles (Boats: water buoyancy/gravity; Minecarts: rail friction, powered-rail boost, detector/activator rails)
             if !guard.vehicles.is_empty() {
                 let mut veh_pkts: Vec<(Dimension, Bytes)> = Vec::new();
+                let mut veh_ejects: Vec<(Dimension, i32, i32)> = Vec::new();
+                let mut veh_detectors: Vec<(Dimension, BlockPos)> = Vec::new();
                 for vi in 0..guard.vehicles.len() {
                     let (vdim, vkind, vx, vy, vz, rider) = {
                         let v = &guard.vehicles[vi];
                         (v.dimension, v.kind, v.x, v.y, v.z, v.passenger_eid)
                     };
-                    if rider.is_some() {
-                        // Driver drives position via MOVE_VEHICLE (0x21)
-                        continue;
-                    }
                     let bp = BlockPos::new(vx.floor() as i32, vy.floor() as i32, vz.floor() as i32);
                     let blk_here = guard.world_for(vdim).map(|w| w.get_block(bp)).unwrap_or(blocks::AIR);
+                    if let Some(peid) = rider {
+                        // Driver drives position via MOVE_VEHICLE (0x21), but minecart still triggers activator/detector rails!
+                        if vkind == VehicleKind::Minecart {
+                            let bname = atomic_data::block_def_for_state(blk_here).name;
+                            if bname == "activator_rail" {
+                                guard.vehicles[vi].passenger_eid = None;
+                                veh_ejects.push((vdim, guard.vehicles[vi].entity_id, peid));
+                            } else if bname == "detector_rail" {
+                                veh_detectors.push((vdim, bp));
+                            }
+                        }
+                        continue;
+                    }
                     let blk_below = guard
                         .world_for(vdim)
                         .map(|w| w.get_block(BlockPos::new(bp.x, bp.y - 1, bp.z)))
@@ -6242,6 +6687,20 @@ impl TenantRuntime {
                                     v.vz = (v.vz / spd) * (spd + 0.06).min(0.4);
                                 }
                                 v.vy = 0.0;
+                            } else if bname == "activator_rail" {
+                                // Activator rail ejects passenger if powered
+                                if let Some(peid) = v.passenger_eid.take() {
+                                    veh_ejects.push((vdim, v.entity_id, peid));
+                                }
+                                v.vx *= 0.96;
+                                v.vz *= 0.96;
+                                v.vy = 0.0;
+                            } else if bname == "detector_rail" {
+                                // Detector rail emits redstone signal while cart is on it
+                                veh_detectors.push((vdim, bp));
+                                v.vx *= 0.96;
+                                v.vz *= 0.96;
+                                v.vy = 0.0;
                             } else if bname.ends_with("rail") {
                                 v.vx *= 0.96;
                                 v.vz *= 0.96;
@@ -6265,6 +6724,21 @@ impl TenantRuntime {
                         ));
                     }
                 }
+                for (dim, vid, peid) in veh_ejects {
+                    if let Some(p) = guard.players.get_mut(&peid) {
+                        if p.riding_vehicle == Some(vid) {
+                            p.riding_vehicle = None;
+                        }
+                    }
+                    guard.broadcast_dim(dim, encode_set_passengers(vid, &[], comp));
+                }
+                for (dim, dp) in veh_detectors {
+                    // Propagate redstone pulse from detector rail via adjacent update
+                    let cur = guard.world_for(dim).map(|w| w.get_block(dp)).unwrap_or(0);
+                    if let Some((_, ev)) = guard.world_for_mut(dim).set_block_with_events(dp, cur, global_tick, interner) {
+                        self.broadcast_world_events_locked(&mut guard, dim, ev);
+                    }
+                }
                 for (dim, pkt) in veh_pkts {
                     guard.broadcast_dim(dim, pkt);
                 }
@@ -6272,46 +6746,106 @@ impl TenantRuntime {
             timings.mob_ai_ns += t0.elapsed().as_nanos() as u64;
         }
 
-        // 5b. Arrow Projectiles (Bow & Skeleton/Ranged arrows): gravity, drag, entity & solid block impact!
+        // 5b. Projectiles (Arrow w/ Punch/Flame/Piercing, Trident w/ Loyalty/Channeling, EnderPearl, WindCharge, WitherSkull)
         if !guard.arrows.is_empty() {
             let mut remove_arrows: Vec<usize> = Vec::new();
-            let mut player_hits: Vec<(i32, i32, f32, (f64, f64, f64))> = Vec::new();
-            let mut mob_hits: Vec<(usize, i32, f32, (f64, f64, f64))> = Vec::new();
+            let mut player_hits: Vec<(i32, i32, f32, (f64, f64, f64), ProjectileKind)> = Vec::new();
+            let mut mob_hits: Vec<(usize, i32, f32, (f64, f64, f64), ProjectileKind)> = Vec::new();
+            let mut pearl_tps: Vec<(i32, Dimension, f64, f64, f64)> = Vec::new();
+            let mut wind_bursts: Vec<(Dimension, f64, f64, f64)> = Vec::new();
+            let mut skull_blasts: Vec<(Dimension, BlockPos)> = Vec::new();
+            let mut loyalty_returns: Vec<(i32, Dimension, ItemStack, f64, f64, f64)> = Vec::new();
 
             for i in 0..guard.arrows.len() {
-                let (dim, shooter, dmg, nx, ny, nz, vx, vz, eid) = {
+                let (dim, shooter, dmg, kind, nx, ny, nz, vx, vz, eid) = {
                     let a = &mut guard.arrows[i];
                     a.age_ticks += 1;
+                    let gravity = match a.kind {
+                        ProjectileKind::WindCharge | ProjectileKind::WitherSkull { .. } => 0.0,
+                        ProjectileKind::EnderPearl => 0.03,
+                        _ => 0.05,
+                    };
+                    let drag = match a.kind {
+                        ProjectileKind::WindCharge | ProjectileKind::WitherSkull { .. } => 1.0,
+                        _ => 0.99,
+                    };
                     a.x += a.vx;
                     a.y += a.vy;
                     a.z += a.vz;
-                    a.vx *= 0.99;
-                    a.vz *= 0.99;
-                    a.vy = a.vy * 0.99 - 0.05;
-                    (a.dimension, a.shooter_id, a.damage, a.x, a.y, a.z, a.vx, a.vz, a.entity_id)
+                    a.vx *= drag;
+                    a.vz *= drag;
+                    a.vy = a.vy * drag - gravity;
+                    (a.dimension, a.shooter_id, a.damage, a.kind, a.x, a.y, a.z, a.vx, a.vz, a.entity_id)
                 };
                 if guard.arrows[i].age_ticks > 160 {
+                    if let ProjectileKind::Trident { loyalty, item, .. } = kind {
+                        if loyalty > 0 {
+                            loyalty_returns.push((shooter, dim, item, nx, ny, nz));
+                        }
+                    }
                     remove_arrows.push(i);
                     continue;
                 }
+                let hit_pos = BlockPos::new(nx.floor() as i32, ny.floor() as i32, nz.floor() as i32);
                 let hit_block = guard
                     .world_for(dim)
-                    .map(|w| blocks::is_solid_collision(w.get_block(BlockPos::new(nx.floor() as i32, ny.floor() as i32, nz.floor() as i32))))
+                    .map(|w| blocks::is_solid_collision(w.get_block(hit_pos)))
                     .unwrap_or(false);
                 if hit_block {
+                    match kind {
+                        ProjectileKind::EnderPearl => pearl_tps.push((shooter, dim, nx, ny + 0.5, nz)),
+                        ProjectileKind::WindCharge => wind_bursts.push((dim, nx, ny, nz)),
+                        ProjectileKind::WitherSkull { .. } => skull_blasts.push((dim, hit_pos)),
+                        ProjectileKind::Trident { loyalty, item, .. } => {
+                            if loyalty > 0 {
+                                loyalty_returns.push((shooter, dim, item, nx, ny, nz));
+                            }
+                        }
+                        _ => {}
+                    }
                     remove_arrows.push(i);
                     continue;
                 }
 
                 let mut hit = false;
+                let mut keep_flying = false;
                 for p in guard.players.values() {
                     if p.entity_id == shooter || p.dimension != dim || p.vitals.is_dead {
                         continue;
                     }
                     let d2 = (p.x - nx).powi(2) + (p.y + 0.9 - ny).powi(2) + (p.z - nz).powi(2);
                     if d2 <= 1.2 {
-                        player_hits.push((p.entity_id, shooter, dmg, (vx * 0.25, 0.28, vz * 0.25)));
-                        remove_arrows.push(i);
+                        let kb_mul = match kind {
+                            ProjectileKind::Arrow { punch, .. } => 0.25 + 0.18 * (punch as f64),
+                            _ => 0.25,
+                        };
+                        match kind {
+                            ProjectileKind::EnderPearl => pearl_tps.push((shooter, dim, nx, ny + 0.5, nz)),
+                            ProjectileKind::WindCharge => wind_bursts.push((dim, nx, ny, nz)),
+                            ProjectileKind::WitherSkull { .. } => {
+                                skull_blasts.push((dim, hit_pos));
+                                player_hits.push((p.entity_id, shooter, dmg, (vx * kb_mul, 0.28, vz * kb_mul), kind));
+                            }
+                            ProjectileKind::Trident { loyalty, channeling, item } => {
+                                let bonus = if channeling { 5.0 } else { 0.0 };
+                                player_hits.push((p.entity_id, shooter, dmg + bonus, (vx * kb_mul, 0.28, vz * kb_mul), kind));
+                                if loyalty > 0 {
+                                    loyalty_returns.push((shooter, dim, item, nx, ny, nz));
+                                }
+                            }
+                            ProjectileKind::Arrow { .. } => {
+                                player_hits.push((p.entity_id, shooter, dmg, (vx * kb_mul, 0.28, vz * kb_mul), kind));
+                            }
+                        }
+                        if let ProjectileKind::Arrow { pierce_left, .. } = &mut guard.arrows[i].kind {
+                            if *pierce_left > 0 {
+                                *pierce_left -= 1;
+                                keep_flying = true;
+                            }
+                        }
+                        if !keep_flying {
+                            remove_arrows.push(i);
+                        }
                         hit = true;
                         break;
                     }
@@ -6325,13 +6859,42 @@ impl TenantRuntime {
                     }
                     let d2 = (m.x - nx).powi(2) + (m.y + 0.9 - ny).powi(2) + (m.z - nz).powi(2);
                     if d2 <= 1.4 {
-                        mob_hits.push((mi, shooter, dmg, (vx * 0.25, 0.28, vz * 0.25)));
-                        remove_arrows.push(i);
+                        let kb_mul = match kind {
+                            ProjectileKind::Arrow { punch, .. } => 0.25 + 0.18 * (punch as f64),
+                            _ => 0.25,
+                        };
+                        match kind {
+                            ProjectileKind::EnderPearl => pearl_tps.push((shooter, dim, nx, ny + 0.5, nz)),
+                            ProjectileKind::WindCharge => wind_bursts.push((dim, nx, ny, nz)),
+                            ProjectileKind::WitherSkull { .. } => {
+                                skull_blasts.push((dim, hit_pos));
+                                mob_hits.push((mi, shooter, dmg, (vx * kb_mul, 0.28, vz * kb_mul), kind));
+                            }
+                            ProjectileKind::Trident { loyalty, channeling, item } => {
+                                let bonus = if channeling { 5.0 } else { 0.0 };
+                                mob_hits.push((mi, shooter, dmg + bonus, (vx * kb_mul, 0.28, vz * kb_mul), kind));
+                                if loyalty > 0 {
+                                    loyalty_returns.push((shooter, dim, item, nx, ny, nz));
+                                }
+                            }
+                            ProjectileKind::Arrow { .. } => {
+                                mob_hits.push((mi, shooter, dmg, (vx * kb_mul, 0.28, vz * kb_mul), kind));
+                            }
+                        }
+                        if let ProjectileKind::Arrow { pierce_left, .. } = &mut guard.arrows[i].kind {
+                            if *pierce_left > 0 {
+                                *pierce_left -= 1;
+                                keep_flying = true;
+                            }
+                        }
+                        if !keep_flying {
+                            remove_arrows.push(i);
+                        }
                         hit = true;
                         break;
                     }
                 }
-                if !hit {
+                if !hit || keep_flying {
                     guard.broadcast_dim(dim, encode_teleport_entity(eid, nx, ny, nz, 0.0, 0.0, false, comp));
                 }
             }
@@ -6340,16 +6903,128 @@ impl TenantRuntime {
                 let a = guard.arrows.remove(idx);
                 guard.broadcast_dim(a.dimension, encode_remove_entities(&[a.entity_id], comp));
             }
-            for (pid, shooter, dmg, kb) in player_hits {
+            // Ender Pearl teleport + exact vanilla 5.0 fall damage!
+            for (shooter, dim, px, py, pz) in pearl_tps {
+                let tp_ok = if let Some(p) = guard.players.get_mut(&shooter) {
+                    if p.dimension == dim && !p.vitals.is_dead {
+                        p.x = px;
+                        p.y = py;
+                        p.z = pz;
+                        p.vitals.fall_distance = 0.0;
+                        let _ = p.tx.try_send(encode_sync_player_position(9, px, py, pz, p.yaw, p.pitch, comp));
+                        true
+                    } else {
+                        false
+                    }
+                } else {
+                    false
+                };
+                if tp_ok {
+                    self.damage_player_locked(&mut guard, shooter, 5.0, damage_type_id::FALL, None, None);
+                }
+            }
+            // Wind Charge AoE impulse + toggle levers & oak doors within 2 blocks!
+            for (dim, wx, wy, wz) in wind_bursts {
+                for p in guard.players.values() {
+                    if p.dimension != dim || p.vitals.is_dead {
+                        continue;
+                    }
+                    let dx = p.x - wx;
+                    let dy = (p.y + 0.9) - wy;
+                    let dz = p.z - wz;
+                    let d = (dx * dx + dy * dy + dz * dz).sqrt();
+                    if d < 4.0 {
+                        let s = (1.0 - d / 4.0) * 0.9;
+                        let inv = if d > 0.05 { 1.0 / d } else { 0.0 };
+                        let _ = p.tx.try_send(encode_set_entity_motion(
+                            p.entity_id,
+                            dx * inv * s,
+                            0.65 * (1.0 - d / 5.0).max(0.25),
+                            dz * inv * s,
+                            comp,
+                        ));
+                    }
+                }
+                for m in &mut guard.mobs {
+                    if m.dimension != dim {
+                        continue;
+                    }
+                    let dx = m.x - wx;
+                    let dz = m.z - wz;
+                    let d = (dx * dx + dz * dz).sqrt();
+                    if d < 4.0 {
+                        let inv = if d > 0.05 { 1.0 / d } else { 0.0 };
+                        m.vx += dx * inv * 0.6;
+                        m.vy = 0.55;
+                        m.vz += dz * inv * 0.6;
+                    }
+                }
+                let cx = wx.floor() as i32;
+                let cy = wy.floor() as i32;
+                let cz = wz.floor() as i32;
+                for dx in -2..=2 {
+                    for dy in -2..=2 {
+                        for dz in -2..=2 {
+                            let bp = BlockPos::new(cx + dx, cy + dy, cz + dz);
+                            let st = guard.world_for(dim).map(|w| w.get_block(bp)).unwrap_or(0);
+                            if blocks::is_lever(st) {
+                                let next = blocks::toggle_lever(st);
+                                if let Some((_, ev)) = guard.world_for_mut(dim).set_block_with_events(bp, next, global_tick, interner) {
+                                    self.broadcast_world_events_locked(&mut guard, dim, ev);
+                                }
+                            } else if blocks::is_oak_door(st) {
+                                let next = blocks::set_oak_door_open(st, !blocks::oak_door_open(st), false);
+                                if guard.world_for_mut(dim).set_block_raw(bp, next, interner).is_some() {
+                                    guard.broadcast_dim(dim, encode_block_update(bp, next as i32, comp));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            // Wither Skull explosions
+            for (dim, bpos) in skull_blasts {
+                self.detonate_explosion_locked(&mut guard, dim, bpos, 1.5, global_tick, interner);
+            }
+            // Loyalty Trident return to shooter
+            for (shooter, dim, item, rx, ry, rz) in loyalty_returns {
+                let returned = if let Some(p) = guard.players.get_mut(&shooter) {
+                    if p.inventory.add_item(item.item_id, 1) == 0 {
+                        let sid = p.inventory.next_state_id();
+                        let _ = p.tx.try_send(encode_container_set_content(0, sid, &p.inventory.slots, p.inventory.cursor, comp));
+                        true
+                    } else {
+                        false
+                    }
+                } else {
+                    false
+                };
+                if !returned {
+                    self.spawn_dropped_item_locked(&mut guard, dim, item, rx, ry, rz);
+                }
+            }
+            for (pid, shooter, dmg, kb, kind) in player_hits {
                 self.damage_player_locked(&mut guard, pid, dmg, damage_type_id::ARROW, Some(shooter), Some(kb));
+                if let Some(p) = guard.players.get_mut(&pid) {
+                    if matches!(kind, ProjectileKind::Arrow { flame: true, .. }) {
+                        p.vitals.fire_ticks = p.vitals.fire_ticks.max(100);
+                    }
+                    if matches!(kind, ProjectileKind::WitherSkull { .. }) {
+                        p.vitals.effects.add(crate::combat::effect_id::WITHER, 1, 200);
+                        let _ = p.tx.try_send(encode_update_mob_effect(pid, crate::combat::effect_id::WITHER, 1, 200, 0x06, comp));
+                    }
+                }
             }
             let mut dead_mobs: Vec<(usize, i32)> = Vec::new();
-            for (mi, shooter, dmg, (kx, ky, kz)) in mob_hits {
+            for (mi, shooter, dmg, (kx, ky, kz), kind) in mob_hits {
                 if let Some(m) = guard.mobs.get_mut(mi) {
                     if m.invulnerable_ticks <= 10 {
                         let mitigated_dmg = crate::combat::apply_armor_reduction(dmg, m.def().armor, 0.0);
                         m.health -= mitigated_dmg;
                         m.invulnerable_ticks = 20;
+                        if matches!(kind, ProjectileKind::Arrow { flame: true, .. }) {
+                            m.fire_ticks = m.fire_ticks.max(100);
+                        }
                         m.on_damaged(Some(shooter), global_tick ^ (m.entity_id as u64));
                         let eid = m.entity_id;
                         let dim = m.dimension;
@@ -6380,11 +7055,35 @@ impl TenantRuntime {
             for (mi, shooter) in dead_mobs.into_iter().rev() {
                 if mi < guard.mobs.len() {
                     let dead = guard.mobs.remove(mi);
+                    let dead_name = dead.def().name;
                     guard.broadcast_dim(dead.dimension, encode_entity_event(dead.entity_id, 3, comp));
                     guard.broadcast_dim(dead.dimension, encode_remove_entities(&[dead.entity_id], comp));
-                    let (drops, xp) = dead.roll_death_drops(true, 0, global_tick ^ (dead.entity_id as u64));
+                    let (drops, mut xp) = dead.roll_death_drops(true, 0, global_tick ^ (dead.entity_id as u64));
                     for it in drops {
                         self.spawn_dropped_item_locked(&mut guard, dead.dimension, it, dead.x, dead.y + 0.3, dead.z);
+                    }
+                    if dead_name == "ender_dragon" {
+                        xp = 12_000;
+                        let egg_state = atomic_data::default_state_by_name("dragon_egg").unwrap_or(0);
+                        let ep_state = atomic_data::default_state_by_name("end_portal").unwrap_or(0);
+                        let egg_pos = BlockPos::new(0, 68, 0);
+                        if egg_state != 0 && guard.world_for_mut(dead.dimension).set_block_raw(egg_pos, egg_state, interner).is_some() {
+                            guard.broadcast_dim(dead.dimension, encode_block_update(egg_pos, egg_state as i32, comp));
+                        }
+                        if ep_state != 0 {
+                            for dx in -1..=1 {
+                                for dz in -1..=1 {
+                                    let pp = BlockPos::new(dx, 64, dz);
+                                    if guard.world_for_mut(dead.dimension).set_block_raw(pp, ep_state, interner).is_some() {
+                                        guard.broadcast_dim(dead.dimension, encode_block_update(pp, ep_state as i32, comp));
+                                    }
+                                }
+                            }
+                        }
+                    } else if dead_name == "wither" {
+                        if let Some(ns) = atomic_data::item_id_by_name("nether_star") {
+                            self.spawn_dropped_item_locked(&mut guard, dead.dimension, ItemStack::new(ns as i32, 1), dead.x, dead.y + 0.3, dead.z);
+                        }
                     }
                     if let Some(p) = guard.players.get_mut(&shooter) {
                         p.vitals.add_xp(xp);
@@ -6395,6 +7094,149 @@ impl TenantRuntime {
                             comp,
                         ));
                     }
+                }
+            }
+        }
+
+        // 5c. AreaEffectClouds (Lingering Potions & Ender Dragon Breath) + Multi-Wave Pillager Raids!
+        if !guard.area_clouds.is_empty() {
+            let mut expired_clouds: Vec<usize> = Vec::new();
+            let mut cloud_hits: Vec<(i32, u8, u8, i32)> = Vec::new();
+            for i in 0..guard.area_clouds.len() {
+                let (cdim, cx, cy, cz, radius, effect_id, amplifier, effect_duration, expired) = {
+                    let c = &mut guard.area_clouds[i];
+                    c.ticks_left = c.ticks_left.saturating_sub(1);
+                    c.radius = (c.radius - 0.005).max(0.2);
+                    (
+                        c.dimension,
+                        c.x,
+                        c.y,
+                        c.z,
+                        c.radius,
+                        c.effect_id,
+                        c.amplifier,
+                        c.effect_duration,
+                        c.ticks_left == 0,
+                    )
+                };
+                if expired {
+                    expired_clouds.push(i);
+                    continue;
+                }
+                if global_tick % 5 == 0 {
+                    let r2 = radius * radius;
+                    for p in guard.players.values() {
+                        if p.dimension != cdim || p.vitals.is_dead {
+                            continue;
+                        }
+                        let d2 = (p.x - cx).powi(2) + (p.z - cz).powi(2);
+                        if d2 <= r2 && (p.y - cy).abs() <= 2.5 {
+                            cloud_hits.push((p.entity_id, effect_id, amplifier, effect_duration));
+                        }
+                    }
+                }
+            }
+            for idx in expired_clouds.into_iter().rev() {
+                let c = guard.area_clouds.remove(idx);
+                guard.broadcast_dim(c.dimension, encode_remove_entities(&[c.entity_id], comp));
+            }
+            for (pid, eff, amp, dur) in cloud_hits {
+                if eff == crate::combat::effect_id::INSTANT_DAMAGE {
+                    self.damage_player_locked(&mut guard, pid, 3.0 * (amp as f32 + 1.0), damage_type_id::MAGIC, None, None);
+                } else if eff == crate::combat::effect_id::INSTANT_HEALTH {
+                    if let Some(p) = guard.players.get_mut(&pid) {
+                        p.vitals.health = (p.vitals.health + 4.0 * (amp as f32 + 1.0)).min(20.0);
+                        let _ = p.tx.try_send(encode_set_health(p.vitals.health, p.vitals.food, p.vitals.saturation, comp));
+                    }
+                } else if let Some(p) = guard.players.get_mut(&pid) {
+                    p.vitals.effects.add(eff, amp, dur);
+                    let _ = p.tx.try_send(encode_update_mob_effect(pid, eff, amp, dur, 0x06, comp));
+                }
+            }
+        }
+
+        // Pillager Raid trigger (Bad Omen near a Villager) & Wave Controller (every 20 ticks)
+        if global_tick % 20 == 0 {
+            let bad_omen_id = atomic_data::STATUS_EFFECTS
+                .iter()
+                .position(|e| e.name == "bad_omen")
+                .map(|i| i as u8)
+                .unwrap_or(30);
+            let hero_id = atomic_data::STATUS_EFFECTS
+                .iter()
+                .position(|e| e.name == "hero_of_the_village")
+                .map(|i| i as u8)
+                .unwrap_or(31);
+            if guard.active_raid.is_none() {
+                let mut trigger: Option<(i32, Dimension, BlockPos)> = None;
+                for p in guard.players.values() {
+                    if p.vitals.effects.has(bad_omen_id) {
+                        if let Some(v) = guard.mobs.iter().find(|m| {
+                            m.dimension == p.dimension
+                                && m.def().name == "villager"
+                                && (m.x - p.x).powi(2) + (m.z - p.z).powi(2) <= 256.0
+                        }) {
+                            trigger = Some((p.entity_id, p.dimension, BlockPos::new(v.x.floor() as i32, v.y.floor() as i32, v.z.floor() as i32)));
+                            break;
+                        }
+                    }
+                }
+                if let Some((pid, rdim, center)) = trigger {
+                    if let Some(p) = guard.players.get_mut(&pid) {
+                        p.vitals.effects.remove(bad_omen_id);
+                        let _ = p.tx.try_send(encode_remove_mob_effect(pid, bad_omen_id, comp));
+                    }
+                    let ruuid = Uuid::new_v4();
+                    guard.broadcast_dim(rdim, encode_boss_event_add(ruuid, "Raid", 1.0, 2, 0, 0x00, comp));
+                    guard.active_raid = Some(ActiveRaid {
+                        uuid: ruuid,
+                        dimension: rdim,
+                        center,
+                        wave: 0,
+                        max_waves: 3,
+                        raider_eids: Vec::new(),
+                    });
+                }
+            }
+            if let Some(mut raid) = guard.active_raid.take() {
+                raid.raider_eids.retain(|eid| guard.mobs.iter().any(|m| m.entity_id == *eid));
+                if raid.raider_eids.is_empty() {
+                    if raid.wave < raid.max_waves {
+                        raid.wave += 1;
+                        let count = (raid.wave as usize) + 1;
+                        let pillager_id = atomic_data::entity_id_by_name("pillager").unwrap_or(0);
+                        let vindicator_id = atomic_data::entity_id_by_name("vindicator").unwrap_or(pillager_id);
+                        for k in 0..count {
+                            let etype = if k % 2 == 1 { vindicator_id } else { pillager_id };
+                            if etype == 0 {
+                                continue;
+                            }
+                            let eid = self.alloc_entity_id();
+                            let uuid = Uuid::new_v4();
+                            let sx = raid.center.x as f64 + 12.0 + (k as f64) * 1.5;
+                            let sz = raid.center.z as f64 + 12.0;
+                            let sy = raid.center.y as f64;
+                            let mob = WorldMob::new(eid, uuid, etype, raid.dimension, sx, sy, sz);
+                            guard.broadcast_dim(raid.dimension, encode_spawn_entity(eid, uuid, mob.entity_type(), sx, sy, sz, 0.0, 0.0, comp));
+                            guard.mobs.push(mob);
+                            raid.raider_eids.push(eid);
+                        }
+                        guard.broadcast_dim(raid.dimension, encode_boss_event_health(raid.uuid, 1.0, comp));
+                        guard.active_raid = Some(raid);
+                    } else {
+                        // Raid Victory -> remove boss bar & award Hero of the Village!
+                        guard.broadcast_dim(raid.dimension, encode_boss_event_remove(raid.uuid, comp));
+                        for p in guard.players.values_mut() {
+                            if p.dimension == raid.dimension {
+                                p.vitals.effects.add(hero_id, 0, 24000);
+                                let _ = p.tx.try_send(encode_update_mob_effect(p.entity_id, hero_id, 0, 24000, 0x06, comp));
+                            }
+                        }
+                    }
+                } else {
+                    let frac = (raid.raider_eids.len() as f32 / ((raid.wave as f32) + 1.0)).clamp(0.05, 1.0);
+                    guard.broadcast_dim(raid.dimension, encode_boss_event_health(raid.uuid, frac, comp));
+                    guard.active_raid = Some(raid);
                 }
             }
         }
