@@ -56,6 +56,32 @@ pub struct WorldMob {
     pub move_timer: u16,
     pub goal: AiGoal,
     pub extra: MobExtra,
+    /// Bounded A* obstacle-avoidance waypoint cache (empty when idle -> 0 heap bytes!).
+    pub path: Vec<BlockPos>,
+    pub path_cooldown: u8,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VehicleKind {
+    Boat,
+    Minecart,
+}
+
+pub struct VehicleEntity {
+    pub entity_id: i32,
+    pub uuid: Uuid,
+    pub entity_type_id: u16,
+    pub kind: VehicleKind,
+    pub dimension: Dimension,
+    pub x: f64,
+    pub y: f64,
+    pub z: f64,
+    pub yaw: f32,
+    pub pitch: f32,
+    pub vx: f64,
+    pub vy: f64,
+    pub vz: f64,
+    pub passenger_eid: Option<i32>,
 }
 
 impl WorldMob {
@@ -101,6 +127,8 @@ impl WorldMob {
             move_timer: 20,
             goal: AiGoal::Idle,
             extra,
+            path: Vec::new(),
+            path_cooldown: 0,
         }
     }
 

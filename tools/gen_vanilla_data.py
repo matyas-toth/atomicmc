@@ -535,9 +535,15 @@ def main():
             state_flags[sid] = sf
             lum = int(st.get("luminance", 0)) & 0x0F
             op = st.get("opacity", None)
-            if op is None:
+            if name == "tinted_glass":
+                op = 15
+            elif name == "bubble_column":
+                op = 1
+            elif op is None:
                 if name in ("water", "ice", "frosted_ice", "cobweb") or name.endswith("_leaves"):
                     op = 1
+                elif (raw_sf & (1 << 8)) != 0:
+                    op = 15
                 else:
                     op = 0
             op = int(op) & 0x0F

@@ -17,14 +17,17 @@ use crate::combat::{
     EffectSyncEvent, PlayerVitals,
 };
 use crate::inventory::{
-    compute_anvil_result, consume_craft_slot, handle_slot_click, insert_into_slice,
-    match_crafting_recipe, BlockEntityState, BrewingStandState, ChestState, FurnaceState,
-    HopperState, OpenWindow, OpenWindowKind, PlayerInventory,
+    compute_anvil_result_with_rename, consume_craft_slot, default_villager_offers,
+    handle_slot_click, insert_into_slice, match_crafting_recipe, BlockEntityState,
+    BrewingStandState, ChestState, EnchantingState, FurnaceState, HopperState, MerchantSession,
+    OpenWindow, OpenWindowKind, PlayerInventory,
 };
 use crate::mob_ai::{
-    resolve_mob_ground_y, step_mob_compositional, AiPlayerTarget, ArrowProjectile,
-    DroppedItemEntity, MobExtra, MobStepEvent, PrimedTntEntity, WorldMob,
+    resolve_mob_ground_y, step_mob_compositional, AiGoal, AiPlayerTarget, ArrowProjectile,
+    DroppedItemEntity, MobExtra, MobStepEvent, PrimedTntEntity, VehicleEntity, VehicleKind,
+    WorldMob,
 };
+use crate::pathfinding;
 use crate::panel::{now_epoch, AccessLists, ConsoleLine, TenantSettings};
 use crate::survival_persist::{
     build_player_survival_record, hydrate_block_entities, serialize_block_entities,
@@ -99,6 +102,9 @@ pub struct ConnectedPlayer {
     pub bed_spawn: Option<(i32, i32, i32)>,
     pub last_attack_tick: u64,
     pub mining: Option<(BlockPos, u64, u32)>,
+    pub riding_vehicle: Option<i32>,
+    pub is_gliding: bool,
+    pub enchant_seed: i32,
     pub tx: mpsc::Sender<Bytes>,
 }
 
@@ -114,6 +120,7 @@ pub struct TenantInner {
     pub offline_players: FxHashMap<Uuid, PersistedPlayerState>,
     pub offline_survival: FxHashMap<Uuid, SavedPlayerSurvival>,
     pub mobs: Vec<WorldMob>,
+    pub vehicles: Vec<VehicleEntity>,
     pub dropped_items: Vec<DroppedItemEntity>,
     pub primed_tnts: Vec<PrimedTntEntity>,
     pub arrows: Vec<ArrowProjectile>,
@@ -375,6 +382,7 @@ impl TenantRuntime {
                 offline_players,
                 offline_survival,
                 mobs,
+                vehicles: Vec::new(),
                 dropped_items: Vec::new(),
                 primed_tnts: Vec::new(),
                 arrows: Vec::new(),
@@ -658,6 +666,9 @@ impl TenantRuntime {
                 bed_spawn: None,
                 last_attack_tick: 0,
                 mining: None,
+                riding_vehicle: None,
+                is_gliding: false,
+                enchant_seed: (self.tenant_hash ^ (entity_id as u64)).wrapping_mul(2654435761) as i32,
                 tx,
             },
         );
@@ -905,10 +916,21 @@ impl TenantRuntime {
                 }
             }
 
-            // Vanilla Fall Damage calculation
+            // Vanilla Fall Damage calculation (with Elytra glide damping)
             let mut fall_dmg = None;
             let dy = p.y - prev_y;
-            if !on_ground && dy < 0.0 {
+            if p.is_gliding {
+                if on_ground {
+                    p.is_gliding = false;
+                    // Gentle gliding landing cancels fall damage; steep dive (> 0.5 b/t) keeps reduced fall
+                    if dy > -0.5 {
+                        p.vitals.fall_distance = 0.0;
+                    }
+                } else if dy > -0.5 {
+                    p.vitals.fall_distance = 0.0;
+                }
+            }
+            if !on_ground && dy < 0.0 && (!p.is_gliding || dy <= -0.5) {
                 p.vitals.fall_distance += (-dy) as f32;
             } else if on_ground {
                 if p.vitals.fall_distance > 3.0 && p.gamemode == 0 {
@@ -1652,7 +1674,62 @@ impl TenantRuntime {
                 return;
             }
 
-            // Anvil -> 3-slot repair & enchantment-combining screen
+            // Enchanting Table -> scan 32 vanilla bookshelf positions (capped at 15) & open menu_type::ENCHANTMENT!
+            if blocks::is_enchanting_table(clicked) {
+                let mut bookshelves = 0u8;
+                let bp = pkt.location;
+                let bs_block = atomic_data::block_id_by_name("bookshelf").unwrap_or(u16::MAX);
+                if let Some(w) = guard.world_for(dim) {
+                    for dy in 0..=1 {
+                        for dx in -2..=2i32 {
+                            for dz in -2..=2i32 {
+                                if dx.abs() != 2 && dz.abs() != 2 {
+                                    continue;
+                                }
+                                let check = BlockPos::new(bp.x + dx, bp.y + dy, bp.z + dz);
+                                let mid = BlockPos::new(bp.x + dx / 2, bp.y + dy, bp.z + dz / 2);
+                                let st = w.get_block(check);
+                                let mid_st = w.get_block(mid);
+                                if atomic_data::state_to_block_id(st) == bs_block
+                                    && !blocks::is_solid_collision(mid_st)
+                                {
+                                    bookshelves = bookshelves.saturating_add(1).min(15);
+                                }
+                            }
+                        }
+                    }
+                }
+                if let Some(p) = guard.players.get_mut(&entity_id) {
+                    let wid = p.next_window_id;
+                    p.next_window_id = (p.next_window_id % 100) + 1;
+                    let es = EnchantingState::new(bp, bookshelves);
+                    let eseed = p.enchant_seed;
+                    p.open_window = Some(OpenWindow {
+                        window_id: wid,
+                        kind: OpenWindowKind::Enchanting(es),
+                    });
+                    let _ = tx.try_send(encode_open_screen(wid, menu_type::ENCHANTMENT, "Enchant", comp));
+                    let mut slots = vec![ItemStack::EMPTY; 38];
+                    slots[2..38].copy_from_slice(&p.inventory.slots[9..45]);
+                    let _ = tx.try_send(encode_container_set_content(
+                        wid,
+                        p.inventory.next_state_id(),
+                        &slots,
+                        p.inventory.cursor,
+                        comp,
+                    ));
+                    for prop in 0..3 {
+                        let _ = tx.try_send(encode_container_set_data(wid, prop, 0, comp));
+                        let _ = tx.try_send(encode_container_set_data(wid, 4 + prop, -1, comp));
+                        let _ = tx.try_send(encode_container_set_data(wid, 7 + prop, -1, comp));
+                    }
+                    let _ = tx.try_send(encode_container_set_data(wid, 3, (eseed & 0xFFFF) as i16, comp));
+                }
+                let _ = tx.try_send(encode_block_changed_ack(pkt.sequence, comp));
+                return;
+            }
+
+            // Anvil -> 3-slot repair, combine & live rename screen
             if blocks::is_anvil(clicked) {
                 if let Some(p) = guard.players.get_mut(&entity_id) {
                     let wid = p.next_window_id;
@@ -1663,6 +1740,8 @@ impl TenantRuntime {
                             left: ItemStack::EMPTY,
                             right: ItemStack::EMPTY,
                             output: ItemStack::EMPTY,
+                            rename_text: String::new(),
+                            repair_cost: 0,
                         },
                     });
                     let _ = tx.try_send(encode_open_screen(wid, menu_type::ANVIL, "Repair & Name", comp));
@@ -1675,6 +1754,7 @@ impl TenantRuntime {
                         p.inventory.cursor,
                         comp,
                     ));
+                    let _ = tx.try_send(encode_container_set_data(wid, 0, 0, comp));
                 }
                 let _ = tx.try_send(encode_block_changed_ack(pkt.sequence, comp));
                 return;
@@ -1872,6 +1952,63 @@ impl TenantRuntime {
             }
         }
 
+        // 3b. Boat / Minecart vehicle placement -> spawn VehicleEntity!
+        if !held_item.is_empty() {
+            let iname = items::item_name(held_item.item_id);
+            let vehicle_spec = if iname.ends_with("_boat") || iname.ends_with("_raft") {
+                atomic_data::entity_id_by_name(iname).map(|eid| (eid, VehicleKind::Boat))
+            } else if iname == "minecart" {
+                atomic_data::entity_id_by_name("minecart").map(|eid| (eid, VehicleKind::Minecart))
+            } else {
+                None
+            };
+            if let Some((etype_id, vkind)) = vehicle_spec {
+                let vid = self.alloc_entity_id();
+                let vuuid = Uuid::new_v4();
+                let vx = target.x as f64 + 0.5;
+                let vy = target.y as f64 + 0.1;
+                let vz = target.z as f64 + 0.5;
+                let veh = VehicleEntity {
+                    entity_id: vid,
+                    uuid: vuuid,
+                    entity_type_id: etype_id,
+                    kind: vkind,
+                    dimension: dim,
+                    x: vx,
+                    y: vy,
+                    z: vz,
+                    yaw: 0.0,
+                    pitch: 0.0,
+                    vx: 0.0,
+                    vy: 0.0,
+                    vz: 0.0,
+                    passenger_eid: None,
+                };
+                guard.broadcast_dim(
+                    dim,
+                    encode_spawn_entity(vid, vuuid, etype_id as i32, vx, vy, vz, 0.0, 0.0, comp),
+                );
+                guard.vehicles.push(veh);
+                if gamemode == 0 {
+                    if let Some(p) = guard.players.get_mut(&entity_id) {
+                        let slot_idx = 36 + (held_slot as usize % 9);
+                        p.inventory.consume_held(held_slot, 1);
+                        let sid = p.inventory.next_state_id();
+                        let _ = tx.try_send(encode_container_set_slot(
+                            0,
+                            sid,
+                            slot_idx as i16,
+                            p.inventory.slots[slot_idx],
+                            comp,
+                        ));
+                    }
+                    guard.survival_dirty = true;
+                }
+                let _ = tx.try_send(encode_block_changed_ack(pkt.sequence, comp));
+                return;
+            }
+        }
+
         // 4. Block Placement (respects real inventory in Survival; falls back to hotbar preset in Creative!)
         let block_id_opt = if !held_item.is_empty() {
             blocks::item_to_placed_block(held_item.item_id)
@@ -2018,6 +2155,29 @@ impl TenantRuntime {
                 guard.survival_dirty = true;
                 return;
             }
+            // 2b. Firework Rocket boost while Elytra gliding!
+            if p.is_gliding && items::item_name(held.item_id) == "firework_rocket" {
+                let yaw_rad = (p.yaw as f64).to_radians();
+                let pitch_rad = (p.pitch as f64).to_radians();
+                let boost = 1.5;
+                let vx = -yaw_rad.sin() * pitch_rad.cos() * boost;
+                let vy = -pitch_rad.sin() * boost + 0.1;
+                let vz = yaw_rad.cos() * pitch_rad.cos() * boost;
+                let _ = p.tx.try_send(encode_set_entity_motion(entity_id, vx, vy, vz, comp));
+                if p.gamemode == 0 {
+                    p.inventory.consume_held(p.held_slot, 1);
+                    let sid = p.inventory.next_state_id();
+                    let _ = p.tx.try_send(encode_container_set_slot(
+                        0,
+                        sid,
+                        slot_idx as i16,
+                        p.inventory.slots[slot_idx],
+                        comp,
+                    ));
+                }
+                guard.survival_dirty = true;
+                return;
+            }
             // 3. Bow & Arrow shooting!
             if held.item_id == items::BOW {
                 let can_fire = p.gamemode == 1 || p.inventory.consume_item_anywhere(items::ARROW, 1);
@@ -2126,6 +2286,12 @@ impl TenantRuntime {
                     }
                     OpenWindowKind::Anvil { left, right, .. } => {
                         transient.extend_from_slice(&[left, right]);
+                    }
+                    OpenWindowKind::Enchanting(es) => {
+                        transient.extend_from_slice(&[es.item, es.lapis]);
+                    }
+                    OpenWindowKind::Merchant(ms) => {
+                        transient.extend_from_slice(&[ms.input_a, ms.input_b]);
                     }
                     _ => {}
                 }
@@ -2590,7 +2756,7 @@ impl TenantRuntime {
                     }
                     guard.survival_dirty = true;
                 }
-                Some(OpenWindowKind::Anvil { left, right, output }) => {
+                Some(OpenWindowKind::Anvil { left, right, output, rename_text, repair_cost }) => {
                     if let Some(p) = guard.players.get_mut(&entity_id) {
                         let mut slots = vec![ItemStack::EMPTY; 39];
                         slots[0] = left;
@@ -2598,6 +2764,8 @@ impl TenantRuntime {
                         slots[2] = output;
                         slots[3..39].copy_from_slice(&p.inventory.slots[9..45]);
                         let mut cursor = p.inventory.cursor;
+                        let rname = rename_text.clone();
+                        let mut took_output = false;
                         dropped = handle_slot_click(
                             &mut slots,
                             &mut cursor,
@@ -2609,13 +2777,34 @@ impl TenantRuntime {
                             |i| i == 2,
                             &mut |s| {
                                 s[0] = ItemStack::EMPTY;
-                                s[1] = ItemStack::EMPTY;
+                                if !s[1].is_empty() {
+                                    s[1].count -= 1;
+                                    if s[1].count == 0 {
+                                        s[1] = ItemStack::EMPTY;
+                                    }
+                                }
                                 s[2] = ItemStack::EMPTY;
+                                took_output = true;
                             },
                             &mut |s| {
-                                s[2] = compute_anvil_result(s[0], s[1]);
+                                let (out, _) = compute_anvil_result_with_rename(s[0], s[1], &rname);
+                                s[2] = out;
                             },
                         );
+                        let new_cost = if took_output {
+                            if p.gamemode == 0 && repair_cost > 0 {
+                                p.vitals.xp_level = (p.vitals.xp_level - repair_cost as i32).max(0);
+                                let _ = p.tx.try_send(encode_set_experience(
+                                    p.vitals.xp_progress,
+                                    p.vitals.xp_level,
+                                    p.vitals.xp_total,
+                                    comp,
+                                ));
+                            }
+                            0
+                        } else {
+                            compute_anvil_result_with_rename(slots[0], slots[1], &rname).1
+                        };
                         p.inventory.slots[9..45].copy_from_slice(&slots[3..39]);
                         p.inventory.cursor = cursor;
                         p.open_window = Some(OpenWindow {
@@ -2624,7 +2813,137 @@ impl TenantRuntime {
                                 left: slots[0],
                                 right: slots[1],
                                 output: slots[2],
+                                rename_text,
+                                repair_cost: new_cost,
                             },
+                        });
+                        let sid = p.inventory.next_state_id();
+                        let _ = tx.try_send(encode_container_set_content(
+                            pkt.window_id,
+                            sid,
+                            &slots,
+                            cursor,
+                            comp,
+                        ));
+                        let _ = tx.try_send(encode_container_set_data(pkt.window_id, 0, new_cost as i16, comp));
+                    }
+                    guard.survival_dirty = true;
+                }
+                Some(OpenWindowKind::Enchanting(mut es)) => {
+                    if let Some(p) = guard.players.get_mut(&entity_id) {
+                        let mut slots = vec![ItemStack::EMPTY; 38];
+                        slots[0] = es.item;
+                        slots[1] = es.lapis;
+                        slots[2..38].copy_from_slice(&p.inventory.slots[9..45]);
+                        let mut cursor = p.inventory.cursor;
+                        dropped = handle_slot_click(
+                            &mut slots,
+                            &mut cursor,
+                            &mut p.inventory.drag,
+                            pkt.slot,
+                            pkt.button,
+                            pkt.mode,
+                            29,
+                            |_| false,
+                            &mut |_| {},
+                            &mut |_| {},
+                        );
+                        es.item = slots[0];
+                        es.lapis = slots[1];
+                        let eseed = p.enchant_seed;
+                        es.recompute(eseed);
+                        p.inventory.slots[9..45].copy_from_slice(&slots[2..38]);
+                        p.inventory.cursor = cursor;
+                        let wid = pkt.window_id;
+                        for prop in 0..3 {
+                            let _ = tx.try_send(encode_container_set_data(wid, prop as i16, es.level_reqs[prop], comp));
+                            let _ = tx.try_send(encode_container_set_data(wid, (4 + prop) as i16, es.clue_ids[prop], comp));
+                            let _ = tx.try_send(encode_container_set_data(wid, (7 + prop) as i16, es.clue_lvls[prop], comp));
+                        }
+                        let _ = tx.try_send(encode_container_set_data(wid, 3, (eseed & 0xFFFF) as i16, comp));
+                        p.open_window = Some(OpenWindow {
+                            window_id: wid,
+                            kind: OpenWindowKind::Enchanting(es),
+                        });
+                        let sid = p.inventory.next_state_id();
+                        let _ = tx.try_send(encode_container_set_content(wid, sid, &slots, cursor, comp));
+                    }
+                    guard.survival_dirty = true;
+                }
+                Some(OpenWindowKind::Merchant(mut ms)) => {
+                    if let Some(p) = guard.players.get_mut(&entity_id) {
+                        let mut slots = vec![ItemStack::EMPTY; 39];
+                        slots[0] = ms.input_a;
+                        slots[1] = ms.input_b;
+                        slots[2] = ms.output;
+                        slots[3..39].copy_from_slice(&p.inventory.slots[9..45]);
+                        let mut cursor = p.inventory.cursor;
+                        let offers = ms.offers.clone();
+                        let sel = ms.selected;
+                        let compute_trade_out = |s: &[ItemStack]| -> ItemStack {
+                            let Some(off) = offers.get(sel) else {
+                                return ItemStack::EMPTY;
+                            };
+                            if off.uses >= off.max_uses {
+                                return ItemStack::EMPTY;
+                            }
+                            let a_ok = s[0].item_id == off.cost_a_id && (s[0].count as i32) >= off.cost_a_count;
+                            let b_ok = match off.cost_b {
+                                Some((bid, bcnt)) => s[1].item_id == bid && (s[1].count as i32) >= bcnt,
+                                None => true,
+                            };
+                            if a_ok && b_ok { off.result } else { ItemStack::EMPTY }
+                        };
+                        let mut trade_done = false;
+                        dropped = handle_slot_click(
+                            &mut slots,
+                            &mut cursor,
+                            &mut p.inventory.drag,
+                            pkt.slot,
+                            pkt.button,
+                            pkt.mode,
+                            30,
+                            |i| i == 2,
+                            &mut |s| {
+                                if let Some(off) = offers.get(sel) {
+                                    s[0].count = s[0].count.saturating_sub(off.cost_a_count as u8);
+                                    if s[0].count == 0 {
+                                        s[0] = ItemStack::EMPTY;
+                                    }
+                                    if let Some((_, bcnt)) = off.cost_b {
+                                        s[1].count = s[1].count.saturating_sub(bcnt as u8);
+                                        if s[1].count == 0 {
+                                            s[1] = ItemStack::EMPTY;
+                                        }
+                                    }
+                                    trade_done = true;
+                                }
+                                s[2] = compute_trade_out(s);
+                            },
+                            &mut |s| {
+                                s[2] = compute_trade_out(s);
+                            },
+                        );
+                        if trade_done {
+                            if let Some(off) = ms.offers.get_mut(sel) {
+                                off.uses += 1;
+                                p.vitals.add_xp(off.xp.max(1));
+                                let _ = tx.try_send(encode_set_experience(
+                                    p.vitals.xp_progress,
+                                    p.vitals.xp_level,
+                                    p.vitals.xp_total,
+                                    comp,
+                                ));
+                            }
+                        }
+                        ms.input_a = slots[0];
+                        ms.input_b = slots[1];
+                        ms.output = slots[2];
+                        p.inventory.slots[9..45].copy_from_slice(&slots[3..39]);
+                        p.inventory.cursor = cursor;
+                        p.open_window = Some(OpenWindow {
+                            window_id: pkt.window_id,
+                            kind: OpenWindowKind::Merchant(ms),
                         });
                         let sid = p.inventory.next_state_id();
                         let _ = tx.try_send(encode_container_set_content(
@@ -2871,13 +3190,103 @@ impl TenantRuntime {
             return;
         }
 
-        // Action 0 / 2: Right-click mob interaction (feeding/breeding via `breed_tag` & shearing Sheep!)
+        // Action 0 / 2: Right-click Vehicle (mount), Villager (trading), or Mob (feeding/breeding/shearing)
         if pkt.action == 0 || pkt.action == 2 {
+            // 0a. Mount VehicleEntity (Boat / Minecart) via SET_PASSENGERS (0x64)!
+            if let Some(vidx) = guard
+                .vehicles
+                .iter()
+                .position(|v| v.entity_id == pkt.entity_id && v.dimension == dim)
+            {
+                let can_board = guard.vehicles[vidx].passenger_eid.is_none()
+                    || guard.vehicles[vidx].passenger_eid == Some(attacker_eid);
+                if can_board {
+                    let (vid, vx, vy, vz) = {
+                        let v = &mut guard.vehicles[vidx];
+                        v.passenger_eid = Some(attacker_eid);
+                        (v.entity_id, v.x, v.y, v.z)
+                    };
+                    if let Some(p) = guard.players.get_mut(&attacker_eid) {
+                        p.riding_vehicle = Some(vid);
+                        p.x = vx;
+                        p.y = vy + 0.35;
+                        p.z = vz;
+                        p.vitals.fall_distance = 0.0;
+                    }
+                    guard.broadcast_dim(dim, encode_set_passengers(vid, &[attacker_eid], comp));
+                }
+                return;
+            }
+
             if let Some(idx) = guard
                 .mobs
                 .iter()
                 .position(|m| m.entity_id == pkt.entity_id && m.dimension == dim)
             {
+                // 0b. Villager / Wandering Trader -> open Merchant trading UI + send MERCHANT_OFFERS (0x2D)!
+                let mname = guard.mobs[idx].def().name;
+                if mname == "villager" || mname == "wandering_trader" {
+                    let meid = guard.mobs[idx].entity_id;
+                    if let Some(p) = guard.players.get_mut(&attacker_eid) {
+                        let wid = p.next_window_id;
+                        p.next_window_id = (p.next_window_id % 100) + 1;
+                        let offers = default_villager_offers();
+                        let wire_offers: Vec<MerchantOfferWire> = offers
+                            .iter()
+                            .map(|o| MerchantOfferWire {
+                                cost_a_id: o.cost_a_id,
+                                cost_a_count: o.cost_a_count,
+                                result: o.result,
+                                cost_b: o.cost_b,
+                                uses: o.uses,
+                                max_uses: o.max_uses,
+                                xp: o.xp,
+                                special_price: 0,
+                                price_multiplier: 0.05,
+                                demand: 0,
+                            })
+                            .collect();
+                        let ms = MerchantSession {
+                            villager_eid: meid,
+                            input_a: ItemStack::EMPTY,
+                            input_b: ItemStack::EMPTY,
+                            output: ItemStack::EMPTY,
+                            selected: 0,
+                            offers,
+                        };
+                        p.open_window = Some(OpenWindow {
+                            window_id: wid,
+                            kind: OpenWindowKind::Merchant(ms),
+                        });
+                        let title = if mname == "wandering_trader" {
+                            "Wandering Trader"
+                        } else {
+                            "Villager"
+                        };
+                        let _ = p.tx.try_send(encode_open_screen(wid, menu_type::MERCHANT, title, comp));
+                        let mut slots = vec![ItemStack::EMPTY; 39];
+                        slots[3..39].copy_from_slice(&p.inventory.slots[9..45]);
+                        let sid = p.inventory.next_state_id();
+                        let _ = p.tx.try_send(encode_container_set_content(
+                            wid,
+                            sid,
+                            &slots,
+                            p.inventory.cursor,
+                            comp,
+                        ));
+                        let _ = p.tx.try_send(encode_merchant_offers(
+                            wid,
+                            &wire_offers,
+                            1,
+                            0,
+                            true,
+                            true,
+                            comp,
+                        ));
+                    }
+                    return;
+                }
+
                 let (etype, mx, my, mz, can_feed, is_sheep_shear) = {
                     let m = &guard.mobs[idx];
                     let shear = held_item.item_id == items::SHEARS
@@ -3011,6 +3420,38 @@ impl TenantRuntime {
             return;
         }
 
+        // Case 1b: Attacking a VehicleEntity (Boat / Minecart) -> destroy & drop item!
+        if let Some(vidx) = guard
+            .vehicles
+            .iter()
+            .position(|v| v.entity_id == pkt.entity_id && v.dimension == dim)
+        {
+            let v = guard.vehicles.remove(vidx);
+            if let Some(peid) = v.passenger_eid {
+                if let Some(p) = guard.players.get_mut(&peid) {
+                    if p.riding_vehicle == Some(v.entity_id) {
+                        p.riding_vehicle = None;
+                    }
+                }
+                guard.broadcast_dim(dim, encode_set_passengers(v.entity_id, &[], comp));
+            }
+            guard.broadcast_dim(dim, encode_remove_entities(&[v.entity_id], comp));
+            let drop_name = atomic_data::entity_def(v.entity_type_id)
+                .map(|d| d.name)
+                .unwrap_or("oak_boat");
+            if let Some(iid) = items::item_from_name(drop_name) {
+                self.spawn_dropped_item_locked(
+                    &mut guard,
+                    dim,
+                    ItemStack::new(iid, 1),
+                    v.x,
+                    v.y + 0.2,
+                    v.z,
+                );
+            }
+            return;
+        }
+
         // Case 2: Attacking ANY of the 151 Mob / Entity types (PvE)
         let mob_idx = guard
             .mobs
@@ -3034,7 +3475,7 @@ impl TenantRuntime {
                 kx *= scale;
                 kz *= scale;
             }
-            let died = {
+            let (died, boss_bar_update) = {
                 let m = &mut guard.mobs[idx];
                 let mitigated_dmg = crate::combat::apply_armor_reduction(total_dmg, m.def().armor, 0.0);
                 m.health -= mitigated_dmg;
@@ -3047,7 +3488,13 @@ impl TenantRuntime {
                 m.vy = ky * kb_res;
                 m.vz = kz * 0.5 * kb_res;
                 m.on_damaged(Some(attacker_eid), dmg_seed);
-                m.health <= 0.0
+                let is_boss = matches!(m.def().name, "ender_dragon" | "wither");
+                let bar = if is_boss {
+                    Some((m.uuid, (m.health / m.max_health().max(1.0)).clamp(0.0, 1.0)))
+                } else {
+                    None
+                };
+                (m.health <= 0.0, bar)
             };
 
             guard.broadcast_dim(
@@ -3062,6 +3509,13 @@ impl TenantRuntime {
             );
             guard.broadcast_dim(dim, encode_hurt_animation(pkt.entity_id, 0.0, comp));
             guard.broadcast_dim(dim, encode_set_entity_motion(pkt.entity_id, kx, ky, kz, comp));
+            if let Some((buuid, bfrac)) = boss_bar_update {
+                if died {
+                    guard.broadcast_dim(dim, encode_boss_event_remove(buuid, comp));
+                } else {
+                    guard.broadcast_dim(dim, encode_boss_event_health(buuid, bfrac, comp));
+                }
+            }
 
             if died {
                 let dead = guard.mobs.remove(idx);
@@ -3157,12 +3611,189 @@ impl TenantRuntime {
         }
     }
 
+    pub fn handle_container_button_click(&self, entity_id: i32, window_id: i32, button_id: i32) {
+        let mut guard = self.inner.lock();
+        let comp = self.compression;
+        let Some(p) = guard.players.get_mut(&entity_id) else {
+            return;
+        };
+        let Some(win) = p.open_window.as_mut().filter(|w| w.window_id == window_id) else {
+            return;
+        };
+        match &mut win.kind {
+            OpenWindowKind::Enchanting(es) => {
+                let slot = button_id as usize;
+                if slot >= 3 || es.item.is_empty() || es.offers[slot].is_empty() {
+                    return;
+                }
+                let req_lvl = es.level_reqs[slot] as i32;
+                let cost_lvls = (slot as i32) + 1;
+                let is_creative = p.gamemode == 1;
+                if !is_creative {
+                    if p.vitals.xp_level < req_lvl
+                        || es.lapis.item_id != items::LAPIS_LAZULI
+                        || (es.lapis.count as i32) < cost_lvls
+                    {
+                        return;
+                    }
+                    // Vanilla Enchanting deducts (slot + 1) XP levels & (slot + 1) lapis!
+                    p.vitals.xp_level = (p.vitals.xp_level - cost_lvls).max(0);
+                    es.lapis.count -= cost_lvls as u8;
+                    if es.lapis.count == 0 {
+                        es.lapis = ItemStack::EMPTY;
+                    }
+                    let _ = p.tx.try_send(encode_set_experience(
+                        p.vitals.xp_progress,
+                        p.vitals.xp_level,
+                        p.vitals.xp_total,
+                        comp,
+                    ));
+                }
+                if es.item.item_id == items::BOOK {
+                    let mut book = ItemStack::new(items::ENCHANTED_BOOK, 1);
+                    for &(eid, lvl) in &es.offers[slot] {
+                        book.set_stored_enchant(eid, lvl);
+                    }
+                    es.item = book;
+                } else {
+                    for &(eid, lvl) in &es.offers[slot] {
+                        es.item.set_enchant(eid, lvl);
+                    }
+                }
+                p.enchant_seed = p.enchant_seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                let eseed = p.enchant_seed;
+                es.recompute(eseed);
+                let mut slots = vec![ItemStack::EMPTY; 38];
+                slots[0] = es.item;
+                slots[1] = es.lapis;
+                slots[2..38].copy_from_slice(&p.inventory.slots[9..45]);
+                let sid = p.inventory.next_state_id();
+                let _ = p.tx.try_send(encode_container_set_content(window_id, sid, &slots, p.inventory.cursor, comp));
+                for prop in 0..3 {
+                    let _ = p.tx.try_send(encode_container_set_data(window_id, prop as i16, es.level_reqs[prop], comp));
+                    let _ = p.tx.try_send(encode_container_set_data(window_id, (4 + prop) as i16, es.clue_ids[prop], comp));
+                    let _ = p.tx.try_send(encode_container_set_data(window_id, (7 + prop) as i16, es.clue_lvls[prop], comp));
+                }
+                let _ = p.tx.try_send(encode_container_set_data(window_id, 3, (eseed & 0xFFFF) as i16, comp));
+                guard.survival_dirty = true;
+            }
+            OpenWindowKind::Stonecutter { input, selected } => {
+                *selected = button_id.max(0) as usize;
+                let out = if !input.is_empty() && input.item_id > 0 {
+                    let recs = atomic_data::stonecutting_for_item(input.item_id as u16);
+                    recs.get(*selected)
+                        .and_then(|&ri| atomic_data::STONECUTTING_RECIPES.get(ri as usize))
+                        .map(|r| ItemStack::new(r.output_id as i32, r.output_count))
+                        .unwrap_or(ItemStack::EMPTY)
+                } else {
+                    ItemStack::EMPTY
+                };
+                let sid = p.inventory.next_state_id();
+                let _ = p.tx.try_send(encode_container_set_slot(window_id, sid, 1, out, comp));
+            }
+            _ => {}
+        }
+    }
+
+    pub fn handle_rename_item(&self, entity_id: i32, name: &str) {
+        let mut guard = self.inner.lock();
+        let comp = self.compression;
+        if let Some(p) = guard.players.get_mut(&entity_id) {
+            if let Some(OpenWindow {
+                window_id,
+                kind: OpenWindowKind::Anvil { left, right, output, rename_text, repair_cost },
+            }) = p.open_window.as_mut()
+            {
+                *rename_text = name.to_string();
+                let (out, cost) = compute_anvil_result_with_rename(*left, *right, rename_text);
+                *output = out;
+                *repair_cost = cost;
+                let wid = *window_id;
+                let sid = p.inventory.next_state_id();
+                let _ = p.tx.try_send(encode_container_set_slot(wid, sid, 2, out, comp));
+                let _ = p.tx.try_send(encode_container_set_data(wid, 0, cost as i16, comp));
+            }
+        }
+    }
+
+    pub fn handle_select_trade(&self, entity_id: i32, slot: i32) {
+        let mut guard = self.inner.lock();
+        let comp = self.compression;
+        if let Some(p) = guard.players.get_mut(&entity_id) {
+            if let Some(OpenWindow {
+                window_id,
+                kind: OpenWindowKind::Merchant(ms),
+            }) = p.open_window.as_mut()
+            {
+                let idx = slot.max(0) as usize;
+                if idx < ms.offers.len() {
+                    ms.selected = idx;
+                    let off = &ms.offers[idx];
+                    let a_ok = ms.input_a.item_id == off.cost_a_id && (ms.input_a.count as i32) >= off.cost_a_count;
+                    let b_ok = match off.cost_b {
+                        Some((bid, bcnt)) => ms.input_b.item_id == bid && (ms.input_b.count as i32) >= bcnt,
+                        None => true,
+                    };
+                    ms.output = if a_ok && b_ok && off.uses < off.max_uses {
+                        off.result
+                    } else {
+                        ItemStack::EMPTY
+                    };
+                    let wid = *window_id;
+                    let out = ms.output;
+                    let sid = p.inventory.next_state_id();
+                    let _ = p.tx.try_send(encode_container_set_slot(wid, sid, 2, out, comp));
+                }
+            }
+        }
+    }
+
+    pub fn handle_move_vehicle(&self, entity_id: i32, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) {
+        let mut guard = self.inner.lock();
+        let comp = self.compression;
+        let Some((vid, dim)) = guard
+            .players
+            .get(&entity_id)
+            .and_then(|p| p.riding_vehicle.map(|v| (v, p.dimension)))
+        else {
+            return;
+        };
+        if let Some(v) = guard.vehicles.iter_mut().find(|v| v.entity_id == vid && v.dimension == dim) {
+            v.x = x;
+            v.y = y;
+            v.z = z;
+            v.yaw = yaw;
+            v.pitch = pitch;
+        }
+        if let Some(p) = guard.players.get_mut(&entity_id) {
+            p.x = x;
+            p.y = y + 0.35;
+            p.z = z;
+            p.yaw = yaw;
+            p.pitch = pitch;
+            p.vitals.fall_distance = 0.0;
+        }
+        let tp = encode_teleport_entity(vid, x, y, z, yaw, pitch, true, comp);
+        for other in guard.players.values() {
+            if other.entity_id != entity_id && other.dimension == dim {
+                let _ = other.tx.try_send(tp.clone());
+            }
+        }
+    }
+
     pub fn handle_player_command(&self, entity_id: i32, action: i32) {
         let mut guard = self.inner.lock();
         if let Some(p) = guard.players.get_mut(&entity_id) {
             match action {
                 1 => p.vitals.is_sprinting = true,
                 2 => p.vitals.is_sprinting = false,
+                8 => {
+                    // START_FALL_FLYING (Elytra glide when wearing elytra in chest slot 6!)
+                    if !p.on_ground && (atomic_data::item_def(p.inventory.slots[6].item_id.max(0) as u16).flags & item_flags::GLIDER) != 0 {
+                        p.is_gliding = true;
+                        p.vitals.fall_distance = 0.0;
+                    }
+                }
                 _ => {}
             }
         }
@@ -3170,11 +3801,25 @@ impl TenantRuntime {
 
     pub fn handle_player_input(&self, entity_id: i32, flags: u8) {
         let mut guard = self.inner.lock();
+        let comp = self.compression;
+        let mut dismount: Option<(i32, Dimension)> = None;
         if let Some(p) = guard.players.get_mut(&entity_id) {
-            p.vitals.is_sneaking = (flags & 0x20) != 0;
+            let sneak = (flags & 0x20) != 0;
+            p.vitals.is_sneaking = sneak;
             if (flags & 0x40) != 0 {
                 p.vitals.is_sprinting = true;
             }
+            if sneak {
+                if let Some(vid) = p.riding_vehicle.take() {
+                    dismount = Some((vid, p.dimension));
+                }
+            }
+        }
+        if let Some((vid, dim)) = dismount {
+            if let Some(v) = guard.vehicles.iter_mut().find(|v| v.entity_id == vid) {
+                v.passenger_eid = None;
+            }
+            guard.broadcast_dim(dim, encode_set_passengers(vid, &[], comp));
         }
     }
 
@@ -3339,6 +3984,17 @@ impl TenantRuntime {
                         dim,
                         encode_spawn_entity(eid, uuid, mob.entity_type(), mx, my, mz, 0.0, 0.0, comp),
                     );
+                    if clean == "ender_dragon" {
+                        guard.broadcast_dim(
+                            dim,
+                            encode_boss_event_add(uuid, "Ender Dragon", 1.0, 0, 0, 0x04, comp),
+                        );
+                    } else if clean == "wither" {
+                        guard.broadcast_dim(
+                            dim,
+                            encode_boss_event_add(uuid, "Wither", 1.0, 5, 0, 0x05, comp),
+                        );
+                    }
                     guard.mobs.push(mob);
                     let _ = tx.try_send(encode_system_chat(
                         &format!("Summoned minecraft:{clean} (entity #{eid})"),
@@ -4127,24 +4783,109 @@ impl TenantRuntime {
                         continue;
                     }
 
-                    let (vx, vy, vz) = {
+                    let (vx, vy, vz, goal_target) = {
                         let m = &guard.mobs[idx];
-                        (m.vx, m.vy, m.vz)
+                        let tgt = match m.goal {
+                            AiGoal::ChasePlayer { target_eid } => player_targets
+                                .iter()
+                                .find(|pt| pt.entity_id == target_eid && pt.dimension == dim)
+                                .map(|pt| (pt.x, pt.y, pt.z)),
+                            _ => None,
+                        };
+                        (m.vx, m.vy, m.vz, tgt)
                     };
                     if vx.abs() > 1e-4 || vz.abs() > 1e-4 || (is_flying && vy.abs() > 1e-4) {
-                        let nx = mx + vx;
-                        let nz = mz + vz;
-                        let new_y = if is_flying {
-                            (my + vy).clamp(dim.min_y() as f64 + 2.0, 220.0)
-                        } else if is_aquatic && in_water {
-                            my
+                        // Ground mobs chasing a player use bounded A* pathfinding around walls/lava
+                        // + swept axis-separated AABB collision resolution!
+                        let (step_vx, step_vz) = if !is_flying && !is_aquatic {
+                            let mut svx = vx;
+                            let mut svz = vz;
+                            if let Some((tx, ty, tz)) = goal_target {
+                                let cur_bp = BlockPos::new(mx.floor() as i32, my.floor() as i32, mz.floor() as i32);
+                                let tgt_bp = BlockPos::new(tx.floor() as i32, ty.floor() as i32, tz.floor() as i32);
+                                let direct_blocked = guard
+                                    .world_for(dim)
+                                    .map(|w| {
+                                        let probe = BlockPos::new(
+                                            (mx + vx * 2.5).floor() as i32,
+                                            my.floor() as i32,
+                                            (mz + vz * 2.5).floor() as i32,
+                                        );
+                                        let st = w.get_block(probe);
+                                        blocks::is_solid_collision(st) || blocks::is_lava(st)
+                                    })
+                                    .unwrap_or(false);
+                                if guard.mobs[idx].path_cooldown > 0 {
+                                    guard.mobs[idx].path_cooldown -= 1;
+                                }
+                                if (direct_blocked || !guard.mobs[idx].path.is_empty())
+                                    && guard.mobs[idx].path_cooldown == 0
+                                    && cur_bp != tgt_bp
+                                {
+                                    let clearance = (guard.mobs[idx].def().height.ceil() as i32).clamp(1, 3);
+                                    let fire_imm = (guard.mobs[idx].def().flags & entity_flags::FIRE_IMMUNE) != 0;
+                                    if let Some(w) = guard.world_for(dim) {
+                                        let nodes = pathfinding::find_walk_path(w, cur_bp, tgt_bp, clearance, fire_imm, 128);
+                                        if !nodes.is_empty() {
+                                            guard.mobs[idx].path = nodes;
+                                            guard.mobs[idx].path_cooldown = 10;
+                                        }
+                                    }
+                                }
+                                // Pop waypoints already reached
+                                while let Some(&wp) = guard.mobs[idx].path.first() {
+                                    let dx = wp.x as f64 + 0.5 - mx;
+                                    let dz = wp.z as f64 + 0.5 - mz;
+                                    if dx * dx + dz * dz < 0.35 {
+                                        guard.mobs[idx].path.remove(0);
+                                    } else {
+                                        break;
+                                    }
+                                }
+                                if let Some(&wp) = guard.mobs[idx].path.first() {
+                                    let speed = (vx * vx + vz * vz).sqrt().max(0.12);
+                                    let dx = wp.x as f64 + 0.5 - mx;
+                                    let dz = wp.z as f64 + 0.5 - mz;
+                                    let d = (dx * dx + dz * dz).sqrt().max(1e-4);
+                                    svx = (dx / d) * speed;
+                                    svz = (dz / d) * speed;
+                                    guard.mobs[idx].yaw = (-dx).atan2(dz).to_degrees() as f32;
+                                }
+                            } else if !guard.mobs[idx].path.is_empty() {
+                                guard.mobs[idx].path.clear();
+                            }
+                            (svx, svz)
                         } else {
-                            guard
-                                .world_for(dim)
-                                .and_then(|w| resolve_mob_ground_y(w, nx, my, nz))
-                                .unwrap_or_else(|| {
-                                    (surface_height(seed, nx.floor() as i32, nz.floor() as i32) + 1) as f64
-                                })
+                            (vx, vz)
+                        };
+
+                        let (nx, new_y, nz) = if is_flying {
+                            (mx + step_vx, (my + vy).clamp(dim.min_y() as f64 + 2.0, 220.0), mz + step_vz)
+                        } else if is_aquatic && in_water {
+                            (mx + step_vx, my, mz + step_vz)
+                        } else if let Some(w) = guard.world_for(dim) {
+                            let width = (guard.mobs[idx].def().width as f64).clamp(0.4, 1.8);
+                            let h = (guard.mobs[idx].def().height as f64).clamp(0.5, 2.9);
+                            let res = pathfinding::step_aabb_physics(
+                                w,
+                                mx,
+                                my,
+                                mz,
+                                step_vx,
+                                vy,
+                                step_vz,
+                                width,
+                                h,
+                                0.08,
+                                0.91,
+                            );
+                            let gy = resolve_mob_ground_y(w, res.x, res.y, res.z).unwrap_or(res.y);
+                            (res.x, gy, res.z)
+                        } else {
+                            let rx = mx + step_vx;
+                            let rz = mz + step_vz;
+                            let gy = (surface_height(seed, rx.floor() as i32, rz.floor() as i32) + 1) as f64;
+                            (rx, gy, rz)
                         };
                         let mob = &mut guard.mobs[idx];
                         mob.x = nx;
@@ -4207,11 +4948,95 @@ impl TenantRuntime {
                 for idx in to_remove.into_iter().rev() {
                     if idx < guard.mobs.len() {
                         let dead = guard.mobs.remove(idx);
+                        if matches!(dead.def().name, "ender_dragon" | "wither") {
+                            guard.broadcast_dim(dead.dimension, encode_boss_event_remove(dead.uuid, comp));
+                        }
                         guard.broadcast_dim(dead.dimension, encode_remove_entities(&[dead.entity_id], comp));
                     }
                 }
                 for (dim, pos) in creeper_blasts {
                     self.detonate_explosion_locked(&mut guard, dim, pos, 3.0, global_tick, interner);
+                }
+            }
+
+            // 5a. Tick Vehicles (Boats: water buoyancy/gravity; Minecarts: rail friction & powered-rail boost)
+            if !guard.vehicles.is_empty() {
+                let mut veh_pkts: Vec<(Dimension, Bytes)> = Vec::new();
+                for vi in 0..guard.vehicles.len() {
+                    let (vdim, vkind, vx, vy, vz, rider) = {
+                        let v = &guard.vehicles[vi];
+                        (v.dimension, v.kind, v.x, v.y, v.z, v.passenger_eid)
+                    };
+                    if rider.is_some() {
+                        // Driver drives position via MOVE_VEHICLE (0x21)
+                        continue;
+                    }
+                    let bp = BlockPos::new(vx.floor() as i32, vy.floor() as i32, vz.floor() as i32);
+                    let blk_here = guard.world_for(vdim).map(|w| w.get_block(bp)).unwrap_or(blocks::AIR);
+                    let blk_below = guard
+                        .world_for(vdim)
+                        .map(|w| w.get_block(BlockPos::new(bp.x, bp.y - 1, bp.z)))
+                        .unwrap_or(blocks::AIR);
+                    let v = &mut guard.vehicles[vi];
+                    let old_x = v.x;
+                    let old_y = v.y;
+                    let old_z = v.z;
+                    match vkind {
+                        VehicleKind::Boat => {
+                            if blocks::is_water(blk_here) {
+                                v.vy = (v.vy + 0.04).min(0.15);
+                                v.vx *= 0.9;
+                                v.vz *= 0.9;
+                            } else if blocks::is_solid_collision(blk_below) {
+                                v.vy = 0.0;
+                                v.vx *= 0.5;
+                                v.vz *= 0.5;
+                            } else {
+                                v.vy = (v.vy - 0.04).max(-0.8);
+                            }
+                            v.x += v.vx;
+                            v.y += v.vy;
+                            v.z += v.vz;
+                            if blocks::is_solid_collision(blk_below) && v.y < bp.y as f64 {
+                                v.y = bp.y as f64;
+                                v.vy = 0.0;
+                            }
+                        }
+                        VehicleKind::Minecart => {
+                            let bname = atomic_data::block_def_for_state(blk_here).name;
+                            if bname == "powered_rail" {
+                                // Powered rail accelerates minecart along current velocity
+                                let spd = (v.vx * v.vx + v.vz * v.vz).sqrt();
+                                if spd > 0.01 {
+                                    v.vx = (v.vx / spd) * (spd + 0.06).min(0.4);
+                                    v.vz = (v.vz / spd) * (spd + 0.06).min(0.4);
+                                }
+                                v.vy = 0.0;
+                            } else if bname.ends_with("rail") {
+                                v.vx *= 0.96;
+                                v.vz *= 0.96;
+                                v.vy = 0.0;
+                            } else if blocks::is_solid_collision(blk_below) {
+                                v.vx *= 0.5;
+                                v.vz *= 0.5;
+                                v.vy = 0.0;
+                            } else {
+                                v.vy = (v.vy - 0.04).max(-0.8);
+                            }
+                            v.x += v.vx;
+                            v.y += v.vy;
+                            v.z += v.vz;
+                        }
+                    }
+                    if (v.x - old_x).abs() > 1e-3 || (v.y - old_y).abs() > 1e-3 || (v.z - old_z).abs() > 1e-3 {
+                        veh_pkts.push((
+                            vdim,
+                            encode_teleport_entity(v.entity_id, v.x, v.y, v.z, v.yaw, v.pitch, true, comp),
+                        ));
+                    }
+                }
+                for (dim, pkt) in veh_pkts {
+                    guard.broadcast_dim(dim, pkt);
                 }
             }
             timings.mob_ai_ns += t0.elapsed().as_nanos() as u64;
@@ -4299,9 +5124,21 @@ impl TenantRuntime {
                         let eid = m.entity_id;
                         let dim = m.dimension;
                         let died = m.health <= 0.0;
+                        let boss_bar = if matches!(m.def().name, "ender_dragon" | "wither") {
+                            Some((m.uuid, (m.health / m.max_health().max(1.0)).clamp(0.0, 1.0)))
+                        } else {
+                            None
+                        };
                         guard.broadcast_dim(dim, encode_damage_event(eid, damage_type_id::ARROW, Some(shooter), Some(shooter), comp));
                         guard.broadcast_dim(dim, encode_hurt_animation(eid, 0.0, comp));
                         guard.broadcast_dim(dim, encode_set_entity_motion(eid, kx, ky, kz, comp));
+                        if let Some((buuid, bfrac)) = boss_bar {
+                            if died {
+                                guard.broadcast_dim(dim, encode_boss_event_remove(buuid, comp));
+                            } else {
+                                guard.broadcast_dim(dim, encode_boss_event_health(buuid, bfrac, comp));
+                            }
+                        }
                         if died {
                             dead_mobs.push((mi, shooter));
                         }

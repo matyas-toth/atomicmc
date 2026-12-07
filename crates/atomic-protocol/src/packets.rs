@@ -1326,3 +1326,210 @@ pub fn encode_container_close_sb(window_id: i32, compression: Option<usize>) -> 
         w.write_varint(window_id);
     })
 }
+
+pub fn encode_set_passengers(
+    vehicle_entity_id: i32,
+    passengers: &[i32],
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_cb::SET_PASSENGERS, compression, |w| {
+        w.write_varint(vehicle_entity_id);
+        w.write_varint(passengers.len() as i32);
+        for &pid in passengers {
+            w.write_varint(pid);
+        }
+    })
+}
+
+pub fn encode_move_vehicle_cb(
+    x: f64,
+    y: f64,
+    z: f64,
+    yaw: f32,
+    pitch: f32,
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_cb::MOVE_VEHICLE, compression, |w| {
+        w.write_f64(x);
+        w.write_f64(y);
+        w.write_f64(z);
+        w.write_f32(yaw);
+        w.write_f32(pitch);
+    })
+}
+
+pub fn decode_move_vehicle_sb(data: &[u8]) -> ProtoResult<(f64, f64, f64, f32, f32, bool)> {
+    let mut r = PacketReader::new(data);
+    let x = r.read_f64()?;
+    let y = r.read_f64()?;
+    let z = r.read_f64()?;
+    let yaw = r.read_f32()?;
+    let pitch = r.read_f32()?;
+    let on_ground = r.read_bool().unwrap_or(true);
+    Ok((x, y, z, yaw, pitch, on_ground))
+}
+
+pub fn encode_move_vehicle_sb(
+    x: f64,
+    y: f64,
+    z: f64,
+    yaw: f32,
+    pitch: f32,
+    on_ground: bool,
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_sb::MOVE_VEHICLE, compression, |w| {
+        w.write_f64(x);
+        w.write_f64(y);
+        w.write_f64(z);
+        w.write_f32(yaw);
+        w.write_f32(pitch);
+        w.write_bool(on_ground);
+    })
+}
+
+pub fn decode_container_button_click(data: &[u8]) -> ProtoResult<(i32, i32)> {
+    let mut r = PacketReader::new(data);
+    let wid = r.read_varint()?;
+    let bid = r.read_varint()?;
+    Ok((wid, bid))
+}
+
+pub fn encode_container_button_click(
+    window_id: i32,
+    button_id: i32,
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_sb::CONTAINER_BUTTON_CLICK, compression, |w| {
+        w.write_varint(window_id);
+        w.write_varint(button_id);
+    })
+}
+
+pub fn decode_rename_item(data: &[u8]) -> ProtoResult<String> {
+    let mut r = PacketReader::new(data);
+    r.read_str(256)
+}
+
+pub fn encode_rename_item(name: &str, compression: Option<usize>) -> Bytes {
+    build_packet(play_sb::RENAME_ITEM, compression, |w| {
+        w.write_str(name);
+    })
+}
+
+pub fn decode_select_trade(data: &[u8]) -> ProtoResult<i32> {
+    let mut r = PacketReader::new(data);
+    r.read_varint()
+}
+
+pub fn encode_select_trade(slot: i32, compression: Option<usize>) -> Bytes {
+    build_packet(play_sb::SELECT_TRADE, compression, |w| {
+        w.write_varint(slot);
+    })
+}
+
+/// Wire representation of one MC 1.21.8 `MerchantOffer` for `MERCHANT_OFFERS (0x2D)`.
+#[derive(Debug, Clone)]
+pub struct MerchantOfferWire {
+    pub cost_a_id: i32,
+    pub cost_a_count: i32,
+    pub cost_b: Option<(i32, i32)>,
+    pub result: ItemStack,
+    pub uses: i32,
+    pub max_uses: i32,
+    pub xp: i32,
+    pub special_price: i32,
+    pub price_multiplier: f32,
+    pub demand: i32,
+}
+
+pub fn encode_merchant_offers(
+    window_id: i32,
+    offers: &[MerchantOfferWire],
+    villager_level: i32,
+    experience: i32,
+    is_regular_villager: bool,
+    can_restock: bool,
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_cb::MERCHANT_OFFERS, compression, |w| {
+        w.write_varint(window_id);
+        w.write_varint(offers.len() as i32);
+        for o in offers {
+            // ItemCost A
+            w.write_varint(o.cost_a_id);
+            w.write_varint(o.cost_a_count);
+            w.write_varint(0); // 0 component predicates
+            // Result Slot
+            write_slot(w, o.result);
+            // Optional ItemCost B
+            if let Some((bid, bcnt)) = o.cost_b {
+                w.write_bool(true);
+                w.write_varint(bid);
+                w.write_varint(bcnt);
+                w.write_varint(0);
+            } else {
+                w.write_bool(false);
+            }
+            w.write_bool(o.uses >= o.max_uses);
+            w.write_i32(o.uses);
+            w.write_i32(o.max_uses);
+            w.write_i32(o.xp);
+            w.write_i32(o.special_price);
+            w.write_f32(o.price_multiplier);
+            w.write_i32(o.demand);
+        }
+        w.write_varint(villager_level);
+        w.write_varint(experience);
+        w.write_bool(is_regular_villager);
+        w.write_bool(can_restock);
+    })
+}
+
+pub fn encode_boss_event_add(
+    uuid: Uuid,
+    title: &str,
+    health_ratio: f32,
+    color: i32,
+    division: i32,
+    flags: u8,
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_cb::BOSS_EVENT, compression, |w| {
+        w.write_uuid(uuid);
+        w.write_varint(0); // Add
+        w.write_nbt_text(title);
+        w.write_f32(health_ratio.clamp(0.0, 1.0));
+        w.write_varint(color);
+        w.write_varint(division);
+        w.write_u8(flags);
+    })
+}
+
+pub fn encode_boss_event_health(
+    uuid: Uuid,
+    health_ratio: f32,
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_cb::BOSS_EVENT, compression, |w| {
+        w.write_uuid(uuid);
+        w.write_varint(2); // UpdateHealth
+        w.write_f32(health_ratio.clamp(0.0, 1.0));
+    })
+}
+
+pub fn encode_boss_event_remove(uuid: Uuid, compression: Option<usize>) -> Bytes {
+    build_packet(play_cb::BOSS_EVENT, compression, |w| {
+        w.write_uuid(uuid);
+        w.write_varint(1); // Remove
+    })
+}
+
+pub fn encode_interact_use(entity_id: i32, hand: i32, sneaking: bool, compression: Option<usize>) -> Bytes {
+    build_packet(play_sb::INTERACT, compression, |w| {
+        w.write_varint(entity_id);
+        w.write_varint(0); // Interact
+        w.write_varint(hand);
+        w.write_bool(sneaking);
+    })
+}

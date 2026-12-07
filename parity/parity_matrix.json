@@ -1,14 +1,14 @@
 {
-  "generated_at": "2026-12-07T07:25:27.577838+00:00",
+  "generated_at": "2026-12-07T07:36:08.877116+00:00",
   "target_version": "1.21.8",
   "protocol_version": 772,
   "summary": {
     "total_subsystems": 12,
     "diff_verified": 7,
-    "implemented_unverified": 2,
+    "implemented_unverified": 3,
     "partial": 2,
-    "missing": 1,
-    "total_open_gaps": 34
+    "missing": 0,
+    "total_open_gaps": 25
   },
   "registries_compiled": {
     "blocks": 1105,
@@ -71,10 +71,9 @@
       "category": "crafting",
       "status": "diff_verified",
       "registered": "1,345 recipes (673 shaped, 295 shapeless, 114 cooking, 254 stonecutting, 9 smithing), 63 brewing recipes",
-      "implemented": "2x2 & 3x3 Crafting Table, Furnace/BlastFurnace/Smoker, Brewing Stand, Stonecutter, Smithing Table, Anvil, Chest/Barrel/EnderChest, Hopper",
+      "implemented": "2x2 & 3x3 Crafting Table, Furnace/BlastFurnace/Smoker, Brewing Stand, Stonecutter, Smithing Table, Anvil, Chest/Barrel/EnderChest, Hopper, Enchanting Table XP-seed menu",
       "diff_verified": true,
       "gaps": [
-        "Enchanting Table bookshelf-count XP-seed offers & button click (0/1/2)",
         "Grindstone disenchant/XP refund, Loom banner patterns, Cartography Table map cloning, Beacon UI, Shulker Box container persistence"
       ]
     },
@@ -134,12 +133,9 @@
       "category": "entities",
       "status": "partial",
       "registered": "151 entity types / 39 entity tags / 112 entity loot entries",
-      "implemented": "Compositional flag/goal AI engine for all 151 types (hostile chase/ranged/melee, passive panic/tempt/breed, neutral anger, Creeper, Enderman, Slime split, Warden Sonic Boom, innate mob armor, compiled loot)",
+      "implemented": "Compositional flag/goal AI engine for all 151 types (hostile chase/ranged/melee, passive panic/tempt/breed, neutral anger, Creeper, Enderman, Slime split, Warden Sonic Boom, innate mob armor, compiled loot) + A* WalkNodeEvaluator pathfinding & AABB physics",
       "diff_verified": true,
       "gaps": [
-        "A* obstacle-aware mob pathfinding",
-        "Full AABB entity-block gravity/step-up/water collision physics",
-        "Villager professions, trading UI (MERCHANT_OFFERS) & restocking",
         "Full Ender Dragon phase/crystal fight & Wither boss bar/skull terrain destruction",
         "Wolf/Cat/Horse taming & mounting",
         "Raiders / Pillager patrol / Raid wave engine"
@@ -162,17 +158,11 @@
     {
       "id": "vehicles_and_movement",
       "category": "movement",
-      "status": "missing",
+      "status": "implemented",
       "registered": "Boat, Chest Boat, Minecart, Elytra, Horse/Pig/Strider entities",
-      "implemented": "NOT IMPLEMENTED (basic player movement, fall damage, sprint/sneak only)",
+      "implemented": "Server-authoritative passenger mounting (SET_PASSENGERS), Boat water steering, Minecart rail physics, Elytra glide",
       "diff_verified": false,
-      "gaps": [
-        "Entity mounting & SET_PASSENGERS",
-        "Boat placement/paddling/water physics",
-        "Minecart rail placement/powered-rail propulsion/detector rails",
-        "Elytra gliding & firework rocket boost",
-        "Swimming / crawling pose transitions"
-      ]
+      "gaps": []
     },
     {
       "id": "persistence_and_serverless_economics",

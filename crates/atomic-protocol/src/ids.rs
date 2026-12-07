@@ -146,8 +146,13 @@ pub mod menu_type {
     pub const FURNACE: i32 = 14;
     pub const GRINDSTONE: i32 = 15;
     pub const HOPPER: i32 = 16;
+    pub const LECTERN: i32 = 17;
+    pub const LOOM: i32 = 18;
+    pub const MERCHANT: i32 = 19;
+    pub const SHULKER_BOX: i32 = 20;
     pub const SMITHING: i32 = 21;
     pub const SMOKER: i32 = 22;
+    pub const CARTOGRAPHY_TABLE: i32 = 23;
     pub const STONECUTTER: i32 = 24;
 }
 

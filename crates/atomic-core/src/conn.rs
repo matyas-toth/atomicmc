@@ -638,9 +638,29 @@ fn dispatch_play_packet(
                 tenant.handle_interact(entity_id, &pkt);
             }
         }
+        play_sb::CONTAINER_BUTTON_CLICK => {
+            if let Ok((wid, bid)) = decode_container_button_click(payload) {
+                tenant.handle_container_button_click(entity_id, wid, bid);
+            }
+        }
         play_sb::CONTAINER_CLICK => {
             if let Ok(pkt) = ContainerClickPacket::decode(payload) {
                 tenant.handle_container_click(entity_id, &pkt);
+            }
+        }
+        play_sb::RENAME_ITEM => {
+            if let Ok(name) = decode_rename_item(payload) {
+                tenant.handle_rename_item(entity_id, &name);
+            }
+        }
+        play_sb::SELECT_TRADE => {
+            if let Ok(slot) = decode_select_trade(payload) {
+                tenant.handle_select_trade(entity_id, slot);
+            }
+        }
+        play_sb::MOVE_VEHICLE => {
+            if let Ok((x, y, z, yaw, pitch, _on_ground)) = decode_move_vehicle_sb(payload) {
+                tenant.handle_move_vehicle(entity_id, x, y, z, yaw, pitch);
             }
         }
         play_sb::CONTAINER_CLOSE => {
