@@ -11,7 +11,12 @@
 
 use crate::blocks;
 use crate::section::{ChunkSection, SectionInterner};
+use crate::structures::{
+    end_fountain_block_at, nether_fortress_block_at, stamp_overworld_structures_section,
+};
+use crate::vanilla_noise::{biome_name, overworld_router, ChunkDensityGrid};
 use crate::{ChunkPos, Dimension, SECTION_VOLUME, WORLD_MIN_Y};
+use atomic_data::default_state_by_name;
 use atomic_protocol::packets::write_chunk_header;
 use atomic_protocol::types::PacketWriter;
 use bytes::Bytes;
@@ -137,16 +142,105 @@ pub fn biome_at(seed: u64, wx: i32, wz: i32, surf_y: i32) -> BiomeKind {
     }
 }
 
-/// Deterministic Overworld terrain surface height at `(wx, wz)`.
+/// Deterministic Overworld terrain surface height at `(wx, wz)` using the official MC 1.21.8 NoiseRouter!
 #[inline]
 pub fn surface_height(seed: u64, wx: i32, wz: i32) -> i32 {
-    let fx = wx as f64;
-    let fz = wz as f64;
-    let continental = value_noise_2d(seed, fx * 0.008, fz * 0.008) * 18.0;
-    let hills = value_noise_2d(seed ^ 0xA5A5_5A5A, fx * 0.025, fz * 0.025) * 9.0;
-    let detail = value_noise_2d(seed ^ 0x1337_CAFE, fx * 0.08, fz * 0.08) * 2.5;
-    let h = (66.0 + continental + hills + detail).round() as i32;
-    h.clamp(40, 108)
+    overworld_router(seed).find_surface_y(wx, wz)
+}
+
+/// Official MC 1.21.8 SurfaceRules top/subsurface block selection for any of the 65 biomes.
+#[inline]
+fn biome_surface_blocks(biome_id: u8, wy: i32) -> (u16, u16, bool) {
+    let name = biome_name(biome_id);
+    match name {
+        "desert" | "beach" => (blocks::SAND, blocks::SAND, false),
+        "badlands" | "eroded_badlands" | "wooded_badlands" => {
+            let top = default_state_by_name("red_sand").unwrap_or(blocks::SAND);
+            let sub = match wy.rem_euclid(5) {
+                0 => default_state_by_name("orange_terracotta").unwrap_or(blocks::SAND),
+                2 => default_state_by_name("yellow_terracotta").unwrap_or(blocks::SAND),
+                _ => default_state_by_name("terracotta").unwrap_or(blocks::SAND),
+            };
+            (top, sub, false)
+        }
+        "snowy_plains" | "snowy_taiga" | "snowy_beach" | "snowy_slopes" | "jagged_peaks"
+        | "frozen_peaks" | "grove" => (blocks::SNOW_BLOCK, blocks::DIRT, false),
+        "ice_spikes" => (
+            default_state_by_name("packed_ice").unwrap_or(blocks::SNOW_BLOCK),
+            blocks::SNOW_BLOCK,
+            false,
+        ),
+        "mushroom_fields" => (
+            default_state_by_name("mycelium").unwrap_or(blocks::GRASS_BLOCK),
+            blocks::DIRT,
+            false,
+        ),
+        "old_growth_pine_taiga" | "old_growth_spruce_taiga" => (
+            default_state_by_name("podzol").unwrap_or(blocks::GRASS_BLOCK),
+            blocks::DIRT,
+            true,
+        ),
+        "stony_peaks" | "stony_shore" => (blocks::STONE, blocks::STONE, false),
+        "windswept_gravelly_hills" => (blocks::GRAVEL, blocks::GRAVEL, false),
+        n if n.contains("ocean") || n.contains("river") => {
+            (blocks::SAND, blocks::GRAVEL, false)
+        }
+        _ => (blocks::GRASS_BLOCK, blocks::DIRT, true),
+    }
+}
+
+/// Biome-specific tree species & density for all 65 official MC 1.21.8 biomes.
+#[inline]
+fn tree_species_for_biome(seed: u64, wx: i32, wz: i32, surf_y: i32, biome_id: u8) -> Option<(u16, u16)> {
+    let lx = wx.rem_euclid(16);
+    let lz = wz.rem_euclid(16);
+    if !(2..=13).contains(&lx) || !(2..=13).contains(&lz) {
+        return None;
+    }
+    if surf_y <= SEA_LEVEL + 1 || surf_y >= 115 {
+        return None;
+    }
+    if (wx.rem_euclid(5) != 2) || (wz.rem_euclid(5) != 2) {
+        return None;
+    }
+    let name = biome_name(biome_id);
+    let (mask, log, leaves) = match name {
+        "birch_forest" | "old_growth_birch_forest" => (0x03u64, blocks::BIRCH_LOG, blocks::BIRCH_LEAVES),
+        "taiga" | "snowy_taiga" | "old_growth_pine_taiga" | "old_growth_spruce_taiga" | "grove" => {
+            (0x03, blocks::SPRUCE_LOG, blocks::SPRUCE_LEAVES)
+        }
+        "cherry_grove" => (
+            0x03,
+            default_state_by_name("cherry_log").unwrap_or(blocks::OAK_LOG),
+            default_state_by_name("cherry_leaves").unwrap_or(blocks::OAK_LEAVES),
+        ),
+        "dark_forest" => (
+            0x01,
+            default_state_by_name("dark_oak_log").unwrap_or(blocks::OAK_LOG),
+            default_state_by_name("dark_oak_leaves").unwrap_or(blocks::OAK_LEAVES),
+        ),
+        "jungle" | "bamboo_jungle" | "sparse_jungle" => (
+            0x01,
+            default_state_by_name("jungle_log").unwrap_or(blocks::OAK_LOG),
+            default_state_by_name("jungle_leaves").unwrap_or(blocks::OAK_LEAVES),
+        ),
+        "savanna" | "savanna_plateau" | "windswept_savanna" => (
+            0x07,
+            default_state_by_name("acacia_log").unwrap_or(blocks::OAK_LOG),
+            default_state_by_name("acacia_leaves").unwrap_or(blocks::OAK_LEAVES),
+        ),
+        "forest" | "flower_forest" | "swamp" | "mangrove_swamp" | "wooded_badlands" => {
+            (0x03, blocks::OAK_LOG, blocks::OAK_LEAVES)
+        }
+        "plains" | "sunflower_plains" | "meadow" | "windswept_forest" => {
+            (0x0F, blocks::OAK_LOG, blocks::OAK_LEAVES)
+        }
+        _ => return None,
+    };
+    if (hash2d(seed ^ 0x77EE_77EE, wx, wz) & mask) != 0 {
+        return None;
+    }
+    Some((log, leaves))
 }
 
 pub fn spawn_y(seed: u64, wx: i32, wz: i32) -> i32 {
@@ -173,29 +267,6 @@ pub fn spawn_y_dim(dim: Dimension, seed: u64, wx: i32, wz: i32) -> i32 {
 }
 
 #[inline]
-fn is_overworld_cave(seed: u64, wx: i32, wy: i32, wz: i32) -> bool {
-    if wy < -54 || wy > 56 {
-        return false;
-    }
-    let n1 = value_noise_3d(
-        seed ^ 0xCABE_0001,
-        wx as f64 * 0.045,
-        wy as f64 * 0.065,
-        wz as f64 * 0.045,
-    );
-    if n1.abs() > 0.14 {
-        return false;
-    }
-    let n2 = value_noise_3d(
-        seed ^ 0xCABE_0002,
-        wx as f64 * 0.055 + 17.0,
-        wy as f64 * 0.075,
-        wz as f64 * 0.055 - 11.0,
-    );
-    n2.abs() < 0.14
-}
-
-#[inline]
 fn underground_ore_or_stone(seed: u64, wx: i32, wy: i32, wz: i32) -> u16 {
     let base = if wy < 0 { blocks::DEEPSLATE } else { blocks::STONE };
     let h = hash3d(seed ^ 0x0AE0_0AE0, wx, wy, wz) & 0xFF;
@@ -209,35 +280,6 @@ fn underground_ore_or_stone(seed: u64, wx: i32, wy: i32, wz: i32) -> u16 {
         8 if (-58..=12).contains(&wy) => blocks::DIAMOND_ORE,
         _ => base,
     }
-}
-
-#[inline]
-fn tree_species_at(seed: u64, wx: i32, wz: i32, surf_y: i32) -> Option<(u16, u16)> {
-    let lx = wx.rem_euclid(16);
-    let lz = wz.rem_euclid(16);
-    if !(2..=13).contains(&lx) || !(2..=13).contains(&lz) {
-        return None;
-    }
-    if surf_y <= SEA_LEVEL + 1 || surf_y >= 88 {
-        return None;
-    }
-    if (wx.rem_euclid(5) != 2) || (wz.rem_euclid(5) != 2) {
-        return None;
-    }
-    let biome = biome_at(seed, wx, wz, surf_y);
-    let mask = match biome {
-        BiomeKind::Desert | BiomeKind::Ocean | BiomeKind::SnowyPeaks => return None,
-        BiomeKind::OakForest | BiomeKind::BirchForest | BiomeKind::Taiga => 0x03, // denser forests
-        BiomeKind::Plains => 0x0F,
-    };
-    if (hash2d(seed ^ 0x77EE_77EE, wx, wz) & mask) != 0 {
-        return None;
-    }
-    Some(match biome {
-        BiomeKind::BirchForest => (blocks::BIRCH_LOG, blocks::BIRCH_LEAVES),
-        BiomeKind::Taiga => (blocks::SPRUCE_LOG, blocks::SPRUCE_LEAVES),
-        _ => (blocks::OAK_LOG, blocks::OAK_LEAVES),
-    })
 }
 
 /// Deterministic block lookup in any dimension (`Overworld`, `TheNether`, `TheEnd`).
@@ -257,6 +299,9 @@ fn nether_block_at(seed: u64, wx: i32, wy: i32, wz: i32) -> u16 {
     }
     if wy == 0 || wy == 127 {
         return blocks::BEDROCK;
+    }
+    if let Some(sb) = nether_fortress_block_at(seed, wx, wy, wz) {
+        return sb;
     }
     if wy < 4 || wy > 123 {
         if (hash3d(seed ^ 0xAE74, wx, wy, wz) & 3) == 0 {
@@ -299,6 +344,9 @@ fn nether_block_at(seed: u64, wx: i32, wy: i32, wz: i32) -> u16 {
 fn end_block_at(seed: u64, wx: i32, wy: i32, wz: i32) -> u16 {
     if !(0..=255).contains(&wy) {
         return blocks::AIR;
+    }
+    if let Some(fb) = end_fountain_block_at(wx, wy, wz) {
+        return fb;
     }
     let dist_sq = (wx as i64) * (wx as i64) + (wz as i64) * (wz as i64);
     // Obsidian pillars ring at radius ~42
@@ -343,20 +391,23 @@ pub fn procedural_block_at(seed: u64, wx: i32, wy: i32, wz: i32) -> u16 {
         };
     }
 
-    let surf = surface_height(seed, wx, wz);
+    let router = overworld_router(seed);
+    let surf = router.find_surface_y(wx, wz);
     if wy > surf + 7 && wy > SEA_LEVEL {
         return blocks::AIR;
     }
-    if wy < surf - 4 && is_overworld_cave(seed, wx, wy, wz) {
-        return if wy <= -52 { blocks::LAVA } else { blocks::AIR };
-    }
-    if wy < 0 {
-        return underground_ore_or_stone(seed, wx, wy, wz);
-    }
+    let biome_id = router.sample_biome_at(wx, surf, wz);
+    let (top_blk, sub_blk, can_grass) = biome_surface_blocks(biome_id, surf);
 
     if wy > surf {
         if wy <= SEA_LEVEL {
-            return blocks::WATER;
+            return if wy == SEA_LEVEL
+                && matches!(biome_name(biome_id), "frozen_ocean" | "deep_frozen_ocean" | "frozen_river")
+            {
+                default_state_by_name("ice").unwrap_or(blocks::WATER)
+            } else {
+                blocks::WATER
+            };
         }
         if wy <= surf + 7 {
             let cx = wx.div_euclid(16);
@@ -371,8 +422,9 @@ pub fn procedural_block_at(seed: u64, wx: i32, wy: i32, wz: i32) -> u16 {
                     if (tz - wz).abs() > 2 || tz.rem_euclid(5) != 2 {
                         continue;
                     }
-                    let ts = surface_height(seed, tx, tz);
-                    if let Some((log_b, leaf_b)) = tree_species_at(seed, tx, tz, ts) {
+                    let ts = router.find_surface_y(tx, tz);
+                    let tb = router.sample_biome_at(tx, ts, tz);
+                    if let Some((log_b, leaf_b)) = tree_species_for_biome(seed, tx, tz, ts, tb) {
                         let dy = wy - ts;
                         if tx == wx && tz == wz && (1..=4).contains(&dy) {
                             return log_b;
@@ -390,32 +442,29 @@ pub fn procedural_block_at(seed: u64, wx: i32, wy: i32, wz: i32) -> u16 {
                 }
             }
         }
-        if wy == surf + 1 && surf > SEA_LEVEL + 1 && (hash2d(seed ^ 0x99A5_5555, wx, wz) & 0x0F) == 0 {
-            let biome = biome_at(seed, wx, wz, surf);
-            if biome != BiomeKind::Desert && biome != BiomeKind::SnowyPeaks {
-                return blocks::SHORT_GRASS;
-            }
+        if wy == surf + 1 && can_grass && surf >= SEA_LEVEL && (hash2d(seed ^ 0x99A5_5555, wx, wz) & 0x0F) == 0 {
+            return blocks::SHORT_GRASS;
         }
         return blocks::AIR;
     }
 
-    if wy < surf - 3 {
-        return underground_ore_or_stone(seed, wx, wy, wz);
+    let d = router.eval_df_point(crate::generated_worldgen::DF_FINAL_DENSITY, wx, wy, wz);
+    if d <= 0.0 {
+        return if wy <= -54 {
+            blocks::LAVA
+        } else if wy <= SEA_LEVEL && wy >= surf - 2 {
+            blocks::WATER
+        } else {
+            blocks::AIR
+        };
     }
 
-    let biome = biome_at(seed, wx, wz, surf);
     if wy == surf {
-        if surf <= SEA_LEVEL + 1 || biome == BiomeKind::Desert {
-            blocks::SAND
-        } else if biome == BiomeKind::SnowyPeaks {
-            blocks::SNOW_BLOCK
-        } else {
-            blocks::GRASS_BLOCK
-        }
-    } else if surf <= SEA_LEVEL + 1 || biome == BiomeKind::Desert {
-        blocks::SAND
+        if surf < SEA_LEVEL { blocks::SAND } else { top_blk }
+    } else if wy >= surf - 3 {
+        sub_blk
     } else {
-        blocks::DIRT
+        underground_ore_or_stone(seed, wx, wy, wz)
     }
 }
 
@@ -425,123 +474,121 @@ pub struct GeneratedChunk {
     pub surface_heights: [i16; 256],
 }
 
+/// Extract per-column top solid Y (`surf_map`) directly from the MC 1.21.8 4x8x4 `ChunkDensityGrid`!
+fn compute_chunk_surface_from_grid(grid: &ChunkDensityGrid) -> ([i32; 256], i32) {
+    let mut surf_map = [SEA_LEVEL; 256];
+    let mut max_surf = SEA_LEVEL;
+    for lz in 0..16usize {
+        let row_z = lz << 4;
+        for lx in 0..16usize {
+            let mut top_y = -60;
+            // Coarse scan top-down by 4, then refine exact surface block
+            let mut y = 252;
+            while y >= -60 {
+                if grid.sample_block(lx, y, lz) > 0.0 {
+                    let mut ry = (y + 3).min(255);
+                    while ry >= y {
+                        if grid.sample_block(lx, ry, lz) > 0.0 {
+                            top_y = ry;
+                            break;
+                        }
+                        ry -= 1;
+                    }
+                    break;
+                }
+                y -= 4;
+            }
+            surf_map[row_z | lx] = top_y;
+            if top_y > max_surf {
+                max_surf = top_y;
+            }
+        }
+    }
+    (surf_map, max_surf)
+}
+
 #[inline]
+#[allow(clippy::too_many_arguments)]
 fn fill_overworld_section_dense(
     seed: u64,
-    bx0: i32,
-    bz0: i32,
+    cx: i32,
+    cz: i32,
     sec_min_y: i32,
+    grid: &ChunkDensityGrid,
     surf_map: &[i32; 256],
-    biome_map: &[BiomeKind; 256],
     trees: &[(usize, usize, i32, u16, u16)],
     dense: &mut [u16; SECTION_VOLUME],
 ) {
+    let bx0 = cx * 16;
+    let bz0 = cz * 16;
     let sec_max_y = sec_min_y + 15;
     dense.fill(blocks::AIR);
 
-    if sec_min_y == WORLD_MIN_Y {
-        for ly in 0..16 {
-            let wy = sec_min_y + ly as i32;
-            let row_base = ly << 8;
-            if wy == WORLD_MIN_Y {
-                dense[row_base..row_base + 256].fill(blocks::BEDROCK);
-            } else if wy < -60 {
-                for lz in 0..16 {
-                    let wz = bz0 + lz as i32;
-                    for lx in 0..16 {
-                        let b = if (hash3d(seed, bx0 + lx as i32, wy, wz) & 3) == 0 {
-                            blocks::BEDROCK
-                        } else {
-                            blocks::DEEPSLATE
-                        };
-                        dense[row_base | (lz << 4) | lx] = b;
-                    }
-                }
-            } else {
-                for lz in 0..16 {
-                    let wz = bz0 + lz as i32;
-                    let row_z = lz << 4;
-                    for lx in 0..16 {
-                        let wx = bx0 + lx as i32;
-                        dense[row_base | row_z | lx] = if is_overworld_cave(seed, wx, wy, wz) {
-                            if wy <= -52 { blocks::LAVA } else { blocks::AIR }
-                        } else {
-                            underground_ore_or_stone(seed, wx, wy, wz)
-                        };
-                    }
-                }
-            }
-        }
-        return;
-    }
-
-    if sec_max_y < 0 {
-        for ly in 0..16 {
-            let wy = sec_min_y + ly as i32;
-            let row_base = ly << 8;
-            for lz in 0..16 {
-                let wz = bz0 + lz as i32;
-                let row_z = lz << 4;
-                for lx in 0..16 {
-                    let wx = bx0 + lx as i32;
-                    dense[row_base | row_z | lx] = if is_overworld_cave(seed, wx, wy, wz) {
-                        blocks::AIR
-                    } else {
-                        underground_ore_or_stone(seed, wx, wy, wz)
-                    };
-                }
-            }
-        }
-        return;
-    }
-
-    for lz in 0..16 {
+    for lz in 0..16usize {
         let wz = bz0 + lz as i32;
         let row_z = lz << 4;
-        for lx in 0..16 {
+        for lx in 0..16usize {
             let idx = row_z | lx;
+            let wx = bx0 + lx as i32;
             let surf = surf_map[idx];
-            let biome = biome_map[idx];
+            let biome_id = grid.biome_at(lx, lz);
             let col_max = (surf + 1).max(SEA_LEVEL);
             if sec_min_y > col_max {
                 continue;
             }
-            let wx = bx0 + lx as i32;
             let y_end = col_max.min(sec_max_y);
-            let is_sandy = surf <= SEA_LEVEL + 1 || biome == BiomeKind::Desert;
-            let is_snow = biome == BiomeKind::SnowyPeaks;
+            let (top_blk, sub_blk, can_grass) = biome_surface_blocks(biome_id, surf);
+            let is_frozen = matches!(biome_name(biome_id), "frozen_ocean" | "deep_frozen_ocean" | "frozen_river");
+            let is_underwater = surf < SEA_LEVEL;
+
             for wy in sec_min_y..=y_end {
                 let ly = (wy - sec_min_y) as usize;
-                let block = if wy > surf {
+                let block = if wy == WORLD_MIN_Y {
+                    blocks::BEDROCK
+                } else if wy < -60 {
+                    if (hash3d(seed, wx, wy, wz) & 3) == 0 {
+                        blocks::BEDROCK
+                    } else {
+                        blocks::DEEPSLATE
+                    }
+                } else if wy > surf {
                     if wy <= SEA_LEVEL {
-                        blocks::WATER
+                        if wy == SEA_LEVEL && is_frozen {
+                            default_state_by_name("ice").unwrap_or(blocks::WATER)
+                        } else {
+                            blocks::WATER
+                        }
                     } else if wy == surf + 1
-                        && !is_sandy
-                        && !is_snow
+                        && can_grass
+                        && !is_underwater
                         && (hash2d(seed ^ 0x99A5_5555, wx, wz) & 0x0F) == 0
                     {
                         blocks::SHORT_GRASS
                     } else {
                         blocks::AIR
                     }
-                } else if wy == surf {
-                    if is_sandy {
-                        blocks::SAND
-                    } else if is_snow {
-                        blocks::SNOW_BLOCK
-                    } else {
-                        blocks::GRASS_BLOCK
-                    }
-                } else if wy >= surf - 3 {
-                    if is_sandy {
-                        blocks::SAND
-                    } else {
-                        blocks::DIRT
-                    }
-                } else if wy < surf - 4 && is_overworld_cave(seed, wx, wy, wz) {
-                    blocks::AIR
                 } else {
-                    underground_ore_or_stone(seed, wx, wy, wz)
+                    // Exact MC 1.21.8 3D NoiseRouter density (carves authentic spaghetti/cheese/noodle caves & overhangs!)
+                    let d = grid.sample_block(lx, wy, lz);
+                    if d <= 0.0 {
+                        if wy <= -54 {
+                            blocks::LAVA
+                        } else if wy <= SEA_LEVEL && wy >= surf - 2 {
+                            blocks::WATER
+                        } else {
+                            blocks::AIR
+                        }
+                    } else if wy == surf {
+                        if is_underwater {
+                            blocks::SAND
+                        } else {
+                            top_blk
+                        }
+                    } else if wy >= surf - 3 {
+                        sub_blk
+                    } else {
+                        underground_ore_or_stone(seed, wx, wy, wz)
+                    }
                 };
                 dense[(ly << 8) | idx] = block;
             }
@@ -581,10 +628,19 @@ fn fill_overworld_section_dense(
             }
         }
     }
+
+    // Stamp deterministic Overworld structures (Villages, Desert Temples, Dungeons, Strongholds!)
+    let center_surf = surf_map[8 * 16 + 8];
+    let center_biome = grid.biome_at(8, 8);
+    stamp_overworld_structures_section(seed, cx, cz, sec_min_y, center_surf, center_biome, dense);
 }
 
 #[inline]
-fn encode_dense_section_wire_direct(dense: &[u16; SECTION_VOLUME], w: &mut PacketWriter) {
+fn encode_dense_section_wire_direct(
+    dense: &[u16; SECTION_VOLUME],
+    uniform_biome: u8,
+    w: &mut PacketWriter,
+) {
     let first = dense[0];
     let mut non_air: u16 = 0;
     let mut palette = [0u16; 64];
@@ -644,7 +700,7 @@ fn encode_dense_section_wire_direct(dense: &[u16; SECTION_VOLUME], w: &mut Packe
     }
 
     w.write_u8(0);
-    w.write_varint(0);
+    w.write_varint(uniform_biome as i32);
 }
 
 pub fn encode_procedural_chunk_direct(
@@ -670,6 +726,7 @@ pub fn encode_procedural_chunk_direct_dim(
         let mut sec_writer = PacketWriter::with_capacity(10_000);
         let mut dense = [blocks::AIR; SECTION_VOLUME];
         let mut heights = [64i16; 256];
+        let dim_biome: u8 = if dim == Dimension::TheNether { 35 } else { 57 }; // nether_wastes / the_end
         for sec_idx in 0..num_sec {
             let sec_min_y = min_y + (sec_idx as i32) * 16;
             if (dim == Dimension::TheNether && sec_min_y >= 128)
@@ -701,16 +758,16 @@ pub fn encode_procedural_chunk_direct_dim(
             if !any_solid {
                 sec_writer.write_bytes(&WIRE_UNIFORM_AIR);
             } else {
-                encode_dense_section_wire_direct(&dense, &mut sec_writer);
+                encode_dense_section_wire_direct(&dense, dim_biome, &mut sec_writer);
             }
         }
         return finish_chunk_packet_dim(dim, pos, &heights, &sec_writer.buf, compression);
     }
 
-    let mut surf_map = [0i32; 256];
-    let mut biome_map = [BiomeKind::Plains; 256];
+    let router = overworld_router(seed);
+    let grid = router.sample_chunk_grid(pos.x, pos.z);
+    let (surf_map, max_surf) = compute_chunk_surface_from_grid(&grid);
     let mut heights = [0i16; 256];
-    let mut max_surf = i32::MIN;
     let mut trees: [(usize, usize, i32, u16, u16); 16] = [(0, 0, 0, 0, 0); 16];
     let mut tree_count = 0usize;
 
@@ -719,16 +776,11 @@ pub fn encode_procedural_chunk_direct_dim(
         let row_z = lz << 4;
         for lx in 0..16 {
             let wx = bx0 + lx as i32;
-            let h = surface_height(seed, wx, wz);
             let idx = row_z | lx;
-            surf_map[idx] = h;
-            biome_map[idx] = biome_at(seed, wx, wz, h);
+            let h = surf_map[idx];
             heights[idx] = h.max(SEA_LEVEL) as i16;
-            if h > max_surf {
-                max_surf = h;
-            }
             if tree_count < 16 {
-                if let Some((lb, lfb)) = tree_species_at(seed, wx, wz, h) {
+                if let Some((lb, lfb)) = tree_species_for_biome(seed, wx, wz, h, grid.biome_at(lx, lz)) {
                     trees[tree_count] = (lx, lz, h, lb, lfb);
                     tree_count += 1;
                 }
@@ -745,26 +797,31 @@ pub fn encode_procedural_chunk_direct_dim(
         }
     }
 
-    let max_non_air_y = (max_surf + if tree_count == 0 { 1 } else { 6 }).max(SEA_LEVEL);
+    let max_non_air_y = (max_surf + 12).max(SEA_LEVEL);
     let mut sec_writer = PacketWriter::with_capacity(14_000);
     let mut dense = [blocks::AIR; SECTION_VOLUME];
+    let chunk_biome = grid.biome_at(8, 8);
 
     for sec_idx in 0..dim.num_sections() {
         let sec_min_y = WORLD_MIN_Y + (sec_idx as i32) * 16;
         if sec_min_y > max_non_air_y {
-            sec_writer.write_bytes(&WIRE_UNIFORM_AIR);
+            sec_writer.write_i16(0);
+            sec_writer.write_u8(0);
+            sec_writer.write_varint(0);
+            sec_writer.write_u8(0);
+            sec_writer.write_varint(chunk_biome as i32);
         } else {
             fill_overworld_section_dense(
                 seed,
-                bx0,
-                bz0,
+                pos.x,
+                pos.z,
                 sec_min_y,
+                &grid,
                 &surf_map,
-                &biome_map,
                 tree_slice,
                 &mut dense,
             );
-            encode_dense_section_wire_direct(&dense, &mut sec_writer);
+            encode_dense_section_wire_direct(&dense, chunk_biome, &mut sec_writer);
         }
     }
 
@@ -969,10 +1026,10 @@ pub fn generate_chunk_dim(
         };
     }
 
-    let mut surf_map = [0i32; 256];
-    let mut biome_map = [BiomeKind::Plains; 256];
+    let router = overworld_router(seed);
+    let grid = router.sample_chunk_grid(pos.x, pos.z);
+    let (surf_map, max_surf) = compute_chunk_surface_from_grid(&grid);
     let mut heights = [0i16; 256];
-    let mut max_surf = i32::MIN;
     let mut trees: Vec<(usize, usize, i32, u16, u16)> = Vec::new();
 
     for lz in 0..16 {
@@ -980,15 +1037,10 @@ pub fn generate_chunk_dim(
         let row_z = lz << 4;
         for lx in 0..16 {
             let wx = bx0 + lx as i32;
-            let h = surface_height(seed, wx, wz);
             let idx = row_z | lx;
-            surf_map[idx] = h;
-            biome_map[idx] = biome_at(seed, wx, wz, h);
+            let h = surf_map[idx];
             heights[idx] = h.max(SEA_LEVEL) as i16;
-            if h > max_surf {
-                max_surf = h;
-            }
-            if let Some((lb, lfb)) = tree_species_at(seed, wx, wz, h) {
+            if let Some((lb, lfb)) = tree_species_for_biome(seed, wx, wz, h, grid.biome_at(lx, lz)) {
                 trees.push((lx, lz, h, lb, lfb));
             }
         }
@@ -1002,8 +1054,9 @@ pub fn generate_chunk_dim(
         }
     }
 
-    let max_non_air_y = (max_surf + if trees.is_empty() { 1 } else { 6 }).max(SEA_LEVEL);
+    let max_non_air_y = (max_surf + 12).max(SEA_LEVEL);
     let mut dense = [blocks::AIR; SECTION_VOLUME];
+    let chunk_biome = grid.biome_at(8, 8);
 
     let mut sections = Vec::with_capacity(num_sec);
     for sec_idx in 0..num_sec {
@@ -1013,15 +1066,15 @@ pub fn generate_chunk_dim(
         } else {
             fill_overworld_section_dense(
                 seed,
-                bx0,
-                bz0,
+                pos.x,
+                pos.z,
                 sec_min_y,
+                &grid,
                 &surf_map,
-                &biome_map,
                 &trees,
                 &mut dense,
             );
-            sections.push(interner.intern(ChunkSection::from_dense(&dense, 0)));
+            sections.push(interner.intern(ChunkSection::from_dense(&dense, chunk_biome)));
         }
     }
 

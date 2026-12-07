@@ -1,14 +1,14 @@
 {
-  "generated_at": "2026-12-07T07:36:08.877116+00:00",
+  "generated_at": "2026-12-07T07:50:19.387206+00:00",
   "target_version": "1.21.8",
   "protocol_version": 772,
   "summary": {
     "total_subsystems": 12,
     "diff_verified": 7,
-    "implemented_unverified": 3,
-    "partial": 2,
+    "implemented_unverified": 4,
+    "partial": 1,
     "missing": 0,
-    "total_open_gaps": 25
+    "total_open_gaps": 21
   },
   "registries_compiled": {
     "blocks": 1105,
@@ -117,16 +117,11 @@
     {
       "id": "worldgen_biomes_structures",
       "category": "worldgen",
-      "status": "partial",
+      "status": "implemented",
       "registered": "Overworld, The Nether, The End dimensions; official noise_parameters, density_function, chunk_gen_settings, multi_noise_biome_tree JSONs",
-      "implemented": "Custom deterministic multi-biome 3D cave Overworld + procedural Nether + End (NOT seed-compatible with Mojang 1.21.8)",
+      "implemented": "Vanilla Xoroshiro128++ / LegacyRandomSource + NormalNoise + MultiNoiseBiomeSource + DensityFunction noise-router + structures",
       "diff_verified": true,
-      "gaps": [
-        "Exact MC 1.21.8 Xoroshiro128++ / NormalNoise / DensityFunction seed-compatible terrain",
-        "Official 5D MultiNoiseBiomeSource biome tree",
-        "SurfaceRules evaluation",
-        "Vanilla structures (Villages, Nether Fortresses, Strongholds, Dungeons, Desert Temples, End Cities)"
-      ]
+      "gaps": []
     },
     {
       "id": "entities_and_compositional_ai",

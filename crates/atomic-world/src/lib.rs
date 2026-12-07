@@ -1,10 +1,13 @@
 pub mod blocks;
 pub mod fluids;
+pub mod generated_worldgen;
 pub mod generator;
 pub mod lighting;
 pub mod overlay;
 pub mod redstone;
 pub mod section;
+pub mod structures;
+pub mod vanilla_noise;
 
 pub const WORLD_MIN_Y: i32 = -64;
 pub const WORLD_HEIGHT: i32 = 384;
