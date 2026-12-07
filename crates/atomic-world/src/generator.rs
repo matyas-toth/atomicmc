@@ -15,8 +15,8 @@ use crate::structures::{
     end_fountain_block_at, nether_fortress_block_at, stamp_overworld_structures_section,
 };
 use crate::vanilla_noise::{
-    biome_name, overworld_chunk_grid_for_stream_with_router, with_overworld_chunk_grid,
-    ChunkDensityGrid, VanillaOverworldRouter,
+    biome_name, end_router, nether_chunk_grid, overworld_chunk_grid_for_stream_with_router,
+    with_overworld_chunk_grid, ChunkDensityGrid, VanillaOverworldRouter,
 };
 use crate::{ChunkPos, Dimension, SECTION_VOLUME, WORLD_MIN_Y};
 use atomic_data::default_state_by_name;
@@ -88,36 +88,6 @@ fn value_noise_2d(seed: u64, x: f64, z: f64) -> f64 {
     let nx0 = n00 + u * (n10 - n00);
     let nx1 = n01 + u * (n11 - n01);
     nx0 + v * (nx1 - nx0)
-}
-
-#[inline]
-fn value_noise_3d(seed: u64, x: f64, y: f64, z: f64) -> f64 {
-    let xi = x.floor() as i32;
-    let yi = y.floor() as i32;
-    let zi = z.floor() as i32;
-    let fx = x - (xi as f64);
-    let fy = y - (yi as f64);
-    let fz = z - (zi as f64);
-    let u = fx * fx * (3.0 - 2.0 * fx);
-    let v = fy * fy * (3.0 - 2.0 * fy);
-    let w = fz * fz * (3.0 - 2.0 * fz);
-
-    let c000 = to_unit_f64(hash3d(seed, xi, yi, zi));
-    let c100 = to_unit_f64(hash3d(seed, xi + 1, yi, zi));
-    let c010 = to_unit_f64(hash3d(seed, xi, yi + 1, zi));
-    let c110 = to_unit_f64(hash3d(seed, xi + 1, yi + 1, zi));
-    let c001 = to_unit_f64(hash3d(seed, xi, yi, zi + 1));
-    let c101 = to_unit_f64(hash3d(seed, xi + 1, yi, zi + 1));
-    let c011 = to_unit_f64(hash3d(seed, xi, yi + 1, zi + 1));
-    let c111 = to_unit_f64(hash3d(seed, xi + 1, yi + 1, zi + 1));
-
-    let x00 = c000 + u * (c100 - c000);
-    let x10 = c010 + u * (c110 - c010);
-    let x01 = c001 + u * (c101 - c001);
-    let x11 = c011 + u * (c111 - c011);
-    let y0 = x00 + v * (x10 - x00);
-    let y1 = x01 + v * (x11 - x01);
-    y0 + w * (y1 - y0)
 }
 
 #[inline]
@@ -316,25 +286,63 @@ fn nether_block_at(seed: u64, wx: i32, wy: i32, wz: i32) -> u16 {
         }
         return blocks::NETHERRACK;
     }
-    let n = value_noise_3d(
-        seed ^ 0xAE74_CABE,
-        wx as f64 * 0.04,
-        wy as f64 * 0.055,
-        wz as f64 * 0.04,
-    );
-    // Floor bias & ceiling bias so there is always open cavern between y=32..105
-    let edge_bias = if wy < 36 {
-        (36 - wy) as f64 * 0.05
-    } else if wy > 102 {
-        (wy - 102) as f64 * 0.05
-    } else {
-        0.0
-    };
-    if n + edge_bias > 0.12 {
-        if (31..=36).contains(&wy) && (hash3d(seed ^ 0x5001, wx, wy, wz) & 0x07) == 0 {
-            blocks::SOUL_SAND
-        } else {
-            blocks::NETHERRACK
+    let cx = wx.div_euclid(16);
+    let cz = wz.div_euclid(16);
+    let lx = wx.rem_euclid(16) as usize;
+    let lz = wz.rem_euclid(16) as usize;
+    let grid = nether_chunk_grid(seed, cx, cz);
+    let d = grid.sample_block(lx, wy, lz);
+    if d > 0.0 {
+        let bname = biome_name(grid.biome_at(lx, lz));
+        let above_air = wy < 126 && grid.sample_block(lx, wy + 1, lz) <= 0.0;
+        let ore_h = hash3d(seed ^ 0xAE74_0AE0, wx, wy, wz) & 0x3FF;
+        if (8..=22).contains(&wy) && ore_h == 0 {
+            return default_state_by_name("ancient_debris").unwrap_or(blocks::NETHERRACK);
+        }
+        if ore_h < 10 {
+            return default_state_by_name("nether_quartz_ore").unwrap_or(blocks::NETHERRACK);
+        }
+        if ore_h < 18 {
+            return default_state_by_name("nether_gold_ore").unwrap_or(blocks::NETHERRACK);
+        }
+        match bname {
+            "soul_sand_valley" => {
+                if above_air || (hash3d(seed ^ 0x5001, wx, wy, wz) & 1) == 0 {
+                    blocks::SOUL_SAND
+                } else {
+                    default_state_by_name("soul_soil").unwrap_or(blocks::SOUL_SAND)
+                }
+            }
+            "crimson_forest" => {
+                if above_air && wy > 31 {
+                    default_state_by_name("crimson_nylium").unwrap_or(blocks::NETHERRACK)
+                } else {
+                    blocks::NETHERRACK
+                }
+            }
+            "warped_forest" => {
+                if above_air && wy > 31 {
+                    default_state_by_name("warped_nylium").unwrap_or(blocks::NETHERRACK)
+                } else {
+                    blocks::NETHERRACK
+                }
+            }
+            "basalt_deltas" => {
+                if (31..=35).contains(&wy) && (hash3d(seed ^ 0xB45A, wx, wy, wz) & 7) == 0 {
+                    blocks::MAGMA_BLOCK
+                } else if above_air || (hash3d(seed ^ 0xB45B, wx, wy, wz) & 3) != 0 {
+                    default_state_by_name("basalt").unwrap_or(blocks::NETHERRACK)
+                } else {
+                    default_state_by_name("blackstone").unwrap_or(blocks::NETHERRACK)
+                }
+            }
+            _ => {
+                if (31..=36).contains(&wy) && (hash3d(seed ^ 0x5001, wx, wy, wz) & 0x07) == 0 {
+                    blocks::SOUL_SAND
+                } else {
+                    blocks::NETHERRACK
+                }
+            }
         }
     } else if wy <= 31 {
         blocks::LAVA
@@ -376,6 +384,11 @@ fn end_block_at(seed: u64, wx: i32, wy: i32, wz: i32) -> u16 {
         let top = 62 - ((r * r) / 480.0) as i32 + (value_noise_2d(seed ^ 0xE1D, wx as f64 * 0.05, wz as f64 * 0.05) * 3.0) as i32;
         let bot = 44 + ((r * r) / 280.0) as i32;
         if wy >= bot && wy <= top {
+            return blocks::END_STONE;
+        }
+    } else if dist_sq > 1000 * 1000 && (4..=120).contains(&wy) {
+        // Official MC 1.21.8 outer End islands via SimplexNoise2D EndIslands + BlendedNoise router!
+        if end_router(seed).eval_density(wx, wy, wz) > 0.0 {
             return blocks::END_STONE;
         }
     }
@@ -461,12 +474,11 @@ pub fn procedural_block_at(seed: u64, wx: i32, wy: i32, wz: i32) -> u16 {
 
         let d = grid.sample_block(lx, wy, lz);
         if d <= 0.0 {
-            return if wy <= -54 {
-                blocks::LAVA
-            } else if wy <= SEA_LEVEL && wy >= surf - 2 {
-                blocks::WATER
-            } else {
-                blocks::AIR
+            return match grid.aquifer_fluid(lx, wy, lz) {
+                Some(true) => blocks::LAVA,
+                Some(false) => blocks::WATER,
+                None if wy <= SEA_LEVEL && wy >= surf - 2 => blocks::WATER,
+                None => blocks::AIR,
             };
         }
 
@@ -547,15 +559,14 @@ fn fill_overworld_section_dense(
                         blocks::AIR
                     }
                 } else {
-                    // Exact MC 1.21.8 3D NoiseRouter density (carves authentic spaghetti/cheese/noodle caves & overhangs!)
+                    // Exact MC 1.21.8 3D NoiseRouter density + 3D Aquifer solver (spaghetti/cheese/noodle caves & flooded aquifers!)
                     let d = grid.sample_block(lx, wy, lz);
                     if d <= 0.0 {
-                        if wy <= -54 {
-                            blocks::LAVA
-                        } else if wy <= SEA_LEVEL && wy >= surf - 2 {
-                            blocks::WATER
-                        } else {
-                            blocks::AIR
+                        match grid.aquifer_fluid(lx, wy, lz) {
+                            Some(true) => blocks::LAVA,
+                            Some(false) => blocks::WATER,
+                            None if wy <= SEA_LEVEL && wy >= surf - 2 => blocks::WATER,
+                            None => blocks::AIR,
                         }
                     } else if wy == surf {
                         if is_underwater {
@@ -715,7 +726,11 @@ pub fn encode_procedural_chunk_direct_dim_with_router(
         let mut sec_writer = PacketWriter::with_capacity(10_000);
         let mut dense = [blocks::AIR; SECTION_VOLUME];
         let mut heights = [64i16; 256];
-        let dim_biome: u8 = if dim == Dimension::TheNether { 35 } else { 57 }; // nether_wastes / the_end
+        let dim_biome: u8 = if dim == Dimension::TheNether {
+            nether_chunk_grid(seed, pos.x, pos.z).biome_at(8, 8)
+        } else {
+            end_router(seed).end_biome_at(bx0 + 8, bz0 + 8)
+        };
         for sec_idx in 0..num_sec {
             let sec_min_y = min_y + (sec_idx as i32) * 16;
             if (dim == Dimension::TheNether && sec_min_y >= 128)

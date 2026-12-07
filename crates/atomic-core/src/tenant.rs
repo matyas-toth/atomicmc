@@ -850,7 +850,10 @@ impl TenantRuntime {
                     }
                     ChunkOverlaySnapshot::Unmodified => {}
                 }
-                let light = atomic_world::lighting::compute_chunk_light(dim, &cg.sections);
+                let light = guard
+                    .world_for(dim)
+                    .map(|w| atomic_world::lighting::compute_chunk_light_for_world(w, cpos, &cg.sections))
+                    .unwrap_or_else(|| atomic_world::lighting::compute_chunk_light(dim, &cg.sections));
                 guard.broadcast_dim(
                     dim,
                     atomic_world::generator::encode_light_update_packet(cpos, &light, comp),

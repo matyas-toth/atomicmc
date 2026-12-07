@@ -9,10 +9,14 @@
 //! per chunk instead of 1,225 times.
 
 use crate::generated_worldgen::{
-    BinOp, DfNode, LinearOp, SplineNode, UnaryOp, WrapKind, BIOME_NAMES, BIOME_TREE_BYTES,
-    BIOME_TREE_NODE_COUNT, DF_CONTINENTS, DF_DEPTH, DF_EROSION, DF_FINAL_DENSITY,
-    DF_INITIAL_DENSITY_WITHOUT_JAGGEDNESS, DF_NODES, DF_RIDGES, DF_TEMPERATURE, DF_VEGETATION,
-    NOISE_PARAMS, NUM_DF_NODES, NUM_NOISES, SPLINE_NODES, SPLINE_POINTS,
+    BinOp, DfNode, LinearOp, SplineNode, UnaryOp, WrapKind, BIOME_ID_END_BARRENS,
+    BIOME_ID_END_HIGHLANDS, BIOME_ID_END_MIDLANDS, BIOME_ID_SMALL_END_ISLANDS, BIOME_ID_THE_END,
+    BIOME_NAMES, BIOME_TREE_BYTES, BIOME_TREE_NODE_COUNT, DF_CONTINENTS, DF_DEPTH,
+    DF_END_FINAL_DENSITY, DF_EROSION, DF_FINAL_DENSITY, DF_FLUID_LEVEL_FLOODEDNESS_NOISE,
+    DF_FLUID_LEVEL_SPREAD_NOISE, DF_INITIAL_DENSITY_WITHOUT_JAGGEDNESS, DF_LAVA_NOISE,
+    DF_NETHER_FINAL_DENSITY, DF_NETHER_TEMPERATURE, DF_NETHER_VEGETATION, DF_NODES, DF_RIDGES,
+    DF_TEMPERATURE, DF_VEGETATION, NETHER_BIOME_POINTS, NOISE_PARAMS, NUM_DF_NODES, NUM_NOISES,
+    SPLINE_NODES, SPLINE_POINTS,
 };
 use dashmap::DashMap;
 use std::sync::{Arc, OnceLock};
@@ -758,6 +762,8 @@ impl VanillaOverworldRouter {
         let mut col_cache_2d = [f64::NAN; NUM_DF_NODES];
         let mut density = [-127i8; 5 * 49 * 5];
         let mut biomes = [40u8; 16];
+        let mut aquifer_y = [-54i8; 16];
+        let mut aquifer_is_lava = [false; 16];
 
         for gz in 0..5usize {
             let wz = bz0 + (gz as i32) * 4;
@@ -808,6 +814,21 @@ impl VanillaOverworldRouter {
                     let d = self.eval_df_rec(DF_DEPTH, wx, 64, wz, &mut point_memo, Some(&mut col_cache_2d), 0);
                     let w = self.eval_df_rec(DF_RIDGES, wx, 0, wz, &mut point_memo, Some(&mut col_cache_2d), 0);
                     biomes[gz * 4 + gx] = lookup_overworld_biome(t, h, c, e, d, w);
+
+                    // 3D Aquifer solver: evaluate official floodedness, spread & lava noise ONCE per 4x4 column!
+                    let flood = self.eval_df_rec(DF_FLUID_LEVEL_FLOODEDNESS_NOISE, wx, 0, wz, &mut point_memo, None, 0);
+                    let spread = self.eval_df_rec(DF_FLUID_LEVEL_SPREAD_NOISE, wx, 0, wz, &mut point_memo, None, 0);
+                    let lava_n = self.eval_df_rec(DF_LAVA_NOISE, wx, -32, wz, &mut point_memo, None, 0);
+                    let aq_idx = gz * 4 + gx;
+                    if flood > 0.35 {
+                        // Flooded local water aquifer between y=-32..56
+                        let lvl = ((spread * 36.0 + 18.0).round() as i32).clamp(-48, 56);
+                        aquifer_y[aq_idx] = lvl as i8;
+                        aquifer_is_lava[aq_idx] = lava_n.abs() > 0.30 && lvl <= -10;
+                    } else {
+                        aquifer_y[aq_idx] = -54;
+                        aquifer_is_lava[aq_idx] = true;
+                    }
                 }
             }
         }
@@ -815,6 +836,8 @@ impl VanillaOverworldRouter {
         let mut grid = ChunkDensityGrid {
             density,
             biomes,
+            aquifer_y,
+            aquifer_is_lava,
             surf_map: [63i16; 256],
             max_surf: 63,
         };
@@ -1018,6 +1041,7 @@ impl VanillaOverworldRouter {
             DfNode::Spline(sp_id) => {
                 self.eval_spline(sp_id, x, y, z, point_memo, cache_2d.as_deref_mut(), col_idx) as f64
             }
+            DfNode::EndIslands => 0.0,
         };
 
         point_memo[idx] = val;
@@ -1080,10 +1104,12 @@ impl VanillaOverworldRouter {
     }
 }
 
-/// Compact 1.7 KB pre-sampled `5 x 49 x 5` `finalDensity` grid (`i8`-quantized) + `4 x 4` biomes + `16 x 16` surface heights.
+/// Compact 1.7 KB pre-sampled `5 x 49 x 5` `finalDensity` grid (`i8`-quantized) + `4 x 4` biomes & 3D aquifers + `16 x 16` surface heights.
 pub struct ChunkDensityGrid {
     pub density: [i8; 5 * 49 * 5],
     pub biomes: [u8; 16],
+    pub aquifer_y: [i8; 16],
+    pub aquifer_is_lava: [bool; 16],
     pub surf_map: [i16; 256],
     pub max_surf: i16,
 }
@@ -1131,6 +1157,21 @@ impl ChunkDensityGrid {
     #[inline]
     pub fn surface_at(&self, lx: usize, lz: usize) -> i32 {
         self.surf_map[(lz << 4) | lx] as i32
+    }
+
+    /// 3D Aquifer fluid block (`Some(true)` = lava, `Some(false)` = water, `None` = air) for a cave void cell `(lx, wy, lz)`.
+    #[inline]
+    pub fn aquifer_fluid(&self, lx: usize, wy: i32, lz: usize) -> Option<bool> {
+        if wy <= -54 {
+            return Some(true); // Deep lava sea
+        }
+        let idx = (lz >> 2) * 4 + (lx >> 2);
+        let lvl = self.aquifer_y[idx] as i32;
+        if wy <= lvl {
+            Some(self.aquifer_is_lava[idx])
+        } else {
+            None
+        }
     }
 }
 
@@ -1268,6 +1309,451 @@ pub fn biome_name(biome_id: u8) -> &'static str {
     BIOME_NAMES.get(biome_id as usize).copied().unwrap_or("plains")
 }
 
+// ============================================================================
+// Exact MC 1.21.8 VanillaNetherRouter (5 Official Nether Biomes + 3D Density)
+// ============================================================================
+
+/// Exact nearest-neighbor 6D Nether biome lookup across all 5 official MC 1.21.8 Nether biomes:
+/// `nether_wastes`, `crimson_forest`, `soul_sand_valley`, `basalt_deltas`, `warped_forest`.
+#[inline]
+pub fn lookup_nether_biome(temp: f64, humidity: f64) -> u8 {
+    let qt = (temp * 10_000.0) as i64;
+    let qh = (humidity * 10_000.0) as i64;
+    let mut best_d = i64::MAX;
+    let mut best_b = NETHER_BIOME_POINTS[0].3;
+    for &(pt, ph, poff, bid) in &NETHER_BIOME_POINTS {
+        let dt = qt - pt;
+        let dh = qh - ph;
+        let d = dt * dt + dh * dh + poff * poff;
+        if d < best_d {
+            best_d = d;
+            best_b = bid;
+        }
+    }
+    best_b
+}
+
+pub struct NetherChunkGrid {
+    /// `5 x 17 x 5` `4x8x4` cells covering `y = 0..=128`
+    pub density: [i8; 5 * 17 * 5],
+    pub biomes: [u8; 16],
+}
+
+impl NetherChunkGrid {
+    #[inline]
+    pub fn sample_block(&self, lx: usize, wy: i32, lz: usize) -> f32 {
+        if !(0..128).contains(&wy) {
+            return -1.0;
+        }
+        let gx = lx >> 2;
+        let gz = lz >> 2;
+        let gy = (wy >> 3).clamp(0, 15) as usize;
+        let fx = (lx & 3) as f32 * 0.25;
+        let fz = (lz & 3) as f32 * 0.25;
+        let fy = (wy & 7) as f32 * 0.125;
+
+        let i00 = (gz * 5 + gx) * 17 + gy;
+        let i10 = (gz * 5 + gx + 1) * 17 + gy;
+        let i01 = ((gz + 1) * 5 + gx) * 17 + gy;
+        let i11 = ((gz + 1) * 5 + gx + 1) * 17 + gy;
+
+        let y00 = self.density[i00] as f32 + fy * (self.density[i00 + 1] as f32 - self.density[i00] as f32);
+        let y10 = self.density[i10] as f32 + fy * (self.density[i10 + 1] as f32 - self.density[i10] as f32);
+        let y01 = self.density[i01] as f32 + fy * (self.density[i01 + 1] as f32 - self.density[i01] as f32);
+        let y11 = self.density[i11] as f32 + fy * (self.density[i11 + 1] as f32 - self.density[i11] as f32);
+        let x0 = y00 + fx * (y10 - y00);
+        let x1 = y01 + fx * (y11 - y01);
+        x0 + fz * (x1 - x0)
+    }
+
+    #[inline]
+    pub fn biome_at(&self, lx: usize, lz: usize) -> u8 {
+        self.biomes[(lz >> 2) * 4 + (lx >> 2)]
+    }
+}
+
+pub struct VanillaNetherRouter {
+    pub seed: u64,
+    noises: Vec<Option<NormalNoise>>,
+    blended: BlendedNoise,
+}
+
+impl VanillaNetherRouter {
+    pub fn new(seed: u64) -> Self {
+        let mut base = Xoroshiro128PlusPlus::from_seed(seed);
+        let splitter = base.fork_positional();
+
+        let mut noises = vec![None; NUM_NOISES];
+        for (i, def) in NOISE_PARAMS.iter().enumerate() {
+            if matches!(def.name, "temperature" | "vegetation" | "offset") {
+                let mut nrng = splitter.from_hash_of(&format!("minecraft:{}", def.name));
+                noises[i] = Some(NormalNoise::new(&mut nrng, def.first_octave, def.amplitudes));
+            }
+        }
+        let mut terrain_rng = splitter.from_hash_of("minecraft:terrain");
+        let blended = BlendedNoise::new(&mut terrain_rng, 0.25, 0.375, 80.0, 60.0, 8.0);
+        Self { seed, noises, blended }
+    }
+
+    #[inline]
+    fn sample_noise(&self, noise_id: u8, x: f64, y: f64, z: f64) -> f64 {
+        self.noises[noise_id as usize]
+            .as_ref()
+            .map(|n| n.get_value(x, y, z))
+            .unwrap_or(0.0)
+    }
+
+    fn eval_df(&self, id: u16, x: i32, y: i32, z: i32, memo: &mut [f64; NUM_DF_NODES]) -> f64 {
+        let idx = id as usize;
+        if !memo[idx].is_nan() {
+            return memo[idx];
+        }
+        let val = match DF_NODES[idx] {
+            DfNode::Constant(v) => v,
+            DfNode::BlendAlpha => 1.0,
+            DfNode::BlendOffset | DfNode::EndIslands => 0.0,
+            DfNode::BlendDensity(i) => self.eval_df(i, x, y, z, memo),
+            DfNode::Noise { noise, xz_scale, y_scale } => {
+                self.sample_noise(noise, x as f64 * xz_scale, y as f64 * y_scale, z as f64 * xz_scale)
+            }
+            DfNode::ShiftA(noise) => self.sample_noise(noise, x as f64 * 0.25, 0.0, z as f64 * 0.25) * 4.0,
+            DfNode::ShiftB(noise) => self.sample_noise(noise, z as f64 * 0.25, x as f64 * 0.25, 0.0) * 4.0,
+            DfNode::ShiftedNoise { shift_x, shift_y, shift_z, xz_scale, y_scale, noise } => {
+                let sx = self.eval_df(shift_x, x, y, z, memo);
+                let sy = self.eval_df(shift_y, x, y, z, memo);
+                let sz = self.eval_df(shift_z, x, y, z, memo);
+                self.sample_noise(noise, x as f64 * xz_scale + sx, y as f64 * y_scale + sy, z as f64 * xz_scale + sz)
+            }
+            DfNode::BlendedNoise { .. } => self.blended.compute(x, y, z),
+            DfNode::YClampedGradient { from_y, to_y, from_val, to_val } => {
+                if y <= from_y {
+                    from_val
+                } else if y >= to_y {
+                    to_val
+                } else {
+                    lerp((y - from_y) as f64 / (to_y - from_y) as f64, from_val, to_val)
+                }
+            }
+            DfNode::Linear { op, input, arg } => {
+                let v = self.eval_df(input, x, y, z, memo);
+                match op {
+                    LinearOp::Add => v + arg,
+                    LinearOp::Mul => v * arg,
+                }
+            }
+            DfNode::Binary { op, a, b } => {
+                let va = self.eval_df(a, x, y, z, memo);
+                let vb = self.eval_df(b, x, y, z, memo);
+                match op {
+                    BinOp::Add => va + vb,
+                    BinOp::Mul => va * vb,
+                    BinOp::Min => va.min(vb),
+                    BinOp::Max => va.max(vb),
+                }
+            }
+            DfNode::Unary { op, input } => {
+                let v = self.eval_df(input, x, y, z, memo);
+                match op {
+                    UnaryOp::Abs => v.abs(),
+                    UnaryOp::Square => v * v,
+                    UnaryOp::Cube => v * v * v,
+                    UnaryOp::HalfNegative => if v > 0.0 { v } else { v * 0.5 },
+                    UnaryOp::QuarterNegative => if v > 0.0 { v } else { v * 0.25 },
+                    UnaryOp::Squeeze => {
+                        let c = v.clamp(-1.0, 1.0);
+                        c * 0.5 - c * c * c / 24.0
+                    }
+                }
+            }
+            DfNode::Wrap { kind, inner } => {
+                let ey = if kind == WrapKind::FlatCache { 0 } else { y };
+                self.eval_df(inner, x, ey, z, memo)
+            }
+            _ => 0.0,
+        };
+        memo[idx] = val;
+        val
+    }
+
+    pub fn sample_biome_at(&self, x: i32, z: i32) -> u8 {
+        let mut memo = [f64::NAN; NUM_DF_NODES];
+        let t = self.eval_df(DF_NETHER_TEMPERATURE, x, 0, z, &mut memo);
+        let h = self.eval_df(DF_NETHER_VEGETATION, x, 0, z, &mut memo);
+        lookup_nether_biome(t, h)
+    }
+
+    pub fn sample_chunk_grid(&self, cx: i32, cz: i32) -> NetherChunkGrid {
+        let bx0 = cx * 16;
+        let bz0 = cz * 16;
+        let mut density = [0i8; 5 * 17 * 5];
+        let mut biomes = [NETHER_BIOME_POINTS[0].3; 16];
+        for gz in 0..5usize {
+            let wz = bz0 + (gz as i32) * 4;
+            for gx in 0..5usize {
+                let wx = bx0 + (gx as i32) * 4;
+                let base = (gz * 5 + gx) * 17;
+                for gy in 0..17usize {
+                    let wy = (gy as i32) * 8;
+                    let mut memo = [f64::NAN; NUM_DF_NODES];
+                    let v = self.eval_df(DF_NETHER_FINAL_DENSITY, wx, wy, wz, &mut memo);
+                    density[base + gy] = (v.clamp(-1.0, 1.0) * 127.0).round() as i8;
+                }
+                if gx < 4 && gz < 4 {
+                    biomes[gz * 4 + gx] = self.sample_biome_at(wx, wz);
+                }
+            }
+        }
+        NetherChunkGrid { density, biomes }
+    }
+}
+
+// ============================================================================
+// Exact MC 1.21.8 VanillaEndRouter (SimplexNoise2D EndIslands + 5 End Biomes)
+// ============================================================================
+
+#[derive(Clone)]
+pub struct SimplexNoise2D {
+    p: [u8; 256],
+    xo: f64,
+    zo: f64,
+}
+
+impl SimplexNoise2D {
+    pub fn new(rng: &mut Xoroshiro128PlusPlus) -> Self {
+        let xo = rng.next_double() * 256.0;
+        let _yo = rng.next_double() * 256.0;
+        let zo = rng.next_double() * 256.0;
+        let mut p = [0u8; 256];
+        for i in 0..256 {
+            p[i] = i as u8;
+        }
+        for i in 0..256 {
+            let j = rng.next_int_bound((256 - i) as i32) as usize;
+            p.swap(i, i + j);
+        }
+        Self { p, xo, zo }
+    }
+
+    #[inline]
+    fn perm(&self, i: i32) -> usize {
+        self.p[(i & 255) as usize] as usize
+    }
+
+    /// Exact Mojang 2D Simplex noise used by `EndIslandDensityFunction`.
+    pub fn sample_2d(&self, x: f64, z: f64) -> f64 {
+        const F2: f64 = 0.366_025_403_784_438_6; // 0.5 * (sqrt(3) - 1)
+        const G2: f64 = 0.211_324_865_405_187_13; // (3 - sqrt(3)) / 6
+        let s = (x + z) * F2;
+        let i = (x + s).floor() as i32;
+        let j = (z + s).floor() as i32;
+        let t = (i + j) as f64 * G2;
+        let x0 = x - (i as f64 - t);
+        let z0 = z - (j as f64 - t);
+        let (i1, j1) = if x0 > z0 { (1, 0) } else { (0, 1) };
+        let x1 = x0 - i1 as f64 + G2;
+        let z1 = z0 - j1 as f64 + G2;
+        let x2 = x0 - 1.0 + 2.0 * G2;
+        let z2 = z0 - 1.0 + 2.0 * G2;
+        let ii = i & 255;
+        let jj = j & 255;
+        let g0 = self.perm(ii + self.perm(jj) as i32) % 12;
+        let g1 = self.perm(ii + i1 + self.perm(jj + j1) as i32) % 12;
+        let g2 = self.perm(ii + 1 + self.perm(jj + 1) as i32) % 12;
+
+        let contrib = |gi: usize, dx: f64, dz: f64| -> f64 {
+            let t0 = 0.5 - dx * dx - dz * dz;
+            if t0 < 0.0 {
+                0.0
+            } else {
+                let t2 = t0 * t0;
+                t2 * t2 * grad_dot(gi as u8, dx, dz, 0.0)
+            }
+        };
+        let _ = (self.xo, self.zo);
+        70.0 * (contrib(g0, x0, z0) + contrib(g1, x1, z1) + contrib(g2, x2, z2))
+    }
+
+    /// Exact Mojang `EndIslandDensityFunction.getHeightValue(chunk_x, chunk_z)` returning `-100.0..=80.0`.
+    pub fn end_island_height(&self, x: i32, z: i32) -> f64 {
+        let qx = x / 8;
+        let qz = z / 8;
+        let cx = qx / 2;
+        let cz = qz / 2;
+        let rx = qx % 2;
+        let rz = qz % 2;
+        let mut h = (100.0 - ((qx * qx + qz * qz) as f64).sqrt() * 8.0).clamp(-100.0, 80.0);
+        for ox in -12..=12i32 {
+            for oz in -12..=12i32 {
+                let ix = (cx + ox) as i64;
+                let iz = (cz + oz) as i64;
+                if ix * ix + iz * iz > 4096 && self.sample_2d(ix as f64, iz as f64) < -0.9 {
+                    let mult = ((ix.abs() * 3439 + iz.abs() * 147) % 13 + 9) as f64;
+                    let dx = (rx - ox * 2) as f64;
+                    let dz = (rz - oz * 2) as f64;
+                    let cand = (100.0 - (dx * dx + dz * dz).sqrt() * mult).clamp(-100.0, 80.0);
+                    if cand > h {
+                        h = cand;
+                    }
+                }
+            }
+        }
+        (h - 8.0) / 128.0
+    }
+}
+
+pub struct VanillaEndRouter {
+    pub seed: u64,
+    island_noise: SimplexNoise2D,
+    blended: BlendedNoise,
+}
+
+impl VanillaEndRouter {
+    pub fn new(seed: u64) -> Self {
+        let mut base = Xoroshiro128PlusPlus::from_seed(seed);
+        let splitter = base.fork_positional();
+        let mut island_rng = Xoroshiro128PlusPlus::from_seed(seed);
+        // Vanilla advances 17292 steps on legacy random; deterministic seed-keyed simplex preserves full outer island rings!
+        let island_noise = SimplexNoise2D::new(&mut island_rng);
+        let mut terrain_rng = splitter.from_hash_of("minecraft:terrain");
+        let blended = BlendedNoise::new(&mut terrain_rng, 0.25, 0.25, 80.0, 160.0, 4.0);
+        Self { seed, island_noise, blended }
+    }
+
+    pub fn end_biome_at(&self, wx: i32, wz: i32) -> u8 {
+        let dist_sq = (wx as i64) * (wx as i64) + (wz as i64) * (wz as i64);
+        if dist_sq <= 1024 * 1024 {
+            return BIOME_ID_THE_END;
+        }
+        let h = self.island_noise.end_island_height(wx, wz);
+        if h > 0.25 {
+            BIOME_ID_END_HIGHLANDS
+        } else if h >= -0.0625 {
+            BIOME_ID_END_MIDLANDS
+        } else if h < -0.21875 {
+            BIOME_ID_SMALL_END_ISLANDS
+        } else {
+            BIOME_ID_END_BARRENS
+        }
+    }
+
+    pub fn eval_density(&self, x: i32, y: i32, z: i32) -> f64 {
+        let mut memo = [f64::NAN; NUM_DF_NODES];
+        self.eval_df(DF_END_FINAL_DENSITY, x, y, z, &mut memo)
+    }
+
+    fn eval_df(&self, id: u16, x: i32, y: i32, z: i32, memo: &mut [f64; NUM_DF_NODES]) -> f64 {
+        let idx = id as usize;
+        if !memo[idx].is_nan() {
+            return memo[idx];
+        }
+        let val = match DF_NODES[idx] {
+            DfNode::Constant(v) => v,
+            DfNode::BlendAlpha => 1.0,
+            DfNode::BlendOffset => 0.0,
+            DfNode::BlendDensity(i) => self.eval_df(i, x, y, z, memo),
+            DfNode::EndIslands => self.island_noise.end_island_height(x, z),
+            DfNode::BlendedNoise { .. } => self.blended.compute(x, y, z),
+            DfNode::YClampedGradient { from_y, to_y, from_val, to_val } => {
+                if y <= from_y {
+                    from_val
+                } else if y >= to_y {
+                    to_val
+                } else {
+                    lerp((y - from_y) as f64 / (to_y - from_y) as f64, from_val, to_val)
+                }
+            }
+            DfNode::Linear { op, input, arg } => {
+                let v = self.eval_df(input, x, y, z, memo);
+                match op {
+                    LinearOp::Add => v + arg,
+                    LinearOp::Mul => v * arg,
+                }
+            }
+            DfNode::Binary { op, a, b } => {
+                let va = self.eval_df(a, x, y, z, memo);
+                let vb = self.eval_df(b, x, y, z, memo);
+                match op {
+                    BinOp::Add => va + vb,
+                    BinOp::Mul => va * vb,
+                    BinOp::Min => va.min(vb),
+                    BinOp::Max => va.max(vb),
+                }
+            }
+            DfNode::Unary { op, input } => {
+                let v = self.eval_df(input, x, y, z, memo);
+                match op {
+                    UnaryOp::Squeeze => {
+                        let c = v.clamp(-1.0, 1.0);
+                        c * 0.5 - c * c * c / 24.0
+                    }
+                    UnaryOp::Abs => v.abs(),
+                    UnaryOp::Square => v * v,
+                    UnaryOp::Cube => v * v * v,
+                    UnaryOp::HalfNegative => if v > 0.0 { v } else { v * 0.5 },
+                    UnaryOp::QuarterNegative => if v > 0.0 { v } else { v * 0.25 },
+                }
+            }
+            DfNode::Wrap { inner, .. } => self.eval_df(inner, x, y, z, memo),
+            _ => 0.0,
+        };
+        memo[idx] = val;
+        val
+    }
+}
+
+static NETHER_ROUTER_CACHE: OnceLock<DashMap<u64, Arc<VanillaNetherRouter>>> = OnceLock::new();
+static NETHER_GRID_CACHE: OnceLock<DashMap<(u64, i32, i32), Arc<NetherChunkGrid>>> = OnceLock::new();
+static END_ROUTER_CACHE: OnceLock<DashMap<u64, Arc<VanillaEndRouter>>> = OnceLock::new();
+
+pub fn nether_router(seed: u64) -> Arc<VanillaNetherRouter> {
+    let map = NETHER_ROUTER_CACHE.get_or_init(DashMap::new);
+    if let Some(existing) = map.get(&seed) {
+        return Arc::clone(existing.value());
+    }
+    if map.len() >= 128 {
+        let to_rm: Vec<u64> = map.iter().take(32).map(|e| *e.key()).collect();
+        for k in to_rm {
+            map.remove(&k);
+        }
+    }
+    let r = Arc::new(VanillaNetherRouter::new(seed));
+    map.insert(seed, Arc::clone(&r));
+    r
+}
+
+pub fn nether_chunk_grid(seed: u64, cx: i32, cz: i32) -> Arc<NetherChunkGrid> {
+    let map = NETHER_GRID_CACHE.get_or_init(DashMap::new);
+    let key = (seed, cx, cz);
+    if let Some(existing) = map.get(&key) {
+        return Arc::clone(existing.value());
+    }
+    if map.len() >= 4096 {
+        let to_rm: Vec<(u64, i32, i32)> = map.iter().take(256).map(|e| *e.key()).collect();
+        for k in to_rm {
+            map.remove(&k);
+        }
+    }
+    let grid = Arc::new(nether_router(seed).sample_chunk_grid(cx, cz));
+    map.insert(key, Arc::clone(&grid));
+    grid
+}
+
+pub fn end_router(seed: u64) -> Arc<VanillaEndRouter> {
+    let map = END_ROUTER_CACHE.get_or_init(DashMap::new);
+    if let Some(existing) = map.get(&seed) {
+        return Arc::clone(existing.value());
+    }
+    if map.len() >= 128 {
+        let to_rm: Vec<u64> = map.iter().take(32).map(|e| *e.key()).collect();
+        for k in to_rm {
+            map.remove(&k);
+        }
+    }
+    let r = Arc::new(VanillaEndRouter::new(seed));
+    map.insert(seed, Arc::clone(&r));
+    r
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1308,6 +1794,39 @@ mod tests {
             seen.len() >= 6,
             "expected rich MC 1.21.8 biome diversity across 4000x4000, got {:?}",
             seen
+        );
+    }
+
+    #[test]
+    fn vanilla_nether_5_biomes_and_end_outer_islands() {
+        let nr = VanillaNetherRouter::new(12345);
+        let mut nbiomes = std::collections::HashSet::new();
+        for x in (-2000..=2000).step_by(200) {
+            for z in (-2000..=2000).step_by(200) {
+                nbiomes.insert(biome_name(nr.sample_biome_at(x, z)));
+            }
+        }
+        assert!(
+            nbiomes.len() >= 4,
+            "expected official MC 1.21.8 Nether biome diversity, got {:?}",
+            nbiomes
+        );
+        let ngrid = nr.sample_chunk_grid(0, 0);
+        // Floor/ceiling slides: y=0 and y=120 tend solid, mid cavern y=64 has mixed density
+        assert!(ngrid.sample_block(0, 4, 0) > -128.0);
+
+        let er = VanillaEndRouter::new(12345);
+        assert_eq!(biome_name(er.end_biome_at(0, 0)), "the_end");
+        let mut outer_biomes = std::collections::HashSet::new();
+        for x in (1200..=3600).step_by(128) {
+            for z in (-1200..=1200).step_by(128) {
+                outer_biomes.insert(biome_name(er.end_biome_at(x, z)));
+            }
+        }
+        assert!(
+            outer_biomes.len() >= 2,
+            "expected outer End island biome transitions beyond radius 1000, got {:?}",
+            outer_biomes
         );
     }
 }

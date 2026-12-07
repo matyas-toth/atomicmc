@@ -163,6 +163,8 @@ def main():
         elif cls == "Spline":
             sp_id = intern_spline(val["spline"])
             expr = f"DfNode::Spline({sp_id})"
+        elif cls == "EndIslands":
+            expr = "DfNode::EndIslands"
         else:
             raise ValueError(f"Unknown DfNode class: {cls}")
 
@@ -224,6 +226,22 @@ def main():
         "veinGap",
     ]:
         roots[k] = intern_df(ow[k])
+
+    # Nether & End official MC 1.21.8 DensityFunction roots!
+    nether_df = df_all["nether"]
+    roots["netherTemperature"] = intern_df(nether_df["temperature"])
+    roots["netherVegetation"] = intern_df(nether_df["vegetation"])
+    roots["netherFinalDensity"] = intern_df(nether_df["finalDensity"])
+    end_df = df_all["end"]
+    roots["endFinalDensity"] = intern_df(end_df["finalDensity"])
+
+    # Official 5-biome Nether climate points: (temp_10k, hum_10k, offset_10k, wire_biome_id)
+    nether_biome_points = []
+    for leaf in biome_tree_raw["nether"]["subTree"]:
+        bname = strip_ns(leaf["biome"])
+        bid = biome_name_to_id[bname]
+        ps = leaf["parameters"]
+        nether_biome_points.append((int(ps[0]["min"]), int(ps[1]["min"]), int(ps[6]["min"]), bid))
 
     # 3. Compile Overworld 6D MultiNoiseBiomeSource R-tree into flat binary `biome_tree.bin`
     # Node layout (36 bytes, little-endian):
@@ -341,6 +359,7 @@ def main():
         f.write("    WeirdScaled { input: u16, noise: u8, is_type2: bool },\n")
         f.write("    Wrap { kind: WrapKind, inner: u16 },\n")
         f.write("    Spline(u16),\n")
+        f.write("    EndIslands,\n")
         f.write("}\n\n")
 
         f.write("#[derive(Debug, Clone, Copy)]\n")
@@ -377,7 +396,13 @@ def main():
             f.write(f"pub const {cname}: u16 = {rid};\n")
 
         f.write(f"\npub const BIOME_TREE_NODE_COUNT: usize = {len(tree_nodes)};\n")
-        f.write("pub const BIOME_TREE_BYTES: &[u8] = include_bytes!(\"biome_tree.bin\");\n")
+        f.write("pub const BIOME_TREE_BYTES: &[u8] = include_bytes!(\"biome_tree.bin\");\n\n")
+        f.write(f"pub const NETHER_BIOME_POINTS: [(i64, i64, i64, u8); {len(nether_biome_points)}] = [\n")
+        for t, h, off, bid in nether_biome_points:
+            f.write(f"    ({t}, {h}, {off}, {bid}),\n")
+        f.write("];\n\n")
+        for end_b in ("the_end", "end_highlands", "end_midlands", "small_end_islands", "end_barrens"):
+            f.write(f"pub const BIOME_ID_{end_b.upper()}: u8 = {biome_name_to_id[end_b]};\n")
 
     print(
         f"Generated crates/atomic-world/src/generated_worldgen/ successfully!\n"

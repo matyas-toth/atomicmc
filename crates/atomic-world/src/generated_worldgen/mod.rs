@@ -169,6 +169,7 @@ pub enum DfNode {
     WeirdScaled { input: u16, noise: u8, is_type2: bool },
     Wrap { kind: WrapKind, inner: u16 },
     Spline(u16),
+    EndIslands,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -184,7 +185,7 @@ pub enum SplineNode {
     Curve { coord_df: u16, pt_start: u16, pt_len: u16 },
 }
 
-pub const NUM_DF_NODES: usize = 196;
+pub const NUM_DF_NODES: usize = 224;
 pub static DF_NODES: &[DfNode] = &[
     DfNode::Noise { noise: 0, xz_scale: 1.0, y_scale: 0.5 },
     DfNode::Noise { noise: 1, xz_scale: 1.0, y_scale: 0.67 },
@@ -382,6 +383,34 @@ pub static DF_NODES: &[DfNode] = &[
     DfNode::Binary { op: BinOp::Max, a: 188, b: 192 },
     DfNode::Linear { op: LinearOp::Add, input: 193, arg: -0.07999999821186066 },
     DfNode::Noise { noise: 31, xz_scale: 1.0, y_scale: 1.0 },
+    DfNode::YClampedGradient { from_y: -8, to_y: 24, from_val: 0.0, to_val: 1.0 },
+    DfNode::YClampedGradient { from_y: 104, to_y: 128, from_val: 1.0, to_val: 0.0 },
+    DfNode::BlendedNoise { xz_scale: 0.25, y_scale: 0.375, xz_factor: 80.0, y_factor: 60.0, smear: 8.0 },
+    DfNode::Linear { op: LinearOp::Add, input: 198, arg: -0.9375 },
+    DfNode::Binary { op: BinOp::Mul, a: 197, b: 199 },
+    DfNode::Linear { op: LinearOp::Add, input: 200, arg: 0.9375 },
+    DfNode::Linear { op: LinearOp::Add, input: 201, arg: -2.5 },
+    DfNode::Binary { op: BinOp::Mul, a: 196, b: 202 },
+    DfNode::Linear { op: LinearOp::Add, input: 203, arg: 2.5 },
+    DfNode::BlendDensity(204),
+    DfNode::Wrap { kind: WrapKind::Interpolated, inner: 205 },
+    DfNode::Linear { op: LinearOp::Mul, input: 206, arg: 0.64 },
+    DfNode::Unary { op: UnaryOp::Squeeze, input: 207 },
+    DfNode::YClampedGradient { from_y: 4, to_y: 32, from_val: 0.0, to_val: 1.0 },
+    DfNode::YClampedGradient { from_y: 56, to_y: 312, from_val: 1.0, to_val: 0.0 },
+    DfNode::EndIslands,
+    DfNode::BlendedNoise { xz_scale: 0.25, y_scale: 0.25, xz_factor: 80.0, y_factor: 160.0, smear: 4.0 },
+    DfNode::Binary { op: BinOp::Add, a: 211, b: 212 },
+    DfNode::Linear { op: LinearOp::Add, input: 213, arg: 23.4375 },
+    DfNode::Binary { op: BinOp::Mul, a: 210, b: 214 },
+    DfNode::Linear { op: LinearOp::Add, input: 215, arg: -23.4375 },
+    DfNode::Linear { op: LinearOp::Add, input: 216, arg: 0.234375 },
+    DfNode::Binary { op: BinOp::Mul, a: 209, b: 217 },
+    DfNode::Linear { op: LinearOp::Add, input: 218, arg: -0.234375 },
+    DfNode::BlendDensity(219),
+    DfNode::Wrap { kind: WrapKind::Interpolated, inner: 220 },
+    DfNode::Linear { op: LinearOp::Mul, input: 221, arg: 0.64 },
+    DfNode::Unary { op: UnaryOp::Squeeze, input: 222 },
 ];
 
 pub static SPLINE_POINTS: &[SplinePoint] = &[
@@ -765,6 +794,24 @@ pub const DF_FINAL_DENSITY: u16 = 181;
 pub const DF_VEIN_TOGGLE: u16 = 184;
 pub const DF_VEIN_RIDGED: u16 = 194;
 pub const DF_VEIN_GAP: u16 = 195;
+pub const DF_NETHER_TEMPERATURE: u16 = 11;
+pub const DF_NETHER_VEGETATION: u16 = 12;
+pub const DF_NETHER_FINAL_DENSITY: u16 = 208;
+pub const DF_END_FINAL_DENSITY: u16 = 223;
 
 pub const BIOME_TREE_NODE_COUNT: usize = 9112;
 pub const BIOME_TREE_BYTES: &[u8] = include_bytes!("biome_tree.bin");
+
+pub const NETHER_BIOME_POINTS: [(i64, i64, i64, u8); 5] = [
+    (0, 0, 0, 34),
+    (4000, 0, 0, 7),
+    (0, -5000, 0, 49),
+    (-5000, 0, 1750, 2),
+    (0, 5000, 3750, 59),
+];
+
+pub const BIOME_ID_THE_END: u8 = 56;
+pub const BIOME_ID_END_HIGHLANDS: u8 = 17;
+pub const BIOME_ID_END_MIDLANDS: u8 = 18;
+pub const BIOME_ID_SMALL_END_ISLANDS: u8 = 44;
+pub const BIOME_ID_END_BARRENS: u8 = 16;

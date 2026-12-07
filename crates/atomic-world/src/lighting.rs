@@ -73,6 +73,69 @@ impl ChunkLightData {
 
 /// Compute exact 4-bit Sky Light & Block Light BFS propagation for a full chunk column.
 pub fn compute_chunk_light(dim: Dimension, sections: &[Arc<ChunkSection>]) -> ChunkLightData {
+    compute_chunk_light_with_border_seeds(dim, sections, &[])
+}
+
+/// Compute chunk light INCLUDING cross-chunk border light bleed from emitters in adjacent modified chunks!
+pub fn compute_chunk_light_for_world(
+    world: &TenantWorld,
+    cpos: crate::ChunkPos,
+    sections: &[Arc<ChunkSection>],
+) -> ChunkLightData {
+    let min_y = world.dimension.min_y();
+    let max_y = world.dimension.max_y();
+    let bx0 = cpos.x * 16;
+    let bz0 = cpos.z * 16;
+    let mut border_seeds: Vec<(u8, u16, u8, u8)> = Vec::new();
+
+    // Scan ONLY player-modified deltas in the 4 adjacent chunks (O(deltas), 0 cost when unmodified!)
+    for (ncx, ncz) in [
+        (cpos.x - 1, cpos.z),
+        (cpos.x + 1, cpos.z),
+        (cpos.x, cpos.z - 1),
+        (cpos.x, cpos.z + 1),
+    ] {
+        let Some(ov) = world.chunks.get(&crate::ChunkPos::new(ncx, ncz)) else {
+            continue;
+        };
+        let deltas = match ov {
+            crate::overlay::ChunkOverlay::Sparse(m) => m,
+            crate::overlay::ChunkOverlay::Materialized { deltas, .. } => deltas,
+        };
+        for (&k, &st) in deltas {
+            let lum = state_luminance(st);
+            if lum <= 1 {
+                continue;
+            }
+            let (dlx, wy, dlz) = crate::overlay::unpack_local_pos(k, min_y);
+            if wy < min_y || wy > max_y {
+                continue;
+            }
+            let wx = ncx * 16 + dlx as i32;
+            let wz = ncz * 16 + dlz as i32;
+            let clamped_x = wx.clamp(bx0, bx0 + 15);
+            let clamped_z = wz.clamp(bz0, bz0 + 15);
+            let dist = (wx - clamped_x).abs() + (wz - clamped_z).abs();
+            if dist > 0 && (dist as u8) < lum {
+                let seed_lvl = lum - dist as u8;
+                border_seeds.push((
+                    (clamped_x - bx0) as u8,
+                    (wy - min_y) as u16,
+                    (clamped_z - bz0) as u8,
+                    seed_lvl,
+                ));
+            }
+        }
+    }
+
+    compute_chunk_light_with_border_seeds(world.dimension, sections, &border_seeds)
+}
+
+fn compute_chunk_light_with_border_seeds(
+    dim: Dimension,
+    sections: &[Arc<ChunkSection>],
+    border_seeds: &[(u8, u16, u8, u8)],
+) -> ChunkLightData {
     let num_secs = sections.len();
     let height = num_secs * 16;
     let total_cells = 16 * 16 * height;
@@ -109,6 +172,19 @@ pub fn compute_chunk_light(dim: Dimension, sections: &[Arc<ChunkSection>]) -> Ch
                         block_q.push_back((lx as u8, y as u16, lz as u8, lum));
                     }
                 }
+            }
+        }
+    }
+
+    // Inject cross-chunk border light bleed seeds from adjacent chunks!
+    for &(bx, by, bz, lvl) in border_seeds {
+        let y = by as usize;
+        if y < height && bx < 16 && bz < 16 {
+            let idx = y * 256 + (bz as usize) * 16 + (bx as usize);
+            let attenuated = lvl.saturating_sub(opacity[idx]);
+            if attenuated > block[idx] {
+                block[idx] = attenuated;
+                block_q.push_back((bx, by, bz, attenuated));
             }
         }
     }
@@ -423,5 +499,18 @@ mod tests {
         world.set_block_raw(BlockPos::new(2, 95, 0), torch_st, &interner);
         let (_, blk_lit) = sample_light_at(&world, BlockPos::new(0, 95, 0));
         assert_eq!(blk_lit, 12); // 14 - 2 blocks distance = 12!
+
+        // Cross-chunk border light bleed: Torch at (16, 105, 8) in chunk (1,0) bleeds level 13 into (15, 105, 8) of chunk (0,0)!
+        let mut world2 = TenantWorld::new(42);
+        world2.set_block_raw(BlockPos::new(16, 105, 8), torch_st, &interner);
+        let empty_secs: Vec<Arc<ChunkSection>> = (0..24)
+            .map(|_| Arc::new(ChunkSection::new_uniform(blocks::AIR, 1)))
+            .collect();
+        let bleed = compute_chunk_light_for_world(&world2, crate::ChunkPos::new(0, 0), &empty_secs);
+        // Torch at y=105 bleeds level 13 into (15,105,8) and spreads vertically into 3 sections (y=92..118)!
+        assert_eq!(bleed.block_arrays.len(), 3, "Cross-chunk border light must illuminate 3 vertical sections of chunk (0,0)");
+        let ly = (105 - crate::WORLD_MIN_Y) as usize % 16;
+        assert_eq!(get_nibble(&bleed.block_arrays[1], 15, ly, 8), 13);
+        assert_eq!(get_nibble(&bleed.block_arrays[1], 14, ly, 8), 12);
     }
 }
