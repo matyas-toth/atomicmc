@@ -832,20 +832,30 @@ def main():
             h = len(pat)
             w = max((len(row) for row in pat), default=0)
             if 1 <= w <= 3 and 1 <= h <= 3:
-                cells = []
+                raw_grid = []
                 valid = True
-                for row in pat:
+                min_x, max_x, min_y, max_y = w, -1, h, -1
+                for ry, row in enumerate(pat):
+                    r_cells = []
                     for cx in range(w):
                         ch = row[cx] if cx < len(row) else " "
                         if ch == " ":
-                            cells.append("Ing::Empty")
+                            r_cells.append("Ing::Empty")
                         else:
                             code = encode_ing(key.get(ch))
                             if code == "Ing::Empty":
                                 valid = False
-                            cells.append(code)
-                if valid:
-                    shaped_by_dim[(w, h)].append((w, h, cells, out_id, min(64, out_cnt)))
+                            r_cells.append(code)
+                            min_x = min(min_x, cx)
+                            max_x = max(max_x, cx)
+                            min_y = min(min_y, ry)
+                            max_y = max(max_y, ry)
+                    raw_grid.append(r_cells)
+                if valid and max_x >= min_x and max_y >= min_y:
+                    tw = max_x - min_x + 1
+                    th = max_y - min_y + 1
+                    cells = [raw_grid[ry][cx] for ry in range(min_y, max_y + 1) for cx in range(min_x, max_x + 1)]
+                    shaped_by_dim[(tw, th)].append((tw, th, cells, out_id, min(64, out_cnt)))
 
         elif rtype == "minecraft:crafting_shapeless" and out_id > 0:
             ings = rec.get("ingredients", [])

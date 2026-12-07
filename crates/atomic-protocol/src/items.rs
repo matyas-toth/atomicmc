@@ -174,15 +174,134 @@ pub const TOTEM_OF_UNDYING: i32 = 1244;
 
 pub const ENCHANTED_BOOK: i32 = 1194;
 
-/// Compact 16-byte Copy ItemStack with durability, potion ID, and up to 4 packed `(ench_id, level)` pairs.
-/// Zero heap allocations per slot -> 0 memory overhead across thousands of survival worlds!
+const OVERFLOW_SENTINEL: u64 = 0xFFFF_0000_0000_0000;
+const OVERFLOW_HANDLE_MASK: u64 = 0x0000_0000_FFFF_FFFF;
+
+fn is_zero_u32(v: &u32) -> bool {
+    *v == 0
+}
+fn is_false(v: &bool) -> bool {
+    !*v
+}
+
+/// Sparse overflow data components for complex vanilla items (>4 enchantments, custom names, lore,
+/// repair cost, unbreakable, dyed leather armor, Shulker Boxes / Bundles, written books, fireworks).
+/// Interned globally by content hash so identical complex items share 1 immutable `Arc<ItemExtra>`
+/// across all tenants while keeping `ItemStack` strictly 16 bytes `Copy`!
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default, serde::Serialize, serde::Deserialize)]
+pub struct ItemExtra {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub enchantments: Vec<(u8, u8)>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub stored_enchantments: Vec<(u8, u8)>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub custom_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lore: Vec<String>,
+    #[serde(default, skip_serializing_if = "is_zero_u32")]
+    pub repair_cost: u32,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub unbreakable: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dyed_color: Option<u32>,
+    /// Nested container items `(slot, item_id, count, damage, potion_id, enchant_bits)`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub container_items: Vec<(u8, i32, u8, u16, u8, u64)>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub firework_flight: Option<u8>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub book_pages: Vec<String>,
+}
+
+impl ItemExtra {
+    pub fn canonicalize(&mut self) {
+        self.enchantments.sort_unstable_by_key(|&(id, _)| id);
+        self.enchantments.dedup_by_key(|x| x.0);
+        self.stored_enchantments.sort_unstable_by_key(|&(id, _)| id);
+        self.stored_enchantments.dedup_by_key(|x| x.0);
+        self.container_items.sort_unstable_by_key(|&(slot, ..)| slot);
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.enchantments.is_empty()
+            && self.stored_enchantments.is_empty()
+            && self.custom_name.is_none()
+            && self.lore.is_empty()
+            && self.repair_cost == 0
+            && !self.unbreakable
+            && self.dyed_color.is_none()
+            && self.container_items.is_empty()
+            && self.firework_flight.is_none()
+            && self.book_pages.is_empty()
+    }
+
+    pub fn can_inline(&self) -> bool {
+        self.enchantments.len() <= 4
+            && self.stored_enchantments.is_empty()
+            && self.custom_name.is_none()
+            && self.lore.is_empty()
+            && self.repair_cost == 0
+            && !self.unbreakable
+            && self.dyed_color.is_none()
+            && self.container_items.is_empty()
+            && self.firework_flight.is_none()
+            && self.book_pages.is_empty()
+    }
+}
+
+struct ItemExtraStore {
+    by_value: std::collections::HashMap<ItemExtra, u32>,
+    entries: Vec<std::sync::Arc<ItemExtra>>,
+}
+
+static ITEM_EXTRA_STORE: std::sync::OnceLock<std::sync::RwLock<ItemExtraStore>> =
+    std::sync::OnceLock::new();
+
+fn extra_store() -> &'static std::sync::RwLock<ItemExtraStore> {
+    ITEM_EXTRA_STORE.get_or_init(|| {
+        std::sync::RwLock::new(ItemExtraStore {
+            by_value: std::collections::HashMap::new(),
+            entries: Vec::new(),
+        })
+    })
+}
+
+pub fn intern_item_extra(mut extra: ItemExtra) -> u32 {
+    extra.canonicalize();
+    if let Ok(r) = extra_store().read() {
+        if let Some(&h) = r.by_value.get(&extra) {
+            return h;
+        }
+    }
+    let mut w = extra_store().write().unwrap();
+    if let Some(&h) = w.by_value.get(&extra) {
+        return h;
+    }
+    let handle = w.entries.len() as u32;
+    let arc = std::sync::Arc::new(extra.clone());
+    w.entries.push(arc);
+    w.by_value.insert(extra, handle);
+    handle
+}
+
+pub fn get_item_extra(handle: u32) -> Option<std::sync::Arc<ItemExtra>> {
+    let r = extra_store().read().ok()?;
+    r.entries.get(handle as usize).cloned()
+}
+
+/// Compact 16-byte Copy ItemStack with inline fast path (durability, potion ID, 1–4 enchantments)
+/// AND automatic sparse content-addressed overflow (`ItemExtra`) for unlimited vanilla components!
+/// Zero heap allocations per slot on the fast path, zero artificial gameplay caps on the slow path!
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct ItemStack {
     pub item_id: i32,
     pub count: u8,
     pub damage: u16,
     pub potion_id: u8,
-    /// Packed 4x16-bit slots: `(ench_id_plus_1: u8) | ((level: u8) << 8)` (0 = empty slot).
+    /// When `(enchant_bits & 0xFFFF_0000_0000_0000) == 0xFFFF_0000_0000_0000`:
+    ///   low 32 bits = content-addressed handle in `ITEM_EXTRA_STORE`.
+    /// Otherwise:
+    ///   packed 4x16-bit inline slots `(ench_id_plus_1: u8) | ((level: u8) << 8)`.
     pub enchant_bits: u64,
 }
 
@@ -213,6 +332,92 @@ impl ItemStack {
     #[inline]
     pub const fn is_empty(&self) -> bool {
         self.item_id <= 0 || self.count == 0
+    }
+
+    #[inline]
+    pub const fn is_overflow(&self) -> bool {
+        (self.enchant_bits & OVERFLOW_SENTINEL) == OVERFLOW_SENTINEL
+    }
+
+    #[inline]
+    pub fn extra(&self) -> Option<std::sync::Arc<ItemExtra>> {
+        if self.is_overflow() {
+            get_item_extra((self.enchant_bits & OVERFLOW_HANDLE_MASK) as u32)
+        } else {
+            None
+        }
+    }
+
+    /// Replace overflow/inline extra components, automatically demoting to the 16-byte inline fast path when possible.
+    pub fn set_extra(&mut self, mut extra: ItemExtra) {
+        extra.canonicalize();
+        if extra.can_inline() {
+            self.enchant_bits = 0;
+            for (slot, &(eid, lvl)) in extra.enchantments.iter().enumerate() {
+                let tag = eid.saturating_add(1) as u64;
+                let entry = tag | ((lvl as u64) << 8);
+                self.enchant_bits |= entry << (slot * 16);
+            }
+        } else {
+            let h = intern_item_extra(extra);
+            self.enchant_bits = OVERFLOW_SENTINEL | (h as u64);
+        }
+    }
+
+    /// Mutate `ItemExtra` cleanly (promoting from inline fast path if needed, demoting back if simple).
+    pub fn modify_extra(&mut self, f: impl FnOnce(&mut ItemExtra)) {
+        let mut ex = if let Some(existing) = self.extra() {
+            (*existing).clone()
+        } else {
+            let mut e = ItemExtra::default();
+            for (eid, lvl) in self.inline_enchantments() {
+                e.enchantments.push((eid, lvl));
+            }
+            e
+        };
+        f(&mut ex);
+        self.set_extra(ex);
+    }
+
+    fn inline_enchantments(&self) -> Vec<(u8, u8)> {
+        let mut out = Vec::new();
+        if self.enchant_bits == 0 || self.is_overflow() {
+            return out;
+        }
+        for slot in 0..4 {
+            let cur = (self.enchant_bits >> (slot * 16)) & 0xFFFF;
+            if cur != 0 {
+                let eid = ((cur & 0xFF) as u8).saturating_sub(1);
+                let lvl = ((cur >> 8) & 0xFF) as u8;
+                out.push((eid, lvl));
+            }
+        }
+        out
+    }
+
+    /// Return ALL enchantments on this item (works transparently for both 1–4 inline and 5–42 overflow!).
+    pub fn all_enchantments(&self) -> Vec<(u8, u8)> {
+        if let Some(ex) = self.extra() {
+            ex.enchantments.clone()
+        } else {
+            self.inline_enchantments()
+        }
+    }
+
+    /// Return ALL stored enchantments (Enchanted Books, unlimited count!).
+    pub fn all_stored_enchantments(&self) -> Vec<(u8, u8)> {
+        self.extra()
+            .map(|ex| ex.stored_enchantments.clone())
+            .unwrap_or_default()
+    }
+
+    #[inline]
+    pub fn has_enchantments(&self) -> bool {
+        if self.is_overflow() {
+            self.extra().map(|e| !e.enchantments.is_empty()).unwrap_or(false)
+        } else {
+            self.enchant_bits != 0
+        }
     }
 
     #[inline]
@@ -249,29 +454,95 @@ impl ItemStack {
         self.max_durability()
     }
 
-    /// Add or upgrade an enchantment by numeric ID (`0..42`). Returns true if stored.
+    /// Add or upgrade an enchantment by numeric ID (`0..42`). Supports UNLIMITED enchantments via sparse overflow!
     pub fn set_enchant(&mut self, ench_id: u8, level: u8) -> bool {
         if level == 0 {
             return false;
         }
-        let tag = ench_id.saturating_add(1) as u64;
-        let entry = tag | ((level as u64) << 8);
-        for slot in 0..4 {
-            let shift = slot * 16;
-            let cur = (self.enchant_bits >> shift) & 0xFFFF;
-            if cur == 0 || (cur & 0xFF) == tag {
-                self.enchant_bits = (self.enchant_bits & !(0xFFFF << shift)) | (entry << shift);
-                return true;
+        if !self.is_overflow() {
+            let tag = ench_id.saturating_add(1) as u64;
+            let entry = tag | ((level as u64) << 8);
+            for slot in 0..4 {
+                let shift = slot * 16;
+                let cur = (self.enchant_bits >> shift) & 0xFFFF;
+                if cur == 0 || (cur & 0xFF) == tag {
+                    self.enchant_bits = (self.enchant_bits & !(0xFFFF << shift)) | (entry << shift);
+                    return true;
+                }
             }
         }
-        false
+        // Automatically promote to sparse overflow `ItemExtra` for 5+ enchantments (zero caps!)
+        self.modify_extra(|ex| {
+            if let Some(p) = ex.enchantments.iter_mut().find(|(id, _)| *id == ench_id) {
+                p.1 = level;
+            } else {
+                ex.enchantments.push((ench_id, level));
+            }
+        });
+        true
     }
 
-    /// Get enchantment level by numeric ID (0 if absent).
+    pub fn set_stored_enchant(&mut self, ench_id: u8, level: u8) {
+        if level == 0 {
+            return;
+        }
+        self.modify_extra(|ex| {
+            if let Some(p) = ex.stored_enchantments.iter_mut().find(|(id, _)| *id == ench_id) {
+                p.1 = level;
+            } else {
+                ex.stored_enchantments.push((ench_id, level));
+            }
+        });
+    }
+
+    pub fn custom_name(&self) -> Option<String> {
+        self.extra().and_then(|e| e.custom_name.clone())
+    }
+
+    pub fn set_custom_name(&mut self, name: Option<String>) {
+        self.modify_extra(|ex| ex.custom_name = name);
+    }
+
+    pub fn repair_cost(&self) -> u32 {
+        self.extra().map(|e| e.repair_cost).unwrap_or(0)
+    }
+
+    pub fn set_repair_cost(&mut self, cost: u32) {
+        self.modify_extra(|ex| ex.repair_cost = cost);
+    }
+
+    pub fn is_unbreakable(&self) -> bool {
+        self.extra().map(|e| e.unbreakable).unwrap_or(false)
+    }
+
+    pub fn set_unbreakable(&mut self, val: bool) {
+        self.modify_extra(|ex| ex.unbreakable = val);
+    }
+
+    pub fn dyed_color(&self) -> Option<u32> {
+        self.extra().and_then(|e| e.dyed_color)
+    }
+
+    pub fn set_dyed_color(&mut self, rgb: Option<u32>) {
+        self.modify_extra(|ex| ex.dyed_color = rgb);
+    }
+
+    /// Get enchantment level by numeric ID (0 if absent; checks both inline fast path & sparse overflow).
     #[inline]
     pub fn enchant_level(&self, ench_id: u8) -> u8 {
         if self.enchant_bits == 0 {
             return 0;
+        }
+        if self.is_overflow() {
+            return self
+                .extra()
+                .and_then(|e| {
+                    e.enchantments
+                        .binary_search_by_key(&ench_id, |&(id, _)| id)
+                        .ok()
+                        .map(|i| e.enchantments[i].1)
+                })
+                .unwrap_or(0);
         }
         let tag = ench_id.saturating_add(1) as u64;
         for slot in 0..4 {
@@ -294,10 +565,10 @@ impl ItemStack {
             .unwrap_or(0)
     }
 
-    /// Apply durability wear respecting `Unbreaking` enchantment. Returns `true` if the item broke!
+    /// Apply durability wear respecting `Unbreakable` and `Unbreaking`. Returns `true` if the item broke!
     pub fn apply_durability_damage(&mut self, amount: u16, rng_seed: u64) -> bool {
         let max_d = self.max_durability();
-        if max_d == 0 || amount == 0 {
+        if max_d == 0 || amount == 0 || self.is_unbreakable() {
             return false;
         }
         let unbreaking = self.enchant_level_by_name("unbreaking");
@@ -428,4 +699,68 @@ pub fn item_from_name(name: &str) -> Option<i32> {
 #[inline]
 pub fn item_name(item_id: i32) -> &'static str {
     item_def(item_id.max(0) as u16).name
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::packets::{read_slot, write_slot};
+    use crate::types::{PacketReader, PacketWriter};
+
+    #[test]
+    fn compact_16b_fast_path_and_unlimited_sparse_overflow_components() {
+        assert_eq!(std::mem::size_of::<ItemStack>(), 16);
+
+        let mut sword = ItemStack::new(DIAMOND_SWORD, 1);
+        assert!(!sword.is_overflow());
+
+        // 1..=4 enchantments stay strictly inline (0 heap allocs!)
+        for eid in 0u8..4 {
+            assert!(sword.set_enchant(eid, eid + 1));
+            assert!(!sword.is_overflow());
+            assert_eq!(sword.enchant_level(eid), eid + 1);
+        }
+
+        // 5th..10th enchantments seamlessly promote to sparse content-addressed overflow (zero caps!)
+        for eid in 4u8..10 {
+            assert!(sword.set_enchant(eid, (eid % 5) + 1));
+            assert!(sword.is_overflow());
+        }
+        for eid in 0u8..4 {
+            assert_eq!(sword.enchant_level(eid), eid + 1);
+        }
+        for eid in 4u8..10 {
+            assert_eq!(sword.enchant_level(eid), (eid % 5) + 1);
+        }
+        assert_eq!(sword.all_enchantments().len(), 10);
+
+        // Custom name, lore, repair cost, unbreakable, dyed color
+        sword.set_custom_name(Some("Excalibur".into()));
+        sword.set_repair_cost(7);
+        sword.set_unbreakable(true);
+        sword.set_dyed_color(Some(0xFF00AA));
+        sword.damage = 42;
+
+        // Unbreakable prevents durability wear
+        assert!(!sword.apply_durability_damage(5000, 123));
+        assert_eq!(sword.damage, 42);
+
+        // Content-addressed interning: identical complex stack shares exact same handle -> O(1) stacking equality!
+        let mut sword2 = sword;
+        sword2.set_custom_name(Some("Excalibur".into()));
+        assert_eq!(sword.enchant_bits, sword2.enchant_bits);
+        assert!(sword.can_stack_with(&sword2));
+
+        // Wire roundtrip via write_slot -> read_slot
+        let mut w = PacketWriter::with_capacity(256);
+        write_slot(&mut w, sword);
+        let mut r = PacketReader::new(&w.buf);
+        let decoded = read_slot(&mut r).expect("decode complex slot");
+        assert_eq!(decoded, sword);
+        assert_eq!(decoded.custom_name().as_deref(), Some("Excalibur"));
+        assert_eq!(decoded.repair_cost(), 7);
+        assert!(decoded.is_unbreakable());
+        assert_eq!(decoded.dyed_color(), Some(0xFF00AA));
+        assert_eq!(decoded.all_enchantments().len(), 10);
+    }
 }

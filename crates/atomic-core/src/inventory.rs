@@ -34,29 +34,47 @@ pub struct SerItem {
     pub pot: u8,
     #[serde(default, skip_serializing_if = "is_zero_u64")]
     pub ench: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extra: Option<items::ItemExtra>,
 }
 
 impl From<ItemStack> for SerItem {
     fn from(s: ItemStack) -> Self {
-        Self {
-            id: s.item_id,
-            count: s.count,
-            dmg: s.damage,
-            pot: s.potion_id,
-            ench: s.enchant_bits,
+        if let Some(ex) = s.extra() {
+            Self {
+                id: s.item_id,
+                count: s.count,
+                dmg: s.damage,
+                pot: s.potion_id,
+                ench: 0,
+                extra: Some((*ex).clone()),
+            }
+        } else {
+            Self {
+                id: s.item_id,
+                count: s.count,
+                dmg: s.damage,
+                pot: s.potion_id,
+                ench: s.enchant_bits,
+                extra: None,
+            }
         }
     }
 }
 
 impl From<SerItem> for ItemStack {
     fn from(s: SerItem) -> Self {
-        ItemStack {
+        let mut st = ItemStack {
             item_id: s.id,
             count: s.count,
             damage: s.dmg,
             potion_id: s.pot,
             enchant_bits: s.ench,
+        };
+        if let Some(ex) = s.extra {
+            st.set_extra(ex);
         }
+        st
     }
 }
 
@@ -309,12 +327,27 @@ pub fn smelting_result(input_id: i32) -> Option<(i32, f32)> {
     cooking_result(0, input_id).map(|(id, xp, _)| (id, xp))
 }
 
-/// Compute Anvil combine / repair result for `(left, right)`!
+/// Compute Anvil combine / repair result for `(left, right)` supporting UNLIMITED enchantments & repair cost!
 pub fn compute_anvil_result(left: ItemStack, right: ItemStack) -> ItemStack {
     if left.is_empty() || right.is_empty() {
         return ItemStack::EMPTY;
     }
-    // Same item repair & enchantment merge
+    let merge_enchs = |out: &mut ItemStack, src: &[(u8, u8)]| {
+        for &(eid, r_lvl) in src {
+            let l_lvl = out.enchant_level(eid);
+            let max_lvl = atomic_data::ENCHANTMENTS
+                .get(eid as usize)
+                .map(|e| e.max_level)
+                .unwrap_or(5);
+            let merged = if l_lvl == r_lvl && l_lvl < max_lvl {
+                l_lvl + 1
+            } else {
+                l_lvl.max(r_lvl)
+            };
+            out.set_enchant(eid, merged);
+        }
+    };
+    // Same item repair & enchantment merge (no 4-enchant cap!)
     if left.item_id == right.item_id && left.max_damage() > 0 {
         let mut out = left;
         let max_d = left.max_damage();
@@ -323,51 +356,27 @@ pub fn compute_anvil_result(left: ItemStack, right: ItemStack) -> ItemStack {
         let bonus = max_d / 12;
         let new_rem = (rem_l as u32 + rem_r as u32 + bonus as u32).min(max_d as u32) as u16;
         out.damage = max_d.saturating_sub(new_rem);
-        // Merge enchantments from right into left
-        for i in 0..4 {
-            let entry = ((right.enchant_bits >> (i * 16)) & 0xFFFF) as u16;
-            if entry == 0 {
-                continue;
-            }
-            let eid = ((entry & 0xFF) as u8).saturating_sub(1);
-            let r_lvl = ((entry >> 8) & 0xFF) as u8;
-            let l_lvl = out.enchant_level(eid);
-            let max_lvl = atomic_data::ENCHANTMENTS
-                .get(eid as usize)
-                .map(|e| e.max_level)
-                .unwrap_or(5);
-            let merged = if l_lvl == r_lvl && l_lvl < max_lvl {
-                l_lvl + 1
-            } else {
-                l_lvl.max(r_lvl)
-            };
-            out.set_enchant(eid, merged);
-        }
+        merge_enchs(&mut out, &right.all_enchantments());
+        let next_cost = left.repair_cost().max(right.repair_cost()) * 2 + 1;
+        out.set_repair_cost(next_cost);
         return out;
     }
-    // Enchanted book applied to tool/armor/weapon
-    if right.item_id == items::ENCHANTED_BOOK && right.enchant_bits != 0 {
-        let mut out = left;
-        for i in 0..4 {
-            let entry = ((right.enchant_bits >> (i * 16)) & 0xFFFF) as u16;
-            if entry == 0 {
-                continue;
+    // Enchanted book applied to tool/armor/weapon (checks both stored_enchantments and enchantments)
+    if right.item_id == items::ENCHANTED_BOOK {
+        let book_enchs = {
+            let mut v = right.all_stored_enchantments();
+            if v.is_empty() {
+                v = right.all_enchantments();
             }
-            let eid = ((entry & 0xFF) as u8).saturating_sub(1);
-            let r_lvl = ((entry >> 8) & 0xFF) as u8;
-            let l_lvl = out.enchant_level(eid);
-            let max_lvl = atomic_data::ENCHANTMENTS
-                .get(eid as usize)
-                .map(|e| e.max_level)
-                .unwrap_or(5);
-            let merged = if l_lvl == r_lvl && l_lvl < max_lvl {
-                l_lvl + 1
-            } else {
-                l_lvl.max(r_lvl)
-            };
-            out.set_enchant(eid, merged);
+            v
+        };
+        if !book_enchs.is_empty() {
+            let mut out = left;
+            merge_enchs(&mut out, &book_enchs);
+            let next_cost = left.repair_cost().max(right.repair_cost()) * 2 + 1;
+            out.set_repair_cost(next_cost);
+            return out;
         }
-        return out;
     }
     ItemStack::EMPTY
 }

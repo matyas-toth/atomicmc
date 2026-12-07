@@ -728,35 +728,140 @@ pub fn write_chunk_header(w: &mut PacketWriter, cx: i32, cz: i32) {
 pub fn write_slot(w: &mut PacketWriter, item: ItemStack) {
     if item.is_empty() {
         w.write_varint(0);
-    } else {
-        w.write_varint(item.count as i32);
-        w.write_varint(item.item_id);
-        let has_dmg = item.damage > 0;
-        let has_ench = item.enchant_bits != 0;
-        let add_cnt = (has_dmg as i32) + (has_ench as i32);
-        w.write_varint(add_cnt); // added components
-        w.write_varint(0); // removed components
-        if has_dmg {
-            w.write_varint(3); // minecraft:damage component ID = 3
-            w.write_varint(item.damage as i32);
+        return;
+    }
+    w.write_varint(item.count as i32);
+    w.write_varint(item.item_id);
+
+    let extra = item.extra();
+    let enchs = item.all_enchantments();
+    let stored_enchs = extra.as_ref().map(|e| e.stored_enchantments.as_slice()).unwrap_or(&[]);
+    let has_dmg = item.damage > 0;
+    let has_unbreak = extra.as_ref().map(|e| e.unbreakable).unwrap_or(false);
+    let has_name = extra.as_ref().and_then(|e| e.custom_name.as_deref()).is_some();
+    let has_lore = extra.as_ref().map(|e| !e.lore.is_empty()).unwrap_or(false);
+    let has_ench = !enchs.is_empty();
+    let has_repair = extra.as_ref().map(|e| e.repair_cost > 0).unwrap_or(false);
+    let has_stored = !stored_enchs.is_empty();
+    let has_dyed = extra.as_ref().and_then(|e| e.dyed_color).is_some();
+    let has_potion = item.item_id == crate::items::POTION && item.potion_id > 0;
+
+    let add_cnt = (has_dmg as i32)
+        + (has_unbreak as i32)
+        + (has_name as i32)
+        + (has_lore as i32)
+        + (has_ench as i32)
+        + (has_repair as i32)
+        + (has_stored as i32)
+        + (has_dyed as i32)
+        + (has_potion as i32);
+    w.write_varint(add_cnt);
+    w.write_varint(0); // removed components
+
+    if has_dmg {
+        w.write_varint(3); // minecraft:damage
+        w.write_varint(item.damage as i32);
+    }
+    if has_unbreak {
+        w.write_varint(4); // minecraft:unbreakable (empty unit in 1.21.5+)
+    }
+    if let Some(name) = extra.as_ref().and_then(|e| e.custom_name.as_deref()) {
+        w.write_varint(5); // minecraft:custom_name (network NBT string tag 0x08)
+        w.write_u8(0x08);
+        let nb = name.as_bytes();
+        w.write_u16(nb.len().min(u16::MAX as usize) as u16);
+        w.write_bytes(&nb[..nb.len().min(u16::MAX as usize)]);
+    }
+    if has_lore {
+        if let Some(ex) = extra.as_ref() {
+            w.write_varint(8); // minecraft:lore
+            w.write_varint(ex.lore.len() as i32);
+            for line in &ex.lore {
+                w.write_u8(0x08);
+                let lb = line.as_bytes();
+                w.write_u16(lb.len().min(u16::MAX as usize) as u16);
+                w.write_bytes(&lb[..lb.len().min(u16::MAX as usize)]);
+            }
         }
-        if has_ench {
-            w.write_varint(10); // minecraft:enchantments component ID = 10
-            let mut pairs = [(0u8, 0u8); 4];
-            let mut n = 0usize;
-            for i in 0..4 {
-                let entry = ((item.enchant_bits >> (i * 16)) & 0xFFFF) as u16;
-                if entry != 0 {
-                    pairs[n] = (((entry & 0xFF) as u8).saturating_sub(1), ((entry >> 8) & 0xFF) as u8);
-                    n += 1;
+    }
+    if has_ench {
+        w.write_varint(10); // minecraft:enchantments
+        w.write_varint(enchs.len() as i32);
+        for &(eid, lvl) in &enchs {
+            w.write_varint(eid as i32);
+            w.write_varint(lvl as i32);
+        }
+    }
+    if has_repair {
+        if let Some(ex) = extra.as_ref() {
+            w.write_varint(16); // minecraft:repair_cost
+            w.write_varint(ex.repair_cost as i32);
+        }
+    }
+    if has_stored {
+        w.write_varint(34); // minecraft:stored_enchantments
+        w.write_varint(stored_enchs.len() as i32);
+        for &(eid, lvl) in stored_enchs {
+            w.write_varint(eid as i32);
+            w.write_varint(lvl as i32);
+        }
+    }
+    if let Some(rgb) = extra.as_ref().and_then(|e| e.dyed_color) {
+        w.write_varint(35); // minecraft:dyed_color
+        w.write_i32(rgb as i32);
+    }
+    if has_potion {
+        w.write_varint(42); // minecraft:potion_contents
+        w.write_bool(true);
+        w.write_varint(item.potion_id as i32);
+        w.write_bool(false); // no custom color
+        w.write_varint(0); // 0 custom effects
+        w.write_bool(false); // no custom name
+    }
+}
+
+fn read_nbt_text_string(r: &mut PacketReader<'_>) -> ProtoResult<String> {
+    let tag = r.read_u8()?;
+    match tag {
+        0x08 => {
+            let len = r.read_u16()? as usize;
+            let bytes = r.read_bytes(len)?;
+            Ok(String::from_utf8_lossy(bytes).into_owned())
+        }
+        0x0A => {
+            // Skip simple compound until TAG_End (0x00), extracting "text" string if present
+            let mut extracted = String::new();
+            loop {
+                let child_tag = r.read_u8()?;
+                if child_tag == 0x00 {
+                    break;
+                }
+                let klen = r.read_u16()? as usize;
+                let key = String::from_utf8_lossy(r.read_bytes(klen)?).into_owned();
+                match child_tag {
+                    0x01 => { let _ = r.read_u8()?; }
+                    0x02 => { let _ = r.read_u16()?; }
+                    0x03 | 0x05 => { let _ = r.read_i32()?; }
+                    0x04 | 0x06 => { let _ = r.read_i64()?; }
+                    0x08 => {
+                        let vlen = r.read_u16()? as usize;
+                        let val = String::from_utf8_lossy(r.read_bytes(vlen)?).into_owned();
+                        if key == "text" {
+                            extracted = val;
+                        }
+                    }
+                    _ => {
+                        return Err(crate::types::ProtoError::InvalidData(format!(
+                            "unsupported nested nbt tag {child_tag}"
+                        )));
+                    }
                 }
             }
-            w.write_varint(n as i32);
-            for &(eid, lvl) in &pairs[..n] {
-                w.write_varint(eid as i32);
-                w.write_varint(lvl as i32);
-            }
+            Ok(extracted)
         }
+        _ => Err(crate::types::ProtoError::InvalidData(format!(
+            "unsupported nbt text tag {tag}"
+        ))),
     }
 }
 
@@ -775,7 +880,22 @@ pub fn read_slot(r: &mut PacketReader<'_>) -> ProtoResult<ItemStack> {
             3 => {
                 st.damage = r.read_varint()?.clamp(0, u16::MAX as i32) as u16;
             }
-            10 | 34 => {
+            4 => {
+                st.set_unbreakable(true);
+            }
+            5 => {
+                let name = read_nbt_text_string(r)?;
+                st.set_custom_name(Some(name));
+            }
+            8 => {
+                let cnt = r.read_varint()?.max(0) as usize;
+                let mut lines = Vec::with_capacity(cnt.min(32));
+                for _ in 0..cnt {
+                    lines.push(read_nbt_text_string(r)?);
+                }
+                st.modify_extra(|ex| ex.lore = lines);
+            }
+            10 => {
                 let cnt = r.read_varint()?.max(0) as usize;
                 for _ in 0..cnt {
                     let eid = r.read_varint()? as u8;
@@ -783,7 +903,38 @@ pub fn read_slot(r: &mut PacketReader<'_>) -> ProtoResult<ItemStack> {
                     st.set_enchant(eid, lvl);
                 }
             }
-            1 | 2 | 16 => {
+            16 => {
+                let rc = r.read_varint()?.max(0) as u32;
+                st.set_repair_cost(rc);
+            }
+            34 => {
+                let cnt = r.read_varint()?.max(0) as usize;
+                for _ in 0..cnt {
+                    let eid = r.read_varint()? as u8;
+                    let lvl = r.read_varint()? as u8;
+                    st.set_stored_enchant(eid, lvl);
+                }
+            }
+            35 => {
+                let rgb = r.read_i32()? as u32;
+                st.set_dyed_color(Some(rgb));
+            }
+            42 => {
+                if r.read_bool()? {
+                    st.potion_id = r.read_varint()?.clamp(0, 255) as u8;
+                }
+                if r.read_bool()? {
+                    let _ = r.read_i32()?;
+                }
+                let eff_cnt = r.read_varint()?.max(0) as usize;
+                if eff_cnt > 0 {
+                    return Err(crate::types::ProtoError::InvalidData("custom potion effects".into()));
+                }
+                if r.read_bool()? {
+                    let _ = r.read_str(256)?;
+                }
+            }
+            1 | 2 => {
                 let _ = r.read_varint()?;
             }
             18 => {

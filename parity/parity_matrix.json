@@ -1,0 +1,194 @@
+{
+  "generated_at": "2026-12-07T07:18:08.960727+00:00",
+  "target_version": "1.21.8",
+  "protocol_version": 772,
+  "summary": {
+    "total_subsystems": 12,
+    "diff_verified": 7,
+    "implemented_unverified": 1,
+    "partial": 2,
+    "missing": 2,
+    "total_open_gaps": 38
+  },
+  "registries_compiled": {
+    "blocks": 1105,
+    "block_states": 27946,
+    "items": 1416,
+    "entities": 151,
+    "recipes": 1345,
+    "tags": 412,
+    "enchantments": 42,
+    "status_effects": 39,
+    "potions": 46,
+    "brewing_recipes": 63,
+    "damage_types": 49,
+    "block_loot_entries": 1220,
+    "entity_loot_entries": 112
+  },
+  "differential_suite": {
+    "atomic_passed": 20,
+    "atomic_total": 20,
+    "paper_passed": 20,
+    "paper_total": 20,
+    "online_mode_passed": true
+  },
+  "subsystems": [
+    {
+      "id": "protocol_handshake_auth_crypto",
+      "category": "protocol",
+      "status": "diff_verified",
+      "registered": "Protocol 772 (MC 1.21.8), 15 RegistryData packets, SelectKnownPacks, UpdateTags",
+      "implemented": "Offline & Online-mode RSA-1024 + Mojang SHA-1 hasJoined + AES-128-CFB8, Zlib compression, SNI virtual-host multiplexing",
+      "diff_verified": true,
+      "gaps": [
+        "Chat signing / message-chain validation (optional in modern servers)",
+        "Resource pack / Cookie / Transfer packets"
+      ]
+    },
+    {
+      "id": "block_registry_and_loot",
+      "category": "blocks",
+      "status": "diff_verified",
+      "registered": "1105 blocks / 27946 states / 1,220 loot entries / 194 block tags",
+      "implemented": "O(1) state LUTs, hardness/blast-resistance, tool-tier/Silk Touch/Fortune loot, mining-time crack stages, falling blocks",
+      "diff_verified": true,
+      "gaps": [
+        "Full directional/slab/stair/wall placement state derivation from hit-face & player yaw",
+        "Full random-tick crop/grass/fire/leaf-decay/ice-melt simulation across all block families"
+      ]
+    },
+    {
+      "id": "item_components_and_inventory",
+      "category": "items",
+      "status": "implemented",
+      "registered": "1416 items / 269 fuels / 179 item tags",
+      "implemented": "16-byte Copy fast path + sparse content-addressed overflow ItemExtra (unlimited enchants, custom name, lore, dyed color, shulker/bundle, unbreakable, repair_cost)",
+      "diff_verified": true,
+      "gaps": []
+    },
+    {
+      "id": "crafting_and_workstations",
+      "category": "crafting",
+      "status": "diff_verified",
+      "registered": "1,345 recipes (673 shaped, 295 shapeless, 114 cooking, 254 stonecutting, 9 smithing), 63 brewing recipes",
+      "implemented": "2x2 & 3x3 Crafting Table, Furnace/BlastFurnace/Smoker, Brewing Stand, Stonecutter, Smithing Table, Anvil, Chest/Barrel/EnderChest, Hopper",
+      "diff_verified": true,
+      "gaps": [
+        "Enchanting Table bookshelf-count XP-seed offers & button click (0/1/2)",
+        "Grindstone disenchant/XP refund, Loom banner patterns, Cartography Table map cloning, Beacon UI, Shulker Box container persistence"
+      ]
+    },
+    {
+      "id": "fluids",
+      "category": "physics",
+      "status": "diff_verified",
+      "registered": "Water (levels 0..15) & Lava (levels 0..15)",
+      "implemented": "Shortest-path-to-drop water flow, infinite 2-source, drainage, Overworld/Nether lava speed, water+lava Obsidian/Cobblestone/Stone mixing + fizz",
+      "diff_verified": true,
+      "gaps": [
+        "Waterlogged block states",
+        "Bubble columns (Soul Sand / Magma Block)",
+        "Entity fluid pushing & buoyancy physics"
+      ]
+    },
+    {
+      "id": "redstone",
+      "category": "redstone",
+      "status": "diff_verified",
+      "registered": "Redstone dust (1,296 states), torch, lever, button, repeater, comparator, observer, lamp, door, piston, sticky piston, hopper, TNT",
+      "implemented": "Wire-graph BFS 0..15, strong/weak power, torches, levers, buttons, repeaters, comparators, observers, lamps, doors, pistons, sticky piston retraction, hoppers, TNT",
+      "diff_verified": true,
+      "gaps": [
+        "Comparator container-fullness signal readout",
+        "Dispenser & Dropper item/projectile dispensing",
+        "Pressure plates, Trapdoors, Fence Gates, Note Blocks, Daylight Detectors, Hopper redstone locking",
+        "Slime/Honey block sticky multi-block piston structures",
+        "Quasi-connectivity edge cases"
+      ]
+    },
+    {
+      "id": "chunk_lighting",
+      "category": "lighting",
+      "status": "missing",
+      "registered": "27,946 block state luminance values (`state_lum.bin`) & opacity flags",
+      "implemented": "NOT IMPLEMENTED (currently sends full-bright 0xFF nibble arrays)",
+      "diff_verified": false,
+      "gaps": [
+        "Sky light column occlusion + BFS horizontal spread",
+        "Block light emission + BFS decay + removal relight",
+        "Real light nibble arrays in LEVEL_CHUNK_WITH_LIGHT and incremental LIGHT_UPDATE packets",
+        "Light-level dependent hostile mob spawning and crop growth"
+      ]
+    },
+    {
+      "id": "worldgen_biomes_structures",
+      "category": "worldgen",
+      "status": "partial",
+      "registered": "Overworld, The Nether, The End dimensions; official noise_parameters, density_function, chunk_gen_settings, multi_noise_biome_tree JSONs",
+      "implemented": "Custom deterministic multi-biome 3D cave Overworld + procedural Nether + End (NOT seed-compatible with Mojang 1.21.8)",
+      "diff_verified": true,
+      "gaps": [
+        "Exact MC 1.21.8 Xoroshiro128++ / NormalNoise / DensityFunction seed-compatible terrain",
+        "Official 5D MultiNoiseBiomeSource biome tree",
+        "SurfaceRules evaluation",
+        "Vanilla structures (Villages, Nether Fortresses, Strongholds, Dungeons, Desert Temples, End Cities)"
+      ]
+    },
+    {
+      "id": "entities_and_compositional_ai",
+      "category": "entities",
+      "status": "partial",
+      "registered": "151 entity types / 39 entity tags / 112 entity loot entries",
+      "implemented": "Compositional flag/goal AI engine for all 151 types (hostile chase/ranged/melee, passive panic/tempt/breed, neutral anger, Creeper, Enderman, Slime split, Warden Sonic Boom, innate mob armor, compiled loot)",
+      "diff_verified": true,
+      "gaps": [
+        "A* obstacle-aware mob pathfinding",
+        "Full AABB entity-block gravity/step-up/water collision physics",
+        "Villager professions, trading UI (MERCHANT_OFFERS) & restocking",
+        "Full Ender Dragon phase/crystal fight & Wither boss bar/skull terrain destruction",
+        "Wolf/Cat/Horse taming & mounting",
+        "Raiders / Pillager patrol / Raid wave engine"
+      ]
+    },
+    {
+      "id": "combat_effects_enchantments",
+      "category": "combat",
+      "status": "diff_verified",
+      "registered": "42 enchantments, 39 status effects, 46 potions, 49 damage types",
+      "implemented": "Vanilla armor/toughness/EPF formula, 1.9+ cooldown, crits, 10-tick i-frames delta-upgrade, weapon/armor enchants, 39 status effects + wire sync, Shield blocking, Totem of Undying, innate mob armor",
+      "diff_verified": true,
+      "gaps": [
+        "Sweeping Edge AoE arc",
+        "Trident loyalty/riptide/channeling, Crossbow multishot/piercing, Mace smash attack",
+        "Splash & Lingering potion area effect clouds",
+        "Bow full charge-time curve & Power/Punch/Flame/Infinity enchants"
+      ]
+    },
+    {
+      "id": "vehicles_and_movement",
+      "category": "movement",
+      "status": "missing",
+      "registered": "Boat, Chest Boat, Minecart, Elytra, Horse/Pig/Strider entities",
+      "implemented": "NOT IMPLEMENTED (basic player movement, fall damage, sprint/sneak only)",
+      "diff_verified": false,
+      "gaps": [
+        "Entity mounting & SET_PASSENGERS",
+        "Boat placement/paddling/water physics",
+        "Minecart rail placement/powered-rail propulsion/detector rails",
+        "Elytra gliding & firework rocket boost",
+        "Swimming / crawling pose transitions"
+      ]
+    },
+    {
+      "id": "persistence_and_serverless_economics",
+      "category": "architecture",
+      "status": "diff_verified",
+      "registered": "16-shard CRC32 CoW WAL + lazy .atomic/survival.json",
+      "implemented": "Dormant ~58.6 B RAM / ~86.9 B disk per world, 0 active idle CPU, sub-6ms cold wake, full survival state + block entity + Nether/End delta persistence",
+      "diff_verified": true,
+      "gaps": [
+        "Anvil `.mca` region import/export compatibility tool for vanilla world migration"
+      ]
+    }
+  ]
+}
