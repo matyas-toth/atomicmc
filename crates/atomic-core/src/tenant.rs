@@ -104,6 +104,8 @@ pub struct ConnectedPlayer {
     pub mining: Option<(BlockPos, u64, u32)>,
     pub riding_vehicle: Option<i32>,
     pub is_gliding: bool,
+    pub use_item_start_tick: Option<u64>,
+    pub pose: u8,
     pub enchant_seed: i32,
     pub tx: mpsc::Sender<Bytes>,
 }
@@ -672,6 +674,8 @@ impl TenantRuntime {
                 mining: None,
                 riding_vehicle: None,
                 is_gliding: false,
+                use_item_start_tick: None,
+                pose: 0,
                 enchant_seed: (self.tenant_hash ^ (entity_id as u64)).wrapping_mul(2654435761) as i32,
                 tx,
             },
@@ -1104,6 +1108,7 @@ impl TenantRuntime {
                 }
             }
         }
+        self.sync_player_pose_locked(&mut guard, entity_id);
 
         let mut pending_stream: Option<(
             Dimension,
@@ -1325,6 +1330,116 @@ impl TenantRuntime {
             if let Some((it, dx, dy, dz)) = dropped {
                 self.spawn_dropped_item_locked(&mut guard, dim, it, dx, dy, dz);
                 guard.survival_dirty = true;
+            }
+            return;
+        }
+
+        // Status 5: RELEASE_USE_ITEM (Bow pull-charge curve, Trident release/Riptide, Shield lower!)
+        if action.status == 5 {
+            let mut proj_spawns: Vec<(Dimension, f64, f64, f64, f64, f64, f64, f32, ProjectileKind)> = Vec::new();
+            if let Some(p) = guard.players.get_mut(&entity_id) {
+                p.vitals.is_blocking = false;
+                let held_ticks = p
+                    .use_item_start_tick
+                    .take()
+                    .map(|st| current_tick.saturating_sub(st))
+                    .unwrap_or(20);
+                let slot_idx = 36 + (p.held_slot as usize % 9);
+                let held = p.inventory.slots[slot_idx];
+                let hname = items::item_name(held.item_id);
+                if held.item_id == items::BOW {
+                    // Exact Mojang BowItem.getPowerForTime curve: f = t/20, p = min(1, (f^2 + 2f)/3)
+                    let f = (held_ticks as f32) / 20.0;
+                    let power = ((f * f + f * 2.0) / 3.0).min(1.0);
+                    if power >= 0.1 {
+                        let has_infinity = held.enchant_level_by_name("infinity") > 0;
+                        let power_lvl = held.enchant_level_by_name("power");
+                        let punch_lvl = held.enchant_level_by_name("punch");
+                        let has_flame = held.enchant_level_by_name("flame") > 0;
+                        let can_fire = p.gamemode == 1
+                            || (has_infinity && p.inventory.slots.iter().any(|s| s.item_id == items::ARROW))
+                            || p.inventory.consume_item_anywhere(items::ARROW, 1);
+                        if can_fire {
+                            if p.gamemode == 0 && !has_infinity {
+                                let sid = p.inventory.next_state_id();
+                                let _ = p.tx.try_send(encode_container_set_content(
+                                    0,
+                                    sid,
+                                    &p.inventory.slots,
+                                    p.inventory.cursor,
+                                    comp,
+                                ));
+                            }
+                            let base_dmg = if power_lvl > 0 {
+                                6.0 * (1.0 + 0.25 * (power_lvl as f32 + 1.0))
+                            } else {
+                                6.0
+                            };
+                            let dmg = base_dmg * power * if power >= 1.0 { 1.25 } else { 1.0 };
+                            let yaw_rad = (p.yaw as f64).to_radians();
+                            let pitch_rad = (p.pitch as f64).to_radians();
+                            let speed = (power as f64) * 3.0;
+                            proj_spawns.push((
+                                p.dimension,
+                                p.x,
+                                p.y + 1.5,
+                                p.z,
+                                -yaw_rad.sin() * pitch_rad.cos() * speed,
+                                -pitch_rad.sin() * speed,
+                                yaw_rad.cos() * pitch_rad.cos() * speed,
+                                dmg,
+                                ProjectileKind::Arrow {
+                                    punch: punch_lvl,
+                                    flame: has_flame,
+                                    pierce_left: 0,
+                                },
+                            ));
+                            guard.survival_dirty = true;
+                        }
+                    }
+                } else if hname == "trident" && held_ticks >= 10 {
+                    let riptide = held.enchant_level_by_name("riptide");
+                    let loyalty = held.enchant_level_by_name("loyalty");
+                    let channeling = held.enchant_level_by_name("channeling") > 0;
+                    let yaw_rad = (p.yaw as f64).to_radians();
+                    let pitch_rad = (p.pitch as f64).to_radians();
+                    if riptide > 0 {
+                        let boost = 1.2 + 0.5 * (riptide as f64);
+                        let vx = -yaw_rad.sin() * pitch_rad.cos() * boost;
+                        let vy = -pitch_rad.sin() * boost + 0.25;
+                        let vz = yaw_rad.cos() * pitch_rad.cos() * boost;
+                        let _ = p.tx.try_send(encode_set_entity_motion(entity_id, vx, vy, vz, comp));
+                    } else {
+                        let spd = 2.5;
+                        let thrown_item = held;
+                        proj_spawns.push((
+                            p.dimension,
+                            p.x,
+                            p.y + 1.5,
+                            p.z,
+                            -yaw_rad.sin() * pitch_rad.cos() * spd,
+                            -pitch_rad.sin() * spd,
+                            yaw_rad.cos() * pitch_rad.cos() * spd,
+                            8.0,
+                            ProjectileKind::Trident { loyalty, channeling, item: thrown_item },
+                        ));
+                        if p.gamemode == 0 {
+                            p.inventory.consume_held(p.held_slot, 1);
+                            let sid = p.inventory.next_state_id();
+                            let _ = p.tx.try_send(encode_container_set_slot(
+                                0,
+                                sid,
+                                slot_idx as i16,
+                                p.inventory.slots[slot_idx],
+                                comp,
+                            ));
+                        }
+                        guard.survival_dirty = true;
+                    }
+                }
+            }
+            for (pdim, x, y, z, vx, vy, vz, dmg, kind) in proj_spawns {
+                self.spawn_projectile_locked(&mut guard, entity_id, pdim, x, y, z, vx, vy, vz, dmg, kind);
             }
             return;
         }
@@ -2626,7 +2741,7 @@ impl TenantRuntime {
     /// Handle `USE_ITEM (0x40)` — food, potions, lingering potions, Ender Pearls, Wind Charges,
     /// Bow (`Power`/`Punch`/`Flame`/`Infinity`), Crossbow (`Multishot`/`Piercing`), Trident (`Loyalty`/`Riptide`/`Channeling`),
     /// Shield raising, Elytra Firework Rocket boost, and right-click armor equip!
-    pub fn handle_use_item(&self, entity_id: i32, rot: Option<(f32, f32)>) {
+    pub fn handle_use_item(&self, entity_id: i32, rot: Option<(f32, f32)>, current_tick: u64) {
         let mut guard = self.inner.lock();
         let comp = self.compression;
         let mut proj_spawns: Vec<(Dimension, f64, f64, f64, f64, f64, f64, f32, ProjectileKind)> = Vec::new();
@@ -2894,46 +3009,9 @@ impl TenantRuntime {
                 }
                 guard.survival_dirty = true;
             }
-            // 2g. Trident (`Riptide` dash in water / thrown `Trident` with `Loyalty` return & `Channeling` lightning!)
-            else if held_name == "trident" {
-                let riptide = held.enchant_level_by_name("riptide");
-                let loyalty = held.enchant_level_by_name("loyalty");
-                let channeling = held.enchant_level_by_name("channeling") > 0;
-                let yaw_rad = (p.yaw as f64).to_radians();
-                let pitch_rad = (p.pitch as f64).to_radians();
-                if riptide > 0 {
-                    let boost = 1.2 + 0.5 * (riptide as f64);
-                    let vx = -yaw_rad.sin() * pitch_rad.cos() * boost;
-                    let vy = -pitch_rad.sin() * boost + 0.25;
-                    let vz = yaw_rad.cos() * pitch_rad.cos() * boost;
-                    let _ = p.tx.try_send(encode_set_entity_motion(entity_id, vx, vy, vz, comp));
-                } else {
-                    let spd = 2.5;
-                    let thrown_item = held;
-                    proj_spawns.push((
-                        p.dimension,
-                        p.x,
-                        p.y + 1.5,
-                        p.z,
-                        -yaw_rad.sin() * pitch_rad.cos() * spd,
-                        -pitch_rad.sin() * spd,
-                        yaw_rad.cos() * pitch_rad.cos() * spd,
-                        8.0,
-                        ProjectileKind::Trident { loyalty, channeling, item: thrown_item },
-                    ));
-                    if p.gamemode == 0 {
-                        p.inventory.consume_held(p.held_slot, 1);
-                        let sid = p.inventory.next_state_id();
-                        let _ = p.tx.try_send(encode_container_set_slot(
-                            0,
-                            sid,
-                            slot_idx as i16,
-                            p.inventory.slots[slot_idx],
-                            comp,
-                        ));
-                    }
-                    guard.survival_dirty = true;
-                }
+            // 2g. Trident / Bow: start pull-charge timer (released on PLAYER_ACTION status 5 = RELEASE_USE_ITEM!)
+            else if held_name == "trident" || held.item_id == items::BOW {
+                p.use_item_start_tick = Some(current_tick);
             }
             // 2h. Crossbow (`Multishot` 3-bolt spread + `Piercing` multi-target pass-through!)
             else if held_name == "crossbow" {
@@ -2968,48 +3046,6 @@ impl TenantRuntime {
                             ProjectileKind::Arrow { punch: 0, flame: false, pierce_left: pierce },
                         ));
                     }
-                    guard.survival_dirty = true;
-                }
-            }
-            // 3. Bow & Arrow shooting (respects Power, Punch, Flame & Infinity enchantments!)
-            else if held.item_id == items::BOW {
-                let has_infinity = held.enchant_level_by_name("infinity") > 0;
-                let power_lvl = held.enchant_level_by_name("power");
-                let punch_lvl = held.enchant_level_by_name("punch");
-                let has_flame = held.enchant_level_by_name("flame") > 0;
-                let can_fire = p.gamemode == 1
-                    || (has_infinity && p.inventory.slots.iter().any(|s| s.item_id == items::ARROW))
-                    || p.inventory.consume_item_anywhere(items::ARROW, 1);
-                if can_fire {
-                    if p.gamemode == 0 && !has_infinity {
-                        let sid = p.inventory.next_state_id();
-                        let _ = p.tx.try_send(encode_container_set_content(
-                            0,
-                            sid,
-                            &p.inventory.slots,
-                            p.inventory.cursor,
-                            comp,
-                        ));
-                    }
-                    let bonus_dmg = if power_lvl > 0 { 6.0 * (1.0 + 0.25 * (power_lvl as f32 + 1.0)) } else { 6.0 };
-                    let yaw_rad = (p.yaw as f64).to_radians();
-                    let pitch_rad = (p.pitch as f64).to_radians();
-                    let speed = 2.4;
-                    proj_spawns.push((
-                        p.dimension,
-                        p.x,
-                        p.y + 1.5,
-                        p.z,
-                        -yaw_rad.sin() * pitch_rad.cos() * speed,
-                        -pitch_rad.sin() * speed,
-                        yaw_rad.cos() * pitch_rad.cos() * speed,
-                        bonus_dmg,
-                        ProjectileKind::Arrow {
-                            punch: punch_lvl,
-                            flame: has_flame,
-                            pierce_left: 0,
-                        },
-                    ));
                     guard.survival_dirty = true;
                 }
             }
@@ -5340,12 +5376,21 @@ impl TenantRuntime {
         }
     }
 
-    pub fn handle_player_command(&self, entity_id: i32, action: i32) {
+    pub fn handle_player_command(&self, entity_id: i32, action: i32, jump_boost: i32) {
         let mut guard = self.inner.lock();
+        let comp = self.compression;
+        let mut horse_jump: Option<(i32, Dimension, f64)> = None;
         if let Some(p) = guard.players.get_mut(&entity_id) {
             match action {
                 1 => p.vitals.is_sprinting = true,
                 2 => p.vitals.is_sprinting = false,
+                5 => {
+                    // START_RIDING_JUMP (Horse jump-charge bar 0..=100 -> upward jump impulse!)
+                    if let Some(mid) = p.riding_vehicle {
+                        let power = (jump_boost.clamp(0, 100) as f64) / 100.0;
+                        horse_jump = Some((mid, p.dimension, 0.4 + 0.6 * power));
+                    }
+                }
                 8 => {
                     // START_FALL_FLYING (Elytra glide when wearing elytra in chest slot 6!)
                     if !p.on_ground && (atomic_data::item_def(p.inventory.slots[6].item_id.max(0) as u16).flags & item_flags::GLIDER) != 0 {
@@ -5355,6 +5400,74 @@ impl TenantRuntime {
                 }
                 _ => {}
             }
+        }
+        if let Some((mid, dim, vy)) = horse_jump {
+            let mot = if let Some(m) = guard.mobs.iter_mut().find(|m| m.entity_id == mid && m.dimension == dim) {
+                m.vy = vy;
+                Some((m.vx, m.vz))
+            } else {
+                None
+            };
+            if let Some((mvx, mvz)) = mot {
+                guard.broadcast_dim(dim, encode_set_entity_motion(mid, mvx, vy, mvz, comp));
+            }
+        }
+        self.sync_player_pose_locked(&mut guard, entity_id);
+    }
+
+    /// Compute and broadcast exact MC 1.21.8 player EntityPose & shared metadata flags
+    /// (`STANDING=0`, `FALL_FLYING=1`, `SWIMMING=3` including 1-block crawl under solid ceiling, `CROUCHING=5`).
+    fn sync_player_pose_locked(&self, guard: &mut TenantInner, entity_id: i32) {
+        let comp = self.compression;
+        let Some((dim, px, py, pz, gliding, sneaking, sprinting, prev_pose)) = guard
+            .players
+            .get(&entity_id)
+            .map(|p| (p.dimension, p.x, p.y, p.z, p.is_gliding, p.vitals.is_sneaking, p.vitals.is_sprinting, p.pose))
+        else {
+            return;
+        };
+        let foot = BlockPos::new(px.floor() as i32, py.floor() as i32, pz.floor() as i32);
+        let head = BlockPos::new(foot.x, foot.y + 1, foot.z);
+        let (in_water, head_blocked) = guard
+            .world_for(dim)
+            .map(|w| {
+                let fb = w.get_block(foot);
+                let hb = w.get_block(head);
+                (
+                    blocks::is_water(fb) || blocks::is_bubble_column(fb),
+                    !blocks::is_solid_collision(fb) && blocks::is_solid_collision(hb),
+                )
+            })
+            .unwrap_or((false, false));
+
+        let desired_pose: u8 = if gliding {
+            1 // FALL_FLYING
+        } else if (in_water && sprinting) || head_blocked {
+            3 // SWIMMING / 1-block crawling!
+        } else if sneaking {
+            5 // CROUCHING
+        } else {
+            0 // STANDING
+        };
+
+        if desired_pose != prev_pose {
+            if let Some(p) = guard.players.get_mut(&entity_id) {
+                p.pose = desired_pose;
+            }
+            let mut flags: u8 = 0;
+            if sneaking {
+                flags |= 0x02;
+            }
+            if sprinting {
+                flags |= 0x08;
+            }
+            if desired_pose == 3 {
+                flags |= 0x10;
+            }
+            if desired_pose == 1 {
+                flags |= 0x80;
+            }
+            guard.broadcast_dim(dim, encode_entity_pose_flags(entity_id, flags, desired_pose as i32, comp));
         }
     }
 
@@ -5384,6 +5497,7 @@ impl TenantRuntime {
             }
             guard.broadcast_dim(dim, encode_set_passengers(vid, &[], comp));
         }
+        self.sync_player_pose_locked(&mut guard, entity_id);
     }
 
     pub fn handle_chat(&self, entity_id: i32, msg: &str) {

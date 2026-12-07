@@ -695,7 +695,8 @@ fn dispatch_play_packet(
         }
         play_sb::USE_ITEM => {
             if let Ok((_hand, _seq, yaw, pitch)) = decode_use_item(payload) {
-                tenant.handle_use_item(entity_id, Some((yaw, pitch)));
+                let tick = hv.global_tick.load(Ordering::Relaxed);
+                tenant.handle_use_item(entity_id, Some((yaw, pitch)), tick);
             }
         }
         play_sb::INTERACT => {
@@ -779,7 +780,8 @@ fn dispatch_play_packet(
             let mut r = PacketReader::new(payload);
             if r.read_varint().is_ok() {
                 if let Ok(action) = r.read_varint() {
-                    tenant.handle_player_command(entity_id, action);
+                    let jump_boost = r.read_varint().unwrap_or(0);
+                    tenant.handle_player_command(entity_id, action, jump_boost);
                 }
             }
         }

@@ -1210,6 +1210,26 @@ pub fn encode_item_entity_metadata(
     })
 }
 
+/// Encode `SET_ENTITY_DATA (0x5C)` for Entity shared flags (index 0, serializer BYTE=0)
+/// and EntityPose (index 6, serializer POSE=20): 0=STANDING, 1=FALL_FLYING, 2=SLEEPING, 3=SWIMMING, 5=CROUCHING.
+pub fn encode_entity_pose_flags(
+    entity_id: i32,
+    shared_flags: u8,
+    pose: i32,
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_cb::SET_ENTITY_DATA, compression, |w| {
+        w.write_varint(entity_id);
+        w.write_u8(0); // Entity DATA_SHARED_FLAGS_ID = 0
+        w.write_varint(0); // Serializer BYTE = 0
+        w.write_u8(shared_flags);
+        w.write_u8(6); // Entity DATA_POSE = 6
+        w.write_varint(20); // Serializer POSE = 20 (MC 1.21.8)
+        w.write_varint(pose);
+        w.write_u8(0xFF); // End of metadata
+    })
+}
+
 #[derive(Debug, Clone)]
 pub struct ContainerClickPacket {
     pub window_id: i32,
