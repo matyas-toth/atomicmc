@@ -2299,6 +2299,64 @@ impl TenantRuntime {
             }
         }
 
+        // 1d. Copper Waxing (Honeycomb) & Axe Unwaxing/Scraping across ALL 56+ MC 1.21.8 Copper blocks!
+        {
+            let hname = items::item_name(held_item.item_id);
+            if hname == "honeycomb" {
+                if let Some(waxed_st) = atomic_data::wax_copper_state(clicked) {
+                    if let Some((_, ev)) =
+                        guard.world_for_mut(dim).set_block_with_events(pkt.location, waxed_st, current_tick, interner)
+                    {
+                        self.broadcast_world_events_locked(&mut guard, dim, ev);
+                    }
+                    if gamemode == 0 {
+                        if let Some(p) = guard.players.get_mut(&entity_id) {
+                            let slot_idx = 36 + (held_slot as usize % 9);
+                            p.inventory.consume_held(held_slot, 1);
+                            let sid = p.inventory.next_state_id();
+                            let _ = tx.try_send(encode_container_set_slot(
+                                0,
+                                sid,
+                                slot_idx as i16,
+                                p.inventory.slots[slot_idx],
+                                comp,
+                            ));
+                        }
+                        guard.survival_dirty = true;
+                    }
+                    let _ = tx.try_send(encode_block_changed_ack(pkt.sequence, comp));
+                    return;
+                }
+            } else if hname.ends_with("_axe") {
+                if let Some(next_cu) = atomic_data::unwax_copper_state(clicked)
+                    .or_else(|| atomic_data::scrape_copper_state(clicked))
+                {
+                    if let Some((_, ev)) =
+                        guard.world_for_mut(dim).set_block_with_events(pkt.location, next_cu, current_tick, interner)
+                    {
+                        self.broadcast_world_events_locked(&mut guard, dim, ev);
+                    }
+                    if gamemode == 0 {
+                        if let Some(p) = guard.players.get_mut(&entity_id) {
+                            let slot_idx = 36 + (held_slot as usize % 9);
+                            p.inventory.slots[slot_idx].apply_durability_damage(1, current_tick ^ (entity_id as u64));
+                            let sid = p.inventory.next_state_id();
+                            let _ = tx.try_send(encode_container_set_slot(
+                                0,
+                                sid,
+                                slot_idx as i16,
+                                p.inventory.slots[slot_idx],
+                                comp,
+                            ));
+                        }
+                        guard.survival_dirty = true;
+                    }
+                    let _ = tx.try_send(encode_block_changed_ack(pkt.sequence, comp));
+                    return;
+                }
+            }
+        }
+
         // 2. Flint and Steel: ignite TNT OR ignite Nether Portal frame!
         if held_item.item_id == items::FLINT_AND_STEEL {
             if clicked == blocks::TNT {
@@ -7262,12 +7320,45 @@ impl TenantRuntime {
             }
         }
 
-        // 6. Dropped Item Entities: auto-pickup by nearby players + 5-min despawn
+        // 6. Dropped Item Entities: flowing-water current push, auto-pickup by nearby players & 5-min despawn
         if !guard.dropped_items.is_empty() {
             let t0 = Instant::now();
             let mut picked_up: Vec<(usize, i32, i32, Dimension, ItemStack)> = Vec::new();
             let mut despawned: Vec<(usize, i32, Dimension)> = Vec::new();
+            let mut item_moves: Vec<(Dimension, Bytes)> = Vec::new();
             for i in 0..guard.dropped_items.len() {
+                // Flowing-water horizontal current push (items drift downstream toward lower water level!)
+                let (cur_dim, cur_x, cur_y, cur_z) = {
+                    let it = &guard.dropped_items[i];
+                    (it.dimension, it.x, it.y, it.z)
+                };
+                if global_tick % 2 == 0 {
+                    let ibp = BlockPos::new(cur_x.floor() as i32, cur_y.floor() as i32, cur_z.floor() as i32);
+                    if let Some(w) = guard.world_for(cur_dim) {
+                        if let Some(lvl) = blocks::water_level(w.get_block(ibp)) {
+                            let mut fx = 0.0f64;
+                            let mut fz = 0.0f64;
+                            for (dx, dz) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                                let np = BlockPos::new(ibp.x + dx, ibp.y, ibp.z + dz);
+                                if let Some(nl) = blocks::water_level(w.get_block(np)) {
+                                    if nl > lvl && nl < 8 {
+                                        fx += dx as f64 * 0.08;
+                                        fz += dz as f64 * 0.08;
+                                    }
+                                }
+                            }
+                            if fx.abs() > 1e-4 || fz.abs() > 1e-4 {
+                                let it = &mut guard.dropped_items[i];
+                                it.x += fx;
+                                it.z += fz;
+                                item_moves.push((
+                                    cur_dim,
+                                    encode_teleport_entity(it.entity_id, it.x, it.y, it.z, 0.0, 0.0, false, comp),
+                                ));
+                            }
+                        }
+                    }
+                }
                 let (it_eid, it_dim, it_x, it_y, it_z, it_item) = {
                     let it = &mut guard.dropped_items[i];
                     it.age_ticks = it.age_ticks.saturating_add(1);
@@ -7291,6 +7382,9 @@ impl TenantRuntime {
                         break;
                     }
                 }
+            }
+            for (dim, pkt) in item_moves {
+                guard.broadcast_dim(dim, pkt);
             }
             let mut rm_indices: Vec<usize> = Vec::new();
             for (idx, item_eid, player_eid, dim, stack) in picked_up {

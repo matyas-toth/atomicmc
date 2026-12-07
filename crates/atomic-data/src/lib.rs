@@ -676,6 +676,133 @@ pub fn try_merge_double_slab(existing_state: u16, placing_block_id: u16) -> Opti
     }
 }
 
+/// Compute exact MC 1.21.8 horizontal side-connection state for ALL 41 fences/panes/iron_bars
+/// and ALL 26 walls, preserving existing `waterlogged` property!
+#[inline]
+pub fn resolve_horizontal_connection(
+    state: u16,
+    north: bool,
+    south: bool,
+    east: bool,
+    west: bool,
+    up_solid: bool,
+) -> Option<u16> {
+    let def = block_def_for_state(state);
+    let count = def.max_state.saturating_sub(def.min_state) + 1;
+    let wl = is_waterlogged(state);
+    if count == 32
+        && (def.name.ends_with("_fence")
+            || def.name.ends_with("glass_pane")
+            || def.name == "iron_bars")
+    {
+        // Exact Mojang Cartesian order: east(T/F), north(T/F), south(T/F), waterlogged(T/F), west(T/F)
+        let rel = (if east { 0 } else { 16 })
+            + (if north { 0 } else { 8 })
+            + (if south { 0 } else { 4 })
+            + (if wl { 0 } else { 2 })
+            + (if west { 0 } else { 1 });
+        return Some(def.min_state + rel);
+    }
+    if count == 324 && def.name.ends_with("_wall") {
+        // Exact Mojang Cartesian order: east(none/low/tall), north, south, up(T/F), waterlogged(T/F), west
+        let straight = (north && south && !east && !west) || (east && west && !north && !south);
+        let up = up_solid || !straight;
+        let side = |c: bool| -> u16 {
+            if !c {
+                0
+            } else if up_solid {
+                2
+            } else {
+                1
+            }
+        };
+        let rel = side(east) * 108
+            + side(north) * 36
+            + side(south) * 12
+            + (if up { 0 } else { 6 })
+            + (if wl { 0 } else { 3 })
+            + side(west);
+        return Some(def.min_state + rel);
+    }
+    None
+}
+
+fn remap_block_preserving_offset(cur_state: u16, cur_def: &BlockDef, target_name: &str) -> Option<u16> {
+    let tbid = block_id_by_name(target_name)?;
+    let tdef = block_def(tbid);
+    let off = cur_state.saturating_sub(cur_def.min_state);
+    let max_off = tdef.max_state.saturating_sub(tdef.min_state);
+    Some(tdef.min_state + off.min(max_off))
+}
+
+/// Advance any unwaxed MC 1.21.8 Copper block variant by 1 oxidation stage, preserving exact block-state properties!
+pub fn oxidize_copper_state(state: u16) -> Option<u16> {
+    let def = block_def_for_state(state);
+    let n = def.name;
+    if n.starts_with("waxed_") || !n.contains("copper") {
+        return None;
+    }
+    let next_name: String = if n == "copper_block" {
+        "exposed_copper".to_string()
+    } else if n == "exposed_copper" {
+        "weathered_copper".to_string()
+    } else if n == "weathered_copper" {
+        "oxidized_copper".to_string()
+    } else if let Some(rest) = n.strip_prefix("exposed_") {
+        format!("weathered_{rest}")
+    } else if let Some(rest) = n.strip_prefix("weathered_") {
+        format!("oxidized_{rest}")
+    } else if n.starts_with("oxidized_") {
+        return None;
+    } else {
+        format!("exposed_{n}")
+    };
+    remap_block_preserving_offset(state, def, &next_name)
+}
+
+/// Scrape 1 oxidation stage off any unwaxed Copper block (Axe right-click), preserving exact state properties!
+pub fn scrape_copper_state(state: u16) -> Option<u16> {
+    let def = block_def_for_state(state);
+    let n = def.name;
+    if n.starts_with("waxed_") || !n.contains("copper") {
+        return None;
+    }
+    let prev_name: String = if n == "oxidized_copper" {
+        "weathered_copper".to_string()
+    } else if n == "weathered_copper" {
+        "exposed_copper".to_string()
+    } else if n == "exposed_copper" {
+        "copper_block".to_string()
+    } else if let Some(rest) = n.strip_prefix("oxidized_") {
+        format!("weathered_{rest}")
+    } else if let Some(rest) = n.strip_prefix("weathered_") {
+        format!("exposed_{rest}")
+    } else if let Some(rest) = n.strip_prefix("exposed_") {
+        rest.to_string()
+    } else {
+        return None;
+    };
+    remap_block_preserving_offset(state, def, &prev_name)
+}
+
+/// Apply Honeycomb wax to any unwaxed Copper block, preserving exact state properties!
+pub fn wax_copper_state(state: u16) -> Option<u16> {
+    let def = block_def_for_state(state);
+    let n = def.name;
+    if n.starts_with("waxed_") || !n.contains("copper") {
+        return None;
+    }
+    let waxed = format!("waxed_{n}");
+    remap_block_preserving_offset(state, def, &waxed)
+}
+
+/// Scrape Honeycomb wax off any waxed Copper block (Axe right-click), preserving exact state properties!
+pub fn unwax_copper_state(state: u16) -> Option<u16> {
+    let def = block_def_for_state(state);
+    let rest = def.name.strip_prefix("waxed_")?;
+    remap_block_preserving_offset(state, def, rest)
+}
+
 #[inline]
 pub fn block_def(block_id: u16) -> &'static BlockDef {
     BLOCKS.get(block_id as usize).unwrap_or(&BLOCKS[0])

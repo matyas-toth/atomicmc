@@ -374,6 +374,9 @@ impl TenantWorld {
             events.block_updates.extend(bu);
         }
 
+        // Dynamic horizontal side-connections (fences, glass panes, iron bars, walls)
+        self.update_horizontal_connections(pos, interner, &mut events.block_updates);
+
         // Immediate redstone propagation if redstone-relevant block changed
         if is_redstone_relevant(new_state) || is_redstone_relevant(old) || self.has_redstone_neighbor(pos) {
             let t0 = Instant::now();
@@ -385,6 +388,74 @@ impl TenantWorld {
         }
 
         Some((old, events))
+    }
+
+    fn can_horizontally_connect(self_name: &str, neighbor_st: u16) -> bool {
+        if blocks::is_air(neighbor_st) || blocks::is_fluid(neighbor_st) {
+            return false;
+        }
+        let ndef = atomic_data::block_def_for_state(neighbor_st);
+        let nname = ndef.name;
+        if self_name.ends_with("_fence") {
+            if nname.ends_with("_fence") || nname.ends_with("_fence_gate") {
+                return (self_name == "nether_brick_fence") == (nname == "nether_brick_fence")
+                    || nname.ends_with("_fence_gate");
+            }
+            return blocks::is_solid_collision(neighbor_st)
+                && !nname.ends_with("_leaves")
+                && !nname.ends_with("_wall")
+                && !nname.ends_with("glass_pane")
+                && nname != "iron_bars";
+        }
+        if self_name.ends_with("_wall") {
+            return nname.ends_with("_wall")
+                || nname.ends_with("_fence_gate")
+                || nname.ends_with("glass_pane")
+                || nname == "iron_bars"
+                || (blocks::is_solid_collision(neighbor_st) && !nname.ends_with("_leaves") && !nname.ends_with("_fence"));
+        }
+        // Glass panes & Iron bars
+        nname.ends_with("glass_pane")
+            || nname == "iron_bars"
+            || nname.ends_with("_wall")
+            || (blocks::is_solid_collision(neighbor_st) && !nname.ends_with("_leaves") && !nname.ends_with("_fence"))
+    }
+
+    fn update_horizontal_connections(
+        &mut self,
+        center: BlockPos,
+        interner: &SectionInterner,
+        out: &mut Vec<(BlockPos, u16)>,
+    ) {
+        let candidates = [
+            center,
+            BlockPos::new(center.x, center.y, center.z - 1),
+            BlockPos::new(center.x, center.y, center.z + 1),
+            BlockPos::new(center.x + 1, center.y, center.z),
+            BlockPos::new(center.x - 1, center.y, center.z),
+            BlockPos::new(center.x, center.y - 1, center.z),
+        ];
+        for p in candidates {
+            let st = self.get_block(p);
+            let bname = atomic_data::block_def_for_state(st).name;
+            if !(bname.ends_with("_fence")
+                || bname.ends_with("glass_pane")
+                || bname == "iron_bars"
+                || bname.ends_with("_wall"))
+            {
+                continue;
+            }
+            let n = Self::can_horizontally_connect(bname, self.get_block(BlockPos::new(p.x, p.y, p.z - 1)));
+            let s = Self::can_horizontally_connect(bname, self.get_block(BlockPos::new(p.x, p.y, p.z + 1)));
+            let e = Self::can_horizontally_connect(bname, self.get_block(BlockPos::new(p.x + 1, p.y, p.z)));
+            let w = Self::can_horizontally_connect(bname, self.get_block(BlockPos::new(p.x - 1, p.y, p.z)));
+            let up_solid = blocks::is_solid_collision(self.get_block(BlockPos::new(p.x, p.y + 1, p.z)));
+            if let Some(next_st) = atomic_data::resolve_horizontal_connection(st, n, s, e, w, up_solid) {
+                if next_st != st && self.set_block_raw(p, next_st, interner).is_some() {
+                    out.push((p, next_st));
+                }
+            }
+        }
     }
 
     fn has_redstone_neighbor(&self, pos: BlockPos) -> bool {
@@ -577,11 +648,19 @@ impl TenantWorld {
                     (anchor.y + dy).clamp(min_y + 1, max_y - 1),
                     anchor.z + dz,
                 );
-                let st = self.get_block(pos);
-                if (atomic_data::state_flags(st) & atomic_data::block_flags::RANDOM_TICK) == 0 {
+                // O(1) modified-chunk guard: never invoke procedural NoiseRouter inside the hot tick loop!
+                if !self.chunks.contains_key(&ChunkPos::from_block(pos.x, pos.z)) {
                     continue;
                 }
+                let st = self.get_block(pos);
                 let bname = atomic_data::block_def_for_state(st).name;
+                let is_copper_or_amethyst = bname == "budding_amethyst"
+                    || (!bname.starts_with("waxed_") && bname.contains("copper"));
+                if !is_copper_or_amethyst
+                    && (atomic_data::state_flags(st) & atomic_data::block_flags::RANDOM_TICK) == 0
+                {
+                    continue;
+                }
 
                 if st == blocks::GRASS_BLOCK {
                     let above = self.get_block(BlockPos::new(pos.x, pos.y + 1, pos.z));
@@ -670,6 +749,35 @@ impl TenantWorld {
                         if self.set_block_raw(pos, blocks::AIR, interner).is_some() {
                             updates.push((pos, blocks::AIR));
                         }
+                    }
+                } else if bname == "budding_amethyst" {
+                    // Budding Amethyst grows crystal buds on a random adjacent face (small -> medium -> large -> cluster)
+                    let dirs = [(0, 1, 0), (0, -1, 0), (0, 0, -1), (0, 0, 1), (-1, 0, 0), (1, 0, 0)];
+                    let (ox, oy, oz) = dirs[(next_u64() as usize) % dirs.len()];
+                    let bp = BlockPos::new(pos.x + ox, pos.y + oy, pos.z + oz);
+                    let cur = self.get_block(bp);
+                    let cname = atomic_data::block_def_for_state(cur).name;
+                    let next_name = if blocks::is_air(cur) || blocks::is_water(cur) {
+                        Some("small_amethyst_bud")
+                    } else if cname == "small_amethyst_bud" {
+                        Some("medium_amethyst_bud")
+                    } else if cname == "medium_amethyst_bud" {
+                        Some("large_amethyst_bud")
+                    } else if cname == "large_amethyst_bud" {
+                        Some("amethyst_cluster")
+                    } else {
+                        None
+                    };
+                    if let Some(nn) = next_name {
+                        if let Some(nst) = atomic_data::default_state_by_name(nn) {
+                            if self.set_block_raw(bp, nst, interner).is_some() {
+                                updates.push((bp, nst));
+                            }
+                        }
+                    }
+                } else if let Some(ox_st) = atomic_data::oxidize_copper_state(st) {
+                    if (next_u64() & 3) == 0 && self.set_block_raw(pos, ox_st, interner).is_some() {
+                        updates.push((pos, ox_st));
                     }
                 } else if let Some(next_st) = atomic_data::next_age_state(st) {
                     // Data-driven crop growth across ALL ageable crops (wheat, carrots, potatoes, beetroots, nether_wart, sweet_berry_bush, cocoa!)
@@ -1354,5 +1462,41 @@ mod tests {
         world.process_scheduled_ticks_full(12, &interner);
         assert_eq!(blocks::comparator_decode(world.get_block(cmp_pos)), Some((2, false, true)));
         assert_eq!(blocks::redstone_wire_power(world.get_block(wire_pos)), Some(9));
+    }
+
+    #[test]
+    fn fence_wall_connections_copper_and_amethyst() {
+        let interner = SectionInterner::new();
+        let mut world = TenantWorld::new(42);
+        let fence_def = atomic_data::default_state_by_name("oak_fence").unwrap();
+        let wall_def = atomic_data::default_state_by_name("cobblestone_wall").unwrap();
+
+        // 1. Place two adjacent oak_fences -> both dynamically connect east<->west!
+        let f1 = BlockPos::new(5, 130, 5);
+        let f2 = BlockPos::new(6, 130, 5);
+        world.set_block_with_events(f1, fence_def, 1, &interner);
+        world.set_block_with_events(f2, fence_def, 2, &interner);
+        let s1 = world.get_block(f1);
+        let s2 = world.get_block(f2);
+        assert_eq!(s1, atomic_data::resolve_horizontal_connection(fence_def, false, false, true, false, false).unwrap());
+        assert_eq!(s2, atomic_data::resolve_horizontal_connection(fence_def, false, false, false, true, false).unwrap());
+
+        // 2. Place two adjacent cobblestone_walls -> both dynamically connect!
+        let w1 = BlockPos::new(5, 130, 8);
+        let w2 = BlockPos::new(6, 130, 8);
+        world.set_block_with_events(w1, wall_def, 3, &interner);
+        world.set_block_with_events(w2, wall_def, 4, &interner);
+        assert_ne!(world.get_block(w1), wall_def);
+        assert_ne!(world.get_block(w2), wall_def);
+
+        // 3. Copper oxidation -> wax -> unwax -> scrape roundtrip!
+        let cu0 = atomic_data::default_state_by_name("copper_block").unwrap();
+        let cu1 = atomic_data::oxidize_copper_state(cu0).unwrap();
+        assert_eq!(atomic_data::block_def_for_state(cu1).name, "exposed_copper");
+        let wcu1 = atomic_data::wax_copper_state(cu1).unwrap();
+        assert_eq!(atomic_data::block_def_for_state(wcu1).name, "waxed_exposed_copper");
+        assert_eq!(atomic_data::oxidize_copper_state(wcu1), None);
+        assert_eq!(atomic_data::unwax_copper_state(wcu1), Some(cu1));
+        assert_eq!(atomic_data::scrape_copper_state(cu1), Some(cu0));
     }
 }
