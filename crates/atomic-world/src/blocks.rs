@@ -239,6 +239,20 @@ pub fn block_xp_reward(state: u16) -> i32 {
     }
 }
 
+/// `FallingBlock.isFree`: air, fire, liquid or replaceable.
+#[inline]
+pub fn is_falling_free(state: u16) -> bool {
+    let f = state_flags(state);
+    f & (block_flags::AIR | block_flags::FLUID | block_flags::REPLACEABLE) != 0
+        || matches!(block_def_for_state(state).name, "fire" | "soul_fire")
+}
+
+/// `BlockState.canBeReplaced()` for a falling block landing (air, liquids, replaceables).
+#[inline]
+pub fn is_replaceable(state: u16) -> bool {
+    state_flags(state) & (block_flags::AIR | block_flags::FLUID | block_flags::REPLACEABLE) != 0
+}
+
 #[inline]
 pub fn is_replaceable_by_fluid(state: u16) -> bool {
     state == AIR

@@ -51,6 +51,144 @@ impl Aabb {
     pub fn intersects(&self, o: &Aabb) -> bool {
         (0..3).all(|a| self.min[a] < o.max[a] && self.max[a] > o.min[a])
     }
+
+    pub fn inflate(&self, v: f64) -> Self {
+        self.deflate(-v)
+    }
+
+    /// `AABB.contains(Vec3)`
+    pub fn contains(&self, p: [f64; 3]) -> bool {
+        (0..3).all(|a| p[a] >= self.min[a] && p[a] < self.max[a])
+    }
+
+    /// `AABB.clip(from, to)`: entry point of the segment into this box.
+    pub fn clip(&self, from: [f64; 3], to: [f64; 3]) -> Option<[f64; 3]> {
+        let d = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+        let mut t = 1.0;
+        aabb_clip_face(self, from, d, &mut t)?;
+        Some([from[0] + t * d[0], from[1] + t * d[1], from[2] + t * d[2]])
+    }
+}
+
+/// `AABB.getDirection`: updates `t` with the nearest face crossing and returns its face
+/// (0 down, 1 up, 2 north, 3 south, 4 west, 5 east).
+fn aabb_clip_face(b: &Aabb, from: [f64; 3], d: [f64; 3], t: &mut f64) -> Option<u8> {
+    let mut face = None;
+    // (axis, other axes) in vanilla order: x, y, z
+    for (a, u, v) in [(0usize, 1usize, 2usize), (1, 0, 2), (2, 0, 1)] {
+        let (plane, f) = if d[a] > EPS {
+            (b.min[a], [4u8, 0, 2][a])
+        } else if d[a] < -EPS {
+            (b.max[a], [5u8, 1, 3][a])
+        } else {
+            continue;
+        };
+        let s = (plane - from[a]) / d[a];
+        let pu = from[u] + s * d[u];
+        let pv = from[v] + s * d[v];
+        if 0.0 < s
+            && s < *t
+            && b.min[u] - EPS < pu
+            && pu < b.max[u] + EPS
+            && b.min[v] - EPS < pv
+            && pv < b.max[v] + EPS
+        {
+            *t = s;
+            face = Some(f);
+        }
+    }
+    face
+}
+
+/// Result of a block ray trace (`BlockHitResult`).
+#[derive(Debug, Clone, Copy)]
+pub struct BlockHit {
+    pub pos: BlockPos,
+    pub loc: [f64; 3],
+    /// Hit face (`Direction` 3D data index).
+    pub face: u8,
+}
+
+/// `VoxelShape.clip` for the collision shape of `state` at `pos`.
+fn clip_shape(state: u16, pos: BlockPos, from: [f64; 3], to: [f64; 3]) -> Option<BlockHit> {
+    let boxes = atomic_data::collision_boxes(state);
+    if boxes.is_empty() {
+        return None;
+    }
+    let d = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
+    if d[0] * d[0] + d[1] * d[1] + d[2] * d[2] < EPS {
+        return None;
+    }
+    let world_box = |b: &[f64; 6]| Aabb {
+        min: [pos.x as f64 + b[0], pos.y as f64 + b[1], pos.z as f64 + b[2]],
+        max: [pos.x as f64 + b[3], pos.y as f64 + b[4], pos.z as f64 + b[5]],
+    };
+    let probe = [from[0] + d[0] * 0.001, from[1] + d[1] * 0.001, from[2] + d[2] * 0.001];
+    if boxes.iter().any(|b| world_box(b).contains(probe)) {
+        // Direction.getApproximateNearest(d).getOpposite()
+        let (mut best, mut face) = (f64::NEG_INFINITY, 0u8);
+        for (f, n) in [(0u8, [0.0, -1.0, 0.0]), (1, [0.0, 1.0, 0.0]), (2, [0.0, 0.0, -1.0]), (3, [0.0, 0.0, 1.0]), (4, [-1.0, 0.0, 0.0]), (5, [1.0, 0.0, 0.0])] {
+            let dot = d[0] * n[0] + d[1] * n[1] + d[2] * n[2];
+            if dot > best {
+                best = dot;
+                face = f;
+            }
+        }
+        return Some(BlockHit { pos, loc: probe, face: face ^ 1 });
+    }
+    let mut t = 1.0;
+    let mut face = None;
+    for b in boxes {
+        if let Some(f) = aabb_clip_face(&world_box(b), from, d, &mut t) {
+            face = Some(f);
+        }
+    }
+    face.map(|f| BlockHit { pos, loc: [from[0] + t * d[0], from[1] + t * d[1], from[2] + t * d[2]], face: f })
+}
+
+/// `Level.clip` with `ClipContext.Block.COLLIDER` and `Fluid.NONE` (`BlockGetter.traverseBlocks`).
+pub fn clip_blocks(world: &TenantWorld, from: [f64; 3], to: [f64; 3]) -> Option<BlockHit> {
+    if from == to {
+        return None;
+    }
+    let lerp = |t: f64, a: [f64; 3], b: [f64; 3]| [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2])];
+    let end = lerp(-1.0e-7, to, from);
+    let start = lerp(-1.0e-7, from, to);
+    let mut c = [start[0].floor() as i32, start[1].floor() as i32, start[2].floor() as i32];
+    let check = |c: [i32; 3]| {
+        let p = BlockPos::new(c[0], c[1], c[2]);
+        clip_shape(world.get_block(p), p, from, to)
+    };
+    if let Some(h) = check(c) {
+        return Some(h);
+    }
+    let d = [end[0] - start[0], end[1] - start[1], end[2] - start[2]];
+    let mut step = [0i32; 3];
+    let mut delta = [f64::MAX; 3];
+    let mut next = [f64::MAX; 3];
+    for a in 0..3 {
+        step[a] = if d[a] > 0.0 { 1 } else if d[a] < 0.0 { -1 } else { 0 };
+        if step[a] != 0 {
+            delta[a] = step[a] as f64 / d[a];
+            let frac = start[a] - start[a].floor();
+            next[a] = delta[a] * if step[a] > 0 { 1.0 - frac } else { frac };
+        }
+    }
+    while next[0] <= 1.0 || next[1] <= 1.0 || next[2] <= 1.0 {
+        let a = if next[0] < next[1] {
+            if next[0] < next[2] { 0 } else { 2 }
+        } else if next[1] < next[2] {
+            1
+        } else {
+            2
+        };
+        c[a] += step[a];
+        next[a] += delta[a];
+        if let Some(h) = check(c) {
+            return Some(h);
+        }
+    }
+    None
 }
 
 /// World-space collision boxes of all blocks intersecting `query`.

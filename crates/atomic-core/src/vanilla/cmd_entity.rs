@@ -176,6 +176,20 @@ impl TenantRuntime {
                             v.z = pos.2;
                         }
                     }
+                    EntityKind::FallingBlock => {
+                        if let Some(v) = g.falling_blocks.iter_mut().find(|v| v.entity_id == e.eid) {
+                            v.x = pos.0;
+                            v.y = pos.1;
+                            v.z = pos.2;
+                        }
+                    }
+                    EntityKind::XpOrb => {
+                        if let Some(v) = g.xp_orbs.iter_mut().find(|v| v.entity_id == e.eid) {
+                            v.x = pos.0;
+                            v.y = pos.1;
+                            v.z = pos.2;
+                        }
+                    }
                     EntityKind::Projectile => {
                         if let Some(v) = g.arrows.iter_mut().find(|v| v.entity_id == e.eid) {
                             v.x = pos.0;
@@ -215,6 +229,8 @@ impl TenantRuntime {
             EntityKind::Item => g.dropped_items.retain(|v| v.entity_id != e.eid),
             EntityKind::Tnt => g.primed_tnts.retain(|v| v.entity_id != e.eid),
             EntityKind::Projectile => g.arrows.retain(|v| v.entity_id != e.eid),
+            EntityKind::XpOrb => g.xp_orbs.retain(|v| v.entity_id != e.eid),
+            EntityKind::FallingBlock => g.falling_blocks.retain(|v| v.entity_id != e.eid),
             EntityKind::Cloud => g.area_clouds.retain(|v| v.entity_id != e.eid),
             EntityKind::Generic => g.generic_entities.retain(|v| v.entity_id != e.eid),
             EntityKind::Player | EntityKind::Mob => return,

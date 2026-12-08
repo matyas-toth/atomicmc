@@ -111,6 +111,35 @@ fn base_entity(c: &mut Compound, e: &EntityView, motion: [f64; 3], rot: [f32; 2]
     c.put("UUID", uuid_tag(e.uuid));
 }
 
+/// `NbtUtils.writeBlockState`: `{Name, Properties}`.
+pub fn block_state_nbt(state: u16) -> Compound {
+    let mut c = Compound::new();
+    c.put("Name", Tag::String(format!("minecraft:{}", atomic_data::block_def_for_state(state).name)));
+    let props = atomic_data::block_state::state_properties(state);
+    if !props.is_empty() {
+        let mut p = Compound::new();
+        for (k, v) in props {
+            p.put(k, Tag::String(v.to_string()));
+        }
+        c.put("Properties", Tag::Compound(p));
+    }
+    c
+}
+
+/// `NbtUtils.readBlockState` (unknown blocks/properties fall back to defaults).
+pub fn block_state_from_nbt(c: &Compound) -> Option<u16> {
+    let name = c.get("Name").and_then(Tag::as_str)?;
+    let mut st = atomic_data::block_state::parse_block_state(name).ok()?;
+    if let Some(Tag::Compound(p)) = c.get("Properties") {
+        for (k, v) in &p.0 {
+            if let Some(v) = v.as_str() {
+                st = atomic_data::block_state::with_property(st, k, v).unwrap_or(st);
+            }
+        }
+    }
+    Some(st)
+}
+
 /// Full entity NBT (`saveWithoutId`) for an entity view.
 pub fn entity_nbt(g: &TenantInner, e: &EntityView) -> Compound {
     let mut c = Compound::new();
@@ -196,8 +225,42 @@ pub fn entity_nbt(g: &TenantInner, e: &EntityView) -> Compound {
         }
         EntityKind::Tnt => {
             let Some(t) = g.primed_tnts.iter().find(|t| t.entity_id == e.eid) else { return c };
-            base_entity(&mut c, e, [0.0, 0.0, 0.0], [0.0, 0.0], -1, 300, false);
+            base_entity(&mut c, e, [t.vx, t.vy, t.vz], [0.0, 0.0], -1, 300, t.on_ground);
             c.put("fuse", Tag::Short(t.fuse_ticks as i16));
+        }
+        EntityKind::FallingBlock => {
+            let Some(f) = g.falling_blocks.iter().find(|f| f.entity_id == e.eid) else { return c };
+            base_entity(&mut c, e, [f.vx, f.vy, f.vz], [0.0, 0.0], -1, 300, f.on_ground);
+            c.put("BlockState", Tag::Compound(block_state_nbt(f.state)));
+            c.put("Time", Tag::Int(f.time as i32));
+            c.put("DropItem", Tag::Byte(f.drop_item as i8));
+            c.put("HurtEntities", Tag::Byte(0));
+            c.put("FallHurtMax", Tag::Int(40));
+            c.put("FallHurtAmount", Tag::Float(0.0));
+            c.put("CancelDrop", Tag::Byte(0));
+        }
+        EntityKind::XpOrb => {
+            let Some(o) = g.xp_orbs.iter().find(|o| o.entity_id == e.eid) else { return c };
+            base_entity(&mut c, e, [o.vx, o.vy, o.vz], [0.0, 0.0], -1, 300, o.on_ground);
+            c.put("Health", Tag::Short(o.health));
+            c.put("Age", Tag::Short(o.age));
+            c.put("Value", Tag::Int(o.value));
+            c.put("Count", Tag::Int(o.count));
+        }
+        EntityKind::Projectile => {
+            let Some(a) = g.arrows.iter().find(|a| a.entity_id == e.eid) else { return c };
+            base_entity(&mut c, e, [a.vx, a.vy, a.vz], [0.0, 0.0], -1, 300, false);
+            c.put("HasBeenShot", Tag::Byte(1));
+            c.put("LeftOwner", Tag::Byte(0));
+            if a.kind.is_arrow_like() {
+                c.put("life", Tag::Short(a.life as i16));
+                c.put("shake", Tag::Byte(0));
+                c.put("inGround", Tag::Byte(a.in_ground as i8));
+                c.put("pickup", Tag::Byte(0));
+                c.put("damage", Tag::Double(a.damage as f64));
+                c.put("crit", Tag::Byte(0));
+                c.put("PierceLevel", Tag::Byte(0));
+            }
         }
         EntityKind::Generic => {
             let Some(ge) = g.generic_entities.iter().find(|x| x.entity_id == e.eid) else { return c };

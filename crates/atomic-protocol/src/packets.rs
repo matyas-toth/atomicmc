@@ -1711,3 +1711,72 @@ pub fn encode_interact_use(entity_id: i32, hand: i32, sneaking: bool, compressio
         w.write_bool(sneaking);
     })
 }
+
+/// `ClientboundExplodePacket`: center, optional player knockback, explosion particle (a
+/// parameterless particle type id) and the sound event (registry reference).
+pub fn encode_explode(
+    center: (f64, f64, f64),
+    knockback: Option<(f64, f64, f64)>,
+    particle_id: i32,
+    sound_event_id: i32,
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_cb::EXPLODE, compression, |w| {
+        w.write_f64(center.0);
+        w.write_f64(center.1);
+        w.write_f64(center.2);
+        match knockback {
+            Some(k) => {
+                w.write_bool(true);
+                w.write_f64(k.0);
+                w.write_f64(k.1);
+                w.write_f64(k.2);
+            }
+            None => w.write_bool(false),
+        }
+        w.write_varint(particle_id);
+        // Holder<SoundEvent>: registry id + 1 (0 would mean an inline definition)
+        w.write_varint(sound_event_id + 1);
+    })
+}
+
+/// `SET_ENTITY_DATA` for `ExperienceOrb.DATA_VALUE` (index 8, INT serializer).
+pub fn encode_xp_orb_metadata(entity_id: i32, value: i32, compression: Option<usize>) -> Bytes {
+    build_packet(play_cb::SET_ENTITY_DATA, compression, |w| {
+        w.write_varint(entity_id);
+        w.write_u8(8);
+        w.write_varint(1); // EntityDataSerializers.INT
+        w.write_varint(value);
+        w.write_u8(0xFF);
+    })
+}
+
+/// `ClientboundAddEntityPacket` with the type-specific `data` field and initial velocity.
+#[allow(clippy::too_many_arguments)]
+pub fn encode_spawn_entity_with_data(
+    entity_id: i32,
+    entity_uuid: Uuid,
+    entity_type_id: i32,
+    pos: (f64, f64, f64),
+    yaw: f32,
+    pitch: f32,
+    data: i32,
+    vel: (f64, f64, f64),
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_cb::ADD_ENTITY, compression, |w| {
+        w.write_varint(entity_id);
+        w.write_uuid(entity_uuid);
+        w.write_varint(entity_type_id);
+        w.write_f64(pos.0);
+        w.write_f64(pos.1);
+        w.write_f64(pos.2);
+        w.write_i8(deg_to_angle(pitch));
+        w.write_i8(deg_to_angle(yaw));
+        w.write_i8(deg_to_angle(yaw));
+        w.write_varint(data);
+        w.write_i16((vel.0.clamp(-3.9, 3.9) * 8000.0) as i16);
+        w.write_i16((vel.1.clamp(-3.9, 3.9) * 8000.0) as i16);
+        w.write_i16((vel.2.clamp(-3.9, 3.9) * 8000.0) as i16);
+    })
+}

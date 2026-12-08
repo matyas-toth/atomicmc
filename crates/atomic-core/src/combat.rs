@@ -156,6 +156,8 @@ pub struct PlayerVitals {
     pub effects: ActiveEffects,
     /// Entity `tickCount` (periodic regen, infinite-effect timing).
     pub tick_count: u32,
+    /// `Player.takeXpDelay` (ticks until the next orb can be absorbed).
+    pub take_xp_delay: u8,
 }
 
 impl Default for PlayerVitals {
@@ -183,6 +185,7 @@ impl Default for PlayerVitals {
             dirty_xp: false,
             effects: ActiveEffects::default(),
             tick_count: 0,
+            take_xp_delay: 0,
         }
     }
 }

@@ -413,13 +413,13 @@ impl Hypervisor {
                 self.tick_pool.install(|| {
                     active_list
                         .par_iter()
-                        .map(|t| (t.tenant_hash, t.host.clone(), t.tick(tick, grace, interner)))
+                        .map(|t| (t.tenant_hash, t.host.clone(), t.tick(tick, grace, interner, &self.wire_cache)))
                         .collect()
                 })
             } else {
                 active_list
                     .iter()
-                    .map(|t| (t.tenant_hash, t.host.clone(), t.tick(tick, grace, interner)))
+                    .map(|t| (t.tenant_hash, t.host.clone(), t.tick(tick, grace, interner, &self.wire_cache)))
                     .collect()
             };
 

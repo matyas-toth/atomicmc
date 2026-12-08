@@ -797,6 +797,44 @@ pub struct GenericEntity {
     pub nbt: Option<Box<crate::vanilla::nbt::Compound>>,
 }
 
+/// `ExperienceOrb`: `value` points per orb, `count` merged orbs of that value.
+pub struct ExperienceOrbEntity {
+    pub entity_id: i32,
+    pub uuid: Uuid,
+    pub dimension: Dimension,
+    pub x: f64,
+    pub y: f64,
+    pub z: f64,
+    pub vx: f64,
+    pub vy: f64,
+    pub vz: f64,
+    pub value: i32,
+    pub count: i32,
+    pub age: i16,
+    pub health: i16,
+    pub tick_count: u32,
+    pub on_ground: bool,
+    /// `followingPlayer` entity id.
+    pub following: Option<i32>,
+}
+
+/// `FallingBlockEntity` (sand, gravel, concrete powder, anvils, ...).
+pub struct FallingBlockEntity {
+    pub entity_id: i32,
+    pub uuid: Uuid,
+    pub dimension: Dimension,
+    pub x: f64,
+    pub y: f64,
+    pub z: f64,
+    pub vx: f64,
+    pub vy: f64,
+    pub vz: f64,
+    pub state: u16,
+    pub time: u32,
+    pub on_ground: bool,
+    pub drop_item: bool,
+}
+
 pub struct PrimedTntEntity {
     pub entity_id: i32,
     pub uuid: Uuid,
@@ -805,6 +843,10 @@ pub struct PrimedTntEntity {
     pub y: f64,
     pub z: f64,
     pub fuse_ticks: u16,
+    pub vx: f64,
+    pub vy: f64,
+    pub vz: f64,
+    pub on_ground: bool,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -814,6 +856,52 @@ pub enum ProjectileKind {
     EnderPearl,
     WindCharge,
     WitherSkull { blue: bool },
+    Snowball,
+    Egg,
+}
+
+impl ProjectileKind {
+    /// Registry name of the entity type this projectile kind spawns as.
+    pub fn type_name(&self) -> &'static str {
+        match self {
+            ProjectileKind::Arrow { .. } => "arrow",
+            ProjectileKind::Trident { .. } => "trident",
+            ProjectileKind::EnderPearl => "ender_pearl",
+            ProjectileKind::WindCharge => "wind_charge",
+            ProjectileKind::WitherSkull { .. } => "wither_skull",
+            ProjectileKind::Snowball => "snowball",
+            ProjectileKind::Egg => "egg",
+        }
+    }
+
+    /// `AbstractArrow` subclasses (move-then-drag, stick in blocks).
+    pub fn is_arrow_like(&self) -> bool {
+        matches!(self, ProjectileKind::Arrow { .. } | ProjectileKind::Trident { .. })
+    }
+
+    /// `ThrowableProjectile` subclasses (gravity + drag before the move).
+    pub fn is_throwable(&self) -> bool {
+        matches!(self, ProjectileKind::EnderPearl | ProjectileKind::Snowball | ProjectileKind::Egg)
+    }
+
+    /// Kind + base damage for a summoned entity type name.
+    pub fn for_summon(name: &str) -> Option<(ProjectileKind, f32)> {
+        Some(match name {
+            "arrow" => (ProjectileKind::Arrow { punch: 0, flame: false, pierce_left: 0 }, 2.0),
+            "trident" => (
+                ProjectileKind::Trident {
+                    loyalty: 0,
+                    channeling: false,
+                    item: ItemStack::new(atomic_data::item_id_by_name("trident").map_or(0, |i| i as i32), 1),
+                },
+                8.0,
+            ),
+            "ender_pearl" => (ProjectileKind::EnderPearl, 0.0),
+            "snowball" => (ProjectileKind::Snowball, 0.0),
+            "egg" => (ProjectileKind::Egg, 0.0),
+            _ => return None,
+        })
+    }
 }
 
 pub struct ArrowProjectile {
@@ -830,6 +918,12 @@ pub struct ArrowProjectile {
     pub vz: f64,
     pub damage: f32,
     pub age_ticks: u16,
+    /// `AbstractArrow.inGround`
+    pub in_ground: bool,
+    /// `AbstractArrow.life` (despawn counter while stuck)
+    pub life: u16,
+    /// Block state the arrow is stuck in (`lastState`).
+    pub last_state: u16,
 }
 
 /// Persistent AoE status-effect cloud (Lingering Potions & Ender Dragon Breath!).

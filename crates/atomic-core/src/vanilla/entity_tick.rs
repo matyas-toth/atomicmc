@@ -3,10 +3,10 @@
 use atomic_protocol::types::BlockPos;
 use atomic_world::blocks;
 use atomic_world::overlay::TenantWorld;
-use atomic_world::physics::{collide, fluid_push, friction_below, Aabb};
+use atomic_world::physics::{block_collisions, clip_blocks, collide, fluid_push, friction_below, Aabb};
 use atomic_world::Dimension;
 
-use crate::mob_ai::DroppedItemEntity;
+use crate::mob_ai::{ArrowProjectile, DroppedItemEntity, ExperienceOrbEntity, FallingBlockEntity, PrimedTntEntity, ProjectileKind};
 
 pub const WATER_PUSH: f64 = 0.014;
 
@@ -170,4 +170,375 @@ pub fn tick_item(world: &TenantWorld, it: &mut DroppedItemEntity, no_gravity: bo
     // second fluid update at the end of ItemEntity.tick
     item_fluids(world, dim, it);
     (it.x, it.y, it.z) != start
+}
+
+/// A potential projectile target (player entity id or mob index) with its bounding box.
+#[derive(Debug, Clone, Copy)]
+pub struct HitBox {
+    pub target: HitTarget,
+    pub bb: Aabb,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HitTarget {
+    Player(i32),
+    Mob(usize),
+}
+
+/// What happened to a projectile during one tick.
+#[derive(Debug, Default)]
+pub struct ProjectileStep {
+    /// Position at the start of the tick (`oldPosition()`).
+    pub old_pos: [f64; 3],
+    /// Entities hit this tick, in hit order (several only for piercing arrows).
+    pub entity_hits: Vec<HitTarget>,
+    pub block_hit: Option<atomic_world::physics::BlockHit>,
+    /// The projectile despawned (arrow `life` limit or fell out of the world).
+    pub despawn: bool,
+    /// Position changed (needs a client position sync).
+    pub moved: bool,
+}
+
+/// `ProjectileUtil.getEntityHitResult`: nearest target whose box (inflated by `margin`) the
+/// segment enters.
+fn nearest_entity_hit(
+    from: [f64; 3],
+    to: [f64; 3],
+    targets: &[HitBox],
+    margin: f64,
+    skip: &[HitTarget],
+) -> Option<(HitTarget, [f64; 3])> {
+    let mut best: Option<(HitTarget, [f64; 3], f64)> = None;
+    for t in targets {
+        if skip.contains(&t.target) {
+            continue;
+        }
+        if let Some(p) = t.bb.inflate(margin).clip(from, to) {
+            let d = (p[0] - from[0]).powi(2) + (p[1] - from[1]).powi(2) + (p[2] - from[2]).powi(2);
+            if best.as_ref().is_none_or(|b| d < b.2) {
+                best = Some((t.target, p, d));
+            }
+        }
+    }
+    best.map(|(t, p, _)| (t, p))
+}
+
+fn projectile_in_water(world: &TenantWorld, pos: [f64; 3], dims: (f64, f64)) -> bool {
+    let bb = Aabb::of_entity(pos[0], pos[1], pos[2], dims.0, dims.1);
+    let mut v = [0.0; 3];
+    fluid_push(world, &bb, &mut v, true, WATER_PUSH, false, false).touching
+}
+
+fn min_build_y(dim: Dimension) -> f64 {
+    if dim == Dimension::Overworld {
+        -64.0
+    } else {
+        0.0
+    }
+}
+
+fn sign(x: f64) -> f64 {
+    if x > 0.0 {
+        1.0
+    } else if x < 0.0 {
+        -1.0
+    } else {
+        0.0
+    }
+}
+
+/// Vanilla projectile tick (`AbstractArrow.tick` for arrows/tridents, `ThrowableProjectile.tick`
+/// for pearls/snowballs/eggs, a straight unpowered flight for wind charges and skulls).
+/// Applies motion and reports hits; the caller applies hit consequences.
+pub fn tick_projectile(world: &TenantWorld, a: &mut ArrowProjectile, targets: &[HitBox]) -> ProjectileStep {
+    a.age_ticks = a.age_ticks.saturating_add(1);
+    let tick_count = a.age_ticks as f64;
+    let dims = match a.kind {
+        ProjectileKind::Arrow { .. } | ProjectileKind::Trident { .. } => (0.5, 0.5),
+        ProjectileKind::WindCharge | ProjectileKind::WitherSkull { .. } => (0.3125, 0.3125),
+        _ => (0.25, 0.25),
+    };
+    let mut step = ProjectileStep { old_pos: [a.x, a.y, a.z], ..Default::default() };
+    let margin = ((tick_count - 2.0) / 20.0).clamp(0.0, 0.3) as f32 as f64;
+    let mut pos = [a.x, a.y, a.z];
+    let mut v = [a.vx, a.vy, a.vz];
+
+    if a.y < min_build_y(a.dimension) - 64.0 {
+        step.despawn = true;
+        return step;
+    }
+
+    if a.kind.is_arrow_like() {
+        let bp = BlockPos::new(pos[0].floor() as i32, pos[1].floor() as i32, pos[2].floor() as i32);
+        let st = world.get_block(bp);
+        if !blocks::is_air(st) {
+            for b in atomic_data::collision_boxes(st) {
+                let wb = Aabb {
+                    min: [bp.x as f64 + b[0], bp.y as f64 + b[1], bp.z as f64 + b[2]],
+                    max: [bp.x as f64 + b[3], bp.y as f64 + b[4], bp.z as f64 + b[5]],
+                };
+                if wb.contains(pos) {
+                    v = [0.0; 3];
+                    a.in_ground = true;
+                    break;
+                }
+            }
+        }
+        if a.in_ground {
+            // shouldFall(): the stuck-in block changed and nothing collides around the arrow
+            let bb = Aabb::of_entity(pos[0], pos[1], pos[2], dims.0, dims.1).inflate(0.06);
+            if st != a.last_state && block_collisions(world, &bb).is_empty() {
+                a.in_ground = false;
+                a.life = 0;
+                v = [v[0] * 0.1, v[1] * 0.1, v[2] * 0.1];
+            } else {
+                a.life = a.life.saturating_add(1);
+                step.despawn = a.life >= 1200;
+            }
+            a.vx = v[0];
+            a.vy = v[1];
+            a.vz = v[2];
+            return step;
+        }
+        if tick_count > 200.0 {
+            a.life = a.life.saturating_add(1);
+            if a.life >= 1200 {
+                step.despawn = true;
+                return step;
+            }
+        }
+        let in_water = projectile_in_water(world, pos, dims);
+        if in_water {
+            let wi = if matches!(a.kind, ProjectileKind::Trident { .. }) { 0.99f32 } else { 0.6f32 } as f64;
+            v = [v[0] * wi, v[1] * wi, v[2] * wi];
+        }
+        let target = [pos[0] + v[0], pos[1] + v[1], pos[2] + v[2]];
+        let block = clip_blocks(world, pos, target);
+        let block_loc = block.map_or(target, |b| b.loc);
+        // stepMoveAndHit: entity hits along the segment (piercing arrows continue)
+        loop {
+            match nearest_entity_hit(pos, block_loc, targets, margin, &step.entity_hits) {
+                Some((t, loc)) => {
+                    pos = loc;
+                    step.entity_hits.push(t);
+                    let pierce = matches!(a.kind, ProjectileKind::Arrow { pierce_left, .. } if pierce_left as usize >= step.entity_hits.len());
+                    if !pierce {
+                        break;
+                    }
+                }
+                None => {
+                    pos = block_loc;
+                    if let Some(b) = block {
+                        // onHitBlock: back off along the motion signs and stick
+                        let back = 0.05f32 as f64;
+                        pos = [pos[0] - sign(v[0]) * back, pos[1] - sign(v[1]) * back, pos[2] - sign(v[2]) * back];
+                        v = [0.0; 3];
+                        a.in_ground = true;
+                        a.last_state = world.get_block(b.pos);
+                        step.block_hit = Some(b);
+                        if let ProjectileKind::Arrow { pierce_left, .. } = &mut a.kind {
+                            *pierce_left = 0;
+                        }
+                    }
+                    break;
+                }
+            }
+        }
+        if !in_water {
+            let i = 0.99f32 as f64;
+            v = [v[0] * i, v[1] * i, v[2] * i];
+        }
+        if !a.in_ground {
+            v[1] -= 0.05;
+        }
+    } else {
+        let (gravity, inertia) = match a.kind {
+            ProjectileKind::WindCharge | ProjectileKind::WitherSkull { .. } => (0.0, 1.0),
+            _ => {
+                let in_water = projectile_in_water(world, pos, dims);
+                (0.03, if in_water { 0.8f32 } else { 0.99f32 } as f64)
+            }
+        };
+        v[1] -= gravity;
+        v = [v[0] * inertia, v[1] * inertia, v[2] * inertia];
+        let target = [pos[0] + v[0], pos[1] + v[1], pos[2] + v[2]];
+        let block = clip_blocks(world, pos, target);
+        let end = block.map_or(target, |b| b.loc);
+        if let Some((t, loc)) = nearest_entity_hit(pos, end, targets, margin, &[]) {
+            pos = loc;
+            step.entity_hits.push(t);
+        } else {
+            pos = end;
+            step.block_hit = block;
+        }
+    }
+    step.moved = pos != step.old_pos;
+    a.x = pos[0];
+    a.y = pos[1];
+    a.z = pos[2];
+    a.vx = v[0];
+    a.vy = v[1];
+    a.vz = v[2];
+    step
+}
+
+/// Vanilla `PrimedTnt.tick` motion. Returns `true` when the fuse ran out (explode now).
+pub fn tick_tnt(world: &TenantWorld, t: &mut PrimedTntEntity) -> bool {
+    let mut pos = [t.x, t.y, t.z];
+    let mut vel = [t.vx, t.vy - 0.04, t.vz];
+    let r = entity_move(world, &mut pos, &mut vel, (0.98, 0.98), false);
+    apply_block_effects(world, &pos, &mut vel, (0.98, 0.98));
+    t.on_ground = r.on_ground;
+    vel = [vel[0] * 0.98, vel[1] * 0.98, vel[2] * 0.98];
+    if t.on_ground {
+        vel = [vel[0] * 0.7, vel[1] * -0.5, vel[2] * 0.7];
+    }
+    t.x = pos[0];
+    t.y = pos[1];
+    t.z = pos[2];
+    t.vx = vel[0];
+    t.vy = vel[1];
+    t.vz = vel[2];
+    if t.fuse_ticks <= 1 {
+        t.fuse_ticks = 0;
+        return true;
+    }
+    t.fuse_ticks -= 1;
+    let bb = Aabb::of_entity(t.x, t.y, t.z, 0.98, 0.98);
+    let mut v = [t.vx, t.vy, t.vz];
+    fluid_push(world, &bb, &mut v, true, WATER_PUSH, true, false);
+    t.vx = v[0];
+    t.vy = v[1];
+    t.vz = v[2];
+    false
+}
+
+/// Player data an experience orb needs to pick a target.
+#[derive(Debug, Clone, Copy)]
+pub struct OrbPlayer {
+    pub eid: i32,
+    pub dim: Dimension,
+    pub pos: [f64; 3],
+    pub eye: f64,
+    /// Alive and not a spectator.
+    pub active: bool,
+}
+
+/// Vanilla `ExperienceOrb.tick` (movement part). Returns `true` when the orb despawns.
+pub fn tick_xp_orb(world: &TenantWorld, o: &mut ExperienceOrbEntity, players: &[OrbPlayer]) -> bool {
+    const GRAVITY: f64 = 0.03;
+    o.tick_count = o.tick_count.wrapping_add(1);
+    // Entity.baseTick -> updateInWaterStateAndDoFluidPushing
+    let bb = Aabb::of_entity(o.x, o.y, o.z, 0.5, 0.5);
+    let mut v = [o.vx, o.vy, o.vz];
+    fluid_push(world, &bb, &mut v, true, WATER_PUSH, true, false);
+    fluid_push(world, &bb, &mut v, false, lava_push(o.dimension), true, false);
+
+    let colliding = !block_collisions(world, &bb.deflate(1.0e-7)).is_empty();
+    let eye = BlockPos::new(o.x.floor() as i32, (o.y + 0.425).floor() as i32, o.z.floor() as i32);
+    let eye_state = world.get_block(eye);
+    if blocks::is_water_or_waterlogged(eye_state) {
+        // setUnderwaterMovement
+        v = [v[0] * 0.99, (v[1] + 5.0e-4).min(0.06), v[2] * 0.99];
+    } else if !colliding {
+        v[1] -= GRAVITY;
+    }
+    let here = world.get_block(BlockPos::new(o.x.floor() as i32, o.y.floor() as i32, o.z.floor() as i32));
+    if blocks::is_lava(here) {
+        let r = |k: u64| crate::tenant::rnd_unit((o.entity_id as u64) << 16 ^ o.tick_count as u64 ^ k) as f32;
+        v = [((r(1) - r(2)) * 0.2) as f64, 0.2f32 as f64, ((r(3) - r(4)) * 0.2) as f64];
+    }
+
+    // followNearbyPlayer
+    let dist2 = |p: &OrbPlayer| (p.pos[0] - o.x).powi(2) + (p.pos[1] - o.y).powi(2) + (p.pos[2] - o.z).powi(2);
+    let current = o.following.and_then(|id| players.iter().find(|p| p.eid == id && p.dim == o.dimension));
+    if current.is_none_or(|p| !p.active || dist2(p) > 64.0) {
+        o.following = players
+            .iter()
+            .filter(|p| p.dim == o.dimension && dist2(p) < 64.0)
+            .min_by(|a, b| dist2(a).total_cmp(&dist2(b)))
+            .filter(|p| p.active)
+            .map(|p| p.eid);
+    }
+    if let Some(p) = o.following.and_then(|id| players.iter().find(|p| p.eid == id)) {
+        let d = [p.pos[0] - o.x, p.pos[1] + p.eye / 2.0 - o.y, p.pos[2] - o.z];
+        let len2 = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+        let f = 1.0 - len2.sqrt() / 8.0;
+        let n = atomic_world::physics::normalize(d);
+        let s = f * f * 0.1;
+        v = [v[0] + n[0] * s, v[1] + n[1] * s, v[2] + n[2] * s];
+    }
+
+    let dy = v[1];
+    let mut pos = [o.x, o.y, o.z];
+    let r = entity_move(world, &mut pos, &mut v, (0.5, 0.5), false);
+    apply_block_effects(world, &pos, &mut v, (0.5, 0.5));
+    o.on_ground = r.on_ground;
+    let f: f32 = if o.on_ground { friction_below(world, pos[0], pos[1], pos[2]) * 0.98f32 } else { 0.98f32 };
+    v = [v[0] * f as f64, v[1] * f as f64, v[2] * f as f64];
+    if r.on_ground && dy < -GRAVITY {
+        v[1] = -dy * 0.4;
+    }
+    o.x = pos[0];
+    o.y = pos[1];
+    o.z = pos[2];
+    o.vx = v[0];
+    o.vy = v[1];
+    o.vz = v[2];
+    o.age = o.age.saturating_add(1);
+    o.age >= 6000
+}
+
+/// Result of a falling block tick.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FallOutcome {
+    Falling,
+    /// Place the block at this position and remove the entity.
+    Land(BlockPos),
+    /// Could not land (or expired): remove and drop the block's item.
+    Drop,
+    /// Remove without drops.
+    Discard,
+}
+
+/// Vanilla `FallingBlockEntity.tick` (without concrete-powder water solidification).
+pub fn tick_falling_block(world: &TenantWorld, fb: &mut FallingBlockEntity) -> FallOutcome {
+    if blocks::is_air(fb.state) {
+        return FallOutcome::Discard;
+    }
+    fb.time += 1;
+    let mut pos = [fb.x, fb.y, fb.z];
+    let mut v = [fb.vx, fb.vy - 0.04, fb.vz];
+    let r = entity_move(world, &mut pos, &mut v, (0.98, 0.98), false);
+    apply_block_effects(world, &pos, &mut v, (0.98, 0.98));
+    fb.on_ground = r.on_ground;
+    fb.x = pos[0];
+    fb.y = pos[1];
+    fb.z = pos[2];
+    let bp = BlockPos::new(pos[0].floor() as i32, pos[1].floor() as i32, pos[2].floor() as i32);
+    let mut outcome = FallOutcome::Falling;
+    if !fb.on_ground {
+        let (min_y, max_y) = (fb.dimension.min_y(), fb.dimension.max_y());
+        if (fb.time > 100 && (bp.y <= min_y || bp.y > max_y)) || fb.time > 600 {
+            outcome = FallOutcome::Drop;
+        }
+    } else {
+        let here = world.get_block(bp);
+        v = [v[0] * 0.7, v[1] * -0.5, v[2] * 0.7];
+        if atomic_data::block_def_for_state(here).name != "moving_piston" {
+            let below_free = blocks::is_falling_free(world.get_block(BlockPos::new(bp.x, bp.y - 1, bp.z)));
+            if blocks::is_replaceable(here) && !below_free {
+                if blocks::is_water(here) && atomic_data::block_state::get_property(fb.state, "waterlogged").is_some() {
+                    fb.state = atomic_data::block_state::with_property(fb.state, "waterlogged", "true").unwrap_or(fb.state);
+                }
+                outcome = FallOutcome::Land(bp);
+            } else {
+                outcome = FallOutcome::Drop;
+            }
+        }
+    }
+    fb.vx = v[0] * 0.98;
+    fb.vy = v[1] * 0.98;
+    fb.vz = v[2] * 0.98;
+    outcome
 }

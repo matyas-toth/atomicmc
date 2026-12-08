@@ -435,8 +435,85 @@ impl TenantRuntime {
                     y: pos.1,
                     z: pos.2,
                     fuse_ticks: fuse,
+                    vx: motion.0,
+                    vy: motion.1,
+                    vz: motion.2,
+                    on_ground: false,
                 });
+                if motion != (0.0, 0.0, 0.0) {
+                    g.broadcast_dim(dim, encode_set_entity_motion(eid, motion.0, motion.1, motion.2, comp));
+                }
                 display = Text::tr("entity.minecraft.tnt", vec![]);
+            }
+            "falling_block" => {
+                let sand = atomic_data::block_state::parse_block_state("sand").unwrap_or(0);
+                let state = nbt
+                    .get("BlockState")
+                    .and_then(Tag::as_compound)
+                    .and_then(super::entity_nbt::block_state_from_nbt)
+                    .filter(|s| !atomic_world::blocks::is_air(*s))
+                    .unwrap_or(sand);
+                let drop_item = nbt.get("DropItem").and_then(Tag::as_f64).is_none_or(|v| v != 0.0);
+                self.spawn_falling_block_locked(g, dim, pos, motion, state, drop_item, Some((eid, uuid)));
+                if let Some(f) = g.falling_blocks.last_mut() {
+                    f.time = nbt.get("Time").and_then(Tag::as_f64).unwrap_or(0.0) as u32;
+                }
+                display = Text::tr("entity.minecraft.falling_block", vec![]);
+            }
+            "experience_orb" => {
+                let geti = |k: &str, d: f64| nbt.get(k).and_then(Tag::as_f64).unwrap_or(d);
+                let value = geti("Value", 0.0) as i32;
+                g.broadcast_dim(dim, encode_spawn_entity(eid, uuid, etype as i32, pos.0, pos.1, pos.2, 0.0, 0.0, comp));
+                g.broadcast_dim(dim, encode_xp_orb_metadata(eid, value, comp));
+                if motion != (0.0, 0.0, 0.0) {
+                    g.broadcast_dim(dim, encode_set_entity_motion(eid, motion.0, motion.1, motion.2, comp));
+                }
+                g.xp_orbs.push(crate::mob_ai::ExperienceOrbEntity {
+                    entity_id: eid,
+                    uuid,
+                    dimension: dim,
+                    x: pos.0,
+                    y: pos.1,
+                    z: pos.2,
+                    vx: motion.0,
+                    vy: motion.1,
+                    vz: motion.2,
+                    value,
+                    count: (geti("Count", 1.0) as i32).max(1),
+                    age: geti("Age", 0.0) as i16,
+                    health: geti("Health", 5.0) as i16,
+                    tick_count: 0,
+                    on_ground: false,
+                    following: None,
+                });
+                display = Text::tr("entity.minecraft.experience_orb", vec![]);
+            }
+            n if crate::mob_ai::ProjectileKind::for_summon(n).is_some() => {
+                let (kind, damage) = crate::mob_ai::ProjectileKind::for_summon(n).unwrap();
+                let damage = nbt.get("damage").and_then(Tag::as_f64).map_or(damage, |d| d as f32);
+                g.broadcast_dim(dim, encode_spawn_entity(eid, uuid, etype as i32, pos.0, pos.1, pos.2, 0.0, 0.0, comp));
+                if motion != (0.0, 0.0, 0.0) {
+                    g.broadcast_dim(dim, encode_set_entity_motion(eid, motion.0, motion.1, motion.2, comp));
+                }
+                g.arrows.push(crate::mob_ai::ArrowProjectile {
+                    entity_id: eid,
+                    uuid,
+                    shooter_id: -1,
+                    dimension: dim,
+                    kind,
+                    x: pos.0,
+                    y: pos.1,
+                    z: pos.2,
+                    vx: motion.0,
+                    vy: motion.1,
+                    vz: motion.2,
+                    damage,
+                    age_ticks: 0,
+                    in_ground: nbt.get("inGround").and_then(Tag::as_f64).is_some_and(|v| v != 0.0),
+                    life: nbt.get("life").and_then(Tag::as_f64).unwrap_or(0.0) as u16,
+                    last_state: 0,
+                });
+                display = Text::tr(&format!("entity.minecraft.{n}"), vec![]);
             }
             _ => {
                 let def = atomic_data::entity_def(etype);

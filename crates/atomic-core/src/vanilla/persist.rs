@@ -9,7 +9,7 @@ use super::cmd_data::{apply_mob_nbt, item_from_nbt};
 use super::entity_nbt::entity_nbt;
 use super::nbt::{parse_snbt_compound, to_snbt, Compound, Tag};
 use super::selector::EntityKind;
-use crate::mob_ai::{DroppedItemEntity, GenericEntity, PrimedTntEntity, VehicleEntity, VehicleKind, WorldMob};
+use crate::mob_ai::{ArrowProjectile, DroppedItemEntity, ProjectileKind, GenericEntity, PrimedTntEntity, VehicleEntity, VehicleKind, WorldMob};
 use crate::tenant::TenantInner;
 
 /// Serialize every non-player entity as vanilla SNBT (`id` + `saveWithoutId` + `Dimension`).
@@ -102,7 +102,76 @@ pub fn restore_entities(g: &mut TenantInner, saved: &[String], mut alloc: impl F
                 y: pos.1,
                 z: pos.2,
                 fuse_ticks: c.get("fuse").and_then(Tag::as_f64).unwrap_or(80.0) as u16,
+                vx: read_vec3(&c, "Motion").0,
+                vy: read_vec3(&c, "Motion").1,
+                vz: read_vec3(&c, "Motion").2,
+                on_ground: c.get("OnGround").and_then(Tag::as_f64).is_some_and(|v| v != 0.0),
             }),
+            "falling_block" => {
+                let m = read_vec3(&c, "Motion");
+                let Some(state) = c.get("BlockState").and_then(Tag::as_compound).and_then(super::entity_nbt::block_state_from_nbt) else {
+                    continue;
+                };
+                g.falling_blocks.push(crate::mob_ai::FallingBlockEntity {
+                    entity_id: eid,
+                    uuid,
+                    dimension: dim,
+                    x: pos.0,
+                    y: pos.1,
+                    z: pos.2,
+                    vx: m.0,
+                    vy: m.1,
+                    vz: m.2,
+                    state,
+                    time: c.get("Time").and_then(Tag::as_f64).unwrap_or(0.0) as u32,
+                    on_ground: false,
+                    drop_item: c.get("DropItem").and_then(Tag::as_f64).is_none_or(|v| v != 0.0),
+                });
+            }
+            "experience_orb" => {
+                let m = read_vec3(&c, "Motion");
+                let geti = |k: &str, d: f64| c.get(k).and_then(Tag::as_f64).unwrap_or(d);
+                g.xp_orbs.push(crate::mob_ai::ExperienceOrbEntity {
+                    entity_id: eid,
+                    uuid,
+                    dimension: dim,
+                    x: pos.0,
+                    y: pos.1,
+                    z: pos.2,
+                    vx: m.0,
+                    vy: m.1,
+                    vz: m.2,
+                    value: geti("Value", 0.0) as i32,
+                    count: (geti("Count", 1.0) as i32).max(1),
+                    age: geti("Age", 0.0) as i16,
+                    health: geti("Health", 5.0) as i16,
+                    tick_count: 0,
+                    on_ground: false,
+                    following: None,
+                });
+            }
+            n if ProjectileKind::for_summon(n).is_some() => {
+                let (kind, damage) = ProjectileKind::for_summon(n).unwrap();
+                let m = read_vec3(&c, "Motion");
+                g.arrows.push(ArrowProjectile {
+                    entity_id: eid,
+                    uuid,
+                    shooter_id: -1,
+                    dimension: dim,
+                    kind,
+                    x: pos.0,
+                    y: pos.1,
+                    z: pos.2,
+                    vx: m.0,
+                    vy: m.1,
+                    vz: m.2,
+                    damage: c.get("damage").and_then(Tag::as_f64).map_or(damage, |d| d as f32),
+                    age_ticks: 0,
+                    in_ground: c.get("inGround").and_then(Tag::as_f64).is_some_and(|v| v != 0.0),
+                    life: c.get("life").and_then(Tag::as_f64).unwrap_or(0.0) as u16,
+                    last_state: 0,
+                });
+            }
             n => {
                 let Some(etype) = atomic_data::entity_id_by_name(n) else { continue };
                 let def = atomic_data::entity_def(etype);

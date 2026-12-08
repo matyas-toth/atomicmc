@@ -480,68 +480,8 @@ pub async fn handle_connection(mut stream: TcpStream, hv: Arc<Hypervisor>) {
     // Phase 1 playable burst complete — release priority gate so background outer-ring streaming resumes!
     drop(phase1_guard);
 
-    // Phase 2 (Background Outer Ring)
-    if !plan.outer_chunks.is_empty() {
-        let mut outer_chunks = plan.outer_chunks;
-        let interner = Arc::clone(&hv.interner);
-        let wire_cache = Arc::clone(&hv.wire_cache);
-        let hv_bg = Arc::clone(&hv);
-        let router_bg = stream_router;
-        tokio::spawn(async move {
-            while !outer_chunks.is_empty() {
-                if tx.is_closed() {
-                    return;
-                }
-                // Yield Phase-2 outer chunks while any player is actively in Phase-1 join!
-                while hv_bg.phase1_inflight.load(Ordering::Relaxed) > 0 {
-                    if tx.is_closed() {
-                        return;
-                    }
-                    tokio::time::sleep(std::time::Duration::from_millis(15)).await;
-                }
-                let Ok(_permit) = hv_bg.outer_ring_sem.acquire().await else {
-                    return;
-                };
-                if tx.is_closed() {
-                    return;
-                }
-                let take = outer_chunks.len().min(4);
-                let batch: Vec<_> = outer_chunks.drain(..take).collect();
-                let (btx, brx) = oneshot::channel::<Vec<Bytes>>();
-                let interner_c = Arc::clone(&interner);
-                let wire_c = Arc::clone(&wire_cache);
-                let router_b = router_bg.clone();
-                hv_bg.chunk_pool.spawn(move || {
-                    let mut pkts = Vec::with_capacity(batch.len() + 2);
-                    pkts.push(encode_chunk_batch_start(active_comp));
-                    for (cpos, snap) in &batch {
-                        pkts.push(encode_chunk_from_snapshot_dim_with_router(
-                            dim,
-                            seed,
-                            *cpos,
-                            snap,
-                            active_comp,
-                            &interner_c,
-                            &wire_c,
-                            router_b.as_deref(),
-                        ));
-                    }
-                    pkts.push(encode_chunk_batch_finished(batch.len() as i32, active_comp));
-                    let _ = btx.send(pkts);
-                });
-                let Ok(pkts) = brx.await else {
-                    return;
-                };
-                drop(_permit);
-                for p in pkts {
-                    // Bulk chunk data waits under backpressure; gameplay packets never wait.
-                    if tx.send(p).await.is_err() {
-                        return;
-                    }
-                }
-            }
-        });
-    }
+    // The outer ring streams from the tenant tick through the paced vanilla chunk sender
+    // (`ChunkSender`), so gameplay packets are never queued behind it.
 
     if read_buf.is_empty() && read_buf.capacity() > 4096 {
         read_buf = BytesMut::with_capacity(512);
@@ -769,6 +709,12 @@ fn dispatch_play_packet(
                 tenant.handle_set_creative_slot(entity_id, slot, item);
             }
         }
+        play_sb::CHUNK_BATCH_RECEIVED => {
+            if payload.len() >= 4 {
+                let desired = f32::from_be_bytes([payload[0], payload[1], payload[2], payload[3]]);
+                tenant.handle_chunk_batch_received(entity_id, desired);
+            }
+        }
         play_sb::CLIENT_COMMAND => {
             let mut r = PacketReader::new(payload);
             if let Ok(action) = r.read_varint() {
@@ -809,7 +755,6 @@ fn dispatch_play_packet(
         }
         play_sb::ACCEPT_TELEPORTATION
         | play_sb::KEEP_ALIVE
-        | play_sb::CHUNK_BATCH_RECEIVED
         | play_sb::SWING
         | play_sb::MOVE_PLAYER_STATUS_ONLY
         | play_sb::PLAYER_LOADED

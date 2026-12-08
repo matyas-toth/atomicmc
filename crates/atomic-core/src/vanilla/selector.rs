@@ -9,7 +9,7 @@ use atomic_world::Dimension;
 use uuid::Uuid;
 
 use super::args::{RangeF, RangeI, Source};
-use crate::mob_ai::{ProjectileKind, VehicleKind};
+use crate::mob_ai::VehicleKind;
 use crate::tenant::TenantInner;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -19,6 +19,8 @@ pub enum EntityKind {
     Vehicle,
     Item,
     Tnt,
+    XpOrb,
+    FallingBlock,
     Projectile,
     Cloud,
     Generic,
@@ -201,14 +203,44 @@ impl TenantInner {
                 display_key: None,
             });
         }
+        for f in &self.falling_blocks {
+            out.push(EntityView {
+                kind: EntityKind::FallingBlock,
+                eid: f.entity_id,
+                uuid: f.uuid,
+                type_name: "falling_block",
+                dim: f.dimension,
+                pos: (f.x, f.y, f.z),
+                width: 0.98,
+                height: 0.98,
+                name: None,
+                gamemode: None,
+                xp_level: None,
+                alive: true,
+                tags: Vec::new(),
+                display_key: None,
+            });
+        }
+        for o in &self.xp_orbs {
+            out.push(EntityView {
+                kind: EntityKind::XpOrb,
+                eid: o.entity_id,
+                uuid: o.uuid,
+                type_name: "experience_orb",
+                dim: o.dimension,
+                pos: (o.x, o.y, o.z),
+                width: 0.5,
+                height: 0.5,
+                name: None,
+                gamemode: None,
+                xp_level: None,
+                alive: true,
+                tags: Vec::new(),
+                display_key: None,
+            });
+        }
         for a in &self.arrows {
-            let tn = match a.kind {
-                ProjectileKind::Arrow { .. } => "arrow",
-                ProjectileKind::Trident { .. } => "trident",
-                ProjectileKind::EnderPearl => "ender_pearl",
-                ProjectileKind::WindCharge => "wind_charge",
-                ProjectileKind::WitherSkull { .. } => "wither_skull",
-            };
+            let tn = a.kind.type_name();
             let (w, h) = entity_dims(tn);
             out.push(EntityView {
                 kind: EntityKind::Projectile,

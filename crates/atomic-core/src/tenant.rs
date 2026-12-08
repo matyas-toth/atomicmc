@@ -110,7 +110,63 @@ pub struct ConnectedPlayer {
     pub attributes: Vec<crate::vanilla::attributes::AttrOverride>,
     /// Client-side view of the open block-entity menu (vanilla remote slots/data).
     pub menu_remote: crate::vanilla::menu::MenuRemote,
+    /// Vanilla `PlayerChunkSender` pacing for chunks streamed after join.
+    pub chunk_sender: ChunkSender,
     pub tx: crate::net::PacketTx,
+}
+
+/// Vanilla `PlayerChunkSender`: chunks wait in `pending` and go out nearest-first in batches
+/// sized by the client's acknowledged rate, so gameplay packets are never stuck behind a
+/// whole view-distance ring of chunk data.
+pub struct ChunkSender {
+    pub pending: Vec<ChunkPos>,
+    pub desired_per_tick: f32,
+    pub quota: f32,
+    pub unacked: i32,
+    pub max_unacked: i32,
+}
+
+impl Default for ChunkSender {
+    fn default() -> Self {
+        ChunkSender { pending: Vec::new(), desired_per_tick: 9.0, quota: 0.0, unacked: 0, max_unacked: 1 }
+    }
+}
+
+impl ChunkSender {
+    /// `sendNextChunks`: the chunks to send this tick (nearest first), if any.
+    pub fn next_batch(&mut self, center: ChunkPos) -> Option<Vec<ChunkPos>> {
+        if self.unacked >= self.max_unacked {
+            return None;
+        }
+        let max = self.desired_per_tick.max(1.0);
+        self.quota = (self.quota + self.desired_per_tick).min(max);
+        if self.quota < 1.0 || self.pending.is_empty() {
+            return None;
+        }
+        let n = (self.quota.floor() as usize).min(self.pending.len());
+        let d2 = |c: &ChunkPos| {
+            let (dx, dz) = ((c.x - center.x) as i64, (c.z - center.z) as i64);
+            dx * dx + dz * dz
+        };
+        if n < self.pending.len() {
+            self.pending.select_nth_unstable_by_key(n, d2);
+        }
+        let mut batch: Vec<ChunkPos> = self.pending.drain(..n).collect();
+        batch.sort_by_key(d2);
+        self.unacked += 1;
+        self.quota -= batch.len() as f32;
+        Some(batch)
+    }
+
+    /// `onChunkBatchReceivedByClient`
+    pub fn on_batch_received(&mut self, desired: f32) {
+        self.unacked = (self.unacked - 1).max(0);
+        self.desired_per_tick = if desired.is_nan() { 0.01 } else { desired.clamp(0.01, 64.0) };
+        if self.unacked == 0 {
+            self.quota = 1.0;
+        }
+        self.max_unacked = 10;
+    }
 }
 
 pub struct TenantInner {
@@ -128,6 +184,8 @@ pub struct TenantInner {
     pub vehicles: Vec<VehicleEntity>,
     pub dropped_items: Vec<DroppedItemEntity>,
     pub primed_tnts: Vec<PrimedTntEntity>,
+    pub xp_orbs: Vec<crate::mob_ai::ExperienceOrbEntity>,
+    pub falling_blocks: Vec<crate::mob_ai::FallingBlockEntity>,
     pub arrows: Vec<ArrowProjectile>,
     pub area_clouds: Vec<AreaEffectCloud>,
     pub active_raid: Option<ActiveRaid>,
@@ -321,7 +379,6 @@ pub struct PlayerJoinPlan {
     pub header_packets: Vec<Bytes>,
     pub spawn_sync_packet: Bytes,
     pub core_chunks: Vec<(ChunkPos, ChunkOverlaySnapshot)>,
-    pub outer_chunks: Vec<(ChunkPos, ChunkOverlaySnapshot)>,
 }
 
 impl TenantRuntime {
@@ -439,6 +496,8 @@ impl TenantRuntime {
                 vehicles: Vec::new(),
                 dropped_items: Vec::new(),
                 primed_tnts: Vec::new(),
+                xp_orbs: Vec::new(),
+                falling_blocks: Vec::new(),
                 arrows: Vec::new(),
                 area_clouds: Vec::new(),
                 active_raid: None,
@@ -692,18 +751,18 @@ impl TenantRuntime {
         chunk_coords.sort_unstable_by_key(|(d2, _, _)| *d2);
 
         let mut core_chunks = Vec::with_capacity(9);
-        let mut outer_chunks = Vec::with_capacity(chunk_coords.len().saturating_sub(9));
+        // Outer ring streams through the paced vanilla chunk sender (snapshotted at send time).
+        let mut outer_pending = Vec::with_capacity(chunk_coords.len().saturating_sub(9));
         let mut loaded_chunks = FxHashSet::default();
         loaded_chunks.reserve(chunk_coords.len());
 
         let world_ref = guard.world_for_mut(dimension);
         for (_, chebyshev, cpos) in chunk_coords {
-            let snap = world_ref.snapshot_chunk_overlay(cpos);
             loaded_chunks.insert(cpos);
             if chebyshev <= 1 {
-                core_chunks.push((cpos, snap));
+                core_chunks.push((cpos, world_ref.snapshot_chunk_overlay(cpos)));
             } else {
-                outer_chunks.push((cpos, snap));
+                outer_pending.push(cpos);
             }
         }
 
@@ -758,6 +817,8 @@ impl TenantRuntime {
                 enchant_seed: (self.tenant_hash ^ (entity_id as u64)).wrapping_mul(2654435761) as i32,
                 attributes: restored_attributes,
                 menu_remote: Default::default(),
+                // The phase-1 core batch is the first unacknowledged batch.
+                chunk_sender: ChunkSender { pending: outer_pending, unacked: 1, ..Default::default() },
                 tx,
             },
         );
@@ -773,7 +834,6 @@ impl TenantRuntime {
             header_packets,
             spawn_sync_packet,
             core_chunks,
-            outer_chunks,
         })
     }
 
@@ -892,6 +952,10 @@ impl TenantRuntime {
             self.compression,
         );
         guard.broadcast_dim(dim, pkt);
+        // PrimedTnt(level, x, y, z, owner): random horizontal kick + 0.2 up
+        let ang = rnd_unit(eid as u64 ^ 0x7A7) * std::f64::consts::TAU;
+        let (vx, vy, vz) = (-ang.sin() * 0.02, 0.2, -ang.cos() * 0.02);
+        guard.broadcast_dim(dim, encode_set_entity_motion(eid, vx, vy, vz, self.compression));
         guard.primed_tnts.push(PrimedTntEntity {
             entity_id: eid,
             uuid,
@@ -900,6 +964,10 @@ impl TenantRuntime {
             y,
             z,
             fuse_ticks: 80,
+            vx,
+            vy,
+            vz,
+            on_ground: false,
         });
     }
 
@@ -958,6 +1026,10 @@ impl TenantRuntime {
         }
         for tnt_pos in ev.ignited_tnt {
             self.spawn_primed_tnt_locked(guard, dim, tnt_pos);
+        }
+        for (pos, state) in ev.falling_blocks {
+            let (x, y, z) = (pos.x as f64 + 0.5, pos.y as f64, pos.z as f64 + 0.5);
+            self.spawn_falling_block_locked(guard, dim, (x, y, z), (0.0, 0.0, 0.0), state, true, None);
         }
         // Triggered Dispensers & Droppers (uniform random non-empty slot; Dropper inserts into facing container!)
         for dpos in ev.triggered_dispensers {
@@ -1051,6 +1123,13 @@ impl TenantRuntime {
         let mut guard = self.inner.lock();
         let comp = self.compression;
         let mut trigger_portal_to: Option<Dimension> = None;
+        // Block.fallOn target: the block at getOnPosLegacy() (0.2 below the feet) after the move.
+        let land_state = guard.players.get(&entity_id).and_then(|p| {
+            let (lx, ly, lz) = (x.unwrap_or(p.x), y.unwrap_or(p.y), z.unwrap_or(p.z));
+            guard
+                .world_for(p.dimension)
+                .map(|w| w.get_block(BlockPos::new(lx.floor() as i32, (ly - 0.2).floor() as i32, lz.floor() as i32)))
+        });
 
         let (nx, ny, nz, nyaw, npitch, dim, moved_chunk, new_center, vd, tx_opt, fall_dmg_opt) = {
             let Some(p) = guard.players.get_mut(&entity_id) else {
@@ -1099,11 +1178,14 @@ impl TenantRuntime {
                     p.vitals.fall_distance = 0.0;
                 }
             }
-            if !on_ground && dy < 0.0 && (!p.is_gliding || dy <= -0.5) {
+            // Entity.checkFallDamage: accumulate the descent (including the landing move),
+            // then Block.fallOn -> LivingEntity.causeFallDamage on ground.
+            if dy < 0.0 && (!p.is_gliding || dy <= -0.5) {
                 p.vitals.fall_distance += (-dy) as f32;
-            } else if on_ground {
-                if p.vitals.fall_distance > 3.0 && p.gamemode == 0 {
-                    let dmg = (p.vitals.fall_distance - 3.0).floor();
+            }
+            if on_ground {
+                if p.vitals.fall_distance > 0.0 && (p.gamemode == 0 || p.gamemode == 2) {
+                    let dmg = crate::vanilla::living::player_fall_damage(p, p.vitals.fall_distance as f64, land_state.unwrap_or(blocks::AIR));
                     if dmg >= 1.0 {
                         fall_dmg = Some(dmg);
                     }
@@ -1195,12 +1277,6 @@ impl TenantRuntime {
         }
         self.sync_player_pose_locked(&mut guard, entity_id);
 
-        let mut pending_stream: Option<(
-            Dimension,
-            u64,
-            crate::net::PacketTx,
-            Vec<(ChunkPos, ChunkOverlaySnapshot)>,
-        )> = None;
         if moved_chunk && trigger_portal_to.is_none() {
             let _ = tx_opt.try_send(encode_set_center_chunk(new_center.x, new_center.z, comp));
             let mut desired = FxHashSet::default();
@@ -1209,31 +1285,23 @@ impl TenantRuntime {
                     desired.insert(ChunkPos::new(new_center.x + dx, new_center.z + dz));
                 }
             }
-            let (to_load, to_unload) = {
-                let Some(p) = guard.players.get_mut(&entity_id) else {
-                    return;
-                };
-                let to_load: Vec<ChunkPos> = desired.difference(&p.loaded_chunks).copied().collect();
-                let to_unload: Vec<ChunkPos> = p.loaded_chunks.difference(&desired).copied().collect();
-                for c in &to_unload {
-                    p.loaded_chunks.remove(c);
-                }
-                for c in &to_load {
-                    p.loaded_chunks.insert(*c);
-                }
-                (to_load, to_unload)
+            let Some(p) = guard.players.get_mut(&entity_id) else {
+                return;
             };
-
-            for c in to_unload {
-                let _ = tx_opt.try_send(encode_unload_chunk(c.x, c.z, comp));
+            let to_load: Vec<ChunkPos> = desired.difference(&p.loaded_chunks).copied().collect();
+            let to_unload: Vec<ChunkPos> = p.loaded_chunks.difference(&desired).copied().collect();
+            for c in &to_unload {
+                p.loaded_chunks.remove(c);
+                // PlayerChunkSender.dropChunk: a chunk never sent needs no forget packet
+                if let Some(i) = p.chunk_sender.pending.iter().position(|x| x == c) {
+                    p.chunk_sender.pending.swap_remove(i);
+                } else {
+                    let _ = tx_opt.try_send(encode_unload_chunk(c.x, c.z, comp));
+                }
             }
-            if !to_load.is_empty() {
-                let world_ref = guard.world_for_mut(dim);
-                let snaps = to_load
-                    .into_iter()
-                    .map(|c| (c, world_ref.snapshot_chunk_overlay(c)))
-                    .collect();
-                pending_stream = Some((dim, guard.meta.seed, tx_opt, snaps));
+            for c in to_load {
+                p.loaded_chunks.insert(c);
+                p.chunk_sender.pending.push(c);
             }
         }
         drop(guard);
@@ -1242,16 +1310,7 @@ impl TenantRuntime {
             self.switch_dimension(entity_id, target_dim, interner, wire_cache);
             return;
         }
-
-        if let Some((d, seed, tx, snaps)) = pending_stream {
-            let _ = tx.try_send(encode_chunk_batch_start(comp));
-            let count = snaps.len() as i32;
-            for (cpos, snap) in &snaps {
-                let pkt = encode_chunk_from_snapshot_dim(d, seed, *cpos, snap, comp, interner, wire_cache);
-                let _ = tx.try_send(pkt);
-            }
-            let _ = tx.try_send(encode_chunk_batch_finished(count, comp));
-        }
+        let _ = interner;
     }
 
     /// Real Minecraft 1.21.8 dimension travel via `RESPAWN (0x4B)` with 8:1 Overworld <-> Nether scaling!
@@ -1276,7 +1335,7 @@ impl TenantRuntime {
         wire_cache: &SharedChunkWireCache,
     ) {
         let comp = self.compression;
-        let (seed, tx, snaps, new_center, vd) = {
+        let tx = {
             let mut guard = self.inner.lock();
             let Some((old_dim, old_x, old_z, gm, vd, tx)) = guard
                 .players
@@ -1335,13 +1394,9 @@ impl TenantRuntime {
                 }
             }
 
-            let w = guard.world_for_mut(target_dim);
-            let snaps: Vec<(ChunkPos, ChunkOverlaySnapshot)> = coords
-                .into_iter()
-                .map(|c| (c, w.snapshot_chunk_overlay(c)))
-                .collect();
-
             if let Some(p) = guard.players.get_mut(&entity_id) {
+                // The new dimension's chunks stream through the paced sender.
+                p.chunk_sender.pending = coords;
                 p.dimension = target_dim;
                 p.x = nx;
                 p.y = ny;
@@ -1371,17 +1426,10 @@ impl TenantRuntime {
             }
             let _ = tx.try_send(encode_sync_player_position(3, nx, ny, nz, rot.0, rot.1, comp));
 
-            (seed, tx, snaps, nc, vd)
+            let _ = (seed, nc, vd);
+            tx
         };
-        let _ = (new_center, vd);
-
-        let _ = tx.try_send(encode_chunk_batch_start(comp));
-        let count = snaps.len() as i32;
-        for (cpos, snap) in &snaps {
-            let pkt = encode_chunk_from_snapshot_dim(target_dim, seed, *cpos, snap, comp, interner, wire_cache);
-            let _ = tx.try_send(pkt);
-        }
-        let _ = tx.try_send(encode_chunk_batch_finished(count, comp));
+        let _ = (interner, wire_cache, tx);
     }
 
     pub fn handle_dig(
@@ -3094,21 +3142,17 @@ impl TenantRuntime {
                 guard.survival_dirty = true;
             }
             // 2e. Ender Pearl throw -> teleports thrower + deals exact vanilla 5.0 fall damage on landing!
-            else if held_name == "ender_pearl" {
-                let yaw_rad = (p.yaw as f64).to_radians();
-                let pitch_rad = (p.pitch as f64).to_radians();
-                let spd = 1.5;
-                proj_spawns.push((
-                    p.dimension,
-                    p.x,
-                    p.y + 1.5,
-                    p.z,
-                    -yaw_rad.sin() * pitch_rad.cos() * spd,
-                    -pitch_rad.sin() * spd + 0.15,
-                    yaw_rad.cos() * pitch_rad.cos() * spd,
-                    0.0,
-                    ProjectileKind::EnderPearl,
-                ));
+            else if matches!(held_name, "ender_pearl" | "snowball" | "egg") {
+                // ThrowableItemProjectile at eye height - 0.1, shootFromRotation(xRot, yRot, 0, 1.5, 1.0)
+                let seed = current_tick ^ ((entity_id as u64) << 20) ^ 0x5EED;
+                let v = shoot_from_rotation(p.yaw, p.pitch, 1.5, 1.0, seed);
+                let kind = match held_name {
+                    "ender_pearl" => ProjectileKind::EnderPearl,
+                    "snowball" => ProjectileKind::Snowball,
+                    _ => ProjectileKind::Egg,
+                };
+                let eye = if p.pose == 5 { 1.27 } else { 1.62 };
+                proj_spawns.push((p.dimension, p.x, p.y + eye - 0.1, p.z, v[0], v[1], v[2], 0.0, kind));
                 if p.gamemode == 0 {
                     p.inventory.consume_held(p.held_slot, 1);
                     let sid = p.inventory.next_state_id();
@@ -3277,13 +3321,7 @@ impl TenantRuntime {
         let eid = self.alloc_entity_id();
         let uuid = Uuid::new_v4();
         let comp = self.compression;
-        let etype = match kind {
-            ProjectileKind::Arrow { .. } => ARROW_ENTITY_TYPE_ID,
-            ProjectileKind::Trident { .. } => atomic_data::entity_id_by_name("trident").unwrap_or(ARROW_ENTITY_TYPE_ID as u16) as i32,
-            ProjectileKind::EnderPearl => atomic_data::entity_id_by_name("ender_pearl").unwrap_or(ARROW_ENTITY_TYPE_ID as u16) as i32,
-            ProjectileKind::WindCharge => atomic_data::entity_id_by_name("wind_charge").unwrap_or(ARROW_ENTITY_TYPE_ID as u16) as i32,
-            ProjectileKind::WitherSkull { .. } => atomic_data::entity_id_by_name("wither_skull").unwrap_or(ARROW_ENTITY_TYPE_ID as u16) as i32,
-        };
+        let etype = atomic_data::entity_id_by_name(kind.type_name()).map_or(ARROW_ENTITY_TYPE_ID, |t| t as i32);
         guard.broadcast_dim(dim, encode_spawn_entity(eid, uuid, etype, x, y, z, 0.0, 0.0, comp));
         guard.broadcast_dim(dim, encode_set_entity_motion(eid, vx, vy, vz, comp));
         guard.arrows.push(ArrowProjectile {
@@ -3300,6 +3338,9 @@ impl TenantRuntime {
             vz,
             damage,
             age_ticks: 0,
+            in_ground: false,
+            life: 0,
+            last_state: 0,
         });
     }
 
@@ -5594,6 +5635,196 @@ impl TenantRuntime {
         }
     }
 
+    /// Add a `FallingBlockEntity` (data field = block state id).
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn spawn_falling_block_locked(
+        &self,
+        guard: &mut TenantInner,
+        dim: Dimension,
+        pos: (f64, f64, f64),
+        vel: (f64, f64, f64),
+        state: u16,
+        drop_item: bool,
+        fixed: Option<(i32, Uuid)>,
+    ) -> i32 {
+        let (eid, uuid) = fixed.unwrap_or_else(|| (self.alloc_entity_id(), Uuid::new_v4()));
+        let etype = atomic_data::entity_id_by_name("falling_block").unwrap_or(0) as i32;
+        let pkt = encode_spawn_entity_with_data(eid, uuid, etype, pos, 0.0, 0.0, state as i32, vel, self.compression);
+        guard.broadcast_dim(dim, pkt);
+        guard.falling_blocks.push(crate::mob_ai::FallingBlockEntity {
+            entity_id: eid,
+            uuid,
+            dimension: dim,
+            x: pos.0,
+            y: pos.1,
+            z: pos.2,
+            vx: vel.0,
+            vy: vel.1,
+            vz: vel.2,
+            state,
+            time: 0,
+            on_ground: false,
+            drop_item,
+        });
+        eid
+    }
+
+    fn tick_falling_blocks_locked(&self, guard: &mut TenantInner, now_tick: u64, interner: &SectionInterner) {
+        use crate::vanilla::entity_tick::{tick_falling_block, FallOutcome};
+        let comp = self.compression;
+        let mut outcomes = Vec::new();
+        {
+            let TenantInner { falling_blocks, world, nether_world, end_world, .. } = &mut *guard;
+            let mut i = 0;
+            while i < falling_blocks.len() {
+                let w = match falling_blocks[i].dimension {
+                    Dimension::Overworld => Some(&*world),
+                    Dimension::TheNether => nether_world.as_deref(),
+                    Dimension::TheEnd => end_world.as_deref(),
+                };
+                let Some(w) = w else {
+                    i += 1;
+                    continue;
+                };
+                let fb = &mut falling_blocks[i];
+                let before = (fb.x, fb.y, fb.z);
+                let out = tick_falling_block(w, fb);
+                let moved = (fb.x, fb.y, fb.z) != before;
+                let info = (fb.dimension, fb.entity_id, fb.x, fb.y, fb.z, fb.on_ground, fb.state, fb.drop_item);
+                match out {
+                    FallOutcome::Falling => {
+                        if moved {
+                            outcomes.push((info, FallOutcome::Falling));
+                        }
+                        i += 1;
+                    }
+                    other => {
+                        falling_blocks.swap_remove(i);
+                        outcomes.push((info, other));
+                    }
+                }
+            }
+        }
+        let drops = guard.gamerules.get_bool(crate::vanilla::gamerules::rule::DO_ENTITY_DROPS);
+        for ((dim, eid, x, y, z, og, state, drop_item), out) in outcomes {
+            match out {
+                FallOutcome::Falling => guard.broadcast_dim(dim, encode_teleport_entity(eid, x, y, z, 0.0, 0.0, og, comp)),
+                FallOutcome::Land(pos) => {
+                    guard.broadcast_dim(dim, encode_remove_entities(&[eid], comp));
+                    if let Some(ev) = guard.world_for_mut(dim).set_block_with_events(pos, state, now_tick, interner).map(|(_, ev)| ev) {
+                        self.broadcast_world_events_locked(guard, dim, ev);
+                    }
+                    guard.broadcast_dim(dim, encode_block_update(pos, state as i32, comp));
+                }
+                FallOutcome::Drop => {
+                    guard.broadcast_dim(dim, encode_remove_entities(&[eid], comp));
+                    if drop_item && drops {
+                        let item = atomic_data::block_def_for_state(state).name;
+                        if let Some(id) = atomic_data::item_id_by_name(item) {
+                            self.spawn_dropped_item_locked(guard, dim, ItemStack::new(id as i32, 1), x, y, z);
+                        }
+                    }
+                }
+                FallOutcome::Discard => guard.broadcast_dim(dim, encode_remove_entities(&[eid], comp)),
+            }
+        }
+    }
+
+    fn tick_xp_orbs_locked(&self, guard: &mut TenantInner, runs_normally: bool) {
+        use crate::vanilla::entity_tick::{tick_xp_orb, OrbPlayer};
+        let comp = self.compression;
+        let players: Vec<OrbPlayer> = guard
+            .players
+            .values()
+            .map(|p| OrbPlayer {
+                eid: p.entity_id,
+                dim: p.dimension,
+                pos: [p.x, p.y, p.z],
+                eye: if p.pose == 5 { 1.27 } else { 1.62 },
+                active: !p.vitals.is_dead && p.gamemode != 3,
+            })
+            .collect();
+        let mut moved = Vec::new();
+        if runs_normally {
+            let TenantInner { xp_orbs, world, nether_world, end_world, .. } = &mut *guard;
+            let mut i = 0;
+            while i < xp_orbs.len() {
+                let w = match xp_orbs[i].dimension {
+                    Dimension::Overworld => Some(&*world),
+                    Dimension::TheNether => nether_world.as_deref(),
+                    Dimension::TheEnd => end_world.as_deref(),
+                };
+                let Some(w) = w else {
+                    i += 1;
+                    continue;
+                };
+                let o = &mut xp_orbs[i];
+                let before = (o.x, o.y, o.z);
+                if tick_xp_orb(w, o, &players) {
+                    moved.push((o.dimension, o.entity_id, None));
+                    xp_orbs.swap_remove(i);
+                    continue;
+                }
+                if (o.x, o.y, o.z) != before {
+                    moved.push((o.dimension, o.entity_id, Some((o.x, o.y, o.z, o.on_ground))));
+                }
+                i += 1;
+            }
+        }
+        for (dim, eid, pos) in moved {
+            match pos {
+                Some((x, y, z, og)) => guard.broadcast_dim(dim, encode_teleport_entity(eid, x, y, z, 0.0, 0.0, og, comp)),
+                None => guard.broadcast_dim(dim, encode_remove_entities(&[eid], comp)),
+            }
+        }
+        // Player.aiStep -> touch(entity) -> ExperienceOrb.playerTouch
+        for pl in &players {
+            if !pl.active {
+                continue;
+            }
+            let reach = atomic_world::physics::Aabb::of_entity(pl.pos[0], pl.pos[1], pl.pos[2], 0.6, 1.8);
+            let reach = atomic_world::physics::Aabb {
+                min: [reach.min[0] - 1.0, reach.min[1] - 0.5, reach.min[2] - 1.0],
+                max: [reach.max[0] + 1.0, reach.max[1] + 0.5, reach.max[2] + 1.0],
+            };
+            let mut i = 0;
+            while i < guard.xp_orbs.len() {
+                let o = &guard.xp_orbs[i];
+                let obb = atomic_world::physics::Aabb::of_entity(o.x, o.y, o.z, 0.5, 0.5);
+                if o.dimension != pl.dim || !reach.intersects(&obb) {
+                    i += 1;
+                    continue;
+                }
+                let (oeid, odim, value) = (o.entity_id, o.dimension, o.value);
+                let Some(p) = guard.players.get_mut(&pl.eid) else { break };
+                if p.vitals.take_xp_delay != 0 {
+                    break;
+                }
+                p.vitals.take_xp_delay = 2;
+                if value > 0 {
+                    p.vitals.give_experience_points(value);
+                }
+                guard.survival_dirty = true;
+                guard.broadcast_dim(odim, encode_take_item_entity(oeid, pl.eid, 1, comp));
+                let o = &mut guard.xp_orbs[i];
+                o.count -= 1;
+                if o.count <= 0 {
+                    guard.xp_orbs.swap_remove(i);
+                    guard.broadcast_dim(odim, encode_remove_entities(&[oeid], comp));
+                } else {
+                    i += 1;
+                }
+            }
+        }
+    }
+
+    /// `ServerboundChunkBatchReceivedPacket`
+    pub fn handle_chunk_batch_received(&self, entity_id: i32, desired: f32) {
+        if let Some(p) = self.inner.lock().players.get_mut(&entity_id) {
+            p.chunk_sender.on_batch_received(desired);
+        }
+    }
+
     pub fn handle_move_vehicle(&self, entity_id: i32, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) {
         let mut guard = self.inner.lock();
         let comp = self.compression;
@@ -6282,8 +6513,10 @@ impl TenantRuntime {
         global_tick: u64,
         hibernate_grace_ticks: u64,
         interner: &SectionInterner,
+        wire_cache: &SharedChunkWireCache,
     ) -> TenantTickResult {
         let mut guard = self.inner.lock();
+        let mut chunk_jobs: Vec<(crate::net::PacketTx, Dimension, Vec<(ChunkPos, ChunkOverlaySnapshot)>)> = Vec::new();
         self.last_active_tick.store(global_tick, Ordering::Relaxed);
         let mut timings = SubsystemTimings::default();
 
@@ -6341,6 +6574,29 @@ impl TenantRuntime {
         for _run in 0..n_runs {
         let runs_normally = guard.tick_rate.begin_run();
         let server_tick = guard.tick_rate.server_ticks;
+        // ServerGamePacketListenerImpl.tick -> PlayerChunkSender.sendNextChunks (every server tick)
+        {
+            let TenantInner { players, world, nether_world, end_world, .. } = &mut *guard;
+            for p in players.values_mut() {
+                if p.chunk_sender.pending.is_empty() {
+                    continue;
+                }
+                let Some(batch) = p.chunk_sender.next_batch(p.center_chunk) else { continue };
+                let w: &mut TenantWorld = match p.dimension {
+                    Dimension::Overworld => world,
+                    Dimension::TheNether => match nether_world.as_deref_mut() {
+                        Some(w) => w,
+                        None => continue,
+                    },
+                    Dimension::TheEnd => match end_world.as_deref_mut() {
+                        Some(w) => w,
+                        None => continue,
+                    },
+                };
+                let snaps = batch.into_iter().map(|c| (c, w.snapshot_chunk_overlay(c))).collect();
+                chunk_jobs.push((p.tx.clone(), p.dimension, snaps));
+            }
+        }
         let daylight = guard
             .gamerules
             .get_bool(crate::vanilla::gamerules::rule::DO_DAYLIGHT_CYCLE);
@@ -6695,6 +6951,11 @@ impl TenantRuntime {
                             }
                         }
                     }
+                    // ServerPlayer.doTick: resend experience when it changed
+                    if p.vitals.dirty_xp {
+                        p.vitals.dirty_xp = false;
+                        let _ = p.tx.try_send(encode_set_experience(p.vitals.xp_progress, p.vitals.xp_level, p.vitals.xp_total, comp));
+                    }
                     if p.vitals.dirty_health {
                         let _ = p.tx.try_send(encode_set_health(
                             p.vitals.health,
@@ -6720,27 +6981,54 @@ impl TenantRuntime {
             timings.vitals_ns += t0.elapsed().as_nanos() as u64;
         }
 
+        // 3b. Falling blocks
+        if runs_normally && !guard.falling_blocks.is_empty() {
+            self.tick_falling_blocks_locked(&mut guard, global_tick, interner);
+        }
+
+        // 3c. Experience orbs: movement (world tick) and player absorption (player tick)
+        if !guard.xp_orbs.is_empty() {
+            self.tick_xp_orbs_locked(&mut guard, runs_normally);
+        }
+
         if runs_normally {
-        // 4. Primed TNT Fuses & Explosions
+        // 4. Primed TNT (PrimedTnt.tick: gravity, move, drag, fuse) & explosions
         if !guard.primed_tnts.is_empty() {
             let mut exploded = Vec::new();
-            for i in (0..guard.primed_tnts.len()).rev() {
-                if guard.primed_tnts[i].fuse_ticks <= 1 {
-                    exploded.push(guard.primed_tnts.remove(i));
-                } else {
-                    guard.primed_tnts[i].fuse_ticks -= 1;
+            let mut moved = Vec::new();
+            {
+                let TenantInner { primed_tnts, world, nether_world, end_world, .. } = &mut *guard;
+                let mut i = 0;
+                while i < primed_tnts.len() {
+                    let w = match primed_tnts[i].dimension {
+                        Dimension::Overworld => Some(&*world),
+                        Dimension::TheNether => nether_world.as_deref(),
+                        Dimension::TheEnd => end_world.as_deref(),
+                    };
+                    let Some(w) = w else {
+                        i += 1;
+                        continue;
+                    };
+                    let t = &mut primed_tnts[i];
+                    let before = (t.x, t.y, t.z);
+                    if crate::vanilla::entity_tick::tick_tnt(w, t) {
+                        exploded.push(primed_tnts.remove(i));
+                        continue;
+                    }
+                    if (t.x, t.y, t.z) != before {
+                        moved.push((t.dimension, t.entity_id, t.x, t.y, t.z, t.on_ground));
+                    }
+                    i += 1;
                 }
+            }
+            for (dim, eid, x, y, z, og) in moved {
+                guard.broadcast_dim(dim, encode_teleport_entity(eid, x, y, z, 0.0, 0.0, og, comp));
             }
             for tnt in exploded {
                 guard.broadcast_dim(tnt.dimension, encode_remove_entities(&[tnt.entity_id], comp));
-                self.detonate_explosion_locked(
-                    &mut guard,
-                    tnt.dimension,
-                    BlockPos::new(tnt.x.floor() as i32, tnt.y.floor() as i32, tnt.z.floor() as i32),
-                    4.0,
-                    global_tick,
-                    interner,
-                );
+                // PrimedTnt.explode(): center at getY(0.0625)
+                let cy = tnt.y + 0.0625 * 0.98;
+                self.detonate_explosion_at_locked(&mut guard, tnt.dimension, (tnt.x, cy, tnt.z), 4.0, global_tick, interner);
             }
         }
 
@@ -7334,152 +7622,128 @@ impl TenantRuntime {
             let mut loyalty_returns: Vec<(i32, Dimension, ItemStack, f64, f64, f64)> = Vec::new();
 
             for i in 0..guard.arrows.len() {
-                let (dim, shooter, dmg, kind, nx, ny, nz, vx, vz, eid) = {
-                    let a = &mut guard.arrows[i];
-                    a.age_ticks += 1;
-                    let gravity = match a.kind {
-                        ProjectileKind::WindCharge | ProjectileKind::WitherSkull { .. } => 0.0,
-                        ProjectileKind::EnderPearl => 0.03,
-                        _ => 0.05,
-                    };
-                    let drag = match a.kind {
-                        ProjectileKind::WindCharge | ProjectileKind::WitherSkull { .. } => 1.0,
-                        _ => 0.99,
-                    };
-                    a.x += a.vx;
-                    a.y += a.vy;
-                    a.z += a.vz;
-                    a.vx *= drag;
-                    a.vz *= drag;
-                    a.vy = a.vy * drag - gravity;
-                    (a.dimension, a.shooter_id, a.damage, a.kind, a.x, a.y, a.z, a.vx, a.vz, a.entity_id)
-                };
-                if guard.arrows[i].age_ticks > 160 {
-                    if let ProjectileKind::Trident { loyalty, item, .. } = kind {
-                        if loyalty > 0 {
-                            loyalty_returns.push((shooter, dim, item, nx, ny, nz));
-                        }
-                    }
-                    remove_arrows.push(i);
-                    continue;
-                }
-                let mid_pos = BlockPos::new(
-                    (nx - vx * 0.5).floor() as i32,
-                    (ny - guard.arrows[i].vy * 0.5).floor() as i32,
-                    (nz - vz * 0.5).floor() as i32,
-                );
-                let hit_pos = BlockPos::new(nx.floor() as i32, ny.floor() as i32, nz.floor() as i32);
-                let hit_block = guard
-                    .world_for(dim)
-                    .map(|w| {
-                        blocks::is_solid_collision(w.get_block(mid_pos))
-                            || blocks::is_solid_collision(w.get_block(hit_pos))
-                    })
-                    .unwrap_or(false);
-                if hit_block {
-                    match kind {
-                        ProjectileKind::EnderPearl => pearl_tps.push((shooter, dim, nx, ny + 0.5, nz)),
-                        ProjectileKind::WindCharge => wind_bursts.push((dim, nx, ny, nz)),
-                        ProjectileKind::WitherSkull { .. } => skull_blasts.push((dim, hit_pos)),
-                        ProjectileKind::Trident { loyalty, item, .. } => {
-                            if loyalty > 0 {
-                                loyalty_returns.push((shooter, dim, item, nx, ny, nz));
-                            }
-                        }
-                        _ => {}
-                    }
-                    remove_arrows.push(i);
-                    continue;
-                }
-
-                let mut hit = false;
-                let mut keep_flying = false;
+                use crate::vanilla::entity_tick::{tick_projectile, HitBox, HitTarget};
+                use atomic_world::physics::Aabb;
+                let dim = guard.arrows[i].dimension;
+                let shooter = guard.arrows[i].shooter_id;
+                let mut targets: Vec<HitBox> = Vec::new();
                 for p in guard.players.values() {
-                    if p.entity_id == shooter || p.dimension != dim || p.vitals.is_dead {
+                    if p.entity_id == shooter || p.dimension != dim || p.vitals.is_dead || p.gamemode == 3 {
                         continue;
                     }
-                    let d2 = (p.x - nx).powi(2) + (p.y + 0.9 - ny).powi(2) + (p.z - nz).powi(2);
-                    if d2 <= 1.2 {
-                        let kb_mul = match kind {
-                            ProjectileKind::Arrow { punch, .. } => 0.25 + 0.18 * (punch as f64),
-                            _ => 0.25,
-                        };
-                        match kind {
-                            ProjectileKind::EnderPearl => pearl_tps.push((shooter, dim, nx, ny + 0.5, nz)),
-                            ProjectileKind::WindCharge => wind_bursts.push((dim, nx, ny, nz)),
-                            ProjectileKind::WitherSkull { .. } => {
-                                skull_blasts.push((dim, hit_pos));
-                                player_hits.push((p.entity_id, shooter, dmg, (vx * kb_mul, 0.28, vz * kb_mul), kind));
-                            }
-                            ProjectileKind::Trident { loyalty, channeling, item } => {
-                                let bonus = if channeling { 5.0 } else { 0.0 };
-                                player_hits.push((p.entity_id, shooter, dmg + bonus, (vx * kb_mul, 0.28, vz * kb_mul), kind));
-                                if loyalty > 0 {
-                                    loyalty_returns.push((shooter, dim, item, nx, ny, nz));
-                                }
-                            }
-                            ProjectileKind::Arrow { .. } => {
-                                player_hits.push((p.entity_id, shooter, dmg, (vx * kb_mul, 0.28, vz * kb_mul), kind));
-                            }
-                        }
-                        if let ProjectileKind::Arrow { pierce_left, .. } = &mut guard.arrows[i].kind {
-                            if *pierce_left > 0 {
-                                *pierce_left -= 1;
-                                keep_flying = true;
-                            }
-                        }
-                        if !keep_flying {
-                            remove_arrows.push(i);
-                        }
-                        hit = true;
-                        break;
-                    }
-                }
-                if hit {
-                    continue;
+                    let h = match p.pose {
+                        5 => 1.5,
+                        1 | 3 | 4 => 0.6,
+                        2 => 0.2,
+                        _ => 1.8,
+                    };
+                    targets.push(HitBox { target: HitTarget::Player(p.entity_id), bb: Aabb::of_entity(p.x, p.y, p.z, 0.6, h) });
                 }
                 for (mi, m) in guard.mobs.iter().enumerate() {
-                    if m.entity_id == shooter || m.dimension != dim {
+                    if m.entity_id == shooter || m.dimension != dim || m.health <= 0.0 {
                         continue;
                     }
-                    let d2 = (m.x - nx).powi(2) + (m.y + 0.9 - ny).powi(2) + (m.z - nz).powi(2);
-                    if d2 <= 1.4 {
-                        let kb_mul = match kind {
-                            ProjectileKind::Arrow { punch, .. } => 0.25 + 0.18 * (punch as f64),
-                            _ => 0.25,
-                        };
-                        match kind {
-                            ProjectileKind::EnderPearl => pearl_tps.push((shooter, dim, nx, ny + 0.5, nz)),
-                            ProjectileKind::WindCharge => wind_bursts.push((dim, nx, ny, nz)),
-                            ProjectileKind::WitherSkull { .. } => {
-                                skull_blasts.push((dim, hit_pos));
-                                mob_hits.push((mi, shooter, dmg, (vx * kb_mul, 0.28, vz * kb_mul), kind));
+                    let s = if m.is_baby { 0.5 } else { 1.0 };
+                    let (w, h) = (m.def().width as f64 * s, m.def().height as f64 * s);
+                    targets.push(HitBox { target: HitTarget::Mob(mi), bb: Aabb::of_entity(m.x, m.y, m.z, w, h) });
+                }
+                let step = {
+                    let TenantInner { arrows, world, nether_world, end_world, .. } = &mut *guard;
+                    let w = match dim {
+                        Dimension::Overworld => Some(&*world),
+                        Dimension::TheNether => nether_world.as_deref(),
+                        Dimension::TheEnd => end_world.as_deref(),
+                    };
+                    match w {
+                        Some(w) => tick_projectile(w, &mut arrows[i], &targets),
+                        None => continue,
+                    }
+                };
+                let (kind, dmg, eid) = (guard.arrows[i].kind, guard.arrows[i].damage, guard.arrows[i].entity_id);
+                let a = &guard.arrows[i];
+                let (nx, ny, nz, vx, vz) = (a.x, a.y, a.z, a.vx, a.vz);
+                if step.despawn {
+                    remove_arrows.push(i);
+                    continue;
+                }
+                let kb_mul = match kind {
+                    ProjectileKind::Arrow { punch, .. } => 0.25 + 0.18 * (punch as f64),
+                    _ => 0.25,
+                };
+                let hit_pos = BlockPos::new(nx.floor() as i32, ny.floor() as i32, nz.floor() as i32);
+                let mut remove = false;
+                for t in &step.entity_hits {
+                    let kb = (vx * kb_mul, 0.28, vz * kb_mul);
+                    match kind {
+                        ProjectileKind::EnderPearl => {
+                            let o = step.old_pos;
+                            pearl_tps.push((shooter, dim, o[0], o[1], o[2]));
+                        }
+                        ProjectileKind::WindCharge => wind_bursts.push((dim, nx, ny, nz)),
+                        ProjectileKind::Snowball | ProjectileKind::Egg => {
+                            // Snowballs only hurt blazes (3.0); eggs deal 0 damage.
+                            if let (ProjectileKind::Snowball, HitTarget::Mob(mi)) = (kind, *t) {
+                                if guard.mobs.get(mi).is_some_and(|m| m.def().name == "blaze") {
+                                    mob_hits.push((mi, shooter, 3.0, kb, kind));
+                                }
                             }
-                            ProjectileKind::Trident { loyalty, channeling, item } => {
-                                let bonus = if channeling { 5.0 } else { 0.0 };
-                                mob_hits.push((mi, shooter, dmg + bonus, (vx * kb_mul, 0.28, vz * kb_mul), kind));
+                        }
+                        _ => {
+                            if matches!(kind, ProjectileKind::WitherSkull { .. }) {
+                                skull_blasts.push((dim, hit_pos));
+                            }
+                            let bonus = match kind {
+                                ProjectileKind::Trident { channeling: true, .. } => 5.0,
+                                _ => 0.0,
+                            };
+                            match *t {
+                                HitTarget::Player(pid) => player_hits.push((pid, shooter, dmg + bonus, kb, kind)),
+                                HitTarget::Mob(mi) => mob_hits.push((mi, shooter, dmg + bonus, kb, kind)),
+                            }
+                            if let ProjectileKind::Trident { loyalty, item, .. } = kind {
                                 if loyalty > 0 {
                                     loyalty_returns.push((shooter, dim, item, nx, ny, nz));
                                 }
                             }
-                            ProjectileKind::Arrow { .. } => {
-                                mob_hits.push((mi, shooter, dmg, (vx * kb_mul, 0.28, vz * kb_mul), kind));
+                        }
+                    }
+                    if let ProjectileKind::Arrow { pierce_left, .. } = &mut guard.arrows[i].kind {
+                        if *pierce_left > 0 {
+                            *pierce_left -= 1;
+                            continue;
+                        }
+                    }
+                    remove = true;
+                }
+                if !remove {
+                    if let Some(b) = step.block_hit {
+                        match kind {
+                            ProjectileKind::EnderPearl => {
+                                let o = step.old_pos;
+                                pearl_tps.push((shooter, dim, o[0], o[1], o[2]));
+                                remove = true;
                             }
-                        }
-                        if let ProjectileKind::Arrow { pierce_left, .. } = &mut guard.arrows[i].kind {
-                            if *pierce_left > 0 {
-                                *pierce_left -= 1;
-                                keep_flying = true;
+                            ProjectileKind::WindCharge => {
+                                wind_bursts.push((dim, nx, ny, nz));
+                                remove = true;
                             }
+                            ProjectileKind::WitherSkull { .. } => {
+                                skull_blasts.push((dim, b.pos));
+                                remove = true;
+                            }
+                            ProjectileKind::Snowball | ProjectileKind::Egg => remove = true,
+                            ProjectileKind::Trident { loyalty, item, .. } if loyalty > 0 => {
+                                loyalty_returns.push((shooter, dim, item, nx, ny, nz));
+                                remove = true;
+                            }
+                            // Arrows and tridents stick in the block.
+                            _ => {}
                         }
-                        if !keep_flying {
-                            remove_arrows.push(i);
-                        }
-                        hit = true;
-                        break;
                     }
                 }
-                if !hit || keep_flying {
+                if remove {
+                    remove_arrows.push(i);
+                } else if step.moved {
                     guard.broadcast_dim(dim, encode_teleport_entity(eid, nx, ny, nz, 0.0, 0.0, false, comp));
                 }
             }
@@ -7505,7 +7769,7 @@ impl TenantRuntime {
                     false
                 };
                 if tp_ok {
-                    self.damage_player_locked(&mut guard, shooter, 5.0, damage_type_id::FALL, None, None);
+                    self.damage_player_locked(&mut guard, shooter, 5.0, damage_type_id::ENDER_PEARL, None, None);
                 }
             }
             // Wind Charge AoE impulse + toggle levers & oak doors within 2 blocks!
@@ -7589,7 +7853,13 @@ impl TenantRuntime {
                 }
             }
             for (pid, shooter, dmg, kb, kind) in player_hits {
-                self.damage_player_locked(&mut guard, pid, dmg, damage_type_id::ARROW, Some(shooter), Some(kb));
+                let dtype = match kind {
+                    ProjectileKind::Trident { .. } => damage_type_id::TRIDENT,
+                    ProjectileKind::Snowball | ProjectileKind::Egg | ProjectileKind::EnderPearl => damage_type_id::THROWN,
+                    _ => damage_type_id::ARROW,
+                };
+                let shooter = (shooter >= 0).then_some(shooter);
+                self.damage_player_locked(&mut guard, pid, dmg, dtype, shooter, Some(kb));
                 if let Some(p) = guard.players.get_mut(&pid) {
                     if matches!(kind, ProjectileKind::Arrow { flame: true, .. }) {
                         p.vitals.fire_ticks = p.vitals.fire_ticks.max(100);
@@ -7948,6 +8218,17 @@ impl TenantRuntime {
             }
             guard.last_flush_tick = global_tick;
         }
+        let seed = guard.meta.seed;
+        drop(guard);
+        // Chunk encoding happens off the tenant lock.
+        for (tx, dim, snaps) in chunk_jobs {
+            let _ = tx.try_send(encode_chunk_batch_start(comp));
+            let count = snaps.len() as i32;
+            for (cpos, snap) in &snaps {
+                let _ = tx.try_send(encode_chunk_from_snapshot_dim(dim, seed, *cpos, snap, comp, interner, wire_cache));
+            }
+            let _ = tx.try_send(encode_chunk_batch_finished(count, comp));
+        }
 
         TenantTickResult {
             should_hibernate: false,
@@ -7967,6 +8248,22 @@ impl TenantRuntime {
         current_tick: u64,
         interner: &SectionInterner,
     ) {
+        let c = (center.x as f64 + 0.5, center.y as f64 + 0.5, center.z as f64 + 0.5);
+        self.detonate_explosion_at_locked(guard, dim, c, radius, current_tick, interner);
+    }
+
+    /// Explosion at an exact point: block destruction, entity damage and the
+    /// `ClientboundExplodePacket` every player in range receives (`ServerLevel.explode`).
+    fn detonate_explosion_at_locked(
+        &self,
+        guard: &mut TenantInner,
+        dim: Dimension,
+        c: (f64, f64, f64),
+        radius: f32,
+        current_tick: u64,
+        interner: &SectionInterner,
+    ) {
+        let center = BlockPos::new(c.0.floor() as i32, c.1.floor() as i32, c.2.floor() as i32);
         let comp = self.compression;
         let destroyed = guard
             .world_for_mut(dim)
@@ -7974,10 +8271,17 @@ impl TenantRuntime {
         for (pos, _old) in destroyed {
             guard.broadcast_dim(dim, encode_block_update(pos, blocks::AIR as i32, comp));
         }
+        // ServerExplosion.isSmall(): radius < 2 -> small particle, else emitter
+        let particle = if radius < 2.0 { 22 } else { 21 };
+        const GENERIC_EXPLODE_SOUND: i32 = 615;
+        let pkt = encode_explode(c, None, particle, GENERIC_EXPLODE_SOUND, comp);
+        for p in guard.players.values() {
+            if p.dimension == dim && (p.x - c.0).powi(2) + (p.y - c.1).powi(2) + (p.z - c.2).powi(2) < 4096.0 {
+                let _ = p.tx.try_send(pkt.clone());
+            }
+        }
         // Blast damage & knockback to players within 2 * radius
-        let cx = center.x as f64 + 0.5;
-        let cy = center.y as f64 + 0.5;
-        let cz = center.z as f64 + 0.5;
+        let (cx, cy, cz) = c;
         let max_r = (radius * 2.0) as f64;
         let hits: Vec<(i32, f32, (f64, f64, f64))> = guard
             .players
@@ -8301,6 +8605,20 @@ impl TenantRuntime {
 /// Helper exposed for redstone/tests.
 pub fn debug_received_power(world: &TenantWorld, pos: BlockPos) -> u8 {
     redstone::received_power(world, pos)
+}
+
+/// `Projectile.shootFromRotation(shooter, xRot, yRot, 0, velocity, inaccuracy)` motion (without
+/// the shooter's known movement), with the vanilla triangular spread.
+pub(crate) fn shoot_from_rotation(yaw: f32, pitch: f32, velocity: f32, inaccuracy: f32, seed: u64) -> [f64; 3] {
+    let r = std::f32::consts::PI / 180.0;
+    let x = (-(yaw * r).sin() * (pitch * r).cos()) as f64;
+    let y = (-(pitch * r).sin()) as f64;
+    let z = ((yaw * r).cos() * (pitch * r).cos()) as f64;
+    let len = (x * x + y * y + z * z).sqrt();
+    let spread = 0.0172275 * inaccuracy as f64;
+    let tri = |k: u64| spread * (rnd_unit(seed ^ k) - rnd_unit(seed ^ (k << 8)));
+    let v = velocity as f64;
+    [(x / len + tri(1)) * v, (y / len + tri(2)) * v, (z / len + tri(3)) * v]
 }
 
 /// Deterministic uniform [0, 1) from a seed (splitmix64).

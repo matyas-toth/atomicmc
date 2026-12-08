@@ -96,6 +96,7 @@ pub mod play_cb {
     pub const DAMAGE_EVENT: i32 = 0x19;
     pub const DISCONNECT: i32 = 0x1C;
     pub const ENTITY_EVENT: i32 = 0x1E;
+    pub const EXPLODE: i32 = 0x20;
     pub const FORGET_LEVEL_CHUNK: i32 = 0x21;
     pub const GAME_EVENT: i32 = 0x22;
     pub const HURT_ANIMATION: i32 = 0x24;
@@ -177,6 +178,7 @@ pub mod dimension_type_id {
 pub mod damage_type_id {
     pub const ARROW: i32 = 0;
     pub const DROWN: i32 = 6;
+    pub const ENDER_PEARL: i32 = 8;
     pub const EXPLOSION: i32 = 9;
     pub const FALL: i32 = 10;
     pub const GENERIC: i32 = 18;
@@ -189,5 +191,7 @@ pub mod damage_type_id {
     pub const PLAYER_ATTACK: i32 = 34;
     pub const SONIC_BOOM: i32 = 36;
     pub const STARVE: i32 = 39;
+    pub const THROWN: i32 = 43;
+    pub const TRIDENT: i32 = 44;
     pub const WITHER: i32 = 47;
 }

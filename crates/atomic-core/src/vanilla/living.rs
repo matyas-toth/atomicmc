@@ -69,6 +69,10 @@ pub fn tick_player(v: &mut PlayerVitals, env: &TickEnv) -> Vec<DamageRequest> {
     }
     v.tick_count = v.tick_count.wrapping_add(1);
     let tc = v.tick_count as i32;
+    // Player.tick
+    if v.take_xp_delay > 0 {
+        v.take_xp_delay -= 1;
+    }
 
     // Entity.baseTick: water extinguishes, fire ticks.
     if env.eye_in_water && v.fire_ticks > 0 {
@@ -340,6 +344,37 @@ pub fn player_max_health(p: &crate::tenant::ConnectedPlayer) -> f32 {
     let effs: Vec<(u8, u8)> = p.vitals.effects.list.iter().map(|x| (x.effect_id, x.amplifier)).collect();
     let ov = at::with_effect_modifiers(&p.attributes, &effs);
     at::compute_value(AttrHolder::Player, at::attr::MAX_HEALTH, at::get(&ov, at::attr::MAX_HEALTH)) as f32
+}
+
+/// Current value of a player attribute (with status-effect modifiers).
+pub fn player_attribute(p: &crate::tenant::ConnectedPlayer, name: &str) -> f64 {
+    use super::attributes::{self as at, AttrHolder};
+    let Some(id) = at::attr_id(name) else { return 0.0 };
+    let effs: Vec<(u8, u8)> = p.vitals.effects.list.iter().map(|x| (x.effect_id, x.amplifier)).collect();
+    let ov = at::with_effect_modifiers(&p.attributes, &effs);
+    at::compute_value(AttrHolder::Player, id, at::get(&ov, id))
+}
+
+/// `Block.fallOn` -> `LivingEntity.causeFallDamage` amount for a player landing on `state`
+/// (`floor((fallDistance + 1e-6 - safe_fall_distance) * blockMultiplier * fall_damage_multiplier)`).
+pub fn player_fall_damage(p: &crate::tenant::ConnectedPlayer, fall_distance: f64, state: u16) -> f32 {
+    let name = atomic_data::block_def_for_state(state).name;
+    let (fd, mult) = match name {
+        "hay_block" | "honey_block" => (fall_distance, 0.2),
+        n if n.ends_with("_bed") => (fall_distance, 0.5),
+        // SlimeBlock.fallOn: no damage unless the entity suppresses bounce (sneaking)
+        "slime_block" if !p.vitals.is_sneaking => (fall_distance, 0.0),
+        // PointedDripstoneBlock.fallOn (tip pointing up): +2 distance, double damage
+        "pointed_dripstone"
+            if atomic_data::block_state::get_property(state, "vertical_direction") == Some("up")
+                && atomic_data::block_state::get_property(state, "thickness") == Some("tip") =>
+        {
+            (fall_distance + 2.0, 2.0)
+        }
+        _ => (fall_distance, 1.0),
+    };
+    let power = fd + 1.0e-6 - player_attribute(p, "safe_fall_distance");
+    (power * mult as f64 * player_attribute(p, "fall_damage_multiplier")).floor().max(0.0) as f32
 }
 
 /// `minecraft:health_boost` status effect id.

@@ -100,6 +100,8 @@ pub struct WorldMutationEvents {
     pub fizzes: Vec<BlockPos>,
     pub ignited_tnt: Vec<BlockPos>,
     pub triggered_dispensers: Vec<BlockPos>,
+    /// `FallingBlockEntity.fall`: (origin, falling state); the origin already holds its fluid.
+    pub falling_blocks: Vec<(BlockPos, u16)>,
     pub fluids_ns: u64,
     pub redstone_ns: u64,
 }
@@ -170,6 +172,7 @@ impl TenantWorld {
             fizzes: Vec::new(),
             ignited_tnt: rres.ignited_tnt,
             triggered_dispensers: rres.triggered_dispensers,
+            falling_blocks: Vec::new(),
             fluids_ns: 0,
             redstone_ns: 0,
         }
@@ -582,16 +585,15 @@ impl TenantWorld {
             self.scheduled_pending.remove(&(pos, kind));
             match kind {
                 ScheduledTickKind::Gravity => {
+                    // FallingBlock.tick: isFree(below) && y >= minY -> FallingBlockEntity.fall
                     let st = self.get_block(pos);
-                    if blocks::is_gravity_block(st) && pos.y > min_y + 1 {
-                        let below = BlockPos::new(pos.x, pos.y - 1, pos.z);
-                        let below_st = self.get_block(below);
-                        if blocks::is_air(below_st) || blocks::is_fluid(below_st) {
-                            self.set_block(pos, blocks::AIR, current_tick, interner);
-                            self.set_block(below, st, current_tick, interner);
-                            events.block_updates.push((pos, blocks::AIR));
-                            events.block_updates.push((below, st));
-                        }
+                    let below = BlockPos::new(pos.x, pos.y - 1, pos.z);
+                    if blocks::is_gravity_block(st) && pos.y >= min_y && blocks::is_falling_free(self.get_block(below)) {
+                        let fluid = if atomic_data::is_waterlogged(st) { blocks::WATER } else { blocks::AIR };
+                        let falling = atomic_data::block_state::with_property(st, "waterlogged", "false").unwrap_or(st);
+                        self.set_block(pos, fluid, current_tick, interner);
+                        events.block_updates.push((pos, fluid));
+                        events.falling_blocks.push((pos, falling));
                     }
                 }
                 ScheduledTickKind::Fluid => {
@@ -1270,10 +1272,12 @@ mod tests {
         assert_eq!(world.get_block(p), blocks::SAND);
         assert_eq!(world.scheduled_tick_count(), 1);
 
-        let updates = world.process_scheduled_ticks(12, &interner);
-        assert_eq!(updates.len(), 2);
+        // FallingBlock.tick: the block leaves its fluid (air) behind and becomes an entity.
+        let ev = world.process_scheduled_ticks_full(12, &interner);
+        assert_eq!(ev.block_updates, vec![(p, blocks::AIR)]);
+        assert_eq!(ev.falling_blocks, vec![(p, blocks::SAND)]);
         assert_eq!(world.get_block(p), blocks::AIR);
-        assert_eq!(world.get_block(BlockPos::new(5, 99, 5)), blocks::SAND);
+        assert_eq!(world.get_block(BlockPos::new(5, 99, 5)), blocks::AIR);
 
         for i in 0..(SPARSE_PROMOTION_THRESHOLD + 8) {
             let lx = (i % 16) as i32;
