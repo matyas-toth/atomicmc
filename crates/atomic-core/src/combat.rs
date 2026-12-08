@@ -74,12 +74,14 @@ impl ActiveEffects {
     }
 
     pub fn add(&mut self, effect_id: u8, amplifier: u8, duration_ticks: i32) {
-        if effect_id >= 64 || duration_ticks <= 0 {
+        // `-1` = infinite duration (vanilla `MobEffectInstance.INFINITE_DURATION`).
+        if effect_id >= 64 || (duration_ticks <= 0 && duration_ticks != -1) {
             return;
         }
+        let longer = |new: i32, old: i32| old != -1 && (new == -1 || new > old);
         if let Some(existing) = self.list.iter_mut().find(|e| e.effect_id == effect_id) {
             if amplifier > existing.amplifier
-                || (amplifier == existing.amplifier && duration_ticks > existing.duration_ticks)
+                || (amplifier == existing.amplifier && longer(duration_ticks, existing.duration_ticks))
             {
                 existing.amplifier = amplifier;
                 existing.duration_ticks = duration_ticks;
@@ -567,10 +569,65 @@ impl PlayerVitals {
         if amount <= 0 {
             return;
         }
-        self.xp_total = self.xp_total.saturating_add(amount);
-        let (lvl, prog) = xp_level_from_total(self.xp_total);
-        self.xp_level = lvl;
-        self.xp_progress = prog;
+        self.give_experience_points(amount);
+    }
+
+    /// Vanilla `Player.getXpNeededForNextLevel()`.
+    pub fn xp_needed_for_next_level(&self) -> i32 {
+        let l = self.xp_level;
+        if l >= 30 {
+            112 + (l - 30) * 9
+        } else if l >= 15 {
+            37 + (l - 15) * 5
+        } else {
+            7 + l * 2
+        }
+    }
+
+    /// Vanilla `Player.giveExperiencePoints`.
+    pub fn give_experience_points(&mut self, amount: i32) {
+        self.xp_progress += amount as f32 / self.xp_needed_for_next_level() as f32;
+        self.xp_total = (self.xp_total as i64 + amount as i64).clamp(0, i32::MAX as i64) as i32;
+        while self.xp_progress < 0.0 {
+            let f = self.xp_progress * self.xp_needed_for_next_level() as f32;
+            if self.xp_level > 0 {
+                self.give_experience_levels(-1);
+                self.xp_progress = 1.0 + f / self.xp_needed_for_next_level() as f32;
+            } else {
+                self.give_experience_levels(-1);
+                self.xp_progress = 0.0;
+            }
+        }
+        while self.xp_progress >= 1.0 {
+            self.xp_progress = (self.xp_progress - 1.0) * self.xp_needed_for_next_level() as f32;
+            self.give_experience_levels(1);
+            self.xp_progress /= self.xp_needed_for_next_level() as f32;
+        }
+        self.dirty_xp = true;
+    }
+
+    /// Vanilla `Player.giveExperienceLevels`.
+    pub fn give_experience_levels(&mut self, levels: i32) {
+        self.xp_level = self.xp_level.saturating_add(levels);
+        if self.xp_level < 0 {
+            self.xp_level = 0;
+            self.xp_progress = 0.0;
+            self.xp_total = 0;
+        }
+        self.dirty_xp = true;
+    }
+
+    /// Vanilla `Player.setExperiencePoints` (progress within the current level; total unchanged).
+    pub fn set_experience_points(&mut self, points: i32) {
+        let needed = self.xp_needed_for_next_level() as f32;
+        let max = (needed - 1.0) / needed;
+        self.xp_progress = (points as f32 / needed).clamp(0.0, max);
+        self.dirty_xp = true;
+    }
+
+    /// Vanilla `Player.setExperienceLevels`.
+    pub fn set_experience_levels(&mut self, level: i32) {
+        self.xp_level = level;
         self.dirty_xp = true;
     }
 
@@ -598,7 +655,9 @@ impl PlayerVitals {
             let mut sat_lvl = 0u8;
 
             for e in &mut self.effects.list {
-                e.duration_ticks -= 1;
+                if e.duration_ticks != -1 {
+                    e.duration_ticks -= 1;
+                }
                 if !is_creative {
                     match e.effect_id {
                         effect_id::REGENERATION => {
@@ -628,7 +687,7 @@ impl PlayerVitals {
                         _ => {}
                     }
                 }
-                if e.duration_ticks <= 0 {
+                if e.duration_ticks == 0 {
                     expired.push(e.effect_id);
                 }
             }

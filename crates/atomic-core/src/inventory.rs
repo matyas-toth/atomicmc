@@ -1047,6 +1047,9 @@ pub enum BlockEntityState {
     Hopper(HopperState),
     Dispenser(DispenserState),
     Beacon(BeaconState),
+    /// Data-only block entity (signs, banners, skulls, ...): all vanilla NBT lives in
+    /// `TenantInner::block_entity_extra`.
+    Generic,
 }
 
 impl BlockEntityState {
@@ -1063,7 +1066,7 @@ impl BlockEntityState {
             BlockEntityState::BrewingStand(bs) => comparator_container_signal(&bs.slots),
             BlockEntityState::Hopper(h) => comparator_container_signal(&h.slots),
             BlockEntityState::Dispenser(d) => comparator_container_signal(&d.slots),
-            BlockEntityState::Beacon(_) => 0,
+            BlockEntityState::Beacon(_) | BlockEntityState::Generic => 0,
         }
     }
 }

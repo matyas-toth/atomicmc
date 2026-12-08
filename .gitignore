@@ -7,3 +7,4 @@ dashboard/.next/
 *.tmp
 __pycache__/
 *.pyc
+parity-tests/out/

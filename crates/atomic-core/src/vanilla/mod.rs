@@ -1,0 +1,18 @@
+//! Vanilla-faithful subsystems shared by every tenant (tick rate, game rules, commands).
+
+pub mod anvil_export;
+pub mod args;
+pub mod attributes;
+pub mod cmd_data;
+pub mod cmd_entity;
+pub mod cmd_execute;
+pub mod cmd_items;
+pub mod cmd_misc;
+pub mod cmd_world;
+pub mod commands;
+pub mod entity_nbt;
+pub mod gamerules;
+pub mod nbt;
+pub mod persist;
+pub mod selector;
+pub mod tick_rate;

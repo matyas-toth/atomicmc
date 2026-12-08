@@ -1,0 +1,207 @@
+//! Vanilla attributes (`net.minecraft.world.entity.ai.attributes`): registry defaults/ranges,
+//! per-entity base values, modifiers and `AttributeInstance.calculateValue`.
+//!
+//! Storage is sparse: entities carry only attributes whose base or modifiers differ from the
+//! type default, so unmodified entities pay nothing.
+
+/// `(registry path, default, min, max)` in registry (protocol id) order.
+pub static ATTRIBUTES: [(&str, f64, f64, f64); 35] = [
+    ("armor", 0.0, 0.0, 30.0),
+    ("armor_toughness", 0.0, 0.0, 20.0),
+    ("attack_damage", 2.0, 0.0, 2048.0),
+    ("attack_knockback", 0.0, 0.0, 5.0),
+    ("attack_speed", 4.0, 0.0, 1024.0),
+    ("block_break_speed", 1.0, 0.0, 1024.0),
+    ("block_interaction_range", 4.5, 0.0, 64.0),
+    ("burning_time", 1.0, 0.0, 1024.0),
+    ("camera_distance", 4.0, 0.0, 32.0),
+    ("explosion_knockback_resistance", 0.0, 0.0, 1.0),
+    ("entity_interaction_range", 3.0, 0.0, 64.0),
+    ("fall_damage_multiplier", 1.0, 0.0, 100.0),
+    ("flying_speed", 0.4, 0.0, 1024.0),
+    ("follow_range", 32.0, 0.0, 2048.0),
+    ("gravity", 0.08, -1.0, 1.0),
+    ("jump_strength", 0.42, 0.0, 32.0),
+    ("knockback_resistance", 0.0, 0.0, 1.0),
+    ("luck", 0.0, -1024.0, 1024.0),
+    ("max_absorption", 0.0, 0.0, 2048.0),
+    ("max_health", 20.0, 1.0, 1024.0),
+    ("mining_efficiency", 0.0, 0.0, 1024.0),
+    ("movement_efficiency", 0.0, 0.0, 1.0),
+    ("movement_speed", 0.7, 0.0, 1024.0),
+    ("oxygen_bonus", 0.0, 0.0, 1024.0),
+    ("safe_fall_distance", 3.0, -1024.0, 1024.0),
+    ("scale", 1.0, 0.0625, 16.0),
+    ("sneaking_speed", 0.3, 0.0, 1.0),
+    ("spawn_reinforcements", 0.0, 0.0, 1.0),
+    ("step_height", 0.6, 0.0, 10.0),
+    ("submerged_mining_speed", 0.2, 0.0, 20.0),
+    ("sweeping_damage_ratio", 0.0, 0.0, 1.0),
+    ("tempt_range", 10.0, 0.0, 2048.0),
+    ("water_movement_efficiency", 0.0, 0.0, 1.0),
+    ("waypoint_transmit_range", 0.0, 0.0, 6.0e7),
+    ("waypoint_receive_range", 0.0, 0.0, 6.0e7),
+];
+
+pub mod attr {
+    pub const ARMOR: u8 = 0;
+    pub const ARMOR_TOUGHNESS: u8 = 1;
+    pub const ATTACK_DAMAGE: u8 = 2;
+    pub const ATTACK_SPEED: u8 = 4;
+    pub const FOLLOW_RANGE: u8 = 13;
+    pub const KNOCKBACK_RESISTANCE: u8 = 16;
+    pub const MAX_HEALTH: u8 = 19;
+    pub const MOVEMENT_SPEED: u8 = 22;
+}
+
+/// `LivingEntity.createLivingAttributes()` set.
+const LIVING: &[&str] = &[
+    "max_health", "knockback_resistance", "movement_speed", "armor", "armor_toughness", "max_absorption",
+    "step_height", "scale", "gravity", "safe_fall_distance", "fall_damage_multiplier", "jump_strength",
+    "oxygen_bonus", "burning_time", "explosion_knockback_resistance", "water_movement_efficiency",
+    "movement_efficiency", "attack_knockback", "camera_distance", "waypoint_transmit_range",
+];
+/// `Player.createAttributes()` additions.
+const PLAYER: &[&str] = &[
+    "attack_damage", "attack_speed", "luck", "block_interaction_range", "entity_interaction_range",
+    "block_break_speed", "submerged_mining_speed", "sneaking_speed", "mining_efficiency",
+    "sweeping_damage_ratio", "waypoint_receive_range",
+];
+
+pub fn attr_id(name: &str) -> Option<u8> {
+    let n = name.strip_prefix("minecraft:").unwrap_or(name);
+    ATTRIBUTES.iter().position(|a| a.0 == n).map(|i| i as u8)
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum Op {
+    AddValue,
+    AddMultipliedBase,
+    AddMultipliedTotal,
+}
+
+impl Op {
+    pub fn parse(s: &str) -> Option<Op> {
+        match s {
+            "add_value" => Some(Op::AddValue),
+            "add_multiplied_base" => Some(Op::AddMultipliedBase),
+            "add_multiplied_total" => Some(Op::AddMultipliedTotal),
+            _ => None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Modifier {
+    pub id: String,
+    pub amount: f64,
+    pub op: Op,
+}
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct AttrOverride {
+    pub attr: u8,
+    pub base: Option<f64>,
+    pub modifiers: Vec<Modifier>,
+}
+
+/// What an entity is, for default attribute resolution.
+#[derive(Debug, Clone, Copy)]
+pub enum AttrHolder {
+    Player,
+    Mob(u16),
+}
+
+/// Whether the holder has `attr` at all (vanilla `AttributeSupplier.hasAttribute`).
+pub fn has_attribute(h: AttrHolder, attr: u8) -> bool {
+    let name = ATTRIBUTES[attr as usize].0;
+    if LIVING.contains(&name) {
+        return true;
+    }
+    match h {
+        AttrHolder::Player => PLAYER.contains(&name),
+        AttrHolder::Mob(t) => {
+            let def = atomic_data::entity_def(t);
+            match name {
+                "follow_range" => true,
+                "attack_damage" => def.is_some_and(|d| d.attack_damage > 0.0),
+                "flying_speed" => def.is_some_and(|d| d.flags & atomic_data::entity_flags::FLYING != 0),
+                _ => false,
+            }
+        }
+    }
+}
+
+/// Type default base value.
+pub fn default_base(h: AttrHolder, attr: u8) -> f64 {
+    let (name, dflt, _, _) = ATTRIBUTES[attr as usize];
+    match h {
+        AttrHolder::Player => match name {
+            "attack_damage" => 1.0,
+            "movement_speed" => 0.1f32 as f64,
+            "waypoint_transmit_range" | "waypoint_receive_range" => 6.0e7,
+            _ => dflt,
+        },
+        AttrHolder::Mob(t) => {
+            let Some(d) = atomic_data::entity_def(t) else { return dflt };
+            match name {
+                "max_health" => d.max_health as f64,
+                "movement_speed" => d.move_speed as f64,
+                "attack_damage" => d.attack_damage as f64,
+                "armor" => d.armor as f64,
+                "follow_range" => d.follow_range as f64,
+                "knockback_resistance" => d.knockback_res as f64,
+                _ => dflt,
+            }
+        }
+    }
+}
+
+/// `AttributeInstance.calculateValue()` + `Attribute.sanitizeValue()`.
+pub fn compute_value(h: AttrHolder, attr: u8, ov: Option<&AttrOverride>) -> f64 {
+    let base = ov.and_then(|o| o.base).unwrap_or_else(|| default_base(h, attr));
+    let mods: &[Modifier] = ov.map(|o| o.modifiers.as_slice()).unwrap_or(&[]);
+    let mut d = base;
+    for m in mods.iter().filter(|m| m.op == Op::AddValue) {
+        d += m.amount;
+    }
+    let mut d1 = d;
+    for m in mods.iter().filter(|m| m.op == Op::AddMultipliedBase) {
+        d1 += d * m.amount;
+    }
+    for m in mods.iter().filter(|m| m.op == Op::AddMultipliedTotal) {
+        d1 *= 1.0 + m.amount;
+    }
+    let (_, _, min, max) = ATTRIBUTES[attr as usize];
+    if d1.is_nan() { min } else { d1.clamp(min, max) }
+}
+
+pub fn get<'a>(list: &'a [AttrOverride], attr: u8) -> Option<&'a AttrOverride> {
+    list.iter().find(|o| o.attr == attr)
+}
+
+pub fn get_mut(list: &mut Vec<AttrOverride>, attr: u8) -> &mut AttrOverride {
+    if let Some(i) = list.iter().position(|o| o.attr == attr) {
+        return &mut list[i];
+    }
+    list.push(AttrOverride { attr, base: None, modifiers: Vec::new() });
+    list.last_mut().unwrap()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn modifier_math() {
+        let ov = AttrOverride {
+            attr: attr::MAX_HEALTH,
+            base: Some(30.0),
+            modifiers: vec![Modifier { id: "parity:bonus".into(), amount: 4.0, op: Op::AddValue }],
+        };
+        assert_eq!(compute_value(AttrHolder::Player, attr::MAX_HEALTH, Some(&ov)), 34.0);
+        assert_eq!(attr_id("minecraft:max_health"), Some(attr::MAX_HEALTH));
+        assert_eq!(ATTRIBUTES[attr::MOVEMENT_SPEED as usize].0, "movement_speed");
+        assert_eq!(ATTRIBUTES[attr::FOLLOW_RANGE as usize].0, "follow_range");
+    }
+}

@@ -1,0 +1,1030 @@
+//! NBT tags, vanilla SNBT parsing, `/data get` pretty-printing and NBT paths.
+//!
+//! Pretty-printing mirrors `TextComponentTagVisitor("")` exactly, including the iteration order of
+//! `CompoundTag` keys, which in vanilla is `java.util.HashMap` order (bucket index of the Java
+//! `String.hashCode`, insertion order within a bucket), and Java `Float/Double.toString` numbers.
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Tag {
+    Byte(i8),
+    Short(i16),
+    Int(i32),
+    Long(i64),
+    Float(f32),
+    Double(f64),
+    ByteArray(Vec<i8>),
+    String(String),
+    List(Vec<Tag>),
+    Compound(Compound),
+    IntArray(Vec<i32>),
+    LongArray(Vec<i64>),
+}
+
+/// Insertion-ordered compound (iteration order for printing follows Java HashMap rules).
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct Compound(pub Vec<(String, Tag)>);
+
+impl Compound {
+    pub fn new() -> Self {
+        Self(Vec::new())
+    }
+
+    pub fn put(&mut self, k: impl Into<String>, v: Tag) -> &mut Self {
+        let k = k.into();
+        if let Some(e) = self.0.iter_mut().find(|(n, _)| *n == k) {
+            e.1 = v;
+        } else {
+            self.0.push((k, v));
+        }
+        self
+    }
+
+    pub fn get(&self, k: &str) -> Option<&Tag> {
+        self.0.iter().find(|(n, _)| n == k).map(|(_, v)| v)
+    }
+
+    pub fn get_mut(&mut self, k: &str) -> Option<&mut Tag> {
+        self.0.iter_mut().find(|(n, _)| n == k).map(|(_, v)| v)
+    }
+
+    pub fn remove(&mut self, k: &str) -> Option<Tag> {
+        let i = self.0.iter().position(|(n, _)| n == k)?;
+        Some(self.0.remove(i).1)
+    }
+
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    /// Entries in vanilla `CompoundTag` iteration order: a fresh fastutil
+    /// `Object2ObjectOpenHashMap(8, 0.8f)` filled in insertion order (linear probing over
+    /// `HashCommon.mix(String.hashCode())`, growth via `rehash`), iterated from the highest slot down.
+    pub fn java_order(&self) -> Vec<&(String, Tag)> {
+        let mut n = 16usize;
+        let mut table: Vec<Option<usize>> = vec![None; n];
+        let mut max_fill = fastutil_max_fill(n);
+        let mut size = 0usize;
+        for (idx, (k, _)) in self.0.iter().enumerate() {
+            let mask = n - 1;
+            let mut pos = fastutil_mix(java_string_hash(k)) as usize & mask;
+            while table[pos].is_some() {
+                pos = (pos + 1) & mask;
+            }
+            table[pos] = Some(idx);
+            let before = size;
+            size += 1;
+            if before >= max_fill {
+                // rehash(arraySize(size + 1, f)): re-insert old slots from the top down.
+                let new_n = fastutil_array_size(size + 1);
+                let mut nt: Vec<Option<usize>> = vec![None; new_n];
+                let nmask = new_n - 1;
+                for slot in (0..n).rev() {
+                    if let Some(e) = table[slot] {
+                        let mut p = fastutil_mix(java_string_hash(&self.0[e].0)) as usize & nmask;
+                        while nt[p].is_some() {
+                            p = (p + 1) & nmask;
+                        }
+                        nt[p] = Some(e);
+                    }
+                }
+                n = new_n;
+                table = nt;
+                max_fill = fastutil_max_fill(n);
+            }
+        }
+        table.iter().rev().filter_map(|e| e.map(|i| &self.0[i])).collect()
+    }
+}
+
+/// fastutil `HashCommon.mix(int)`.
+fn fastutil_mix(x: i32) -> u32 {
+    let h = (x as u32).wrapping_mul(0x9E37_79B9);
+    h ^ (h >> 16)
+}
+
+/// fastutil `HashCommon.arraySize(expected, 0.8f)`.
+fn fastutil_array_size(expected: usize) -> usize {
+    let need = ((expected as f64) / 0.8).ceil() as usize;
+    need.max(2).next_power_of_two()
+}
+
+/// fastutil `HashCommon.maxFill(n, 0.8f)`.
+fn fastutil_max_fill(n: usize) -> usize {
+    (((n as f64) * 0.8).ceil() as usize).min(n - 1)
+}
+
+/// Java `String.hashCode` (UTF-16 code units).
+pub fn java_string_hash(s: &str) -> i32 {
+    let mut h: i32 = 0;
+    for u in s.encode_utf16() {
+        h = h.wrapping_mul(31).wrapping_add(u as i32);
+    }
+    h
+}
+
+/// Format shortest round-trip digits per Java `Double.toString` / `Float.toString` rules.
+fn java_fmt(neg: bool, sci: &str) -> String {
+    // `sci` is Rust `{:e}` output without sign, e.g. "1.605e2" / "5e-1".
+    let (mant, exp) = sci.split_once('e').unwrap_or((sci, "0"));
+    let exp: i32 = exp.parse().unwrap_or(0);
+    let digits: String = mant.chars().filter(|c| c.is_ascii_digit()).collect();
+    let sign = if neg { "-" } else { "" };
+    if (-3..7).contains(&exp) {
+        let point = exp + 1; // digits before the decimal point
+        let s = if point <= 0 {
+            format!("0.{}{}", "0".repeat((-point) as usize), digits)
+        } else if (point as usize) >= digits.len() {
+            format!("{}{}.0", digits, "0".repeat(point as usize - digits.len()))
+        } else {
+            format!("{}.{}", &digits[..point as usize], &digits[point as usize..])
+        };
+        format!("{sign}{s}")
+    } else {
+        let frac = if digits.len() > 1 { &digits[1..] } else { "0" };
+        format!("{sign}{}.{}E{}", &digits[..1], frac, exp)
+    }
+}
+
+pub fn java_double_to_string(v: f64) -> String {
+    if v.is_nan() {
+        return "NaN".into();
+    }
+    if v.is_infinite() {
+        return if v > 0.0 { "Infinity".into() } else { "-Infinity".into() };
+    }
+    if v == 0.0 {
+        return if v.is_sign_negative() { "-0.0".into() } else { "0.0".into() };
+    }
+    java_fmt(v < 0.0, &format!("{:e}", v.abs()))
+}
+
+pub fn java_float_to_string(v: f32) -> String {
+    if v.is_nan() {
+        return "NaN".into();
+    }
+    if v.is_infinite() {
+        return if v > 0.0 { "Infinity".into() } else { "-Infinity".into() };
+    }
+    if v == 0.0 {
+        return if v.is_sign_negative() { "-0.0".into() } else { "0.0".into() };
+    }
+    java_fmt(v < 0.0, &format!("{:e}", v.abs()))
+}
+
+fn escape_control(c: char) -> Option<&'static str> {
+    match c {
+        '\u{8}' => Some("b"),
+        '\t' => Some("t"),
+        '\n' => Some("n"),
+        '\u{c}' => Some("f"),
+        '\r' => Some("r"),
+        _ => None,
+    }
+}
+
+/// Vanilla `StringTag.quoteAndEscape`.
+pub fn quote_and_escape(text: &str) -> String {
+    let mut out = String::with_capacity(text.len() + 2);
+    let mut q: Option<char> = None;
+    for c in text.chars() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            '"' | '\'' => {
+                let qc = *q.get_or_insert(if c == '"' { '\'' } else { '"' });
+                if qc == c {
+                    out.push('\\');
+                }
+                out.push(c);
+            }
+            _ => match escape_control(c) {
+                Some(e) => {
+                    out.push('\\');
+                    out.push_str(e);
+                }
+                None => out.push(c),
+            },
+        }
+    }
+    let q = q.unwrap_or('"');
+    format!("{q}{out}{q}")
+}
+
+fn is_simple(s: &str) -> bool {
+    !s.is_empty() && s.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '+' | '-'))
+}
+
+fn is_numeric(t: &Tag) -> bool {
+    matches!(t, Tag::Byte(_) | Tag::Short(_) | Tag::Int(_) | Tag::Long(_) | Tag::Float(_) | Tag::Double(_))
+}
+
+/// `NbtUtils.toPrettyComponent(tag)` flattened to plain text.
+pub fn pretty(tag: &Tag) -> String {
+    let mut out = String::new();
+    pretty_into(tag, &mut out, 0, true);
+    out
+}
+
+/// Lossless SNBT (same syntax as [`pretty`] but never folds long arrays/lists or deep nesting).
+pub fn to_snbt(tag: &Tag) -> String {
+    let mut out = String::new();
+    pretty_into(tag, &mut out, 0, false);
+    out
+}
+
+fn pretty_into(tag: &Tag, out: &mut String, depth: usize, fold: bool) {
+    let lim = if fold { 128 } else { usize::MAX };
+    match tag {
+        Tag::String(s) => out.push_str(&quote_and_escape(s)),
+        Tag::Byte(v) => {
+            out.push_str(&v.to_string());
+            out.push('b');
+        }
+        Tag::Short(v) => {
+            out.push_str(&v.to_string());
+            out.push('s');
+        }
+        Tag::Int(v) => out.push_str(&v.to_string()),
+        Tag::Long(v) => {
+            out.push_str(&v.to_string());
+            out.push('L');
+        }
+        Tag::Float(v) => {
+            out.push_str(&java_float_to_string(*v));
+            out.push('f');
+        }
+        Tag::Double(v) => {
+            out.push_str(&java_double_to_string(*v));
+            out.push('d');
+        }
+        Tag::ByteArray(a) => {
+            out.push_str("[B;");
+            for (i, v) in a.iter().take(lim).enumerate() {
+                out.push(' ');
+                out.push_str(&v.to_string());
+                out.push('B');
+                if i != a.len() - 1 {
+                    out.push(',');
+                }
+            }
+            if fold && a.len() > 128 {
+                out.push_str("<...>");
+            }
+            out.push(']');
+        }
+        Tag::IntArray(a) => {
+            out.push_str("[I;");
+            for (i, v) in a.iter().take(lim).enumerate() {
+                out.push(' ');
+                out.push_str(&v.to_string());
+                if i != a.len() - 1 {
+                    out.push(',');
+                }
+            }
+            if fold && a.len() > 128 {
+                out.push_str("<...>");
+            }
+            out.push(']');
+        }
+        Tag::LongArray(a) => {
+            out.push_str("[L;");
+            for (i, v) in a.iter().take(lim).enumerate() {
+                out.push(' ');
+                out.push_str(&v.to_string());
+                out.push('L');
+                if i != a.len() - 1 {
+                    out.push(',');
+                }
+            }
+            if fold && a.len() > 128 {
+                out.push_str("<...>");
+            }
+            out.push(']');
+        }
+        Tag::List(l) => {
+            if l.is_empty() {
+                out.push_str("[]");
+            } else if fold && depth >= 64 {
+                out.push_str("[<...>]");
+            } else {
+                let wrap = l.len() < 8 && l.iter().any(|t| !is_numeric(t));
+                out.push('[');
+                let n = if wrap && fold { l.len().min(128) } else { l.len() };
+                for (i, t) in l.iter().take(n).enumerate() {
+                    if i != 0 {
+                        out.push_str(", ");
+                    }
+                    pretty_into(t, out, depth + 1, fold);
+                }
+                if fold && wrap && l.len() > 128 {
+                    out.push_str("<...>");
+                }
+                out.push(']');
+            }
+        }
+        Tag::Compound(c) => {
+            if c.is_empty() {
+                out.push_str("{}");
+            } else if fold && depth >= 64 {
+                out.push_str("{<...>}");
+            } else {
+                out.push('{');
+                let ord = c.java_order();
+                for (i, (k, v)) in ord.iter().enumerate() {
+                    if is_simple(k) {
+                        out.push_str(k);
+                    } else {
+                        out.push_str(&quote_and_escape(k));
+                    }
+                    out.push_str(": ");
+                    pretty_into(v, out, depth + 1, fold);
+                    if i + 1 != ord.len() {
+                        out.push_str(", ");
+                    }
+                }
+                out.push('}');
+            }
+        }
+    }
+}
+
+// ============================== SNBT parsing ==============================
+
+pub struct SnbtParser<'a> {
+    s: &'a [u8],
+    pub pos: usize,
+}
+
+impl<'a> SnbtParser<'a> {
+    pub fn new(s: &'a str) -> Self {
+        Self { s: s.as_bytes(), pos: 0 }
+    }
+
+    fn ws(&mut self) {
+        while self.pos < self.s.len() && (self.s[self.pos] as char).is_whitespace() {
+            self.pos += 1;
+        }
+    }
+
+    fn peek(&self) -> Option<u8> {
+        self.s.get(self.pos).copied()
+    }
+
+    fn expect(&mut self, c: u8) -> Result<(), String> {
+        self.ws();
+        if self.peek() == Some(c) {
+            self.pos += 1;
+            Ok(())
+        } else {
+            Err(format!("expected '{}' at {}", c as char, self.pos))
+        }
+    }
+
+    fn quoted(&mut self) -> Result<String, String> {
+        let q = self.s[self.pos];
+        self.pos += 1;
+        let mut out = String::new();
+        let start = self.pos;
+        let _ = start;
+        loop {
+            let Some(c) = self.peek() else {
+                return Err("unterminated string".into());
+            };
+            self.pos += 1;
+            if c == b'\\' {
+                let Some(e) = self.peek() else {
+                    return Err("bad escape".into());
+                };
+                self.pos += 1;
+                match e {
+                    b'n' => out.push('\n'),
+                    b't' => out.push('\t'),
+                    b'r' => out.push('\r'),
+                    b'b' => out.push('\u{8}'),
+                    b'f' => out.push('\u{c}'),
+                    b's' => out.push(' '),
+                    other => out.push(other as char),
+                }
+            } else if c == q {
+                break;
+            } else {
+                // Re-decode UTF-8 multi-byte sequences.
+                let len = utf8_len(c);
+                let end = (self.pos - 1 + len).min(self.s.len());
+                out.push_str(std::str::from_utf8(&self.s[self.pos - 1..end]).unwrap_or("?"));
+                self.pos = end;
+            }
+        }
+        Ok(out)
+    }
+
+    fn unquoted(&mut self) -> String {
+        let start = self.pos;
+        while let Some(c) = self.peek() {
+            if c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-' | b'.' | b'+') {
+                self.pos += 1;
+            } else {
+                break;
+            }
+        }
+        String::from_utf8_lossy(&self.s[start..self.pos]).into_owned()
+    }
+
+    pub fn parse_value(&mut self) -> Result<Tag, String> {
+        self.ws();
+        match self.peek() {
+            Some(b'{') => self.parse_compound().map(Tag::Compound),
+            Some(b'[') => self.parse_list_or_array(),
+            Some(b'"') | Some(b'\'') => self.quoted().map(Tag::String),
+            Some(_) => {
+                let tok = self.unquoted();
+                if tok.is_empty() {
+                    return Err(format!("unexpected char at {}", self.pos));
+                }
+                Ok(parse_scalar(&tok))
+            }
+            None => Err("unexpected end".into()),
+        }
+    }
+
+    pub fn parse_compound(&mut self) -> Result<Compound, String> {
+        self.expect(b'{')?;
+        let mut c = Compound::new();
+        self.ws();
+        if self.peek() == Some(b'}') {
+            self.pos += 1;
+            return Ok(c);
+        }
+        loop {
+            self.ws();
+            let key = match self.peek() {
+                Some(b'"') | Some(b'\'') => self.quoted()?,
+                _ => self.unquoted(),
+            };
+            if key.is_empty() {
+                return Err(format!("expected key at {}", self.pos));
+            }
+            self.expect(b':')?;
+            let v = self.parse_value()?;
+            c.put(key, v);
+            self.ws();
+            match self.peek() {
+                Some(b',') => {
+                    self.pos += 1;
+                    self.ws();
+                    if self.peek() == Some(b'}') {
+                        self.pos += 1;
+                        return Ok(c);
+                    }
+                }
+                Some(b'}') => {
+                    self.pos += 1;
+                    return Ok(c);
+                }
+                _ => return Err(format!("expected ',' or '}}' at {}", self.pos)),
+            }
+        }
+    }
+
+    fn parse_list_or_array(&mut self) -> Result<Tag, String> {
+        self.expect(b'[')?;
+        self.ws();
+        let save = self.pos;
+        if let (Some(t), Some(b';')) = (self.peek(), self.s.get(self.pos + 1).copied()) {
+            if matches!(t, b'B' | b'I' | b'L') {
+                self.pos += 2;
+                let mut vals: Vec<Tag> = Vec::new();
+                loop {
+                    self.ws();
+                    if self.peek() == Some(b']') {
+                        self.pos += 1;
+                        break;
+                    }
+                    vals.push(self.parse_value()?);
+                    self.ws();
+                    if self.peek() == Some(b',') {
+                        self.pos += 1;
+                    }
+                }
+                let as_i64 = |t: &Tag| -> i64 {
+                    match t {
+                        Tag::Byte(v) => *v as i64,
+                        Tag::Short(v) => *v as i64,
+                        Tag::Int(v) => *v as i64,
+                        Tag::Long(v) => *v,
+                        _ => 0,
+                    }
+                };
+                return Ok(match t {
+                    b'B' => Tag::ByteArray(vals.iter().map(|v| as_i64(v) as i8).collect()),
+                    b'I' => Tag::IntArray(vals.iter().map(|v| as_i64(v) as i32).collect()),
+                    _ => Tag::LongArray(vals.iter().map(as_i64).collect()),
+                });
+            }
+        }
+        self.pos = save;
+        let mut items = Vec::new();
+        if self.peek() == Some(b']') {
+            self.pos += 1;
+            return Ok(Tag::List(items));
+        }
+        loop {
+            items.push(self.parse_value()?);
+            self.ws();
+            match self.peek() {
+                Some(b',') => {
+                    self.pos += 1;
+                    self.ws();
+                    if self.peek() == Some(b']') {
+                        self.pos += 1;
+                        break;
+                    }
+                }
+                Some(b']') => {
+                    self.pos += 1;
+                    break;
+                }
+                _ => return Err(format!("expected ',' or ']' at {}", self.pos)),
+            }
+        }
+        Ok(Tag::List(items))
+    }
+}
+
+fn utf8_len(first: u8) -> usize {
+    match first {
+        0x00..=0x7F => 1,
+        0xC0..=0xDF => 2,
+        0xE0..=0xEF => 3,
+        _ => 4,
+    }
+}
+
+/// Unquoted scalar: number with optional type suffix, boolean, or bare string.
+fn parse_scalar(tok: &str) -> Tag {
+    match tok {
+        "true" => return Tag::Byte(1),
+        "false" => return Tag::Byte(0),
+        _ => {}
+    }
+    let lower = tok.to_ascii_lowercase();
+    let (body, suf) = match lower.chars().last() {
+        Some(c @ ('b' | 's' | 'l' | 'f' | 'd')) => (&tok[..tok.len() - 1], Some(c)),
+        _ => (tok, None),
+    };
+    // 1.21.5+ allows `u`/`s` signedness prefixes on integer suffixes (e.g. `1ub`).
+    let body = body.strip_suffix(['u', 'U']).unwrap_or(body);
+    let body_clean = body.replace('_', "");
+    match suf {
+        Some('b') => body_clean.parse::<i64>().map(|v| Tag::Byte(v as i8)).unwrap_or_else(|_| Tag::String(tok.into())),
+        Some('s') => body_clean.parse::<i64>().map(|v| Tag::Short(v as i16)).unwrap_or_else(|_| Tag::String(tok.into())),
+        Some('l') => body_clean.parse::<i64>().map(Tag::Long).unwrap_or_else(|_| Tag::String(tok.into())),
+        Some('f') => body_clean.parse::<f32>().map(Tag::Float).unwrap_or_else(|_| Tag::String(tok.into())),
+        Some('d') => body_clean.parse::<f64>().map(Tag::Double).unwrap_or_else(|_| Tag::String(tok.into())),
+        _ => {
+            if let Ok(v) = body_clean.parse::<i32>() {
+                Tag::Int(v)
+            } else if body_clean.contains(['.', 'e', 'E']) {
+                body_clean.parse::<f64>().map(Tag::Double).unwrap_or_else(|_| Tag::String(tok.into()))
+            } else {
+                Tag::String(tok.into())
+            }
+        }
+    }
+}
+
+pub fn parse_snbt(s: &str) -> Result<Tag, String> {
+    let mut p = SnbtParser::new(s);
+    let v = p.parse_value()?;
+    p.ws();
+    if p.pos != s.len() {
+        return Err(format!("trailing data at {}", p.pos));
+    }
+    Ok(v)
+}
+
+pub fn parse_snbt_compound(s: &str) -> Result<Compound, String> {
+    match parse_snbt(s)? {
+        Tag::Compound(c) => Ok(c),
+        _ => Err("expected compound".into()),
+    }
+}
+
+impl Tag {
+    pub fn as_f64(&self) -> Option<f64> {
+        match self {
+            Tag::Byte(v) => Some(*v as f64),
+            Tag::Short(v) => Some(*v as f64),
+            Tag::Int(v) => Some(*v as f64),
+            Tag::Long(v) => Some(*v as f64),
+            Tag::Float(v) => Some(*v as f64),
+            Tag::Double(v) => Some(*v),
+            _ => None,
+        }
+    }
+
+    pub fn as_str(&self) -> Option<&str> {
+        match self {
+            Tag::String(s) => Some(s),
+            _ => None,
+        }
+    }
+
+    pub fn as_compound(&self) -> Option<&Compound> {
+        match self {
+            Tag::Compound(c) => Some(c),
+            _ => None,
+        }
+    }
+
+    /// Vanilla `/data get` result value: numeric floor, collection/compound size, string length.
+    pub fn data_get_result(&self) -> Option<i32> {
+        match self {
+            Tag::List(l) => Some(l.len() as i32),
+            Tag::ByteArray(a) => Some(a.len() as i32),
+            Tag::IntArray(a) => Some(a.len() as i32),
+            Tag::LongArray(a) => Some(a.len() as i32),
+            Tag::Compound(c) => Some(c.len() as i32),
+            Tag::String(s) => Some(s.encode_utf16().count() as i32),
+            t => t.as_f64().map(|v| v.floor() as i32),
+        }
+    }
+
+    /// `NbtUtils.compareNbt(expected, actual, partial=true)` — used by `nbt=` selectors and
+    /// `execute if data` style matching.
+    pub fn matches_partial(&self, actual: &Tag) -> bool {
+        match (self, actual) {
+            (Tag::Compound(e), Tag::Compound(a)) => e
+                .0
+                .iter()
+                .all(|(k, ev)| a.get(k).is_some_and(|av| ev.matches_partial(av))),
+            (Tag::List(e), Tag::List(a)) => {
+                if e.is_empty() {
+                    a.is_empty()
+                } else {
+                    e.iter().all(|ev| a.iter().any(|av| ev.matches_partial(av)))
+                }
+            }
+            (e, a) => e == a,
+        }
+    }
+}
+
+// ============================== NBT paths ==============================
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum PathNode {
+    Key(String),
+    Index(i32),
+    AllElements,
+    MatchElement(Compound),
+    MatchKey(String, Compound),
+}
+
+/// Parse a vanilla `NbtPathArgument` (`a.b[0].c`, `"quoted key"`, `[]`, `[{..}]`, `a{..}`).
+pub fn parse_path(s: &str) -> Result<Vec<PathNode>, String> {
+    let b = s.as_bytes();
+    let mut i = 0;
+    let mut out = Vec::new();
+    while i < b.len() {
+        match b[i] {
+            b'.' => i += 1,
+            b'[' => {
+                let end = find_bracket_end(b, i).ok_or("unterminated [")?;
+                let inner = s[i + 1..end].trim();
+                if inner.is_empty() {
+                    out.push(PathNode::AllElements);
+                } else if inner.starts_with('{') {
+                    out.push(PathNode::MatchElement(parse_snbt_compound(inner)?));
+                } else {
+                    out.push(PathNode::Index(inner.parse().map_err(|_| "bad index")?));
+                }
+                i = end + 1;
+            }
+            b'"' | b'\'' => {
+                let q = b[i];
+                let mut j = i + 1;
+                let mut key = String::new();
+                while j < b.len() && b[j] != q {
+                    if b[j] == b'\\' && j + 1 < b.len() {
+                        j += 1;
+                    }
+                    key.push(b[j] as char);
+                    j += 1;
+                }
+                i = j + 1;
+                out.push(PathNode::Key(key));
+            }
+            _ => {
+                let start = i;
+                while i < b.len() && !matches!(b[i], b'.' | b'[' | b'{' | b' ') {
+                    i += 1;
+                }
+                let key = s[start..i].to_string();
+                if i < b.len() && b[i] == b'{' {
+                    let end = find_brace_end(b, i).ok_or("unterminated {")?;
+                    out.push(PathNode::MatchKey(key, parse_snbt_compound(&s[i..=end])?));
+                    i = end + 1;
+                } else {
+                    out.push(PathNode::Key(key));
+                }
+            }
+        }
+    }
+    Ok(out)
+}
+
+fn find_bracket_end(b: &[u8], start: usize) -> Option<usize> {
+    let mut depth = 0;
+    for (j, &c) in b.iter().enumerate().skip(start) {
+        match c {
+            b'[' | b'{' => depth += 1,
+            b']' | b'}' => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some(j);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+fn find_brace_end(b: &[u8], start: usize) -> Option<usize> {
+    find_bracket_end(b, start)
+}
+
+/// Collect all tags matched by `path` under `root`.
+pub fn path_get<'a>(root: &'a Tag, path: &[PathNode]) -> Vec<&'a Tag> {
+    let mut cur: Vec<&Tag> = vec![root];
+    for node in path {
+        let mut next = Vec::new();
+        for t in cur {
+            match (node, t) {
+                (PathNode::Key(k), Tag::Compound(c)) => {
+                    if let Some(v) = c.get(k) {
+                        next.push(v);
+                    }
+                }
+                (PathNode::MatchKey(k, m), Tag::Compound(c)) => {
+                    if let Some(v) = c.get(k) {
+                        if Tag::Compound(m.clone()).matches_partial(v) {
+                            next.push(v);
+                        }
+                    }
+                }
+                (PathNode::Index(i), Tag::List(l)) => {
+                    let idx = if *i < 0 { l.len() as i32 + i } else { *i };
+                    if idx >= 0 {
+                        if let Some(v) = l.get(idx as usize) {
+                            next.push(v);
+                        }
+                    }
+                }
+                (PathNode::AllElements, Tag::List(l)) => next.extend(l.iter()),
+                (PathNode::MatchElement(m), Tag::List(l)) => {
+                    let mt = Tag::Compound(m.clone());
+                    next.extend(l.iter().filter(|v| mt.matches_partial(v)));
+                }
+                _ => {}
+            }
+        }
+        cur = next;
+    }
+    cur
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn java_numbers() {
+        assert_eq!(java_double_to_string(120.0), "120.0");
+        assert_eq!(java_double_to_string(160.5), "160.5");
+        assert_eq!(java_double_to_string(1.0e7), "1.0E7");
+        assert_eq!(java_double_to_string(0.001), "0.001");
+        assert_eq!(java_double_to_string(0.0001), "1.0E-4");
+        assert_eq!(java_float_to_string(20.0), "20.0");
+        assert_eq!(java_float_to_string(0.1), "0.1");
+        assert_eq!(java_float_to_string(1.5e-5), "1.5E-5");
+    }
+
+    #[test]
+    fn quoting() {
+        assert_eq!(quote_and_escape("Bessie"), "\"Bessie\"");
+        assert_eq!(quote_and_escape("\"Bessie\""), "'\"Bessie\"'");
+        assert_eq!(quote_and_escape("it's"), "\"it's\"");
+    }
+
+    #[test]
+    fn pretty_item_compound_java_order() {
+        let mut c = Compound::new();
+        c.put("id", Tag::String("minecraft:stone".into()));
+        c.put("count", Tag::Int(1));
+        c.put("Slot", Tag::Byte(1));
+        // Matches Paper: `{Slot: 1b, id: "minecraft:coal", count: 1}` ordering.
+        assert_eq!(pretty(&Tag::Compound(c)), "{Slot: 1b, id: \"minecraft:stone\", count: 1}");
+        let l = Tag::List(vec![Tag::Double(160.5), Tag::Double(120.0), Tag::Double(0.5)]);
+        assert_eq!(pretty(&l), "[160.5d, 120.0d, 0.5d]");
+    }
+
+    #[test]
+    fn snbt_roundtrip() {
+        let t = parse_snbt("{NoAI:1b,PersistenceRequired:1b,Health:6.0f,CustomName:'\"Bessie\"',Item:{id:\"minecraft:stone\",count:1}}").unwrap();
+        let c = t.as_compound().unwrap();
+        assert_eq!(c.get("NoAI"), Some(&Tag::Byte(1)));
+        assert_eq!(c.get("Health"), Some(&Tag::Float(6.0)));
+        assert_eq!(c.get("CustomName"), Some(&Tag::String("\"Bessie\"".into())));
+        let p = parse_path("Item.count").unwrap();
+        assert_eq!(path_get(&t, &p), vec![&Tag::Int(1)]);
+    }
+}
+
+// ============================== Binary NBT ==============================
+
+impl Tag {
+    pub fn type_id(&self) -> u8 {
+        match self {
+            Tag::Byte(_) => 1,
+            Tag::Short(_) => 2,
+            Tag::Int(_) => 3,
+            Tag::Long(_) => 4,
+            Tag::Float(_) => 5,
+            Tag::Double(_) => 6,
+            Tag::ByteArray(_) => 7,
+            Tag::String(_) => 8,
+            Tag::List(_) => 9,
+            Tag::Compound(_) => 10,
+            Tag::IntArray(_) => 11,
+            Tag::LongArray(_) => 12,
+        }
+    }
+
+    /// Write the payload (no type byte / name) in big-endian Java NBT.
+    pub fn write_payload(&self, out: &mut Vec<u8>) {
+        match self {
+            Tag::Byte(v) => out.push(*v as u8),
+            Tag::Short(v) => out.extend_from_slice(&v.to_be_bytes()),
+            Tag::Int(v) => out.extend_from_slice(&v.to_be_bytes()),
+            Tag::Long(v) => out.extend_from_slice(&v.to_be_bytes()),
+            Tag::Float(v) => out.extend_from_slice(&v.to_be_bytes()),
+            Tag::Double(v) => out.extend_from_slice(&v.to_be_bytes()),
+            Tag::ByteArray(a) => {
+                out.extend_from_slice(&(a.len() as i32).to_be_bytes());
+                out.extend(a.iter().map(|b| *b as u8));
+            }
+            Tag::String(s) => write_nbt_string(s, out),
+            Tag::List(l) => {
+                let et = l.first().map(Tag::type_id).unwrap_or(0);
+                out.push(et);
+                out.extend_from_slice(&(l.len() as i32).to_be_bytes());
+                for t in l {
+                    t.write_payload(out);
+                }
+            }
+            Tag::Compound(c) => {
+                for (k, v) in &c.0 {
+                    write_named(k, v, out);
+                }
+                out.push(0);
+            }
+            Tag::IntArray(a) => {
+                out.extend_from_slice(&(a.len() as i32).to_be_bytes());
+                for v in a {
+                    out.extend_from_slice(&v.to_be_bytes());
+                }
+            }
+            Tag::LongArray(a) => {
+                out.extend_from_slice(&(a.len() as i32).to_be_bytes());
+                for v in a {
+                    out.extend_from_slice(&v.to_be_bytes());
+                }
+            }
+        }
+    }
+}
+
+fn write_nbt_string(s: &str, out: &mut Vec<u8>) {
+    let b = atomic_protocol::text::java_mutf8(s);
+    let n = b.len().min(u16::MAX as usize);
+    out.extend_from_slice(&(n as u16).to_be_bytes());
+    out.extend_from_slice(&b[..n]);
+}
+
+/// Write a named tag (`type`, `name`, payload).
+pub fn write_named(name: &str, tag: &Tag, out: &mut Vec<u8>) {
+    out.push(tag.type_id());
+    write_nbt_string(name, out);
+    tag.write_payload(out);
+}
+
+/// Encode a root compound file payload (`TAG_Compound ""`).
+pub fn encode_root(c: &Compound) -> Vec<u8> {
+    let mut out = Vec::with_capacity(256);
+    write_named("", &Tag::Compound(c.clone()), &mut out);
+    out
+}
+
+/// Set `value` at `path` (creating intermediate compounds for key nodes). Returns the number of
+/// tags changed (vanilla `NbtPath.set`).
+pub fn path_set(root: &mut Tag, path: &[PathNode], value: &Tag) -> usize {
+    let Some((last, prefix)) = path.split_last() else { return 0 };
+    let mut cur: Vec<*mut Tag> = vec![root as *mut Tag];
+    // SAFETY: pointers are derived from distinct children of a tree we hold `&mut` to.
+    for node in prefix {
+        let mut next = Vec::new();
+        for t in cur {
+            let t = unsafe { &mut *t };
+            match (node, t) {
+                (PathNode::Key(k), Tag::Compound(c)) => {
+                    if c.get(k).is_none() {
+                        c.put(k.clone(), Tag::Compound(Compound::new()));
+                    }
+                    next.push(c.get_mut(k).unwrap() as *mut Tag);
+                }
+                (PathNode::Index(i), Tag::List(l)) => {
+                    let idx = if *i < 0 { l.len() as i32 + i } else { *i };
+                    if idx >= 0 && (idx as usize) < l.len() {
+                        next.push(&mut l[idx as usize] as *mut Tag);
+                    }
+                }
+                (PathNode::AllElements, Tag::List(l)) => next.extend(l.iter_mut().map(|x| x as *mut Tag)),
+                _ => {}
+            }
+        }
+        cur = next;
+    }
+    let mut n = 0;
+    for t in cur {
+        let t = unsafe { &mut *t };
+        match (last, t) {
+            (PathNode::Key(k), Tag::Compound(c)) => {
+                if c.get(k) != Some(value) {
+                    c.put(k.clone(), value.clone());
+                    n += 1;
+                }
+            }
+            (PathNode::Index(i), Tag::List(l)) => {
+                let idx = if *i < 0 { l.len() as i32 + i } else { *i };
+                if idx >= 0 && (idx as usize) < l.len() && l[idx as usize] != *value {
+                    l[idx as usize] = value.clone();
+                    n += 1;
+                }
+            }
+            _ => {}
+        }
+    }
+    n
+}
+
+/// Remove tags at `path`; returns count removed.
+pub fn path_remove(root: &mut Tag, path: &[PathNode]) -> usize {
+    let Some((last, prefix)) = path.split_last() else { return 0 };
+    let mut cur: &mut Tag = root;
+    for node in prefix {
+        cur = match (node, cur) {
+            (PathNode::Key(k), Tag::Compound(c)) => match c.get_mut(k) {
+                Some(t) => t,
+                None => return 0,
+            },
+            (PathNode::Index(i), Tag::List(l)) => {
+                let idx = if *i < 0 { l.len() as i32 + i } else { *i };
+                if idx < 0 || idx as usize >= l.len() {
+                    return 0;
+                }
+                &mut l[idx as usize]
+            }
+            _ => return 0,
+        };
+    }
+    match (last, cur) {
+        (PathNode::Key(k), Tag::Compound(c)) => c.remove(k).map(|_| 1).unwrap_or(0),
+        (PathNode::Index(i), Tag::List(l)) => {
+            let idx = if *i < 0 { l.len() as i32 + i } else { *i };
+            if idx >= 0 && (idx as usize) < l.len() {
+                l.remove(idx as usize);
+                1
+            } else {
+                0
+            }
+        }
+        _ => 0,
+    }
+}
+
+/// Deep merge `src` into `dst` (vanilla `CompoundTag.merge`).
+pub fn merge_into(dst: &mut Compound, src: &Compound) {
+    for (k, v) in &src.0 {
+        match (dst.get_mut(k), v) {
+            (Some(Tag::Compound(d)), Tag::Compound(s)) => merge_into(d, s),
+            _ => {
+                dst.put(k.clone(), v.clone());
+            }
+        }
+    }
+}

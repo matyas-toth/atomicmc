@@ -1,0 +1,303 @@
+//! Vanilla NBT views of AtomicMC entities, items and block entities (for `/data get` & friends).
+//!
+//! Field names, tag types and insertion order follow 1.21.8 `saveWithoutId` /
+//! `addAdditionalSaveData` / `ItemStack.CODEC`. Only state AtomicMC actually simulates is
+//! emitted; anything it does not model is simply absent (so a query for it fails honestly).
+
+use atomic_protocol::items::ItemStack;
+use uuid::Uuid;
+
+use super::nbt::{Compound, Tag};
+use super::selector::{EntityKind, EntityView};
+use crate::inventory::BlockEntityState;
+use crate::tenant::TenantInner;
+
+fn dlist(v: [f64; 3]) -> Tag {
+    Tag::List(v.iter().map(|x| Tag::Double(*x)).collect())
+}
+
+fn flist(v: [f32; 2]) -> Tag {
+    Tag::List(v.iter().map(|x| Tag::Float(*x)).collect())
+}
+
+/// `UUIDUtil.CODEC`: int array of 4 (most significant first).
+pub fn uuid_tag(u: Uuid) -> Tag {
+    let b = u.as_u128();
+    Tag::IntArray(vec![(b >> 96) as i32, (b >> 64) as i32, (b >> 32) as i32, b as i32])
+}
+
+/// `ItemStack.CODEC` (`id`, `count`, then `components` patch when non-default).
+pub fn item_nbt(stack: &ItemStack) -> Compound {
+    let mut c = Compound::new();
+    let def = atomic_data::item_def(stack.item_id.max(0) as u16);
+    c.put("id", Tag::String(format!("minecraft:{}", def.name)));
+    c.put("count", Tag::Int(stack.count as i32));
+    let mut comps = Compound::new();
+    if let Some(name) = stack.custom_name() {
+        comps.put("minecraft:custom_name", Tag::String(name));
+    }
+    if stack.damage > 0 {
+        comps.put("minecraft:damage", Tag::Int(stack.damage as i32));
+    }
+    let ench = stack.all_enchantments();
+    if !ench.is_empty() {
+        let mut m = Compound::new();
+        for (id, lvl) in ench {
+            if let Some(e) = atomic_data::ENCHANTMENTS.iter().find(|e| e.id == id) {
+                m.put(format!("minecraft:{}", e.name), Tag::Int(lvl as i32));
+            }
+        }
+        comps.put("minecraft:enchantments", Tag::Compound(m));
+    }
+    let stored = stack.all_stored_enchantments();
+    if !stored.is_empty() {
+        let mut m = Compound::new();
+        for (id, lvl) in stored {
+            if let Some(e) = atomic_data::ENCHANTMENTS.iter().find(|e| e.id == id) {
+                m.put(format!("minecraft:{}", e.name), Tag::Int(lvl as i32));
+            }
+        }
+        comps.put("minecraft:stored_enchantments", Tag::Compound(m));
+    }
+    if stack.potion_id > 0 {
+        if let Some(p) = atomic_data::POTIONS.iter().find(|p| p.id == stack.potion_id) {
+            let mut pc = Compound::new();
+            pc.put("potion", Tag::String(format!("minecraft:{}", p.name)));
+            comps.put("minecraft:potion_contents", Tag::Compound(pc));
+        }
+    }
+    if stack.repair_cost() > 0 {
+        comps.put("minecraft:repair_cost", Tag::Int(stack.repair_cost() as i32));
+    }
+    if stack.is_unbreakable() {
+        comps.put("minecraft:unbreakable", Tag::Compound(Compound::new()));
+    }
+    if let Some(rgb) = stack.dyed_color() {
+        comps.put("minecraft:dyed_color", Tag::Int(rgb as i32));
+    }
+    if !comps.is_empty() {
+        c.put("components", Tag::Compound(comps));
+    }
+    c
+}
+
+/// Container item list with `Slot` bytes (`ContainerHelper.saveAllItems`).
+pub fn items_with_slots(slots: &[ItemStack]) -> Tag {
+    let mut out = Vec::new();
+    for (i, s) in slots.iter().enumerate() {
+        if s.is_empty() {
+            continue;
+        }
+        let mut c = Compound::new();
+        c.put("Slot", Tag::Byte(i as i8));
+        for (k, v) in item_nbt(s).0 {
+            c.put(k, v);
+        }
+        out.push(Tag::Compound(c));
+    }
+    Tag::List(out)
+}
+
+fn base_entity(c: &mut Compound, e: &EntityView, motion: [f64; 3], rot: [f32; 2], fire: i16, air: i16, on_ground: bool) {
+    c.put("Pos", dlist([e.pos.0, e.pos.1, e.pos.2]));
+    c.put("Motion", dlist(motion));
+    c.put("Rotation", flist(rot));
+    c.put("fall_distance", Tag::Double(0.0));
+    c.put("Fire", Tag::Short(fire));
+    c.put("Air", Tag::Short(air));
+    c.put("OnGround", Tag::Byte(on_ground as i8));
+    c.put("Invulnerable", Tag::Byte(0));
+    c.put("PortalCooldown", Tag::Int(0));
+    c.put("UUID", uuid_tag(e.uuid));
+}
+
+/// Full entity NBT (`saveWithoutId`) for an entity view.
+pub fn entity_nbt(g: &TenantInner, e: &EntityView) -> Compound {
+    let mut c = Compound::new();
+    match e.kind {
+        EntityKind::Player => {
+            let Some(p) = g.players.get(&e.eid) else { return c };
+            base_entity(&mut c, e, [0.0, 0.0, 0.0], [p.yaw, p.pitch], p.vitals.fire_ticks as i16, p.vitals.air_ticks, p.on_ground);
+            c.put("Health", Tag::Float(p.vitals.health));
+            c.put("HurtTime", Tag::Short(0));
+            c.put("HurtByTimestamp", Tag::Int(0));
+            c.put("DeathTime", Tag::Short(0));
+            c.put("AbsorptionAmount", Tag::Float(p.vitals.absorption));
+            c.put("FallFlying", Tag::Byte(p.is_gliding as i8));
+            c.put("DataVersion", Tag::Int(4440));
+            c.put("Inventory", inventory_nbt(&p.inventory.slots));
+            c.put("SelectedItemSlot", Tag::Int(p.held_slot as i32));
+            c.put("Score", Tag::Int(0));
+            c.put("XpP", Tag::Float(p.vitals.xp_progress));
+            c.put("XpLevel", Tag::Int(p.vitals.xp_level));
+            c.put("XpTotal", Tag::Int(p.vitals.xp_total));
+            c.put("XpSeed", Tag::Int(p.enchant_seed));
+            c.put("foodLevel", Tag::Int(p.vitals.food));
+            c.put("foodTickTimer", Tag::Int(p.vitals.regen_timer as i32));
+            c.put("foodSaturationLevel", Tag::Float(p.vitals.saturation));
+            c.put("foodExhaustionLevel", Tag::Float(p.vitals.exhaustion));
+            c.put("EnderItems", items_with_slots(&p.inventory.ender_chest));
+            c.put("playerGameType", Tag::Int(p.gamemode as i32));
+            c.put("Dimension", Tag::String(p.dimension.registry_name().to_string()));
+        }
+        EntityKind::Mob => {
+            let Some(m) = g.mobs.iter().find(|m| m.entity_id == e.eid) else { return c };
+            base_entity(&mut c, e, [m.vx, m.vy, m.vz], [m.yaw, 0.0], m.fire_ticks as i16, 300, true);
+            if let Some(ext) = &m.ext {
+                if let Some(n) = &ext.custom_name {
+                    c.put("CustomName", Tag::String(n.clone()));
+                }
+                if ext.custom_name_visible {
+                    c.put("CustomNameVisible", Tag::Byte(1));
+                }
+                if ext.silent {
+                    c.put("Silent", Tag::Byte(1));
+                }
+                if ext.no_gravity {
+                    c.put("NoGravity", Tag::Byte(1));
+                }
+                if ext.glowing {
+                    c.put("Glowing", Tag::Byte(1));
+                }
+                if !ext.tags.is_empty() {
+                    c.put("Tags", Tag::List(ext.tags.iter().map(|t| Tag::String(t.clone())).collect()));
+                }
+            }
+            c.put("Health", Tag::Float(m.health));
+            c.put("HurtTime", Tag::Short(0));
+            c.put("HurtByTimestamp", Tag::Int(0));
+            c.put("DeathTime", Tag::Short(0));
+            c.put("AbsorptionAmount", Tag::Float(0.0));
+            c.put("FallFlying", Tag::Byte(0));
+            c.put("CanPickUpLoot", Tag::Byte(0));
+            c.put(
+                "PersistenceRequired",
+                Tag::Byte(m.ext.as_ref().is_some_and(|x| x.persistence_required) as i8),
+            );
+            c.put("LeftHanded", Tag::Byte(0));
+            if m.no_ai() {
+                c.put("NoAI", Tag::Byte(1));
+            }
+            if m.is_baby || m.love_ticks > 0 {
+                c.put("Age", Tag::Int(if m.is_baby { -24000 } else { 0 }));
+                c.put("InLove", Tag::Int(m.love_ticks as i32));
+            }
+            if let crate::mob_ai::MobExtra::Sheep { sheared } = m.extra {
+                c.put("Sheared", Tag::Byte(sheared as i8));
+            }
+        }
+        EntityKind::Item => {
+            let Some(it) = g.dropped_items.iter().find(|i| i.entity_id == e.eid) else { return c };
+            base_entity(&mut c, e, [0.0, 0.0, 0.0], [0.0, 0.0], -1, 300, false);
+            c.put("Health", Tag::Short(5));
+            c.put("Age", Tag::Short(it.age_ticks as i16));
+            c.put("PickupDelay", Tag::Short(it.pickup_delay as i16));
+            c.put("Item", Tag::Compound(item_nbt(&it.item)));
+        }
+        EntityKind::Tnt => {
+            let Some(t) = g.primed_tnts.iter().find(|t| t.entity_id == e.eid) else { return c };
+            base_entity(&mut c, e, [0.0, 0.0, 0.0], [0.0, 0.0], -1, 300, false);
+            c.put("fuse", Tag::Short(t.fuse_ticks as i16));
+        }
+        EntityKind::Generic => {
+            let Some(ge) = g.generic_entities.iter().find(|x| x.entity_id == e.eid) else { return c };
+            base_entity(&mut c, e, [0.0, 0.0, 0.0], [ge.yaw, ge.pitch], -1, 300, false);
+            if let Some(extra) = &ge.nbt {
+                for (k, v) in &extra.0 {
+                    if !matches!(k.as_str(), "Pos" | "Motion" | "Rotation" | "UUID" | "id") {
+                        c.put(k.clone(), v.clone());
+                    }
+                }
+            }
+        }
+        _ => {
+            base_entity(&mut c, e, [0.0, 0.0, 0.0], [0.0, 0.0], -1, 300, false);
+        }
+    }
+    c
+}
+
+/// Player inventory list in vanilla save slot numbering (hotbar 0-8, main 9-35, armor 100-103,
+/// offhand -106) from AtomicMC's 46-slot container layout.
+fn inventory_nbt(slots: &[ItemStack]) -> Tag {
+    let mut out = Vec::new();
+    let mut push = |slot: i8, s: &ItemStack| {
+        if s.is_empty() {
+            return;
+        }
+        let mut c = Compound::new();
+        c.put("Slot", Tag::Byte(slot));
+        for (k, v) in item_nbt(s).0 {
+            c.put(k, v);
+        }
+        out.push(Tag::Compound(c));
+    };
+    for i in 0..9 {
+        push(i as i8, &slots[36 + i]);
+    }
+    for i in 9..36 {
+        push(i as i8, &slots[i]);
+    }
+    // container slots 5..8 = head, chest, legs, feet -> 103..100
+    for (k, idx) in [(100i16, 8usize), (101, 7), (102, 6), (103, 5)] {
+        push(k as i8, &slots[idx]);
+    }
+    push(-106, &slots[45]);
+    Tag::List(out)
+}
+
+/// Full block-entity NBT at a position (simulated state + stored extras), if one exists.
+pub fn be_nbt(g: &TenantInner, dim: atomic_world::Dimension, pos: atomic_protocol::types::BlockPos) -> Option<Compound> {
+    let be = g.block_entities.get(&(dim, pos))?;
+    let mut c = block_entity_nbt(be);
+    if let Some(extra) = g.block_entity_extra.get(&(dim, pos)) {
+        for (k, v) in &extra.0 {
+            c.put(k.clone(), v.clone());
+        }
+    }
+    Some(c)
+}
+
+/// Block entity NBT (`saveWithoutMetadata`) for `/data get block`.
+pub fn block_entity_nbt(be: &BlockEntityState) -> Compound {
+    let mut c = Compound::new();
+    match be {
+        BlockEntityState::Chest(s) | BlockEntityState::ShulkerBox(s) => {
+            c.put("Items", items_with_slots(&s.slots));
+        }
+        BlockEntityState::Hopper(h) => {
+            c.put("Items", items_with_slots(&h.slots));
+            c.put("TransferCooldown", Tag::Int(h.cooldown as i32));
+        }
+        BlockEntityState::Dispenser(d) => {
+            c.put("Items", items_with_slots(&d.slots));
+        }
+        BlockEntityState::Furnace(f) => {
+            c.put("cooking_time_spent", Tag::Short(f.cook_time_spent as i16));
+            c.put("cooking_total_time", Tag::Short(f.cook_total_time as i16));
+            c.put("lit_time_remaining", Tag::Short(f.lit_time_remaining as i16));
+            c.put("lit_total_time", Tag::Short(f.lit_total_time as i16));
+            c.put("Items", items_with_slots(&[f.input, f.fuel, f.output]));
+        }
+        BlockEntityState::BrewingStand(b) => {
+            c.put("Items", items_with_slots(&b.slots));
+            c.put("BrewTime", Tag::Short(b.brew_time as i16));
+            c.put("Fuel", Tag::Byte(b.fuel_charges as i8));
+        }
+        BlockEntityState::Beacon(b) => {
+            if b.primary_effect >= 0 {
+                if let Some(d) = atomic_data::STATUS_EFFECTS.iter().find(|d| d.id as i32 == b.primary_effect) {
+                    c.put("primary_effect", Tag::String(format!("minecraft:{}", d.name)));
+                }
+            }
+            if b.secondary_effect >= 0 {
+                if let Some(d) = atomic_data::STATUS_EFFECTS.iter().find(|d| d.id as i32 == b.secondary_effect) {
+                    c.put("secondary_effect", Tag::String(format!("minecraft:{}", d.name)));
+                }
+            }
+            c.put("Levels", Tag::Int(b.level as i32));
+        }
+        BlockEntityState::Generic => {}
+    }
+    c
+}

@@ -447,6 +447,45 @@ pub fn encode_system_chat(text: &str, overlay: bool, compression: Option<usize>)
     })
 }
 
+/// System chat carrying a (possibly translatable) text component.
+pub fn encode_system_chat_text(text: &crate::text::Text, overlay: bool, compression: Option<usize>) -> Bytes {
+    build_packet(play_cb::SYSTEM_CHAT, compression, |w| {
+        text.write_nbt(w);
+        w.write_bool(overlay);
+    })
+}
+
+/// `ClientboundDisguisedChatPacket(message, ChatType.Bound(chatType, name, target))`.
+/// `chat_type_id` is the index in the `minecraft:chat_type` registry sent during configuration.
+pub fn encode_disguised_chat(
+    message: &crate::text::Text,
+    chat_type_id: i32,
+    sender_name: &crate::text::Text,
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_cb::DISGUISED_CHAT, compression, |w| {
+        message.write_nbt(w);
+        w.write_varint(chat_type_id + 1); // Holder: registry reference (id + 1)
+        sender_name.write_nbt(w);
+        w.write_bool(false); // no target name
+    })
+}
+
+/// `ClientboundTickingStatePacket(tickRate, isFrozen)`.
+pub fn encode_ticking_state(tick_rate: f32, frozen: bool, compression: Option<usize>) -> Bytes {
+    build_packet(play_cb::TICKING_STATE, compression, |w| {
+        w.write_f32(tick_rate);
+        w.write_bool(frozen);
+    })
+}
+
+/// `ClientboundTickingStepPacket(tickSteps)`.
+pub fn encode_ticking_step(steps: i32, compression: Option<usize>) -> Bytes {
+    build_packet(play_cb::TICKING_STEP, compression, |w| {
+        w.write_varint(steps);
+    })
+}
+
 pub fn encode_play_disconnect(reason: &str, compression: Option<usize>) -> Bytes {
     build_packet(play_cb::DISCONNECT, compression, |w| {
         w.write_nbt_text(reason);
@@ -474,6 +513,16 @@ pub fn encode_player_info_add(
             // UPDATE_LATENCY
             w.write_varint(1);
         }
+    })
+}
+
+/// `PlayerInfoUpdate` with only `UPDATE_GAME_MODE` (0x04).
+pub fn encode_player_info_gamemode(uuid: Uuid, gamemode: u8, compression: Option<usize>) -> Bytes {
+    build_packet(play_cb::PLAYER_INFO_UPDATE, compression, |w| {
+        w.write_u8(0x04);
+        w.write_varint(1);
+        w.write_uuid(uuid);
+        w.write_varint(gamemode as i32);
     })
 }
 

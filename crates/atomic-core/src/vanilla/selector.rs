@@ -1,0 +1,734 @@
+//! Vanilla entity selectors (`EntitySelectorParser` / `EntitySelector`) over a tenant's entities.
+//!
+//! AtomicMC keeps entities in compact per-kind collections (players, mobs, vehicles, items, TNT,
+//! projectiles, clouds). Selectors resolve over a unified, transient [`EntityView`] list built on
+//! demand, so no extra per-entity storage is needed.
+
+use atomic_protocol::text::Text;
+use atomic_world::Dimension;
+use uuid::Uuid;
+
+use super::args::{RangeF, RangeI, Source};
+use crate::mob_ai::{ProjectileKind, VehicleKind};
+use crate::tenant::TenantInner;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EntityKind {
+    Player,
+    Mob,
+    Vehicle,
+    Item,
+    Tnt,
+    Projectile,
+    Cloud,
+    Generic,
+}
+
+#[derive(Debug, Clone)]
+pub struct EntityView {
+    pub kind: EntityKind,
+    pub eid: i32,
+    pub uuid: Uuid,
+    /// Registry path, e.g. `"cow"`, `"player"`, `"item"`.
+    pub type_name: &'static str,
+    pub dim: Dimension,
+    pub pos: (f64, f64, f64),
+    pub width: f64,
+    pub height: f64,
+    /// Player name or custom name.
+    pub name: Option<String>,
+    pub gamemode: Option<u8>,
+    pub xp_level: Option<i32>,
+    pub alive: bool,
+    pub tags: Vec<String>,
+    /// Translation key used for the display name when there is no custom/player name
+    /// (item entities use their item's description id).
+    pub display_key: Option<String>,
+}
+
+impl EntityView {
+    /// Vanilla `getDisplayName()` flattened: player name, custom name, else `entity.minecraft.<type>`.
+    pub fn display_name(&self) -> Text {
+        match &self.name {
+            Some(n) => Text::lit(n.clone()),
+            None => match &self.display_key {
+                Some(k) => Text::tr(k.clone(), vec![]),
+                None => Text::tr(format!("entity.minecraft.{}", self.type_name), vec![]),
+            },
+        }
+    }
+
+    pub fn dist_sqr(&self, p: (f64, f64, f64)) -> f64 {
+        let (dx, dy, dz) = (self.pos.0 - p.0, self.pos.1 - p.1, self.pos.2 - p.2);
+        dx * dx + dy * dy + dz * dz
+    }
+
+    fn bbox(&self) -> [f64; 6] {
+        let hw = self.width / 2.0;
+        [self.pos.0 - hw, self.pos.1, self.pos.2 - hw, self.pos.0 + hw, self.pos.1 + self.height, self.pos.2 + hw]
+    }
+}
+
+/// Vanilla `Item.getDescriptionId()`: block items use `block.minecraft.<block>`.
+pub fn item_description_id(item_id: i32) -> String {
+    let def = atomic_data::item_def(item_id.max(0) as u16);
+    if atomic_data::block_id_by_name(def.name).is_some() && def.name != "air" {
+        format!("block.minecraft.{}", def.name)
+    } else {
+        format!("item.minecraft.{}", def.name)
+    }
+}
+
+fn entity_dims(type_name: &str) -> (f64, f64) {
+    atomic_data::entity_id_by_name(type_name)
+        .and_then(atomic_data::entity_def)
+        .map(|d| (d.width as f64, d.height as f64))
+        .unwrap_or((0.6, 1.8))
+}
+
+fn static_name(name: &str) -> &'static str {
+    atomic_data::entity_id_by_name(name)
+        .and_then(atomic_data::entity_def)
+        .map(|d| d.name)
+        .unwrap_or("unknown")
+}
+
+impl TenantInner {
+    /// Build transient views of every entity in this tenant (all dimensions).
+    pub fn entity_views(&self) -> Vec<EntityView> {
+        let mut out = Vec::with_capacity(
+            self.players.len() + self.mobs.len() + self.dropped_items.len() + self.vehicles.len(),
+        );
+        let mut pids: Vec<i32> = self.players.keys().copied().collect();
+        pids.sort_unstable();
+        for eid in pids {
+            let p = &self.players[&eid];
+            out.push(EntityView {
+                kind: EntityKind::Player,
+                eid,
+                uuid: p.uuid,
+                type_name: "player",
+                dim: p.dimension,
+                pos: (p.x, p.y, p.z),
+                width: 0.6,
+                height: 1.8,
+                name: Some(p.username.clone()),
+                gamemode: Some(p.gamemode),
+                xp_level: Some(p.vitals.xp_level),
+                alive: p.vitals.health > 0.0,
+                tags: Vec::new(),
+                display_key: None,
+            });
+        }
+        for m in &self.mobs {
+            let def = m.def();
+            out.push(EntityView {
+                kind: EntityKind::Mob,
+                eid: m.entity_id,
+                uuid: m.uuid,
+                type_name: def.name,
+                dim: m.dimension,
+                pos: (m.x, m.y, m.z),
+                width: def.width as f64 * if m.is_baby { 0.5 } else { 1.0 },
+                height: def.height as f64 * if m.is_baby { 0.5 } else { 1.0 },
+                name: m.custom_name().map(str::to_string),
+                gamemode: None,
+                xp_level: None,
+                alive: m.health > 0.0,
+                tags: m.tags().to_vec(),
+                display_key: None,
+            });
+        }
+        for v in &self.vehicles {
+            let tn = atomic_data::entity_def(v.entity_type_id).map(|d| d.name).unwrap_or(match v.kind {
+                VehicleKind::Boat => "oak_boat",
+                VehicleKind::Minecart => "minecart",
+                VehicleKind::ChestMinecart => "chest_minecart",
+                VehicleKind::HopperMinecart => "hopper_minecart",
+            });
+            let (w, h) = entity_dims(tn);
+            out.push(EntityView {
+                kind: EntityKind::Vehicle,
+                eid: v.entity_id,
+                uuid: v.uuid,
+                type_name: tn,
+                dim: v.dimension,
+                pos: (v.x, v.y, v.z),
+                width: w,
+                height: h,
+                name: None,
+                gamemode: None,
+                xp_level: None,
+                alive: true,
+                tags: Vec::new(),
+                display_key: None,
+            });
+        }
+        for it in &self.dropped_items {
+            out.push(EntityView {
+                kind: EntityKind::Item,
+                eid: it.entity_id,
+                uuid: it.uuid,
+                type_name: "item",
+                dim: it.dimension,
+                pos: (it.x, it.y, it.z),
+                width: 0.25,
+                height: 0.25,
+                name: it.item.custom_name(),
+                gamemode: None,
+                xp_level: None,
+                alive: true,
+                tags: Vec::new(),
+                display_key: Some(item_description_id(it.item.item_id)),
+            });
+        }
+        for t in &self.primed_tnts {
+            out.push(EntityView {
+                kind: EntityKind::Tnt,
+                eid: t.entity_id,
+                uuid: t.uuid,
+                type_name: "tnt",
+                dim: t.dimension,
+                pos: (t.x, t.y, t.z),
+                width: 0.98,
+                height: 0.98,
+                name: None,
+                gamemode: None,
+                xp_level: None,
+                alive: true,
+                tags: Vec::new(),
+                display_key: None,
+            });
+        }
+        for a in &self.arrows {
+            let tn = match a.kind {
+                ProjectileKind::Arrow { .. } => "arrow",
+                ProjectileKind::Trident { .. } => "trident",
+                ProjectileKind::EnderPearl => "ender_pearl",
+                ProjectileKind::WindCharge => "wind_charge",
+                ProjectileKind::WitherSkull { .. } => "wither_skull",
+            };
+            let (w, h) = entity_dims(tn);
+            out.push(EntityView {
+                kind: EntityKind::Projectile,
+                eid: a.entity_id,
+                uuid: a.uuid,
+                type_name: static_name(tn),
+                dim: a.dimension,
+                pos: (a.x, a.y, a.z),
+                width: w,
+                height: h,
+                name: None,
+                gamemode: None,
+                xp_level: None,
+                alive: true,
+                tags: Vec::new(),
+                display_key: None,
+            });
+        }
+        for ge in &self.generic_entities {
+            let tn = atomic_data::entity_def(ge.entity_type_id).map(|d| d.name).unwrap_or("marker");
+            let (w, h) = entity_dims(tn);
+            out.push(EntityView {
+                kind: EntityKind::Generic,
+                eid: ge.entity_id,
+                uuid: ge.uuid,
+                type_name: tn,
+                dim: ge.dimension,
+                pos: (ge.x, ge.y, ge.z),
+                width: w,
+                height: h,
+                name: ge
+                    .nbt
+                    .as_ref()
+                    .and_then(|c| c.get("CustomName"))
+                    .and_then(|t| t.as_str())
+                    .map(str::to_string),
+                gamemode: None,
+                xp_level: None,
+                alive: true,
+                tags: Vec::new(),
+                display_key: None,
+            });
+        }
+        for c in &self.area_clouds {
+            out.push(EntityView {
+                kind: EntityKind::Cloud,
+                eid: c.entity_id,
+                uuid: c.uuid,
+                type_name: "area_effect_cloud",
+                dim: c.dimension,
+                pos: (c.x, c.y, c.z),
+                width: 6.0,
+                height: 0.5,
+                name: None,
+                gamemode: None,
+                xp_level: None,
+                alive: true,
+                tags: Vec::new(),
+                display_key: None,
+            });
+        }
+        out
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Order {
+    Arbitrary,
+    Nearest,
+    Furthest,
+    Random,
+}
+
+#[derive(Debug, Clone)]
+struct TypeFilter {
+    negated: bool,
+    /// Plain type path, or `#tag` path.
+    name: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct Selector {
+    player_name: Option<String>,
+    uuid: Option<Uuid>,
+    current_entity: bool,
+    includes_entities: bool,
+    max_results: usize,
+    order: Order,
+    world_limited: bool,
+    only_alive: bool,
+    players_only: bool,
+    x: Option<f64>,
+    y: Option<f64>,
+    z: Option<f64>,
+    dx: Option<f64>,
+    dy: Option<f64>,
+    dz: Option<f64>,
+    distance: Option<RangeF>,
+    types: Vec<TypeFilter>,
+    names: Vec<(bool, String)>,
+    gamemodes: Vec<(bool, u8)>,
+    level: Option<RangeI>,
+    tags: Vec<(bool, String)>,
+    /// `nbt=` predicates are kept raw; evaluated by the caller via [`Selector::nbt_filters`].
+    nbt: Vec<(bool, String)>,
+    pub uses_selector: bool,
+}
+
+/// Selector parse error mapped to vanilla translation keys.
+pub fn selector_error(key: &str, args: Vec<Text>) -> Text {
+    Text::tr(key, args)
+}
+
+fn split_options(inner: &str) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    let mut depth = 0i32;
+    let mut quote: Option<char> = None;
+    let mut cur = String::new();
+    for c in inner.chars() {
+        if let Some(q) = quote {
+            cur.push(c);
+            if c == q {
+                quote = None;
+            }
+            continue;
+        }
+        match c {
+            '"' | '\'' => {
+                quote = Some(c);
+                cur.push(c);
+            }
+            '{' | '[' => {
+                depth += 1;
+                cur.push(c);
+            }
+            '}' | ']' => {
+                depth -= 1;
+                cur.push(c);
+            }
+            ',' if depth == 0 => {
+                if let Some((k, v)) = cur.split_once('=') {
+                    out.push((k.trim().to_string(), v.trim().to_string()));
+                }
+                cur.clear();
+            }
+            _ => cur.push(c),
+        }
+    }
+    if let Some((k, v)) = cur.split_once('=') {
+        out.push((k.trim().to_string(), v.trim().to_string()));
+    }
+    out
+}
+
+fn gamemode_from_name(s: &str) -> Option<u8> {
+    match s {
+        "survival" => Some(0),
+        "creative" => Some(1),
+        "adventure" => Some(2),
+        "spectator" => Some(3),
+        _ => None,
+    }
+}
+
+fn strip_quotes(s: &str) -> String {
+    let t = s.trim();
+    if t.len() >= 2 && ((t.starts_with('"') && t.ends_with('"')) || (t.starts_with('\'') && t.ends_with('\''))) {
+        t[1..t.len() - 1].to_string()
+    } else {
+        t.to_string()
+    }
+}
+
+impl Selector {
+    pub fn parse(tok: &str) -> Result<Selector, Text> {
+        let mut s = Selector {
+            player_name: None,
+            uuid: None,
+            current_entity: false,
+            includes_entities: false,
+            max_results: 1,
+            order: Order::Arbitrary,
+            world_limited: false,
+            only_alive: false,
+            players_only: false,
+            x: None,
+            y: None,
+            z: None,
+            dx: None,
+            dy: None,
+            dz: None,
+            distance: None,
+            types: Vec::new(),
+            names: Vec::new(),
+            gamemodes: Vec::new(),
+            level: None,
+            tags: Vec::new(),
+            nbt: Vec::new(),
+            uses_selector: false,
+        };
+        let Some(rest) = tok.strip_prefix('@') else {
+            if let Ok(u) = Uuid::parse_str(tok) {
+                s.uuid = Some(u);
+                s.includes_entities = true;
+            } else {
+                if tok.is_empty() || tok.len() > 16 {
+                    return Err(selector_error("argument.entity.invalid", vec![]));
+                }
+                s.player_name = Some(tok.to_string());
+            }
+            return Ok(s);
+        };
+        s.uses_selector = true;
+        let mut chars = rest.chars();
+        let kind = chars.next().ok_or_else(|| selector_error("argument.entity.selector.missing", vec![]))?;
+        let after = chars.as_str();
+        match kind {
+            'a' => {
+                s.max_results = usize::MAX;
+                s.players_only = true;
+            }
+            'e' => {
+                s.max_results = usize::MAX;
+                s.includes_entities = true;
+                s.only_alive = true;
+            }
+            'n' => {
+                s.max_results = 1;
+                s.includes_entities = true;
+                s.order = Order::Nearest;
+                s.only_alive = true;
+            }
+            'p' => {
+                s.max_results = 1;
+                s.order = Order::Nearest;
+                s.players_only = true;
+            }
+            'r' => {
+                s.max_results = 1;
+                s.order = Order::Random;
+                s.players_only = true;
+            }
+            's' => {
+                s.max_results = 1;
+                s.includes_entities = true;
+                s.current_entity = true;
+            }
+            c => {
+                return Err(selector_error("argument.entity.selector.unknown", vec![Text::lit(format!("@{c}"))]));
+            }
+        }
+        if after.is_empty() {
+            return Ok(s);
+        }
+        let inner = after
+            .strip_prefix('[')
+            .and_then(|x| x.strip_suffix(']'))
+            .ok_or_else(|| selector_error("argument.entity.options.unterminated", vec![]))?;
+        for (k, v) in split_options(inner) {
+            let (neg, val) = match v.strip_prefix('!') {
+                Some(r) => (true, r.to_string()),
+                None => (false, v.clone()),
+            };
+            let bad = || selector_error("argument.entity.options.valueless", vec![Text::lit(k.clone())]);
+            match k.as_str() {
+                "x" => {
+                    s.x = Some(v.parse().map_err(|_| bad())?);
+                    s.world_limited = true;
+                }
+                "y" => {
+                    s.y = Some(v.parse().map_err(|_| bad())?);
+                    s.world_limited = true;
+                }
+                "z" => {
+                    s.z = Some(v.parse().map_err(|_| bad())?);
+                    s.world_limited = true;
+                }
+                "dx" => {
+                    s.dx = Some(v.parse().map_err(|_| bad())?);
+                    s.world_limited = true;
+                }
+                "dy" => {
+                    s.dy = Some(v.parse().map_err(|_| bad())?);
+                    s.world_limited = true;
+                }
+                "dz" => {
+                    s.dz = Some(v.parse().map_err(|_| bad())?);
+                    s.world_limited = true;
+                }
+                "distance" => {
+                    let r = RangeF::parse(&v).ok_or_else(bad)?;
+                    if r.min.is_some_and(|m| m < 0.0) {
+                        return Err(selector_error("argument.entity.options.distance.negative", vec![]));
+                    }
+                    s.distance = Some(r);
+                    s.world_limited = true;
+                }
+                "limit" => {
+                    let n: i64 = v.parse().map_err(|_| bad())?;
+                    if n < 1 {
+                        return Err(selector_error("argument.entity.options.limit.toosmall", vec![]));
+                    }
+                    s.max_results = n as usize;
+                }
+                "sort" => {
+                    s.order = match v.as_str() {
+                        "nearest" => Order::Nearest,
+                        "furthest" => Order::Furthest,
+                        "random" => Order::Random,
+                        "arbitrary" => Order::Arbitrary,
+                        _ => {
+                            return Err(selector_error(
+                                "argument.entity.options.sort.irreversible",
+                                vec![Text::lit(v.clone())],
+                            ));
+                        }
+                    };
+                }
+                "type" => {
+                    let n = val.strip_prefix("minecraft:").unwrap_or(&val).to_string();
+                    let n = match n.strip_prefix("#minecraft:") {
+                        Some(t) => format!("#{t}"),
+                        None => n,
+                    };
+                    if !n.starts_with('#') && atomic_data::entity_id_by_name(&n).is_none() && n != "player" {
+                        return Err(selector_error(
+                            "argument.entity.options.type.invalid",
+                            vec![Text::lit(val.clone())],
+                        ));
+                    }
+                    s.types.push(TypeFilter { negated: neg, name: n });
+                }
+                "name" => s.names.push((neg, strip_quotes(&val))),
+                "gamemode" => {
+                    let gm = gamemode_from_name(&val).ok_or_else(|| {
+                        selector_error("argument.entity.options.mode.invalid", vec![Text::lit(val.clone())])
+                    })?;
+                    s.gamemodes.push((neg, gm));
+                }
+                "level" => s.level = Some(RangeI::parse(&v).ok_or_else(bad)?),
+                "tag" => s.tags.push((neg, val)),
+                "nbt" => s.nbt.push((neg, val)),
+                "team" | "scores" | "advancements" | "predicate" | "x_rotation" | "y_rotation" => {
+                    // Parsed but not yet evaluated; treated as non-matching to stay honest.
+                    s.nbt.push((neg, format!("<unsupported:{k}>")));
+                }
+                other => {
+                    return Err(selector_error(
+                        "argument.entity.options.unknown",
+                        vec![Text::lit(other.to_string())],
+                    ));
+                }
+            }
+        }
+        Ok(s)
+    }
+
+    pub fn is_single(&self) -> bool {
+        self.max_results == 1
+    }
+
+    pub fn players_only(&self) -> bool {
+        self.players_only || (!self.includes_entities && (self.player_name.is_some()))
+    }
+
+    /// Raw `nbt=` filters for the caller to evaluate (`(negated, snbt)`).
+    pub fn nbt_filters(&self) -> &[(bool, String)] {
+        &self.nbt
+    }
+
+    fn type_matches(&self, e: &EntityView) -> bool {
+        for t in &self.types {
+            let hit = if let Some(tag) = t.name.strip_prefix('#') {
+                entity_tag_contains(tag, e.type_name)
+            } else {
+                t.name == e.type_name
+            };
+            if hit == t.negated {
+                return false;
+            }
+        }
+        true
+    }
+
+    fn aabb(&self, pos: (f64, f64, f64)) -> Option<[f64; 6]> {
+        let b = if self.dx.is_none() && self.dy.is_none() && self.dz.is_none() {
+            let d = self.distance.and_then(|r| r.max)?;
+            [-d, -d, -d, d + 1.0, d + 1.0, d + 1.0]
+        } else {
+            let (sx, sy, sz) = (self.dx.unwrap_or(0.0), self.dy.unwrap_or(0.0), self.dz.unwrap_or(0.0));
+            [
+                sx.min(0.0),
+                sy.min(0.0),
+                sz.min(0.0),
+                sx.max(0.0) + 1.0,
+                sy.max(0.0) + 1.0,
+                sz.max(0.0) + 1.0,
+            ]
+        };
+        Some([b[0] + pos.0, b[1] + pos.1, b[2] + pos.2, b[3] + pos.0, b[4] + pos.1, b[5] + pos.2])
+    }
+
+    /// Resolve against the tenant. `nbt_ok` evaluates an `nbt=` filter for an entity.
+    pub fn resolve(
+        &self,
+        g: &TenantInner,
+        src: &Source,
+        nbt_ok: &dyn Fn(&EntityView, &str) -> bool,
+        rng_seed: u64,
+    ) -> Vec<EntityView> {
+        let views = g.entity_views();
+        if let Some(n) = &self.player_name {
+            return views
+                .into_iter()
+                .filter(|e| e.kind == EntityKind::Player && e.name.as_deref() == Some(n.as_str()))
+                .collect();
+        }
+        if let Some(u) = self.uuid {
+            return views.into_iter().filter(|e| e.uuid == u).take(1).collect();
+        }
+        let pos = (self.x.unwrap_or(src.pos.0), self.y.unwrap_or(src.pos.1), self.z.unwrap_or(src.pos.2));
+        let aabb = self.aabb(pos);
+        let pred = |e: &EntityView| -> bool {
+            if self.players_only && e.kind != EntityKind::Player {
+                return false;
+            }
+            if self.only_alive && !e.alive {
+                return false;
+            }
+            if self.world_limited && e.dim != src.dim {
+                return false;
+            }
+            if !self.type_matches(e) {
+                return false;
+            }
+            if let Some(b) = aabb {
+                let eb = e.bbox();
+                let hit = eb[0] < b[3] && eb[3] > b[0] && eb[1] < b[4] && eb[4] > b[1] && eb[2] < b[5] && eb[5] > b[2];
+                if !hit {
+                    return false;
+                }
+            }
+            if let Some(r) = self.distance {
+                if !r.matches_sqr(e.dist_sqr(pos)) {
+                    return false;
+                }
+            }
+            for (neg, n) in &self.names {
+                let hit = e.name.as_deref() == Some(n.as_str());
+                if hit == *neg {
+                    return false;
+                }
+            }
+            for (neg, gm) in &self.gamemodes {
+                let hit = e.gamemode == Some(*gm);
+                if e.gamemode.is_none() || hit == *neg {
+                    return false;
+                }
+            }
+            if let Some(l) = self.level {
+                if !e.xp_level.is_some_and(|x| l.matches(x as i64)) {
+                    return false;
+                }
+            }
+            for (neg, t) in &self.tags {
+                let hit = if t.is_empty() { e.tags.is_empty() } else { e.tags.iter().any(|x| x == t) };
+                if hit == *neg {
+                    return false;
+                }
+            }
+            for (neg, snbt) in &self.nbt {
+                if nbt_ok(e, snbt) == *neg {
+                    return false;
+                }
+            }
+            true
+        };
+        if self.current_entity {
+            return views
+                .into_iter()
+                .filter(|e| Some(e.eid) == src.entity && pred(e))
+                .collect();
+        }
+        let mut list: Vec<EntityView> = views.into_iter().filter(|e| pred(e)).collect();
+        match self.order {
+            Order::Arbitrary => {}
+            Order::Nearest => list.sort_by(|a, b| a.dist_sqr(pos).total_cmp(&b.dist_sqr(pos))),
+            Order::Furthest => list.sort_by(|a, b| b.dist_sqr(pos).total_cmp(&a.dist_sqr(pos))),
+            Order::Random => {
+                let mut s = rng_seed | 1;
+                for i in (1..list.len()).rev() {
+                    s ^= s << 13;
+                    s ^= s >> 7;
+                    s ^= s << 17;
+                    list.swap(i, (s % (i as u64 + 1)) as usize);
+                }
+            }
+        }
+        list.truncate(self.max_results);
+        list
+    }
+}
+
+fn entity_tag_contains(tag: &str, type_name: &str) -> bool {
+    let Some(eid) = atomic_data::entity_id_by_name(type_name) else {
+        return false;
+    };
+    atomic_data::entity_tag_id_by_name(tag).is_some_and(|t| atomic_data::entity_has_tag(t, eid))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_basic_selectors() {
+        let s = Selector::parse("@e[type=!player,x=160,y=120,z=0,distance=..28]").unwrap();
+        assert!(s.world_limited && s.only_alive && s.types[0].negated);
+        assert_eq!(s.distance.unwrap().max, Some(28.0));
+        let p = Selector::parse("OracleA").unwrap();
+        assert_eq!(p.player_name.as_deref(), Some("OracleA"));
+        assert!(Selector::parse("@x").is_err());
+    }
+}

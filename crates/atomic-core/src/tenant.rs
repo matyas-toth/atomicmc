@@ -107,6 +107,8 @@ pub struct ConnectedPlayer {
     pub use_item_start_tick: Option<u64>,
     pub pose: u8,
     pub enchant_seed: i32,
+    /// Sparse vanilla attribute overrides (base/modifiers); empty = type defaults.
+    pub attributes: Vec<crate::vanilla::attributes::AttrOverride>,
     pub tx: mpsc::Sender<Bytes>,
 }
 
@@ -132,6 +134,20 @@ pub struct TenantInner {
     pub empty_since_tick: Option<u64>,
     pub last_flush_tick: u64,
     pub survival_dirty: bool,
+    /// Tenant-scoped vanilla tick rate / freeze / step / sprint state (`/tick`).
+    pub tick_rate: crate::vanilla::tick_rate::TickRateState,
+    /// Tenant-scoped vanilla game rules (`/gamerule`).
+    pub gamerules: crate::vanilla::gamerules::GameRules,
+    /// `/execute` source override for the command currently executing (vanilla `CommandSourceStack`).
+    pub exec_source: Option<crate::vanilla::args::Source>,
+    /// Cross-dimension player teleports requested by commands; applied after the lock is released.
+    pub pending_dim_teleports: Vec<(i32, Dimension, (f64, f64, f64), (f32, f32))>,
+    /// Vanilla scoreboard (empty = no heap).
+    pub scoreboard: crate::vanilla::cmd_misc::Scoreboard,
+    /// Vanilla block-entity NBT AtomicMC has no dedicated field for (custom names, locks).
+    pub block_entity_extra: FxHashMap<(Dimension, BlockPos), crate::vanilla::nbt::Compound>,
+    /// Entities of types without a dedicated simulation (see [`crate::mob_ai::GenericEntity`]).
+    pub generic_entities: Vec<crate::mob_ai::GenericEntity>,
 }
 
 impl TenantInner {
@@ -180,7 +196,7 @@ impl TenantInner {
         for p in self.players.values() {
             players_map.insert(
                 p.uuid,
-                build_player_survival_record(p.uuid, p.dimension, &p.vitals, &p.inventory),
+                build_player_survival_record(p.uuid, p.dimension, &p.vitals, &p.inventory, &p.attributes),
             );
         }
         let mut nether_deltas = Vec::new();
@@ -216,6 +232,21 @@ impl TenantInner {
             block_entities: serialize_block_entities(&self.block_entities),
             nether_deltas,
             end_deltas,
+            entities: crate::vanilla::persist::snapshot_entities(self),
+            block_entity_extra: self
+                .block_entity_extra
+                .iter()
+                .map(|(&(d, p), c)| {
+                    (
+                        d as u8,
+                        p.x,
+                        p.y,
+                        p.z,
+                        crate::vanilla::nbt::to_snbt(&crate::vanilla::nbt::Tag::Compound(c.clone())),
+                    )
+                })
+                .collect(),
+            gamerules: self.gamerules.non_default(),
         }
     }
 }
@@ -228,6 +259,9 @@ pub struct TenantRuntime {
     pub online_count: AtomicU32,
     pub last_active_tick: AtomicU64,
     pub pinned_hot: AtomicBool,
+    /// Lock-free mirror of the tenant's vanilla game time (`meta.world_age`), the clock used to
+    /// schedule block ticks from packet/command handlers.
+    pub game_time: AtomicU64,
     pub inner: Mutex<TenantInner>,
 }
 
@@ -295,6 +329,10 @@ impl TenantRuntime {
     ) -> Arc<Self> {
         let mut world = TenantWorld::new(meta.seed);
         world.load_deltas(deltas);
+        let (saved_entities, saved_be_extra, saved_rules) = survival_save
+            .as_ref()
+            .map(|sv| (sv.entities.clone(), sv.block_entity_extra.clone(), sv.gamerules.clone()))
+            .unwrap_or_default();
 
         let mut nether_world = None;
         let mut end_world = None;
@@ -331,7 +369,7 @@ impl TenantRuntime {
         }
 
         let mut mobs = Vec::new();
-        if spawn_ambient_mobs && settings.ambient_mobs && settings.spawn_animals {
+        if spawn_ambient_mobs && settings.ambient_mobs && settings.spawn_animals && saved_entities.is_empty() {
             let pig_id = atomic_data::entity_id_by_name("pig").unwrap_or(95);
             let cow_id = atomic_data::entity_id_by_name("cow").unwrap_or(28);
             let kinds = [pig_id, cow_id];
@@ -366,7 +404,7 @@ impl TenantRuntime {
             ),
         });
 
-        Arc::new(Self {
+        let rt = Arc::new(Self {
             tenant_hash,
             host,
             compression,
@@ -374,6 +412,7 @@ impl TenantRuntime {
             online_count: AtomicU32::new(0),
             last_active_tick: AtomicU64::new(current_tick),
             pinned_hot: AtomicBool::new(false),
+            game_time: AtomicU64::new(meta.world_age.max(0) as u64),
             inner: Mutex::new(TenantInner {
                 meta,
                 settings,
@@ -396,15 +435,28 @@ impl TenantRuntime {
                 empty_since_tick: None,
                 last_flush_tick: current_tick,
                 survival_dirty: false,
+                tick_rate: Default::default(),
+                gamerules: Default::default(),
+                exec_source: None,
+                pending_dim_teleports: Vec::new(),
+                scoreboard: Default::default(),
+                block_entity_extra: FxHashMap::default(),
+                generic_entities: Vec::new(),
             }),
-        })
+        });
+        if !saved_entities.is_empty() || !saved_be_extra.is_empty() || !saved_rules.is_empty() {
+            let mut g = rt.inner.lock();
+            crate::vanilla::persist::restore_entities(&mut g, &saved_entities, || rt.alloc_entity_id());
+            crate::vanilla::persist::restore_world_extras(&mut g, &saved_be_extra, &saved_rules);
+        }
+        rt
     }
 
     pub fn online_players(&self) -> usize {
         self.online_count.load(Ordering::Relaxed) as usize
     }
 
-    fn alloc_entity_id(&self) -> i32 {
+    pub(crate) fn alloc_entity_id(&self) -> i32 {
         self.next_entity_id.fetch_add(1, Ordering::Relaxed)
     }
 
@@ -455,6 +507,7 @@ impl TenantRuntime {
         let mut dimension = Dimension::Overworld;
         let mut inventory = PlayerInventory::new_empty();
         let mut vitals = PlayerVitals::default();
+        let mut restored_attributes = Vec::new();
 
         if let Some(sv) = guard.offline_survival.get(&uuid).cloned() {
             dimension = Dimension::from_u8(sv.dimension);
@@ -464,10 +517,22 @@ impl TenantRuntime {
                     inventory.ender_chest[*idx as usize] = it.clone().into();
                 }
             }
-            vitals.health = sv.health.clamp(1.0, 20.0);
+            vitals.health = sv.health.clamp(1.0, 1024.0);
             vitals.food = sv.food.clamp(0, 20);
             vitals.saturation = sv.saturation.clamp(0.0, 20.0);
-            vitals.add_xp(sv.xp_total);
+            match (sv.xp_level, sv.xp_progress) {
+                (Some(l), Some(p)) => {
+                    vitals.xp_level = l;
+                    vitals.xp_progress = p;
+                    vitals.xp_total = sv.xp_total;
+                }
+                _ => vitals.add_xp(sv.xp_total),
+            }
+            vitals.exhaustion = sv.exhaustion;
+            for &(id, amp, dur) in &sv.effects {
+                vitals.effects.add(id, amp, dur);
+            }
+            restored_attributes = sv.attributes.clone();
         }
 
         let (x, y, z, yaw, pitch, held_slot, gamemode) =
@@ -529,9 +594,12 @@ impl TenantRuntime {
         header_packets.push(encode_update_time(
             guard.meta.world_age,
             guard.meta.time_of_day,
-            true,
+            guard.gamerules.get_bool(crate::vanilla::gamerules::rule::DO_DAYLIGHT_CYCLE),
             comp,
         ));
+        // Vanilla `ServerTickRateManager.updateJoiningPlayer`
+        header_packets.push(encode_ticking_state(guard.tick_rate.tickrate, guard.tick_rate.frozen, comp));
+        header_packets.push(encode_ticking_step(guard.tick_rate.frozen_ticks_to_run, comp));
         header_packets.push(game_event_start_chunks);
         header_packets.push(encode_set_center_chunk(center.x, center.z, comp));
         header_packets.push(encode_set_render_distance(vd, comp));
@@ -677,6 +745,7 @@ impl TenantRuntime {
                 use_item_start_tick: None,
                 pose: 0,
                 enchant_seed: (self.tenant_hash ^ (entity_id as u64)).wrapping_mul(2654435761) as i32,
+                attributes: restored_attributes,
                 tx,
             },
         );
@@ -715,23 +784,18 @@ impl TenantRuntime {
         };
         guard.offline_players.insert(removed.uuid, saved);
 
-        let has_survival = !removed.inventory.to_sparse_vec().is_empty()
-            || removed.dimension != Dimension::Overworld
-            || removed.vitals.health < 20.0
-            || removed.vitals.food < 20
-            || removed.vitals.xp_total > 0;
-        if has_survival {
-            guard.offline_survival.insert(
+        // Vanilla saves every player's full state (no "default state" shortcut).
+        guard.offline_survival.insert(
+            removed.uuid,
+            build_player_survival_record(
                 removed.uuid,
-                build_player_survival_record(
-                    removed.uuid,
-                    removed.dimension,
-                    &removed.vitals,
-                    &removed.inventory,
-                ),
-            );
-            guard.survival_dirty = true;
-        }
+                removed.dimension,
+                &removed.vitals,
+                &removed.inventory,
+                &removed.attributes,
+            ),
+        );
+        guard.survival_dirty = true;
 
         let comp = self.compression;
         let rm_ent = encode_remove_entities(&[entity_id], comp);
@@ -757,7 +821,7 @@ impl TenantRuntime {
         Some((saved, sv))
     }
 
-    fn spawn_dropped_item_locked(
+    pub(crate) fn spawn_dropped_item_locked(
         &self,
         guard: &mut TenantInner,
         dim: Dimension,
@@ -818,7 +882,7 @@ impl TenantRuntime {
         });
     }
 
-    fn broadcast_world_events_locked(
+    pub(crate) fn broadcast_world_events_locked(
         &self,
         guard: &mut TenantInner,
         dim: Dimension,
@@ -1177,6 +1241,19 @@ impl TenantRuntime {
         interner: &SectionInterner,
         wire_cache: &SharedChunkWireCache,
     ) {
+        self.switch_dimension_to(entity_id, target_dim, None, interner, wire_cache);
+    }
+
+    /// Move a player to another dimension. `explicit = Some((pos, rot))` is a command teleport
+    /// (exact destination, no portal scaling or platform); `None` uses portal travel rules.
+    pub fn switch_dimension_to(
+        &self,
+        entity_id: i32,
+        target_dim: Dimension,
+        explicit: Option<((f64, f64, f64), (f32, f32))>,
+        interner: &SectionInterner,
+        wire_cache: &SharedChunkWireCache,
+    ) {
         let comp = self.compression;
         let (seed, tx, snaps, new_center, vd) = {
             let mut guard = self.inner.lock();
@@ -1198,9 +1275,13 @@ impl TenantRuntime {
                 _ => (0.5, 0.5),
             };
             let ny = spawn_y_dim(target_dim, seed, nx.floor() as i32, nz.floor() as i32) as f64;
+            let (nx, ny, nz, rot) = match explicit {
+                Some(((x, y, z), r)) => (x, y, z, r),
+                None => (nx, ny, nz, (0.0, 0.0)),
+            };
 
-            // Ensure safe obsidian platform in Nether/End
-            if target_dim != Dimension::Overworld {
+            // Ensure safe obsidian platform in Nether/End (portal travel only)
+            if target_dim != Dimension::Overworld && explicit.is_none() {
                 let w = guard.world_for_mut(target_dim);
                 let bx = nx.floor() as i32;
                 let by = ny.floor() as i32;
@@ -1263,7 +1344,11 @@ impl TenantRuntime {
             ));
             let _ = tx.try_send(encode_set_center_chunk(nc.x, nc.z, comp));
             let _ = tx.try_send(encode_set_render_distance(vd, comp));
-            let _ = tx.try_send(encode_sync_player_position(3, nx, ny, nz, 0.0, 0.0, comp));
+            if let Some(p) = guard.players.get_mut(&entity_id) {
+                p.yaw = rot.0;
+                p.pitch = rot.1;
+            }
+            let _ = tx.try_send(encode_sync_player_position(3, nx, ny, nz, rot.0, rot.1, comp));
 
             (seed, tx, snaps, nc, vd)
         };
@@ -1509,6 +1594,7 @@ impl TenantRuntime {
                     // Drop block entity contents if Chest/Furnace/BrewingStand/Hopper/Dispenser broken;
                     // Shulker Box preserves ALL its contents inside its dropped ItemStack's sparse `container_items`!
                     let mut dropped_shulker_item = false;
+                    guard.block_entity_extra.remove(&(dim, action.location));
                     if let Some(be) = guard.block_entities.remove(&(dim, action.location)) {
                         let cx = action.location.x as f64 + 0.5;
                         let cy = action.location.y as f64 + 0.5;
@@ -1567,7 +1653,7 @@ impl TenantRuntime {
                                     }
                                 }
                             }
-                            BlockEntityState::Beacon(_) => {}
+                            BlockEntityState::Beacon(_) | BlockEntityState::Generic => {}
                         }
                         let cev = guard.world_for_mut(dim).update_container_signal(
                             action.location,
@@ -2342,9 +2428,13 @@ impl TenantRuntime {
                     p.bed_spawn = Some((pkt.location.x, pkt.location.y + 1, pkt.location.z));
                 }
                 let _ = tx.try_send(encode_system_chat("Respawn point set", false, comp));
-                if guard.meta.time_of_day >= 12_542 && guard.meta.time_of_day <= 23_458 {
-                    guard.meta.time_of_day = 1000;
-                    let tpkt = encode_update_time(guard.meta.world_age, 1000, true, comp);
+                let tod = guard.meta.time_of_day.rem_euclid(24_000);
+                if (12_542..=23_458).contains(&tod) {
+                    // Vanilla wakeUpAllPlayers: advance to the start of the next day.
+                    let next = guard.meta.time_of_day + 24_000;
+                    guard.meta.time_of_day = next - next.rem_euclid(24_000);
+                    let daylight = guard.gamerules.get_bool(crate::vanilla::gamerules::rule::DO_DAYLIGHT_CYCLE);
+                    let tpkt = encode_update_time(guard.meta.world_age, guard.meta.time_of_day, daylight, comp);
                     for pl in guard.players.values() {
                         let _ = pl.tx.try_send(tpkt.clone());
                     }
@@ -4322,7 +4412,7 @@ impl TenantRuntime {
 
     /// Damage a player with data-driven damage flags, Shield blocking, armor+EPF reduction,
     /// durability wear, 10-tick i-frames, knockback, Totem of Undying, and death drops.
-    fn damage_player_locked(
+    pub(crate) fn damage_player_locked(
         &self,
         guard: &mut TenantInner,
         target_eid: i32,
@@ -5080,88 +5170,47 @@ impl TenantRuntime {
             }
 
             if died {
-                let dead = guard.mobs.remove(idx);
-                guard.broadcast_dim(dim, encode_entity_event(dead.entity_id, 3, comp));
-                guard.broadcast_dim(dim, encode_remove_entities(&[dead.entity_id], comp));
-                // Ender Dragon death: place Dragon Egg on End Fountain + activate End Exit Portal + 12,000 XP!
-                if dead.def().name == "ender_dragon" {
-                    if let Some(egg_st) = atomic_data::default_state_by_name("dragon_egg") {
-                        let egg_pos = BlockPos::new(0, 68, 0);
-                        let _ = guard.world_for_mut(dim).set_block_raw(egg_pos, egg_st, interner);
-                        guard.broadcast_dim(dim, encode_block_update(egg_pos, egg_st as i32, comp));
-                    }
-                    for dx in -1..=1 {
-                        for dz in -1..=1 {
-                            if dx == 0 && dz == 0 {
-                                continue;
-                            }
-                            let ep = BlockPos::new(dx, 64, dz);
-                            let _ = guard.world_for_mut(dim).set_block_raw(ep, blocks::END_PORTAL, interner);
-                            guard.broadcast_dim(dim, encode_block_update(ep, blocks::END_PORTAL as i32, comp));
+                self.kill_mob_locked(&mut guard, idx, Some(attacker_eid), looting_lvl, dmg_seed, interner);
+            }
+        }
+    }
+
+    /// Vanilla mob death: death event, loot (gated by `doMobLoot`), XP to the killing player,
+    /// slime splitting and boss specials. `attacker` is `None` for `/kill` and environmental deaths.
+    pub(crate) fn kill_mob_locked(
+        &self,
+        guard: &mut TenantInner,
+        idx: usize,
+        attacker: Option<i32>,
+        looting_lvl: u8,
+        dmg_seed: u64,
+        interner: &SectionInterner,
+    ) {
+        let comp = self.compression;
+        let do_mob_loot = guard.gamerules.get_bool(crate::vanilla::gamerules::rule::DO_MOB_LOOT);
+        let dead = guard.mobs.remove(idx);
+        let dim = dead.dimension;
+            guard.broadcast_dim(dim, encode_entity_event(dead.entity_id, 3, comp));
+            guard.broadcast_dim(dim, encode_remove_entities(&[dead.entity_id], comp));
+            // Ender Dragon death: place Dragon Egg on End Fountain + activate End Exit Portal + 12,000 XP!
+            if dead.def().name == "ender_dragon" {
+                if let Some(egg_st) = atomic_data::default_state_by_name("dragon_egg") {
+                    let egg_pos = BlockPos::new(0, 68, 0);
+                    let _ = guard.world_for_mut(dim).set_block_raw(egg_pos, egg_st, interner);
+                    guard.broadcast_dim(dim, encode_block_update(egg_pos, egg_st as i32, comp));
+                }
+                for dx in -1..=1 {
+                    for dz in -1..=1 {
+                        if dx == 0 && dz == 0 {
+                            continue;
                         }
-                    }
-                    if let Some(p) = guard.players.get_mut(&attacker_eid) {
-                        p.vitals.add_xp(12_000);
-                        let _ = p.tx.try_send(encode_set_experience(
-                            p.vitals.xp_progress,
-                            p.vitals.xp_level,
-                            p.vitals.xp_total,
-                            comp,
-                        ));
-                    }
-                } else if dead.def().name == "wither" {
-                    if let Some(ns_id) = atomic_data::item_id_by_name("nether_star") {
-                        self.spawn_dropped_item_locked(
-                            &mut guard,
-                            dim,
-                            ItemStack::new(ns_id as i32, 1),
-                            dead.x,
-                            dead.y + 0.5,
-                            dead.z,
-                        );
+                        let ep = BlockPos::new(dx, 64, dz);
+                        let _ = guard.world_for_mut(dim).set_block_raw(ep, blocks::END_PORTAL, interner);
+                        guard.broadcast_dim(dim, encode_block_update(ep, blocks::END_PORTAL as i32, comp));
                     }
                 }
-                // Slime / Magma Cube death splitting!
-                if let MobExtra::Slime { size } = dead.extra {
-                    if size > 1 {
-                        let child_size = size / 2;
-                        for off in [-0.5f64, 0.5f64] {
-                            let ceid = self.alloc_entity_id();
-                            let cuuid = Uuid::new_v4();
-                            let child = WorldMob::new_slime_child(
-                                ceid,
-                                cuuid,
-                                dead.entity_type_id,
-                                dim,
-                                dead.x + off,
-                                dead.y + 0.2,
-                                dead.z - off,
-                                child_size,
-                            );
-                            guard.broadcast_dim(
-                                dim,
-                                encode_spawn_entity(
-                                    ceid,
-                                    cuuid,
-                                    child.entity_type(),
-                                    child.x,
-                                    child.y,
-                                    child.z,
-                                    0.0,
-                                    0.0,
-                                    comp,
-                                ),
-                            );
-                            guard.mobs.push(child);
-                        }
-                    }
-                }
-                let (drops, xp) = dead.roll_death_drops(true, looting_lvl, dmg_seed);
-                for drop_item in drops {
-                    self.spawn_dropped_item_locked(&mut guard, dim, drop_item, dead.x, dead.y + 0.3, dead.z);
-                }
-                if let Some(p) = guard.players.get_mut(&attacker_eid) {
-                    p.vitals.add_xp(xp);
+                if let Some(p) = attacker.and_then(|a| guard.players.get_mut(&a)) {
+                    p.vitals.add_xp(12_000);
                     let _ = p.tx.try_send(encode_set_experience(
                         p.vitals.xp_progress,
                         p.vitals.xp_level,
@@ -5169,8 +5218,67 @@ impl TenantRuntime {
                         comp,
                     ));
                 }
+            } else if dead.def().name == "wither" {
+                if let Some(ns_id) = atomic_data::item_id_by_name("nether_star") {
+                    self.spawn_dropped_item_locked(
+                        guard,
+                        dim,
+                        ItemStack::new(ns_id as i32, 1),
+                        dead.x,
+                        dead.y + 0.5,
+                        dead.z,
+                    );
+                }
             }
-        }
+            // Slime / Magma Cube death splitting!
+            if let MobExtra::Slime { size } = dead.extra {
+                if size > 1 {
+                    let child_size = size / 2;
+                    for off in [-0.5f64, 0.5f64] {
+                        let ceid = self.alloc_entity_id();
+                        let cuuid = Uuid::new_v4();
+                        let child = WorldMob::new_slime_child(
+                            ceid,
+                            cuuid,
+                            dead.entity_type_id,
+                            dim,
+                            dead.x + off,
+                            dead.y + 0.2,
+                            dead.z - off,
+                            child_size,
+                        );
+                        guard.broadcast_dim(
+                            dim,
+                            encode_spawn_entity(
+                                ceid,
+                                cuuid,
+                                child.entity_type(),
+                                child.x,
+                                child.y,
+                                child.z,
+                                0.0,
+                                0.0,
+                                comp,
+                            ),
+                        );
+                        guard.mobs.push(child);
+                    }
+                }
+            }
+            let (drops, xp) = dead.roll_death_drops(attacker.is_some(), looting_lvl, dmg_seed);
+            let drops = if do_mob_loot { drops } else { Vec::new() };
+            for drop_item in drops {
+                self.spawn_dropped_item_locked(guard, dim, drop_item, dead.x, dead.y + 0.3, dead.z);
+            }
+            if let Some(p) = attacker.and_then(|a| guard.players.get_mut(&a)) {
+                p.vitals.add_xp(xp);
+                let _ = p.tx.try_send(encode_set_experience(
+                    p.vitals.xp_progress,
+                    p.vitals.xp_level,
+                    p.vitals.xp_total,
+                    comp,
+                ));
+            }
     }
 
     /// Handle `CLIENT_COMMAND (0x0B)`: action 0 = PerformRespawn!
@@ -5647,12 +5755,6 @@ impl TenantRuntime {
                 return;
             }
         }
-        if parts[0] == "execute" && parts.len() >= 3 && parts[1] == "in" {
-            if let Some(target_dim) = Dimension::from_name(parts[2]) {
-                self.switch_dimension(entity_id, target_dim, interner, wire_cache);
-                return;
-            }
-        }
 
         let mut guard = self.inner.lock();
         let comp = self.compression;
@@ -5663,6 +5765,16 @@ impl TenantRuntime {
         else {
             return;
         };
+
+        if self.vanilla_command(&mut guard, entity_id, cmd_line, interner) {
+            guard.exec_source = None;
+            let pending = std::mem::take(&mut guard.pending_dim_teleports);
+            drop(guard);
+            for (eid, dim, pos, rot) in pending {
+                self.switch_dimension_to(eid, dim, Some((pos, rot)), interner, wire_cache);
+            }
+            return;
+        }
 
         match parts[0] {
             "seed" => {
@@ -6116,11 +6228,15 @@ impl TenantRuntime {
                 }
             }
             _ => {
-                let _ = tx.try_send(encode_system_chat(
-                    "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /heal, /kill, /gamemode, /time, /tp",
-                    false,
-                    comp,
-                ));
+                // Vanilla `CommandSyntaxException` for an unknown root literal.
+                // Brigadier leaves the cursor at 0 when no root literal matched.
+                let cursor = 0;
+                let msg = crate::vanilla::commands::syntax_error(
+                    atomic_protocol::text::Text::tr("command.unknown.command", vec![]),
+                    cmd_line.trim(),
+                    cursor,
+                );
+                self.cmd_failure(&mut guard, entity_id, msg);
             }
         }
     }
@@ -6173,16 +6289,7 @@ impl TenantRuntime {
             };
         }
 
-        guard.meta.world_age += 1;
-        guard.meta.time_of_day = (guard.meta.time_of_day + 1) % 24_000;
         let comp = self.compression;
-
-        if guard.meta.world_age % 20 == 0 {
-            let tpkt = encode_update_time(guard.meta.world_age, guard.meta.time_of_day, true, comp);
-            for p in guard.players.values() {
-                let _ = p.tx.try_send(tpkt.clone());
-            }
-        }
 
         if global_tick % 200 == (self.tenant_hash % 200) {
             let ka = encode_keep_alive_cb(global_tick as i64, comp);
@@ -6191,6 +6298,34 @@ impl TenantRuntime {
             }
         }
 
+        // Tenant-scoped vanilla tick rate: run `rate/20` simulation ticks per 50 ms global tick
+        // (exactly 1 at the default rate). Players always tick; world elements only when
+        // `runsNormally()` (not frozen, or stepping), mirroring vanilla `TickRateManager`.
+        let outer_global_tick = global_tick;
+        let n_runs = guard.tick_rate.runs_for_global_tick();
+        for _run in 0..n_runs {
+        let runs_normally = guard.tick_rate.begin_run();
+        let server_tick = guard.tick_rate.server_ticks;
+        let daylight = guard
+            .gamerules
+            .get_bool(crate::vanilla::gamerules::rule::DO_DAYLIGHT_CYCLE);
+        if runs_normally {
+            guard.meta.world_age += 1;
+            if daylight {
+                guard.meta.time_of_day += 1; // vanilla dayTime is unbounded
+            }
+            self.game_time.store(guard.meta.world_age.max(0) as u64, Ordering::Relaxed);
+        }
+        if server_tick % 20 == 0 {
+            let tpkt = encode_update_time(guard.meta.world_age, guard.meta.time_of_day, daylight, comp);
+            for p in guard.players.values() {
+                let _ = p.tx.try_send(tpkt.clone());
+            }
+        }
+        // World clock for everything below: vanilla game time (frozen while the world is frozen).
+        let global_tick: u64 = guard.meta.world_age.max(0) as u64;
+
+        if runs_normally {
         // 1. Scheduled block ticks across active dimensions (gravity, fluids, redstone, buttons, crops)
         for dim in [Dimension::Overworld, Dimension::TheNether, Dimension::TheEnd] {
             let has_ticks = guard
@@ -6273,7 +6408,8 @@ impl TenantRuntime {
                     BlockEntityState::Chest(_)
                     | BlockEntityState::ShulkerBox(_)
                     | BlockEntityState::Dispenser(_)
-                    | BlockEntityState::Beacon(_) => {}
+                    | BlockEntityState::Beacon(_)
+                    | BlockEntityState::Generic => {}
                 }
             }
 
@@ -6469,7 +6605,10 @@ impl TenantRuntime {
             timings.furnaces_ns += t0.elapsed().as_nanos() as u64;
         }
 
+        } // end runs_normally (sections 1-2)
+
         // 3. Survival Player Vitals + Status Effects Sync + Mining Crack Stage Progress
+        // Players are never tick-frozen in vanilla, so this runs on every simulation run.
         {
             let t0 = Instant::now();
             let diff = guard.settings.difficulty;
@@ -6512,21 +6651,21 @@ impl TenantRuntime {
                     if in_bubble_up || in_bubble_down {
                         // Bubble columns refill air supply & push player vertically!
                         p.vitals.air_ticks = 300;
-                        if global_tick % 4 == 0 {
+                        if server_tick % 4 == 0 {
                             let vy = if in_bubble_up { 0.65 } else { -0.35 };
                             let _ = p.tx.try_send(encode_set_entity_motion(eid, 0.0, vy, 0.0, comp));
                         }
                     }
                     if y < void_y {
                         env_hits.push((eid, 4.0, damage_type_id::OUT_OF_WORLD));
-                    } else if on_magma && gm != 1 && !p.vitals.is_sneaking && global_tick % 10 == 0 {
+                    } else if on_magma && gm != 1 && !p.vitals.is_sneaking && server_tick % 10 == 0 {
                         env_hits.push((eid, 1.0, damage_type_id::IN_FIRE));
                     } else if let Some((dmg, dtype)) = p.vitals.tick(diff, in_water, in_lava, gm == 1) {
                         env_hits.push((eid, dmg, dtype));
                     }
                     // Broadcast active mining crack stage (0..=9)
                     if let Some((mpos, start_t, total_t)) = p.mining {
-                        if total_t > 0 && global_tick % 4 == 0 {
+                        if total_t > 0 && server_tick % 4 == 0 {
                             let elapsed = global_tick.saturating_sub(start_t) as u32;
                             let stage = ((elapsed * 9) / total_t).min(9) as u8;
                             crack_updates.push((dim, eid, mpos, stage));
@@ -6570,6 +6709,7 @@ impl TenantRuntime {
             timings.vitals_ns += t0.elapsed().as_nanos() as u64;
         }
 
+        if runs_normally {
         // 4. Primed TNT Fuses & Explosions
         if !guard.primed_tnts.is_empty() {
             let mut exploded = Vec::new();
@@ -6597,7 +6737,8 @@ impl TenantRuntime {
         {
             let t0 = Instant::now();
             let diff = guard.settings.difficulty;
-            let is_night = guard.meta.time_of_day >= 13_000 && guard.meta.time_of_day <= 23_000;
+            let tod = guard.meta.time_of_day.rem_euclid(24_000);
+            let is_night = (13_000..=23_000).contains(&tod);
 
             // Nighttime hostile spawning near survival players (capped at 6 mobs/tenant for density!)
             if is_night
@@ -6659,6 +6800,10 @@ impl TenantRuntime {
                 let seed = guard.meta.seed;
 
                 for idx in 0..guard.mobs.len() {
+                    // Vanilla `NoAI`: no goals/navigation (physics are handled separately).
+                    if guard.mobs[idx].no_ai() {
+                        continue;
+                    }
                     let (dim, mx, my, mz, is_flying, is_aquatic) = {
                         let m = &guard.mobs[idx];
                         let fl = m.def().flags;
@@ -7784,6 +7929,18 @@ impl TenantRuntime {
             }
             timings.items_ns += t0.elapsed().as_nanos() as u64;
         }
+
+        } // end runs_normally (sections 4-6)
+
+        if let Some(done) = guard.tick_rate.sprint_after_run() {
+            let _ = done;
+            let pkt = encode_ticking_state(guard.tick_rate.tickrate, guard.tick_rate.frozen, comp);
+            for p in guard.players.values() {
+                let _ = p.tx.try_send(pkt.clone());
+            }
+        }
+        } // end simulation runs
+        let global_tick = outer_global_tick;
 
         // Periodic durability flush every 200 ticks (10s)
         let mut deltas_out = Vec::new();

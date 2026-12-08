@@ -13,6 +13,7 @@
 
 #[allow(dead_code, clippy::all)]
 pub mod generated {
+    pub mod block_states;
     pub mod blocks;
     pub mod combat_data;
     pub mod entities;
@@ -37,6 +38,8 @@ pub use generated::recipes::{
 pub use generated::tags::*;
 
 // ==================== BITFLAGS ====================
+
+pub mod block_state;
 
 pub mod block_flags {
     pub const AIR: u16 = 1 << 0;
@@ -894,6 +897,12 @@ pub fn item_has_tag(tag_id: u16, item_id: u16) -> bool {
     };
     let w = (item_id as usize) >> 6;
     w < bits.len() && ((bits[w] >> (item_id & 63)) & 1) != 0
+}
+
+/// Entity-type tag id by path (e.g. `"skeletons"`).
+pub fn entity_tag_id_by_name(name: &str) -> Option<u16> {
+    let clean = name.strip_prefix("minecraft:").unwrap_or(name);
+    generated::tags::ENTITY_TAG_NAMES.iter().find(|(n, _)| *n == clean).map(|&(_, id)| id)
 }
 
 #[inline]

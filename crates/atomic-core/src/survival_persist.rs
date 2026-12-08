@@ -30,10 +30,28 @@ pub struct SavedPlayerSurvival {
     pub inventory: Vec<(u8, SerItem)>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub ender_chest: Vec<(u8, SerItem)>,
+    /// Vanilla level/progress are independent of the total; `None` in pre-parity saves.
+    #[serde(default)]
+    pub xp_level: Option<i32>,
+    #[serde(default)]
+    pub xp_progress: Option<f32>,
+    #[serde(default)]
+    pub exhaustion: f32,
+    /// `(effect id, amplifier, remaining ticks; -1 = infinite)`
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub effects: Vec<(u8, u8, i32)>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub attributes: Vec<crate::vanilla::attributes::AttrOverride>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub enum SavedBlockEntity {
+    Generic {
+        dim: u8,
+        x: i32,
+        y: i32,
+        z: i32,
+    },
     Chest {
         dim: u8,
         x: i32,
@@ -103,6 +121,15 @@ pub struct TenantSurvivalSave {
     pub block_entities: Vec<SavedBlockEntity>,
     pub nether_deltas: Vec<(i32, i32, i32, u16)>,
     pub end_deltas: Vec<(i32, i32, i32, u16)>,
+    /// Non-player entities as vanilla SNBT (with `id`, `Pos`, `UUID`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub entities: Vec<String>,
+    /// Extra block-entity NBT `(dim, x, y, z, snbt)`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub block_entity_extra: Vec<(u8, i32, i32, i32, String)>,
+    /// Non-default game rules.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub gamerules: Vec<(String, i32)>,
 }
 
 pub fn load_survival_state(data_dir: &Path, host: &str) -> Option<TenantSurvivalSave> {
@@ -263,6 +290,9 @@ pub fn hydrate_block_entities(
                     BlockEntityState::ShulkerBox(ch),
                 );
             }
+            SavedBlockEntity::Generic { dim, x, y, z } => {
+                map.insert((Dimension::from_u8(*dim), BlockPos::new(*x, *y, *z)), BlockEntityState::Generic);
+            }
             SavedBlockEntity::Beacon {
                 dim,
                 x,
@@ -401,6 +431,12 @@ pub fn serialize_block_entities(
                     secondary_effect: b.secondary_effect,
                 });
             }
+            BlockEntityState::Generic => out.push(SavedBlockEntity::Generic {
+                dim: dim as u8,
+                x: pos.x,
+                y: pos.y,
+                z: pos.z,
+            }),
         }
     }
     out
@@ -411,6 +447,7 @@ pub fn build_player_survival_record(
     dim: Dimension,
     vitals: &PlayerVitals,
     inv: &PlayerInventory,
+    attributes: &[crate::vanilla::attributes::AttrOverride],
 ) -> SavedPlayerSurvival {
     let ender_chest = inv
         .ender_chest
@@ -428,5 +465,15 @@ pub fn build_player_survival_record(
         xp_total: vitals.xp_total,
         inventory: inv.to_sparse_vec(),
         ender_chest,
+        xp_level: Some(vitals.xp_level),
+        xp_progress: Some(vitals.xp_progress),
+        exhaustion: vitals.exhaustion,
+        effects: vitals
+            .effects
+            .list
+            .iter()
+            .map(|e| (e.effect_id, e.amplifier, e.duration_ticks))
+            .collect(),
+        attributes: attributes.to_vec(),
     }
 }

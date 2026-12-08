@@ -1,0 +1,502 @@
+//! `/data get` and `/summon` (vanilla `DataCommands` / `SummonCommand`).
+
+use atomic_protocol::items::ItemStack;
+use atomic_protocol::packets::*;
+use atomic_protocol::text::Text;
+use atomic_protocol::{ITEM_ENTITY_TYPE_ID, PRIMED_TNT_ENTITY_TYPE_ID};
+use atomic_world::section::SectionInterner;
+use uuid::Uuid;
+
+use super::args::{parse_block_pos, parse_vec3, Source};
+use super::cmd_entity::Want;
+use super::commands::syntax_error;
+use super::entity_nbt::entity_nbt;
+use super::nbt::{parse_path, parse_snbt_compound, path_get, pretty, Compound, Tag};
+use crate::mob_ai::{DroppedItemEntity, MobExtra, PrimedTntEntity, WorldMob};
+use crate::tenant::{TenantInner, TenantRuntime};
+
+/// Parse an item stack compound (`{id: "...", count: N}`) into an [`ItemStack`].
+pub fn item_from_nbt(c: &Compound) -> Option<ItemStack> {
+    let id = c.get("id")?.as_str()?;
+    let id = id.strip_prefix("minecraft:").unwrap_or(id);
+    let item_id = atomic_data::item_id_by_name(id)? as i32;
+    let count = c.get("count").and_then(Tag::as_f64).unwrap_or(1.0) as i32;
+    let mut s = ItemStack::new(item_id, count.clamp(1, 99) as u8);
+    if let Some(Tag::Compound(comps)) = c.get("components") {
+        if let Some(d) = comps.get("minecraft:damage").and_then(Tag::as_f64) {
+            s.damage = d as u16;
+        }
+        if let Some(Tag::Compound(e)) = comps.get("minecraft:enchantments") {
+            for (k, v) in &e.0 {
+                if let (Some(def), Some(lvl)) = (atomic_data::enchantment_by_name(k), v.as_f64()) {
+                    s.set_enchant(def.id, lvl as u8);
+                }
+            }
+        }
+        if let Some(n) = comps.get("minecraft:custom_name").and_then(Tag::as_str) {
+            s.set_custom_name(Some(n.to_string()));
+        }
+    }
+    Some(s)
+}
+
+/// Load vanilla mob NBT keys AtomicMC simulates into a mob (`readAdditionalSaveData` subset).
+pub fn apply_mob_nbt(mob: &mut WorldMob, nbt: &Compound) {
+    if let Some(Tag::List(r)) = nbt.get("Rotation") {
+        if let Some(y) = r.first().and_then(Tag::as_f64) {
+            mob.yaw = y as f32;
+        }
+    }
+    if let Some(Tag::List(l)) = nbt.get("Motion") {
+        if l.len() == 3 {
+            mob.vx = l[0].as_f64().unwrap_or(0.0);
+            mob.vy = l[1].as_f64().unwrap_or(0.0);
+            mob.vz = l[2].as_f64().unwrap_or(0.0);
+        }
+    }
+    if let Some(h) = nbt.get("Health").and_then(Tag::as_f64) {
+        mob.health = h as f32;
+    }
+    if let Some(age) = nbt.get("Age").and_then(Tag::as_f64) {
+        mob.is_baby = age < 0.0;
+    }
+    if let (Some(sh), MobExtra::Sheep { sheared }) = (nbt.get("Sheared").and_then(Tag::as_f64), &mut mob.extra) {
+        *sheared = sh != 0.0;
+    }
+    let flag = |k: &str| nbt.get(k).and_then(Tag::as_f64).map(|v| v != 0.0);
+    let keys = ["NoAI", "PersistenceRequired", "Silent", "NoGravity", "Glowing", "Invulnerable", "CustomNameVisible"];
+    if keys.iter().any(|k| nbt.get(k).is_some()) || nbt.get("CustomName").is_some() || nbt.get("Tags").is_some() {
+        let ext = mob.ext_mut();
+        if let Some(v) = flag("NoAI") {
+            ext.no_ai = v;
+        }
+        if let Some(v) = flag("PersistenceRequired") {
+            ext.persistence_required = v;
+        }
+        if let Some(v) = flag("Silent") {
+            ext.silent = v;
+        }
+        if let Some(v) = flag("NoGravity") {
+            ext.no_gravity = v;
+        }
+        if let Some(v) = flag("Glowing") {
+            ext.glowing = v;
+        }
+        if let Some(v) = flag("Invulnerable") {
+            ext.invulnerable = v;
+        }
+        if let Some(v) = flag("CustomNameVisible") {
+            ext.custom_name_visible = v;
+        }
+        if let Some(n) = nbt.get("CustomName") {
+            ext.custom_name = n.as_str().map(str::to_string);
+        }
+        if let Some(Tag::List(tags)) = nbt.get("Tags") {
+            ext.tags = tags.iter().filter_map(|t| t.as_str().map(str::to_string)).collect();
+        }
+    }
+}
+
+impl TenantRuntime {
+    pub fn vanilla_data_command(
+        &self,
+        g: &mut TenantInner,
+        src_eid: i32,
+        line: &str,
+        root: &str,
+        a: &[&str],
+        interner: &SectionInterner,
+    ) -> bool {
+        let src = self.player_source(g, src_eid);
+        match root {
+            "data" => self.cmd_data(g, src_eid, &src, line, a),
+            "summon" => self.cmd_summon(g, src_eid, &src, line, a, interner),
+            _ => return false,
+        }
+        true
+    }
+
+    fn cmd_data(&self, g: &mut TenantInner, src_eid: i32, src: &Source, line: &str, a: &[&str]) {
+        let unknown = |rt: &Self, g: &mut TenantInner| {
+            rt.cmd_failure(g, src_eid, syntax_error(Text::tr("command.unknown.command", vec![]), line, line.len()))
+        };
+        let Some((&op, rest)) = a.split_first() else {
+            unknown(self, g);
+            return;
+        };
+        enum Acc {
+            Entity(super::selector::EntityView),
+            Block(atomic_protocol::types::BlockPos),
+        }
+        let (acc, root, header, tail): (Acc, Tag, Vec<Text>, &[&str]) = match rest {
+            ["entity", tok, tail @ ..] => {
+                let Some(t) = self.resolve_targets(g, src_eid, src, tok, Want::SingleEntity, line) else {
+                    return;
+                };
+                let e = t[0].clone();
+                let root = Tag::Compound(entity_nbt(g, &e));
+                let h = vec![e.display_name()];
+                (Acc::Entity(e), root, h, tail)
+            }
+            ["block", x, y, z, tail @ ..] => {
+                let Some((bx, by, bz)) = parse_block_pos(&[x, y, z], src) else {
+                    self.cmd_failure(g, src_eid, syntax_error(Text::tr("argument.pos3d.incomplete", vec![]), line, line.len()));
+                    return;
+                };
+                let pos = atomic_protocol::types::BlockPos::new(bx, by, bz);
+                let Some(nbt) = super::entity_nbt::be_nbt(g, src.dim, pos) else {
+                    self.cmd_failure(g, src_eid, Text::tr("commands.data.block.invalid", vec![]));
+                    return;
+                };
+                (
+                    Acc::Block(pos),
+                    Tag::Compound(nbt),
+                    vec![Text::lit(bx.to_string()), Text::lit(by.to_string()), Text::lit(bz.to_string())],
+                    tail,
+                )
+            }
+            _ => {
+                unknown(self, g);
+                return;
+            }
+        };
+        let is_block = matches!(acc, Acc::Block(_));
+        if op == "get" {
+            let key = if is_block { "commands.data.block.query" } else { "commands.data.entity.query" };
+            match tail {
+                [] => {
+                    let mut args = header;
+                    args.push(Text::lit(pretty(&root)));
+                    self.cmd_success(g, src_eid, Text::tr(key, args), false);
+                }
+                [path_s, scale @ ..] => {
+                    let Ok(path) = parse_path(path_s) else {
+                        self.cmd_failure(g, src_eid, syntax_error(Text::tr("arguments.nbtpath.node.invalid", vec![]), line, line.len()));
+                        return;
+                    };
+                    let found = path_get(&root, &path);
+                    if found.is_empty() {
+                        self.cmd_failure(g, src_eid, Text::tr("arguments.nbtpath.nothing_found", vec![Text::lit(*path_s)]));
+                        return;
+                    }
+                    if found.len() > 1 {
+                        self.cmd_failure(g, src_eid, Text::tr("commands.data.get.multiple", vec![]));
+                        return;
+                    }
+                    let tag = found[0].clone();
+                    match scale.first() {
+                        None => {
+                            let mut args = header;
+                            args.push(Text::lit(pretty(&tag)));
+                            self.cmd_success(g, src_eid, Text::tr(key, args), false);
+                        }
+                        Some(sc) => {
+                            let Ok(scale_v) = sc.parse::<f64>() else {
+                                unknown(self, g);
+                                return;
+                            };
+                            let Some(v) = tag.as_f64() else {
+                                self.cmd_failure(g, src_eid, Text::tr("commands.data.get.invalid", vec![Text::lit(*path_s)]));
+                                return;
+                            };
+                            let r = (v * scale_v).floor() as i32;
+                            let gkey = if is_block { "commands.data.block.get" } else { "commands.data.entity.get" };
+                            let mut args = vec![Text::lit(*path_s)];
+                            args.extend(header);
+                            args.push(Text::lit(format!("{scale_v:.2}")));
+                            args.push(Text::lit(r.to_string()));
+                            self.cmd_success(g, src_eid, Text::tr(gkey, args), false);
+                        }
+                    }
+                }
+            }
+            return;
+        }
+        if let Acc::Entity(e) = &acc {
+            if e.kind == super::selector::EntityKind::Player {
+                self.cmd_failure(g, src_eid, Text::tr("commands.data.entity.invalid", vec![]));
+                return;
+            }
+        }
+        let mut new_root = root.clone();
+        match (op, tail) {
+            ("merge", [snbt]) => {
+                let Ok(c) = parse_snbt_compound(snbt) else {
+                    self.cmd_failure(g, src_eid, syntax_error(Text::tr("argument.nbt.expected.compound", vec![]), line, line.len()));
+                    return;
+                };
+                if let Tag::Compound(rc) = &mut new_root {
+                    super::nbt::merge_into(rc, &c);
+                }
+            }
+            ("modify", [path_s, mode, "value", snbt]) => {
+                let (Ok(path), Ok(v)) = (parse_path(path_s), super::nbt::parse_snbt(snbt)) else {
+                    unknown(self, g);
+                    return;
+                };
+                let changed = match *mode {
+                    "set" => super::nbt::path_set(&mut new_root, &path, &v),
+                    "merge" => {
+                        let Tag::Compound(vc) = &v else {
+                            self.cmd_failure(g, src_eid, Text::tr("commands.data.modify.expected_object", vec![Text::lit(*snbt)]));
+                            return;
+                        };
+                        let mut cur = path_get(&new_root, &path)
+                            .first()
+                            .map(|t| (*t).clone())
+                            .unwrap_or(Tag::Compound(Compound::new()));
+                        if let Tag::Compound(cc) = &mut cur {
+                            super::nbt::merge_into(cc, vc);
+                        }
+                        super::nbt::path_set(&mut new_root, &path, &cur)
+                    }
+                    _ => {
+                        unknown(self, g);
+                        return;
+                    }
+                };
+                if changed == 0 {
+                    self.cmd_failure(g, src_eid, Text::tr("commands.data.modify.failed", vec![]));
+                    return;
+                }
+            }
+            ("remove", [path_s]) => {
+                let Ok(path) = parse_path(path_s) else {
+                    unknown(self, g);
+                    return;
+                };
+                if super::nbt::path_remove(&mut new_root, &path) == 0 {
+                    self.cmd_failure(g, src_eid, Text::tr("arguments.nbtpath.nothing_found", vec![Text::lit(*path_s)]));
+                    return;
+                }
+            }
+            _ => {
+                unknown(self, g);
+                return;
+            }
+        }
+        if new_root == root {
+            self.cmd_failure(g, src_eid, Text::tr("commands.data.merge.failed", vec![]));
+            return;
+        }
+        let Tag::Compound(nc) = new_root else { return };
+        match acc {
+            Acc::Entity(e) => {
+                if let Some(m) = g.mobs.iter_mut().find(|m| m.entity_id == e.eid) {
+                    apply_mob_nbt(m, &nc);
+                } else if let Some(it) = g.dropped_items.iter_mut().find(|i| i.entity_id == e.eid) {
+                    if let Some(st) = nc.get("Item").and_then(Tag::as_compound).and_then(item_from_nbt) {
+                        it.item = st;
+                    }
+                    if let Some(pd) = nc.get("PickupDelay").and_then(Tag::as_f64) {
+                        it.pickup_delay = pd as u16;
+                    }
+                }
+            }
+            Acc::Block(pos) => {
+                // Only keys the block entity stores survive the reload (vanilla drops unknown
+                // keys). Containers and beacons are `Nameable` and lockable.
+                let mut extra = g.block_entity_extra.remove(&(src.dim, pos)).unwrap_or_default();
+                let state = g.world_for_mut(src.dim).get_block(pos);
+                for &key in super::cmd_world::block_entity_extra_keys(state) {
+                    match nc.get(key) {
+                        Some(v) => {
+                            extra.put(key, v.clone());
+                        }
+                        None => {
+                            extra.remove(key);
+                        }
+                    }
+                }
+                if !extra.is_empty() {
+                    g.block_entity_extra.insert((src.dim, pos), extra);
+                }
+                g.survival_dirty = true;
+            }
+        }
+        let msg = if is_block {
+            Text::tr("commands.data.block.modified", header)
+        } else {
+            Text::tr("commands.data.entity.modified", header)
+        };
+        self.cmd_success(g, src_eid, msg, true);
+    }
+
+    fn cmd_summon(&self, g: &mut TenantInner, src_eid: i32, src: &Source, line: &str, a: &[&str], _interner: &SectionInterner) {
+        let Some(type_tok) = a.first() else {
+            self.cmd_failure(g, src_eid, syntax_error(Text::tr("command.unknown.command", vec![]), line, line.len()));
+            return;
+        };
+        let tname = type_tok.strip_prefix("minecraft:").unwrap_or(type_tok).to_string();
+        let Some(etype) = atomic_data::entity_id_by_name(&tname) else {
+            self.cmd_failure(
+                g,
+                src_eid,
+                Text::tr("argument.resource.not_found", vec![Text::lit(tname.clone()), Text::lit("minecraft:entity_type")]),
+            );
+            return;
+        };
+        let pos = if a.len() >= 4 {
+            match parse_vec3(&a[1..4], src, true) {
+                Some(p) => p,
+                None => {
+                    self.cmd_failure(g, src_eid, syntax_error(Text::tr("argument.pos3d.incomplete", vec![]), line, line.len()));
+                    return;
+                }
+            }
+        } else {
+            src.pos
+        };
+        let nbt = match a.get(4) {
+            Some(s) => match parse_snbt_compound(s) {
+                Ok(c) => c,
+                Err(_) => {
+                    self.cmd_failure(g, src_eid, syntax_error(Text::tr("argument.nbt.expected.compound", vec![]), line, line.len()));
+                    return;
+                }
+            },
+            None => Compound::new(),
+        };
+        if pos.0.abs() > 30_000_000.0 || pos.2.abs() > 30_000_000.0 || pos.1 < -20_000_000.0 || pos.1 >= 20_000_000.0 {
+            self.cmd_failure(g, src_eid, Text::tr("commands.summon.invalidPosition", vec![]));
+            return;
+        }
+        let comp = self.compression;
+        let dim = src.dim;
+        let eid = self.alloc_entity_id();
+        let uuid = Uuid::new_v4();
+        let motion = match nbt.get("Motion") {
+            Some(Tag::List(l)) if l.len() == 3 => (
+                l[0].as_f64().unwrap_or(0.0),
+                l[1].as_f64().unwrap_or(0.0),
+                l[2].as_f64().unwrap_or(0.0),
+            ),
+            _ => (0.0, 0.0, 0.0),
+        };
+        let display: Text;
+        match tname.as_str() {
+            "item" => {
+                let stack = nbt.get("Item").and_then(Tag::as_compound).and_then(item_from_nbt).unwrap_or(ItemStack::EMPTY);
+                if stack.is_empty() {
+                    // Vanilla discards an item entity with an empty stack -> summon fails.
+                    self.cmd_failure(g, src_eid, Text::tr("commands.summon.failed", vec![]));
+                    return;
+                }
+                let pickup = nbt.get("PickupDelay").and_then(Tag::as_f64).unwrap_or(0.0) as u16;
+                let age = nbt.get("Age").and_then(Tag::as_f64).unwrap_or(0.0) as u16;
+                g.broadcast_dim(dim, encode_spawn_entity(eid, uuid, ITEM_ENTITY_TYPE_ID, pos.0, pos.1, pos.2, 0.0, 0.0, comp));
+                g.broadcast_dim(dim, encode_item_entity_metadata(eid, stack, comp));
+                if motion != (0.0, 0.0, 0.0) {
+                    g.broadcast_dim(dim, encode_set_entity_motion(eid, motion.0, motion.1, motion.2, comp));
+                }
+                display = match stack.custom_name() {
+                    Some(n) => Text::lit(n),
+                    None => Text::tr(super::selector::item_description_id(stack.item_id), vec![]),
+                };
+                g.dropped_items.push(DroppedItemEntity {
+                    entity_id: eid,
+                    uuid,
+                    dimension: dim,
+                    item: stack,
+                    x: pos.0,
+                    y: pos.1,
+                    z: pos.2,
+                    pickup_delay: pickup,
+                    age_ticks: age,
+                });
+            }
+            "tnt" => {
+                let fuse = nbt.get("fuse").and_then(Tag::as_f64).unwrap_or(80.0) as u16;
+                g.broadcast_dim(dim, encode_spawn_entity(eid, uuid, PRIMED_TNT_ENTITY_TYPE_ID, pos.0, pos.1, pos.2, 0.0, 0.0, comp));
+                g.primed_tnts.push(PrimedTntEntity {
+                    entity_id: eid,
+                    uuid,
+                    dimension: dim,
+                    x: pos.0,
+                    y: pos.1,
+                    z: pos.2,
+                    fuse_ticks: fuse,
+                });
+                display = Text::tr("entity.minecraft.tnt", vec![]);
+            }
+            _ => {
+                let def = atomic_data::entity_def(etype);
+                let summonable = def.is_some_and(|d| d.flags & atomic_data::entity_flags::SUMMONABLE != 0);
+                if !summonable {
+                    self.cmd_failure(g, src_eid, Text::tr("commands.summon.failed", vec![]));
+                    return;
+                }
+                let is_mob = def.is_some_and(|d| d.flags & atomic_data::entity_flags::MOB != 0);
+                let is_vehicle = tname.ends_with("_boat")
+                    || tname.ends_with("_raft")
+                    || matches!(tname.as_str(), "minecart" | "chest_minecart" | "hopper_minecart");
+                if is_vehicle {
+                    use crate::mob_ai::{VehicleEntity, VehicleKind};
+                    let kind = match tname.as_str() {
+                        "minecart" => VehicleKind::Minecart,
+                        "chest_minecart" => VehicleKind::ChestMinecart,
+                        "hopper_minecart" => VehicleKind::HopperMinecart,
+                        _ => VehicleKind::Boat,
+                    };
+                    let container = matches!(kind, VehicleKind::ChestMinecart | VehicleKind::HopperMinecart)
+                        .then(|| Box::new([ItemStack::EMPTY; 27]));
+                    g.broadcast_dim(dim, encode_spawn_entity(eid, uuid, etype as i32, pos.0, pos.1, pos.2, 0.0, 0.0, comp));
+                    g.vehicles.push(VehicleEntity {
+                        entity_id: eid,
+                        uuid,
+                        entity_type_id: etype,
+                        kind,
+                        dimension: dim,
+                        x: pos.0,
+                        y: pos.1,
+                        z: pos.2,
+                        yaw: 0.0,
+                        pitch: 0.0,
+                        vx: motion.0,
+                        vy: motion.1,
+                        vz: motion.2,
+                        passenger_eid: None,
+                        container,
+                    });
+                    let msg = Text::tr("commands.summon.success", vec![Text::tr(format!("entity.minecraft.{tname}"), vec![])]);
+                    self.cmd_success(g, src_eid, msg, true);
+                    return;
+                }
+                if !is_mob {
+                    g.broadcast_dim(dim, encode_spawn_entity(eid, uuid, etype as i32, pos.0, pos.1, pos.2, 0.0, 0.0, comp));
+                    let custom = nbt.get("CustomName").and_then(Tag::as_str).map(str::to_string);
+                    g.generic_entities.push(crate::mob_ai::GenericEntity {
+                        entity_id: eid,
+                        uuid,
+                        entity_type_id: etype,
+                        dimension: dim,
+                        x: pos.0,
+                        y: pos.1,
+                        z: pos.2,
+                        yaw: 0.0,
+                        pitch: 0.0,
+                        nbt: (!nbt.is_empty()).then(|| Box::new(nbt.clone())),
+                    });
+                    let name = match custom {
+                        Some(n) => Text::lit(n),
+                        None => Text::tr(format!("entity.minecraft.{tname}"), vec![]),
+                    };
+                    self.cmd_success(g, src_eid, Text::tr("commands.summon.success", vec![name]), true);
+                    return;
+                }
+                let mut mob = WorldMob::new(eid, uuid, etype, dim, pos.0, pos.1, pos.2);
+                mob.vx = motion.0;
+                mob.vy = motion.1;
+                mob.vz = motion.2;
+                apply_mob_nbt(&mut mob, &nbt);
+                g.broadcast_dim(dim, encode_spawn_entity(eid, uuid, mob.entity_type(), pos.0, pos.1, pos.2, mob.yaw, 0.0, comp));
+                display = match mob.custom_name() {
+                    Some(n) => Text::lit(n.to_string()),
+                    None => Text::tr(format!("entity.minecraft.{tname}"), vec![]),
+                };
+                g.mobs.push(mob);
+            }
+        }
+        self.cmd_success(g, src_eid, Text::tr("commands.summon.success", vec![display]), true);
+    }
+}

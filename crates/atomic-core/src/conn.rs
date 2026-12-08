@@ -683,19 +683,19 @@ fn dispatch_play_packet(
         }
         play_sb::PLAYER_ACTION => {
             if let Ok(act) = PlayerActionPacket::decode(payload) {
-                let tick = hv.global_tick.load(Ordering::Relaxed);
+                let tick = tenant.game_time.load(Ordering::Relaxed);
                 tenant.handle_dig(entity_id, &act, tick, &hv.interner);
             }
         }
         play_sb::USE_ITEM_ON => {
             if let Ok(pkt) = UseItemOnPacket::decode(payload) {
-                let tick = hv.global_tick.load(Ordering::Relaxed);
+                let tick = tenant.game_time.load(Ordering::Relaxed);
                 tenant.handle_place_block(entity_id, &pkt, tick, &hv.interner);
             }
         }
         play_sb::USE_ITEM => {
             if let Ok((_hand, _seq, yaw, pitch)) = decode_use_item(payload) {
-                let tick = hv.global_tick.load(Ordering::Relaxed);
+                let tick = tenant.game_time.load(Ordering::Relaxed);
                 tenant.handle_use_item(entity_id, Some((yaw, pitch)), tick);
             }
         }
@@ -711,7 +711,7 @@ fn dispatch_play_packet(
         }
         play_sb::CONTAINER_CLICK => {
             if let Ok(pkt) = ContainerClickPacket::decode(payload) {
-                let tick = hv.global_tick.load(Ordering::Relaxed);
+                let tick = tenant.game_time.load(Ordering::Relaxed);
                 tenant.handle_container_click(entity_id, &pkt, tick, &hv.interner);
             }
         }
@@ -804,7 +804,7 @@ fn dispatch_play_packet(
         }
         play_sb::CHAT_COMMAND => {
             if let Ok(cmd) = decode_chat_command_sb(payload) {
-                let tick = hv.global_tick.load(Ordering::Relaxed);
+                let tick = tenant.game_time.load(Ordering::Relaxed);
                 tenant.handle_command(entity_id, &cmd, tick, &hv.interner, &hv.wire_cache);
             }
         }

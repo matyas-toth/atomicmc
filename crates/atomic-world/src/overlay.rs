@@ -345,6 +345,20 @@ impl TenantWorld {
         interner: &SectionInterner,
     ) -> Option<(u16, WorldMutationEvents)> {
         let old = self.set_block_raw(pos, new_state, interner)?;
+        Some((old, self.after_block_change(pos, old, new_state, current_tick, interner)))
+    }
+
+    /// Run the block-change mechanics for a change that was already written with
+    /// [`Self::set_block_raw`] (vanilla `updateNeighboursOnBlockSet` + `onPlace`/`onRemove`).
+    /// Lets commands like `/fill` place every block first and update neighbours afterwards.
+    pub fn after_block_change(
+        &mut self,
+        pos: BlockPos,
+        old: u16,
+        new_state: u16,
+        current_tick: u64,
+        interner: &SectionInterner,
+    ) -> WorldMutationEvents {
         let mut events = WorldMutationEvents::default();
         events.block_updates.push((pos, new_state));
 
@@ -409,7 +423,7 @@ impl TenantWorld {
             events.triggered_dispensers.extend(sres.triggered_dispensers);
         }
 
-        Some((old, events))
+        events
     }
 
     fn can_horizontally_connect(self_name: &str, neighbor_st: u16) -> bool {

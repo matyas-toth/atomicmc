@@ -1,0 +1,451 @@
+//! World-editing vanilla commands: `/setblock`, `/fill`, `/clone` (`SetBlockCommand`,
+//! `FillCommand`, `CloneCommands`), with block-entity lifecycle and deferred neighbour updates.
+
+use atomic_protocol::text::Text;
+use atomic_protocol::types::BlockPos;
+use atomic_world::section::SectionInterner;
+use atomic_world::Dimension;
+
+use super::args::{parse_block_pos, Source};
+use super::commands::syntax_error;
+use super::gamerules::GameRules;
+use crate::inventory::{
+    BeaconState, BlockEntityState, BrewingStandState, ChestState, DispenserState, FurnaceState, HopperState,
+};
+use crate::tenant::{TenantInner, TenantRuntime};
+
+/// Fresh block entity for a block state, if the block has one AtomicMC simulates.
+pub fn default_block_entity(state: u16) -> Option<BlockEntityState> {
+    let name = atomic_data::block_def_for_state(state).name;
+    Some(match name {
+        "chest" | "trapped_chest" | "barrel" => BlockEntityState::Chest(ChestState::default()),
+        n if n.ends_with("shulker_box") => BlockEntityState::ShulkerBox(ChestState::default()),
+        "furnace" => BlockEntityState::Furnace(FurnaceState::new_station(0)),
+        "blast_furnace" => BlockEntityState::Furnace(FurnaceState::new_station(1)),
+        "smoker" => BlockEntityState::Furnace(FurnaceState::new_station(2)),
+        "brewing_stand" => BlockEntityState::BrewingStand(BrewingStandState::default()),
+        "hopper" => BlockEntityState::Hopper(HopperState::default()),
+        "dispenser" | "dropper" => BlockEntityState::Dispenser(DispenserState::default()),
+        "beacon" => BlockEntityState::Beacon(BeaconState { level: 0, primary_effect: -1, secondary_effect: -1 }),
+        n if n.ends_with("_sign") => BlockEntityState::Generic,
+        _ => return None,
+    })
+}
+
+/// Vanilla default NBT of data-only block entities (`SignBlockEntity` text sides etc.).
+pub fn default_block_entity_extra(state: u16) -> Option<super::nbt::Compound> {
+    use super::nbt::{Compound, Tag};
+    let name = atomic_data::block_def_for_state(state).name;
+    if name.ends_with("_sign") {
+        let side = || {
+            let mut c = Compound::new();
+            c.put("has_glowing_text", Tag::Byte(0));
+            c.put("color", Tag::String("black".into()));
+            c.put("messages", Tag::List((0..4).map(|_| Tag::String(String::new())).collect()));
+            Tag::Compound(c)
+        };
+        let mut c = Compound::new();
+        c.put("front_text", side());
+        c.put("back_text", side());
+        c.put("is_waxed", Tag::Byte(0));
+        return Some(c);
+    }
+    None
+}
+
+/// NBT keys a block entity keeps when reloaded from merged NBT (others are dropped, as in vanilla).
+pub fn block_entity_extra_keys(state: u16) -> &'static [&'static str] {
+    let name = atomic_data::block_def_for_state(state).name;
+    if name.ends_with("_sign") {
+        &["front_text", "back_text", "is_waxed"]
+    } else {
+        &["CustomName", "lock"]
+    }
+}
+
+/// Vanilla `BlockPredicateArgument`: block (+ only the listed properties) or `#tag`.
+#[derive(Debug, Clone)]
+pub enum BlockPredicate {
+    Block { block_id: u16, props: Vec<(String, String)> },
+    Tag(u16),
+}
+
+impl BlockPredicate {
+    pub fn parse(s: &str) -> Result<Self, Text> {
+        if let Some(t) = s.strip_prefix('#') {
+            let base = t.split('[').next().unwrap_or(t);
+            let base = base.strip_prefix("minecraft:").unwrap_or(base);
+            return atomic_data::generated::tags::BLOCK_TAG_NAMES
+                .iter()
+                .find(|(n, _)| *n == base)
+                .map(|&(_, id)| BlockPredicate::Tag(id))
+                .ok_or_else(|| Text::tr("arguments.block.tag.unknown", vec![Text::lit(base)]));
+        }
+        let (base, props) = match s.find('[') {
+            Some(i) => (&s[..i], s[i + 1..].trim_end_matches(']')),
+            None => (s, ""),
+        };
+        let base = base.strip_prefix("minecraft:").unwrap_or(base);
+        let block_id = atomic_data::block_id_by_name(base)
+            .ok_or_else(|| Text::tr("argument.block.id.invalid", vec![Text::lit(base)]))?;
+        let props = props
+            .split(',')
+            .filter(|kv| !kv.trim().is_empty())
+            .filter_map(|kv| kv.split_once('=').map(|(k, v)| (k.trim().to_string(), v.trim().to_string())))
+            .collect();
+        Ok(BlockPredicate::Block { block_id, props })
+    }
+
+    pub fn test(&self, state: u16) -> bool {
+        let bid = atomic_data::state_to_block_id(state);
+        match self {
+            BlockPredicate::Tag(t) => atomic_data::block_has_tag(*t, bid),
+            BlockPredicate::Block { block_id, props } => {
+                *block_id == bid
+                    && props
+                        .iter()
+                        .all(|(k, v)| atomic_data::block_state::get_property(state, k) == Some(v.as_str()))
+            }
+        }
+    }
+}
+
+fn parse_state(s: &str) -> Result<u16, Text> {
+    use atomic_data::block_state::{parse_block_state, BlockStateParseError as E};
+    parse_block_state(s).map_err(|e| match e {
+        E::UnknownBlock(b) => Text::tr("argument.block.id.invalid", vec![Text::lit(b)]),
+        E::UnknownProperty { block, property } => {
+            Text::tr("argument.block.property.unknown", vec![Text::lit(block), Text::lit(property)])
+        }
+        E::InvalidValue { block, property, value } => Text::tr(
+            "argument.block.property.invalid",
+            vec![Text::lit(block), Text::lit(value), Text::lit(property)],
+        ),
+        E::DuplicateProperty { block, property } => {
+            Text::tr("argument.block.property.duplicate", vec![Text::lit(property), Text::lit(block)])
+        }
+        E::Malformed => Text::tr("argument.block.property.unclosed", vec![]),
+    })
+}
+
+impl TenantRuntime {
+    /// Write a block with vanilla command flags (`2 | 256`): no drops from replaced containers,
+    /// block entity replaced/created. Returns the old state if the block changed.
+    pub fn place_block_raw_locked(
+        &self,
+        g: &mut TenantInner,
+        dim: Dimension,
+        pos: BlockPos,
+        state: u16,
+        be: Option<BlockEntityState>,
+        interner: &SectionInterner,
+    ) -> Option<u16> {
+        let old = g.world_for_mut(dim).set_block_raw(pos, state, interner);
+        if old.is_some() || be.is_some() {
+            g.block_entities.remove(&(dim, pos));
+            g.block_entity_extra.remove(&(dim, pos));
+            if let Some(b) = be.or_else(|| default_block_entity(state)) {
+                g.block_entities.insert((dim, pos), b);
+                if let Some(extra) = default_block_entity_extra(state) {
+                    g.block_entity_extra.insert((dim, pos), extra);
+                }
+            }
+            g.survival_dirty = true;
+        }
+        old
+    }
+
+    /// `updateNeighboursOnBlockSet` for a change already written raw; broadcasts the result.
+    pub fn finish_block_change_locked(
+        &self,
+        g: &mut TenantInner,
+        dim: Dimension,
+        pos: BlockPos,
+        old: u16,
+        new_state: u16,
+        tick: u64,
+        interner: &SectionInterner,
+    ) {
+        let ev = g.world_for_mut(dim).after_block_change(pos, old, new_state, tick, interner);
+        self.broadcast_world_events_locked(g, dim, ev);
+    }
+
+    pub fn vanilla_world_command(
+        &self,
+        g: &mut TenantInner,
+        src_eid: i32,
+        line: &str,
+        root: &str,
+        a: &[&str],
+        interner: &SectionInterner,
+    ) -> bool {
+        let src = self.player_source(g, src_eid);
+        let tick = g.meta.world_age.max(0) as u64;
+        match root {
+            "setblock" => self.cmd_setblock(g, src_eid, &src, line, a, tick, interner),
+            "fill" => self.cmd_fill(g, src_eid, &src, line, a, tick, interner),
+            "clone" => self.cmd_clone(g, src_eid, &src, line, a, tick, interner),
+            _ => return false,
+        }
+        true
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn cmd_setblock(&self, g: &mut TenantInner, src_eid: i32, src: &Source, line: &str, a: &[&str], tick: u64, interner: &SectionInterner) {
+        if a.len() < 4 {
+            self.cmd_failure(g, src_eid, syntax_error(Text::tr("command.unknown.command", vec![]), line, line.len()));
+            return;
+        }
+        let Some((x, y, z)) = parse_block_pos(&a[..3], src) else {
+            self.cmd_failure(g, src_eid, syntax_error(Text::tr("argument.pos3d.incomplete", vec![]), line, line.len()));
+            return;
+        };
+        let state = match parse_state(a[3]) {
+            Ok(s) => s,
+            Err(e) => {
+                self.cmd_failure(g, src_eid, syntax_error(e, line, line.len()));
+                return;
+            }
+        };
+        let mode = a.get(4).copied().unwrap_or("replace");
+        let strict = a.get(5).copied() == Some("strict") || a.get(4).copied() == Some("strict");
+        let dim = src.dim;
+        let pos = BlockPos::new(x, y, z);
+        let (minb, maxb) = {
+            let w = g.world_for_mut(dim);
+            (w.dimension.min_y(), w.dimension.max_y())
+        };
+        if !(minb..=maxb).contains(&y) || x.abs() > 30_000_000 || z.abs() > 30_000_000 {
+            self.cmd_failure(g, src_eid, Text::tr("argument.pos.outofworld", vec![]));
+            return;
+        }
+        let current = g.world_for_mut(dim).get_block(pos);
+        match mode {
+            "keep" if !atomic_world::blocks::is_air(current) => {
+                self.cmd_failure(g, src_eid, Text::tr("commands.setblock.failed", vec![]));
+                return;
+            }
+            "destroy" => {
+                // destroyBlock(pos, true): break with drops (+ particles), then place.
+                if !atomic_world::blocks::is_air(current) {
+                    let air = atomic_world::blocks::AIR;
+                    if let Some(old) = self.place_block_raw_locked(g, dim, pos, air, None, interner) {
+                        self.finish_block_change_locked(g, dim, pos, old, air, tick, interner);
+                    }
+                }
+            }
+            "replace" | "keep" | "strict" => {}
+            _ => {
+                self.cmd_failure(g, src_eid, syntax_error(Text::tr("command.unknown.argument", vec![]), line, line.len()));
+                return;
+            }
+        }
+        match self.place_block_raw_locked(g, dim, pos, state, None, interner) {
+            Some(old) => {
+                if !strict {
+                    self.finish_block_change_locked(g, dim, pos, old, state, tick, interner);
+                } else {
+                    g.broadcast_dim(dim, atomic_protocol::packets::encode_block_update(pos, state as i32, self.compression));
+                }
+                self.cmd_success(
+                    g,
+                    src_eid,
+                    Text::tr(
+                        "commands.setblock.success",
+                        vec![Text::lit(x.to_string()), Text::lit(y.to_string()), Text::lit(z.to_string())],
+                    ),
+                    true,
+                );
+            }
+            None => self.cmd_failure(g, src_eid, Text::tr("commands.setblock.failed", vec![])),
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn cmd_fill(&self, g: &mut TenantInner, src_eid: i32, src: &Source, line: &str, a: &[&str], tick: u64, interner: &SectionInterner) {
+        if a.len() < 7 {
+            self.cmd_failure(g, src_eid, syntax_error(Text::tr("command.unknown.command", vec![]), line, line.len()));
+            return;
+        }
+        let (Some(p1), Some(p2)) = (parse_block_pos(&a[0..3], src), parse_block_pos(&a[3..6], src)) else {
+            self.cmd_failure(g, src_eid, syntax_error(Text::tr("argument.pos3d.incomplete", vec![]), line, line.len()));
+            return;
+        };
+        let state = match parse_state(a[6]) {
+            Ok(s) => s,
+            Err(e) => {
+                self.cmd_failure(g, src_eid, syntax_error(e, line, line.len()));
+                return;
+            }
+        };
+        let mode = a.get(7).copied().unwrap_or("replace");
+        let filter = if mode == "replace" {
+            match a.get(8) {
+                Some(f) if *f != "strict" => match BlockPredicate::parse(f) {
+                    Ok(p) => Some(p),
+                    Err(e) => {
+                        self.cmd_failure(g, src_eid, syntax_error(e, line, line.len()));
+                        return;
+                    }
+                },
+                _ => None,
+            }
+        } else {
+            None
+        };
+        let strict = a.last() == Some(&"strict");
+        let (lx, hx) = (p1.0.min(p2.0), p1.0.max(p2.0));
+        let (ly, hy) = (p1.1.min(p2.1), p1.1.max(p2.1));
+        let (lz, hz) = (p1.2.min(p2.2), p1.2.max(p2.2));
+        let vol = (hx - lx + 1) as i64 * (hy - ly + 1) as i64 * (hz - lz + 1) as i64;
+        let limit = g.gamerules.get_int(GameRules::index_of("commandModificationBlockLimit").unwrap_or(26)) as i64;
+        if vol > limit {
+            self.cmd_failure(
+                g,
+                src_eid,
+                Text::tr("commands.fill.toobig", vec![Text::lit(limit.to_string()), Text::lit(vol.to_string())]),
+            );
+            return;
+        }
+        let dim = src.dim;
+        let air = atomic_world::blocks::AIR;
+        let mut changed: Vec<(BlockPos, u16, u16)> = Vec::new();
+        let mut count: i64 = 0;
+        // BlockPos.betweenClosed: x fastest, then y, then z.
+        for bz in lz..=hz {
+            for by in ly..=hy {
+                for bx in lx..=hx {
+                    let pos = BlockPos::new(bx, by, bz);
+                    let cur = g.world_for_mut(dim).get_block(pos);
+                    if let Some(f) = &filter {
+                        if !f.test(cur) {
+                            continue;
+                        }
+                    }
+                    let edge = bx == lx || bx == hx || by == ly || by == hy || bz == lz || bz == hz;
+                    let mut affected = false;
+                    if mode == "destroy" && !atomic_world::blocks::is_air(cur) {
+                        if let Some(old) = self.place_block_raw_locked(g, dim, pos, air, None, interner) {
+                            self.finish_block_change_locked(g, dim, pos, old, air, tick, interner);
+                        }
+                        affected = true;
+                    }
+                    let target = match mode {
+                        "keep" => (atomic_world::blocks::is_air(cur)).then_some(state),
+                        "outline" => edge.then_some(state),
+                        "hollow" => Some(if edge { state } else { air }),
+                        _ => Some(state),
+                    };
+                    match target {
+                        None => {
+                            if affected {
+                                count += 1;
+                            }
+                        }
+                        Some(t) => match self.place_block_raw_locked(g, dim, pos, t, None, interner) {
+                            Some(old) => {
+                                changed.push((pos, old, t));
+                                count += 1;
+                            }
+                            None => {
+                                if affected {
+                                    count += 1;
+                                }
+                            }
+                        },
+                    }
+                }
+            }
+        }
+        for (pos, old, new) in changed {
+            if strict {
+                g.broadcast_dim(dim, atomic_protocol::packets::encode_block_update(pos, new as i32, self.compression));
+            } else {
+                self.finish_block_change_locked(g, dim, pos, old, new, tick, interner);
+            }
+        }
+        if count == 0 {
+            self.cmd_failure(g, src_eid, Text::tr("commands.fill.failed", vec![]));
+        } else {
+            self.cmd_success(g, src_eid, Text::tr("commands.fill.success", vec![Text::lit(count.to_string())]), true);
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn cmd_clone(&self, g: &mut TenantInner, src_eid: i32, src: &Source, line: &str, a: &[&str], tick: u64, interner: &SectionInterner) {
+        if a.len() < 9 {
+            self.cmd_failure(g, src_eid, syntax_error(Text::tr("command.unknown.command", vec![]), line, line.len()));
+            return;
+        }
+        let (Some(b), Some(e), Some(d)) = (
+            parse_block_pos(&a[0..3], src),
+            parse_block_pos(&a[3..6], src),
+            parse_block_pos(&a[6..9], src),
+        ) else {
+            self.cmd_failure(g, src_eid, syntax_error(Text::tr("argument.pos3d.incomplete", vec![]), line, line.len()));
+            return;
+        };
+        let mask = a.get(9).copied().unwrap_or("replace");
+        let flow = a.get(10).copied().unwrap_or("normal");
+        let (lx, hx) = (b.0.min(e.0), b.0.max(e.0));
+        let (ly, hy) = (b.1.min(e.1), b.1.max(e.1));
+        let (lz, hz) = (b.2.min(e.2), b.2.max(e.2));
+        let (sx, sy, sz) = (hx - lx, hy - ly, hz - lz);
+        let vol = (sx + 1) as i64 * (sy + 1) as i64 * (sz + 1) as i64;
+        let limit = g.gamerules.get_int(GameRules::index_of("commandModificationBlockLimit").unwrap_or(26)) as i64;
+        if vol > limit {
+            self.cmd_failure(
+                g,
+                src_eid,
+                Text::tr("commands.clone.toobig", vec![Text::lit(limit.to_string()), Text::lit(vol.to_string())]),
+            );
+            return;
+        }
+        let dest_lo = d;
+        let overlap = !(dest_lo.0 > hx || dest_lo.0 + sx < lx || dest_lo.1 > hy || dest_lo.1 + sy < ly || dest_lo.2 > hz || dest_lo.2 + sz < lz);
+        if overlap && flow != "force" {
+            self.cmd_failure(g, src_eid, Text::tr("commands.clone.overlap", vec![]));
+            return;
+        }
+        let dim = src.dim;
+        // Snapshot source first (vanilla collects lists before placing).
+        let mut snap: Vec<(BlockPos, BlockPos, u16, Option<BlockEntityState>)> = Vec::new();
+        for bz in lz..=hz {
+            for by in ly..=hy {
+                for bx in lx..=hx {
+                    let sp = BlockPos::new(bx, by, bz);
+                    let st = g.world_for_mut(dim).get_block(sp);
+                    if mask == "masked" && atomic_world::blocks::is_air(st) {
+                        continue;
+                    }
+                    let dp = BlockPos::new(dest_lo.0 + (bx - lx), dest_lo.1 + (by - ly), dest_lo.2 + (bz - lz));
+                    snap.push((sp, dp, st, g.block_entities.get(&(dim, sp)).cloned()));
+                }
+            }
+        }
+        let air = atomic_world::blocks::AIR;
+        let mut changed = Vec::new();
+        if flow == "move" {
+            for (sp, _, _, _) in &snap {
+                if let Some(old) = self.place_block_raw_locked(g, dim, *sp, air, None, interner) {
+                    changed.push((*sp, old, air));
+                }
+            }
+        }
+        let mut count = 0i64;
+        for (_, dp, st, be) in snap {
+            if let Some(old) = self.place_block_raw_locked(g, dim, dp, st, be, interner) {
+                changed.push((dp, old, st));
+                count += 1;
+            }
+        }
+        for (pos, old, new) in changed {
+            self.finish_block_change_locked(g, dim, pos, old, new, tick, interner);
+        }
+        if count == 0 {
+            self.cmd_failure(g, src_eid, Text::tr("commands.clone.failed", vec![]));
+        } else {
+            self.cmd_success(g, src_eid, Text::tr("commands.clone.success", vec![Text::lit(count.to_string())]), true);
+        }
+    }
+}

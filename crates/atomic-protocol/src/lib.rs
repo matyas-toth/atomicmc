@@ -3,6 +3,7 @@ pub mod ids;
 pub mod items;
 pub mod packets;
 pub mod shared;
+pub mod text;
 pub mod types;
 
 pub const MC_VERSION: &str = "1.21.8";

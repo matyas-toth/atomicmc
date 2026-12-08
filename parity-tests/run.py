@@ -126,6 +126,7 @@ def _worker_run_batch(
     try:
         srv.start(timeout=240.0)
         vhost = f"w{worker_id}.parity.local"
+        srv.tenant_host = vhost
         bot = ProtocolClient.connect("127.0.0.1", port, username="OracleA", virtual_host=vhost, view_distance=4)
 
         for idx, sc in enumerate(scenarios):
@@ -409,6 +410,12 @@ def main() -> int:
             "unsupported_commands": r["unsupported_commands"],
             "error": None,
         })
+
+    # Full per-check dump for engineering triage (gitignored; not part of the published report).
+    _dump_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
+    os.makedirs(_dump_dir, exist_ok=True)
+    with open(os.path.join(_dump_dir, f"last_{args.target}_compare.json"), "w", encoding="utf-8") as f:
+        json.dump(compared_scenarios, f, indent=1, default=str)
 
     # Load Paper-vs-Paper selftest summary if available
     selftest_path = os.path.join(PARITY_DIR, "selftest_paper.json")

@@ -37,6 +37,24 @@ pub enum MobExtra {
     Villager { profession: u8, level: u8, xp: u16 },
 }
 
+/// Rarely-set vanilla entity data (custom name, scoreboard tags, NBT flags).
+/// Boxed behind an `Option` so ordinary mobs pay a single null pointer.
+#[derive(Debug, Clone, Default)]
+pub struct MobExt {
+    pub custom_name: Option<String>,
+    pub custom_name_visible: bool,
+    pub tags: Vec<String>,
+    pub no_ai: bool,
+    pub persistence_required: bool,
+    pub silent: bool,
+    pub invulnerable: bool,
+    pub no_gravity: bool,
+    pub glowing: bool,
+    pub attributes: Vec<crate::vanilla::attributes::AttrOverride>,
+    /// Vanilla `lastHurt` (damage of the last hit inside the invulnerability window).
+    pub last_hurt: f32,
+}
+
 pub struct WorldMob {
     pub entity_id: i32,
     pub uuid: Uuid,
@@ -63,6 +81,7 @@ pub struct WorldMob {
     /// Bounded A* obstacle-avoidance waypoint cache (empty when idle -> 0 heap bytes!).
     pub path: Vec<BlockPos>,
     pub path_cooldown: u8,
+    pub ext: Option<Box<MobExt>>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -139,7 +158,28 @@ impl WorldMob {
             extra,
             path: Vec::new(),
             path_cooldown: 0,
+            ext: None,
         }
+    }
+
+    #[inline]
+    pub fn custom_name(&self) -> Option<&str> {
+        self.ext.as_ref().and_then(|e| e.custom_name.as_deref())
+    }
+
+    #[inline]
+    pub fn tags(&self) -> &[String] {
+        self.ext.as_ref().map(|e| e.tags.as_slice()).unwrap_or(&[])
+    }
+
+    #[inline]
+    pub fn no_ai(&self) -> bool {
+        self.ext.as_ref().is_some_and(|e| e.no_ai)
+    }
+
+    #[inline]
+    pub fn ext_mut(&mut self) -> &mut MobExt {
+        self.ext.get_or_insert_with(Default::default)
     }
 
     pub fn new_slime_child(
@@ -721,6 +761,22 @@ pub struct DroppedItemEntity {
     pub z: f64,
     pub pickup_delay: u16,
     pub age_ticks: u16,
+}
+
+/// Any entity type AtomicMC has no dedicated simulation for yet (displays, markers,
+/// interaction entities, decorations, ...). Tracked, selectable, killable and persisted with
+/// its summon NBT so it behaves like an inert vanilla entity.
+pub struct GenericEntity {
+    pub entity_id: i32,
+    pub uuid: Uuid,
+    pub entity_type_id: u16,
+    pub dimension: Dimension,
+    pub x: f64,
+    pub y: f64,
+    pub z: f64,
+    pub yaw: f32,
+    pub pitch: f32,
+    pub nbt: Option<Box<crate::vanilla::nbt::Compound>>,
 }
 
 pub struct PrimedTntEntity {

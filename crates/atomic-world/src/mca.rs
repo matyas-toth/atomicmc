@@ -84,6 +84,12 @@ fn nbt_write_long_array(out: &mut Vec<u8>, name: &str, arr: &[i64]) {
 
 /// Encode a single chunk from `world` into uncompressed vanilla Java Edition 1.21.8 Anvil NBT.
 pub fn encode_chunk_anvil_nbt(world: &TenantWorld, cpos: ChunkPos) -> Vec<u8> {
+    encode_chunk_anvil_nbt_with_extra(world, cpos, &[])
+}
+
+/// Like [`encode_chunk_anvil_nbt`], inserting `extra_root_fields` (pre-encoded named NBT tags,
+/// e.g. a `block_entities` list) into the root compound before its end tag.
+pub fn encode_chunk_anvil_nbt_with_extra(world: &TenantWorld, cpos: ChunkPos, extra_root_fields: &[u8]) -> Vec<u8> {
     let min_y = world.dimension.min_y();
     let num_sections = world.dimension.num_sections();
     let min_sec_y = min_y / 16;
@@ -139,6 +145,14 @@ pub fn encode_chunk_anvil_nbt(world: &TenantWorld, cpos: ChunkPos) -> Vec<u8> {
             let bdef = atomic_data::block_def_for_state(st);
             let full_name = format!("minecraft:{}", bdef.name);
             nbt_write_string(&mut out, "Name", &full_name);
+            let props = atomic_data::block_state::state_properties(st);
+            if !props.is_empty() {
+                nbt_write_tag_header(&mut out, TAG_COMPOUND, "Properties");
+                for (k, v) in props {
+                    nbt_write_string(&mut out, k, v);
+                }
+                out.push(TAG_END);
+            }
             // Store exact state id as optional auxiliary tag (ignored by vanilla, exact lossless for roundtrips)
             nbt_write_int(&mut out, "AtomicState", st as i32);
             out.push(TAG_END);
@@ -162,6 +176,7 @@ pub fn encode_chunk_anvil_nbt(world: &TenantWorld, cpos: ChunkPos) -> Vec<u8> {
         out.push(TAG_END); // end section compound
     }
 
+    out.extend_from_slice(extra_root_fields);
     out.push(TAG_END); // end root compound
     out
 }
@@ -188,18 +203,26 @@ pub fn export_world_to_mca_region(
             target_chunks.push(cpos);
         }
     }
-    target_chunks.sort_by_key(|c| (c.z, c.x));
+    let payloads = target_chunks
+        .into_iter()
+        .map(|c| (c, encode_chunk_anvil_nbt(world, c)))
+        .collect();
+    build_region_file(payloads)
+}
 
+/// Assemble a `.mca` region file from uncompressed per-chunk root NBT payloads (chunk positions
+/// must all lie in the same region). Used for both `region/` and `entities/` files.
+pub fn build_region_file(mut chunks: Vec<(ChunkPos, Vec<u8>)>) -> Vec<u8> {
+    chunks.sort_by_key(|(c, _)| (c.z, c.x));
     let mut out = vec![0u8; HEADER_BYTES];
     let mut next_sector: u32 = 2; // Sectors 0 and 1 are the 8 KiB header
     let timestamp_sec: u32 = 1_760_000_000;
 
-    for cpos in target_chunks {
+    for (cpos, raw_nbt) in chunks {
         let local_x = cpos.x.rem_euclid(32) as usize;
         let local_z = cpos.z.rem_euclid(32) as usize;
         let slot = local_x + local_z * 32;
 
-        let raw_nbt = encode_chunk_anvil_nbt(world, cpos);
         let mut enc = ZlibEncoder::new(Vec::with_capacity(raw_nbt.len() / 2), Compression::fast());
         let _ = enc.write_all(&raw_nbt);
         let compressed = enc.finish().unwrap_or_default();

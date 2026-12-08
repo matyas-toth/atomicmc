@@ -407,6 +407,11 @@ def main():
         f.write(f"pub static BLOCK_TAG_NAMES: [(&str, u16); {len(block_tag_names)}] = [\n")
         for k in block_tag_names:
             f.write(f"    ({rust_str(strip_ns(k))}, {block_tag_id[k]}),\n")
+        f.write("];\n\n")
+
+        f.write(f"pub static ENTITY_TAG_NAMES: [(&str, u16); {len(entity_tag_names)}] = [\n")
+        for k in entity_tag_names:
+            f.write(f"    ({rust_str(strip_ns(k))}, {entity_tag_id[k]}),\n")
         f.write("];\n")
 
     # =========================================================================

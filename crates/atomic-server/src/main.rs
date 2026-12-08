@@ -185,6 +185,35 @@ fn main() {
             }
         });
 
+        // Vanilla-style server console on stdin (`save-all [flush]`, `stop`).
+        let hv_console = Arc::clone(&hv);
+        std::thread::Builder::new()
+            .name("console".into())
+            .spawn(move || {
+                use std::io::BufRead;
+                let stdin = std::io::stdin();
+                for line in stdin.lock().lines() {
+                    let Ok(line) = line else { break };
+                    let cmd = line.trim();
+                    match cmd.split_whitespace().next() {
+                        Some("save-all") => {
+                            println!("Saving the game (this may take a moment!)");
+                            let n = hv_console.save_all_vanilla();
+                            println!("Saved the game ({n} region files)");
+                        }
+                        Some("stop") => {
+                            println!("Stopping the server");
+                            hv_console.save_all_vanilla();
+                            println!("Saved the game");
+                            std::process::exit(0);
+                        }
+                        Some(_) => println!("Unknown console command: {cmd}"),
+                        None => {}
+                    }
+                }
+            })
+            .expect("failed to spawn console thread");
+
         // 5-second background task scheduler sweep for active tenants
         let hv_sched = Arc::clone(&hv);
         tokio::spawn(async move {

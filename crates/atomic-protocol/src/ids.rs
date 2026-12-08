@@ -132,8 +132,11 @@ pub mod play_cb {
     pub const SET_TIME: i32 = 0x6A;
     pub const SOUND: i32 = 0x6E;
     pub const SYSTEM_CHAT: i32 = 0x72;
+    pub const DISGUISED_CHAT: i32 = 0x1D;
     pub const TAKE_ITEM_ENTITY: i32 = 0x75;
     pub const TELEPORT_ENTITY: i32 = 0x76;
+    pub const TICKING_STATE: i32 = 0x78;
+    pub const TICKING_STEP: i32 = 0x79;
     pub const UPDATE_MOB_EFFECT: i32 = 0x7D;
 }
 

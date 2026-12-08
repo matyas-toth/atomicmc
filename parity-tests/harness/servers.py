@@ -23,7 +23,8 @@ from .mc_protocol import offline_uuid
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PAPER_JAR = os.path.join(REPO_ROOT, ".research", "paper-baseline", "paper-1.21.8.jar")
 PAPER_WARMUP_DIR = os.path.join(REPO_ROOT, ".research", "paper-baseline", "runs", "warmup")
-ATOMIC_BIN = os.path.join(REPO_ROOT, "target", "release", "atomic-server.exe")
+# Overridable so a long suite run can use a snapshot copy while the release binary is rebuilt.
+ATOMIC_BIN = os.environ.get("PARITY_ATOMIC_BIN") or os.path.join(REPO_ROOT, "target", "release", "atomic-server.exe")
 PAPER_VERSION = "1.21.8"
 
 _PAPER_HASH_CACHE: str | None = None
@@ -109,24 +110,27 @@ class ManagedServer:
         self._reader_thread: threading.Thread | None = None
         self._ready_event = threading.Event()
         self._saved_event = threading.Event()
+        # AtomicMC hosts many worlds per process; each tenant is exported as its own server
+        # directory (`<data-dir>/tenants/<host>/world`). Set by the runner after connecting.
+        self.tenant_host: str | None = None
+
+    @property
+    def server_root(self) -> str:
+        if self.target == "atomic" and self.tenant_host:
+            return os.path.join(self.run_dir, "tenants", self.tenant_host.strip().rstrip(".").lower())
+        return self.run_dir
 
     @property
     def world_dir(self) -> str:
-        if self.target == "paper":
-            return os.path.join(self.run_dir, "world")
-        return os.path.join(self.run_dir, "world")
+        return os.path.join(self.server_root, "world")
 
     @property
     def nether_dir(self) -> str:
-        if self.target == "paper":
-            return os.path.join(self.run_dir, "world_nether", "DIM-1")
-        return os.path.join(self.run_dir, "world_nether", "DIM-1")
+        return os.path.join(self.server_root, "world_nether", "DIM-1")
 
     @property
     def end_dir(self) -> str:
-        if self.target == "paper":
-            return os.path.join(self.run_dir, "world_the_end", "DIM1")
-        return os.path.join(self.run_dir, "world_the_end", "DIM1")
+        return os.path.join(self.server_root, "world_the_end", "DIM1")
 
     def _drain_stdout(self) -> None:
         assert self.proc is not None and self.proc.stdout is not None
@@ -279,32 +283,23 @@ class ManagedServer:
                 pass
 
     def save_all(self, wait_secs: float = 2.0) -> None:
+        # Identical console command for both targets; each must implement vanilla `save-all`.
         self._saved_event.clear()
-        if self.target == "paper":
-            self.send_console("save-all flush")
-            self._saved_event.wait(timeout=wait_secs)
-            time.sleep(0.25)
-        else:
-            time.sleep(0.3)
+        self.send_console("save-all flush")
+        self._saved_event.wait(timeout=wait_secs)
+        time.sleep(0.25)
 
     def stop(self) -> None:
         if self.proc is None:
             return
         if self.proc.poll() is None:
-            if self.target == "paper":
-                self.send_console("stop")
-                try:
-                    self.proc.wait(timeout=15.0)
-                except subprocess.TimeoutExpired:
-                    self.proc.kill()
-                    self.proc.wait(timeout=5.0)
-            else:
-                self.proc.terminate()
-                try:
-                    self.proc.wait(timeout=5.0)
-                except subprocess.TimeoutExpired:
-                    self.proc.kill()
-                    self.proc.wait(timeout=5.0)
+            # Identical graceful `stop` for both targets (kill only if it hangs).
+            self.send_console("stop")
+            try:
+                self.proc.wait(timeout=15.0)
+            except subprocess.TimeoutExpired:
+                self.proc.kill()
+                self.proc.wait(timeout=5.0)
         self.proc = None
 
     def restart(self, timeout: float = 120.0) -> None:

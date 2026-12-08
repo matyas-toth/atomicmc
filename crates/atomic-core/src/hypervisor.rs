@@ -503,8 +503,28 @@ impl Hypervisor {
                     },
                 );
             }
+            // Survival state (inventories, vitals, block entities, nether/end deltas) too.
+            let sv = guard.build_survival_save();
+            guard.survival_dirty = false;
+            let _ = survival_persist::save_survival_state(&self.config.data_dir, &t.host, &sv);
         }
         let _ = self.store.flush_all();
+    }
+
+    /// Vanilla `save-all`: flush every active tenant and export it as an Anvil server directory
+    /// under `<data-dir>/tenants/<host>/` (`world/`, `world_nether/DIM-1/`, `world_the_end/DIM1/`).
+    pub fn save_all_vanilla(&self) -> usize {
+        self.flush_all_active();
+        let mut files = 0;
+        for entry in self.active_tenants.iter() {
+            let t = entry.value();
+            let root = std::path::Path::new(&self.config.data_dir).join("tenants").join(&t.host);
+            match t.export_anvil(&root) {
+                Ok(n) => files += n,
+                Err(e) => tracing::warn!("anvil export failed for {}: {e}", t.host),
+            }
+        }
+        files
     }
 
     pub fn metrics(&self) -> HypervisorMetrics {
@@ -761,7 +781,7 @@ impl Hypervisor {
     /// Execute an admin console command on a tenant (wakes if needed).
     pub fn execute_console_command(&self, raw_host: &str, cmd: &str) -> String {
         let rt = self.wake_or_get_tenant(raw_host);
-        let tick = self.global_tick.load(Ordering::Relaxed);
+        let tick = rt.game_time.load(Ordering::Relaxed);
         rt.execute_admin_command(cmd, tick, &self.interner)
     }
 
