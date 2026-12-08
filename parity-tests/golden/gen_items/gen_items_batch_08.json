@@ -1,0 +1,768 @@
+{
+  "category": "gen_items",
+  "checks": {
+    "item_orange_bed": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:orange_bed"
+      }
+    },
+    "item_orange_bundle": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:orange_bundle"
+      }
+    },
+    "item_orange_candle": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:orange_candle"
+      }
+    },
+    "item_orange_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:orange_carpet"
+      }
+    },
+    "item_orange_concrete": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:orange_concrete"
+      }
+    },
+    "item_orange_concrete_powder": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:orange_concrete_powder"
+      }
+    },
+    "item_orange_dye": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:orange_dye"
+      }
+    },
+    "item_orange_glazed_terracotta": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:orange_glazed_terracotta"
+      }
+    },
+    "item_orange_harness": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:orange_harness"
+      }
+    },
+    "item_orange_shulker_box": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:orange_shulker_box"
+      }
+    },
+    "item_orange_stained_glass": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:orange_stained_glass"
+      }
+    },
+    "item_orange_stained_glass_pane": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:orange_stained_glass_pane"
+      }
+    },
+    "item_orange_terracotta": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:orange_terracotta"
+      }
+    },
+    "item_orange_tulip": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:orange_tulip"
+      }
+    },
+    "item_orange_wool": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:orange_wool"
+      }
+    },
+    "item_oxeye_daisy": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:oxeye_daisy"
+      }
+    },
+    "item_oxidized_chiseled_copper": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:oxidized_chiseled_copper"
+      }
+    },
+    "item_oxidized_copper": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:oxidized_copper"
+      }
+    },
+    "item_oxidized_copper_bulb": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:oxidized_copper_bulb"
+      }
+    },
+    "item_oxidized_copper_door": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:oxidized_copper_door"
+      }
+    },
+    "item_oxidized_copper_grate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:oxidized_copper_grate"
+      }
+    },
+    "item_oxidized_copper_trapdoor": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:oxidized_copper_trapdoor"
+      }
+    },
+    "item_oxidized_cut_copper": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:oxidized_cut_copper"
+      }
+    },
+    "item_oxidized_cut_copper_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:oxidized_cut_copper_slab"
+      }
+    },
+    "item_oxidized_cut_copper_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:oxidized_cut_copper_stairs"
+      }
+    },
+    "item_packed_ice": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:packed_ice"
+      }
+    },
+    "item_packed_mud": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:packed_mud"
+      }
+    },
+    "item_painting": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:painting"
+      }
+    },
+    "item_pale_hanging_moss": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pale_hanging_moss"
+      }
+    },
+    "item_pale_moss_block": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pale_moss_block"
+      }
+    },
+    "item_pale_moss_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pale_moss_carpet"
+      }
+    },
+    "item_pale_oak_boat": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pale_oak_boat"
+      }
+    },
+    "item_pale_oak_button": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pale_oak_button"
+      }
+    },
+    "item_pale_oak_chest_boat": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pale_oak_chest_boat"
+      }
+    },
+    "item_pale_oak_door": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pale_oak_door"
+      }
+    },
+    "item_pale_oak_fence": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pale_oak_fence"
+      }
+    },
+    "item_pale_oak_fence_gate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pale_oak_fence_gate"
+      }
+    },
+    "item_pale_oak_hanging_sign": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pale_oak_hanging_sign"
+      }
+    },
+    "item_pale_oak_leaves": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pale_oak_leaves"
+      }
+    },
+    "item_pale_oak_log": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pale_oak_log"
+      }
+    },
+    "item_pale_oak_planks": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pale_oak_planks"
+      }
+    },
+    "item_pale_oak_pressure_plate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pale_oak_pressure_plate"
+      }
+    },
+    "item_pale_oak_sapling": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pale_oak_sapling"
+      }
+    },
+    "item_pale_oak_sign": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pale_oak_sign"
+      }
+    },
+    "item_pale_oak_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pale_oak_slab"
+      }
+    },
+    "item_pale_oak_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pale_oak_stairs"
+      }
+    },
+    "item_pale_oak_trapdoor": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pale_oak_trapdoor"
+      }
+    },
+    "item_pale_oak_wood": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pale_oak_wood"
+      }
+    },
+    "item_panda_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:panda_spawn_egg"
+      }
+    },
+    "item_paper": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:paper"
+      }
+    },
+    "item_parrot_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:parrot_spawn_egg"
+      }
+    },
+    "item_pearlescent_froglight": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pearlescent_froglight"
+      }
+    },
+    "item_peony": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:peony"
+      }
+    },
+    "item_petrified_oak_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:petrified_oak_slab"
+      }
+    },
+    "item_phantom_membrane": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:phantom_membrane"
+      }
+    },
+    "item_phantom_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:phantom_spawn_egg"
+      }
+    },
+    "item_pig_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pig_spawn_egg"
+      }
+    },
+    "item_piglin_banner_pattern": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:piglin_banner_pattern"
+      }
+    },
+    "item_piglin_brute_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:piglin_brute_spawn_egg"
+      }
+    },
+    "item_piglin_head": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:piglin_head"
+      }
+    },
+    "item_piglin_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:piglin_spawn_egg"
+      }
+    },
+    "item_pillager_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pillager_spawn_egg"
+      }
+    },
+    "item_pink_banner": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pink_banner"
+      }
+    },
+    "item_pink_bed": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pink_bed"
+      }
+    },
+    "item_pink_bundle": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pink_bundle"
+      }
+    },
+    "item_pink_candle": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pink_candle"
+      }
+    },
+    "item_pink_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pink_carpet"
+      }
+    },
+    "item_pink_concrete": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pink_concrete"
+      }
+    },
+    "item_pink_concrete_powder": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pink_concrete_powder"
+      }
+    },
+    "item_pink_dye": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pink_dye"
+      }
+    },
+    "item_pink_glazed_terracotta": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pink_glazed_terracotta"
+      }
+    },
+    "item_pink_harness": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pink_harness"
+      }
+    },
+    "item_pink_petals": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pink_petals"
+      }
+    },
+    "item_pink_shulker_box": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pink_shulker_box"
+      }
+    },
+    "item_pink_stained_glass": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pink_stained_glass"
+      }
+    },
+    "item_pink_stained_glass_pane": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pink_stained_glass_pane"
+      }
+    },
+    "item_pink_terracotta": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pink_terracotta"
+      }
+    },
+    "item_pink_tulip": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pink_tulip"
+      }
+    },
+    "item_pink_wool": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pink_wool"
+      }
+    },
+    "item_piston": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:piston"
+      }
+    },
+    "item_pitcher_plant": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pitcher_plant"
+      }
+    },
+    "item_pitcher_pod": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pitcher_pod"
+      }
+    },
+    "item_player_head": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:player_head"
+      }
+    },
+    "item_plenty_pottery_sherd": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:plenty_pottery_sherd"
+      }
+    },
+    "item_podzol": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:podzol"
+      }
+    },
+    "item_pointed_dripstone": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pointed_dripstone"
+      }
+    },
+    "item_poisonous_potato": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:poisonous_potato"
+      }
+    },
+    "item_polar_bear_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polar_bear_spawn_egg"
+      }
+    },
+    "item_polished_andesite": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_andesite"
+      }
+    },
+    "item_polished_andesite_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_andesite_slab"
+      }
+    },
+    "item_polished_andesite_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_andesite_stairs"
+      }
+    },
+    "item_polished_basalt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_basalt"
+      }
+    },
+    "item_polished_blackstone": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_blackstone"
+      }
+    },
+    "item_polished_blackstone_brick_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_blackstone_brick_slab"
+      }
+    },
+    "item_polished_blackstone_brick_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_blackstone_brick_stairs"
+      }
+    },
+    "item_polished_blackstone_brick_wall": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_blackstone_brick_wall"
+      }
+    },
+    "item_polished_blackstone_bricks": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_blackstone_bricks"
+      }
+    },
+    "item_polished_blackstone_button": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_blackstone_button"
+      }
+    },
+    "item_polished_blackstone_pressure_plate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_blackstone_pressure_plate"
+      }
+    },
+    "item_polished_blackstone_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_blackstone_slab"
+      }
+    },
+    "item_polished_blackstone_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_blackstone_stairs"
+      }
+    },
+    "item_polished_blackstone_wall": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_blackstone_wall"
+      }
+    },
+    "item_polished_deepslate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_deepslate"
+      }
+    },
+    "item_polished_deepslate_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_deepslate_slab"
+      }
+    },
+    "item_polished_deepslate_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_deepslate_stairs"
+      }
+    },
+    "item_polished_deepslate_wall": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_deepslate_wall"
+      }
+    },
+    "item_polished_diorite": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_diorite"
+      }
+    },
+    "item_polished_diorite_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_diorite_slab"
+      }
+    }
+  },
+  "content_sha256": "e15a4489d85646793b6e6c198442bed87c58d02cca7c6c96b137132518534bad",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:56.593014+00:00",
+  "scenario_id": "gen_items_batch_08",
+  "scenario_sha256": "cac3bc048494f8fbabaefd47fca037445ebbd04a6bc8299ad3a095c071a04d9c",
+  "schema_version": 1
+}

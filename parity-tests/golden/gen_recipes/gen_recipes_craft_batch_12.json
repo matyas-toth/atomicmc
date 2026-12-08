@@ -1,0 +1,515 @@
+{
+  "category": "gen_recipes",
+  "checks": {
+    "recipe_shaped_spruce_pressure_plate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:spruce_pressure_plate"
+      }
+    },
+    "recipe_shaped_spruce_sign": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:spruce_sign"
+      }
+    },
+    "recipe_shaped_spruce_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 6,
+        "item": "minecraft:spruce_slab"
+      }
+    },
+    "recipe_shaped_spruce_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:spruce_stairs"
+      }
+    },
+    "recipe_shaped_spruce_trapdoor": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:spruce_trapdoor"
+      }
+    },
+    "recipe_shaped_spruce_wood": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:spruce_wood"
+      }
+    },
+    "recipe_shaped_spyglass": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:spyglass"
+      }
+    },
+    "recipe_shaped_stick": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:stick"
+      }
+    },
+    "recipe_shaped_stick_1": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:stick"
+      }
+    },
+    "recipe_shaped_sticky_piston": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:sticky_piston"
+      }
+    },
+    "recipe_shaped_stone_axe": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:stone_axe"
+      }
+    },
+    "recipe_shaped_stone_brick_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 6,
+        "item": "minecraft:stone_brick_slab"
+      }
+    },
+    "recipe_shaped_stone_brick_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:stone_brick_stairs"
+      }
+    },
+    "recipe_shaped_stone_brick_wall": {
+      "kind": "exact",
+      "value": {
+        "count": 6,
+        "item": "minecraft:stone_brick_wall"
+      }
+    },
+    "recipe_shaped_stone_bricks": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:stone_bricks"
+      }
+    },
+    "recipe_shaped_stone_hoe": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:stone_hoe"
+      }
+    },
+    "recipe_shaped_stone_pickaxe": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:stone_pickaxe"
+      }
+    },
+    "recipe_shaped_stone_pressure_plate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:stone_pressure_plate"
+      }
+    },
+    "recipe_shaped_stone_shovel": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:stone_shovel"
+      }
+    },
+    "recipe_shaped_stone_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 6,
+        "item": "minecraft:stone_slab"
+      }
+    },
+    "recipe_shaped_stone_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:stone_stairs"
+      }
+    },
+    "recipe_shaped_stone_sword": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:stone_sword"
+      }
+    },
+    "recipe_shaped_stonecutter": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:stonecutter"
+      }
+    },
+    "recipe_shaped_stripped_acacia_wood": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:stripped_acacia_wood"
+      }
+    },
+    "recipe_shaped_stripped_birch_wood": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:stripped_birch_wood"
+      }
+    },
+    "recipe_shaped_stripped_cherry_wood": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:stripped_cherry_wood"
+      }
+    },
+    "recipe_shaped_stripped_crimson_hyphae": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:stripped_crimson_hyphae"
+      }
+    },
+    "recipe_shaped_stripped_dark_oak_wood": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:stripped_dark_oak_wood"
+      }
+    },
+    "recipe_shaped_stripped_jungle_wood": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:stripped_jungle_wood"
+      }
+    },
+    "recipe_shaped_stripped_mangrove_wood": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:stripped_mangrove_wood"
+      }
+    },
+    "recipe_shaped_stripped_oak_wood": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:stripped_oak_wood"
+      }
+    },
+    "recipe_shaped_stripped_pale_oak_wood": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:stripped_pale_oak_wood"
+      }
+    },
+    "recipe_shaped_stripped_spruce_wood": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:stripped_spruce_wood"
+      }
+    },
+    "recipe_shaped_stripped_warped_hyphae": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:stripped_warped_hyphae"
+      }
+    },
+    "recipe_shaped_target": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:target"
+      }
+    },
+    "recipe_shaped_tide_armor_trim_smithing_template": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:tide_armor_trim_smithing_template"
+      }
+    },
+    "recipe_shaped_tinted_glass": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:tinted_glass"
+      }
+    },
+    "recipe_shaped_tnt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:tnt"
+      }
+    },
+    "recipe_shaped_torch": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:torch"
+      }
+    },
+    "recipe_shaped_tripwire_hook": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:tripwire_hook"
+      }
+    },
+    "recipe_shaped_tuff_brick_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 6,
+        "item": "minecraft:tuff_brick_slab"
+      }
+    },
+    "recipe_shaped_tuff_brick_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:tuff_brick_stairs"
+      }
+    },
+    "recipe_shaped_tuff_brick_wall": {
+      "kind": "exact",
+      "value": {
+        "count": 6,
+        "item": "minecraft:tuff_brick_wall"
+      }
+    },
+    "recipe_shapeless_spruce_planks": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:spruce_planks"
+      }
+    },
+    "recipe_shapeless_stone_button": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:stone_button"
+      }
+    },
+    "recipe_shapeless_sugar": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:sugar"
+      }
+    },
+    "recipe_shapeless_sugar_1": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:sugar"
+      }
+    },
+    "recipe_shapeless_suspicious_stew": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "suspicious_stew_effects": "<unparsed_component>"
+        },
+        "count": 1,
+        "item": "minecraft:suspicious_stew"
+      }
+    },
+    "recipe_shapeless_suspicious_stew_1": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "suspicious_stew_effects": "<unparsed_component>"
+        },
+        "count": 1,
+        "item": "minecraft:suspicious_stew"
+      }
+    },
+    "recipe_shapeless_suspicious_stew_10": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "suspicious_stew_effects": "<unparsed_component>"
+        },
+        "count": 1,
+        "item": "minecraft:suspicious_stew"
+      }
+    },
+    "recipe_shapeless_suspicious_stew_11": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "suspicious_stew_effects": "<unparsed_component>"
+        },
+        "count": 1,
+        "item": "minecraft:suspicious_stew"
+      }
+    },
+    "recipe_shapeless_suspicious_stew_12": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "suspicious_stew_effects": "<unparsed_component>"
+        },
+        "count": 1,
+        "item": "minecraft:suspicious_stew"
+      }
+    },
+    "recipe_shapeless_suspicious_stew_13": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "suspicious_stew_effects": "<unparsed_component>"
+        },
+        "count": 1,
+        "item": "minecraft:suspicious_stew"
+      }
+    },
+    "recipe_shapeless_suspicious_stew_14": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "suspicious_stew_effects": "<unparsed_component>"
+        },
+        "count": 1,
+        "item": "minecraft:suspicious_stew"
+      }
+    },
+    "recipe_shapeless_suspicious_stew_15": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "suspicious_stew_effects": "<unparsed_component>"
+        },
+        "count": 1,
+        "item": "minecraft:suspicious_stew"
+      }
+    },
+    "recipe_shapeless_suspicious_stew_2": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "suspicious_stew_effects": "<unparsed_component>"
+        },
+        "count": 1,
+        "item": "minecraft:suspicious_stew"
+      }
+    },
+    "recipe_shapeless_suspicious_stew_3": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "suspicious_stew_effects": "<unparsed_component>"
+        },
+        "count": 1,
+        "item": "minecraft:suspicious_stew"
+      }
+    },
+    "recipe_shapeless_suspicious_stew_4": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "suspicious_stew_effects": "<unparsed_component>"
+        },
+        "count": 1,
+        "item": "minecraft:suspicious_stew"
+      }
+    },
+    "recipe_shapeless_suspicious_stew_5": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "suspicious_stew_effects": "<unparsed_component>"
+        },
+        "count": 1,
+        "item": "minecraft:suspicious_stew"
+      }
+    },
+    "recipe_shapeless_suspicious_stew_6": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "suspicious_stew_effects": "<unparsed_component>"
+        },
+        "count": 1,
+        "item": "minecraft:suspicious_stew"
+      }
+    },
+    "recipe_shapeless_suspicious_stew_7": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "suspicious_stew_effects": "<unparsed_component>"
+        },
+        "count": 1,
+        "item": "minecraft:suspicious_stew"
+      }
+    },
+    "recipe_shapeless_suspicious_stew_8": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "suspicious_stew_effects": "<unparsed_component>"
+        },
+        "count": 1,
+        "item": "minecraft:suspicious_stew"
+      }
+    },
+    "recipe_shapeless_suspicious_stew_9": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "suspicious_stew_effects": "<unparsed_component>"
+        },
+        "count": 1,
+        "item": "minecraft:suspicious_stew"
+      }
+    },
+    "recipe_shapeless_tnt_minecart": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:tnt_minecart"
+      }
+    },
+    "recipe_shapeless_trapped_chest": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:trapped_chest"
+      }
+    }
+  },
+  "content_sha256": "3cdc889fcffc0ed7bc45d7ebc69deab8134ae231b3aa129687e7ce9242996074",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.983499+00:00",
+  "scenario_id": "gen_recipes_craft_batch_12",
+  "scenario_sha256": "c19acfc7bca33bc7875fd24ba799be19414154c90c97b35d8e432454dc99b31c",
+  "schema_version": 1
+}

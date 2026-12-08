@@ -1,0 +1,768 @@
+{
+  "category": "gen_items",
+  "checks": {
+    "item_acacia_boat": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:acacia_boat"
+      }
+    },
+    "item_acacia_button": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:acacia_button"
+      }
+    },
+    "item_acacia_chest_boat": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:acacia_chest_boat"
+      }
+    },
+    "item_acacia_door": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:acacia_door"
+      }
+    },
+    "item_acacia_fence": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:acacia_fence"
+      }
+    },
+    "item_acacia_fence_gate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:acacia_fence_gate"
+      }
+    },
+    "item_acacia_hanging_sign": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:acacia_hanging_sign"
+      }
+    },
+    "item_acacia_leaves": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:acacia_leaves"
+      }
+    },
+    "item_acacia_log": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:acacia_log"
+      }
+    },
+    "item_acacia_planks": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:acacia_planks"
+      }
+    },
+    "item_acacia_pressure_plate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:acacia_pressure_plate"
+      }
+    },
+    "item_acacia_sapling": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:acacia_sapling"
+      }
+    },
+    "item_acacia_sign": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:acacia_sign"
+      }
+    },
+    "item_acacia_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:acacia_slab"
+      }
+    },
+    "item_acacia_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:acacia_stairs"
+      }
+    },
+    "item_acacia_trapdoor": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:acacia_trapdoor"
+      }
+    },
+    "item_acacia_wood": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:acacia_wood"
+      }
+    },
+    "item_activator_rail": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:activator_rail"
+      }
+    },
+    "item_allay_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:allay_spawn_egg"
+      }
+    },
+    "item_allium": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:allium"
+      }
+    },
+    "item_amethyst_block": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:amethyst_block"
+      }
+    },
+    "item_amethyst_cluster": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:amethyst_cluster"
+      }
+    },
+    "item_amethyst_shard": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:amethyst_shard"
+      }
+    },
+    "item_ancient_debris": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:ancient_debris"
+      }
+    },
+    "item_andesite": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:andesite"
+      }
+    },
+    "item_andesite_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:andesite_slab"
+      }
+    },
+    "item_andesite_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:andesite_stairs"
+      }
+    },
+    "item_andesite_wall": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:andesite_wall"
+      }
+    },
+    "item_angler_pottery_sherd": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:angler_pottery_sherd"
+      }
+    },
+    "item_anvil": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:anvil"
+      }
+    },
+    "item_apple": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:apple"
+      }
+    },
+    "item_archer_pottery_sherd": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:archer_pottery_sherd"
+      }
+    },
+    "item_armadillo_scute": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:armadillo_scute"
+      }
+    },
+    "item_armadillo_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:armadillo_spawn_egg"
+      }
+    },
+    "item_armor_stand": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:armor_stand"
+      }
+    },
+    "item_arms_up_pottery_sherd": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:arms_up_pottery_sherd"
+      }
+    },
+    "item_arrow": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:arrow"
+      }
+    },
+    "item_axolotl_bucket": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:axolotl_bucket"
+      }
+    },
+    "item_axolotl_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:axolotl_spawn_egg"
+      }
+    },
+    "item_azalea": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:azalea"
+      }
+    },
+    "item_azalea_leaves": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:azalea_leaves"
+      }
+    },
+    "item_azure_bluet": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:azure_bluet"
+      }
+    },
+    "item_baked_potato": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:baked_potato"
+      }
+    },
+    "item_bamboo": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:bamboo"
+      }
+    },
+    "item_bamboo_block": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:bamboo_block"
+      }
+    },
+    "item_bamboo_button": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:bamboo_button"
+      }
+    },
+    "item_bamboo_chest_raft": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:bamboo_chest_raft"
+      }
+    },
+    "item_bamboo_door": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:bamboo_door"
+      }
+    },
+    "item_bamboo_fence": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:bamboo_fence"
+      }
+    },
+    "item_bamboo_fence_gate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:bamboo_fence_gate"
+      }
+    },
+    "item_bamboo_hanging_sign": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:bamboo_hanging_sign"
+      }
+    },
+    "item_bamboo_mosaic": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:bamboo_mosaic"
+      }
+    },
+    "item_bamboo_mosaic_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:bamboo_mosaic_slab"
+      }
+    },
+    "item_bamboo_mosaic_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:bamboo_mosaic_stairs"
+      }
+    },
+    "item_bamboo_planks": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:bamboo_planks"
+      }
+    },
+    "item_bamboo_pressure_plate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:bamboo_pressure_plate"
+      }
+    },
+    "item_bamboo_raft": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:bamboo_raft"
+      }
+    },
+    "item_bamboo_sign": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:bamboo_sign"
+      }
+    },
+    "item_bamboo_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:bamboo_slab"
+      }
+    },
+    "item_bamboo_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:bamboo_stairs"
+      }
+    },
+    "item_bamboo_trapdoor": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:bamboo_trapdoor"
+      }
+    },
+    "item_barrel": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:barrel"
+      }
+    },
+    "item_barrier": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:barrier"
+      }
+    },
+    "item_basalt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:basalt"
+      }
+    },
+    "item_bat_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:bat_spawn_egg"
+      }
+    },
+    "item_beacon": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:beacon"
+      }
+    },
+    "item_bedrock": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:bedrock"
+      }
+    },
+    "item_bee_nest": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:bee_nest"
+      }
+    },
+    "item_bee_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:bee_spawn_egg"
+      }
+    },
+    "item_beef": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:beef"
+      }
+    },
+    "item_beehive": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:beehive"
+      }
+    },
+    "item_beetroot": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:beetroot"
+      }
+    },
+    "item_beetroot_seeds": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:beetroot_seeds"
+      }
+    },
+    "item_beetroot_soup": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:beetroot_soup"
+      }
+    },
+    "item_bell": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:bell"
+      }
+    },
+    "item_big_dripleaf": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:big_dripleaf"
+      }
+    },
+    "item_birch_boat": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:birch_boat"
+      }
+    },
+    "item_birch_button": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:birch_button"
+      }
+    },
+    "item_birch_chest_boat": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:birch_chest_boat"
+      }
+    },
+    "item_birch_door": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:birch_door"
+      }
+    },
+    "item_birch_fence": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:birch_fence"
+      }
+    },
+    "item_birch_fence_gate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:birch_fence_gate"
+      }
+    },
+    "item_birch_hanging_sign": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:birch_hanging_sign"
+      }
+    },
+    "item_birch_leaves": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:birch_leaves"
+      }
+    },
+    "item_birch_log": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:birch_log"
+      }
+    },
+    "item_birch_planks": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:birch_planks"
+      }
+    },
+    "item_birch_pressure_plate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:birch_pressure_plate"
+      }
+    },
+    "item_birch_sapling": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:birch_sapling"
+      }
+    },
+    "item_birch_sign": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:birch_sign"
+      }
+    },
+    "item_birch_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:birch_slab"
+      }
+    },
+    "item_birch_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:birch_stairs"
+      }
+    },
+    "item_birch_trapdoor": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:birch_trapdoor"
+      }
+    },
+    "item_birch_wood": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:birch_wood"
+      }
+    },
+    "item_black_banner": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:black_banner"
+      }
+    },
+    "item_black_bed": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:black_bed"
+      }
+    },
+    "item_black_bundle": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:black_bundle"
+      }
+    },
+    "item_black_candle": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:black_candle"
+      }
+    },
+    "item_black_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:black_carpet"
+      }
+    },
+    "item_black_concrete": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:black_concrete"
+      }
+    },
+    "item_black_concrete_powder": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:black_concrete_powder"
+      }
+    },
+    "item_black_dye": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:black_dye"
+      }
+    },
+    "item_black_glazed_terracotta": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:black_glazed_terracotta"
+      }
+    },
+    "item_black_harness": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:black_harness"
+      }
+    },
+    "item_black_shulker_box": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:black_shulker_box"
+      }
+    },
+    "item_black_stained_glass": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:black_stained_glass"
+      }
+    },
+    "item_black_stained_glass_pane": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:black_stained_glass_pane"
+      }
+    },
+    "item_black_terracotta": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:black_terracotta"
+      }
+    },
+    "item_black_wool": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:black_wool"
+      }
+    }
+  },
+  "content_sha256": "fce31b6bba5a6754a209b33fe251b5b576f3ed3e54957e52c19af935582f2a45",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:56.573110+00:00",
+  "scenario_id": "gen_items_batch_00",
+  "scenario_sha256": "91de00c3c43bc028f77f03bd7576ba76f5854c0ee31459c6791776b2b0251685",
+  "schema_version": 1
+}

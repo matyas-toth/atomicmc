@@ -1,0 +1,467 @@
+{
+  "category": "gen_recipes",
+  "checks": {
+    "recipe_shaped_dripstone_block": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:dripstone_block"
+      }
+    },
+    "recipe_shaped_dropper": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:dropper"
+      }
+    },
+    "recipe_shaped_dune_armor_trim_smithing_template": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:dune_armor_trim_smithing_template"
+      }
+    },
+    "recipe_shapeless_black_bed": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:black_bed"
+      }
+    },
+    "recipe_shapeless_black_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:black_carpet"
+      }
+    },
+    "recipe_shapeless_black_harness": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:black_harness"
+      }
+    },
+    "recipe_shapeless_black_wool": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:black_wool"
+      }
+    },
+    "recipe_shapeless_blue_bed": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:blue_bed"
+      }
+    },
+    "recipe_shapeless_blue_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:blue_carpet"
+      }
+    },
+    "recipe_shapeless_blue_harness": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:blue_harness"
+      }
+    },
+    "recipe_shapeless_blue_wool": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:blue_wool"
+      }
+    },
+    "recipe_shapeless_brown_bed": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:brown_bed"
+      }
+    },
+    "recipe_shapeless_brown_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:brown_carpet"
+      }
+    },
+    "recipe_shapeless_brown_harness": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:brown_harness"
+      }
+    },
+    "recipe_shapeless_brown_wool": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:brown_wool"
+      }
+    },
+    "recipe_shapeless_cyan_bed": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:cyan_bed"
+      }
+    },
+    "recipe_shapeless_cyan_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:cyan_carpet"
+      }
+    },
+    "recipe_shapeless_cyan_harness": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:cyan_harness"
+      }
+    },
+    "recipe_shapeless_cyan_wool": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:cyan_wool"
+      }
+    },
+    "recipe_shapeless_gray_bed": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:gray_bed"
+      }
+    },
+    "recipe_shapeless_gray_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:gray_carpet"
+      }
+    },
+    "recipe_shapeless_gray_harness": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:gray_harness"
+      }
+    },
+    "recipe_shapeless_gray_wool": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:gray_wool"
+      }
+    },
+    "recipe_shapeless_green_bed": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:green_bed"
+      }
+    },
+    "recipe_shapeless_green_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:green_carpet"
+      }
+    },
+    "recipe_shapeless_green_harness": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:green_harness"
+      }
+    },
+    "recipe_shapeless_green_wool": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:green_wool"
+      }
+    },
+    "recipe_shapeless_light_blue_bed": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_blue_bed"
+      }
+    },
+    "recipe_shapeless_light_blue_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_blue_carpet"
+      }
+    },
+    "recipe_shapeless_light_blue_harness": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_blue_harness"
+      }
+    },
+    "recipe_shapeless_light_blue_wool": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_blue_wool"
+      }
+    },
+    "recipe_shapeless_light_gray_bed": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_gray_bed"
+      }
+    },
+    "recipe_shapeless_light_gray_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_gray_carpet"
+      }
+    },
+    "recipe_shapeless_light_gray_harness": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_gray_harness"
+      }
+    },
+    "recipe_shapeless_light_gray_wool": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_gray_wool"
+      }
+    },
+    "recipe_shapeless_lime_bed": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lime_bed"
+      }
+    },
+    "recipe_shapeless_lime_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lime_carpet"
+      }
+    },
+    "recipe_shapeless_lime_harness": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lime_harness"
+      }
+    },
+    "recipe_shapeless_lime_wool": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lime_wool"
+      }
+    },
+    "recipe_shapeless_magenta_bed": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:magenta_bed"
+      }
+    },
+    "recipe_shapeless_magenta_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:magenta_carpet"
+      }
+    },
+    "recipe_shapeless_magenta_harness": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:magenta_harness"
+      }
+    },
+    "recipe_shapeless_magenta_wool": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:magenta_wool"
+      }
+    },
+    "recipe_shapeless_orange_bed": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:orange_bed"
+      }
+    },
+    "recipe_shapeless_orange_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:orange_carpet"
+      }
+    },
+    "recipe_shapeless_orange_harness": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:orange_harness"
+      }
+    },
+    "recipe_shapeless_orange_wool": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:orange_wool"
+      }
+    },
+    "recipe_shapeless_pink_bed": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pink_bed"
+      }
+    },
+    "recipe_shapeless_pink_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pink_carpet"
+      }
+    },
+    "recipe_shapeless_pink_harness": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pink_harness"
+      }
+    },
+    "recipe_shapeless_pink_wool": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:pink_wool"
+      }
+    },
+    "recipe_shapeless_purple_bed": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:purple_bed"
+      }
+    },
+    "recipe_shapeless_purple_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:purple_carpet"
+      }
+    },
+    "recipe_shapeless_purple_harness": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:purple_harness"
+      }
+    },
+    "recipe_shapeless_purple_wool": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:purple_wool"
+      }
+    },
+    "recipe_shapeless_red_bed": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:red_bed"
+      }
+    },
+    "recipe_shapeless_red_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:red_carpet"
+      }
+    },
+    "recipe_shapeless_red_harness": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:red_harness"
+      }
+    },
+    "recipe_shapeless_red_wool": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:red_wool"
+      }
+    },
+    "recipe_shapeless_white_bed": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:white_bed"
+      }
+    },
+    "recipe_shapeless_white_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:white_carpet"
+      }
+    },
+    "recipe_shapeless_white_harness": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:white_harness"
+      }
+    },
+    "recipe_shapeless_white_wool": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:white_wool"
+      }
+    },
+    "recipe_shapeless_yellow_bed": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:yellow_bed"
+      }
+    },
+    "recipe_shapeless_yellow_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:yellow_carpet"
+      }
+    }
+  },
+  "content_sha256": "3ac101d91e443846e17955a06766b8b111b97657f12147a68bae253594d57098",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.968522+00:00",
+  "scenario_id": "gen_recipes_craft_batch_04",
+  "scenario_sha256": "85ca2e9de668f1e405d1ca166eb06e1f44e2830d090447673c6dafd7783dd97c",
+  "schema_version": 1
+}

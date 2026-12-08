@@ -1,0 +1,312 @@
+{
+  "category": "gen_blocks",
+  "checks": {
+    "block_cactus_flower": {
+      "kind": "exact",
+      "value": "minecraft:cactus_flower"
+    },
+    "block_cake": {
+      "kind": "exact",
+      "value": "minecraft:cake[bites=0]"
+    },
+    "block_calcite": {
+      "kind": "exact",
+      "value": "minecraft:calcite"
+    },
+    "block_calibrated_sculk_sensor": {
+      "kind": "exact",
+      "value": "minecraft:calibrated_sculk_sensor[facing=north,power=0,sculk_sensor_phase=inactive,waterlogged=false]"
+    },
+    "block_campfire": {
+      "kind": "exact",
+      "value": "minecraft:campfire[facing=north,lit=true,signal_fire=false,waterlogged=false]"
+    },
+    "block_candle": {
+      "kind": "exact",
+      "value": "minecraft:candle[candles=1,lit=false,waterlogged=false]"
+    },
+    "block_candle_cake": {
+      "kind": "exact",
+      "value": "minecraft:candle_cake[lit=false]"
+    },
+    "block_carrots": {
+      "kind": "exact",
+      "value": "minecraft:carrots[age=0]"
+    },
+    "block_cartography_table": {
+      "kind": "exact",
+      "value": "minecraft:cartography_table"
+    },
+    "block_carved_pumpkin": {
+      "kind": "exact",
+      "value": "minecraft:carved_pumpkin[facing=north]"
+    },
+    "block_cauldron": {
+      "kind": "exact",
+      "value": "minecraft:cauldron"
+    },
+    "block_cave_air": {
+      "kind": "exact",
+      "value": "minecraft:cave_air"
+    },
+    "block_cave_vines": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "block_cave_vines_plant": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "block_chain": {
+      "kind": "exact",
+      "value": "minecraft:chain[axis=y,waterlogged=false]"
+    },
+    "block_chain_command_block": {
+      "kind": "exact",
+      "value": "minecraft:chain_command_block[conditional=false,facing=north]"
+    },
+    "block_cherry_button": {
+      "kind": "exact",
+      "value": "minecraft:cherry_button[face=wall,facing=north,powered=false]"
+    },
+    "block_cherry_door": {
+      "kind": "exact",
+      "value": "minecraft:cherry_door[facing=north,half=lower,hinge=left,open=false,powered=false]"
+    },
+    "block_cherry_fence": {
+      "kind": "exact",
+      "value": "minecraft:cherry_fence[east=false,north=false,south=false,waterlogged=false,west=false]"
+    },
+    "block_cherry_fence_gate": {
+      "kind": "exact",
+      "value": "minecraft:cherry_fence_gate[facing=north,in_wall=false,open=false,powered=false]"
+    },
+    "block_cherry_hanging_sign": {
+      "kind": "exact",
+      "value": "minecraft:cherry_hanging_sign[attached=false,rotation=0,waterlogged=false]"
+    },
+    "block_cherry_leaves": {
+      "kind": "exact",
+      "value": "minecraft:cherry_leaves[distance=7,persistent=false,waterlogged=false]"
+    },
+    "block_cherry_log": {
+      "kind": "exact",
+      "value": "minecraft:cherry_log[axis=y]"
+    },
+    "block_cherry_planks": {
+      "kind": "exact",
+      "value": "minecraft:cherry_planks"
+    },
+    "block_cherry_pressure_plate": {
+      "kind": "exact",
+      "value": "minecraft:cherry_pressure_plate[powered=false]"
+    },
+    "block_cherry_sapling": {
+      "kind": "exact",
+      "value": "minecraft:cherry_sapling[stage=0]"
+    },
+    "block_cherry_sign": {
+      "kind": "exact",
+      "value": "minecraft:cherry_sign[rotation=0,waterlogged=false]"
+    },
+    "block_cherry_slab": {
+      "kind": "exact",
+      "value": "minecraft:cherry_slab[type=bottom,waterlogged=false]"
+    },
+    "block_cherry_stairs": {
+      "kind": "exact",
+      "value": "minecraft:cherry_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]"
+    },
+    "block_cherry_trapdoor": {
+      "kind": "exact",
+      "value": "minecraft:cherry_trapdoor[facing=north,half=bottom,open=false,powered=false,waterlogged=false]"
+    },
+    "block_cherry_wall_hanging_sign": {
+      "kind": "exact",
+      "value": "minecraft:cherry_wall_hanging_sign[facing=north,waterlogged=false]"
+    },
+    "block_cherry_wall_sign": {
+      "kind": "exact",
+      "value": "minecraft:cherry_wall_sign[facing=north,waterlogged=false]"
+    },
+    "block_cherry_wood": {
+      "kind": "exact",
+      "value": "minecraft:cherry_wood[axis=y]"
+    },
+    "block_chest": {
+      "kind": "exact",
+      "value": "minecraft:chest[facing=north,type=single,waterlogged=false]"
+    },
+    "block_chipped_anvil": {
+      "kind": "exact",
+      "value": "minecraft:chipped_anvil[facing=north]"
+    },
+    "block_chiseled_bookshelf": {
+      "kind": "exact",
+      "value": "minecraft:chiseled_bookshelf[facing=north,slot_0_occupied=false,slot_1_occupied=false,slot_2_occupied=false,slot_3_occupied=false,slot_4_occupied=false,slot_5_occupied=false]"
+    },
+    "block_chiseled_copper": {
+      "kind": "exact",
+      "value": "minecraft:chiseled_copper"
+    },
+    "block_chiseled_deepslate": {
+      "kind": "exact",
+      "value": "minecraft:chiseled_deepslate"
+    },
+    "block_chiseled_nether_bricks": {
+      "kind": "exact",
+      "value": "minecraft:chiseled_nether_bricks"
+    },
+    "block_chiseled_polished_blackstone": {
+      "kind": "exact",
+      "value": "minecraft:chiseled_polished_blackstone"
+    },
+    "block_chiseled_quartz_block": {
+      "kind": "exact",
+      "value": "minecraft:chiseled_quartz_block"
+    },
+    "block_chiseled_red_sandstone": {
+      "kind": "exact",
+      "value": "minecraft:chiseled_red_sandstone"
+    },
+    "block_chiseled_resin_bricks": {
+      "kind": "exact",
+      "value": "minecraft:chiseled_resin_bricks"
+    },
+    "block_chiseled_sandstone": {
+      "kind": "exact",
+      "value": "minecraft:chiseled_sandstone"
+    },
+    "block_chiseled_stone_bricks": {
+      "kind": "exact",
+      "value": "minecraft:chiseled_stone_bricks"
+    },
+    "block_chiseled_tuff": {
+      "kind": "exact",
+      "value": "minecraft:chiseled_tuff"
+    },
+    "block_chiseled_tuff_bricks": {
+      "kind": "exact",
+      "value": "minecraft:chiseled_tuff_bricks"
+    },
+    "block_chorus_flower": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "block_chorus_plant": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "block_clay": {
+      "kind": "exact",
+      "value": "minecraft:clay"
+    },
+    "block_closed_eyeblossom": {
+      "kind": "exact",
+      "value": "minecraft:closed_eyeblossom"
+    },
+    "block_coal_block": {
+      "kind": "exact",
+      "value": "minecraft:coal_block"
+    },
+    "block_coal_ore": {
+      "kind": "exact",
+      "value": "minecraft:coal_ore"
+    },
+    "block_coarse_dirt": {
+      "kind": "exact",
+      "value": "minecraft:coarse_dirt"
+    },
+    "block_cobbled_deepslate": {
+      "kind": "exact",
+      "value": "minecraft:cobbled_deepslate"
+    },
+    "block_cobbled_deepslate_slab": {
+      "kind": "exact",
+      "value": "minecraft:cobbled_deepslate_slab[type=bottom,waterlogged=false]"
+    },
+    "block_cobbled_deepslate_stairs": {
+      "kind": "exact",
+      "value": "minecraft:cobbled_deepslate_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]"
+    },
+    "block_cobbled_deepslate_wall": {
+      "kind": "exact",
+      "value": "minecraft:cobbled_deepslate_wall[east=none,north=none,south=none,up=true,waterlogged=false,west=none]"
+    },
+    "block_cobblestone": {
+      "kind": "exact",
+      "value": "minecraft:cobblestone"
+    },
+    "block_cobblestone_slab": {
+      "kind": "exact",
+      "value": "minecraft:cobblestone_slab[type=bottom,waterlogged=false]"
+    },
+    "block_cobblestone_stairs": {
+      "kind": "exact",
+      "value": "minecraft:cobblestone_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]"
+    },
+    "block_cobblestone_wall": {
+      "kind": "exact",
+      "value": "minecraft:cobblestone_wall[east=none,north=none,south=none,up=true,waterlogged=false,west=none]"
+    },
+    "block_cobweb": {
+      "kind": "exact",
+      "value": "minecraft:cobweb"
+    },
+    "block_cocoa": {
+      "kind": "exact",
+      "value": "minecraft:cocoa[age=0,facing=north]"
+    },
+    "block_command_block": {
+      "kind": "exact",
+      "value": "minecraft:command_block[conditional=false,facing=north]"
+    },
+    "block_comparator": {
+      "kind": "exact",
+      "value": "minecraft:comparator[facing=north,mode=compare,powered=false]"
+    },
+    "block_composter": {
+      "kind": "exact",
+      "value": "minecraft:composter[level=0]"
+    },
+    "block_conduit": {
+      "kind": "exact",
+      "value": "minecraft:conduit[waterlogged=true]"
+    },
+    "block_copper_block": {
+      "kind": "exact",
+      "value": "minecraft:copper_block"
+    },
+    "block_copper_bulb": {
+      "kind": "exact",
+      "value": "minecraft:copper_bulb[lit=false,powered=false]"
+    },
+    "block_copper_door": {
+      "kind": "exact",
+      "value": "minecraft:copper_door[facing=north,half=lower,hinge=left,open=false,powered=false]"
+    },
+    "block_copper_grate": {
+      "kind": "exact",
+      "value": "minecraft:copper_grate[waterlogged=false]"
+    },
+    "block_copper_ore": {
+      "kind": "exact",
+      "value": "minecraft:copper_ore"
+    },
+    "block_copper_trapdoor": {
+      "kind": "exact",
+      "value": "minecraft:copper_trapdoor[facing=north,half=bottom,open=false,powered=false,waterlogged=false]"
+    },
+    "block_cornflower": {
+      "kind": "exact",
+      "value": "minecraft:cornflower"
+    }
+  },
+  "content_sha256": "2aea0afaf27cdca97f3b06c14498185da4e00e9ab3a85f8c15e329e16e3d373b",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T01:17:39.905153+00:00",
+  "scenario_id": "gen_blocks_batch_02",
+  "scenario_sha256": "b8902861c2f60a5d42f74fe858492db5a4073f87d01c3144ac22d7e8d4e2084e",
+  "schema_version": 1
+}

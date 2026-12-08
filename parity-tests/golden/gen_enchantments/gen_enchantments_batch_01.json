@@ -1,0 +1,410 @@
+{
+  "category": "gen_enchantments",
+  "checks": {
+    "ench_frost_walker_lvl1": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "frost_walker": 1
+          }
+        },
+        "count": 1,
+        "item": "minecraft:leather_boots"
+      }
+    },
+    "ench_frost_walker_lvl2": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "frost_walker": 2
+          }
+        },
+        "count": 1,
+        "item": "minecraft:leather_boots"
+      }
+    },
+    "ench_frost_walker_reject_dirt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:dirt"
+      }
+    },
+    "ench_impaling_lvl1": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "impaling": 1
+          }
+        },
+        "count": 1,
+        "item": "minecraft:trident"
+      }
+    },
+    "ench_impaling_lvl5": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "impaling": 5
+          }
+        },
+        "count": 1,
+        "item": "minecraft:trident"
+      }
+    },
+    "ench_impaling_reject_dirt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:dirt"
+      }
+    },
+    "ench_infinity_lvl1": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "infinity": 1
+          }
+        },
+        "count": 1,
+        "item": "minecraft:bow"
+      }
+    },
+    "ench_infinity_reject_dirt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:dirt"
+      }
+    },
+    "ench_knockback_lvl1": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "knockback": 1
+          }
+        },
+        "count": 1,
+        "item": "minecraft:diamond_sword"
+      }
+    },
+    "ench_knockback_lvl2": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "knockback": 2
+          }
+        },
+        "count": 1,
+        "item": "minecraft:diamond_sword"
+      }
+    },
+    "ench_knockback_reject_dirt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:dirt"
+      }
+    },
+    "ench_looting_lvl1": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "looting": 1
+          }
+        },
+        "count": 1,
+        "item": "minecraft:diamond_sword"
+      }
+    },
+    "ench_looting_lvl3": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "looting": 3
+          }
+        },
+        "count": 1,
+        "item": "minecraft:diamond_sword"
+      }
+    },
+    "ench_looting_reject_dirt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:dirt"
+      }
+    },
+    "ench_loyalty_lvl1": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "loyalty": 1
+          }
+        },
+        "count": 1,
+        "item": "minecraft:trident"
+      }
+    },
+    "ench_loyalty_lvl3": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "loyalty": 3
+          }
+        },
+        "count": 1,
+        "item": "minecraft:trident"
+      }
+    },
+    "ench_loyalty_reject_dirt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:dirt"
+      }
+    },
+    "ench_luck_of_the_sea_lvl1": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "luck_of_the_sea": 1
+          }
+        },
+        "count": 1,
+        "item": "minecraft:fishing_rod"
+      }
+    },
+    "ench_luck_of_the_sea_lvl3": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "luck_of_the_sea": 3
+          }
+        },
+        "count": 1,
+        "item": "minecraft:fishing_rod"
+      }
+    },
+    "ench_luck_of_the_sea_reject_dirt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:dirt"
+      }
+    },
+    "ench_lure_lvl1": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "lure": 1
+          }
+        },
+        "count": 1,
+        "item": "minecraft:fishing_rod"
+      }
+    },
+    "ench_lure_lvl3": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "lure": 3
+          }
+        },
+        "count": 1,
+        "item": "minecraft:fishing_rod"
+      }
+    },
+    "ench_lure_reject_dirt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:dirt"
+      }
+    },
+    "ench_mending_lvl1": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "mending": 1
+          }
+        },
+        "count": 1,
+        "item": "minecraft:leather_boots"
+      }
+    },
+    "ench_mending_reject_dirt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:dirt"
+      }
+    },
+    "ench_multishot_lvl1": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "multishot": 1
+          }
+        },
+        "count": 1,
+        "item": "minecraft:crossbow"
+      }
+    },
+    "ench_multishot_reject_dirt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:dirt"
+      }
+    },
+    "ench_piercing_lvl1": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "piercing": 1
+          }
+        },
+        "count": 1,
+        "item": "minecraft:crossbow"
+      }
+    },
+    "ench_piercing_lvl4": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "piercing": 4
+          }
+        },
+        "count": 1,
+        "item": "minecraft:crossbow"
+      }
+    },
+    "ench_piercing_reject_dirt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:dirt"
+      }
+    },
+    "ench_power_lvl1": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "power": 1
+          }
+        },
+        "count": 1,
+        "item": "minecraft:bow"
+      }
+    },
+    "ench_power_lvl5": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "power": 5
+          }
+        },
+        "count": 1,
+        "item": "minecraft:bow"
+      }
+    },
+    "ench_power_reject_dirt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:dirt"
+      }
+    },
+    "ench_projectile_protection_lvl1": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "projectile_protection": 1
+          }
+        },
+        "count": 1,
+        "item": "minecraft:leather_boots"
+      }
+    },
+    "ench_projectile_protection_lvl4": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "projectile_protection": 4
+          }
+        },
+        "count": 1,
+        "item": "minecraft:leather_boots"
+      }
+    },
+    "ench_projectile_protection_reject_dirt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:dirt"
+      }
+    },
+    "ench_protection_lvl1": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "protection": 1
+          }
+        },
+        "count": 1,
+        "item": "minecraft:leather_boots"
+      }
+    },
+    "ench_protection_lvl4": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "protection": 4
+          }
+        },
+        "count": 1,
+        "item": "minecraft:leather_boots"
+      }
+    },
+    "ench_protection_reject_dirt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:dirt"
+      }
+    }
+  },
+  "content_sha256": "9e820518e62095a93e99fc2bcdff99bdc5959567959ee20f59004ff6a177f41b",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:56.676294+00:00",
+  "scenario_id": "gen_enchantments_batch_01",
+  "scenario_sha256": "e68966361a8b1580627c726c9faec3265d2faf6d4ec539b628cee261a3c18de9",
+  "schema_version": 1
+}

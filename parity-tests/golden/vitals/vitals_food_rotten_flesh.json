@@ -1,0 +1,29 @@
+{
+  "category": "vitals",
+  "checks": {
+    "active_effects": {
+      "kind": "exact",
+      "value": []
+    },
+    "food_delta": {
+      "kind": "exact",
+      "value": 0
+    },
+    "saturation_delta": {
+      "eps": 0.1,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "ab51be5a565071e0785abaaaf7f553c346a4c110bd7a87baee58337e8b0e24f1",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T22:45:23.647356+00:00",
+  "scenario_id": "vitals_food_rotten_flesh",
+  "scenario_sha256": "ed768455b7194be97db6a48795aab9111790ac95b6ecfaf16779e07f5ca934a4",
+  "schema_version": 1
+}

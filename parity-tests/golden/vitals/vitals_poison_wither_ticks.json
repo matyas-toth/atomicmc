@@ -1,0 +1,26 @@
+{
+  "category": "vitals",
+  "checks": {
+    "hp_after_poison_55t": {
+      "eps": 0.5,
+      "kind": "tolerance",
+      "value": 16.0
+    },
+    "hp_after_wither_85t": {
+      "eps": 0.5,
+      "kind": "tolerance",
+      "value": 18.0
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "7383cbdc761d765c008e39b10fa6ae315e36e7de2f0d76bcc4065de1c4937a06",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T22:45:23.655842+00:00",
+  "scenario_id": "vitals_poison_wither_ticks",
+  "scenario_sha256": "f89ee941715785a889169da52232168cae096794c5fc49403fe45a36cf130453",
+  "schema_version": 1
+}

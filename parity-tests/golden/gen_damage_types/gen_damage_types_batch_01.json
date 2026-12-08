@@ -1,0 +1,252 @@
+{
+  "category": "gen_damage_types",
+  "checks": {
+    "damage_type_lightning_bolt": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:lightning_bolt"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_mace_smash": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:mace_smash"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_magic": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:magic"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_mob_attack": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:mob_attack"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_mob_attack_no_aggro": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:mob_attack_no_aggro"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_mob_projectile": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:mob_projectile"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_on_fire": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:on_fire"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_out_of_world": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:out_of_world"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_outside_border": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:outside_border"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_player_attack": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:player_attack"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_player_explosion": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:player_explosion"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_sonic_boom": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:sonic_boom"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_spit": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:spit"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_stalagmite": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:stalagmite"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_starve": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:starve"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_sting": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:sting"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_sweet_berry_bush": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:sweet_berry_bush"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_thorns": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:thorns"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_thrown": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:thrown"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_trident": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:trident"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_unattributed_fireball": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:unattributed_fireball"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_wind_charge": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:wind_charge"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_wither": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:wither"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_wither_skull": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:wither_skull"
+        ],
+        "hp_delta": 4.0
+      }
+    }
+  },
+  "content_sha256": "af3afa81955a24da8501b08e187fe502583ecfd8ca3f14126a26df129420cd99",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:56.686344+00:00",
+  "scenario_id": "gen_damage_types_batch_01",
+  "scenario_sha256": "9c8766bdcd289f19cf93b6e584e0cf8d0b7dd9cc6f6032895b20a816d91d843c",
+  "schema_version": 1
+}

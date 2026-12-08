@@ -1,0 +1,55 @@
+{
+  "category": "inventory",
+  "checks": {
+    "anvil_preview": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "menu_type": 8,
+        "properties": {
+          "0": 1
+        },
+        "slots": {
+          "0": {
+            "count": 1,
+            "item": "minecraft:diamond_sword"
+          },
+          "2": {
+            "components": {
+              "custom_name": "OracleSword"
+            },
+            "count": 1,
+            "item": "minecraft:diamond_sword"
+          }
+        }
+      }
+    },
+    "inventory_after_rename": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "slots": {
+          "36": {
+            "count": 1,
+            "item": "minecraft:diamond_sword"
+          }
+        }
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "xp_level_after_rename": {
+      "kind": "exact",
+      "value": 29
+    }
+  },
+  "content_sha256": "d7d6037430a496fb75e4c21da09f815b029d8456f93cb293e35954352160b9bb",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.313355+00:00",
+  "scenario_id": "inv_anvil_rename",
+  "scenario_sha256": "5c2dc057e6732184bb9214fe50ac26b661ef205167ee1fd1e5011be073966ce2",
+  "schema_version": 1
+}

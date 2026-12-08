@@ -1,0 +1,40 @@
+{
+  "category": "inventory",
+  "checks": {
+    "after_hotbar_swap": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "slots": {
+          "38": {
+            "count": 16,
+            "item": "minecraft:iron_ingot"
+          }
+        }
+      }
+    },
+    "after_quick_move": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "slots": {
+          "9": {
+            "count": 16,
+            "item": "minecraft:iron_ingot"
+          }
+        }
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "af0996a1bd98677250e2bdcc1a2d2c48d0434812dd39f358a4bac404a083a3a1",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.305359+00:00",
+  "scenario_id": "inv_click_quick_move_swap",
+  "scenario_sha256": "84ca63559946a6b3c423776920bfed530c04e78ca2254ac1581fe282f2aca223",
+  "schema_version": 1
+}

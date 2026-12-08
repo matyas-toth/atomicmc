@@ -1,0 +1,23 @@
+{
+  "category": "crafting",
+  "checks": {
+    "mirrored_bow_output": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:bow"
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "a9b390a48f68f7d842e27d8bbabaa795e517db645858960ad1087bc07548c683",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.932002+00:00",
+  "scenario_id": "craft_mirrored_bow",
+  "scenario_sha256": "d66b12757eccfa30f0aaa4fe240059f007e134bb666c1f55aab6e882b0bd50b6",
+  "schema_version": 1
+}

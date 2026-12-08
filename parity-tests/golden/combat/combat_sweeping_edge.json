@@ -1,0 +1,26 @@
+{
+  "category": "combat",
+  "checks": {
+    "primary_hp": {
+      "eps": 0.01,
+      "kind": "tolerance",
+      "value": 13.85
+    },
+    "swept_hp": {
+      "eps": 0.01,
+      "kind": "tolerance",
+      "value": 13.112
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "1235e9be10e1dde83a12f1539c82607261d8e3d74af3a9f3fcb4a8563631526c",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.285358+00:00",
+  "scenario_id": "combat_sweeping_edge",
+  "scenario_sha256": "a9bf0fa3f2b8f42d07aa53d952f61b48d628728a7f5aec090ff7c172321d64b5",
+  "schema_version": 1
+}

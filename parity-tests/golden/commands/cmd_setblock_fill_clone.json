@@ -1,0 +1,32 @@
+{
+  "category": "commands",
+  "checks": {
+    "cloned_center": {
+      "kind": "exact",
+      "value": "minecraft:gold_block"
+    },
+    "cloned_corner": {
+      "kind": "exact",
+      "value": "minecraft:stone"
+    },
+    "orig_center": {
+      "kind": "exact",
+      "value": "minecraft:gold_block"
+    },
+    "orig_corner": {
+      "kind": "exact",
+      "value": "minecraft:stone"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "a7d4adc7b2f92bf291265703dd4327d188ccc4f08dd1e6e97fb6876422d7ea4e",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:56.557701+00:00",
+  "scenario_id": "cmd_setblock_fill_clone",
+  "scenario_sha256": "73fff5314a75ff5d3b375ffa3015f1e17d76843ea1a3c44224d79a969e2a07af",
+  "schema_version": 1
+}

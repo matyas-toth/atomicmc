@@ -1,0 +1,25 @@
+{
+  "category": "combat",
+  "checks": {
+    "hp_by_tnt_distance": {
+      "eps": 0.5,
+      "kind": "tolerance",
+      "value": {
+        "1": 0.0,
+        "3": 0.0,
+        "6": 10.2516
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "538261e6c10f654aaa108f0b66978a3c5cdbc2666d97a9266b5c70cb302827d9",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.288358+00:00",
+  "scenario_id": "combat_explosion_distances",
+  "scenario_sha256": "bcd907e8f47261e11ef47020f6c2d0800e1b56a9810e133d4ad3e263ac37b4a4",
+  "schema_version": 1
+}

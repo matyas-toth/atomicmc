@@ -1,0 +1,24 @@
+{
+  "category": "mob_behavior",
+  "checks": {
+    "merchant_menu_type": {
+      "kind": "exact",
+      "value": 19
+    },
+    "merchant_screen_opened": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "07c89531dcbd940cc6cce5d102a11dc544f75de1299ea450444f23913931eed7",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.959515+00:00",
+  "scenario_id": "mob_villager_trading_screen",
+  "scenario_sha256": "eec657efab19fc1ea6785b2a4b73ff6abe52a4e525a49938b9a79e5c690c7b83",
+  "schema_version": 1
+}

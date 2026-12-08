@@ -1,0 +1,31 @@
+{
+  "category": "combat",
+  "checks": {
+    "damage_dealt": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": 5.0
+    },
+    "hp_after": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": 5.0
+    },
+    "hp_before": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": 10.0
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "87381cf68365045b4db9ef1ce7809cb4f1a08996980bf670a06f833858390207",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.260681+00:00",
+  "scenario_id": "combat_melee_stone_sword_cow",
+  "scenario_sha256": "cb5458fb18789e1ba9bcec2a60f0477910b678c62ec3a1b8090823587dafe163",
+  "schema_version": 1
+}

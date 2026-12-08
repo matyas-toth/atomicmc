@@ -1,0 +1,24 @@
+{
+  "category": "crafting",
+  "checks": {
+    "dropped_before_600t": {
+      "kind": "exact",
+      "value": false
+    },
+    "dropped_by_603t": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "945c88968ac1426a70aa4a363ff9fa2d73d8da35424204b846f518502e072625",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.928664+00:00",
+  "scenario_id": "craft_campfire_600t",
+  "scenario_sha256": "62c820b83589b99c3e2e6e79f5ac0c55e74b3f343a5e68b92091a8fe77f73d1b",
+  "schema_version": 1
+}

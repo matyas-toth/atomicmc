@@ -1,0 +1,28 @@
+{
+  "category": "commands",
+  "checks": {
+    "execute_if_false": {
+      "kind": "exact",
+      "value": false
+    },
+    "execute_if_true": {
+      "kind": "exact",
+      "value": false
+    },
+    "execute_positioned_ok": {
+      "kind": "exact",
+      "value": false
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "926962cb10051413a35a96ff4f2362ee0966b54213dabd254e4331af65ca903b",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:56.568703+00:00",
+  "scenario_id": "cmd_execute_conditional",
+  "scenario_sha256": "b47e82a0346c52e215c8809592ea16502e6dd64f8deffd1446a289e39f7fdcd8",
+  "schema_version": 1
+}

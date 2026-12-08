@@ -1,0 +1,132 @@
+{
+  "category": "gen_recipes",
+  "checks": {
+    "recipe_blast_furnace_ancient_debris_to_netherite_scrap": {
+      "kind": "exact",
+      "value": "commands.data.block.query(158, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:netherite_scrap\", count: 1}])"
+    },
+    "recipe_blast_furnace_deepslate_iron_ore_to_iron_ingot": {
+      "kind": "exact",
+      "value": "commands.data.block.query(158, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:iron_ingot\", count: 1}])"
+    },
+    "recipe_blast_furnace_deepslate_lapis_ore_to_lapis_lazuli": {
+      "kind": "exact",
+      "value": "commands.data.block.query(156, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:lapis_lazuli\", count: 1}])"
+    },
+    "recipe_blast_furnace_iron_ore_to_iron_ingot": {
+      "kind": "exact",
+      "value": "commands.data.block.query(159, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:iron_ingot\", count: 1}])"
+    },
+    "recipe_blast_furnace_iron_pickaxe_to_iron_nugget": {
+      "kind": "exact",
+      "value": "commands.data.block.query(164, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:iron_nugget\", count: 1}])"
+    },
+    "recipe_blast_furnace_lapis_ore_to_lapis_lazuli": {
+      "kind": "exact",
+      "value": "commands.data.block.query(157, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:lapis_lazuli\", count: 1}])"
+    },
+    "recipe_blast_furnace_nether_quartz_ore_to_quartz": {
+      "kind": "exact",
+      "value": "commands.data.block.query(164, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:quartz\", count: 1}])"
+    },
+    "recipe_blast_furnace_raw_iron_to_iron_ingot": {
+      "kind": "exact",
+      "value": "commands.data.block.query(160, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:iron_ingot\", count: 1}])"
+    },
+    "recipe_furnace_ancient_debris_to_netherite_scrap": {
+      "kind": "exact",
+      "value": "commands.data.block.query(157, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:netherite_scrap\", count: 1}])"
+    },
+    "recipe_furnace_cactus_to_green_dye": {
+      "kind": "exact",
+      "value": "commands.data.block.query(156, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:green_dye\", count: 1}])"
+    },
+    "recipe_furnace_chorus_fruit_to_popped_chorus_fruit": {
+      "kind": "exact",
+      "value": "commands.data.block.query(161, 120, 2, [{Slot: 0b, id: \"minecraft:chorus_fruit\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 2}, {Slot: 2b, id: \"minecraft:iron_ingot\", count: 1}])"
+    },
+    "recipe_furnace_deepslate_iron_ore_to_iron_ingot": {
+      "kind": "exact",
+      "value": "commands.data.block.query(161, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:iron_ingot\", count: 1}])"
+    },
+    "recipe_furnace_deepslate_lapis_ore_to_lapis_lazuli": {
+      "kind": "exact",
+      "value": "commands.data.block.query(158, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:lapis_lazuli\", count: 1}])"
+    },
+    "recipe_furnace_green_terracotta_to_green_glazed_terracotta": {
+      "kind": "exact",
+      "value": "commands.data.block.query(157, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:green_glazed_terracotta\", count: 1}])"
+    },
+    "recipe_furnace_iron_ore_to_iron_ingot": {
+      "kind": "exact",
+      "value": "commands.data.block.query(162, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:iron_ingot\", count: 1}])"
+    },
+    "recipe_furnace_iron_pickaxe_to_iron_nugget": {
+      "kind": "exact",
+      "value": "commands.data.block.query(165, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:iron_nugget\", count: 1}])"
+    },
+    "recipe_furnace_jungle_leaves_to_leaf_litter": {
+      "kind": "exact",
+      "value": "commands.data.block.query(160, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:leaf_litter\", count: 1}])"
+    },
+    "recipe_furnace_lapis_ore_to_lapis_lazuli": {
+      "kind": "exact",
+      "value": "commands.data.block.query(159, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:lapis_lazuli\", count: 1}])"
+    },
+    "recipe_furnace_light_blue_terracotta_to_light_blue_glazed_terracotta": {
+      "kind": "exact",
+      "value": "commands.data.block.query(161, 120, 2, [{Slot: 0b, id: \"minecraft:light_blue_terracotta\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 2}, {Slot: 2b, id: \"minecraft:iron_ingot\", count: 1}])"
+    },
+    "recipe_furnace_light_gray_terracotta_to_light_gray_glazed_terracotta": {
+      "kind": "exact",
+      "value": "commands.data.block.query(162, 120, 2, [{Slot: 0b, id: \"minecraft:light_gray_terracotta\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 2}, {Slot: 2b, id: \"minecraft:iron_ingot\", count: 1}])"
+    },
+    "recipe_furnace_lime_terracotta_to_lime_glazed_terracotta": {
+      "kind": "exact",
+      "value": "commands.data.block.query(164, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:lime_glazed_terracotta\", count: 1}])"
+    },
+    "recipe_furnace_magenta_terracotta_to_magenta_glazed_terracotta": {
+      "kind": "exact",
+      "value": "commands.data.block.query(165, 120, 2, [{Slot: 0b, id: \"minecraft:magenta_terracotta\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 2}, {Slot: 2b, id: \"minecraft:iron_nugget\", count: 1}])"
+    },
+    "recipe_furnace_nether_quartz_ore_to_quartz": {
+      "kind": "exact",
+      "value": "commands.data.block.query(163, 120, 2, [{Slot: 0b, id: \"minecraft:nether_quartz_ore\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 2}, {Slot: 2b, id: \"minecraft:iron_ingot\", count: 1}])"
+    },
+    "recipe_furnace_netherrack_to_nether_brick": {
+      "kind": "exact",
+      "value": "commands.data.block.query(156, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:nether_brick\", count: 1}])"
+    },
+    "recipe_furnace_orange_terracotta_to_orange_glazed_terracotta": {
+      "kind": "exact",
+      "value": "commands.data.block.query(159, 120, 2, [{Slot: 0b, id: \"minecraft:orange_terracotta\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 2}, {Slot: 2b, id: \"minecraft:lapis_lazuli\", count: 1}])"
+    },
+    "recipe_furnace_pink_terracotta_to_pink_glazed_terracotta": {
+      "kind": "exact",
+      "value": "commands.data.block.query(160, 120, 2, [{Slot: 0b, id: \"minecraft:pink_terracotta\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 2}, {Slot: 2b, id: \"minecraft:leaf_litter\", count: 1}])"
+    },
+    "recipe_furnace_purple_terracotta_to_purple_glazed_terracotta": {
+      "kind": "exact",
+      "value": "commands.data.block.query(162, 120, 2, [{Slot: 0b, id: \"minecraft:purple_terracotta\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 2}, {Slot: 2b, id: \"minecraft:iron_ingot\", count: 1}])"
+    },
+    "recipe_furnace_raw_iron_to_iron_ingot": {
+      "kind": "exact",
+      "value": "commands.data.block.query(163, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:iron_ingot\", count: 1}])"
+    },
+    "recipe_furnace_red_terracotta_to_red_glazed_terracotta": {
+      "kind": "exact",
+      "value": "commands.data.block.query(165, 120, 2, [{Slot: 0b, id: \"minecraft:red_terracotta\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 2}, {Slot: 2b, id: \"minecraft:iron_nugget\", count: 1}])"
+    },
+    "recipe_furnace_sea_pickle_to_lime_dye": {
+      "kind": "exact",
+      "value": "commands.data.block.query(163, 120, 2, [{Slot: 0b, id: \"minecraft:sea_pickle\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 2}, {Slot: 2b, id: \"minecraft:iron_ingot\", count: 1}])"
+    }
+  },
+  "content_sha256": "831d594706d72dbb0f40a9781971ee90309ab6024b99a05c9150c8de45d556e0",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.991500+00:00",
+  "scenario_id": "gen_recipes_cook_batch_02",
+  "scenario_sha256": "8f4b7e44c65a02aaaad8f514d28334761000681172e2f6b28668e286275185f2",
+  "schema_version": 1
+}

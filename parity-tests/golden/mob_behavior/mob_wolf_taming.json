@@ -1,0 +1,20 @@
+{
+  "category": "mob_behavior",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "wolf_tamed": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "ede826cee028ea98f18e279232b645e4851441192379d2a6f6a79ea88254da40",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.957515+00:00",
+  "scenario_id": "mob_wolf_taming",
+  "scenario_sha256": "9e0f7f5a53a34a785ebb4fc34ec0e0a12fe8db2956f031fe269ba0c5fbfedb16",
+  "schema_version": 1
+}

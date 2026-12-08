@@ -1,0 +1,312 @@
+{
+  "category": "gen_blocks",
+  "checks": {
+    "block_soul_soil": {
+      "kind": "exact",
+      "value": "minecraft:soul_soil"
+    },
+    "block_soul_torch": {
+      "kind": "exact",
+      "value": "minecraft:soul_torch"
+    },
+    "block_soul_wall_torch": {
+      "kind": "exact",
+      "value": "minecraft:soul_wall_torch[facing=north]"
+    },
+    "block_spawner": {
+      "kind": "exact",
+      "value": "minecraft:spawner"
+    },
+    "block_sponge": {
+      "kind": "exact",
+      "value": "minecraft:sponge"
+    },
+    "block_spore_blossom": {
+      "kind": "exact",
+      "value": "minecraft:spore_blossom"
+    },
+    "block_spruce_button": {
+      "kind": "exact",
+      "value": "minecraft:spruce_button[face=wall,facing=north,powered=false]"
+    },
+    "block_spruce_door": {
+      "kind": "exact",
+      "value": "minecraft:spruce_door[facing=north,half=lower,hinge=left,open=false,powered=false]"
+    },
+    "block_spruce_fence": {
+      "kind": "exact",
+      "value": "minecraft:spruce_fence[east=false,north=false,south=false,waterlogged=false,west=false]"
+    },
+    "block_spruce_fence_gate": {
+      "kind": "exact",
+      "value": "minecraft:spruce_fence_gate[facing=north,in_wall=false,open=false,powered=false]"
+    },
+    "block_spruce_hanging_sign": {
+      "kind": "exact",
+      "value": "minecraft:spruce_hanging_sign[attached=false,rotation=0,waterlogged=false]"
+    },
+    "block_spruce_leaves": {
+      "kind": "exact",
+      "value": "minecraft:spruce_leaves[distance=7,persistent=false,waterlogged=false]"
+    },
+    "block_spruce_log": {
+      "kind": "exact",
+      "value": "minecraft:spruce_log[axis=y]"
+    },
+    "block_spruce_planks": {
+      "kind": "exact",
+      "value": "minecraft:spruce_planks"
+    },
+    "block_spruce_pressure_plate": {
+      "kind": "exact",
+      "value": "minecraft:spruce_pressure_plate[powered=false]"
+    },
+    "block_spruce_sapling": {
+      "kind": "exact",
+      "value": "minecraft:spruce_sapling[stage=0]"
+    },
+    "block_spruce_sign": {
+      "kind": "exact",
+      "value": "minecraft:spruce_sign[rotation=0,waterlogged=false]"
+    },
+    "block_spruce_slab": {
+      "kind": "exact",
+      "value": "minecraft:spruce_slab[type=bottom,waterlogged=false]"
+    },
+    "block_spruce_stairs": {
+      "kind": "exact",
+      "value": "minecraft:spruce_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]"
+    },
+    "block_spruce_trapdoor": {
+      "kind": "exact",
+      "value": "minecraft:spruce_trapdoor[facing=north,half=bottom,open=false,powered=false,waterlogged=false]"
+    },
+    "block_spruce_wall_hanging_sign": {
+      "kind": "exact",
+      "value": "minecraft:spruce_wall_hanging_sign[facing=north,waterlogged=false]"
+    },
+    "block_spruce_wall_sign": {
+      "kind": "exact",
+      "value": "minecraft:spruce_wall_sign[facing=north,waterlogged=false]"
+    },
+    "block_spruce_wood": {
+      "kind": "exact",
+      "value": "minecraft:spruce_wood[axis=y]"
+    },
+    "block_sticky_piston": {
+      "kind": "exact",
+      "value": "minecraft:sticky_piston[extended=false,facing=north]"
+    },
+    "block_stone": {
+      "kind": "exact",
+      "value": "minecraft:stone"
+    },
+    "block_stone_brick_slab": {
+      "kind": "exact",
+      "value": "minecraft:stone_brick_slab[type=bottom,waterlogged=false]"
+    },
+    "block_stone_brick_stairs": {
+      "kind": "exact",
+      "value": "minecraft:stone_brick_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]"
+    },
+    "block_stone_brick_wall": {
+      "kind": "exact",
+      "value": "minecraft:stone_brick_wall[east=none,north=none,south=none,up=true,waterlogged=false,west=none]"
+    },
+    "block_stone_bricks": {
+      "kind": "exact",
+      "value": "minecraft:stone_bricks"
+    },
+    "block_stone_button": {
+      "kind": "exact",
+      "value": "minecraft:stone_button[face=wall,facing=north,powered=false]"
+    },
+    "block_stone_pressure_plate": {
+      "kind": "exact",
+      "value": "minecraft:stone_pressure_plate[powered=false]"
+    },
+    "block_stone_slab": {
+      "kind": "exact",
+      "value": "minecraft:stone_slab[type=bottom,waterlogged=false]"
+    },
+    "block_stone_stairs": {
+      "kind": "exact",
+      "value": "minecraft:stone_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]"
+    },
+    "block_stonecutter": {
+      "kind": "exact",
+      "value": "minecraft:stonecutter[facing=north]"
+    },
+    "block_stripped_acacia_log": {
+      "kind": "exact",
+      "value": "minecraft:stripped_acacia_log[axis=y]"
+    },
+    "block_stripped_acacia_wood": {
+      "kind": "exact",
+      "value": "minecraft:stripped_acacia_wood[axis=y]"
+    },
+    "block_stripped_bamboo_block": {
+      "kind": "exact",
+      "value": "minecraft:stripped_bamboo_block[axis=y]"
+    },
+    "block_stripped_birch_log": {
+      "kind": "exact",
+      "value": "minecraft:stripped_birch_log[axis=y]"
+    },
+    "block_stripped_birch_wood": {
+      "kind": "exact",
+      "value": "minecraft:stripped_birch_wood[axis=y]"
+    },
+    "block_stripped_cherry_log": {
+      "kind": "exact",
+      "value": "minecraft:stripped_cherry_log[axis=y]"
+    },
+    "block_stripped_cherry_wood": {
+      "kind": "exact",
+      "value": "minecraft:stripped_cherry_wood[axis=y]"
+    },
+    "block_stripped_crimson_hyphae": {
+      "kind": "exact",
+      "value": "minecraft:stripped_crimson_hyphae[axis=y]"
+    },
+    "block_stripped_crimson_stem": {
+      "kind": "exact",
+      "value": "minecraft:stripped_crimson_stem[axis=y]"
+    },
+    "block_stripped_dark_oak_log": {
+      "kind": "exact",
+      "value": "minecraft:stripped_dark_oak_log[axis=y]"
+    },
+    "block_stripped_dark_oak_wood": {
+      "kind": "exact",
+      "value": "minecraft:stripped_dark_oak_wood[axis=y]"
+    },
+    "block_stripped_jungle_log": {
+      "kind": "exact",
+      "value": "minecraft:stripped_jungle_log[axis=y]"
+    },
+    "block_stripped_jungle_wood": {
+      "kind": "exact",
+      "value": "minecraft:stripped_jungle_wood[axis=y]"
+    },
+    "block_stripped_mangrove_log": {
+      "kind": "exact",
+      "value": "minecraft:stripped_mangrove_log[axis=y]"
+    },
+    "block_stripped_mangrove_wood": {
+      "kind": "exact",
+      "value": "minecraft:stripped_mangrove_wood[axis=y]"
+    },
+    "block_stripped_oak_log": {
+      "kind": "exact",
+      "value": "minecraft:stripped_oak_log[axis=y]"
+    },
+    "block_stripped_oak_wood": {
+      "kind": "exact",
+      "value": "minecraft:stripped_oak_wood[axis=y]"
+    },
+    "block_stripped_pale_oak_log": {
+      "kind": "exact",
+      "value": "minecraft:stripped_pale_oak_log[axis=y]"
+    },
+    "block_stripped_pale_oak_wood": {
+      "kind": "exact",
+      "value": "minecraft:stripped_pale_oak_wood[axis=y]"
+    },
+    "block_stripped_spruce_log": {
+      "kind": "exact",
+      "value": "minecraft:stripped_spruce_log[axis=y]"
+    },
+    "block_stripped_spruce_wood": {
+      "kind": "exact",
+      "value": "minecraft:stripped_spruce_wood[axis=y]"
+    },
+    "block_stripped_warped_hyphae": {
+      "kind": "exact",
+      "value": "minecraft:stripped_warped_hyphae[axis=y]"
+    },
+    "block_stripped_warped_stem": {
+      "kind": "exact",
+      "value": "minecraft:stripped_warped_stem[axis=y]"
+    },
+    "block_structure_block": {
+      "kind": "exact",
+      "value": "minecraft:structure_block[mode=load]"
+    },
+    "block_structure_void": {
+      "kind": "exact",
+      "value": "minecraft:structure_void"
+    },
+    "block_sugar_cane": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "block_sunflower": {
+      "kind": "exact",
+      "value": "minecraft:sunflower[half=lower]"
+    },
+    "block_suspicious_gravel": {
+      "kind": "exact",
+      "value": "minecraft:suspicious_gravel[dusted=0]"
+    },
+    "block_suspicious_sand": {
+      "kind": "exact",
+      "value": "minecraft:suspicious_sand[dusted=0]"
+    },
+    "block_sweet_berry_bush": {
+      "kind": "exact",
+      "value": "minecraft:sweet_berry_bush[age=0]"
+    },
+    "block_tall_dry_grass": {
+      "kind": "exact",
+      "value": "minecraft:tall_dry_grass"
+    },
+    "block_tall_grass": {
+      "kind": "exact",
+      "value": "minecraft:tall_grass[half=lower]"
+    },
+    "block_tall_seagrass": {
+      "kind": "exact",
+      "value": "minecraft:tall_seagrass[half=lower]"
+    },
+    "block_target": {
+      "kind": "exact",
+      "value": "minecraft:target[power=0]"
+    },
+    "block_terracotta": {
+      "kind": "exact",
+      "value": "minecraft:terracotta"
+    },
+    "block_test_block": {
+      "kind": "exact",
+      "value": "minecraft:test_block[mode=start]"
+    },
+    "block_test_instance_block": {
+      "kind": "exact",
+      "value": "minecraft:test_instance_block"
+    },
+    "block_tinted_glass": {
+      "kind": "exact",
+      "value": "minecraft:tinted_glass"
+    },
+    "block_tnt": {
+      "kind": "exact",
+      "value": "minecraft:tnt[unstable=false]"
+    },
+    "block_torch": {
+      "kind": "exact",
+      "value": "minecraft:torch"
+    },
+    "block_torchflower": {
+      "kind": "exact",
+      "value": "minecraft:torchflower"
+    }
+  },
+  "content_sha256": "f851eed0ffbbdf5e0f797c73105a65b72be77e2304b906e08c05a2d023af0935",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T01:17:39.919728+00:00",
+  "scenario_id": "gen_blocks_batch_12",
+  "scenario_sha256": "4cbf03ad391ff7b7b5e8b9db345a5ad9a0af9f265fb94a186733ac55c0d5623e",
+  "schema_version": 1
+}

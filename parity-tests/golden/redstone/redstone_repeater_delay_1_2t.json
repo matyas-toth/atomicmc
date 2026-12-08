@@ -1,0 +1,37 @@
+{
+  "category": "redstone",
+  "checks": {
+    "repeater_timeline": {
+      "kind": "exact",
+      "value": {
+        "t1": {
+          "out": "minecraft:redstone_wire[east=side,north=none,power=0,south=none,west=side]",
+          "rep": "minecraft:repeater[delay=1,facing=west,locked=false,powered=false]"
+        },
+        "t2": {
+          "out": "minecraft:redstone_wire[east=side,north=none,power=15,south=none,west=side]",
+          "rep": "minecraft:repeater[delay=1,facing=west,locked=false,powered=true]"
+        },
+        "t3": {
+          "out": "minecraft:redstone_wire[east=side,north=none,power=15,south=none,west=side]",
+          "rep": "minecraft:repeater[delay=1,facing=west,locked=false,powered=true]"
+        },
+        "t4": {
+          "out": "minecraft:redstone_wire[east=side,north=none,power=15,south=none,west=side]",
+          "rep": "minecraft:repeater[delay=1,facing=west,locked=false,powered=true]"
+        }
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "b0877b15c2c108277f6defccfad49c77c60e0d2b248937ecd5d31f50ddd42ce1",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.355882+00:00",
+  "scenario_id": "redstone_repeater_delay_1_2t",
+  "scenario_sha256": "d8a67c7ea73b9fcd56f49a42e348c7559a7dbe01b2ed5739580b3b5d21a5269a",
+  "schema_version": 1
+}

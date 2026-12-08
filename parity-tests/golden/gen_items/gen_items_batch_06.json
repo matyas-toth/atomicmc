@@ -1,0 +1,768 @@
+{
+  "category": "gen_items",
+  "checks": {
+    "item_lantern": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lantern"
+      }
+    },
+    "item_lapis_block": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lapis_block"
+      }
+    },
+    "item_lapis_lazuli": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lapis_lazuli"
+      }
+    },
+    "item_lapis_ore": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lapis_ore"
+      }
+    },
+    "item_large_amethyst_bud": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:large_amethyst_bud"
+      }
+    },
+    "item_large_fern": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:large_fern"
+      }
+    },
+    "item_lava_bucket": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lava_bucket"
+      }
+    },
+    "item_lead": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lead"
+      }
+    },
+    "item_leaf_litter": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:leaf_litter"
+      }
+    },
+    "item_leather": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:leather"
+      }
+    },
+    "item_leather_boots": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:leather_boots"
+      }
+    },
+    "item_leather_chestplate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:leather_chestplate"
+      }
+    },
+    "item_leather_helmet": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:leather_helmet"
+      }
+    },
+    "item_leather_horse_armor": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:leather_horse_armor"
+      }
+    },
+    "item_leather_leggings": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:leather_leggings"
+      }
+    },
+    "item_lectern": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lectern"
+      }
+    },
+    "item_lever": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lever"
+      }
+    },
+    "item_light": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light"
+      }
+    },
+    "item_light_blue_banner": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_blue_banner"
+      }
+    },
+    "item_light_blue_bed": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_blue_bed"
+      }
+    },
+    "item_light_blue_bundle": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_blue_bundle"
+      }
+    },
+    "item_light_blue_candle": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_blue_candle"
+      }
+    },
+    "item_light_blue_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_blue_carpet"
+      }
+    },
+    "item_light_blue_concrete": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_blue_concrete"
+      }
+    },
+    "item_light_blue_concrete_powder": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_blue_concrete_powder"
+      }
+    },
+    "item_light_blue_dye": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_blue_dye"
+      }
+    },
+    "item_light_blue_glazed_terracotta": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_blue_glazed_terracotta"
+      }
+    },
+    "item_light_blue_harness": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_blue_harness"
+      }
+    },
+    "item_light_blue_shulker_box": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_blue_shulker_box"
+      }
+    },
+    "item_light_blue_stained_glass": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_blue_stained_glass"
+      }
+    },
+    "item_light_blue_stained_glass_pane": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_blue_stained_glass_pane"
+      }
+    },
+    "item_light_blue_terracotta": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_blue_terracotta"
+      }
+    },
+    "item_light_blue_wool": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_blue_wool"
+      }
+    },
+    "item_light_gray_banner": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_gray_banner"
+      }
+    },
+    "item_light_gray_bed": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_gray_bed"
+      }
+    },
+    "item_light_gray_bundle": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_gray_bundle"
+      }
+    },
+    "item_light_gray_candle": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_gray_candle"
+      }
+    },
+    "item_light_gray_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_gray_carpet"
+      }
+    },
+    "item_light_gray_concrete": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_gray_concrete"
+      }
+    },
+    "item_light_gray_concrete_powder": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_gray_concrete_powder"
+      }
+    },
+    "item_light_gray_dye": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_gray_dye"
+      }
+    },
+    "item_light_gray_glazed_terracotta": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_gray_glazed_terracotta"
+      }
+    },
+    "item_light_gray_harness": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_gray_harness"
+      }
+    },
+    "item_light_gray_shulker_box": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_gray_shulker_box"
+      }
+    },
+    "item_light_gray_stained_glass": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_gray_stained_glass"
+      }
+    },
+    "item_light_gray_stained_glass_pane": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_gray_stained_glass_pane"
+      }
+    },
+    "item_light_gray_terracotta": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_gray_terracotta"
+      }
+    },
+    "item_light_gray_wool": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_gray_wool"
+      }
+    },
+    "item_light_weighted_pressure_plate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_weighted_pressure_plate"
+      }
+    },
+    "item_lightning_rod": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lightning_rod"
+      }
+    },
+    "item_lilac": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lilac"
+      }
+    },
+    "item_lily_of_the_valley": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lily_of_the_valley"
+      }
+    },
+    "item_lily_pad": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lily_pad"
+      }
+    },
+    "item_lime_banner": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lime_banner"
+      }
+    },
+    "item_lime_bed": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lime_bed"
+      }
+    },
+    "item_lime_bundle": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lime_bundle"
+      }
+    },
+    "item_lime_candle": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lime_candle"
+      }
+    },
+    "item_lime_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lime_carpet"
+      }
+    },
+    "item_lime_concrete": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lime_concrete"
+      }
+    },
+    "item_lime_concrete_powder": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lime_concrete_powder"
+      }
+    },
+    "item_lime_dye": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lime_dye"
+      }
+    },
+    "item_lime_glazed_terracotta": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lime_glazed_terracotta"
+      }
+    },
+    "item_lime_harness": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lime_harness"
+      }
+    },
+    "item_lime_shulker_box": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lime_shulker_box"
+      }
+    },
+    "item_lime_stained_glass": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lime_stained_glass"
+      }
+    },
+    "item_lime_stained_glass_pane": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lime_stained_glass_pane"
+      }
+    },
+    "item_lime_terracotta": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lime_terracotta"
+      }
+    },
+    "item_lime_wool": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lime_wool"
+      }
+    },
+    "item_lingering_potion": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lingering_potion"
+      }
+    },
+    "item_llama_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:llama_spawn_egg"
+      }
+    },
+    "item_lodestone": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lodestone"
+      }
+    },
+    "item_loom": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:loom"
+      }
+    },
+    "item_mace": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:mace"
+      }
+    },
+    "item_magenta_banner": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:magenta_banner"
+      }
+    },
+    "item_magenta_bed": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:magenta_bed"
+      }
+    },
+    "item_magenta_bundle": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:magenta_bundle"
+      }
+    },
+    "item_magenta_candle": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:magenta_candle"
+      }
+    },
+    "item_magenta_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:magenta_carpet"
+      }
+    },
+    "item_magenta_concrete": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:magenta_concrete"
+      }
+    },
+    "item_magenta_concrete_powder": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:magenta_concrete_powder"
+      }
+    },
+    "item_magenta_dye": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:magenta_dye"
+      }
+    },
+    "item_magenta_glazed_terracotta": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:magenta_glazed_terracotta"
+      }
+    },
+    "item_magenta_harness": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:magenta_harness"
+      }
+    },
+    "item_magenta_shulker_box": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:magenta_shulker_box"
+      }
+    },
+    "item_magenta_stained_glass": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:magenta_stained_glass"
+      }
+    },
+    "item_magenta_stained_glass_pane": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:magenta_stained_glass_pane"
+      }
+    },
+    "item_magenta_terracotta": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:magenta_terracotta"
+      }
+    },
+    "item_magenta_wool": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:magenta_wool"
+      }
+    },
+    "item_magma_block": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:magma_block"
+      }
+    },
+    "item_magma_cream": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:magma_cream"
+      }
+    },
+    "item_magma_cube_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:magma_cube_spawn_egg"
+      }
+    },
+    "item_mangrove_boat": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:mangrove_boat"
+      }
+    },
+    "item_mangrove_button": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:mangrove_button"
+      }
+    },
+    "item_mangrove_chest_boat": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:mangrove_chest_boat"
+      }
+    },
+    "item_mangrove_door": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:mangrove_door"
+      }
+    },
+    "item_mangrove_fence": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:mangrove_fence"
+      }
+    },
+    "item_mangrove_fence_gate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:mangrove_fence_gate"
+      }
+    },
+    "item_mangrove_hanging_sign": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:mangrove_hanging_sign"
+      }
+    },
+    "item_mangrove_leaves": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:mangrove_leaves"
+      }
+    },
+    "item_mangrove_log": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:mangrove_log"
+      }
+    },
+    "item_mangrove_planks": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:mangrove_planks"
+      }
+    },
+    "item_mangrove_pressure_plate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:mangrove_pressure_plate"
+      }
+    },
+    "item_mangrove_propagule": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:mangrove_propagule"
+      }
+    },
+    "item_mangrove_roots": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:mangrove_roots"
+      }
+    },
+    "item_mangrove_sign": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:mangrove_sign"
+      }
+    },
+    "item_mangrove_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:mangrove_slab"
+      }
+    },
+    "item_mangrove_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:mangrove_stairs"
+      }
+    },
+    "item_mangrove_trapdoor": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:mangrove_trapdoor"
+      }
+    }
+  },
+  "content_sha256": "7b3d5f94e5cdc7ce43ea5886c98a4ae371d6918c344a03d22b76b541088b6281",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:56.588006+00:00",
+  "scenario_id": "gen_items_batch_06",
+  "scenario_sha256": "8924a57d47e0a48d92004a1140c87bdbb5fa44287228b4d05e8c56213f2ba6fe",
+  "schema_version": 1
+}

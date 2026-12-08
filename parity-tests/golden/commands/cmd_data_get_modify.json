@@ -1,0 +1,20 @@
+{
+  "category": "commands",
+  "checks": {
+    "chest_custom_name": {
+      "kind": "exact",
+      "value": "commands.data.block.query(162, 120, 0, '\"Vault\"')"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "3b07c47f5a2642ce4612d8540118c37a4c79348ad4643614bf8c6948e0a7a6ea",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:56.567757+00:00",
+  "scenario_id": "cmd_data_get_modify",
+  "scenario_sha256": "4735cffd5dd6345dc108c661cc5c1d9cab99111eefdefe5579b9dcc03522f9c2",
+  "schema_version": 1
+}

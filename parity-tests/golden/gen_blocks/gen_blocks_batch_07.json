@@ -1,0 +1,312 @@
+{
+  "category": "gen_blocks",
+  "checks": {
+    "block_lime_bed": {
+      "kind": "exact",
+      "value": "minecraft:lime_bed[facing=north,occupied=false,part=foot]"
+    },
+    "block_lime_candle": {
+      "kind": "exact",
+      "value": "minecraft:lime_candle[candles=1,lit=false,waterlogged=false]"
+    },
+    "block_lime_candle_cake": {
+      "kind": "exact",
+      "value": "minecraft:lime_candle_cake[lit=false]"
+    },
+    "block_lime_carpet": {
+      "kind": "exact",
+      "value": "minecraft:lime_carpet"
+    },
+    "block_lime_concrete": {
+      "kind": "exact",
+      "value": "minecraft:lime_concrete"
+    },
+    "block_lime_concrete_powder": {
+      "kind": "exact",
+      "value": "minecraft:lime_concrete_powder"
+    },
+    "block_lime_glazed_terracotta": {
+      "kind": "exact",
+      "value": "minecraft:lime_glazed_terracotta[facing=north]"
+    },
+    "block_lime_shulker_box": {
+      "kind": "exact",
+      "value": "minecraft:lime_shulker_box[facing=up]"
+    },
+    "block_lime_stained_glass": {
+      "kind": "exact",
+      "value": "minecraft:lime_stained_glass"
+    },
+    "block_lime_stained_glass_pane": {
+      "kind": "exact",
+      "value": "minecraft:lime_stained_glass_pane[east=false,north=false,south=false,waterlogged=false,west=false]"
+    },
+    "block_lime_terracotta": {
+      "kind": "exact",
+      "value": "minecraft:lime_terracotta"
+    },
+    "block_lime_wall_banner": {
+      "kind": "exact",
+      "value": "minecraft:lime_wall_banner[facing=north]"
+    },
+    "block_lime_wool": {
+      "kind": "exact",
+      "value": "minecraft:lime_wool"
+    },
+    "block_lodestone": {
+      "kind": "exact",
+      "value": "minecraft:lodestone"
+    },
+    "block_loom": {
+      "kind": "exact",
+      "value": "minecraft:loom[facing=north]"
+    },
+    "block_magenta_banner": {
+      "kind": "exact",
+      "value": "minecraft:magenta_banner[rotation=0]"
+    },
+    "block_magenta_bed": {
+      "kind": "exact",
+      "value": "minecraft:magenta_bed[facing=north,occupied=false,part=foot]"
+    },
+    "block_magenta_candle": {
+      "kind": "exact",
+      "value": "minecraft:magenta_candle[candles=1,lit=false,waterlogged=false]"
+    },
+    "block_magenta_candle_cake": {
+      "kind": "exact",
+      "value": "minecraft:magenta_candle_cake[lit=false]"
+    },
+    "block_magenta_carpet": {
+      "kind": "exact",
+      "value": "minecraft:magenta_carpet"
+    },
+    "block_magenta_concrete": {
+      "kind": "exact",
+      "value": "minecraft:magenta_concrete"
+    },
+    "block_magenta_concrete_powder": {
+      "kind": "exact",
+      "value": "minecraft:magenta_concrete_powder"
+    },
+    "block_magenta_glazed_terracotta": {
+      "kind": "exact",
+      "value": "minecraft:magenta_glazed_terracotta[facing=north]"
+    },
+    "block_magenta_shulker_box": {
+      "kind": "exact",
+      "value": "minecraft:magenta_shulker_box[facing=up]"
+    },
+    "block_magenta_stained_glass": {
+      "kind": "exact",
+      "value": "minecraft:magenta_stained_glass"
+    },
+    "block_magenta_stained_glass_pane": {
+      "kind": "exact",
+      "value": "minecraft:magenta_stained_glass_pane[east=false,north=false,south=false,waterlogged=false,west=false]"
+    },
+    "block_magenta_terracotta": {
+      "kind": "exact",
+      "value": "minecraft:magenta_terracotta"
+    },
+    "block_magenta_wall_banner": {
+      "kind": "exact",
+      "value": "minecraft:magenta_wall_banner[facing=north]"
+    },
+    "block_magenta_wool": {
+      "kind": "exact",
+      "value": "minecraft:magenta_wool"
+    },
+    "block_magma_block": {
+      "kind": "exact",
+      "value": "minecraft:magma_block"
+    },
+    "block_mangrove_button": {
+      "kind": "exact",
+      "value": "minecraft:mangrove_button[face=wall,facing=north,powered=false]"
+    },
+    "block_mangrove_door": {
+      "kind": "exact",
+      "value": "minecraft:mangrove_door[facing=north,half=lower,hinge=left,open=false,powered=false]"
+    },
+    "block_mangrove_fence": {
+      "kind": "exact",
+      "value": "minecraft:mangrove_fence[east=false,north=false,south=false,waterlogged=false,west=false]"
+    },
+    "block_mangrove_fence_gate": {
+      "kind": "exact",
+      "value": "minecraft:mangrove_fence_gate[facing=north,in_wall=false,open=false,powered=false]"
+    },
+    "block_mangrove_hanging_sign": {
+      "kind": "exact",
+      "value": "minecraft:mangrove_hanging_sign[attached=false,rotation=0,waterlogged=false]"
+    },
+    "block_mangrove_leaves": {
+      "kind": "exact",
+      "value": "minecraft:mangrove_leaves[distance=7,persistent=false,waterlogged=false]"
+    },
+    "block_mangrove_log": {
+      "kind": "exact",
+      "value": "minecraft:mangrove_log[axis=y]"
+    },
+    "block_mangrove_planks": {
+      "kind": "exact",
+      "value": "minecraft:mangrove_planks"
+    },
+    "block_mangrove_pressure_plate": {
+      "kind": "exact",
+      "value": "minecraft:mangrove_pressure_plate[powered=false]"
+    },
+    "block_mangrove_propagule": {
+      "kind": "exact",
+      "value": "minecraft:mangrove_propagule[age=0,hanging=false,stage=0,waterlogged=false]"
+    },
+    "block_mangrove_roots": {
+      "kind": "exact",
+      "value": "minecraft:mangrove_roots[waterlogged=false]"
+    },
+    "block_mangrove_sign": {
+      "kind": "exact",
+      "value": "minecraft:mangrove_sign[rotation=0,waterlogged=false]"
+    },
+    "block_mangrove_slab": {
+      "kind": "exact",
+      "value": "minecraft:mangrove_slab[type=bottom,waterlogged=false]"
+    },
+    "block_mangrove_stairs": {
+      "kind": "exact",
+      "value": "minecraft:mangrove_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]"
+    },
+    "block_mangrove_trapdoor": {
+      "kind": "exact",
+      "value": "minecraft:mangrove_trapdoor[facing=north,half=bottom,open=false,powered=false,waterlogged=false]"
+    },
+    "block_mangrove_wall_hanging_sign": {
+      "kind": "exact",
+      "value": "minecraft:mangrove_wall_hanging_sign[facing=north,waterlogged=false]"
+    },
+    "block_mangrove_wall_sign": {
+      "kind": "exact",
+      "value": "minecraft:mangrove_wall_sign[facing=north,waterlogged=false]"
+    },
+    "block_mangrove_wood": {
+      "kind": "exact",
+      "value": "minecraft:mangrove_wood[axis=y]"
+    },
+    "block_medium_amethyst_bud": {
+      "kind": "exact",
+      "value": "minecraft:medium_amethyst_bud[facing=up,waterlogged=false]"
+    },
+    "block_melon": {
+      "kind": "exact",
+      "value": "minecraft:melon"
+    },
+    "block_melon_stem": {
+      "kind": "exact",
+      "value": "minecraft:melon_stem[age=0]"
+    },
+    "block_moss_block": {
+      "kind": "exact",
+      "value": "minecraft:moss_block"
+    },
+    "block_moss_carpet": {
+      "kind": "exact",
+      "value": "minecraft:moss_carpet"
+    },
+    "block_mossy_cobblestone": {
+      "kind": "exact",
+      "value": "minecraft:mossy_cobblestone"
+    },
+    "block_mossy_cobblestone_slab": {
+      "kind": "exact",
+      "value": "minecraft:mossy_cobblestone_slab[type=bottom,waterlogged=false]"
+    },
+    "block_mossy_cobblestone_stairs": {
+      "kind": "exact",
+      "value": "minecraft:mossy_cobblestone_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]"
+    },
+    "block_mossy_cobblestone_wall": {
+      "kind": "exact",
+      "value": "minecraft:mossy_cobblestone_wall[east=none,north=none,south=none,up=true,waterlogged=false,west=none]"
+    },
+    "block_mossy_stone_brick_slab": {
+      "kind": "exact",
+      "value": "minecraft:mossy_stone_brick_slab[type=bottom,waterlogged=false]"
+    },
+    "block_mossy_stone_brick_stairs": {
+      "kind": "exact",
+      "value": "minecraft:mossy_stone_brick_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]"
+    },
+    "block_mossy_stone_brick_wall": {
+      "kind": "exact",
+      "value": "minecraft:mossy_stone_brick_wall[east=none,north=none,south=none,up=true,waterlogged=false,west=none]"
+    },
+    "block_mossy_stone_bricks": {
+      "kind": "exact",
+      "value": "minecraft:mossy_stone_bricks"
+    },
+    "block_moving_piston": {
+      "kind": "exact",
+      "value": "minecraft:moving_piston[facing=north,type=normal]"
+    },
+    "block_mud": {
+      "kind": "exact",
+      "value": "minecraft:mud"
+    },
+    "block_mud_brick_slab": {
+      "kind": "exact",
+      "value": "minecraft:mud_brick_slab[type=bottom,waterlogged=false]"
+    },
+    "block_mud_brick_stairs": {
+      "kind": "exact",
+      "value": "minecraft:mud_brick_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]"
+    },
+    "block_mud_brick_wall": {
+      "kind": "exact",
+      "value": "minecraft:mud_brick_wall[east=none,north=none,south=none,up=true,waterlogged=false,west=none]"
+    },
+    "block_mud_bricks": {
+      "kind": "exact",
+      "value": "minecraft:mud_bricks"
+    },
+    "block_muddy_mangrove_roots": {
+      "kind": "exact",
+      "value": "minecraft:muddy_mangrove_roots[axis=y]"
+    },
+    "block_mushroom_stem": {
+      "kind": "exact",
+      "value": "minecraft:mushroom_stem[down=true,east=true,north=true,south=true,up=true,west=true]"
+    },
+    "block_mycelium": {
+      "kind": "exact",
+      "value": "minecraft:mycelium[snowy=false]"
+    },
+    "block_nether_brick_fence": {
+      "kind": "exact",
+      "value": "minecraft:nether_brick_fence[east=false,north=false,south=false,waterlogged=false,west=false]"
+    },
+    "block_nether_brick_slab": {
+      "kind": "exact",
+      "value": "minecraft:nether_brick_slab[type=bottom,waterlogged=false]"
+    },
+    "block_nether_brick_stairs": {
+      "kind": "exact",
+      "value": "minecraft:nether_brick_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]"
+    },
+    "block_nether_brick_wall": {
+      "kind": "exact",
+      "value": "minecraft:nether_brick_wall[east=none,north=none,south=none,up=true,waterlogged=false,west=none]"
+    },
+    "block_nether_bricks": {
+      "kind": "exact",
+      "value": "minecraft:nether_bricks"
+    }
+  },
+  "content_sha256": "f880606bb868bc5263eb198f81353b6833d6b5f6654393156d8aad3a694e72f8",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T01:17:39.912722+00:00",
+  "scenario_id": "gen_blocks_batch_07",
+  "scenario_sha256": "87d7bf4c017757381dc86ba8d9dc47b39958de045a834597ca77273b17116fb5",
+  "schema_version": 1
+}

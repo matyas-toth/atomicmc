@@ -1,0 +1,31 @@
+{
+  "category": "combat",
+  "checks": {
+    "damage_dealt": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": 19.188
+    },
+    "hp_after": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": 0.812
+    },
+    "hp_before": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": 20.0
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "8c4957e747db10a7e3cf3ec915d54c83fff2d30d2b4721a0d6b9c27bb23b0988",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.266681+00:00",
+  "scenario_id": "combat_melee_diamond_sword_zombie_smite5",
+  "scenario_sha256": "5dc2af79b2e4c615baaa2b3b8594e4b3fc8894eecbdec13a2d53e205d5cba32b",
+  "schema_version": 1
+}

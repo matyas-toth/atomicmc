@@ -1,0 +1,36 @@
+{
+  "category": "inventory",
+  "checks": {
+    "inventory_state": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "slots": {
+          "36": {
+            "count": 4,
+            "item": "minecraft:cobblestone"
+          },
+          "37": {
+            "count": 1,
+            "item": "minecraft:cobblestone"
+          },
+          "38": {
+            "count": 1,
+            "item": "minecraft:cobblestone"
+          }
+        }
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "7867c7a53574aeff9a6e2eed1c3f3a561520f50db6c82becb1ded220f2f2e7dd",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.304359+00:00",
+  "scenario_id": "inv_click_pickup_split",
+  "scenario_sha256": "c352d5350658e538f860c61027f4b71ed5f2af4752777496a935e5d4ef7ea4c5",
+  "schema_version": 1
+}

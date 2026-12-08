@@ -1,0 +1,48 @@
+{
+  "category": "commands",
+  "checks": {
+    "inv_after_partial_clear": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "slots": {
+          "36": {
+            "count": 6,
+            "item": "minecraft:diamond"
+          },
+          "45": {
+            "count": 1,
+            "item": "minecraft:shield"
+          }
+        }
+      }
+    },
+    "inv_before_clear": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "slots": {
+          "36": {
+            "count": 10,
+            "item": "minecraft:diamond"
+          },
+          "45": {
+            "count": 1,
+            "item": "minecraft:shield"
+          }
+        }
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "b78f3854f990099707944c657ede3887577cfc0980dd2cc9c54199d90f92bc68",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:56.559324+00:00",
+  "scenario_id": "cmd_give_clear_item",
+  "scenario_sha256": "c05d9225b95670968f03cc4776cfff28a11744a91cd2f93c50a7b7e449ff9174",
+  "schema_version": 1
+}

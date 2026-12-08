@@ -1,0 +1,467 @@
+{
+  "category": "gen_recipes",
+  "checks": {
+    "recipe_shaped_gray_stained_glass_pane": {
+      "kind": "exact",
+      "value": {
+        "count": 16,
+        "item": "minecraft:gray_stained_glass_pane"
+      }
+    },
+    "recipe_shaped_gray_stained_glass_pane_1": {
+      "kind": "exact",
+      "value": {
+        "count": 8,
+        "item": "minecraft:gray_stained_glass_pane"
+      }
+    },
+    "recipe_shaped_gray_terracotta": {
+      "kind": "exact",
+      "value": {
+        "count": 8,
+        "item": "minecraft:gray_terracotta"
+      }
+    },
+    "recipe_shaped_green_banner": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:green_banner"
+      }
+    },
+    "recipe_shaped_green_bed": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:green_bed"
+      }
+    },
+    "recipe_shaped_green_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:green_carpet"
+      }
+    },
+    "recipe_shaped_green_harness": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:green_harness"
+      }
+    },
+    "recipe_shaped_green_stained_glass": {
+      "kind": "exact",
+      "value": {
+        "count": 8,
+        "item": "minecraft:green_stained_glass"
+      }
+    },
+    "recipe_shaped_green_stained_glass_pane": {
+      "kind": "exact",
+      "value": {
+        "count": 16,
+        "item": "minecraft:green_stained_glass_pane"
+      }
+    },
+    "recipe_shaped_green_stained_glass_pane_1": {
+      "kind": "exact",
+      "value": {
+        "count": 8,
+        "item": "minecraft:green_stained_glass_pane"
+      }
+    },
+    "recipe_shaped_green_terracotta": {
+      "kind": "exact",
+      "value": {
+        "count": 8,
+        "item": "minecraft:green_terracotta"
+      }
+    },
+    "recipe_shaped_grindstone": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:grindstone"
+      }
+    },
+    "recipe_shaped_heavy_weighted_pressure_plate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:heavy_weighted_pressure_plate"
+      }
+    },
+    "recipe_shaped_honey_block": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:honey_block"
+      }
+    },
+    "recipe_shaped_honeycomb_block": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:honeycomb_block"
+      }
+    },
+    "recipe_shaped_hopper": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:hopper"
+      }
+    },
+    "recipe_shaped_host_armor_trim_smithing_template": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:host_armor_trim_smithing_template"
+      }
+    },
+    "recipe_shaped_iron_axe": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:iron_axe"
+      }
+    },
+    "recipe_shaped_iron_bars": {
+      "kind": "exact",
+      "value": {
+        "count": 16,
+        "item": "minecraft:iron_bars"
+      }
+    },
+    "recipe_shaped_iron_block": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:iron_block"
+      }
+    },
+    "recipe_shaped_iron_boots": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:iron_boots"
+      }
+    },
+    "recipe_shaped_iron_chestplate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:iron_chestplate"
+      }
+    },
+    "recipe_shaped_iron_door": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:iron_door"
+      }
+    },
+    "recipe_shaped_iron_helmet": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:iron_helmet"
+      }
+    },
+    "recipe_shaped_iron_hoe": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:iron_hoe"
+      }
+    },
+    "recipe_shaped_iron_ingot": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:iron_ingot"
+      }
+    },
+    "recipe_shaped_iron_leggings": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:iron_leggings"
+      }
+    },
+    "recipe_shaped_iron_pickaxe": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:iron_pickaxe"
+      }
+    },
+    "recipe_shaped_iron_shovel": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:iron_shovel"
+      }
+    },
+    "recipe_shaped_iron_sword": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:iron_sword"
+      }
+    },
+    "recipe_shaped_iron_trapdoor": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:iron_trapdoor"
+      }
+    },
+    "recipe_shaped_item_frame": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:item_frame"
+      }
+    },
+    "recipe_shaped_jack_o_lantern": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:jack_o_lantern"
+      }
+    },
+    "recipe_shaped_jukebox": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:jukebox"
+      }
+    },
+    "recipe_shaped_jungle_boat": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:jungle_boat"
+      }
+    },
+    "recipe_shaped_jungle_door": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:jungle_door"
+      }
+    },
+    "recipe_shaped_jungle_fence": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:jungle_fence"
+      }
+    },
+    "recipe_shaped_jungle_fence_gate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:jungle_fence_gate"
+      }
+    },
+    "recipe_shaped_jungle_hanging_sign": {
+      "kind": "exact",
+      "value": {
+        "count": 6,
+        "item": "minecraft:jungle_hanging_sign"
+      }
+    },
+    "recipe_shaped_jungle_pressure_plate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:jungle_pressure_plate"
+      }
+    },
+    "recipe_shaped_jungle_sign": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:jungle_sign"
+      }
+    },
+    "recipe_shaped_jungle_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 6,
+        "item": "minecraft:jungle_slab"
+      }
+    },
+    "recipe_shaped_jungle_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:jungle_stairs"
+      }
+    },
+    "recipe_shaped_jungle_trapdoor": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:jungle_trapdoor"
+      }
+    },
+    "recipe_shaped_jungle_wood": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:jungle_wood"
+      }
+    },
+    "recipe_shaped_ladder": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:ladder"
+      }
+    },
+    "recipe_shaped_lantern": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lantern"
+      }
+    },
+    "recipe_shaped_lapis_block": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lapis_block"
+      }
+    },
+    "recipe_shaped_lead": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:lead"
+      }
+    },
+    "recipe_shaped_leather": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:leather"
+      }
+    },
+    "recipe_shaped_leather_boots": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:leather_boots"
+      }
+    },
+    "recipe_shaped_leather_chestplate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:leather_chestplate"
+      }
+    },
+    "recipe_shaped_leather_helmet": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:leather_helmet"
+      }
+    },
+    "recipe_shaped_leather_horse_armor": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:leather_horse_armor"
+      }
+    },
+    "recipe_shapeless_green_candle": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:green_candle"
+      }
+    },
+    "recipe_shapeless_green_concrete_powder": {
+      "kind": "exact",
+      "value": {
+        "count": 8,
+        "item": "minecraft:green_concrete_powder"
+      }
+    },
+    "recipe_shapeless_hay_block": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:hay_block"
+      }
+    },
+    "recipe_shapeless_honey_bottle": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:honey_bottle"
+      }
+    },
+    "recipe_shapeless_hopper_minecart": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:hopper_minecart"
+      }
+    },
+    "recipe_shapeless_iron_ingot": {
+      "kind": "exact",
+      "value": {
+        "count": 9,
+        "item": "minecraft:iron_ingot"
+      }
+    },
+    "recipe_shapeless_iron_nugget": {
+      "kind": "exact",
+      "value": {
+        "count": 9,
+        "item": "minecraft:iron_nugget"
+      }
+    },
+    "recipe_shapeless_jungle_button": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:jungle_button"
+      }
+    },
+    "recipe_shapeless_jungle_chest_boat": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:jungle_chest_boat"
+      }
+    },
+    "recipe_shapeless_jungle_planks": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:jungle_planks"
+      }
+    },
+    "recipe_shapeless_lapis_lazuli": {
+      "kind": "exact",
+      "value": {
+        "count": 9,
+        "item": "minecraft:lapis_lazuli"
+      }
+    }
+  },
+  "content_sha256": "010e63b1ff121f1812623a20cbdaa24581b1303f8500398729bb3bd6e24651d4",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.972522+00:00",
+  "scenario_id": "gen_recipes_craft_batch_06",
+  "scenario_sha256": "508966650e78f6f72d858784b504c4783f15d3867189bbb995ae279081a7bccb",
+  "schema_version": 1
+}

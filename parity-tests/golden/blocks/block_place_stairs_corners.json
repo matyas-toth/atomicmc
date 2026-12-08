@@ -1,0 +1,24 @@
+{
+  "category": "blocks",
+  "checks": {
+    "stair_a": {
+      "kind": "exact",
+      "value": "minecraft:oak_stairs[facing=east,half=bottom,shape=straight,waterlogged=false]"
+    },
+    "stair_b": {
+      "kind": "exact",
+      "value": "minecraft:oak_stairs[facing=south,half=bottom,shape=inner_left,waterlogged=false]"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "aa778fa1c527debc7e8ca084cdb2c02407371c1aea6ac6181f78226a5995d7ad",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.937284+00:00",
+  "scenario_id": "block_place_stairs_corners",
+  "scenario_sha256": "731f12c018d3edb8ae1c8de45c85e2df43adad40694bacfcb80fa64cf467d0b9",
+  "schema_version": 1
+}

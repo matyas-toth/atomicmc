@@ -1,0 +1,42 @@
+{
+  "category": "crafting",
+  "checks": {
+    "cake_and_empty_bucket_remainders": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "menu_type": 12,
+        "properties": {},
+        "slots": {
+          "1": {
+            "count": 1,
+            "item": "minecraft:bucket"
+          },
+          "2": {
+            "count": 1,
+            "item": "minecraft:bucket"
+          },
+          "3": {
+            "count": 1,
+            "item": "minecraft:bucket"
+          },
+          "45": {
+            "count": 1,
+            "item": "minecraft:cake"
+          }
+        }
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "3c5dee9eb86840d1f7d4cc1e94d0776d5502ca9b07536419edd9fe1e2c599d9b",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.924283+00:00",
+  "scenario_id": "craft_cake_bucket_remainder",
+  "scenario_sha256": "0651e062f8975e9fd2d4114381a5097aeb36b5cd39846c5b65ee93691ea6dcab",
+  "schema_version": 1
+}

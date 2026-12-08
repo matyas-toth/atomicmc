@@ -1,0 +1,24 @@
+{
+  "category": "blocks",
+  "checks": {
+    "rail_popped": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "torch_popped": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    }
+  },
+  "content_sha256": "0a1205b63260e5206beef1ca8c88fdb84c26a3267aa5aad657cd5b2bd4e8968d",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.948552+00:00",
+  "scenario_id": "block_support_attachment_break",
+  "scenario_sha256": "36efade5db060e24019f381102ec6f417937c212f2a68a7fc5eb419844f04c54",
+  "schema_version": 1
+}

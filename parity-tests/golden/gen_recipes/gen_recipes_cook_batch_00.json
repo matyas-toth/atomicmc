@@ -1,0 +1,132 @@
+{
+  "category": "gen_recipes",
+  "checks": {
+    "recipe_blast_furnace_coal_ore_to_coal": {
+      "kind": "exact",
+      "value": "commands.data.block.query(163, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:coal\", count: 1}])"
+    },
+    "recipe_blast_furnace_copper_ore_to_copper_ingot": {
+      "kind": "exact",
+      "value": "commands.data.block.query(161, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:copper_ingot\", count: 1}])"
+    },
+    "recipe_blast_furnace_deepslate_coal_ore_to_coal": {
+      "kind": "exact",
+      "value": "commands.data.block.query(164, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:coal\", count: 1}])"
+    },
+    "recipe_blast_furnace_deepslate_copper_ore_to_copper_ingot": {
+      "kind": "exact",
+      "value": "commands.data.block.query(162, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:copper_ingot\", count: 1}])"
+    },
+    "recipe_blast_furnace_raw_copper_to_copper_ingot": {
+      "kind": "exact",
+      "value": "commands.data.block.query(163, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:copper_ingot\", count: 1}])"
+    },
+    "recipe_furnace_beef_to_cooked_beef": {
+      "kind": "exact",
+      "value": "commands.data.block.query(157, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:cooked_beef\", count: 1}])"
+    },
+    "recipe_furnace_black_terracotta_to_black_glazed_terracotta": {
+      "kind": "exact",
+      "value": "commands.data.block.query(158, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:black_glazed_terracotta\", count: 1}])"
+    },
+    "recipe_furnace_blue_terracotta_to_blue_glazed_terracotta": {
+      "kind": "exact",
+      "value": "commands.data.block.query(159, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:blue_glazed_terracotta\", count: 1}])"
+    },
+    "recipe_furnace_brown_terracotta_to_brown_glazed_terracotta": {
+      "kind": "exact",
+      "value": "commands.data.block.query(161, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:brown_glazed_terracotta\", count: 1}])"
+    },
+    "recipe_furnace_chicken_to_cooked_chicken": {
+      "kind": "exact",
+      "value": "commands.data.block.query(159, 120, 2, [{Slot: 0b, id: \"minecraft:chicken\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 2}, {Slot: 2b, id: \"minecraft:blue_glazed_terracotta\", count: 1}])"
+    },
+    "recipe_furnace_clay_ball_to_brick": {
+      "kind": "exact",
+      "value": "commands.data.block.query(160, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:brick\", count: 1}])"
+    },
+    "recipe_furnace_coal_ore_to_coal": {
+      "kind": "exact",
+      "value": "commands.data.block.query(165, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:coal\", count: 1}])"
+    },
+    "recipe_furnace_cod_to_cooked_cod": {
+      "kind": "exact",
+      "value": "commands.data.block.query(161, 120, 2, [{Slot: 0b, id: \"minecraft:cod\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 2}, {Slot: 2b, id: \"minecraft:brown_glazed_terracotta\", count: 1}])"
+    },
+    "recipe_furnace_copper_ore_to_copper_ingot": {
+      "kind": "exact",
+      "value": "commands.data.block.query(164, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:copper_ingot\", count: 1}])"
+    },
+    "recipe_furnace_dark_oak_log_to_charcoal": {
+      "kind": "exact",
+      "value": "commands.data.block.query(162, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:charcoal\", count: 1}])"
+    },
+    "recipe_furnace_deepslate_coal_ore_to_coal": {
+      "kind": "exact",
+      "value": "commands.data.block.query(156, 120, 2, [{Slot: 0b, id: \"minecraft:deepslate_coal_ore\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 2}, {Slot: 2b, id: \"minecraft:baked_potato\", count: 1}])"
+    },
+    "recipe_furnace_deepslate_copper_ore_to_copper_ingot": {
+      "kind": "exact",
+      "value": "commands.data.block.query(165, 120, 2, [{Slot: 0b, id: \"minecraft:deepslate_copper_ore\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 2}, {Slot: 2b, id: \"minecraft:coal\", count: 1}])"
+    },
+    "recipe_furnace_mutton_to_cooked_mutton": {
+      "kind": "exact",
+      "value": "commands.data.block.query(163, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:cooked_mutton\", count: 1}])"
+    },
+    "recipe_furnace_porkchop_to_cooked_porkchop": {
+      "kind": "exact",
+      "value": "commands.data.block.query(165, 120, 2, [{Slot: 0b, id: \"minecraft:porkchop\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 2}, {Slot: 2b, id: \"minecraft:coal\", count: 1}])"
+    },
+    "recipe_furnace_potato_to_baked_potato": {
+      "kind": "exact",
+      "value": "commands.data.block.query(156, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:baked_potato\", count: 1}])"
+    },
+    "recipe_furnace_rabbit_to_cooked_rabbit": {
+      "kind": "exact",
+      "value": "commands.data.block.query(157, 120, 2, [{Slot: 0b, id: \"minecraft:rabbit\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 2}, {Slot: 2b, id: \"minecraft:cooked_beef\", count: 1}])"
+    },
+    "recipe_furnace_salmon_to_cooked_salmon": {
+      "kind": "exact",
+      "value": "commands.data.block.query(159, 120, 2, [{Slot: 0b, id: \"minecraft:salmon\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 2}, {Slot: 2b, id: \"minecraft:blue_glazed_terracotta\", count: 1}])"
+    },
+    "recipe_smoker_beef_to_cooked_beef": {
+      "kind": "exact",
+      "value": "commands.data.block.query(158, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:cooked_beef\", count: 1}])"
+    },
+    "recipe_smoker_chicken_to_cooked_chicken": {
+      "kind": "exact",
+      "value": "commands.data.block.query(160, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:cooked_chicken\", count: 1}])"
+    },
+    "recipe_smoker_cod_to_cooked_cod": {
+      "kind": "exact",
+      "value": "commands.data.block.query(162, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:cooked_cod\", count: 1}])"
+    },
+    "recipe_smoker_mutton_to_cooked_mutton": {
+      "kind": "exact",
+      "value": "commands.data.block.query(164, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:cooked_mutton\", count: 1}])"
+    },
+    "recipe_smoker_porkchop_to_cooked_porkchop": {
+      "kind": "exact",
+      "value": "commands.data.block.query(156, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:cooked_porkchop\", count: 1}])"
+    },
+    "recipe_smoker_potato_to_baked_potato": {
+      "kind": "exact",
+      "value": "commands.data.block.query(157, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:baked_potato\", count: 1}])"
+    },
+    "recipe_smoker_rabbit_to_cooked_rabbit": {
+      "kind": "exact",
+      "value": "commands.data.block.query(158, 120, 2, [{Slot: 0b, id: \"minecraft:rabbit\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 2}, {Slot: 2b, id: \"minecraft:cooked_beef\", count: 1}])"
+    },
+    "recipe_smoker_salmon_to_cooked_salmon": {
+      "kind": "exact",
+      "value": "commands.data.block.query(160, 120, 2, [{Slot: 0b, id: \"minecraft:salmon\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 2}, {Slot: 2b, id: \"minecraft:cooked_chicken\", count: 1}])"
+    }
+  },
+  "content_sha256": "c5cd9644695f7663e070c0d2baa16168935aaef3c1bd1ffbcaa62f7e7b37521e",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.988500+00:00",
+  "scenario_id": "gen_recipes_cook_batch_00",
+  "scenario_sha256": "fea0c283a00ac919de36560c17d4fbd2d86144b83bae54f3a8d68832f3b7c863",
+  "schema_version": 1
+}

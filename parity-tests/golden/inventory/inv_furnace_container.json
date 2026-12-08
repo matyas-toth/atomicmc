@@ -1,0 +1,35 @@
+{
+  "category": "inventory",
+  "checks": {
+    "furnace_loaded": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "menu_type": 14,
+        "properties": {
+          "0": 1597,
+          "1": 1600,
+          "2": 4,
+          "3": 200
+        },
+        "slots": {
+          "0": {
+            "count": 2,
+            "item": "minecraft:raw_iron"
+          }
+        }
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "3a5d4e679c9a9b8ba30471d3e42e2427dfdca4ceb972dd1df090f020eca0b520",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.311357+00:00",
+  "scenario_id": "inv_furnace_container",
+  "scenario_sha256": "091af1d43afdca633b64b7972bf220676cf5e702b1b237dc5cf9fa174e9d8523",
+  "schema_version": 1
+}

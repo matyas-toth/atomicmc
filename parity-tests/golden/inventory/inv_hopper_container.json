@@ -1,0 +1,30 @@
+{
+  "category": "inventory",
+  "checks": {
+    "hopper_state": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "menu_type": 16,
+        "properties": {},
+        "slots": {
+          "0": {
+            "count": 4,
+            "item": "minecraft:gold_ingot"
+          }
+        }
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "636d19b2aa06b1219f4083e4741e1682f2e504874e03dbcda1a5a2e30ae49dff",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.318355+00:00",
+  "scenario_id": "inv_hopper_container",
+  "scenario_sha256": "2747bcdfdd940ea5941b0f52945c21505a6f4fedf6e6ba98655b1153fdca199c",
+  "schema_version": 1
+}

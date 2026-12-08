@@ -1,0 +1,76 @@
+{
+  "category": "inventory",
+  "checks": {
+    "chest_recipe_preview": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "menu_type": 12,
+        "properties": {},
+        "slots": {
+          "0": {
+            "count": 1,
+            "item": "minecraft:chest"
+          },
+          "1": {
+            "count": 1,
+            "item": "minecraft:oak_planks"
+          },
+          "2": {
+            "count": 1,
+            "item": "minecraft:oak_planks"
+          },
+          "3": {
+            "count": 1,
+            "item": "minecraft:oak_planks"
+          },
+          "4": {
+            "count": 1,
+            "item": "minecraft:oak_planks"
+          },
+          "6": {
+            "count": 1,
+            "item": "minecraft:oak_planks"
+          },
+          "7": {
+            "count": 1,
+            "item": "minecraft:oak_planks"
+          },
+          "8": {
+            "count": 1,
+            "item": "minecraft:oak_planks"
+          },
+          "9": {
+            "count": 1,
+            "item": "minecraft:oak_planks"
+          }
+        }
+      }
+    },
+    "chest_recipe_taken": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "menu_type": 12,
+        "properties": {},
+        "slots": {
+          "45": {
+            "count": 1,
+            "item": "minecraft:chest"
+          }
+        }
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "a3b419f0e7419b0d9119d0e8e03ce1e46d5f64db0f8db54adb3433f498e7596d",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.312358+00:00",
+  "scenario_id": "inv_crafting_table_container",
+  "scenario_sha256": "a458a4728c0a284de5128f2de10570cf1bc7dcf25195a399d04b5865dc7eba85",
+  "schema_version": 1
+}

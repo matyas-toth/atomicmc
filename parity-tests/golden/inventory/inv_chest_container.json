@@ -1,0 +1,30 @@
+{
+  "category": "inventory",
+  "checks": {
+    "chest_state": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "menu_type": 2,
+        "properties": {},
+        "slots": {
+          "0": {
+            "count": 12,
+            "item": "minecraft:diamond"
+          }
+        }
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "9b19240fb6f27eaf39e5678f746619c022509acfb1223ade3aecc1d66a1accc3",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.310357+00:00",
+  "scenario_id": "inv_chest_container",
+  "scenario_sha256": "e583b168e5123e311049eff8f2dd3835ca6e1c9b68b411d2d0dc1565c13af4a1",
+  "schema_version": 1
+}

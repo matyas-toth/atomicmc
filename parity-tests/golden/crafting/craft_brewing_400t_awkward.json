@@ -1,0 +1,40 @@
+{
+  "category": "crafting",
+  "checks": {
+    "bottle_at_395t": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "potion_contents": {
+            "potion_id": 0
+          }
+        },
+        "count": 1,
+        "item": "minecraft:potion"
+      }
+    },
+    "bottle_at_405t": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "potion_contents": {
+            "potion_id": 3
+          }
+        },
+        "count": 1,
+        "item": "minecraft:potion"
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "91b91f957d204f1468fb74a255b735310ac590315d64c60ebf047c0aecc3e3d1",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.930328+00:00",
+  "scenario_id": "craft_brewing_400t_awkward",
+  "scenario_sha256": "798bbaa4d26fa1c71b73f9a7e39e95588aa59893ec784e4fee43dfb0750e7acd",
+  "schema_version": 1
+}

@@ -1,0 +1,20 @@
+{
+  "category": "mob_behavior",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "zombie_despawned_beyond_128": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "77616bb0d6323baefe609925ac9b2eea18dd43898f3c75713045f26917b6653e",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.954507+00:00",
+  "scenario_id": "mob_hostile_despawn_128",
+  "scenario_sha256": "c5b64a712579a30775a29e41815f2af0da5d57923a78e11f14d40da113739a53",
+  "schema_version": 1
+}

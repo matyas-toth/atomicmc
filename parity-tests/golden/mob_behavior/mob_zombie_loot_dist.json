@@ -1,0 +1,42 @@
+{
+  "category": "mob_behavior",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "zombie_rotten_flesh_counts": {
+      "alpha": 0.01,
+      "kind": "distribution",
+      "value": [
+        1,
+        0,
+        1,
+        1,
+        1,
+        0,
+        1,
+        0,
+        2,
+        2,
+        0,
+        1,
+        1,
+        0,
+        1,
+        1,
+        1,
+        1,
+        0,
+        2
+      ]
+    }
+  },
+  "content_sha256": "1e954b912d70faf8cb147f9f922d21e224227f9295b5fec4f834c27a3a619da8",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.960515+00:00",
+  "scenario_id": "mob_zombie_loot_dist",
+  "scenario_sha256": "ad9e8da5bd73872c0b939bda17f549ab4bd2e37f45cbb1976743d77958eeb972",
+  "schema_version": 1
+}

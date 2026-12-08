@@ -1,0 +1,24 @@
+{
+  "category": "fluids",
+  "checks": {
+    "adjacent_water_absorbed": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "sponge_became_wet": {
+      "kind": "exact",
+      "value": "minecraft:wet_sponge"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "a941ffa000e4abf82dccee58394edcde90807ace7f7393c241b5d0a889843411",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.382084+00:00",
+  "scenario_id": "fluid_sponge_absorption",
+  "scenario_sha256": "e42c42a0a36b39174cf4cc2c74a04f3faeafd237daf80cc0ee623c7282bfdf68",
+  "schema_version": 1
+}

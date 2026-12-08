@@ -1,0 +1,24 @@
+{
+  "category": "redstone",
+  "checks": {
+    "dest_after_24t": {
+      "kind": "exact",
+      "value": "commands.data.block.query(163, 121, 0, [{Slot: 0b, id: \"minecraft:emerald\", count: 2}])"
+    },
+    "dest_unchanged_while_locked": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "f900ea856f38b2fc04ff3fc630b323a62a8e85bc6e7398324a6d41ffc21877f5",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.368993+00:00",
+  "scenario_id": "redstone_hopper_transfer_lock",
+  "scenario_sha256": "b8b96a1166abaae09f34d878eedc069d33f28959f67e9cfd5f1f8f94531ea9d3",
+  "schema_version": 1
+}

@@ -1,0 +1,44 @@
+{
+  "category": "inventory",
+  "checks": {
+    "smithing_netherite_preview": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "menu_type": 21,
+        "properties": {
+          "0": 0
+        },
+        "slots": {
+          "0": {
+            "count": 1,
+            "item": "minecraft:netherite_upgrade_smithing_template"
+          },
+          "1": {
+            "count": 1,
+            "item": "minecraft:diamond_sword"
+          },
+          "2": {
+            "count": 1,
+            "item": "minecraft:netherite_ingot"
+          },
+          "3": {
+            "count": 1,
+            "item": "minecraft:netherite_sword"
+          }
+        }
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "6d8af79a720701304d4f1903c2b02cad94133192722219f3e114525cd9842186",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.316356+00:00",
+  "scenario_id": "inv_smithing_table_netherite",
+  "scenario_sha256": "a422dda3d90280afe1f1e01350d92cd3efe4f248047980b441bf296336e7731d",
+  "schema_version": 1
+}

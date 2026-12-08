@@ -1,0 +1,422 @@
+{
+  "category": "gen_enchantments",
+  "checks": {
+    "ench_punch_lvl1": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "punch": 1
+          }
+        },
+        "count": 1,
+        "item": "minecraft:bow"
+      }
+    },
+    "ench_punch_lvl2": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "punch": 2
+          }
+        },
+        "count": 1,
+        "item": "minecraft:bow"
+      }
+    },
+    "ench_punch_reject_dirt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:dirt"
+      }
+    },
+    "ench_quick_charge_lvl1": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "quick_charge": 1
+          }
+        },
+        "count": 1,
+        "item": "minecraft:crossbow"
+      }
+    },
+    "ench_quick_charge_lvl3": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "quick_charge": 3
+          }
+        },
+        "count": 1,
+        "item": "minecraft:crossbow"
+      }
+    },
+    "ench_quick_charge_reject_dirt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:dirt"
+      }
+    },
+    "ench_respiration_lvl1": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "respiration": 1
+          }
+        },
+        "count": 1,
+        "item": "minecraft:leather_helmet"
+      }
+    },
+    "ench_respiration_lvl3": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "respiration": 3
+          }
+        },
+        "count": 1,
+        "item": "minecraft:leather_helmet"
+      }
+    },
+    "ench_respiration_reject_dirt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:dirt"
+      }
+    },
+    "ench_riptide_lvl1": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "riptide": 1
+          }
+        },
+        "count": 1,
+        "item": "minecraft:trident"
+      }
+    },
+    "ench_riptide_lvl3": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "riptide": 3
+          }
+        },
+        "count": 1,
+        "item": "minecraft:trident"
+      }
+    },
+    "ench_riptide_reject_dirt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:dirt"
+      }
+    },
+    "ench_sharpness_lvl1": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "sharpness": 1
+          }
+        },
+        "count": 1,
+        "item": "minecraft:diamond_sword"
+      }
+    },
+    "ench_sharpness_lvl5": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "sharpness": 5
+          }
+        },
+        "count": 1,
+        "item": "minecraft:diamond_sword"
+      }
+    },
+    "ench_sharpness_reject_dirt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:dirt"
+      }
+    },
+    "ench_silk_touch_lvl1": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "silk_touch": 1
+          }
+        },
+        "count": 1,
+        "item": "minecraft:diamond_axe"
+      }
+    },
+    "ench_silk_touch_reject_dirt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:dirt"
+      }
+    },
+    "ench_smite_lvl1": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "smite": 1
+          }
+        },
+        "count": 1,
+        "item": "minecraft:diamond_sword"
+      }
+    },
+    "ench_smite_lvl5": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "smite": 5
+          }
+        },
+        "count": 1,
+        "item": "minecraft:diamond_sword"
+      }
+    },
+    "ench_smite_reject_dirt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:dirt"
+      }
+    },
+    "ench_soul_speed_lvl1": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "soul_speed": 1
+          }
+        },
+        "count": 1,
+        "item": "minecraft:leather_boots"
+      }
+    },
+    "ench_soul_speed_lvl3": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "soul_speed": 3
+          }
+        },
+        "count": 1,
+        "item": "minecraft:leather_boots"
+      }
+    },
+    "ench_soul_speed_reject_dirt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:dirt"
+      }
+    },
+    "ench_sweeping_edge_lvl1": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "sweeping_edge": 1
+          }
+        },
+        "count": 1,
+        "item": "minecraft:diamond_sword"
+      }
+    },
+    "ench_sweeping_edge_lvl3": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "sweeping_edge": 3
+          }
+        },
+        "count": 1,
+        "item": "minecraft:diamond_sword"
+      }
+    },
+    "ench_sweeping_edge_reject_dirt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:dirt"
+      }
+    },
+    "ench_swift_sneak_lvl1": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "swift_sneak": 1
+          }
+        },
+        "count": 1,
+        "item": "minecraft:leather_leggings"
+      }
+    },
+    "ench_swift_sneak_lvl3": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "swift_sneak": 3
+          }
+        },
+        "count": 1,
+        "item": "minecraft:leather_leggings"
+      }
+    },
+    "ench_swift_sneak_reject_dirt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:dirt"
+      }
+    },
+    "ench_thorns_lvl1": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "thorns": 1
+          }
+        },
+        "count": 1,
+        "item": "minecraft:leather_boots"
+      }
+    },
+    "ench_thorns_lvl3": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "thorns": 3
+          }
+        },
+        "count": 1,
+        "item": "minecraft:leather_boots"
+      }
+    },
+    "ench_thorns_reject_dirt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:dirt"
+      }
+    },
+    "ench_unbreaking_lvl1": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "unbreaking": 1
+          }
+        },
+        "count": 1,
+        "item": "minecraft:leather_boots"
+      }
+    },
+    "ench_unbreaking_lvl3": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "unbreaking": 3
+          }
+        },
+        "count": 1,
+        "item": "minecraft:leather_boots"
+      }
+    },
+    "ench_unbreaking_reject_dirt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:dirt"
+      }
+    },
+    "ench_vanishing_curse_lvl1": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "vanishing_curse": 1
+          }
+        },
+        "count": 1,
+        "item": "minecraft:leather_boots"
+      }
+    },
+    "ench_vanishing_curse_reject_dirt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:dirt"
+      }
+    },
+    "ench_wind_burst_lvl1": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "wind_burst": 1
+          }
+        },
+        "count": 1,
+        "item": "minecraft:mace"
+      }
+    },
+    "ench_wind_burst_lvl3": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "wind_burst": 3
+          }
+        },
+        "count": 1,
+        "item": "minecraft:mace"
+      }
+    },
+    "ench_wind_burst_reject_dirt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:dirt"
+      }
+    }
+  },
+  "content_sha256": "59bade9680a652ab96a3a6f35497cde54a5f7cd4345cedb7db30861956ee7422",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:56.678300+00:00",
+  "scenario_id": "gen_enchantments_batch_02",
+  "scenario_sha256": "970209a40c5e610a29cb450bf833ec0a236cb5fe8e43430776cde395c5ff91d8",
+  "schema_version": 1
+}

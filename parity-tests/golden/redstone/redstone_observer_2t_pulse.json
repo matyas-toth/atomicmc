@@ -1,0 +1,45 @@
+{
+  "category": "redstone",
+  "checks": {
+    "observer_pulse": {
+      "kind": "exact",
+      "value": {
+        "t1": {
+          "obs": "minecraft:observer[facing=west,powered=true]",
+          "wire": "minecraft:redstone_wire[east=side,north=none,power=15,south=none,west=side]"
+        },
+        "t2": {
+          "obs": "minecraft:observer[facing=west,powered=false]",
+          "wire": "minecraft:redstone_wire[east=side,north=none,power=0,south=none,west=side]"
+        },
+        "t3": {
+          "obs": "minecraft:observer[facing=west,powered=false]",
+          "wire": "minecraft:redstone_wire[east=side,north=none,power=0,south=none,west=side]"
+        },
+        "t4": {
+          "obs": "minecraft:observer[facing=west,powered=false]",
+          "wire": "minecraft:redstone_wire[east=side,north=none,power=0,south=none,west=side]"
+        },
+        "t5": {
+          "obs": "minecraft:observer[facing=west,powered=false]",
+          "wire": "minecraft:redstone_wire[east=side,north=none,power=0,south=none,west=side]"
+        },
+        "t6": {
+          "obs": "minecraft:observer[facing=west,powered=false]",
+          "wire": "minecraft:redstone_wire[east=side,north=none,power=0,south=none,west=side]"
+        }
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "053627fe4cb6ed22fdba9fd7e2f2df5be1e051ca9ac100a959a7fada192efa94",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.365480+00:00",
+  "scenario_id": "redstone_observer_2t_pulse",
+  "scenario_sha256": "f20245a8b00a31a85c6b39960685b427a1dead51f1ca5fb390f43fc6f2df806e",
+  "schema_version": 1
+}

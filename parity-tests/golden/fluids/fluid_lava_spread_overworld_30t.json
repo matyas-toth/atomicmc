@@ -1,0 +1,36 @@
+{
+  "category": "fluids",
+  "checks": {
+    "lava_at_125t": {
+      "kind": "exact",
+      "value": {
+        "0": "minecraft:lava[level=0]",
+        "1": "minecraft:lava[level=2]",
+        "2": "minecraft:lava[level=4]",
+        "3": "minecraft:lava[level=6]",
+        "4": "minecraft:air"
+      }
+    },
+    "lava_at_30t": {
+      "kind": "exact",
+      "value": {
+        "0": "minecraft:lava[level=0]",
+        "1": "minecraft:lava[level=2]",
+        "2": "minecraft:air",
+        "3": "minecraft:air",
+        "4": "minecraft:air"
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "e1d785dab6024a80affbff754cf48281dd3aafd4b0af470f944ea2904ec003a7",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.372991+00:00",
+  "scenario_id": "fluid_lava_spread_overworld_30t",
+  "scenario_sha256": "fe65a916e46ed6e8a4340100cf7dde230dec5e76b9ce2514e7c6059755148db5",
+  "schema_version": 1
+}

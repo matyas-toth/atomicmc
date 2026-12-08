@@ -1,0 +1,63 @@
+{
+  "category": "entities_physics",
+  "checks": {
+    "falling_sand_trajectory": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": [
+        {
+          "landed": "minecraft:air",
+          "pos": [
+            2.5,
+            5.96,
+            0.5
+          ],
+          "t": 2
+        },
+        {
+          "landed": "minecraft:air",
+          "pos": [
+            2.5,
+            5.6079,
+            0.5
+          ],
+          "t": 5
+        },
+        {
+          "landed": "minecraft:air",
+          "pos": [
+            2.5,
+            4.2927,
+            0.5
+          ],
+          "t": 10
+        },
+        {
+          "landed": "minecraft:air",
+          "pos": [
+            2.5,
+            2.1431,
+            0.5
+          ],
+          "t": 15
+        },
+        {
+          "landed": "minecraft:sand",
+          "pos": null,
+          "t": 25
+        }
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "f977b8c46e3234b84357e8b7d9cb638d9219203e00b26a0c1c42a7220f54ff2a",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.385084+00:00",
+  "scenario_id": "phys_falling_sand",
+  "scenario_sha256": "89b5047e923e35185b180d26af2eeeac8c82e303fb1b14070f29e2c1eed8a273",
+  "schema_version": 1
+}

@@ -1,0 +1,36 @@
+{
+  "category": "inventory",
+  "checks": {
+    "after_even_drag": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "slots": {
+          "37": {
+            "count": 3,
+            "item": "minecraft:stone"
+          },
+          "38": {
+            "count": 3,
+            "item": "minecraft:stone"
+          },
+          "39": {
+            "count": 3,
+            "item": "minecraft:stone"
+          }
+        }
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "bc3d42b30bc75640a1258b358c6636d8cb66ba4eedb017b2a1eba8417d3fdbb0",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.307360+00:00",
+  "scenario_id": "inv_click_quick_craft_drag",
+  "scenario_sha256": "abb0e6b1c7d10f2b83e858e35805f3014f9f7217f89370a0fe976fa46607cfb4",
+  "schema_version": 1
+}

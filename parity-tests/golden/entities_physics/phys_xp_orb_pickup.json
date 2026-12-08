@@ -1,0 +1,22 @@
+{
+  "category": "entities_physics",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "xp_after_orb": {
+      "kind": "exact",
+      "value": {
+        "delta": 17
+      }
+    }
+  },
+  "content_sha256": "e0c943b7bff41b0f0117bdb3165088c63aa06b5c20cce56623f39909512be131",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.401094+00:00",
+  "scenario_id": "phys_xp_orb_pickup",
+  "scenario_sha256": "5c24f0e2655001bd429fa45655215ce080d5f2106f2edb39a840fb3191ac542c",
+  "schema_version": 1
+}

@@ -1,0 +1,467 @@
+{
+  "category": "gen_recipes",
+  "checks": {
+    "recipe_shaped_mangrove_door": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:mangrove_door"
+      }
+    },
+    "recipe_shaped_mangrove_fence": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:mangrove_fence"
+      }
+    },
+    "recipe_shaped_mangrove_fence_gate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:mangrove_fence_gate"
+      }
+    },
+    "recipe_shaped_mangrove_hanging_sign": {
+      "kind": "exact",
+      "value": {
+        "count": 6,
+        "item": "minecraft:mangrove_hanging_sign"
+      }
+    },
+    "recipe_shaped_mangrove_pressure_plate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:mangrove_pressure_plate"
+      }
+    },
+    "recipe_shaped_mangrove_sign": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:mangrove_sign"
+      }
+    },
+    "recipe_shaped_mangrove_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 6,
+        "item": "minecraft:mangrove_slab"
+      }
+    },
+    "recipe_shaped_mangrove_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:mangrove_stairs"
+      }
+    },
+    "recipe_shaped_mangrove_trapdoor": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:mangrove_trapdoor"
+      }
+    },
+    "recipe_shaped_mangrove_wood": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:mangrove_wood"
+      }
+    },
+    "recipe_shaped_map": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:map"
+      }
+    },
+    "recipe_shaped_minecart": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:minecart"
+      }
+    },
+    "recipe_shaped_moss_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:moss_carpet"
+      }
+    },
+    "recipe_shaped_mossy_cobblestone_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 6,
+        "item": "minecraft:mossy_cobblestone_slab"
+      }
+    },
+    "recipe_shaped_mossy_cobblestone_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:mossy_cobblestone_stairs"
+      }
+    },
+    "recipe_shaped_mossy_cobblestone_wall": {
+      "kind": "exact",
+      "value": {
+        "count": 6,
+        "item": "minecraft:mossy_cobblestone_wall"
+      }
+    },
+    "recipe_shaped_mossy_stone_brick_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 6,
+        "item": "minecraft:mossy_stone_brick_slab"
+      }
+    },
+    "recipe_shaped_mossy_stone_brick_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:mossy_stone_brick_stairs"
+      }
+    },
+    "recipe_shaped_mossy_stone_brick_wall": {
+      "kind": "exact",
+      "value": {
+        "count": 6,
+        "item": "minecraft:mossy_stone_brick_wall"
+      }
+    },
+    "recipe_shaped_mud_brick_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 6,
+        "item": "minecraft:mud_brick_slab"
+      }
+    },
+    "recipe_shaped_mud_brick_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:mud_brick_stairs"
+      }
+    },
+    "recipe_shaped_mud_brick_wall": {
+      "kind": "exact",
+      "value": {
+        "count": 6,
+        "item": "minecraft:mud_brick_wall"
+      }
+    },
+    "recipe_shaped_mud_bricks": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:mud_bricks"
+      }
+    },
+    "recipe_shaped_nether_brick_fence": {
+      "kind": "exact",
+      "value": {
+        "count": 6,
+        "item": "minecraft:nether_brick_fence"
+      }
+    },
+    "recipe_shaped_nether_brick_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 6,
+        "item": "minecraft:nether_brick_slab"
+      }
+    },
+    "recipe_shaped_nether_brick_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:nether_brick_stairs"
+      }
+    },
+    "recipe_shaped_nether_brick_wall": {
+      "kind": "exact",
+      "value": {
+        "count": 6,
+        "item": "minecraft:nether_brick_wall"
+      }
+    },
+    "recipe_shaped_nether_bricks": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:nether_bricks"
+      }
+    },
+    "recipe_shaped_netherite_block": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:netherite_block"
+      }
+    },
+    "recipe_shaped_netherite_upgrade_smithing_template": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:netherite_upgrade_smithing_template"
+      }
+    },
+    "recipe_shaped_note_block": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:note_block"
+      }
+    },
+    "recipe_shaped_oak_boat": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:oak_boat"
+      }
+    },
+    "recipe_shaped_oak_door": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:oak_door"
+      }
+    },
+    "recipe_shaped_oak_fence": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:oak_fence"
+      }
+    },
+    "recipe_shaped_oak_fence_gate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:oak_fence_gate"
+      }
+    },
+    "recipe_shaped_oak_hanging_sign": {
+      "kind": "exact",
+      "value": {
+        "count": 6,
+        "item": "minecraft:oak_hanging_sign"
+      }
+    },
+    "recipe_shaped_oak_pressure_plate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:oak_pressure_plate"
+      }
+    },
+    "recipe_shaped_oak_sign": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:oak_sign"
+      }
+    },
+    "recipe_shaped_oak_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 6,
+        "item": "minecraft:oak_slab"
+      }
+    },
+    "recipe_shaped_oak_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:oak_stairs"
+      }
+    },
+    "recipe_shaped_oak_trapdoor": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:oak_trapdoor"
+      }
+    },
+    "recipe_shaped_oak_wood": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:oak_wood"
+      }
+    },
+    "recipe_shaped_observer": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:observer"
+      }
+    },
+    "recipe_shaped_orange_banner": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:orange_banner"
+      }
+    },
+    "recipe_shaped_orange_bed": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:orange_bed"
+      }
+    },
+    "recipe_shaped_orange_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:orange_carpet"
+      }
+    },
+    "recipe_shapeless_mangrove_chest_boat": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:mangrove_chest_boat"
+      }
+    },
+    "recipe_shapeless_mangrove_planks": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:mangrove_planks"
+      }
+    },
+    "recipe_shapeless_melon": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:melon"
+      }
+    },
+    "recipe_shapeless_melon_seeds": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:melon_seeds"
+      }
+    },
+    "recipe_shapeless_mojang_banner_pattern": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:mojang_banner_pattern"
+      }
+    },
+    "recipe_shapeless_mossy_cobblestone": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:mossy_cobblestone"
+      }
+    },
+    "recipe_shapeless_mossy_cobblestone_1": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:mossy_cobblestone"
+      }
+    },
+    "recipe_shapeless_mossy_stone_bricks": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:mossy_stone_bricks"
+      }
+    },
+    "recipe_shapeless_mossy_stone_bricks_1": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:mossy_stone_bricks"
+      }
+    },
+    "recipe_shapeless_muddy_mangrove_roots": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:muddy_mangrove_roots"
+      }
+    },
+    "recipe_shapeless_mushroom_stew": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:mushroom_stew"
+      }
+    },
+    "recipe_shapeless_music_disc_5": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:music_disc_5"
+      }
+    },
+    "recipe_shapeless_nether_wart_block": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:nether_wart_block"
+      }
+    },
+    "recipe_shapeless_netherite_ingot": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:netherite_ingot"
+      }
+    },
+    "recipe_shapeless_netherite_ingot_1": {
+      "kind": "exact",
+      "value": {
+        "count": 9,
+        "item": "minecraft:netherite_ingot"
+      }
+    },
+    "recipe_shapeless_oak_button": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:oak_button"
+      }
+    },
+    "recipe_shapeless_oak_chest_boat": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:oak_chest_boat"
+      }
+    },
+    "recipe_shapeless_oak_planks": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:oak_planks"
+      }
+    },
+    "recipe_shapeless_orange_candle": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:orange_candle"
+      }
+    }
+  },
+  "content_sha256": "46cf43df467f4b09e0e60d76e518593005b3b67d902e72bd67f106ec2134346f",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.975867+00:00",
+  "scenario_id": "gen_recipes_craft_batch_08",
+  "scenario_sha256": "5584cd12e300da72b8a47da1d978ac66c60799c0c39fb30353b72fec4bdffcaa",
+  "schema_version": 1
+}

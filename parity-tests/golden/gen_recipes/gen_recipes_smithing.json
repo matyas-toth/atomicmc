@@ -1,0 +1,75 @@
+{
+  "category": "gen_recipes",
+  "checks": {
+    "recipe_smith_netherite_axe": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:netherite_axe"
+      }
+    },
+    "recipe_smith_netherite_boots": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:netherite_boots"
+      }
+    },
+    "recipe_smith_netherite_chestplate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:netherite_chestplate"
+      }
+    },
+    "recipe_smith_netherite_helmet": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:netherite_helmet"
+      }
+    },
+    "recipe_smith_netherite_hoe": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:netherite_hoe"
+      }
+    },
+    "recipe_smith_netherite_leggings": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:netherite_leggings"
+      }
+    },
+    "recipe_smith_netherite_pickaxe": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:netherite_pickaxe"
+      }
+    },
+    "recipe_smith_netherite_shovel": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:netherite_shovel"
+      }
+    },
+    "recipe_smith_netherite_sword": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:netherite_sword"
+      }
+    }
+  },
+  "content_sha256": "161a14eef1b8b05ab1d8b641de0af61554468eace123ee4769323a1522a15362",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.993500+00:00",
+  "scenario_id": "gen_recipes_smithing",
+  "scenario_sha256": "c7d708ae6b106f0d9c309f9d3bb68f07aba1e3000888a92cb99d24786c9b95e1",
+  "schema_version": 1
+}

@@ -1,0 +1,25 @@
+{
+  "category": "redstone",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "torch_timeline": {
+      "kind": "exact",
+      "value": {
+        "t0": "minecraft:redstone_wall_torch[facing=east,lit=true]",
+        "t1": "minecraft:redstone_wall_torch[facing=east,lit=true]",
+        "t2": "minecraft:redstone_wall_torch[facing=east,lit=true]",
+        "t3": "minecraft:redstone_wall_torch[facing=east,lit=true]"
+      }
+    }
+  },
+  "content_sha256": "487896242a2b18475d70fed4302a0195dcc15113f300782ac4884a46ee1c55a9",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.363481+00:00",
+  "scenario_id": "redstone_torch_invert_2t",
+  "scenario_sha256": "be85c3e39815f6473b5404d849980c5607ede3f01c82c0f7ee046ae058755783",
+  "schema_version": 1
+}

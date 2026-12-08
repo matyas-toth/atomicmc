@@ -1,0 +1,31 @@
+{
+  "category": "combat",
+  "checks": {
+    "armor_attribute": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": 20.0
+    },
+    "health_after_damage": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": 12.0
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "toughness_attribute": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": 8.0
+    }
+  },
+  "content_sha256": "66fa89146a55acdd83ca40fd56b866ee729d12e9056383f821d0b6b9292be042",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.273194+00:00",
+  "scenario_id": "combat_armor_diamond_dmg20",
+  "scenario_sha256": "1250d737f687f1c416cfc813e9ac540c4ac77bf70f5b6b156a4b50b3d5d78248",
+  "schema_version": 1
+}

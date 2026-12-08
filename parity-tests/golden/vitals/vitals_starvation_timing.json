@@ -1,0 +1,25 @@
+{
+  "category": "vitals",
+  "checks": {
+    "food_depleted": {
+      "kind": "exact",
+      "value": 20
+    },
+    "starve_damage_delta": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "b229d93efacc8946d47e1deb60e1b61a23aaf52567d13252b80d5b69717166a0",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T22:45:23.649778+00:00",
+  "scenario_id": "vitals_starvation_timing",
+  "scenario_sha256": "ca87349d81e367a3a0dcb923c6612fb212a23a1e25c3e0a7641e86a524f3088e",
+  "schema_version": 1
+}

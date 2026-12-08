@@ -1,0 +1,108 @@
+{
+  "category": "gen_foods",
+  "checks": {
+    "food_porkchop": {
+      "eps": 0.35,
+      "kind": "tolerance",
+      "value": {
+        "food_delta": 3,
+        "sat_delta": 1.8
+      }
+    },
+    "food_potato": {
+      "eps": 0.35,
+      "kind": "tolerance",
+      "value": {
+        "food_delta": 1,
+        "sat_delta": 0.6
+      }
+    },
+    "food_pufferfish": {
+      "eps": 0.35,
+      "kind": "tolerance",
+      "value": {
+        "food_delta": 1,
+        "sat_delta": 0.2
+      }
+    },
+    "food_pumpkin_pie": {
+      "eps": 0.35,
+      "kind": "tolerance",
+      "value": {
+        "food_delta": 8,
+        "sat_delta": 4.8
+      }
+    },
+    "food_rabbit": {
+      "eps": 0.35,
+      "kind": "tolerance",
+      "value": {
+        "food_delta": 3,
+        "sat_delta": 1.8
+      }
+    },
+    "food_rabbit_stew": {
+      "eps": 0.35,
+      "kind": "tolerance",
+      "value": {
+        "food_delta": 10,
+        "sat_delta": 9.0
+      }
+    },
+    "food_rotten_flesh": {
+      "eps": 0.35,
+      "kind": "tolerance",
+      "value": {
+        "food_delta": 4,
+        "sat_delta": 0.8
+      }
+    },
+    "food_salmon": {
+      "eps": 0.35,
+      "kind": "tolerance",
+      "value": {
+        "food_delta": 2,
+        "sat_delta": 0.4
+      }
+    },
+    "food_spider_eye": {
+      "eps": 0.35,
+      "kind": "tolerance",
+      "value": {
+        "food_delta": 2,
+        "sat_delta": 3.2
+      }
+    },
+    "food_suspicious_stew": {
+      "eps": 0.35,
+      "kind": "tolerance",
+      "value": {
+        "food_delta": 6,
+        "sat_delta": 7.2
+      }
+    },
+    "food_sweet_berries": {
+      "eps": 0.35,
+      "kind": "tolerance",
+      "value": {
+        "food_delta": 2,
+        "sat_delta": 0.4
+      }
+    },
+    "food_tropical_fish": {
+      "eps": 0.35,
+      "kind": "tolerance",
+      "value": {
+        "food_delta": 1,
+        "sat_delta": 0.2
+      }
+    }
+  },
+  "content_sha256": "b79803a18b767390f38727d9e3659a7569c0b8083eab378be23aa02e17fc8066",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T01:50:30.463527+00:00",
+  "scenario_id": "gen_foods_batch_02",
+  "scenario_sha256": "81913078dc9322092425b20979baa06e2d4c1c308f69d702f1e556a39b5a9a3f",
+  "schema_version": 1
+}

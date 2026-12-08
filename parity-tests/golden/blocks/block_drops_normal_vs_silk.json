@@ -1,0 +1,29 @@
+{
+  "category": "blocks",
+  "checks": {
+    "drops_normal_vs_silk": {
+      "kind": "exact",
+      "value": {
+        "normal_diamond_ore": "argument.entity.notfound.entity",
+        "normal_glass": "commands.data.entity.query(item.minecraft.diamond, \"minecraft:diamond\")",
+        "normal_grass_block": "argument.entity.notfound.entity",
+        "normal_stone": "commands.data.entity.query(block.minecraft.cobblestone, \"minecraft:cobblestone\")",
+        "silk_touch_diamond_ore": "argument.entity.notfound.entity",
+        "silk_touch_glass": "commands.data.entity.query(block.minecraft.diamond_ore, \"minecraft:diamond_ore\")",
+        "silk_touch_grass_block": "commands.data.entity.query(block.minecraft.glass, \"minecraft:glass\")",
+        "silk_touch_stone": "commands.data.entity.query(block.minecraft.stone, \"minecraft:stone\")"
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "0f019fed66a44ce40cd3200715947bb22aed6c73de21ccbc9f355214da7b9545",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T01:01:00.246513+00:00",
+  "scenario_id": "block_drops_normal_vs_silk",
+  "scenario_sha256": "8d0ac838121fd1cc2b73f5ffbe568d6c68edfc2f45d63f17af11db6339ba9c0d",
+  "schema_version": 1
+}

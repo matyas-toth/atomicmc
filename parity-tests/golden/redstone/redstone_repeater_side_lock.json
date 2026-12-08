@@ -1,0 +1,32 @@
+{
+  "category": "redstone",
+  "checks": {
+    "dropped_after_unlock": {
+      "kind": "exact",
+      "value": "minecraft:repeater[delay=1,facing=west,locked=false,powered=false]"
+    },
+    "held_while_locked": {
+      "kind": "exact",
+      "value": "minecraft:repeater[delay=1,facing=west,locked=true,powered=true]"
+    },
+    "locked": {
+      "kind": "exact",
+      "value": "minecraft:repeater[delay=1,facing=west,locked=true,powered=true]"
+    },
+    "on": {
+      "kind": "exact",
+      "value": "minecraft:repeater[delay=1,facing=west,locked=false,powered=true]"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "b152a50e2cfbc7842c283f298693596b50ac3f23a1e344003cf41791bef65c8a",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.360479+00:00",
+  "scenario_id": "redstone_repeater_side_lock",
+  "scenario_sha256": "bc1a3766fd87aa5df91003006ac4ce98cbf24abdee7044358220c25f127f9631",
+  "schema_version": 1
+}

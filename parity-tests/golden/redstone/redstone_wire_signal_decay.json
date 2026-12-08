@@ -1,0 +1,36 @@
+{
+  "category": "redstone",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "wire_decay_states": {
+      "kind": "exact",
+      "value": {
+        "1": "minecraft:redstone_wire[east=side,north=none,power=15,south=none,west=side]",
+        "10": "minecraft:redstone_wire[east=side,north=none,power=6,south=none,west=side]",
+        "11": "minecraft:redstone_wire[east=side,north=none,power=5,south=none,west=side]",
+        "12": "minecraft:redstone_wire[east=side,north=none,power=4,south=none,west=side]",
+        "13": "minecraft:redstone_wire[east=side,north=none,power=3,south=none,west=side]",
+        "14": "minecraft:redstone_wire[east=side,north=none,power=2,south=none,west=side]",
+        "15": "minecraft:redstone_wire[east=side,north=none,power=1,south=none,west=side]",
+        "2": "minecraft:redstone_wire[east=side,north=none,power=14,south=none,west=side]",
+        "3": "minecraft:redstone_wire[east=side,north=none,power=13,south=none,west=side]",
+        "4": "minecraft:redstone_wire[east=side,north=none,power=12,south=none,west=side]",
+        "5": "minecraft:redstone_wire[east=side,north=none,power=11,south=none,west=side]",
+        "6": "minecraft:redstone_wire[east=side,north=none,power=10,south=none,west=side]",
+        "7": "minecraft:redstone_wire[east=side,north=none,power=9,south=none,west=side]",
+        "8": "minecraft:redstone_wire[east=side,north=none,power=8,south=none,west=side]",
+        "9": "minecraft:redstone_wire[east=side,north=none,power=7,south=none,west=side]"
+      }
+    }
+  },
+  "content_sha256": "56c5aef1bb6c99ae68dd9fd5b9870bc64550661bc2adf37a5c72ef8e571444fa",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.353882+00:00",
+  "scenario_id": "redstone_wire_signal_decay",
+  "scenario_sha256": "b14c36c91948ac16cd26bddf07414b0bbffb822c6b2a8b64a8fdc0b930fa2557",
+  "schema_version": 1
+}

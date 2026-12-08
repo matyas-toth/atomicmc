@@ -1,0 +1,124 @@
+{
+  "category": "gen_recipes",
+  "checks": {
+    "recipe_cut_waxed_weathered_copper_to_waxed_weathered_chiseled_copper": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:waxed_weathered_chiseled_copper"
+      }
+    },
+    "recipe_cut_waxed_weathered_copper_to_waxed_weathered_copper_grate": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:waxed_weathered_copper_grate"
+      }
+    },
+    "recipe_cut_waxed_weathered_copper_to_waxed_weathered_cut_copper": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:waxed_weathered_cut_copper"
+      }
+    },
+    "recipe_cut_waxed_weathered_copper_to_waxed_weathered_cut_copper_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 8,
+        "item": "minecraft:waxed_weathered_cut_copper_slab"
+      }
+    },
+    "recipe_cut_waxed_weathered_copper_to_waxed_weathered_cut_copper_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:waxed_weathered_cut_copper_stairs"
+      }
+    },
+    "recipe_cut_waxed_weathered_cut_copper_to_waxed_weathered_chiseled_copper": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_weathered_chiseled_copper"
+      }
+    },
+    "recipe_cut_waxed_weathered_cut_copper_to_waxed_weathered_cut_copper_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:waxed_weathered_cut_copper_slab"
+      }
+    },
+    "recipe_cut_waxed_weathered_cut_copper_to_waxed_weathered_cut_copper_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_weathered_cut_copper_stairs"
+      }
+    },
+    "recipe_cut_weathered_copper_to_weathered_chiseled_copper": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:weathered_chiseled_copper"
+      }
+    },
+    "recipe_cut_weathered_copper_to_weathered_copper_grate": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:weathered_copper_grate"
+      }
+    },
+    "recipe_cut_weathered_copper_to_weathered_cut_copper": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:weathered_cut_copper"
+      }
+    },
+    "recipe_cut_weathered_copper_to_weathered_cut_copper_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 8,
+        "item": "minecraft:weathered_cut_copper_slab"
+      }
+    },
+    "recipe_cut_weathered_copper_to_weathered_cut_copper_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:weathered_cut_copper_stairs"
+      }
+    },
+    "recipe_cut_weathered_cut_copper_to_weathered_chiseled_copper": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:weathered_chiseled_copper"
+      }
+    },
+    "recipe_cut_weathered_cut_copper_to_weathered_cut_copper_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:weathered_cut_copper_slab"
+      }
+    },
+    "recipe_cut_weathered_cut_copper_to_weathered_cut_copper_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:weathered_cut_copper_stairs"
+      }
+    }
+  },
+  "content_sha256": "613f8218cbd561cd39859a040ff206820552b843ff9d4f81cc4ec20f421ccf1b",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:16.000500+00:00",
+  "scenario_id": "gen_recipes_stonecut_batch_03",
+  "scenario_sha256": "dac76896e606a1b6465ee31946924c048d55ef4c9c19cd3b6b3eb2ecdacf8ccc",
+  "schema_version": 1
+}

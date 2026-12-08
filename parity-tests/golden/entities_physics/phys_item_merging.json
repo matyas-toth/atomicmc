@@ -1,0 +1,20 @@
+{
+  "category": "entities_physics",
+  "checks": {
+    "merged_item_count": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(block.minecraft.stone, 1)"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "fe0f05b7bdc2e69af3c6af586b27f1c9b58168762bc1632dd65b65d11c6bb2cd",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.400091+00:00",
+  "scenario_id": "phys_item_merging",
+  "scenario_sha256": "c5c2819ea4b972461aadff5af4a17e1d3e755e437cd42c0f0f56368acfd1e958",
+  "schema_version": 1
+}

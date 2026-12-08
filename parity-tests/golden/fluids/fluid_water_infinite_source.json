@@ -1,0 +1,20 @@
+{
+  "category": "fluids",
+  "checks": {
+    "middle_became_source": {
+      "kind": "exact",
+      "value": "minecraft:water[level=0]"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "f452081b1f1af4bd42594e4305bc44406d8f26cd6d25a5a05f568267da00b8e7",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.373994+00:00",
+  "scenario_id": "fluid_water_infinite_source",
+  "scenario_sha256": "72b91c90aa058596e95f849e32d0f2ca612105e17fbfdc313bf2e7402c97f754",
+  "schema_version": 1
+}

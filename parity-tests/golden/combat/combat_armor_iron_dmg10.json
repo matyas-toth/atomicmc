@@ -1,0 +1,31 @@
+{
+  "category": "combat",
+  "checks": {
+    "armor_attribute": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": 15.0
+    },
+    "health_after_damage": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": 14.0
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "toughness_attribute": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": 0.0
+    }
+  },
+  "content_sha256": "9db2c5b210b2d736464a03683886e317fdfc9e0eb9c2a78234eb49fb1ea2a0ec",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.271187+00:00",
+  "scenario_id": "combat_armor_iron_dmg10",
+  "scenario_sha256": "cce4cd24a39c8d2ff5ed392ac0e5ced78a03e9c188c28d2bf4cf257b5df68dd6",
+  "schema_version": 1
+}

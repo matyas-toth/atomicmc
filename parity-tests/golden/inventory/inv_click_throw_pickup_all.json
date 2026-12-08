@@ -1,0 +1,44 @@
+{
+  "category": "inventory",
+  "checks": {
+    "after_pickup_all": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "slots": {
+          "36": {
+            "count": 9,
+            "item": "minecraft:oak_planks"
+          }
+        }
+      }
+    },
+    "after_throw1": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "slots": {
+          "36": {
+            "count": 4,
+            "item": "minecraft:oak_planks"
+          },
+          "37": {
+            "count": 5,
+            "item": "minecraft:oak_planks"
+          }
+        }
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "0b26a999a25260a1dbcd75b64840bd4c705326bdea98675bd9cf29e056d39ae0",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.306357+00:00",
+  "scenario_id": "inv_click_throw_pickup_all",
+  "scenario_sha256": "88cc9f917e7e1ba2084ad07bb89ff58d233c9351ef24c362e1fec9f2eac53bd4",
+  "schema_version": 1
+}

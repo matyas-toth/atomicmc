@@ -1,0 +1,31 @@
+{
+  "category": "combat",
+  "checks": {
+    "armor_attribute": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": 7.0
+    },
+    "health_after_damage": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": 10.8
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "toughness_attribute": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": 0.0
+    }
+  },
+  "content_sha256": "df1187450a35772b7570881d45f503678c008a887a18fb70dcdad5d1a25fe817",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.268679+00:00",
+  "scenario_id": "combat_armor_leather_dmg10",
+  "scenario_sha256": "3f30bd5537124d456b5155d08f682f29be33450b374ae265c029d917a2896bcf",
+  "schema_version": 1
+}

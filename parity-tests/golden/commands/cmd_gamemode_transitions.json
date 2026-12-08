@@ -1,0 +1,37 @@
+{
+  "category": "commands",
+  "checks": {
+    "gamemode_transitions": {
+      "kind": "exact",
+      "value": {
+        "adventure": {
+          "chat_ok": true,
+          "nbt_gametype": "commands.data.entity.query(OracleA, 2)"
+        },
+        "creative": {
+          "chat_ok": true,
+          "nbt_gametype": "commands.data.entity.query(OracleA, 1)"
+        },
+        "spectator": {
+          "chat_ok": true,
+          "nbt_gametype": "commands.data.entity.query(OracleA, 3)"
+        },
+        "survival": {
+          "chat_ok": true,
+          "nbt_gametype": "commands.data.entity.query(OracleA, 0)"
+        }
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "ca070dd25a934f7c63b445ec997ebf9994737cf5661b3bead3ce87146ee1233a",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:56.560388+00:00",
+  "scenario_id": "cmd_gamemode_transitions",
+  "scenario_sha256": "0c1b1ef16185aeb434ebface67310b447819f0aed7d1a65694c2a39bfdeb2ac4",
+  "schema_version": 1
+}

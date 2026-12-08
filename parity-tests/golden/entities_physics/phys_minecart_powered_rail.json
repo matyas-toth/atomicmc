@@ -1,0 +1,25 @@
+{
+  "category": "entities_physics",
+  "checks": {
+    "minecart_at_20t": {
+      "eps": 0.25,
+      "kind": "tolerance",
+      "value": [
+        6.7788,
+        0.0625,
+        0.5
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "11fafe09015fbd63b93abb7ac034973e9dfbdab1f2d5b02c24875365a8c4d790",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.395095+00:00",
+  "scenario_id": "phys_minecart_powered_rail",
+  "scenario_sha256": "9bfae5666bb69716d37e8f79c13816d1f562f715180d7df46af9b9a31735fadf",
+  "schema_version": 1
+}

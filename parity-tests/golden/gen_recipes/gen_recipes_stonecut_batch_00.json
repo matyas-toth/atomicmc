@@ -1,0 +1,600 @@
+{
+  "category": "gen_recipes",
+  "checks": {
+    "recipe_cut_andesite_to_andesite_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:andesite_slab"
+      }
+    },
+    "recipe_cut_andesite_to_andesite_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:andesite_stairs"
+      }
+    },
+    "recipe_cut_andesite_to_andesite_wall": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:andesite_wall"
+      }
+    },
+    "recipe_cut_andesite_to_polished_andesite": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_andesite"
+      }
+    },
+    "recipe_cut_andesite_to_polished_andesite_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:polished_andesite_slab"
+      }
+    },
+    "recipe_cut_andesite_to_polished_andesite_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_andesite_stairs"
+      }
+    },
+    "recipe_cut_basalt_to_polished_basalt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_basalt"
+      }
+    },
+    "recipe_cut_blackstone_to_blackstone_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:blackstone_slab"
+      }
+    },
+    "recipe_cut_blackstone_to_blackstone_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:blackstone_stairs"
+      }
+    },
+    "recipe_cut_blackstone_to_blackstone_wall": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:blackstone_wall"
+      }
+    },
+    "recipe_cut_blackstone_to_chiseled_polished_blackstone": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:chiseled_polished_blackstone"
+      }
+    },
+    "recipe_cut_blackstone_to_polished_blackstone": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_blackstone"
+      }
+    },
+    "recipe_cut_blackstone_to_polished_blackstone_brick_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:polished_blackstone_brick_slab"
+      }
+    },
+    "recipe_cut_blackstone_to_polished_blackstone_brick_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_blackstone_brick_stairs"
+      }
+    },
+    "recipe_cut_blackstone_to_polished_blackstone_brick_wall": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_blackstone_brick_wall"
+      }
+    },
+    "recipe_cut_blackstone_to_polished_blackstone_bricks": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_blackstone_bricks"
+      }
+    },
+    "recipe_cut_blackstone_to_polished_blackstone_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:polished_blackstone_slab"
+      }
+    },
+    "recipe_cut_blackstone_to_polished_blackstone_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_blackstone_stairs"
+      }
+    },
+    "recipe_cut_blackstone_to_polished_blackstone_wall": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_blackstone_wall"
+      }
+    },
+    "recipe_cut_bricks_to_brick_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:brick_slab"
+      }
+    },
+    "recipe_cut_bricks_to_brick_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:brick_stairs"
+      }
+    },
+    "recipe_cut_bricks_to_brick_wall": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:brick_wall"
+      }
+    },
+    "recipe_cut_cobbled_deepslate_to_chiseled_deepslate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:chiseled_deepslate"
+      }
+    },
+    "recipe_cut_cobbled_deepslate_to_cobbled_deepslate_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:cobbled_deepslate_slab"
+      }
+    },
+    "recipe_cut_cobbled_deepslate_to_cobbled_deepslate_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:cobbled_deepslate_stairs"
+      }
+    },
+    "recipe_cut_cobbled_deepslate_to_cobbled_deepslate_wall": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:cobbled_deepslate_wall"
+      }
+    },
+    "recipe_cut_cobbled_deepslate_to_deepslate_brick_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:deepslate_brick_slab"
+      }
+    },
+    "recipe_cut_cobbled_deepslate_to_deepslate_brick_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:deepslate_brick_stairs"
+      }
+    },
+    "recipe_cut_cobbled_deepslate_to_deepslate_brick_wall": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:deepslate_brick_wall"
+      }
+    },
+    "recipe_cut_cobbled_deepslate_to_deepslate_bricks": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:deepslate_bricks"
+      }
+    },
+    "recipe_cut_cobbled_deepslate_to_deepslate_tile_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:deepslate_tile_slab"
+      }
+    },
+    "recipe_cut_cobbled_deepslate_to_deepslate_tile_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:deepslate_tile_stairs"
+      }
+    },
+    "recipe_cut_cobbled_deepslate_to_deepslate_tile_wall": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:deepslate_tile_wall"
+      }
+    },
+    "recipe_cut_cobbled_deepslate_to_deepslate_tiles": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:deepslate_tiles"
+      }
+    },
+    "recipe_cut_cobbled_deepslate_to_polished_deepslate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_deepslate"
+      }
+    },
+    "recipe_cut_cobbled_deepslate_to_polished_deepslate_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:polished_deepslate_slab"
+      }
+    },
+    "recipe_cut_cobbled_deepslate_to_polished_deepslate_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_deepslate_stairs"
+      }
+    },
+    "recipe_cut_cobbled_deepslate_to_polished_deepslate_wall": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_deepslate_wall"
+      }
+    },
+    "recipe_cut_cobblestone_to_cobblestone_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:cobblestone_slab"
+      }
+    },
+    "recipe_cut_cobblestone_to_cobblestone_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:cobblestone_stairs"
+      }
+    },
+    "recipe_cut_cobblestone_to_cobblestone_wall": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:cobblestone_wall"
+      }
+    },
+    "recipe_cut_copper_block_to_chiseled_copper": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:chiseled_copper"
+      }
+    },
+    "recipe_cut_copper_block_to_copper_grate": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:copper_grate"
+      }
+    },
+    "recipe_cut_copper_block_to_cut_copper": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:cut_copper"
+      }
+    },
+    "recipe_cut_copper_block_to_cut_copper_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 8,
+        "item": "minecraft:cut_copper_slab"
+      }
+    },
+    "recipe_cut_copper_block_to_cut_copper_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:cut_copper_stairs"
+      }
+    },
+    "recipe_cut_cut_copper_to_chiseled_copper": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:chiseled_copper"
+      }
+    },
+    "recipe_cut_cut_copper_to_cut_copper_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:cut_copper_slab"
+      }
+    },
+    "recipe_cut_cut_copper_to_cut_copper_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:cut_copper_stairs"
+      }
+    },
+    "recipe_cut_cut_red_sandstone_to_cut_red_sandstone_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:cut_red_sandstone_slab"
+      }
+    },
+    "recipe_cut_cut_sandstone_to_cut_sandstone_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:cut_sandstone_slab"
+      }
+    },
+    "recipe_cut_dark_prismarine_to_dark_prismarine_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:dark_prismarine_slab"
+      }
+    },
+    "recipe_cut_dark_prismarine_to_dark_prismarine_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:dark_prismarine_stairs"
+      }
+    },
+    "recipe_cut_deepslate_bricks_to_deepslate_brick_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:deepslate_brick_slab"
+      }
+    },
+    "recipe_cut_deepslate_bricks_to_deepslate_brick_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:deepslate_brick_stairs"
+      }
+    },
+    "recipe_cut_deepslate_bricks_to_deepslate_brick_wall": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:deepslate_brick_wall"
+      }
+    },
+    "recipe_cut_deepslate_bricks_to_deepslate_tile_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:deepslate_tile_slab"
+      }
+    },
+    "recipe_cut_deepslate_bricks_to_deepslate_tile_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:deepslate_tile_stairs"
+      }
+    },
+    "recipe_cut_deepslate_bricks_to_deepslate_tile_wall": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:deepslate_tile_wall"
+      }
+    },
+    "recipe_cut_deepslate_bricks_to_deepslate_tiles": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:deepslate_tiles"
+      }
+    },
+    "recipe_cut_deepslate_tiles_to_deepslate_tile_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:deepslate_tile_slab"
+      }
+    },
+    "recipe_cut_deepslate_tiles_to_deepslate_tile_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:deepslate_tile_stairs"
+      }
+    },
+    "recipe_cut_deepslate_tiles_to_deepslate_tile_wall": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:deepslate_tile_wall"
+      }
+    },
+    "recipe_cut_diorite_to_diorite_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:diorite_slab"
+      }
+    },
+    "recipe_cut_diorite_to_diorite_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:diorite_stairs"
+      }
+    },
+    "recipe_cut_diorite_to_diorite_wall": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:diorite_wall"
+      }
+    },
+    "recipe_cut_diorite_to_polished_diorite": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_diorite"
+      }
+    },
+    "recipe_cut_diorite_to_polished_diorite_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:polished_diorite_slab"
+      }
+    },
+    "recipe_cut_diorite_to_polished_diorite_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:polished_diorite_stairs"
+      }
+    },
+    "recipe_cut_end_stone_bricks_to_end_stone_brick_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:end_stone_brick_slab"
+      }
+    },
+    "recipe_cut_end_stone_bricks_to_end_stone_brick_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:end_stone_brick_stairs"
+      }
+    },
+    "recipe_cut_end_stone_bricks_to_end_stone_brick_wall": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:end_stone_brick_wall"
+      }
+    },
+    "recipe_cut_end_stone_to_end_stone_brick_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:end_stone_brick_slab"
+      }
+    },
+    "recipe_cut_end_stone_to_end_stone_brick_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:end_stone_brick_stairs"
+      }
+    },
+    "recipe_cut_end_stone_to_end_stone_brick_wall": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:end_stone_brick_wall"
+      }
+    },
+    "recipe_cut_end_stone_to_end_stone_bricks": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:end_stone_bricks"
+      }
+    },
+    "recipe_cut_exposed_copper_to_exposed_chiseled_copper": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:exposed_chiseled_copper"
+      }
+    },
+    "recipe_cut_exposed_copper_to_exposed_copper_grate": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:exposed_copper_grate"
+      }
+    },
+    "recipe_cut_exposed_copper_to_exposed_cut_copper": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:exposed_cut_copper"
+      }
+    },
+    "recipe_cut_exposed_copper_to_exposed_cut_copper_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 8,
+        "item": "minecraft:exposed_cut_copper_slab"
+      }
+    },
+    "recipe_cut_exposed_copper_to_exposed_cut_copper_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:exposed_cut_copper_stairs"
+      }
+    },
+    "recipe_cut_exposed_cut_copper_to_exposed_chiseled_copper": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:exposed_chiseled_copper"
+      }
+    },
+    "recipe_cut_exposed_cut_copper_to_exposed_cut_copper_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:exposed_cut_copper_slab"
+      }
+    },
+    "recipe_cut_exposed_cut_copper_to_exposed_cut_copper_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:exposed_cut_copper_stairs"
+      }
+    }
+  },
+  "content_sha256": "a4fde0b19e95ddaa1cafc298653d044037248ce1225585b07940737222839826",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.994500+00:00",
+  "scenario_id": "gen_recipes_stonecut_batch_00",
+  "scenario_sha256": "a599bbdf9042c20083fb20af0a08f6973f620c6e66b3bb9ca95fe5369b0db5a1",
+  "schema_version": 1
+}

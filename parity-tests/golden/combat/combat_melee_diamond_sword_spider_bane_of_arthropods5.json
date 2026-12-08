@@ -1,0 +1,31 @@
+{
+  "category": "combat",
+  "checks": {
+    "damage_dealt": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": null
+    },
+    "hp_after": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": null
+    },
+    "hp_before": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": 16.0
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "fb26810edf0fc5e9249cf7a39633ed8cacd57d6abed42185279c87180779035d",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.267679+00:00",
+  "scenario_id": "combat_melee_diamond_sword_spider_bane_of_arthropods5",
+  "scenario_sha256": "2c911c2cc07600545cf26844fdaa1c43072acd93b4d6b93dbf191095b4260db5",
+  "schema_version": 1
+}

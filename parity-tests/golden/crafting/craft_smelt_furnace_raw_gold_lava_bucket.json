@@ -1,0 +1,38 @@
+{
+  "category": "crafting",
+  "checks": {
+    "fuel_slot_after": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:bucket"
+      }
+    },
+    "output_after_completion": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:gold_ingot"
+      }
+    },
+    "output_before_completion": {
+      "kind": "exact",
+      "value": null
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "xp_gained_from_smelt": {
+      "kind": "exact",
+      "value": 1
+    }
+  },
+  "content_sha256": "85527838c65064b6b4c44e165a2349390240756fb7ade11bef16e7be6a141958",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.925913+00:00",
+  "scenario_id": "craft_smelt_furnace_raw_gold_lava_bucket",
+  "scenario_sha256": "6f1ecbad20b137c53d5c25be87111a5c3f874a53b7c15fd8dd40a2204f992b72",
+  "schema_version": 1
+}

@@ -1,0 +1,768 @@
+{
+  "category": "gen_items",
+  "checks": {
+    "item_warped_fungus": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:warped_fungus"
+      }
+    },
+    "item_warped_fungus_on_a_stick": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:warped_fungus_on_a_stick"
+      }
+    },
+    "item_warped_hanging_sign": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:warped_hanging_sign"
+      }
+    },
+    "item_warped_hyphae": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:warped_hyphae"
+      }
+    },
+    "item_warped_nylium": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:warped_nylium"
+      }
+    },
+    "item_warped_planks": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:warped_planks"
+      }
+    },
+    "item_warped_pressure_plate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:warped_pressure_plate"
+      }
+    },
+    "item_warped_roots": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:warped_roots"
+      }
+    },
+    "item_warped_sign": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:warped_sign"
+      }
+    },
+    "item_warped_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:warped_slab"
+      }
+    },
+    "item_warped_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:warped_stairs"
+      }
+    },
+    "item_warped_stem": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:warped_stem"
+      }
+    },
+    "item_warped_trapdoor": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:warped_trapdoor"
+      }
+    },
+    "item_warped_wart_block": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:warped_wart_block"
+      }
+    },
+    "item_water_bucket": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:water_bucket"
+      }
+    },
+    "item_waxed_chiseled_copper": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_chiseled_copper"
+      }
+    },
+    "item_waxed_copper_block": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_copper_block"
+      }
+    },
+    "item_waxed_copper_bulb": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_copper_bulb"
+      }
+    },
+    "item_waxed_copper_door": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_copper_door"
+      }
+    },
+    "item_waxed_copper_grate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_copper_grate"
+      }
+    },
+    "item_waxed_copper_trapdoor": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_copper_trapdoor"
+      }
+    },
+    "item_waxed_cut_copper": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_cut_copper"
+      }
+    },
+    "item_waxed_cut_copper_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_cut_copper_slab"
+      }
+    },
+    "item_waxed_cut_copper_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_cut_copper_stairs"
+      }
+    },
+    "item_waxed_exposed_chiseled_copper": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_exposed_chiseled_copper"
+      }
+    },
+    "item_waxed_exposed_copper": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_exposed_copper"
+      }
+    },
+    "item_waxed_exposed_copper_bulb": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_exposed_copper_bulb"
+      }
+    },
+    "item_waxed_exposed_copper_door": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_exposed_copper_door"
+      }
+    },
+    "item_waxed_exposed_copper_grate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_exposed_copper_grate"
+      }
+    },
+    "item_waxed_exposed_copper_trapdoor": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_exposed_copper_trapdoor"
+      }
+    },
+    "item_waxed_exposed_cut_copper": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_exposed_cut_copper"
+      }
+    },
+    "item_waxed_exposed_cut_copper_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_exposed_cut_copper_slab"
+      }
+    },
+    "item_waxed_exposed_cut_copper_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_exposed_cut_copper_stairs"
+      }
+    },
+    "item_waxed_oxidized_chiseled_copper": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_oxidized_chiseled_copper"
+      }
+    },
+    "item_waxed_oxidized_copper": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_oxidized_copper"
+      }
+    },
+    "item_waxed_oxidized_copper_bulb": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_oxidized_copper_bulb"
+      }
+    },
+    "item_waxed_oxidized_copper_door": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_oxidized_copper_door"
+      }
+    },
+    "item_waxed_oxidized_copper_grate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_oxidized_copper_grate"
+      }
+    },
+    "item_waxed_oxidized_copper_trapdoor": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_oxidized_copper_trapdoor"
+      }
+    },
+    "item_waxed_oxidized_cut_copper": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_oxidized_cut_copper"
+      }
+    },
+    "item_waxed_oxidized_cut_copper_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_oxidized_cut_copper_slab"
+      }
+    },
+    "item_waxed_oxidized_cut_copper_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_oxidized_cut_copper_stairs"
+      }
+    },
+    "item_waxed_weathered_chiseled_copper": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_weathered_chiseled_copper"
+      }
+    },
+    "item_waxed_weathered_copper": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_weathered_copper"
+      }
+    },
+    "item_waxed_weathered_copper_bulb": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_weathered_copper_bulb"
+      }
+    },
+    "item_waxed_weathered_copper_door": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_weathered_copper_door"
+      }
+    },
+    "item_waxed_weathered_copper_grate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_weathered_copper_grate"
+      }
+    },
+    "item_waxed_weathered_copper_trapdoor": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_weathered_copper_trapdoor"
+      }
+    },
+    "item_waxed_weathered_cut_copper": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_weathered_cut_copper"
+      }
+    },
+    "item_waxed_weathered_cut_copper_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_weathered_cut_copper_slab"
+      }
+    },
+    "item_waxed_weathered_cut_copper_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:waxed_weathered_cut_copper_stairs"
+      }
+    },
+    "item_wayfinder_armor_trim_smithing_template": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:wayfinder_armor_trim_smithing_template"
+      }
+    },
+    "item_weathered_chiseled_copper": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:weathered_chiseled_copper"
+      }
+    },
+    "item_weathered_copper": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:weathered_copper"
+      }
+    },
+    "item_weathered_copper_bulb": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:weathered_copper_bulb"
+      }
+    },
+    "item_weathered_copper_door": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:weathered_copper_door"
+      }
+    },
+    "item_weathered_copper_grate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:weathered_copper_grate"
+      }
+    },
+    "item_weathered_copper_trapdoor": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:weathered_copper_trapdoor"
+      }
+    },
+    "item_weathered_cut_copper": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:weathered_cut_copper"
+      }
+    },
+    "item_weathered_cut_copper_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:weathered_cut_copper_slab"
+      }
+    },
+    "item_weathered_cut_copper_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:weathered_cut_copper_stairs"
+      }
+    },
+    "item_weeping_vines": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:weeping_vines"
+      }
+    },
+    "item_wet_sponge": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:wet_sponge"
+      }
+    },
+    "item_wheat": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:wheat"
+      }
+    },
+    "item_wheat_seeds": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:wheat_seeds"
+      }
+    },
+    "item_white_banner": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:white_banner"
+      }
+    },
+    "item_white_bed": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:white_bed"
+      }
+    },
+    "item_white_bundle": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:white_bundle"
+      }
+    },
+    "item_white_candle": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:white_candle"
+      }
+    },
+    "item_white_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:white_carpet"
+      }
+    },
+    "item_white_concrete": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:white_concrete"
+      }
+    },
+    "item_white_concrete_powder": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:white_concrete_powder"
+      }
+    },
+    "item_white_dye": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:white_dye"
+      }
+    },
+    "item_white_glazed_terracotta": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:white_glazed_terracotta"
+      }
+    },
+    "item_white_harness": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:white_harness"
+      }
+    },
+    "item_white_shulker_box": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:white_shulker_box"
+      }
+    },
+    "item_white_stained_glass": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:white_stained_glass"
+      }
+    },
+    "item_white_stained_glass_pane": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:white_stained_glass_pane"
+      }
+    },
+    "item_white_terracotta": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:white_terracotta"
+      }
+    },
+    "item_white_tulip": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:white_tulip"
+      }
+    },
+    "item_white_wool": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:white_wool"
+      }
+    },
+    "item_wild_armor_trim_smithing_template": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:wild_armor_trim_smithing_template"
+      }
+    },
+    "item_wildflowers": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:wildflowers"
+      }
+    },
+    "item_wind_charge": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:wind_charge"
+      }
+    },
+    "item_witch_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:witch_spawn_egg"
+      }
+    },
+    "item_wither_rose": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:wither_rose"
+      }
+    },
+    "item_wither_skeleton_skull": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:wither_skeleton_skull"
+      }
+    },
+    "item_wither_skeleton_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:wither_skeleton_spawn_egg"
+      }
+    },
+    "item_wither_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:wither_spawn_egg"
+      }
+    },
+    "item_wolf_armor": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:wolf_armor"
+      }
+    },
+    "item_wolf_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:wolf_spawn_egg"
+      }
+    },
+    "item_wooden_axe": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:wooden_axe"
+      }
+    },
+    "item_wooden_hoe": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:wooden_hoe"
+      }
+    },
+    "item_wooden_pickaxe": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:wooden_pickaxe"
+      }
+    },
+    "item_wooden_shovel": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:wooden_shovel"
+      }
+    },
+    "item_wooden_sword": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:wooden_sword"
+      }
+    },
+    "item_writable_book": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:writable_book"
+      }
+    },
+    "item_written_book": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:written_book"
+      }
+    },
+    "item_yellow_banner": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:yellow_banner"
+      }
+    },
+    "item_yellow_bed": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:yellow_bed"
+      }
+    },
+    "item_yellow_bundle": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:yellow_bundle"
+      }
+    },
+    "item_yellow_candle": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:yellow_candle"
+      }
+    },
+    "item_yellow_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:yellow_carpet"
+      }
+    },
+    "item_yellow_concrete": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:yellow_concrete"
+      }
+    },
+    "item_yellow_concrete_powder": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:yellow_concrete_powder"
+      }
+    },
+    "item_yellow_dye": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:yellow_dye"
+      }
+    },
+    "item_yellow_glazed_terracotta": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:yellow_glazed_terracotta"
+      }
+    },
+    "item_yellow_harness": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:yellow_harness"
+      }
+    }
+  },
+  "content_sha256": "81f4774537ff376b6b5d50154b29f41752be71f732649ed88618a970c8011006",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:56.602013+00:00",
+  "scenario_id": "gen_items_batch_12",
+  "scenario_sha256": "6c8968a1b50d0406726336415214739ad6af02e79d9a773a1b283845dc4b7de7",
+  "schema_version": 1
+}

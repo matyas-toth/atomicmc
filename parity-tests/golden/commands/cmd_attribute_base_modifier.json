@@ -1,0 +1,26 @@
+{
+  "category": "commands",
+  "checks": {
+    "attr_base_30": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": 30.0
+    },
+    "attr_with_mod_34": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": 34.0
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "eef50b48a4920c9d522f90ceeb9cec2c729996192f41cd534e05ea3d40e15d28",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:56.566691+00:00",
+  "scenario_id": "cmd_attribute_base_modifier",
+  "scenario_sha256": "361cd5cee4d5886a3f1872c5096f8d4ce12b82d182f28a313f88fdf30261220b",
+  "schema_version": 1
+}

@@ -1,0 +1,32 @@
+{
+  "category": "redstone",
+  "checks": {
+    "extended": {
+      "kind": "exact",
+      "value": {
+        "p_3": "minecraft:piston_head[facing=east,short=false,type=normal]",
+        "p_6": "minecraft:stone",
+        "sp_4": "minecraft:gold_block"
+      }
+    },
+    "retracted": {
+      "kind": "exact",
+      "value": {
+        "p_4_stays": "minecraft:stone",
+        "sp_3_pulled": "minecraft:gold_block",
+        "sp_4_air": "minecraft:air"
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "b3723e22f6b6c961b46b7af1503253b62638f8e9e373ee66041e62503892d9ad",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.366481+00:00",
+  "scenario_id": "redstone_piston_push_retract",
+  "scenario_sha256": "4c1e08395780c2ee629e09ef162eb57eb428268b1d7269a37465d2766914e7f3",
+  "schema_version": 1
+}

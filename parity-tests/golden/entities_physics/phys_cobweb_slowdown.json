@@ -1,0 +1,25 @@
+{
+  "category": "entities_physics",
+  "checks": {
+    "pig_in_cobweb_15t": {
+      "eps": 0.15,
+      "kind": "tolerance",
+      "value": [
+        2.5,
+        2.8,
+        0.5
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "3e189ebdb5d5a929f4b75ab2aedf404e95d76653a80712a5f1c84a76bc702dc0",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.403092+00:00",
+  "scenario_id": "phys_cobweb_slowdown",
+  "scenario_sha256": "af6ad4ff772407956223f8239d67dfab73d2723fba99cfd54c062c0a39432f23",
+  "schema_version": 1
+}

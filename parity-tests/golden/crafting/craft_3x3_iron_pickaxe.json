@@ -1,0 +1,32 @@
+{
+  "category": "crafting",
+  "checks": {
+    "inv_after_iron_pickaxe": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "slots": {
+          "36": {
+            "count": 3,
+            "item": "minecraft:iron_ingot"
+          },
+          "37": {
+            "count": 2,
+            "item": "minecraft:stick"
+          }
+        }
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "6d4746e57065b51d2476d227c2c3e3a0b361007b6d0d393fcf9e27d3531e3351",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.923120+00:00",
+  "scenario_id": "craft_3x3_iron_pickaxe",
+  "scenario_sha256": "aa9c92c27c19ae76fbfae23af4c5ed1ee12e8994fb2f22dedc16cca59fe3d1c8",
+  "schema_version": 1
+}

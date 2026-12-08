@@ -1,0 +1,35 @@
+"""Hand-written behavioral parity scenarios across all 12 vanilla MC 1.21.8 categories."""
+
+from __future__ import annotations
+
+from harness.dsl import Scenario
+
+from .blocks import get_scenarios as get_blocks
+from .combat import get_scenarios as get_combat
+from .commands import get_scenarios as get_commands
+from .crafting import get_scenarios as get_crafting
+from .entities_physics import get_scenarios as get_entities_physics
+from .fluids import get_scenarios as get_fluids
+from .inventory import get_scenarios as get_inventory
+from .mob_behavior import get_scenarios as get_mob_behavior
+from .persistence import get_scenarios as get_persistence
+from .redstone import get_scenarios as get_redstone
+from .vitals import get_scenarios as get_vitals
+from .worldgen import get_scenarios as get_worldgen
+
+
+def get_handwritten_scenarios() -> list[Scenario]:
+    out: list[Scenario] = []
+    out.extend(get_combat())
+    out.extend(get_vitals())
+    out.extend(get_inventory())
+    out.extend(get_crafting())
+    out.extend(get_blocks())
+    out.extend(get_redstone())
+    out.extend(get_fluids())
+    out.extend(get_entities_physics())
+    out.extend(get_mob_behavior())
+    out.extend(get_worldgen())
+    out.extend(get_persistence())
+    out.extend(get_commands())
+    return out

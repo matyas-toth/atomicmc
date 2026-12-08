@@ -1,0 +1,31 @@
+{
+  "category": "combat",
+  "checks": {
+    "armor_attribute": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": 12.0
+    },
+    "health_after_damage": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": 12.8
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "toughness_attribute": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": 0.0
+    }
+  },
+  "content_sha256": "69345b81bb1cac6629cbb1083202eb0ba53e591ba27647811beb0adc6d1a76ee",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.269681+00:00",
+  "scenario_id": "combat_armor_chainmail_dmg10",
+  "scenario_sha256": "395e6b2dda15af4d7e61cb0333bc9a35689b14f6032c350f764eb0093869cbde",
+  "schema_version": 1
+}

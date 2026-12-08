@@ -1,0 +1,768 @@
+{
+  "category": "gen_items",
+  "checks": {
+    "item_resin_brick_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:resin_brick_slab"
+      }
+    },
+    "item_resin_brick_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:resin_brick_stairs"
+      }
+    },
+    "item_resin_brick_wall": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:resin_brick_wall"
+      }
+    },
+    "item_resin_bricks": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:resin_bricks"
+      }
+    },
+    "item_resin_clump": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:resin_clump"
+      }
+    },
+    "item_respawn_anchor": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:respawn_anchor"
+      }
+    },
+    "item_rib_armor_trim_smithing_template": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:rib_armor_trim_smithing_template"
+      }
+    },
+    "item_rooted_dirt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:rooted_dirt"
+      }
+    },
+    "item_rose_bush": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:rose_bush"
+      }
+    },
+    "item_rotten_flesh": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:rotten_flesh"
+      }
+    },
+    "item_saddle": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:saddle"
+      }
+    },
+    "item_salmon": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:salmon"
+      }
+    },
+    "item_salmon_bucket": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:salmon_bucket"
+      }
+    },
+    "item_salmon_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:salmon_spawn_egg"
+      }
+    },
+    "item_sand": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:sand"
+      }
+    },
+    "item_sandstone": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:sandstone"
+      }
+    },
+    "item_sandstone_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:sandstone_slab"
+      }
+    },
+    "item_sandstone_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:sandstone_stairs"
+      }
+    },
+    "item_sandstone_wall": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:sandstone_wall"
+      }
+    },
+    "item_scaffolding": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:scaffolding"
+      }
+    },
+    "item_scrape_pottery_sherd": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:scrape_pottery_sherd"
+      }
+    },
+    "item_sculk": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:sculk"
+      }
+    },
+    "item_sculk_catalyst": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:sculk_catalyst"
+      }
+    },
+    "item_sculk_sensor": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:sculk_sensor"
+      }
+    },
+    "item_sculk_shrieker": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:sculk_shrieker"
+      }
+    },
+    "item_sculk_vein": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:sculk_vein"
+      }
+    },
+    "item_sea_lantern": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:sea_lantern"
+      }
+    },
+    "item_sea_pickle": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:sea_pickle"
+      }
+    },
+    "item_seagrass": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:seagrass"
+      }
+    },
+    "item_sentry_armor_trim_smithing_template": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:sentry_armor_trim_smithing_template"
+      }
+    },
+    "item_shaper_armor_trim_smithing_template": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:shaper_armor_trim_smithing_template"
+      }
+    },
+    "item_sheaf_pottery_sherd": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:sheaf_pottery_sherd"
+      }
+    },
+    "item_shears": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:shears"
+      }
+    },
+    "item_sheep_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:sheep_spawn_egg"
+      }
+    },
+    "item_shelter_pottery_sherd": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:shelter_pottery_sherd"
+      }
+    },
+    "item_shield": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:shield"
+      }
+    },
+    "item_short_dry_grass": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:short_dry_grass"
+      }
+    },
+    "item_short_grass": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:short_grass"
+      }
+    },
+    "item_shroomlight": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:shroomlight"
+      }
+    },
+    "item_shulker_box": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:shulker_box"
+      }
+    },
+    "item_shulker_shell": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:shulker_shell"
+      }
+    },
+    "item_shulker_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:shulker_spawn_egg"
+      }
+    },
+    "item_silence_armor_trim_smithing_template": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:silence_armor_trim_smithing_template"
+      }
+    },
+    "item_silverfish_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:silverfish_spawn_egg"
+      }
+    },
+    "item_skeleton_horse_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:skeleton_horse_spawn_egg"
+      }
+    },
+    "item_skeleton_skull": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:skeleton_skull"
+      }
+    },
+    "item_skeleton_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:skeleton_spawn_egg"
+      }
+    },
+    "item_skull_banner_pattern": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:skull_banner_pattern"
+      }
+    },
+    "item_skull_pottery_sherd": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:skull_pottery_sherd"
+      }
+    },
+    "item_slime_ball": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:slime_ball"
+      }
+    },
+    "item_slime_block": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:slime_block"
+      }
+    },
+    "item_slime_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:slime_spawn_egg"
+      }
+    },
+    "item_small_amethyst_bud": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:small_amethyst_bud"
+      }
+    },
+    "item_small_dripleaf": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:small_dripleaf"
+      }
+    },
+    "item_smithing_table": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:smithing_table"
+      }
+    },
+    "item_smoker": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:smoker"
+      }
+    },
+    "item_smooth_basalt": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:smooth_basalt"
+      }
+    },
+    "item_smooth_quartz": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:smooth_quartz"
+      }
+    },
+    "item_smooth_quartz_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:smooth_quartz_slab"
+      }
+    },
+    "item_smooth_quartz_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:smooth_quartz_stairs"
+      }
+    },
+    "item_smooth_red_sandstone": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:smooth_red_sandstone"
+      }
+    },
+    "item_smooth_red_sandstone_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:smooth_red_sandstone_slab"
+      }
+    },
+    "item_smooth_red_sandstone_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:smooth_red_sandstone_stairs"
+      }
+    },
+    "item_smooth_sandstone": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:smooth_sandstone"
+      }
+    },
+    "item_smooth_sandstone_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:smooth_sandstone_slab"
+      }
+    },
+    "item_smooth_sandstone_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:smooth_sandstone_stairs"
+      }
+    },
+    "item_smooth_stone": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:smooth_stone"
+      }
+    },
+    "item_smooth_stone_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:smooth_stone_slab"
+      }
+    },
+    "item_sniffer_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:sniffer_egg"
+      }
+    },
+    "item_sniffer_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:sniffer_spawn_egg"
+      }
+    },
+    "item_snort_pottery_sherd": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:snort_pottery_sherd"
+      }
+    },
+    "item_snout_armor_trim_smithing_template": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:snout_armor_trim_smithing_template"
+      }
+    },
+    "item_snow": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:snow"
+      }
+    },
+    "item_snow_block": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:snow_block"
+      }
+    },
+    "item_snow_golem_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:snow_golem_spawn_egg"
+      }
+    },
+    "item_snowball": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:snowball"
+      }
+    },
+    "item_soul_campfire": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:soul_campfire"
+      }
+    },
+    "item_soul_lantern": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:soul_lantern"
+      }
+    },
+    "item_soul_sand": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:soul_sand"
+      }
+    },
+    "item_soul_soil": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:soul_soil"
+      }
+    },
+    "item_soul_torch": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:soul_torch"
+      }
+    },
+    "item_spawner": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:spawner"
+      }
+    },
+    "item_spectral_arrow": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:spectral_arrow"
+      }
+    },
+    "item_spider_eye": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:spider_eye"
+      }
+    },
+    "item_spider_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:spider_spawn_egg"
+      }
+    },
+    "item_spire_armor_trim_smithing_template": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:spire_armor_trim_smithing_template"
+      }
+    },
+    "item_splash_potion": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:splash_potion"
+      }
+    },
+    "item_sponge": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:sponge"
+      }
+    },
+    "item_spore_blossom": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:spore_blossom"
+      }
+    },
+    "item_spruce_boat": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:spruce_boat"
+      }
+    },
+    "item_spruce_button": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:spruce_button"
+      }
+    },
+    "item_spruce_chest_boat": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:spruce_chest_boat"
+      }
+    },
+    "item_spruce_door": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:spruce_door"
+      }
+    },
+    "item_spruce_fence": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:spruce_fence"
+      }
+    },
+    "item_spruce_fence_gate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:spruce_fence_gate"
+      }
+    },
+    "item_spruce_hanging_sign": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:spruce_hanging_sign"
+      }
+    },
+    "item_spruce_leaves": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:spruce_leaves"
+      }
+    },
+    "item_spruce_log": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:spruce_log"
+      }
+    },
+    "item_spruce_planks": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:spruce_planks"
+      }
+    },
+    "item_spruce_pressure_plate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:spruce_pressure_plate"
+      }
+    },
+    "item_spruce_sapling": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:spruce_sapling"
+      }
+    },
+    "item_spruce_sign": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:spruce_sign"
+      }
+    },
+    "item_spruce_slab": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:spruce_slab"
+      }
+    },
+    "item_spruce_stairs": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:spruce_stairs"
+      }
+    },
+    "item_spruce_trapdoor": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:spruce_trapdoor"
+      }
+    },
+    "item_spruce_wood": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:spruce_wood"
+      }
+    },
+    "item_spyglass": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:spyglass"
+      }
+    },
+    "item_squid_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:squid_spawn_egg"
+      }
+    }
+  },
+  "content_sha256": "dd984d5d6b12d66719bf3564ae9f88091b1c0acfc1d94d52f5538d4a740ce863",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:56.597012+00:00",
+  "scenario_id": "gen_items_batch_10",
+  "scenario_sha256": "656bfea5e299dbad03cf1873aded0e349e4b5971fbe5df9263ea19ea48ac84ce",
+  "schema_version": 1
+}

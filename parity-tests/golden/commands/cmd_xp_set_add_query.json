@@ -1,0 +1,35 @@
+{
+  "category": "commands",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "xp_query_lvl_nums": {
+      "kind": "exact",
+      "value": [
+        "5"
+      ]
+    },
+    "xp_query_pts_nums": {
+      "kind": "exact",
+      "value": [
+        "10"
+      ]
+    },
+    "xp_state": {
+      "kind": "exact",
+      "value": {
+        "level": 5,
+        "total": 10
+      }
+    }
+  },
+  "content_sha256": "a689434798290556abde542f61a3677adb77e9c11390b2b7a2ad568ec027cf33",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:56.564643+00:00",
+  "scenario_id": "cmd_xp_set_add_query",
+  "scenario_sha256": "8614e5963a39f445e5fe774a6bcf1ee6c1bfcee05264ebe12887070cde3b1f62",
+  "schema_version": 1
+}

@@ -1,0 +1,31 @@
+{
+  "category": "vitals",
+  "checks": {
+    "exhaustion_after_attack": {
+      "eps": 0.2,
+      "kind": "tolerance",
+      "value": 2.7
+    },
+    "exhaustion_after_sprint": {
+      "eps": 0.2,
+      "kind": "tolerance",
+      "value": 2.6
+    },
+    "exhaustion_initial": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": 2.2
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "5002be0b63b19dc0b5252b83e41fa3a48c33eca3b373ba307d570b4034f76a78",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T22:45:23.648179+00:00",
+  "scenario_id": "vitals_exhaustion_actions",
+  "scenario_sha256": "50f514ca40efc50b4dd19a76a6744d8a47d6b1a621de7f57ab355d1e3c213e7c",
+  "schema_version": 1
+}

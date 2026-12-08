@@ -1,0 +1,25 @@
+{
+  "category": "entities_physics",
+  "checks": {
+    "hp_after_pearl": {
+      "eps": 0.01,
+      "kind": "tolerance",
+      "value": 15.0
+    },
+    "player_moved_east": {
+      "kind": "exact",
+      "value": false
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "784c42e41879e10251b61f6621bcfbe571a00934a83c9702ef8dde2330656608",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:35:51.793729+00:00",
+  "scenario_id": "phys_ender_pearl_tp_damage",
+  "scenario_sha256": "bf6417fd2ed7c80b6b292980062170aff99e759311e59c1d2ea02fa909ce6d67",
+  "schema_version": 1
+}

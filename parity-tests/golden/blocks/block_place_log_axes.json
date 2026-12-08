@@ -1,0 +1,28 @@
+{
+  "category": "blocks",
+  "checks": {
+    "axis_x": {
+      "kind": "exact",
+      "value": "minecraft:oak_log[axis=x]"
+    },
+    "axis_y": {
+      "kind": "exact",
+      "value": "minecraft:oak_log[axis=y]"
+    },
+    "axis_z": {
+      "kind": "exact",
+      "value": "minecraft:oak_log[axis=z]"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "862395066067325b700c3f48cbc1af70bc74be62847330022b648df6c009afb3",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.934651+00:00",
+  "scenario_id": "block_place_log_axes",
+  "scenario_sha256": "f5daf83f7d1f63745b6bfa7beda7bc6e72bbe2a6aefe959e44cf372e915a00e1",
+  "schema_version": 1
+}

@@ -1,0 +1,24 @@
+{
+  "category": "mob_behavior",
+  "checks": {
+    "dropped_wool_id": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(block.minecraft.white_wool, \"minecraft:white_wool\")"
+    },
+    "sheep_sheared_tag": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.sheep, 1b)"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "6d4ac5d7d5fd5424cc6f0722e2a4cc341987cf87552bae699258844a293a26a4",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.958514+00:00",
+  "scenario_id": "mob_sheep_shearing",
+  "scenario_sha256": "d9c8caca825967d32b409e201b67a1446e7e4022cb1e26e3ec67341f58cb750c",
+  "schema_version": 1
+}

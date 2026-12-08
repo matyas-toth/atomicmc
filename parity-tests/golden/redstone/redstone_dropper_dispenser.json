@@ -1,0 +1,28 @@
+{
+  "category": "redstone",
+  "checks": {
+    "dispenser_bucket_emptied": {
+      "kind": "exact",
+      "value": "commands.data.block.query(162, 120, 3, [{Slot: 0b, id: \"minecraft:bucket\", count: 1}])"
+    },
+    "dispenser_placed_water": {
+      "kind": "exact",
+      "value": "minecraft:water[level=0]"
+    },
+    "dropper_into_chest": {
+      "kind": "exact",
+      "value": "commands.data.block.query(163, 120, 0, [{Slot: 0b, id: \"minecraft:diamond\", count: 1}])"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "0e31361541a9ee4c029d33a1ddf5a7670a1411a7527f563410873da7706719ac",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.369996+00:00",
+  "scenario_id": "redstone_dropper_dispenser",
+  "scenario_sha256": "90a7fcef9bdad7d8b6621fd37b74075a55e021692944a2fb91f81a5703af2416",
+  "schema_version": 1
+}

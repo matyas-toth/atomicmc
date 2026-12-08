@@ -1,0 +1,316 @@
+{
+  "category": "gen_entities",
+  "checks": {
+    "entity_acacia_boat": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_acacia_chest_boat": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_allay": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 20.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_area_effect_cloud": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_armadillo": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 12.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_armor_stand": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_arrow": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_axolotl": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 14.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_bamboo_chest_raft": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_bamboo_raft": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_bat": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 6.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_bee": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 10.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_birch_boat": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_birch_chest_boat": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_blaze": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 20.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_block_display": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_bogged": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 16.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_breeze": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 30.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_breeze_wind_charge": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_camel": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 32.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_cat": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 10.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_cave_spider": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 12.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_cherry_boat": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_cherry_chest_boat": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_chest_minecart": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_chicken": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 4.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_cod": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 3.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_command_block_minecart": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_cow": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 10.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_creaking": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 1.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_creeper": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 20.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_dark_oak_boat": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_dark_oak_chest_boat": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_dolphin": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 10.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_donkey": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 53.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_dragon_fireball": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_drowned": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 20.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_egg": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    }
+  },
+  "content_sha256": "f71e76207fba6aa6de5ed35b56bf7ecce1b42e48be2821b92d28f382c7bca92d",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:35:52.825927+00:00",
+  "scenario_id": "gen_entities_batch_00",
+  "scenario_sha256": "4ccf88a0ade10263bc4c1341e54ae5d44c8e1678151f0938aedee68bb5a2d4af",
+  "schema_version": 1
+}

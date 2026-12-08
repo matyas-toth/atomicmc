@@ -1,0 +1,28 @@
+{
+  "category": "blocks",
+  "checks": {
+    "farmland_state": {
+      "kind": "exact",
+      "value": "minecraft:farmland[moisture=0]"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "wheat_grown": {
+      "kind": "exact",
+      "value": true
+    },
+    "wheat_planted": {
+      "kind": "exact",
+      "value": "minecraft:wheat[age=0]"
+    }
+  },
+  "content_sha256": "a8a7cb3b2501aac244c6a9e40da1329c9247ec719eec1fd76fdc6ba753e08229",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.951550+00:00",
+  "scenario_id": "block_farming_till_bonemeal",
+  "scenario_sha256": "e7dcfd1dd23881b38b251d3bc6c3594325c40fe0d98043b668726ad8183e95cc",
+  "schema_version": 1
+}

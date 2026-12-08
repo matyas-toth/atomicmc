@@ -1,0 +1,24 @@
+{
+  "category": "inventory",
+  "checks": {
+    "menu_type": {
+      "kind": "exact",
+      "value": 13
+    },
+    "offer3_level_high": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "2453afd34fed0d2c5155e185c0e3eeac13a052663df6363464dd2966e2a6eb2e",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.314358+00:00",
+  "scenario_id": "inv_enchanting_table",
+  "scenario_sha256": "a6698eeb0eb68a739d2842c90e6a57e50436a0a0037d56c235fbd08c13d84e31",
+  "schema_version": 1
+}

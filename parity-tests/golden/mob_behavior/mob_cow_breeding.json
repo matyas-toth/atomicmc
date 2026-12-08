@@ -1,0 +1,20 @@
+{
+  "category": "mob_behavior",
+  "checks": {
+    "baby_cow_spawned": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "2bcec46c5ca3b9fe8e37a41ad97682d71084f3cf9b3bf06665c9c8ceb79e0c76",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.957515+00:00",
+  "scenario_id": "mob_cow_breeding",
+  "scenario_sha256": "24e91944a6a028bc578acbf05a781d2f6d3ab26d066b68c8d56fc44405da34f0",
+  "schema_version": 1
+}

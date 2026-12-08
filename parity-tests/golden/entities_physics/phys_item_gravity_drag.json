@@ -1,0 +1,62 @@
+{
+  "category": "entities_physics",
+  "checks": {
+    "item_fall_trajectory": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": [
+        {
+          "pos": [
+            2.5,
+            4.8808,
+            0.5
+          ],
+          "t": 1
+        },
+        {
+          "pos": [
+            2.5,
+            4.7632,
+            0.5
+          ],
+          "t": 2
+        },
+        {
+          "pos": [
+            2.5,
+            4.1874,
+            0.5
+          ],
+          "t": 5
+        },
+        {
+          "pos": [
+            2.5,
+            2.5283,
+            0.5
+          ],
+          "t": 10
+        },
+        {
+          "pos": [
+            2.5,
+            0.0,
+            0.5
+          ],
+          "t": 20
+        }
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "015047c4ad0f79339fe04298490829a2cda7cdd3572f605107372d3c5534c700",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.384084+00:00",
+  "scenario_id": "phys_item_gravity_drag",
+  "scenario_sha256": "8992227559ef2e486eba9fb4cc899a28509333bd3a8f10cb5988ad54ab4c7b88",
+  "schema_version": 1
+}

@@ -1,0 +1,33 @@
+{
+  "category": "commands",
+  "checks": {
+    "rel_pos_after_tp": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": [
+        4.5,
+        2.0,
+        -3.5
+      ]
+    },
+    "rot_after_tp": {
+      "eps": 0.5,
+      "kind": "tolerance",
+      "value": [
+        90.0,
+        45.0
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "4017152bb716ecd726ad9dc532edeccb8c868e0fe21fd2c80573d52632b89813",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:56.561458+00:00",
+  "scenario_id": "cmd_tp_coords_rotation",
+  "scenario_sha256": "cb8f2178deea2b3f518c63180477011a26c6ff911b3ae37a93540f87b1aa3ac6",
+  "schema_version": 1
+}

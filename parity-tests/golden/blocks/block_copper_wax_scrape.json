@@ -1,0 +1,28 @@
+{
+  "category": "blocks",
+  "checks": {
+    "scraped": {
+      "kind": "exact",
+      "value": "minecraft:copper_block"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "unwaxed": {
+      "kind": "exact",
+      "value": "minecraft:exposed_copper"
+    },
+    "waxed": {
+      "kind": "exact",
+      "value": "minecraft:waxed_exposed_copper"
+    }
+  },
+  "content_sha256": "26e499a3c18a974923a376441c9bf3a0b9138b23a0a6237a16787364858fb091",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.950553+00:00",
+  "scenario_id": "block_copper_wax_scrape",
+  "scenario_sha256": "40b77d0dd234b07b00621be2142ed6301eabbd032ae4723c4e4b360f851b7947",
+  "schema_version": 1
+}

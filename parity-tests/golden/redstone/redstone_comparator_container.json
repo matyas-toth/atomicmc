@@ -1,0 +1,28 @@
+{
+  "category": "redstone",
+  "checks": {
+    "empty_chest_signal": {
+      "kind": "exact",
+      "value": "minecraft:redstone_wire[east=side,north=none,power=0,south=none,west=side]"
+    },
+    "half_chest_signal": {
+      "kind": "exact",
+      "value": "minecraft:redstone_wire[east=side,north=none,power=8,south=none,west=side]"
+    },
+    "one_item_signal": {
+      "kind": "exact",
+      "value": "minecraft:redstone_wire[east=side,north=none,power=1,south=none,west=side]"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "2060f68fd5ac8437ccc1a481d5145eb9db6edc6302f86de3f09379999b5a39f4",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.362482+00:00",
+  "scenario_id": "redstone_comparator_container",
+  "scenario_sha256": "375c7361078b76389dc11715faca9a2a289e883c9baea6d91e592b7e630fb31d",
+  "schema_version": 1
+}

@@ -1,0 +1,32 @@
+{
+  "category": "blocks",
+  "checks": {
+    "hopper_side": {
+      "kind": "exact",
+      "value": "minecraft:hopper[enabled=true,facing=west]"
+    },
+    "hopper_top": {
+      "kind": "exact",
+      "value": "minecraft:hopper[enabled=true,facing=down]"
+    },
+    "observer_placed": {
+      "kind": "exact",
+      "value": "minecraft:observer[facing=east,powered=false]"
+    },
+    "piston_placed": {
+      "kind": "exact",
+      "value": "minecraft:piston[extended=false,facing=west]"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "6b898b82345514b3420c2fba5da38e128ce713e16e63da744ec28521e527020f",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.938982+00:00",
+  "scenario_id": "block_place_directional_machines",
+  "scenario_sha256": "a9e368ce4e7621f63cd0c10de5b1c2f5d548cde571969df9aa943adf081e707d",
+  "schema_version": 1
+}

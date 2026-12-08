@@ -1,0 +1,35 @@
+{
+  "category": "crafting",
+  "checks": {
+    "fuel_slot_after": {
+      "kind": "exact",
+      "value": null
+    },
+    "output_after_completion": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:glass"
+      }
+    },
+    "output_before_completion": {
+      "kind": "exact",
+      "value": null
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "xp_gained_in_bounds": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "e0f5d4ecdfef5e09db5ed4dbd71cd0a1c40ef8dd51f62eafefcbcb09010e7459",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.933639+00:00",
+  "scenario_id": "craft_smelt_furnace_sand_oak_planks",
+  "scenario_sha256": "158b03fa016b7e191c2a14ffc5b7f6a8e2cbd28301a035e0a6aa5220f6479356",
+  "schema_version": 1
+}

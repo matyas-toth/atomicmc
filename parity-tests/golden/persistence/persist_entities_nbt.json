@@ -1,0 +1,24 @@
+{
+  "category": "persistence",
+  "checks": {
+    "cow_health_after_restart": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(\"Bessie\", 6.0f)"
+    },
+    "cow_name_after_restart": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(\"Bessie\", '\"Bessie\"')"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "037e68f16d5f097595e93fc422215c5e9fb566ef81d4153dab82bdec097d39a6",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:56.552827+00:00",
+  "scenario_id": "persist_entities_nbt",
+  "scenario_sha256": "28ee74741b5f104f2c07cac21f8835d2d8fa288db2ffe8a19a071c7b4900aef3",
+  "schema_version": 1
+}

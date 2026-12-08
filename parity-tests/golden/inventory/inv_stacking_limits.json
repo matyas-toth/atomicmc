@@ -1,0 +1,40 @@
+{
+  "category": "inventory",
+  "checks": {
+    "stack_limits_inventory": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "slots": {
+          "36": {
+            "count": 16,
+            "item": "minecraft:ender_pearl"
+          },
+          "37": {
+            "count": 4,
+            "item": "minecraft:ender_pearl"
+          },
+          "38": {
+            "count": 1,
+            "item": "minecraft:iron_sword"
+          },
+          "39": {
+            "count": 1,
+            "item": "minecraft:iron_sword"
+          }
+        }
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "ef737d1fd47094622509fdb9459a3325ef2a58bedd5e7f7e344b5e63e2a2a119",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.309359+00:00",
+  "scenario_id": "inv_stacking_limits",
+  "scenario_sha256": "c00c193e7a236d61ec872b31040e2d53bf8bd8cce93e81df19a5283dc3d103cf",
+  "schema_version": 1
+}

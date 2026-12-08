@@ -1,0 +1,29 @@
+{
+  "category": "fluids",
+  "checks": {
+    "bubble_column_state": {
+      "kind": "exact",
+      "value": "minecraft:water[level=0]"
+    },
+    "item_lifted_pos": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": [
+        2.5,
+        3.043,
+        2.5
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "bfd4d25ee547c5658d46d29a6d71a7d7e2dad118ac7eb36414fe0731ca7e9e01",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.379085+00:00",
+  "scenario_id": "fluid_bubble_column_soul_sand",
+  "scenario_sha256": "540670473952e56c32082f43b7325e21dacb8a1a7f4eae02ca9c9cd200973b60",
+  "schema_version": 1
+}

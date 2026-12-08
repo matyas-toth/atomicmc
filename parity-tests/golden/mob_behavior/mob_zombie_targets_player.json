@@ -1,0 +1,24 @@
+{
+  "category": "mob_behavior",
+  "checks": {
+    "player_took_zombie_damage": {
+      "kind": "exact",
+      "value": false
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "zombie_approached_player": {
+      "kind": "exact",
+      "value": false
+    }
+  },
+  "content_sha256": "07e819e87d792ed000754cecf688c9ebbd515375fe0271e7a227d8bea066bc03",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T01:01:00.247636+00:00",
+  "scenario_id": "mob_zombie_targets_player",
+  "scenario_sha256": "dff72bcf593f51422ed313ef5b5f81b3590c91d6e164e2555c80feb25b6585b3",
+  "schema_version": 1
+}

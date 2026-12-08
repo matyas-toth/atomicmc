@@ -1,0 +1,312 @@
+{
+  "category": "gen_blocks",
+  "checks": {
+    "block_dead_brain_coral_fan": {
+      "kind": "exact",
+      "value": "minecraft:dead_brain_coral_fan[waterlogged=true]"
+    },
+    "block_dead_brain_coral_wall_fan": {
+      "kind": "exact",
+      "value": "minecraft:dead_brain_coral_wall_fan[facing=north,waterlogged=true]"
+    },
+    "block_dead_bubble_coral": {
+      "kind": "exact",
+      "value": "minecraft:dead_bubble_coral[waterlogged=true]"
+    },
+    "block_dead_bubble_coral_block": {
+      "kind": "exact",
+      "value": "minecraft:dead_bubble_coral_block"
+    },
+    "block_dead_bubble_coral_fan": {
+      "kind": "exact",
+      "value": "minecraft:dead_bubble_coral_fan[waterlogged=true]"
+    },
+    "block_dead_bubble_coral_wall_fan": {
+      "kind": "exact",
+      "value": "minecraft:dead_bubble_coral_wall_fan[facing=north,waterlogged=true]"
+    },
+    "block_dead_bush": {
+      "kind": "exact",
+      "value": "minecraft:dead_bush"
+    },
+    "block_dead_fire_coral": {
+      "kind": "exact",
+      "value": "minecraft:dead_fire_coral[waterlogged=true]"
+    },
+    "block_dead_fire_coral_block": {
+      "kind": "exact",
+      "value": "minecraft:dead_fire_coral_block"
+    },
+    "block_dead_fire_coral_fan": {
+      "kind": "exact",
+      "value": "minecraft:dead_fire_coral_fan[waterlogged=true]"
+    },
+    "block_dead_fire_coral_wall_fan": {
+      "kind": "exact",
+      "value": "minecraft:dead_fire_coral_wall_fan[facing=north,waterlogged=true]"
+    },
+    "block_dead_horn_coral": {
+      "kind": "exact",
+      "value": "minecraft:dead_horn_coral[waterlogged=true]"
+    },
+    "block_dead_horn_coral_block": {
+      "kind": "exact",
+      "value": "minecraft:dead_horn_coral_block"
+    },
+    "block_dead_horn_coral_fan": {
+      "kind": "exact",
+      "value": "minecraft:dead_horn_coral_fan[waterlogged=true]"
+    },
+    "block_dead_horn_coral_wall_fan": {
+      "kind": "exact",
+      "value": "minecraft:dead_horn_coral_wall_fan[facing=north,waterlogged=true]"
+    },
+    "block_dead_tube_coral": {
+      "kind": "exact",
+      "value": "minecraft:dead_tube_coral[waterlogged=true]"
+    },
+    "block_dead_tube_coral_block": {
+      "kind": "exact",
+      "value": "minecraft:dead_tube_coral_block"
+    },
+    "block_dead_tube_coral_fan": {
+      "kind": "exact",
+      "value": "minecraft:dead_tube_coral_fan[waterlogged=true]"
+    },
+    "block_dead_tube_coral_wall_fan": {
+      "kind": "exact",
+      "value": "minecraft:dead_tube_coral_wall_fan[facing=north,waterlogged=true]"
+    },
+    "block_decorated_pot": {
+      "kind": "exact",
+      "value": "minecraft:decorated_pot[cracked=false,facing=north,waterlogged=false]"
+    },
+    "block_deepslate": {
+      "kind": "exact",
+      "value": "minecraft:deepslate[axis=y]"
+    },
+    "block_deepslate_brick_slab": {
+      "kind": "exact",
+      "value": "minecraft:deepslate_brick_slab[type=bottom,waterlogged=false]"
+    },
+    "block_deepslate_brick_stairs": {
+      "kind": "exact",
+      "value": "minecraft:deepslate_brick_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]"
+    },
+    "block_deepslate_brick_wall": {
+      "kind": "exact",
+      "value": "minecraft:deepslate_brick_wall[east=none,north=none,south=none,up=true,waterlogged=false,west=none]"
+    },
+    "block_deepslate_bricks": {
+      "kind": "exact",
+      "value": "minecraft:deepslate_bricks"
+    },
+    "block_deepslate_coal_ore": {
+      "kind": "exact",
+      "value": "minecraft:deepslate_coal_ore"
+    },
+    "block_deepslate_copper_ore": {
+      "kind": "exact",
+      "value": "minecraft:deepslate_copper_ore"
+    },
+    "block_deepslate_diamond_ore": {
+      "kind": "exact",
+      "value": "minecraft:deepslate_diamond_ore"
+    },
+    "block_deepslate_emerald_ore": {
+      "kind": "exact",
+      "value": "minecraft:deepslate_emerald_ore"
+    },
+    "block_deepslate_gold_ore": {
+      "kind": "exact",
+      "value": "minecraft:deepslate_gold_ore"
+    },
+    "block_deepslate_iron_ore": {
+      "kind": "exact",
+      "value": "minecraft:deepslate_iron_ore"
+    },
+    "block_deepslate_lapis_ore": {
+      "kind": "exact",
+      "value": "minecraft:deepslate_lapis_ore"
+    },
+    "block_deepslate_redstone_ore": {
+      "kind": "exact",
+      "value": "minecraft:deepslate_redstone_ore[lit=false]"
+    },
+    "block_deepslate_tile_slab": {
+      "kind": "exact",
+      "value": "minecraft:deepslate_tile_slab[type=bottom,waterlogged=false]"
+    },
+    "block_deepslate_tile_stairs": {
+      "kind": "exact",
+      "value": "minecraft:deepslate_tile_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]"
+    },
+    "block_deepslate_tile_wall": {
+      "kind": "exact",
+      "value": "minecraft:deepslate_tile_wall[east=none,north=none,south=none,up=true,waterlogged=false,west=none]"
+    },
+    "block_deepslate_tiles": {
+      "kind": "exact",
+      "value": "minecraft:deepslate_tiles"
+    },
+    "block_detector_rail": {
+      "kind": "exact",
+      "value": "minecraft:detector_rail[powered=false,shape=north_south,waterlogged=false]"
+    },
+    "block_diamond_block": {
+      "kind": "exact",
+      "value": "minecraft:diamond_block"
+    },
+    "block_diamond_ore": {
+      "kind": "exact",
+      "value": "minecraft:diamond_ore"
+    },
+    "block_diorite": {
+      "kind": "exact",
+      "value": "minecraft:diorite"
+    },
+    "block_diorite_slab": {
+      "kind": "exact",
+      "value": "minecraft:diorite_slab[type=bottom,waterlogged=false]"
+    },
+    "block_diorite_stairs": {
+      "kind": "exact",
+      "value": "minecraft:diorite_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]"
+    },
+    "block_diorite_wall": {
+      "kind": "exact",
+      "value": "minecraft:diorite_wall[east=none,north=none,south=none,up=true,waterlogged=false,west=none]"
+    },
+    "block_dirt": {
+      "kind": "exact",
+      "value": "minecraft:dirt"
+    },
+    "block_dirt_path": {
+      "kind": "exact",
+      "value": "minecraft:dirt_path"
+    },
+    "block_dispenser": {
+      "kind": "exact",
+      "value": "minecraft:dispenser[facing=north,triggered=false]"
+    },
+    "block_dragon_egg": {
+      "kind": "exact",
+      "value": "minecraft:dragon_egg"
+    },
+    "block_dragon_head": {
+      "kind": "exact",
+      "value": "minecraft:dragon_head[powered=false,rotation=0]"
+    },
+    "block_dragon_wall_head": {
+      "kind": "exact",
+      "value": "minecraft:dragon_wall_head[facing=north,powered=false]"
+    },
+    "block_dried_ghast": {
+      "kind": "exact",
+      "value": "minecraft:dried_ghast[facing=north,hydration=0,waterlogged=false]"
+    },
+    "block_dried_kelp_block": {
+      "kind": "exact",
+      "value": "minecraft:dried_kelp_block"
+    },
+    "block_dripstone_block": {
+      "kind": "exact",
+      "value": "minecraft:dripstone_block"
+    },
+    "block_dropper": {
+      "kind": "exact",
+      "value": "minecraft:dropper[facing=north,triggered=false]"
+    },
+    "block_emerald_block": {
+      "kind": "exact",
+      "value": "minecraft:emerald_block"
+    },
+    "block_emerald_ore": {
+      "kind": "exact",
+      "value": "minecraft:emerald_ore"
+    },
+    "block_enchanting_table": {
+      "kind": "exact",
+      "value": "minecraft:enchanting_table"
+    },
+    "block_end_gateway": {
+      "kind": "exact",
+      "value": "minecraft:end_gateway"
+    },
+    "block_end_portal": {
+      "kind": "exact",
+      "value": "minecraft:end_portal"
+    },
+    "block_end_portal_frame": {
+      "kind": "exact",
+      "value": "minecraft:end_portal_frame[eye=false,facing=north]"
+    },
+    "block_end_rod": {
+      "kind": "exact",
+      "value": "minecraft:end_rod[facing=up]"
+    },
+    "block_end_stone": {
+      "kind": "exact",
+      "value": "minecraft:end_stone"
+    },
+    "block_end_stone_brick_slab": {
+      "kind": "exact",
+      "value": "minecraft:end_stone_brick_slab[type=bottom,waterlogged=false]"
+    },
+    "block_end_stone_brick_stairs": {
+      "kind": "exact",
+      "value": "minecraft:end_stone_brick_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]"
+    },
+    "block_end_stone_brick_wall": {
+      "kind": "exact",
+      "value": "minecraft:end_stone_brick_wall[east=none,north=none,south=none,up=true,waterlogged=false,west=none]"
+    },
+    "block_end_stone_bricks": {
+      "kind": "exact",
+      "value": "minecraft:end_stone_bricks"
+    },
+    "block_ender_chest": {
+      "kind": "exact",
+      "value": "minecraft:ender_chest[facing=north,waterlogged=false]"
+    },
+    "block_exposed_chiseled_copper": {
+      "kind": "exact",
+      "value": "minecraft:exposed_chiseled_copper"
+    },
+    "block_exposed_copper": {
+      "kind": "exact",
+      "value": "minecraft:exposed_copper"
+    },
+    "block_exposed_copper_bulb": {
+      "kind": "exact",
+      "value": "minecraft:exposed_copper_bulb[lit=false,powered=false]"
+    },
+    "block_exposed_copper_door": {
+      "kind": "exact",
+      "value": "minecraft:exposed_copper_door[facing=north,half=lower,hinge=left,open=false,powered=false]"
+    },
+    "block_exposed_copper_grate": {
+      "kind": "exact",
+      "value": "minecraft:exposed_copper_grate[waterlogged=false]"
+    },
+    "block_exposed_copper_trapdoor": {
+      "kind": "exact",
+      "value": "minecraft:exposed_copper_trapdoor[facing=north,half=bottom,open=false,powered=false,waterlogged=false]"
+    },
+    "block_exposed_cut_copper": {
+      "kind": "exact",
+      "value": "minecraft:exposed_cut_copper"
+    },
+    "block_exposed_cut_copper_slab": {
+      "kind": "exact",
+      "value": "minecraft:exposed_cut_copper_slab[type=bottom,waterlogged=false]"
+    }
+  },
+  "content_sha256": "8af3c320a7ebddf16275ebf0b3b47f04ed8e9102da93ef0ec8927f9927b75b83",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T01:17:39.908137+00:00",
+  "scenario_id": "gen_blocks_batch_04",
+  "scenario_sha256": "4991dd2bc0854b0243e419b21c91642552e8fd00b7272239ca0d4339db21f6e2",
+  "schema_version": 1
+}

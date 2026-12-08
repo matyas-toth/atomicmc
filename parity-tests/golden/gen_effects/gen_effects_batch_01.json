@@ -1,0 +1,298 @@
+{
+  "category": "gen_effects",
+  "checks": {
+    "effect_instant_damage_amp0": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": null,
+        "hp_delta": -6.0,
+        "max_health": 20.0,
+        "present": false,
+        "speed": 0.1
+      }
+    },
+    "effect_instant_damage_amp1": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": null,
+        "hp_delta": -12.0,
+        "max_health": 20.0,
+        "present": false,
+        "speed": 0.1
+      }
+    },
+    "effect_instant_health_amp0": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": null,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": false,
+        "speed": 0.1
+      }
+    },
+    "effect_instant_health_amp1": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": null,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": false,
+        "speed": 0.1
+      }
+    },
+    "effect_invisibility_amp0": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 0,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_invisibility_amp1": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 1,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_jump_boost_amp0": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 0,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_jump_boost_amp1": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 1,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_levitation_amp0": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 0,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_levitation_amp1": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 1,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_luck_amp0": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 0,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_luck_amp1": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 1,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_mining_fatigue_amp0": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 0,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_mining_fatigue_amp1": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 1,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_nausea_amp0": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 0,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_nausea_amp1": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 1,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_night_vision_amp0": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 0,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_night_vision_amp1": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 1,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_oozing_amp0": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 0,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_oozing_amp1": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 1,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_poison_amp0": {
+      "eps": 1.5,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 0,
+        "hp_delta": -2.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_poison_amp1": {
+      "eps": 1.5,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 1,
+        "hp_delta": -2.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_raid_omen_amp0": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 0,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_raid_omen_amp1": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 1,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_regeneration_amp0": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 0,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_regeneration_amp1": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 1,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    }
+  },
+  "content_sha256": "d11c72ac5c80df3d4efdaff7816ff43b2c2f7984777cefd3ae0d2ca9f124a3a8",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:44:37.005300+00:00",
+  "scenario_id": "gen_effects_batch_01",
+  "scenario_sha256": "d7fbd37ae2614160db91e5a1c1a2438aec75da88e0526bfc8d6938cebc483a9b",
+  "schema_version": 1
+}

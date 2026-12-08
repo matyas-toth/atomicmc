@@ -1,0 +1,132 @@
+{
+  "category": "gen_recipes",
+  "checks": {
+    "recipe_blast_furnace_deepslate_diamond_ore_to_diamond": {
+      "kind": "exact",
+      "value": "commands.data.block.query(164, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:diamond\", count: 1}])"
+    },
+    "recipe_blast_furnace_deepslate_emerald_ore_to_emerald": {
+      "kind": "exact",
+      "value": "commands.data.block.query(160, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:emerald\", count: 1}])"
+    },
+    "recipe_blast_furnace_deepslate_gold_ore_to_gold_ingot": {
+      "kind": "exact",
+      "value": "commands.data.block.query(165, 120, 2, [{Slot: 0b, id: \"minecraft:deepslate_gold_ore\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 2}, {Slot: 2b, id: \"minecraft:diamond\", count: 1}])"
+    },
+    "recipe_blast_furnace_diamond_ore_to_diamond": {
+      "kind": "exact",
+      "value": "commands.data.block.query(165, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:diamond\", count: 1}])"
+    },
+    "recipe_blast_furnace_emerald_ore_to_emerald": {
+      "kind": "exact",
+      "value": "commands.data.block.query(161, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:emerald\", count: 1}])"
+    },
+    "recipe_blast_furnace_gold_ore_to_gold_ingot": {
+      "kind": "exact",
+      "value": "commands.data.block.query(156, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:gold_ingot\", count: 1}])"
+    },
+    "recipe_blast_furnace_golden_pickaxe_to_gold_nugget": {
+      "kind": "exact",
+      "value": "commands.data.block.query(163, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:gold_nugget\", count: 1}])"
+    },
+    "recipe_blast_furnace_nether_gold_ore_to_gold_ingot": {
+      "kind": "exact",
+      "value": "commands.data.block.query(157, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:gold_ingot\", count: 1}])"
+    },
+    "recipe_blast_furnace_raw_gold_to_gold_ingot": {
+      "kind": "exact",
+      "value": "commands.data.block.query(158, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:gold_ingot\", count: 1}])"
+    },
+    "recipe_furnace_cobbled_deepslate_to_deepslate": {
+      "kind": "exact",
+      "value": "commands.data.block.query(163, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:deepslate\", count: 1}])"
+    },
+    "recipe_furnace_cyan_terracotta_to_cyan_glazed_terracotta": {
+      "kind": "exact",
+      "value": "commands.data.block.query(162, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:cyan_glazed_terracotta\", count: 1}])"
+    },
+    "recipe_furnace_deepslate_bricks_to_cracked_deepslate_bricks": {
+      "kind": "exact",
+      "value": "commands.data.block.query(157, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:cracked_deepslate_bricks\", count: 1}])"
+    },
+    "recipe_furnace_deepslate_diamond_ore_to_diamond": {
+      "kind": "exact",
+      "value": "commands.data.block.query(156, 120, 2, [{Slot: 0b, id: \"minecraft:deepslate_diamond_ore\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 2}, {Slot: 2b, id: \"minecraft:copper_ingot\", count: 1}])"
+    },
+    "recipe_furnace_deepslate_emerald_ore_to_emerald": {
+      "kind": "exact",
+      "value": "commands.data.block.query(162, 120, 2, [{Slot: 0b, id: \"minecraft:deepslate_emerald_ore\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 2}, {Slot: 2b, id: \"minecraft:cyan_glazed_terracotta\", count: 1}])"
+    },
+    "recipe_furnace_deepslate_gold_ore_to_gold_ingot": {
+      "kind": "exact",
+      "value": "commands.data.block.query(159, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:gold_ingot\", count: 1}])"
+    },
+    "recipe_furnace_deepslate_tiles_to_cracked_deepslate_tiles": {
+      "kind": "exact",
+      "value": "commands.data.block.query(158, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:cracked_deepslate_tiles\", count: 1}])"
+    },
+    "recipe_furnace_diamond_ore_to_diamond": {
+      "kind": "exact",
+      "value": "commands.data.block.query(157, 120, 2, [{Slot: 0b, id: \"minecraft:diamond_ore\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 2}, {Slot: 2b, id: \"minecraft:cracked_deepslate_bricks\", count: 1}])"
+    },
+    "recipe_furnace_emerald_ore_to_emerald": {
+      "kind": "exact",
+      "value": "commands.data.block.query(163, 120, 2, [{Slot: 0b, id: \"minecraft:emerald_ore\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 2}, {Slot: 2b, id: \"minecraft:deepslate\", count: 1}])"
+    },
+    "recipe_furnace_gold_ore_to_gold_ingot": {
+      "kind": "exact",
+      "value": "commands.data.block.query(160, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:gold_ingot\", count: 1}])"
+    },
+    "recipe_furnace_golden_pickaxe_to_gold_nugget": {
+      "kind": "exact",
+      "value": "commands.data.block.query(164, 120, 2, [{Slot: 0b, id: \"minecraft:golden_pickaxe\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 2}, {Slot: 2b, id: \"minecraft:glass\", count: 1}])"
+    },
+    "recipe_furnace_gray_terracotta_to_gray_glazed_terracotta": {
+      "kind": "exact",
+      "value": "commands.data.block.query(165, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:gray_glazed_terracotta\", count: 1}])"
+    },
+    "recipe_furnace_kelp_to_dried_kelp": {
+      "kind": "exact",
+      "value": "commands.data.block.query(158, 120, 2, [{Slot: 0b, id: \"minecraft:kelp\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 2}, {Slot: 2b, id: \"minecraft:cracked_deepslate_tiles\", count: 1}])"
+    },
+    "recipe_furnace_nether_bricks_to_cracked_nether_bricks": {
+      "kind": "exact",
+      "value": "commands.data.block.query(159, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:cracked_nether_bricks\", count: 1}])"
+    },
+    "recipe_furnace_nether_gold_ore_to_gold_ingot": {
+      "kind": "exact",
+      "value": "commands.data.block.query(161, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:gold_ingot\", count: 1}])"
+    },
+    "recipe_furnace_polished_blackstone_bricks_to_cracked_polished_blackstone_bricks": {
+      "kind": "exact",
+      "value": "commands.data.block.query(160, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:cracked_polished_blackstone_bricks\", count: 1}])"
+    },
+    "recipe_furnace_raw_copper_to_copper_ingot": {
+      "kind": "exact",
+      "value": "commands.data.block.query(156, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:copper_ingot\", count: 1}])"
+    },
+    "recipe_furnace_raw_gold_to_gold_ingot": {
+      "kind": "exact",
+      "value": "commands.data.block.query(162, 120, 2, [{Slot: 0b, id: \"minecraft:raw_gold\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 2}, {Slot: 2b, id: \"minecraft:cyan_glazed_terracotta\", count: 1}])"
+    },
+    "recipe_furnace_sand_to_glass": {
+      "kind": "exact",
+      "value": "commands.data.block.query(164, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:glass\", count: 1}])"
+    },
+    "recipe_furnace_stone_bricks_to_cracked_stone_bricks": {
+      "kind": "exact",
+      "value": "commands.data.block.query(161, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:cracked_stone_bricks\", count: 1}])"
+    },
+    "recipe_smoker_kelp_to_dried_kelp": {
+      "kind": "exact",
+      "value": "commands.data.block.query(159, 120, 2, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:dried_kelp\", count: 1}])"
+    }
+  },
+  "content_sha256": "bc18b03738a2824b8705cdf8d71119a0040e6e60663cd00a66a1cfe0230921d5",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.990501+00:00",
+  "scenario_id": "gen_recipes_cook_batch_01",
+  "scenario_sha256": "1f1732f993a6d3914fe5b2761a25f3061acdbf5f85b6b5ff1b186e564803c097",
+  "schema_version": 1
+}

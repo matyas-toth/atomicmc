@@ -1,0 +1,24 @@
+{
+  "category": "vitals",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "xp_level": {
+      "kind": "exact",
+      "value": 2
+    },
+    "xp_total": {
+      "kind": "exact",
+      "value": 25
+    }
+  },
+  "content_sha256": "14c962c5bae4c293e58058ed9036c85b4a20423a89f8743d43761c204fab440d",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T22:45:23.651779+00:00",
+  "scenario_id": "vitals_xp_orb_pickup",
+  "scenario_sha256": "71a207793e5783517c2fd6a3168b2495b3e99cfc31eccb5b9108272f8871a167",
+  "schema_version": 1
+}

@@ -1,0 +1,20 @@
+{
+  "category": "fluids",
+  "checks": {
+    "magma_bubble_state": {
+      "kind": "exact",
+      "value": "minecraft:water[level=0]"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "726840e18793968a851f2ae824e1ed4214a8a5544aa60a43ac6bb057f5134978",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.380087+00:00",
+  "scenario_id": "fluid_bubble_column_magma",
+  "scenario_sha256": "9d99a3ff2104f04fd350c387c6fd8d6d7d11253343a966a9d6a7e43a5e817bed",
+  "schema_version": 1
+}

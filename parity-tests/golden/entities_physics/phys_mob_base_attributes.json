@@ -1,0 +1,54 @@
+{
+  "category": "entities_physics",
+  "checks": {
+    "mob_base_attributes": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "chicken": {
+          "max_health": 4.0,
+          "movement_speed": 0.25
+        },
+        "cow": {
+          "max_health": 10.0,
+          "movement_speed": 0.2
+        },
+        "creeper": {
+          "max_health": 20.0,
+          "movement_speed": 0.25
+        },
+        "enderman": {
+          "max_health": 40.0,
+          "movement_speed": 0.3
+        },
+        "iron_golem": {
+          "max_health": 100.0,
+          "movement_speed": 0.25
+        },
+        "skeleton": {
+          "max_health": 20.0,
+          "movement_speed": 0.25
+        },
+        "spider": {
+          "max_health": 16.0,
+          "movement_speed": 0.3
+        },
+        "zombie": {
+          "max_health": 20.0,
+          "movement_speed": 0.23
+        }
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "0f8906d55cd53148602e324155be6c41b3899d2af7b2df28b31a03ce098d2a10",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.398091+00:00",
+  "scenario_id": "phys_mob_base_attributes",
+  "scenario_sha256": "fabc32ecd365d5b21a8b7c79660c19c785facda7538badf93c2f7b8ea855f231",
+  "schema_version": 1
+}

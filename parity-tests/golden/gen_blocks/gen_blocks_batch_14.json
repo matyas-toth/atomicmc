@@ -1,0 +1,232 @@
+{
+  "category": "gen_blocks",
+  "checks": {
+    "block_waxed_weathered_copper_bulb": {
+      "kind": "exact",
+      "value": "minecraft:waxed_weathered_copper_bulb[lit=false,powered=false]"
+    },
+    "block_waxed_weathered_copper_door": {
+      "kind": "exact",
+      "value": "minecraft:waxed_weathered_copper_door[facing=north,half=lower,hinge=left,open=false,powered=false]"
+    },
+    "block_waxed_weathered_copper_grate": {
+      "kind": "exact",
+      "value": "minecraft:waxed_weathered_copper_grate[waterlogged=false]"
+    },
+    "block_waxed_weathered_copper_trapdoor": {
+      "kind": "exact",
+      "value": "minecraft:waxed_weathered_copper_trapdoor[facing=north,half=bottom,open=false,powered=false,waterlogged=false]"
+    },
+    "block_waxed_weathered_cut_copper": {
+      "kind": "exact",
+      "value": "minecraft:waxed_weathered_cut_copper"
+    },
+    "block_waxed_weathered_cut_copper_slab": {
+      "kind": "exact",
+      "value": "minecraft:waxed_weathered_cut_copper_slab[type=bottom,waterlogged=false]"
+    },
+    "block_waxed_weathered_cut_copper_stairs": {
+      "kind": "exact",
+      "value": "minecraft:waxed_weathered_cut_copper_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]"
+    },
+    "block_weathered_chiseled_copper": {
+      "kind": "exact",
+      "value": "minecraft:weathered_chiseled_copper"
+    },
+    "block_weathered_copper": {
+      "kind": "exact",
+      "value": "minecraft:weathered_copper"
+    },
+    "block_weathered_copper_bulb": {
+      "kind": "exact",
+      "value": "minecraft:weathered_copper_bulb[lit=false,powered=false]"
+    },
+    "block_weathered_copper_door": {
+      "kind": "exact",
+      "value": "minecraft:weathered_copper_door[facing=north,half=lower,hinge=left,open=false,powered=false]"
+    },
+    "block_weathered_copper_grate": {
+      "kind": "exact",
+      "value": "minecraft:weathered_copper_grate[waterlogged=false]"
+    },
+    "block_weathered_copper_trapdoor": {
+      "kind": "exact",
+      "value": "minecraft:weathered_copper_trapdoor[facing=north,half=bottom,open=false,powered=false,waterlogged=false]"
+    },
+    "block_weathered_cut_copper": {
+      "kind": "exact",
+      "value": "minecraft:weathered_cut_copper"
+    },
+    "block_weathered_cut_copper_slab": {
+      "kind": "exact",
+      "value": "minecraft:weathered_cut_copper_slab[type=bottom,waterlogged=false]"
+    },
+    "block_weathered_cut_copper_stairs": {
+      "kind": "exact",
+      "value": "minecraft:weathered_cut_copper_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]"
+    },
+    "block_weeping_vines": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "block_weeping_vines_plant": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "block_wet_sponge": {
+      "kind": "exact",
+      "value": "minecraft:wet_sponge"
+    },
+    "block_wheat": {
+      "kind": "exact",
+      "value": "minecraft:wheat[age=0]"
+    },
+    "block_white_banner": {
+      "kind": "exact",
+      "value": "minecraft:white_banner[rotation=0]"
+    },
+    "block_white_bed": {
+      "kind": "exact",
+      "value": "minecraft:white_bed[facing=north,occupied=false,part=foot]"
+    },
+    "block_white_candle": {
+      "kind": "exact",
+      "value": "minecraft:white_candle[candles=1,lit=false,waterlogged=false]"
+    },
+    "block_white_candle_cake": {
+      "kind": "exact",
+      "value": "minecraft:white_candle_cake[lit=false]"
+    },
+    "block_white_carpet": {
+      "kind": "exact",
+      "value": "minecraft:white_carpet"
+    },
+    "block_white_concrete": {
+      "kind": "exact",
+      "value": "minecraft:white_concrete"
+    },
+    "block_white_concrete_powder": {
+      "kind": "exact",
+      "value": "minecraft:white_concrete_powder"
+    },
+    "block_white_glazed_terracotta": {
+      "kind": "exact",
+      "value": "minecraft:white_glazed_terracotta[facing=north]"
+    },
+    "block_white_shulker_box": {
+      "kind": "exact",
+      "value": "minecraft:white_shulker_box[facing=up]"
+    },
+    "block_white_stained_glass": {
+      "kind": "exact",
+      "value": "minecraft:white_stained_glass"
+    },
+    "block_white_stained_glass_pane": {
+      "kind": "exact",
+      "value": "minecraft:white_stained_glass_pane[east=false,north=false,south=false,waterlogged=false,west=false]"
+    },
+    "block_white_terracotta": {
+      "kind": "exact",
+      "value": "minecraft:white_terracotta"
+    },
+    "block_white_tulip": {
+      "kind": "exact",
+      "value": "minecraft:white_tulip"
+    },
+    "block_white_wall_banner": {
+      "kind": "exact",
+      "value": "minecraft:white_wall_banner[facing=north]"
+    },
+    "block_white_wool": {
+      "kind": "exact",
+      "value": "minecraft:white_wool"
+    },
+    "block_wildflowers": {
+      "kind": "exact",
+      "value": "minecraft:wildflowers[facing=north,flower_amount=1]"
+    },
+    "block_wither_rose": {
+      "kind": "exact",
+      "value": "minecraft:wither_rose"
+    },
+    "block_wither_skeleton_skull": {
+      "kind": "exact",
+      "value": "minecraft:wither_skeleton_skull[powered=false,rotation=0]"
+    },
+    "block_wither_skeleton_wall_skull": {
+      "kind": "exact",
+      "value": "minecraft:wither_skeleton_wall_skull[facing=north,powered=false]"
+    },
+    "block_yellow_banner": {
+      "kind": "exact",
+      "value": "minecraft:yellow_banner[rotation=0]"
+    },
+    "block_yellow_bed": {
+      "kind": "exact",
+      "value": "minecraft:yellow_bed[facing=north,occupied=false,part=foot]"
+    },
+    "block_yellow_candle": {
+      "kind": "exact",
+      "value": "minecraft:yellow_candle[candles=1,lit=false,waterlogged=false]"
+    },
+    "block_yellow_candle_cake": {
+      "kind": "exact",
+      "value": "minecraft:yellow_candle_cake[lit=false]"
+    },
+    "block_yellow_carpet": {
+      "kind": "exact",
+      "value": "minecraft:yellow_carpet"
+    },
+    "block_yellow_concrete": {
+      "kind": "exact",
+      "value": "minecraft:yellow_concrete"
+    },
+    "block_yellow_concrete_powder": {
+      "kind": "exact",
+      "value": "minecraft:yellow_concrete_powder"
+    },
+    "block_yellow_glazed_terracotta": {
+      "kind": "exact",
+      "value": "minecraft:yellow_glazed_terracotta[facing=north]"
+    },
+    "block_yellow_shulker_box": {
+      "kind": "exact",
+      "value": "minecraft:yellow_shulker_box[facing=up]"
+    },
+    "block_yellow_stained_glass": {
+      "kind": "exact",
+      "value": "minecraft:yellow_stained_glass"
+    },
+    "block_yellow_stained_glass_pane": {
+      "kind": "exact",
+      "value": "minecraft:yellow_stained_glass_pane[east=false,north=false,south=false,waterlogged=false,west=false]"
+    },
+    "block_yellow_terracotta": {
+      "kind": "exact",
+      "value": "minecraft:yellow_terracotta"
+    },
+    "block_yellow_wall_banner": {
+      "kind": "exact",
+      "value": "minecraft:yellow_wall_banner[facing=north]"
+    },
+    "block_yellow_wool": {
+      "kind": "exact",
+      "value": "minecraft:yellow_wool"
+    },
+    "block_zombie_head": {
+      "kind": "exact",
+      "value": "minecraft:zombie_head[powered=false,rotation=0]"
+    },
+    "block_zombie_wall_head": {
+      "kind": "exact",
+      "value": "minecraft:zombie_wall_head[facing=north,powered=false]"
+    }
+  },
+  "content_sha256": "3a9131be546e215d2e46ceb9b3dca2a008aab2ff4f2c4bb9558253190ac69db5",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T01:17:39.922729+00:00",
+  "scenario_id": "gen_blocks_batch_14",
+  "scenario_sha256": "f1fdedbfe92c1022b90fcf18881cd1f5629c058fa1f44e9ee0cecbe780c08806",
+  "schema_version": 1
+}

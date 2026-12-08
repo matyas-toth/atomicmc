@@ -1,0 +1,24 @@
+{
+  "category": "crafting",
+  "checks": {
+    "fuel_burn_durations": {
+      "kind": "exact",
+      "value": {
+        "blaze_rod": 2400,
+        "coal": 1600,
+        "oak_planks": 300
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "2a349389e3613ed8804dfb87d34be7e972e1c3bbd36442b530d6d46248b38924",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.929219+00:00",
+  "scenario_id": "craft_fuel_burn_times",
+  "scenario_sha256": "b39a2db63925b6d3b584f64c954d4c899c2911c9a931e454caac23ec02c4c508",
+  "schema_version": 1
+}

@@ -1,0 +1,33 @@
+{
+  "category": "inventory",
+  "checks": {
+    "shulker_no_nest_state": {
+      "kind": "exact",
+      "value": {
+        "cursor": {
+          "count": 1,
+          "item": "minecraft:shulker_box"
+        },
+        "menu_type": 20,
+        "properties": {},
+        "slots": {
+          "0": {
+            "count": 7,
+            "item": "minecraft:emerald"
+          }
+        }
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "7fac7855e338dc21d5de7f5d5a6e9b3803dbf64ed697e17dfe0bd1eb6c24aa98",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.320356+00:00",
+  "scenario_id": "inv_shulker_box_no_nest",
+  "scenario_sha256": "8c344d4940fbe399cc76d8ed2fc4bc225c32726a0f2ee41baf3020f774b09e46",
+  "schema_version": 1
+}

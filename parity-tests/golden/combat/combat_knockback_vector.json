@@ -1,0 +1,30 @@
+{
+  "category": "combat",
+  "checks": {
+    "has_knockback_motion": {
+      "kind": "exact",
+      "value": true
+    },
+    "kb_vx": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": 0.18962
+    },
+    "kb_vy": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": 0.4
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "e97637a81a4ee68c1aba4fcb8e7effc536e9f4da141eedb466a3e4bd9138161d",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.286358+00:00",
+  "scenario_id": "combat_knockback_vector",
+  "scenario_sha256": "660316497bce91f2884d2bda0c63719f386da5a5b6842a1b71661765a82a8c5c",
+  "schema_version": 1
+}

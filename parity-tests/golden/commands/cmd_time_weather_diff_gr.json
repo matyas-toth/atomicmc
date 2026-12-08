@@ -1,0 +1,30 @@
+{
+  "category": "commands",
+  "checks": {
+    "difficulty_normal_echo": {
+      "kind": "exact",
+      "value": true
+    },
+    "gamerule_true_echo": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "time_query_12000": {
+      "kind": "exact",
+      "value": [
+        "12000"
+      ]
+    }
+  },
+  "content_sha256": "fa798db5515e779acda6211f1806025a7f31b96b86930e3aef75d5cdd96e712b",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:56.569757+00:00",
+  "scenario_id": "cmd_time_weather_diff_gr",
+  "scenario_sha256": "621cce62523d5dad796de6b47a36be3c5604dd4d2b5cc1219f3588b14113ff61",
+  "schema_version": 1
+}

@@ -1,0 +1,39 @@
+{
+  "category": "fluids",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "water_at_40t": {
+      "kind": "exact",
+      "value": {
+        "0": "minecraft:water[level=0]",
+        "1": "minecraft:water[level=1]",
+        "2": "minecraft:water[level=2]",
+        "3": "minecraft:water[level=3]",
+        "4": "minecraft:water[level=4]",
+        "5": "minecraft:water[level=5]",
+        "6": "minecraft:water[level=6]",
+        "7": "minecraft:water[level=7]",
+        "8": "minecraft:air"
+      }
+    },
+    "water_at_5t": {
+      "kind": "exact",
+      "value": {
+        "0": "minecraft:water[level=0]",
+        "1": "minecraft:water[level=1]",
+        "2": "minecraft:air",
+        "3": "minecraft:air"
+      }
+    }
+  },
+  "content_sha256": "cce0c3cf624f7ff0bbf42fbd3860289c9813040bfb235b510cde0389ede009a7",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.371992+00:00",
+  "scenario_id": "fluid_water_spread_5t",
+  "scenario_sha256": "c64ffa2eb1cc138dc1f2a6f1d415562a3f3d087cb6811b55157b1b66b8c6a50f",
+  "schema_version": 1
+}

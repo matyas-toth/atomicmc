@@ -1,0 +1,20 @@
+{
+  "category": "blocks",
+  "checks": {
+    "broken_at_expected_time": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "852c9f01649f96b499e401feab0e8a4d448d43f98a5b93757fe05dd6152675f8",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.942501+00:00",
+  "scenario_id": "block_break_stone_diamond_pickaxe_eff5",
+  "scenario_sha256": "8e65038aab2854cda941bdf98c22486532bec7f36513da22c1f86b3fec1217d2",
+  "schema_version": 1
+}

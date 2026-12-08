@@ -5,3 +5,5 @@ dashboard/node_modules/
 dashboard/.next/
 *.log
 *.tmp
+__pycache__/
+*.pyc

@@ -1,0 +1,28 @@
+{
+  "category": "entities_physics",
+  "checks": {
+    "explode_packet_sent": {
+      "kind": "exact",
+      "value": true
+    },
+    "stone_destroyed_at_83t": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "stone_intact_at_78t": {
+      "kind": "exact",
+      "value": "minecraft:stone"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "8ac217d4453ce9eab335b4d1f6a2aa222bcb3bc3c3f36217e1e5fc0ac9d05aed",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.386086+00:00",
+  "scenario_id": "phys_tnt_80t_explosion",
+  "scenario_sha256": "ea5aa9ee02a5b914dcfea2bfb422010ce12fd2d78a53757b251e553a5eaa196d",
+  "schema_version": 1
+}

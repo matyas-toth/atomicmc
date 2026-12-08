@@ -1,0 +1,32 @@
+{
+  "category": "inventory",
+  "checks": {
+    "after_creative_clone": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "slots": {
+          "36": {
+            "count": 1,
+            "item": "minecraft:diamond"
+          },
+          "37": {
+            "count": 64,
+            "item": "minecraft:diamond"
+          }
+        }
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "cbf0b709301827fea3b38960b5055f85abce06afb8d5b074fbf6eb5b85aa8d0f",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.308357+00:00",
+  "scenario_id": "inv_click_creative_clone",
+  "scenario_sha256": "b299cfae82f297c7450ce1dbd73deb2825d9b634d164b182a40f924040a8ef57",
+  "schema_version": 1
+}

@@ -1,0 +1,32 @@
+{
+  "category": "crafting",
+  "checks": {
+    "inv_after_2x2_planks": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "slots": {
+          "36": {
+            "count": 1,
+            "item": "minecraft:oak_log"
+          },
+          "44": {
+            "count": 4,
+            "item": "minecraft:oak_planks"
+          }
+        }
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "ee0975092c2cd171211d4a3806f4f79e12959a93d126d9cc3bc9f4fd63ce6923",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.921958+00:00",
+  "scenario_id": "craft_2x2_planks",
+  "scenario_sha256": "c462591e46201dacc374ca1901278d580a9cf0b3076582bc273a10cf4bb0013a",
+  "schema_version": 1
+}

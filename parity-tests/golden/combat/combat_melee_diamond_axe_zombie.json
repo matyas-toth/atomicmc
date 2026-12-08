@@ -1,0 +1,31 @@
+{
+  "category": "combat",
+  "checks": {
+    "damage_dealt": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": 8.856
+    },
+    "hp_after": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": 11.144
+    },
+    "hp_before": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": 20.0
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "97be1fe6f86c51537022897a7ce3357dc5df71669fb1b5cb369361b389f8d0ed",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.264681+00:00",
+  "scenario_id": "combat_melee_diamond_axe_zombie",
+  "scenario_sha256": "3790a9b4e1436523b3a2978e0026797a7a4fa263ebaae26aaaad067f1f1b0af9",
+  "schema_version": 1
+}

@@ -1,0 +1,28 @@
+{
+  "category": "commands",
+  "checks": {
+    "enchanted_sword_slot": {
+      "kind": "exact",
+      "value": {
+        "components": {
+          "enchantments": {
+            "sharpness": 5
+          }
+        },
+        "count": 1,
+        "item": "minecraft:diamond_sword"
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "177557ebd751618855d7863162ad4faf3ae8eaa67cf2a23b13bf7e11018ea7f3",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:44:36.998925+00:00",
+  "scenario_id": "cmd_enchant_valid_invalid",
+  "scenario_sha256": "482ad0ca0b83193067ee31668211cc42ba244c3a8922397d50c3943c621f7694",
+  "schema_version": 1
+}

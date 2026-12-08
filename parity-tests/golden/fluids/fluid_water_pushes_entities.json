@@ -1,0 +1,34 @@
+{
+  "category": "fluids",
+  "checks": {
+    "item_pushed_pos": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": [
+        6.875,
+        0.186,
+        0.5
+      ]
+    },
+    "pig_pushed_pos": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": [
+        3.5,
+        0.1,
+        0.5
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "0e4423f02b627658a07672a835a19fcc8731056e596d5aa706ee79ac21f975f0",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.380087+00:00",
+  "scenario_id": "fluid_water_pushes_entities",
+  "scenario_sha256": "751adf5ec6de6501beedbd367bcfd3d6b38749b91f54e2d6a4b0bc37e7d95f5e",
+  "schema_version": 1
+}

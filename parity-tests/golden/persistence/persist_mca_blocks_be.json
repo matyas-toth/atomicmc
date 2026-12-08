@@ -1,0 +1,48 @@
+{
+  "category": "persistence",
+  "checks": {
+    "mca_block_entities": {
+      "kind": "exact",
+      "value": [
+        {
+          "Items": [
+            {
+              "Slot": 0,
+              "count": 5,
+              "id": "minecraft:netherite_ingot"
+            }
+          ],
+          "components": {},
+          "id": "minecraft:chest",
+          "keepPacked": 0,
+          "x": 2,
+          "y": 0,
+          "z": 0
+        }
+      ]
+    },
+    "mca_blocks": {
+      "kind": "exact",
+      "value": {
+        "2,0,0": "minecraft:chest[facing=north,type=single,waterlogged=false]",
+        "3,0,0": "minecraft:diamond_block",
+        "4,0,0": "minecraft:oak_slab[type=top,waterlogged=false]"
+      }
+    },
+    "mca_files_present": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "6af047f70fd02a3547df94a566be4f9e6fe447370bcba24f48232d185c16739f",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:56.553879+00:00",
+  "scenario_id": "persist_mca_blocks_be",
+  "scenario_sha256": "9ff19e6d7c504077f0a7246f04e39d2f5580e5400b4418bcb00cfa42d2b58c73",
+  "schema_version": 1
+}

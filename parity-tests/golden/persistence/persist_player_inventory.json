@@ -1,0 +1,74 @@
+{
+  "category": "persistence",
+  "checks": {
+    "inventory_after_restart": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "slots": {
+          "36": {
+            "components": {
+              "enchantments": {
+                "sharpness": 5,
+                "unbreaking": 3
+              }
+            },
+            "count": 1,
+            "item": "minecraft:diamond_sword"
+          },
+          "37": {
+            "components": {
+              "custom_name": "\"SavedApple\""
+            },
+            "count": 12,
+            "item": "minecraft:apple"
+          },
+          "38": {
+            "count": 1,
+            "item": "minecraft:shulker_box"
+          }
+        }
+      }
+    },
+    "inventory_before_restart": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "slots": {
+          "36": {
+            "components": {
+              "enchantments": {
+                "sharpness": 5,
+                "unbreaking": 3
+              }
+            },
+            "count": 1,
+            "item": "minecraft:diamond_sword"
+          },
+          "37": {
+            "components": {
+              "custom_name": "\"SavedApple\""
+            },
+            "count": 12,
+            "item": "minecraft:apple"
+          },
+          "38": {
+            "count": 1,
+            "item": "minecraft:shulker_box"
+          }
+        }
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "473cc288719590e2ddab71c9e4734537d1b732f0432f20e761d5cd70aacd4ae2",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:56.544434+00:00",
+  "scenario_id": "persist_player_inventory",
+  "scenario_sha256": "351ad64bbbee0058aff27e4f2aa8e90c08b00a61b76e625c06e3070151eed4fe",
+  "schema_version": 1
+}

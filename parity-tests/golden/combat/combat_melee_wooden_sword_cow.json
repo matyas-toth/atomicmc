@@ -1,0 +1,31 @@
+{
+  "category": "combat",
+  "checks": {
+    "damage_dealt": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": 4.0
+    },
+    "hp_after": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": 6.0
+    },
+    "hp_before": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": 10.0
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "b59f52d59c18255365ce605de80dd5b0fcc0f10b3227d0872b00b77d78485c3c",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.259674+00:00",
+  "scenario_id": "combat_melee_wooden_sword_cow",
+  "scenario_sha256": "d560bbd935bf440ae7563023e816e90bc2e0592d8a2fdf6c703717b4162aa55b",
+  "schema_version": 1
+}

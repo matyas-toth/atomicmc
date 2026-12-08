@@ -1,0 +1,24 @@
+{
+  "category": "commands",
+  "checks": {
+    "cow_dead_after_kill": {
+      "kind": "exact",
+      "value": true
+    },
+    "cow_hp_after_damage_4": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.cow, 6.0f)"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "b67fb6b550d2114290e63f495359d5befddcc60a6e91a44fba9485ed407e0c6f",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:56.565651+00:00",
+  "scenario_id": "cmd_damage_and_kill",
+  "scenario_sha256": "5bd178e39ed23e49c514b84de4c3359a21e4f0a8268f9f97eb206e5502b4890f",
+  "schema_version": 1
+}

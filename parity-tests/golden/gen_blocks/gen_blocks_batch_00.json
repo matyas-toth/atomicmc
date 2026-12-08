@@ -1,0 +1,312 @@
+{
+  "category": "gen_blocks",
+  "checks": {
+    "block_acacia_button": {
+      "kind": "exact",
+      "value": "minecraft:acacia_button[face=wall,facing=north,powered=false]"
+    },
+    "block_acacia_door": {
+      "kind": "exact",
+      "value": "minecraft:acacia_door[facing=north,half=lower,hinge=left,open=false,powered=false]"
+    },
+    "block_acacia_fence": {
+      "kind": "exact",
+      "value": "minecraft:acacia_fence[east=false,north=false,south=false,waterlogged=false,west=false]"
+    },
+    "block_acacia_fence_gate": {
+      "kind": "exact",
+      "value": "minecraft:acacia_fence_gate[facing=north,in_wall=false,open=false,powered=false]"
+    },
+    "block_acacia_hanging_sign": {
+      "kind": "exact",
+      "value": "minecraft:acacia_hanging_sign[attached=false,rotation=0,waterlogged=false]"
+    },
+    "block_acacia_leaves": {
+      "kind": "exact",
+      "value": "minecraft:acacia_leaves[distance=7,persistent=false,waterlogged=false]"
+    },
+    "block_acacia_log": {
+      "kind": "exact",
+      "value": "minecraft:acacia_log[axis=y]"
+    },
+    "block_acacia_planks": {
+      "kind": "exact",
+      "value": "minecraft:acacia_planks"
+    },
+    "block_acacia_pressure_plate": {
+      "kind": "exact",
+      "value": "minecraft:acacia_pressure_plate[powered=false]"
+    },
+    "block_acacia_sapling": {
+      "kind": "exact",
+      "value": "minecraft:acacia_sapling[stage=0]"
+    },
+    "block_acacia_sign": {
+      "kind": "exact",
+      "value": "minecraft:acacia_sign[rotation=0,waterlogged=false]"
+    },
+    "block_acacia_slab": {
+      "kind": "exact",
+      "value": "minecraft:acacia_slab[type=bottom,waterlogged=false]"
+    },
+    "block_acacia_stairs": {
+      "kind": "exact",
+      "value": "minecraft:acacia_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]"
+    },
+    "block_acacia_trapdoor": {
+      "kind": "exact",
+      "value": "minecraft:acacia_trapdoor[facing=north,half=bottom,open=false,powered=false,waterlogged=false]"
+    },
+    "block_acacia_wall_hanging_sign": {
+      "kind": "exact",
+      "value": "minecraft:acacia_wall_hanging_sign[facing=north,waterlogged=false]"
+    },
+    "block_acacia_wall_sign": {
+      "kind": "exact",
+      "value": "minecraft:acacia_wall_sign[facing=north,waterlogged=false]"
+    },
+    "block_acacia_wood": {
+      "kind": "exact",
+      "value": "minecraft:acacia_wood[axis=y]"
+    },
+    "block_activator_rail": {
+      "kind": "exact",
+      "value": "minecraft:activator_rail[powered=false,shape=north_south,waterlogged=false]"
+    },
+    "block_air": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "block_allium": {
+      "kind": "exact",
+      "value": "minecraft:allium"
+    },
+    "block_amethyst_block": {
+      "kind": "exact",
+      "value": "minecraft:amethyst_block"
+    },
+    "block_amethyst_cluster": {
+      "kind": "exact",
+      "value": "minecraft:amethyst_cluster[facing=up,waterlogged=false]"
+    },
+    "block_ancient_debris": {
+      "kind": "exact",
+      "value": "minecraft:ancient_debris"
+    },
+    "block_andesite": {
+      "kind": "exact",
+      "value": "minecraft:andesite"
+    },
+    "block_andesite_slab": {
+      "kind": "exact",
+      "value": "minecraft:andesite_slab[type=bottom,waterlogged=false]"
+    },
+    "block_andesite_stairs": {
+      "kind": "exact",
+      "value": "minecraft:andesite_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]"
+    },
+    "block_andesite_wall": {
+      "kind": "exact",
+      "value": "minecraft:andesite_wall[east=none,north=none,south=none,up=true,waterlogged=false,west=none]"
+    },
+    "block_anvil": {
+      "kind": "exact",
+      "value": "minecraft:anvil[facing=north]"
+    },
+    "block_attached_melon_stem": {
+      "kind": "exact",
+      "value": "minecraft:attached_melon_stem[facing=north]"
+    },
+    "block_attached_pumpkin_stem": {
+      "kind": "exact",
+      "value": "minecraft:attached_pumpkin_stem[facing=north]"
+    },
+    "block_azalea": {
+      "kind": "exact",
+      "value": "minecraft:azalea"
+    },
+    "block_azalea_leaves": {
+      "kind": "exact",
+      "value": "minecraft:azalea_leaves[distance=7,persistent=false,waterlogged=false]"
+    },
+    "block_azure_bluet": {
+      "kind": "exact",
+      "value": "minecraft:azure_bluet"
+    },
+    "block_bamboo": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "block_bamboo_block": {
+      "kind": "exact",
+      "value": "minecraft:bamboo_block[axis=y]"
+    },
+    "block_bamboo_button": {
+      "kind": "exact",
+      "value": "minecraft:bamboo_button[face=wall,facing=north,powered=false]"
+    },
+    "block_bamboo_door": {
+      "kind": "exact",
+      "value": "minecraft:bamboo_door[facing=north,half=lower,hinge=left,open=false,powered=false]"
+    },
+    "block_bamboo_fence": {
+      "kind": "exact",
+      "value": "minecraft:bamboo_fence[east=false,north=false,south=false,waterlogged=false,west=false]"
+    },
+    "block_bamboo_fence_gate": {
+      "kind": "exact",
+      "value": "minecraft:bamboo_fence_gate[facing=north,in_wall=false,open=false,powered=false]"
+    },
+    "block_bamboo_hanging_sign": {
+      "kind": "exact",
+      "value": "minecraft:bamboo_hanging_sign[attached=false,rotation=0,waterlogged=false]"
+    },
+    "block_bamboo_mosaic": {
+      "kind": "exact",
+      "value": "minecraft:bamboo_mosaic"
+    },
+    "block_bamboo_mosaic_slab": {
+      "kind": "exact",
+      "value": "minecraft:bamboo_mosaic_slab[type=bottom,waterlogged=false]"
+    },
+    "block_bamboo_mosaic_stairs": {
+      "kind": "exact",
+      "value": "minecraft:bamboo_mosaic_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]"
+    },
+    "block_bamboo_planks": {
+      "kind": "exact",
+      "value": "minecraft:bamboo_planks"
+    },
+    "block_bamboo_pressure_plate": {
+      "kind": "exact",
+      "value": "minecraft:bamboo_pressure_plate[powered=false]"
+    },
+    "block_bamboo_sapling": {
+      "kind": "exact",
+      "value": "minecraft:bamboo_sapling"
+    },
+    "block_bamboo_sign": {
+      "kind": "exact",
+      "value": "minecraft:bamboo_sign[rotation=0,waterlogged=false]"
+    },
+    "block_bamboo_slab": {
+      "kind": "exact",
+      "value": "minecraft:bamboo_slab[type=bottom,waterlogged=false]"
+    },
+    "block_bamboo_stairs": {
+      "kind": "exact",
+      "value": "minecraft:bamboo_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]"
+    },
+    "block_bamboo_trapdoor": {
+      "kind": "exact",
+      "value": "minecraft:bamboo_trapdoor[facing=north,half=bottom,open=false,powered=false,waterlogged=false]"
+    },
+    "block_bamboo_wall_hanging_sign": {
+      "kind": "exact",
+      "value": "minecraft:bamboo_wall_hanging_sign[facing=north,waterlogged=false]"
+    },
+    "block_bamboo_wall_sign": {
+      "kind": "exact",
+      "value": "minecraft:bamboo_wall_sign[facing=north,waterlogged=false]"
+    },
+    "block_barrel": {
+      "kind": "exact",
+      "value": "minecraft:barrel[facing=north,open=false]"
+    },
+    "block_barrier": {
+      "kind": "exact",
+      "value": "minecraft:barrier[waterlogged=false]"
+    },
+    "block_basalt": {
+      "kind": "exact",
+      "value": "minecraft:basalt[axis=y]"
+    },
+    "block_beacon": {
+      "kind": "exact",
+      "value": "minecraft:beacon"
+    },
+    "block_bedrock": {
+      "kind": "exact",
+      "value": "minecraft:bedrock"
+    },
+    "block_bee_nest": {
+      "kind": "exact",
+      "value": "minecraft:bee_nest[facing=north,honey_level=0]"
+    },
+    "block_beehive": {
+      "kind": "exact",
+      "value": "minecraft:beehive[facing=north,honey_level=0]"
+    },
+    "block_beetroots": {
+      "kind": "exact",
+      "value": "minecraft:beetroots[age=0]"
+    },
+    "block_bell": {
+      "kind": "exact",
+      "value": "minecraft:bell[attachment=floor,facing=north,powered=false]"
+    },
+    "block_big_dripleaf": {
+      "kind": "exact",
+      "value": "minecraft:big_dripleaf[facing=north,tilt=none,waterlogged=false]"
+    },
+    "block_big_dripleaf_stem": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "block_birch_button": {
+      "kind": "exact",
+      "value": "minecraft:birch_button[face=wall,facing=north,powered=false]"
+    },
+    "block_birch_door": {
+      "kind": "exact",
+      "value": "minecraft:birch_door[facing=north,half=lower,hinge=left,open=false,powered=false]"
+    },
+    "block_birch_fence": {
+      "kind": "exact",
+      "value": "minecraft:birch_fence[east=false,north=false,south=false,waterlogged=false,west=false]"
+    },
+    "block_birch_fence_gate": {
+      "kind": "exact",
+      "value": "minecraft:birch_fence_gate[facing=north,in_wall=false,open=false,powered=false]"
+    },
+    "block_birch_hanging_sign": {
+      "kind": "exact",
+      "value": "minecraft:birch_hanging_sign[attached=false,rotation=0,waterlogged=false]"
+    },
+    "block_birch_leaves": {
+      "kind": "exact",
+      "value": "minecraft:birch_leaves[distance=7,persistent=false,waterlogged=false]"
+    },
+    "block_birch_log": {
+      "kind": "exact",
+      "value": "minecraft:birch_log[axis=y]"
+    },
+    "block_birch_planks": {
+      "kind": "exact",
+      "value": "minecraft:birch_planks"
+    },
+    "block_birch_pressure_plate": {
+      "kind": "exact",
+      "value": "minecraft:birch_pressure_plate[powered=false]"
+    },
+    "block_birch_sapling": {
+      "kind": "exact",
+      "value": "minecraft:birch_sapling[stage=0]"
+    },
+    "block_birch_sign": {
+      "kind": "exact",
+      "value": "minecraft:birch_sign[rotation=0,waterlogged=false]"
+    },
+    "block_birch_slab": {
+      "kind": "exact",
+      "value": "minecraft:birch_slab[type=bottom,waterlogged=false]"
+    }
+  },
+  "content_sha256": "ceada8c683b98aad1f34d9f1252ef82d9fb1347acae37788788b73d44abded5a",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T01:17:39.902715+00:00",
+  "scenario_id": "gen_blocks_batch_00",
+  "scenario_sha256": "e991433f16cb7ae7e7860d779ac19d6feaaae123e8a52d6465de9ce63ac52a0e",
+  "schema_version": 1
+}

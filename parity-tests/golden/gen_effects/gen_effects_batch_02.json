@@ -1,0 +1,298 @@
+{
+  "category": "gen_effects",
+  "checks": {
+    "effect_resistance_amp0": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 0,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_resistance_amp1": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 1,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_saturation_amp0": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": null,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": false,
+        "speed": 0.1
+      }
+    },
+    "effect_saturation_amp1": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": null,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": false,
+        "speed": 0.1
+      }
+    },
+    "effect_slow_falling_amp0": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 0,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_slow_falling_amp1": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 1,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_slowness_amp0": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 0,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.085
+      }
+    },
+    "effect_slowness_amp1": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 1,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.07
+      }
+    },
+    "effect_speed_amp0": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 0,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.12
+      }
+    },
+    "effect_speed_amp1": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 1,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.14
+      }
+    },
+    "effect_strength_amp0": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 0,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_strength_amp1": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 1,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_trial_omen_amp0": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 0,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_trial_omen_amp1": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 1,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_unluck_amp0": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 0,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_unluck_amp1": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 1,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_water_breathing_amp0": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 0,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_water_breathing_amp1": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 1,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_weakness_amp0": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 0,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_weakness_amp1": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 1,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_weaving_amp0": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 0,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_weaving_amp1": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 1,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_wind_charged_amp0": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 0,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_wind_charged_amp1": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 1,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_wither_amp0": {
+      "eps": 1.5,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 0,
+        "hp_delta": -1.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    },
+    "effect_wither_amp1": {
+      "eps": 1.5,
+      "kind": "tolerance",
+      "value": {
+        "amplifier": 1,
+        "hp_delta": -2.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      }
+    }
+  },
+  "content_sha256": "6bd579ac3587fe3fb69333475dbac85eed5dce57180e8633bc574f00a2baf0bb",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:44:37.006881+00:00",
+  "scenario_id": "gen_effects_batch_02",
+  "scenario_sha256": "550da4a55e23c7230741b6917fe49976ea0ce3b00398e7c54bab035e244e57d3",
+  "schema_version": 1
+}

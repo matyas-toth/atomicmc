@@ -1,0 +1,40 @@
+{
+  "category": "blocks",
+  "checks": {
+    "fence_e": {
+      "kind": "exact",
+      "value": "minecraft:oak_fence[east=false,north=false,south=false,waterlogged=false,west=true]"
+    },
+    "fence_w": {
+      "kind": "exact",
+      "value": "minecraft:oak_fence[east=true,north=false,south=false,waterlogged=false,west=false]"
+    },
+    "pane_e": {
+      "kind": "exact",
+      "value": "minecraft:glass_pane[east=false,north=false,south=false,waterlogged=false,west=true]"
+    },
+    "pane_w": {
+      "kind": "exact",
+      "value": "minecraft:glass_pane[east=true,north=false,south=false,waterlogged=false,west=false]"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "wall_e": {
+      "kind": "exact",
+      "value": "minecraft:cobblestone_wall[east=none,north=none,south=none,up=true,waterlogged=false,west=low]"
+    },
+    "wall_w": {
+      "kind": "exact",
+      "value": "minecraft:cobblestone_wall[east=low,north=none,south=none,up=true,waterlogged=false,west=none]"
+    }
+  },
+  "content_sha256": "6060fed9e03224084eaca908e68f514667c2c92865cb9288d728000eb1d2b205",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.949553+00:00",
+  "scenario_id": "block_neighbor_shapes",
+  "scenario_sha256": "490e51ea3c0b302471872acf886e00e5a125f8b1a399e37db32374a3f4495bd3",
+  "schema_version": 1
+}

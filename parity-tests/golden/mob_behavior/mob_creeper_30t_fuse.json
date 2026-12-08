@@ -1,0 +1,24 @@
+{
+  "category": "mob_behavior",
+  "checks": {
+    "exploded_by_60t": {
+      "kind": "exact",
+      "value": true
+    },
+    "not_exploded_at_20t": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "654cce468fb69ba7b5b83c90074106f6901d4aa419323d9880267d4e9bfadb4b",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T01:17:39.901568+00:00",
+  "scenario_id": "mob_creeper_30t_fuse",
+  "scenario_sha256": "46e83af3db098d54b16f19b2df6a0a3d55193d0819adc4a5981d2624293846a6",
+  "schema_version": 1
+}

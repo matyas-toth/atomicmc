@@ -1,0 +1,21 @@
+{
+  "category": "combat",
+  "checks": {
+    "health_after_fall": {
+      "eps": 0.01,
+      "kind": "tolerance",
+      "value": 13.0
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "b4b9e50c3e4e061a1b7d87be9fe78ff0189b73ea03fddaf8e9a32388578c46cb",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.276455+00:00",
+  "scenario_id": "combat_fall_h10_stone",
+  "scenario_sha256": "9a9590cf51ae977a067b2e52e86330c4df88ce11fcd2cb893f16ea56fba601a3",
+  "schema_version": 1
+}

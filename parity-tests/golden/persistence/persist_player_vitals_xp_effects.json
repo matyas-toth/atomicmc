@@ -1,0 +1,32 @@
+{
+  "category": "persistence",
+  "checks": {
+    "hp_after_restart": {
+      "eps": 0.01,
+      "kind": "tolerance",
+      "value": 20.0
+    },
+    "speed_effect_persisted": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "xp_after_restart": {
+      "kind": "exact",
+      "value": {
+        "level": 15,
+        "total": 12
+      }
+    }
+  },
+  "content_sha256": "b97ca818ebc5b2548d43f56ca1dc8eb9c3a8734821985d285e4b52e2d208b5fe",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:56.548226+00:00",
+  "scenario_id": "persist_player_vitals_xp_effects",
+  "scenario_sha256": "cddd531e322ca3982d865fa6c16ce0410d1753528a24afb9cf3b73fc6b4cdfd2",
+  "schema_version": 1
+}

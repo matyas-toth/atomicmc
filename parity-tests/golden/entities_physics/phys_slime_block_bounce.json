@@ -1,0 +1,29 @@
+{
+  "category": "entities_physics",
+  "checks": {
+    "cow_motion_present": {
+      "kind": "exact",
+      "value": true
+    },
+    "cow_pos_after_slime_12t": {
+      "eps": 0.25,
+      "kind": "tolerance",
+      "value": [
+        2.5,
+        5.0,
+        0.5
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "39f93b23733777cc632a0644ae427de55bfa054a0f5142aa5a4dadae90cafc41",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.402091+00:00",
+  "scenario_id": "phys_slime_block_bounce",
+  "scenario_sha256": "515eb5b51db9d76d0bf4ab432b013fea406bd4b9fba9538ea3c3f0a1f1d6d297",
+  "schema_version": 1
+}

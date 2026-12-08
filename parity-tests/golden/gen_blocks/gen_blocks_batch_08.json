@@ -1,0 +1,312 @@
+{
+  "category": "gen_blocks",
+  "checks": {
+    "block_nether_gold_ore": {
+      "kind": "exact",
+      "value": "minecraft:nether_gold_ore"
+    },
+    "block_nether_portal": {
+      "kind": "exact",
+      "value": "minecraft:nether_portal[axis=x]"
+    },
+    "block_nether_quartz_ore": {
+      "kind": "exact",
+      "value": "minecraft:nether_quartz_ore"
+    },
+    "block_nether_sprouts": {
+      "kind": "exact",
+      "value": "minecraft:nether_sprouts"
+    },
+    "block_nether_wart": {
+      "kind": "exact",
+      "value": "minecraft:nether_wart[age=0]"
+    },
+    "block_nether_wart_block": {
+      "kind": "exact",
+      "value": "minecraft:nether_wart_block"
+    },
+    "block_netherite_block": {
+      "kind": "exact",
+      "value": "minecraft:netherite_block"
+    },
+    "block_netherrack": {
+      "kind": "exact",
+      "value": "minecraft:netherrack"
+    },
+    "block_note_block": {
+      "kind": "exact",
+      "value": "minecraft:note_block[instrument=basedrum,note=0,powered=false]"
+    },
+    "block_oak_button": {
+      "kind": "exact",
+      "value": "minecraft:oak_button[face=wall,facing=north,powered=false]"
+    },
+    "block_oak_door": {
+      "kind": "exact",
+      "value": "minecraft:oak_door[facing=north,half=lower,hinge=left,open=false,powered=false]"
+    },
+    "block_oak_fence": {
+      "kind": "exact",
+      "value": "minecraft:oak_fence[east=false,north=false,south=false,waterlogged=false,west=false]"
+    },
+    "block_oak_fence_gate": {
+      "kind": "exact",
+      "value": "minecraft:oak_fence_gate[facing=north,in_wall=false,open=false,powered=false]"
+    },
+    "block_oak_hanging_sign": {
+      "kind": "exact",
+      "value": "minecraft:oak_hanging_sign[attached=false,rotation=0,waterlogged=false]"
+    },
+    "block_oak_leaves": {
+      "kind": "exact",
+      "value": "minecraft:oak_leaves[distance=7,persistent=false,waterlogged=false]"
+    },
+    "block_oak_log": {
+      "kind": "exact",
+      "value": "minecraft:oak_log[axis=y]"
+    },
+    "block_oak_planks": {
+      "kind": "exact",
+      "value": "minecraft:oak_planks"
+    },
+    "block_oak_pressure_plate": {
+      "kind": "exact",
+      "value": "minecraft:oak_pressure_plate[powered=false]"
+    },
+    "block_oak_sapling": {
+      "kind": "exact",
+      "value": "minecraft:oak_sapling[stage=0]"
+    },
+    "block_oak_sign": {
+      "kind": "exact",
+      "value": "minecraft:oak_sign[rotation=0,waterlogged=false]"
+    },
+    "block_oak_slab": {
+      "kind": "exact",
+      "value": "minecraft:oak_slab[type=bottom,waterlogged=false]"
+    },
+    "block_oak_stairs": {
+      "kind": "exact",
+      "value": "minecraft:oak_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]"
+    },
+    "block_oak_trapdoor": {
+      "kind": "exact",
+      "value": "minecraft:oak_trapdoor[facing=north,half=bottom,open=false,powered=false,waterlogged=false]"
+    },
+    "block_oak_wall_hanging_sign": {
+      "kind": "exact",
+      "value": "minecraft:oak_wall_hanging_sign[facing=north,waterlogged=false]"
+    },
+    "block_oak_wall_sign": {
+      "kind": "exact",
+      "value": "minecraft:oak_wall_sign[facing=north,waterlogged=false]"
+    },
+    "block_oak_wood": {
+      "kind": "exact",
+      "value": "minecraft:oak_wood[axis=y]"
+    },
+    "block_observer": {
+      "kind": "exact",
+      "value": "minecraft:observer[facing=south,powered=true]"
+    },
+    "block_obsidian": {
+      "kind": "exact",
+      "value": "minecraft:obsidian"
+    },
+    "block_ochre_froglight": {
+      "kind": "exact",
+      "value": "minecraft:ochre_froglight[axis=y]"
+    },
+    "block_open_eyeblossom": {
+      "kind": "exact",
+      "value": "minecraft:open_eyeblossom"
+    },
+    "block_orange_banner": {
+      "kind": "exact",
+      "value": "minecraft:orange_banner[rotation=0]"
+    },
+    "block_orange_bed": {
+      "kind": "exact",
+      "value": "minecraft:orange_bed[facing=north,occupied=false,part=foot]"
+    },
+    "block_orange_candle": {
+      "kind": "exact",
+      "value": "minecraft:orange_candle[candles=1,lit=false,waterlogged=false]"
+    },
+    "block_orange_candle_cake": {
+      "kind": "exact",
+      "value": "minecraft:orange_candle_cake[lit=false]"
+    },
+    "block_orange_carpet": {
+      "kind": "exact",
+      "value": "minecraft:orange_carpet"
+    },
+    "block_orange_concrete": {
+      "kind": "exact",
+      "value": "minecraft:orange_concrete"
+    },
+    "block_orange_concrete_powder": {
+      "kind": "exact",
+      "value": "minecraft:orange_concrete_powder"
+    },
+    "block_orange_glazed_terracotta": {
+      "kind": "exact",
+      "value": "minecraft:orange_glazed_terracotta[facing=north]"
+    },
+    "block_orange_shulker_box": {
+      "kind": "exact",
+      "value": "minecraft:orange_shulker_box[facing=up]"
+    },
+    "block_orange_stained_glass": {
+      "kind": "exact",
+      "value": "minecraft:orange_stained_glass"
+    },
+    "block_orange_stained_glass_pane": {
+      "kind": "exact",
+      "value": "minecraft:orange_stained_glass_pane[east=false,north=false,south=false,waterlogged=false,west=false]"
+    },
+    "block_orange_terracotta": {
+      "kind": "exact",
+      "value": "minecraft:orange_terracotta"
+    },
+    "block_orange_tulip": {
+      "kind": "exact",
+      "value": "minecraft:orange_tulip"
+    },
+    "block_orange_wall_banner": {
+      "kind": "exact",
+      "value": "minecraft:orange_wall_banner[facing=north]"
+    },
+    "block_orange_wool": {
+      "kind": "exact",
+      "value": "minecraft:orange_wool"
+    },
+    "block_oxeye_daisy": {
+      "kind": "exact",
+      "value": "minecraft:oxeye_daisy"
+    },
+    "block_oxidized_chiseled_copper": {
+      "kind": "exact",
+      "value": "minecraft:oxidized_chiseled_copper"
+    },
+    "block_oxidized_copper": {
+      "kind": "exact",
+      "value": "minecraft:oxidized_copper"
+    },
+    "block_oxidized_copper_bulb": {
+      "kind": "exact",
+      "value": "minecraft:oxidized_copper_bulb[lit=false,powered=false]"
+    },
+    "block_oxidized_copper_door": {
+      "kind": "exact",
+      "value": "minecraft:oxidized_copper_door[facing=north,half=lower,hinge=left,open=false,powered=false]"
+    },
+    "block_oxidized_copper_grate": {
+      "kind": "exact",
+      "value": "minecraft:oxidized_copper_grate[waterlogged=false]"
+    },
+    "block_oxidized_copper_trapdoor": {
+      "kind": "exact",
+      "value": "minecraft:oxidized_copper_trapdoor[facing=north,half=bottom,open=false,powered=false,waterlogged=false]"
+    },
+    "block_oxidized_cut_copper": {
+      "kind": "exact",
+      "value": "minecraft:oxidized_cut_copper"
+    },
+    "block_oxidized_cut_copper_slab": {
+      "kind": "exact",
+      "value": "minecraft:oxidized_cut_copper_slab[type=bottom,waterlogged=false]"
+    },
+    "block_oxidized_cut_copper_stairs": {
+      "kind": "exact",
+      "value": "minecraft:oxidized_cut_copper_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]"
+    },
+    "block_packed_ice": {
+      "kind": "exact",
+      "value": "minecraft:packed_ice"
+    },
+    "block_packed_mud": {
+      "kind": "exact",
+      "value": "minecraft:packed_mud"
+    },
+    "block_pale_hanging_moss": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "block_pale_moss_block": {
+      "kind": "exact",
+      "value": "minecraft:pale_moss_block"
+    },
+    "block_pale_moss_carpet": {
+      "kind": "exact",
+      "value": "minecraft:pale_moss_carpet[bottom=true,east=none,north=none,south=none,west=none]"
+    },
+    "block_pale_oak_button": {
+      "kind": "exact",
+      "value": "minecraft:pale_oak_button[face=wall,facing=north,powered=false]"
+    },
+    "block_pale_oak_door": {
+      "kind": "exact",
+      "value": "minecraft:pale_oak_door[facing=north,half=lower,hinge=left,open=false,powered=false]"
+    },
+    "block_pale_oak_fence": {
+      "kind": "exact",
+      "value": "minecraft:pale_oak_fence[east=false,north=false,south=false,waterlogged=false,west=false]"
+    },
+    "block_pale_oak_fence_gate": {
+      "kind": "exact",
+      "value": "minecraft:pale_oak_fence_gate[facing=north,in_wall=false,open=false,powered=false]"
+    },
+    "block_pale_oak_hanging_sign": {
+      "kind": "exact",
+      "value": "minecraft:pale_oak_hanging_sign[attached=false,rotation=0,waterlogged=false]"
+    },
+    "block_pale_oak_leaves": {
+      "kind": "exact",
+      "value": "minecraft:pale_oak_leaves[distance=7,persistent=false,waterlogged=false]"
+    },
+    "block_pale_oak_log": {
+      "kind": "exact",
+      "value": "minecraft:pale_oak_log[axis=y]"
+    },
+    "block_pale_oak_planks": {
+      "kind": "exact",
+      "value": "minecraft:pale_oak_planks"
+    },
+    "block_pale_oak_pressure_plate": {
+      "kind": "exact",
+      "value": "minecraft:pale_oak_pressure_plate[powered=false]"
+    },
+    "block_pale_oak_sapling": {
+      "kind": "exact",
+      "value": "minecraft:pale_oak_sapling[stage=0]"
+    },
+    "block_pale_oak_sign": {
+      "kind": "exact",
+      "value": "minecraft:pale_oak_sign[rotation=0,waterlogged=false]"
+    },
+    "block_pale_oak_slab": {
+      "kind": "exact",
+      "value": "minecraft:pale_oak_slab[type=bottom,waterlogged=false]"
+    },
+    "block_pale_oak_stairs": {
+      "kind": "exact",
+      "value": "minecraft:pale_oak_stairs[facing=north,half=bottom,shape=straight,waterlogged=false]"
+    },
+    "block_pale_oak_trapdoor": {
+      "kind": "exact",
+      "value": "minecraft:pale_oak_trapdoor[facing=north,half=bottom,open=false,powered=false,waterlogged=false]"
+    },
+    "block_pale_oak_wall_hanging_sign": {
+      "kind": "exact",
+      "value": "minecraft:pale_oak_wall_hanging_sign[facing=north,waterlogged=false]"
+    }
+  },
+  "content_sha256": "f6184a70b1c5fce2f71513c5d77de2369a2269c08a3246c01bd2c8f475eebcf9",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T01:17:39.913729+00:00",
+  "scenario_id": "gen_blocks_batch_08",
+  "scenario_sha256": "11f111f0248f6b95174f581b4423e59404028225dbe29ddc52c05514f010dcd3",
+  "schema_version": 1
+}

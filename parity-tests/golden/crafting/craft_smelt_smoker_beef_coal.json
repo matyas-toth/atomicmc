@@ -1,0 +1,35 @@
+{
+  "category": "crafting",
+  "checks": {
+    "fuel_slot_after": {
+      "kind": "exact",
+      "value": null
+    },
+    "output_after_completion": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:cooked_beef"
+      }
+    },
+    "output_before_completion": {
+      "kind": "exact",
+      "value": null
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "xp_gained_in_bounds": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "57ef6b464079f7940307c80124211eda0c32e80cdd2f821bf2bcaf6d9e31924e",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.927553+00:00",
+  "scenario_id": "craft_smelt_smoker_beef_coal",
+  "scenario_sha256": "e98dcd6072fd0096afc3c674510554250cd4293ab18c71e9e87ff6863ead3c24",
+  "schema_version": 1
+}

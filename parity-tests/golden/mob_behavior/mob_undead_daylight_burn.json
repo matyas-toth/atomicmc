@@ -1,0 +1,24 @@
+{
+  "category": "mob_behavior",
+  "checks": {
+    "open_sky_zombie_burning": {
+      "kind": "exact",
+      "value": true
+    },
+    "roofed_zombie_safe": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "db702cd30893917dbaefc6f43d52990f936ac1fd2095d04f4b01a699f2a6f154",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.955514+00:00",
+  "scenario_id": "mob_undead_daylight_burn",
+  "scenario_sha256": "15f413248f77a365fb39ff27730d99211296ee2a05e1b29e6a470caaad5cebaa",
+  "schema_version": 1
+}

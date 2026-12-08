@@ -1,0 +1,24 @@
+{
+  "category": "redstone",
+  "checks": {
+    "after_neighbor_update_qc": {
+      "kind": "exact",
+      "value": "minecraft:piston[extended=true,facing=east]"
+    },
+    "before_neighbor_update": {
+      "kind": "exact",
+      "value": "minecraft:piston[extended=false,facing=east]"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "09562f642b5c7d355140f873bdd8d54e252be4fd3f494be416b580bcbf6330ab",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.367987+00:00",
+  "scenario_id": "redstone_piston_qc",
+  "scenario_sha256": "70737032a6460e8f8d72fa158d6bb3359e1998ae13cedcd3be63fba588b53c2b",
+  "schema_version": 1
+}

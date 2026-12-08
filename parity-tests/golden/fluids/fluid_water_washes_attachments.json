@@ -1,0 +1,24 @@
+{
+  "category": "fluids",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "torch_washed": {
+      "kind": "exact",
+      "value": "minecraft:water[level=1]"
+    },
+    "wire_washed": {
+      "kind": "exact",
+      "value": "minecraft:water[level=2]"
+    }
+  },
+  "content_sha256": "4b1a0f477ce408b4ae525513e1de514b9e8776e62da99e40088ea44196e7e9cc",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.381084+00:00",
+  "scenario_id": "fluid_water_washes_attachments",
+  "scenario_sha256": "5ae625d3ce253ba0f586bed5f98abeb275bab3cbc1719220c6f6c66d7d3cb4d7",
+  "schema_version": 1
+}

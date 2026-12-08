@@ -1,0 +1,31 @@
+{
+  "category": "vitals",
+  "checks": {
+    "hp_t0": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": 17.0
+    },
+    "hp_t10": {
+      "eps": 1.0,
+      "kind": "tolerance",
+      "value": 20.0
+    },
+    "hp_t30": {
+      "eps": 0.5,
+      "kind": "tolerance",
+      "value": 20.0
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "312372270499b0a2d21e37d50db81929c056dbc4d0bbad9ccff2b346513dce29",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T22:45:23.648769+00:00",
+  "scenario_id": "vitals_natural_fast_regen",
+  "scenario_sha256": "7c7fa7f3eb4ed6be44f03b3dea6b19ff99c5c9c7fc07be99d3a28abad104e749",
+  "schema_version": 1
+}

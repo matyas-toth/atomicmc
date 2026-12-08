@@ -1,0 +1,89 @@
+{
+  "category": "gen_items",
+  "checks": {
+    "item_yellow_shulker_box": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:yellow_shulker_box"
+      }
+    },
+    "item_yellow_stained_glass": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:yellow_stained_glass"
+      }
+    },
+    "item_yellow_stained_glass_pane": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:yellow_stained_glass_pane"
+      }
+    },
+    "item_yellow_terracotta": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:yellow_terracotta"
+      }
+    },
+    "item_yellow_wool": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:yellow_wool"
+      }
+    },
+    "item_zoglin_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:zoglin_spawn_egg"
+      }
+    },
+    "item_zombie_head": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:zombie_head"
+      }
+    },
+    "item_zombie_horse_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:zombie_horse_spawn_egg"
+      }
+    },
+    "item_zombie_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:zombie_spawn_egg"
+      }
+    },
+    "item_zombie_villager_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:zombie_villager_spawn_egg"
+      }
+    },
+    "item_zombified_piglin_spawn_egg": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:zombified_piglin_spawn_egg"
+      }
+    }
+  },
+  "content_sha256": "0bb99f0f468812da926cc3fd6a24ae277d394c0bac67071b1fc342b81979a3b9",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:56.604014+00:00",
+  "scenario_id": "gen_items_batch_13",
+  "scenario_sha256": "3c53c0b66f71c31b76296fe4656e06c73c0448e32d384f8ebf35b96cd187328c",
+  "schema_version": 1
+}

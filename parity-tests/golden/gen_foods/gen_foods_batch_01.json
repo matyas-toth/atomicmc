@@ -1,0 +1,124 @@
+{
+  "category": "gen_foods",
+  "checks": {
+    "food_cooked_porkchop": {
+      "eps": 0.35,
+      "kind": "tolerance",
+      "value": {
+        "food_delta": 8,
+        "sat_delta": 12.8
+      }
+    },
+    "food_cooked_rabbit": {
+      "eps": 0.35,
+      "kind": "tolerance",
+      "value": {
+        "food_delta": 5,
+        "sat_delta": 6.0
+      }
+    },
+    "food_cooked_salmon": {
+      "eps": 0.35,
+      "kind": "tolerance",
+      "value": {
+        "food_delta": 6,
+        "sat_delta": 9.6
+      }
+    },
+    "food_cookie": {
+      "eps": 0.35,
+      "kind": "tolerance",
+      "value": {
+        "food_delta": 2,
+        "sat_delta": 0.4
+      }
+    },
+    "food_dried_kelp": {
+      "eps": 0.35,
+      "kind": "tolerance",
+      "value": {
+        "food_delta": 1,
+        "sat_delta": 0.6
+      }
+    },
+    "food_enchanted_golden_apple": {
+      "eps": 0.35,
+      "kind": "tolerance",
+      "value": {
+        "food_delta": 4,
+        "sat_delta": 9.6
+      }
+    },
+    "food_glow_berries": {
+      "eps": 0.35,
+      "kind": "tolerance",
+      "value": {
+        "food_delta": 2,
+        "sat_delta": 0.4
+      }
+    },
+    "food_golden_apple": {
+      "eps": 0.35,
+      "kind": "tolerance",
+      "value": {
+        "food_delta": 4,
+        "sat_delta": 9.6
+      }
+    },
+    "food_golden_carrot": {
+      "eps": 0.35,
+      "kind": "tolerance",
+      "value": {
+        "food_delta": 6,
+        "sat_delta": 14.4
+      }
+    },
+    "food_honey_bottle": {
+      "eps": 0.35,
+      "kind": "tolerance",
+      "value": {
+        "food_delta": 6,
+        "sat_delta": 1.2
+      }
+    },
+    "food_melon_slice": {
+      "eps": 0.35,
+      "kind": "tolerance",
+      "value": {
+        "food_delta": 2,
+        "sat_delta": 1.2
+      }
+    },
+    "food_mushroom_stew": {
+      "eps": 0.35,
+      "kind": "tolerance",
+      "value": {
+        "food_delta": 6,
+        "sat_delta": 7.2
+      }
+    },
+    "food_mutton": {
+      "eps": 0.35,
+      "kind": "tolerance",
+      "value": {
+        "food_delta": 2,
+        "sat_delta": 1.2
+      }
+    },
+    "food_poisonous_potato": {
+      "eps": 0.35,
+      "kind": "tolerance",
+      "value": {
+        "food_delta": 2,
+        "sat_delta": 1.2
+      }
+    }
+  },
+  "content_sha256": "bbe269da57449014417b2b076e8af71d78591a94a7e8fa28a7cf40ad893b0e20",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T01:50:30.462243+00:00",
+  "scenario_id": "gen_foods_batch_01",
+  "scenario_sha256": "03f488d52e6086fb6cea07012c7f5f9a5645ffde298c349ff0f62d31965813c4",
+  "schema_version": 1
+}

@@ -1,0 +1,28 @@
+{
+  "category": "redstone",
+  "checks": {
+    "lamp_before": {
+      "kind": "exact",
+      "value": "minecraft:redstone_lamp[lit=false]"
+    },
+    "lamp_lit": {
+      "kind": "exact",
+      "value": "minecraft:redstone_lamp[lit=true]"
+    },
+    "lamp_unlit_after_6t": {
+      "kind": "exact",
+      "value": "minecraft:redstone_lamp[lit=false]"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "70075b72099efd053d5a870ef5a49aa6d03ddae382fe3be1615f65b998afe345",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.354881+00:00",
+  "scenario_id": "redstone_lever_lamp",
+  "scenario_sha256": "46d81d60a21e61ebad371b75eee7ada595b906f45e17dc6d83bda741fb09d6ef",
+  "schema_version": 1
+}

@@ -1,0 +1,28 @@
+{
+  "category": "redstone",
+  "checks": {
+    "push_limit_13_unmoved": {
+      "kind": "exact",
+      "value": "minecraft:piston[extended=false,facing=east]"
+    },
+    "slime_carried_diamond": {
+      "kind": "exact",
+      "value": "minecraft:diamond_block"
+    },
+    "slime_moved": {
+      "kind": "exact",
+      "value": "minecraft:slime_block"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "f1888c45b460b0e9746e836346a18bf23cfe7503e51f49a094b91e6d2d3047cd",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.366481+00:00",
+  "scenario_id": "redstone_piston_limit_slime",
+  "scenario_sha256": "f9f164e5bc5984b1bf4610bc2aa328c0c3c0dc8685939a71220af4eee18545ea",
+  "schema_version": 1
+}

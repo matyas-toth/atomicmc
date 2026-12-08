@@ -1,0 +1,31 @@
+{
+  "category": "combat",
+  "checks": {
+    "hp_after_4": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": 16.0
+    },
+    "hp_after_blocked_2": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": 14.0
+    },
+    "hp_after_override_8": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": 6.0
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "89b0f9568ccb18767541698528bfcc3a49df4e3f07bbdb95c0c71d69670c2326",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.282356+00:00",
+  "scenario_id": "combat_iframes_and_override",
+  "scenario_sha256": "5895e070a130b493e6a799eb93faeb4362718c7c65179e957d16994afd435291",
+  "schema_version": 1
+}

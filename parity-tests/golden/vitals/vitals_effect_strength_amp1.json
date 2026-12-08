@@ -1,0 +1,31 @@
+{
+  "category": "vitals",
+  "checks": {
+    "base_attr": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "modified_attr": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": 7.0
+    },
+    "restored_attr": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "789bb5a40c780c1b6dd79d2dbbe300d4be72d41254a08fa1d4ac1b56dde6a9d0",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T22:45:23.654835+00:00",
+  "scenario_id": "vitals_effect_strength_amp1",
+  "scenario_sha256": "d0625e3b580e3c7db9ee5393488a5b6037cfd155d9076982a6fdad55e2ea2b43",
+  "schema_version": 1
+}

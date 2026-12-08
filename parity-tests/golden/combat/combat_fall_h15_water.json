@@ -1,0 +1,21 @@
+{
+  "category": "combat",
+  "checks": {
+    "health_after_fall": {
+      "eps": 0.01,
+      "kind": "tolerance",
+      "value": 20.0
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "bed3fd4b036f44c73f4de350b203a694f7fcd0a18e94873aebafa3bb16b4508f",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.279456+00:00",
+  "scenario_id": "combat_fall_h15_water",
+  "scenario_sha256": "1aed5376c329555e270b9c08458a57bf0a7a9c93d41395083979cd1d3773b9dd",
+  "schema_version": 1
+}

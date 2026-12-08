@@ -1,0 +1,31 @@
+{
+  "category": "combat",
+  "checks": {
+    "damage_dealt": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": 9.84
+    },
+    "hp_after": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": 10.16
+    },
+    "hp_before": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": 20.0
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "80cdacb499f88e9495d6a2216efb492c7ddbe8db59ba60b20940761bd67c1ef5",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.265681+00:00",
+  "scenario_id": "combat_melee_diamond_sword_zombie_sharpness5",
+  "scenario_sha256": "cf0c56c51157cb0d93cdf1a81a704a700b2397e641733651c0b6fe0c38e999a1",
+  "schema_version": 1
+}

@@ -1,0 +1,319 @@
+{
+  "category": "gen_entities",
+  "checks": {
+    "entity_small_fireball": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_sniffer": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 14.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_snow_golem": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 4.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_snowball": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_spawner_minecart": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_spectral_arrow": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_spider": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 16.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_splash_potion": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_spruce_boat": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_spruce_chest_boat": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_squid": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 10.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_stray": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 20.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_strider": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 20.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_tadpole": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 6.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_text_display": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_tnt": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_tnt_minecart": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_trader_llama": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 53.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_trident": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_tropical_fish": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 3.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_turtle": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 30.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_vex": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 14.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_villager": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 20.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_vindicator": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 24.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_wandering_trader": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 20.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_warden": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 500.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_wind_charge": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_witch": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 26.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_wither": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 300.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_wither_skeleton": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 20.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_wither_skull": {
+      "kind": "exact",
+      "value": {
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_wolf": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 8.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_zoglin": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 40.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_zombie": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 20.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_zombie_horse": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 15.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_zombie_villager": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 20.0,
+        "spawned": true,
+        "summonable": true
+      }
+    },
+    "entity_zombified_piglin": {
+      "eps": 0.0001,
+      "kind": "tolerance",
+      "value": {
+        "max_health": 20.0,
+        "spawned": true,
+        "summonable": true
+      }
+    }
+  },
+  "content_sha256": "012d0e229bea4398fa6d15ef81f65b8babed1cf3a3e82d1926d400b6a6e40a18",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:35:52.831642+00:00",
+  "scenario_id": "gen_entities_batch_03",
+  "scenario_sha256": "05557a5a70c970f2f9320714763201003b39a1af7b0608fcd9532e81ffa296da",
+  "schema_version": 1
+}

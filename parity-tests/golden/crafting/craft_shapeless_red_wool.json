@@ -1,0 +1,28 @@
+{
+  "category": "crafting",
+  "checks": {
+    "inv_after_red_wool": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "slots": {
+          "44": {
+            "count": 1,
+            "item": "minecraft:red_wool"
+          }
+        }
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "4f54b72664d293a25fb331b1c4d3bbf2fa1c7e3f0881670366d9cddbd4f9c732",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.931440+00:00",
+  "scenario_id": "craft_shapeless_red_wool",
+  "scenario_sha256": "d794d0d58adddcc08d3777525a80dcd995bb94fb67281a4b425f49ca57f94fc6",
+  "schema_version": 1
+}

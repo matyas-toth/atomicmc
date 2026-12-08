@@ -1,0 +1,260 @@
+{
+  "category": "gen_damage_types",
+  "checks": {
+    "damage_type_arrow": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:arrow"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_bad_respawn_point": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:bad_respawn_point"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_cactus": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:cactus"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_campfire": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:campfire"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_cramming": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [],
+        "hp_delta": 0.0
+      }
+    },
+    "damage_type_dragon_breath": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:dragon_breath"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_drown": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:drown"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_dry_out": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:dry_out"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_ender_pearl": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:ender_pearl"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_explosion": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:explosion"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_fall": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:fall"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_falling_anvil": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:falling_anvil"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_falling_block": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:falling_block"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_falling_stalactite": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:falling_stalactite"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_fireball": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:fireball"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_fireworks": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:fireworks"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_fly_into_wall": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:fly_into_wall"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_freeze": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:freeze"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_generic": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:generic"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_generic_kill": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:generic_kill"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_hot_floor": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:hot_floor"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_in_fire": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:in_fire"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_in_wall": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:in_wall"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_indirect_magic": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:indirect_magic"
+        ],
+        "hp_delta": 4.0
+      }
+    },
+    "damage_type_lava": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": {
+        "damage_events": [
+          "minecraft:lava"
+        ],
+        "hp_delta": 4.0
+      }
+    }
+  },
+  "content_sha256": "55cb17448538bb0d5de645c8a0b4dbbb85d399054be104860aa5291e4e18627b",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:56.684742+00:00",
+  "scenario_id": "gen_damage_types_batch_00",
+  "scenario_sha256": "0460bde71c652566b8987ae3c9c21771f616e5a324db813a884f95d9fb07457c",
+  "schema_version": 1
+}

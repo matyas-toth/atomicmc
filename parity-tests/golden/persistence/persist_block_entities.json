@@ -1,0 +1,28 @@
+{
+  "category": "persistence",
+  "checks": {
+    "chest_items_after_restart": {
+      "kind": "exact",
+      "value": "commands.data.block.query(162, 120, 0, [{Slot: 0b, id: \"minecraft:diamond\", count: 16}, {Slot: 5b, id: \"minecraft:emerald\", count: 7}])"
+    },
+    "furnace_items_after_restart": {
+      "kind": "exact",
+      "value": "commands.data.block.query(163, 120, 0, [{Slot: 0b, id: \"minecraft:raw_iron\", count: 8}, {Slot: 2b, id: \"minecraft:iron_ingot\", count: 4}])"
+    },
+    "sign_text_after_restart": {
+      "kind": "exact",
+      "value": "commands.data.block.query(164, 120, 0, ['\"Parity\"', '\"Oracle\"', '\"Test\"', '\"1.21.8\"'])"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "0eef7d0850f639d243600bd65f44dfa93d0099c56b836e8c5d4e0273f0a3130d",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:56.551215+00:00",
+  "scenario_id": "persist_block_entities",
+  "scenario_sha256": "5b84de0319ae3cee709d54339e38ee1e98ba13fe8d8f88b50256f73ab6804d57",
+  "schema_version": 1
+}

@@ -1,0 +1,26 @@
+{
+  "category": "combat",
+  "checks": {
+    "absorption_remaining": {
+      "eps": 0.01,
+      "kind": "tolerance",
+      "value": 1.696
+    },
+    "health_after_20": {
+      "eps": 0.01,
+      "kind": "tolerance",
+      "value": 20.0
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "f0d27fde56d2b55b1097c5c6e4296d05b7f8b7e7cf78863132bbc23e8636f59e",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.284357+00:00",
+  "scenario_id": "combat_protection_resistance_absorption",
+  "scenario_sha256": "d2e331dd996e4b20272b8520acb8d5ab7dec1de8b2b922b27648a7c235392019",
+  "schema_version": 1
+}

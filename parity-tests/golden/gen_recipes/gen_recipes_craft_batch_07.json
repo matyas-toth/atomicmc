@@ -1,0 +1,467 @@
+{
+  "category": "gen_recipes",
+  "checks": {
+    "recipe_shaped_leather_leggings": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:leather_leggings"
+      }
+    },
+    "recipe_shaped_lectern": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lectern"
+      }
+    },
+    "recipe_shaped_lever": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lever"
+      }
+    },
+    "recipe_shaped_light_blue_banner": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_blue_banner"
+      }
+    },
+    "recipe_shaped_light_blue_bed": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_blue_bed"
+      }
+    },
+    "recipe_shaped_light_blue_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:light_blue_carpet"
+      }
+    },
+    "recipe_shaped_light_blue_harness": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_blue_harness"
+      }
+    },
+    "recipe_shaped_light_blue_stained_glass": {
+      "kind": "exact",
+      "value": {
+        "count": 8,
+        "item": "minecraft:light_blue_stained_glass"
+      }
+    },
+    "recipe_shaped_light_blue_stained_glass_pane": {
+      "kind": "exact",
+      "value": {
+        "count": 16,
+        "item": "minecraft:light_blue_stained_glass_pane"
+      }
+    },
+    "recipe_shaped_light_blue_stained_glass_pane_1": {
+      "kind": "exact",
+      "value": {
+        "count": 8,
+        "item": "minecraft:light_blue_stained_glass_pane"
+      }
+    },
+    "recipe_shaped_light_blue_terracotta": {
+      "kind": "exact",
+      "value": {
+        "count": 8,
+        "item": "minecraft:light_blue_terracotta"
+      }
+    },
+    "recipe_shaped_light_gray_banner": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_gray_banner"
+      }
+    },
+    "recipe_shaped_light_gray_bed": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_gray_bed"
+      }
+    },
+    "recipe_shaped_light_gray_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:light_gray_carpet"
+      }
+    },
+    "recipe_shaped_light_gray_harness": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_gray_harness"
+      }
+    },
+    "recipe_shaped_light_gray_stained_glass": {
+      "kind": "exact",
+      "value": {
+        "count": 8,
+        "item": "minecraft:light_gray_stained_glass"
+      }
+    },
+    "recipe_shaped_light_gray_stained_glass_pane": {
+      "kind": "exact",
+      "value": {
+        "count": 16,
+        "item": "minecraft:light_gray_stained_glass_pane"
+      }
+    },
+    "recipe_shaped_light_gray_stained_glass_pane_1": {
+      "kind": "exact",
+      "value": {
+        "count": 8,
+        "item": "minecraft:light_gray_stained_glass_pane"
+      }
+    },
+    "recipe_shaped_light_gray_terracotta": {
+      "kind": "exact",
+      "value": {
+        "count": 8,
+        "item": "minecraft:light_gray_terracotta"
+      }
+    },
+    "recipe_shaped_light_weighted_pressure_plate": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_weighted_pressure_plate"
+      }
+    },
+    "recipe_shaped_lightning_rod": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lightning_rod"
+      }
+    },
+    "recipe_shaped_lime_banner": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lime_banner"
+      }
+    },
+    "recipe_shaped_lime_bed": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lime_bed"
+      }
+    },
+    "recipe_shaped_lime_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:lime_carpet"
+      }
+    },
+    "recipe_shaped_lime_harness": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lime_harness"
+      }
+    },
+    "recipe_shaped_lime_stained_glass": {
+      "kind": "exact",
+      "value": {
+        "count": 8,
+        "item": "minecraft:lime_stained_glass"
+      }
+    },
+    "recipe_shaped_lime_stained_glass_pane": {
+      "kind": "exact",
+      "value": {
+        "count": 16,
+        "item": "minecraft:lime_stained_glass_pane"
+      }
+    },
+    "recipe_shaped_lime_stained_glass_pane_1": {
+      "kind": "exact",
+      "value": {
+        "count": 8,
+        "item": "minecraft:lime_stained_glass_pane"
+      }
+    },
+    "recipe_shaped_lime_terracotta": {
+      "kind": "exact",
+      "value": {
+        "count": 8,
+        "item": "minecraft:lime_terracotta"
+      }
+    },
+    "recipe_shaped_lodestone": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lodestone"
+      }
+    },
+    "recipe_shaped_loom": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:loom"
+      }
+    },
+    "recipe_shaped_mace": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:mace"
+      }
+    },
+    "recipe_shaped_magenta_banner": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:magenta_banner"
+      }
+    },
+    "recipe_shaped_magenta_bed": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:magenta_bed"
+      }
+    },
+    "recipe_shaped_magenta_carpet": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:magenta_carpet"
+      }
+    },
+    "recipe_shaped_magenta_harness": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:magenta_harness"
+      }
+    },
+    "recipe_shaped_magenta_stained_glass": {
+      "kind": "exact",
+      "value": {
+        "count": 8,
+        "item": "minecraft:magenta_stained_glass"
+      }
+    },
+    "recipe_shaped_magenta_stained_glass_pane": {
+      "kind": "exact",
+      "value": {
+        "count": 16,
+        "item": "minecraft:magenta_stained_glass_pane"
+      }
+    },
+    "recipe_shaped_magenta_stained_glass_pane_1": {
+      "kind": "exact",
+      "value": {
+        "count": 8,
+        "item": "minecraft:magenta_stained_glass_pane"
+      }
+    },
+    "recipe_shaped_magenta_terracotta": {
+      "kind": "exact",
+      "value": {
+        "count": 8,
+        "item": "minecraft:magenta_terracotta"
+      }
+    },
+    "recipe_shaped_magma_block": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:magma_block"
+      }
+    },
+    "recipe_shaped_mangrove_boat": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:mangrove_boat"
+      }
+    },
+    "recipe_shapeless_light_blue_candle": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_blue_candle"
+      }
+    },
+    "recipe_shapeless_light_blue_concrete_powder": {
+      "kind": "exact",
+      "value": {
+        "count": 8,
+        "item": "minecraft:light_blue_concrete_powder"
+      }
+    },
+    "recipe_shapeless_light_blue_dye": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_blue_dye"
+      }
+    },
+    "recipe_shapeless_light_blue_dye_1": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:light_blue_dye"
+      }
+    },
+    "recipe_shapeless_light_gray_candle": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_gray_candle"
+      }
+    },
+    "recipe_shapeless_light_gray_concrete_powder": {
+      "kind": "exact",
+      "value": {
+        "count": 8,
+        "item": "minecraft:light_gray_concrete_powder"
+      }
+    },
+    "recipe_shapeless_light_gray_dye": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_gray_dye"
+      }
+    },
+    "recipe_shapeless_light_gray_dye_1": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:light_gray_dye"
+      }
+    },
+    "recipe_shapeless_light_gray_dye_2": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:light_gray_dye"
+      }
+    },
+    "recipe_shapeless_light_gray_dye_3": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_gray_dye"
+      }
+    },
+    "recipe_shapeless_light_gray_dye_4": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:light_gray_dye"
+      }
+    },
+    "recipe_shapeless_lime_candle": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:lime_candle"
+      }
+    },
+    "recipe_shapeless_lime_concrete_powder": {
+      "kind": "exact",
+      "value": {
+        "count": 8,
+        "item": "minecraft:lime_concrete_powder"
+      }
+    },
+    "recipe_shapeless_lime_dye": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:lime_dye"
+      }
+    },
+    "recipe_shapeless_magenta_candle": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:magenta_candle"
+      }
+    },
+    "recipe_shapeless_magenta_concrete_powder": {
+      "kind": "exact",
+      "value": {
+        "count": 8,
+        "item": "minecraft:magenta_concrete_powder"
+      }
+    },
+    "recipe_shapeless_magenta_dye": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:magenta_dye"
+      }
+    },
+    "recipe_shapeless_magenta_dye_1": {
+      "kind": "exact",
+      "value": {
+        "count": 3,
+        "item": "minecraft:magenta_dye"
+      }
+    },
+    "recipe_shapeless_magenta_dye_2": {
+      "kind": "exact",
+      "value": {
+        "count": 4,
+        "item": "minecraft:magenta_dye"
+      }
+    },
+    "recipe_shapeless_magenta_dye_3": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:magenta_dye"
+      }
+    },
+    "recipe_shapeless_magenta_dye_4": {
+      "kind": "exact",
+      "value": {
+        "count": 2,
+        "item": "minecraft:magenta_dye"
+      }
+    },
+    "recipe_shapeless_magma_cream": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:magma_cream"
+      }
+    },
+    "recipe_shapeless_mangrove_button": {
+      "kind": "exact",
+      "value": {
+        "count": 1,
+        "item": "minecraft:mangrove_button"
+      }
+    }
+  },
+  "content_sha256": "cae7d19b7350f06f1a80ec6b115e432891e60f73b622bf82d413e14797d022cb",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-08T00:27:15.974523+00:00",
+  "scenario_id": "gen_recipes_craft_batch_07",
+  "scenario_sha256": "33b2dbd8d02e278b99fc3314594004b32f841bb00ea34acf34d604c8956ce55a",
+  "schema_version": 1
+}

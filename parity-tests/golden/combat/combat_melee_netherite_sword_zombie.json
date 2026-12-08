@@ -1,0 +1,31 @@
+{
+  "category": "combat",
+  "checks": {
+    "damage_dealt": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": 7.872
+    },
+    "hp_after": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": 12.128
+    },
+    "hp_before": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": 20.0
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "1791320472288c031bebf5844bc498bc7971b6e3553b0cac149ef53acb77e04a",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.263680+00:00",
+  "scenario_id": "combat_melee_netherite_sword_zombie",
+  "scenario_sha256": "1d1d5badecd3652ae85e15583088d41643c264795754c81d387f2ac96f457d66",
+  "schema_version": 1
+}

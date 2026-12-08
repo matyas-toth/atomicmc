@@ -1,0 +1,29 @@
+{
+  "category": "vitals",
+  "checks": {
+    "active_effects": {
+      "kind": "exact",
+      "value": []
+    },
+    "food_delta": {
+      "kind": "exact",
+      "value": 0
+    },
+    "saturation_delta": {
+      "eps": 0.1,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "ab51be5a565071e0785abaaaf7f553c346a4c110bd7a87baee58337e8b0e24f1",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T22:45:23.645101+00:00",
+  "scenario_id": "vitals_food_cooked_beef",
+  "scenario_sha256": "6cc584cd8e13c8bb78cdc2b6cbcac2b5f58ef0aef01f6e4ab909cac99c97a5b6",
+  "schema_version": 1
+}

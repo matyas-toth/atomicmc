@@ -1,0 +1,54 @@
+{
+  "category": "entities_physics",
+  "checks": {
+    "arrow_trajectory": {
+      "eps": 0.05,
+      "kind": "tolerance",
+      "value": [
+        {
+          "pos": [
+            2.49,
+            3.348,
+            0.5
+          ],
+          "t": 1
+        },
+        {
+          "pos": [
+            4.4404,
+            3.4901,
+            0.5
+          ],
+          "t": 3
+        },
+        {
+          "pos": [
+            7.2935,
+            3.326,
+            0.5
+          ],
+          "t": 6
+        },
+        {
+          "pos": [
+            10.9662,
+            2.4241,
+            0.5
+          ],
+          "t": 10
+        }
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "02dd651e5013b93ffc99cf7aa9b4e2ee52a08c32ad334172d1b0350bea1486a8",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.388089+00:00",
+  "scenario_id": "phys_arrow_trajectory",
+  "scenario_sha256": "0b6f0e746dd3bba3204118641d6b71edd55d33d522de6425636a7c43a5d4799c",
+  "schema_version": 1
+}

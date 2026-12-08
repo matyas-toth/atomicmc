@@ -1,0 +1,38 @@
+{
+  "category": "vitals",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "xp_curve": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": {
+        "1395": {
+          "bar": 0.0,
+          "level": 30
+        },
+        "315": {
+          "bar": 0.0,
+          "level": 15
+        },
+        "55": {
+          "bar": 0.0,
+          "level": 5
+        },
+        "7": {
+          "bar": 0.0,
+          "level": 1
+        }
+      }
+    }
+  },
+  "content_sha256": "1e45528aec287d1fa721d1048899a180c2103fe67186288117140c7f2e7bfbef",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T22:45:23.651084+00:00",
+  "scenario_id": "vitals_xp_level_math",
+  "scenario_sha256": "83e927fe515356887936b9a338a915e37f29cbf429a38c8463519a39e8ebe762",
+  "schema_version": 1
+}

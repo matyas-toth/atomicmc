@@ -1,0 +1,20 @@
+{
+  "category": "entities_physics",
+  "checks": {
+    "mounted_passengers_event": {
+      "kind": "exact",
+      "value": false
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "0d3d30c82b3165d3ec8640d6d7a551ab76eb3f14996f71b4036836e87d869e05",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.397092+00:00",
+  "scenario_id": "phys_entity_riding_passengers",
+  "scenario_sha256": "682f450e580dd64fe8ab7cdfb2253b7d92b811b82edd3bbd508a49e8f3a193c9",
+  "schema_version": 1
+}

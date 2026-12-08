@@ -1,0 +1,24 @@
+{
+  "category": "fluids",
+  "checks": {
+    "adjacent_water_flow": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "slab_waterlogged": {
+      "kind": "exact",
+      "value": "minecraft:oak_slab[type=bottom,waterlogged=false]"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "55f6c65483f8bbc0645b2cfd7a3c2c1da619eb42fef36352d9e900979e4d92be",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.377085+00:00",
+  "scenario_id": "fluid_waterlogging_slab",
+  "scenario_sha256": "6ca0649f152dcfac6aeb6998329407156f63e3cf06b2eafea625a79bd84ec935",
+  "schema_version": 1
+}

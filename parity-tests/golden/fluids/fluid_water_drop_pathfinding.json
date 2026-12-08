@@ -1,0 +1,28 @@
+{
+  "category": "fluids",
+  "checks": {
+    "east_toward_hole": {
+      "kind": "exact",
+      "value": "minecraft:water[level=1]"
+    },
+    "north_away_from_hole": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "west_away_from_hole": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    }
+  },
+  "content_sha256": "1c441dcf13b1fd3ab394d3aa6bc9c0fda8c7875532a8527a7b433efafdd40270",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.378087+00:00",
+  "scenario_id": "fluid_water_drop_pathfinding",
+  "scenario_sha256": "ffa33171f451f134840c0125bde62f068bdbc0e550f2cd6021d31770b053cb77",
+  "schema_version": 1
+}

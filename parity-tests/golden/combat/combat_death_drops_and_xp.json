@@ -1,0 +1,33 @@
+{
+  "category": "combat",
+  "checks": {
+    "dropped_item_count_ge_1": {
+      "kind": "exact",
+      "value": true
+    },
+    "dropped_xp_orbs_ge_1": {
+      "kind": "exact",
+      "value": true
+    },
+    "health_after_respawn": {
+      "eps": 0.001,
+      "kind": "tolerance",
+      "value": 20.0
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "xp_level_after_respawn": {
+      "kind": "exact",
+      "value": 0
+    }
+  },
+  "content_sha256": "a1789b743fb43d59a470dc7127a05e9691bad41e824a73b6bc713534df3af69d",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.290357+00:00",
+  "scenario_id": "combat_death_drops_and_xp",
+  "scenario_sha256": "81372d207898e192f7264cb28bc307b2b55f5b3a4118f38ac0a731a2d296b1fe",
+  "schema_version": 1
+}

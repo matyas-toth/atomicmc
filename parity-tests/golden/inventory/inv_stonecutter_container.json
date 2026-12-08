@@ -1,0 +1,36 @@
+{
+  "category": "inventory",
+  "checks": {
+    "stonecutter_selected": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "menu_type": 24,
+        "properties": {
+          "0": 0
+        },
+        "slots": {
+          "0": {
+            "count": 4,
+            "item": "minecraft:stone"
+          },
+          "1": {
+            "count": 1,
+            "item": "minecraft:chiseled_stone_bricks"
+          }
+        }
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "ff8f1e3a2712cb947f650d1f1f393743053396a344f9446bf58989e4d8990926",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-07T21:05:53.317355+00:00",
+  "scenario_id": "inv_stonecutter_container",
+  "scenario_sha256": "6c0c01b0eef32e603164e930289dc8c27a2769a38a0ac2e84813f03b31a7aca3",
+  "schema_version": 1
+}
