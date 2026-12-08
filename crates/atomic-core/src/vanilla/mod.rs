@@ -13,6 +13,7 @@ pub mod commands;
 pub mod damage_data;
 pub mod entity_data;
 pub mod entity_nbt;
+pub mod entity_tick;
 pub mod gamerules;
 pub mod living;
 pub mod menu;

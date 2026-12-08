@@ -5,6 +5,7 @@ pub mod generator;
 pub mod lighting;
 pub mod mca;
 pub mod overlay;
+pub mod physics;
 pub mod redstone;
 pub mod section;
 pub mod structures;

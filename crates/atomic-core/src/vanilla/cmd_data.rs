@@ -414,6 +414,14 @@ impl TenantRuntime {
                     z: pos.2,
                     pickup_delay: pickup,
                     age_ticks: age,
+                    vx: motion.0,
+                    vy: motion.1,
+                    vz: motion.2,
+                    on_ground: false,
+                    tick_count: 0,
+                    in_water: false,
+                    water_h: 0.0,
+                    lava_h: 0.0,
                 });
             }
             "tnt" => {

@@ -14,6 +14,7 @@
 #[allow(dead_code, clippy::all)]
 pub mod generated {
     pub mod block_states;
+    pub mod collision;
     pub mod blocks;
     pub mod combat_data;
     pub mod entities;
@@ -40,6 +41,19 @@ pub use generated::tags::*;
 // ==================== BITFLAGS ====================
 
 pub mod block_state;
+
+/// Vanilla collision boxes of a block state (`getCollisionShape` with an empty context), in
+/// block-local coordinates. Empty slice = no collision.
+pub fn collision_boxes(state_id: u16) -> &'static [[f64; 6]] {
+    use generated::collision::{SHAPE_BOXES, SHAPE_LEN, SHAPE_START, STATE_SHAPE_BYTES};
+    let i = state_id as usize * 2;
+    if i + 1 >= STATE_SHAPE_BYTES.len() {
+        return &[];
+    }
+    let sh = u16::from_le_bytes([STATE_SHAPE_BYTES[i], STATE_SHAPE_BYTES[i + 1]]) as usize;
+    let s = SHAPE_START[sh] as usize;
+    &SHAPE_BOXES[s..s + SHAPE_LEN[sh] as usize]
+}
 
 pub mod block_flags {
     pub const AIR: u16 = 1 << 0;

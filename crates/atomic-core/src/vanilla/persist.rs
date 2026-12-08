@@ -84,6 +84,14 @@ pub fn restore_entities(g: &mut TenantInner, saved: &[String], mut alloc: impl F
                     z: pos.2,
                     pickup_delay: c.get("PickupDelay").and_then(Tag::as_f64).unwrap_or(0.0) as u16,
                     age_ticks: c.get("Age").and_then(Tag::as_f64).unwrap_or(0.0) as u16,
+                    vx: read_vec3(&c, "Motion").0,
+                    vy: read_vec3(&c, "Motion").1,
+                    vz: read_vec3(&c, "Motion").2,
+                    on_ground: false,
+                    tick_count: 0,
+                    in_water: false,
+                    water_h: 0.0,
+                    lava_h: 0.0,
                 });
             }
             "tnt" => g.primed_tnts.push(PrimedTntEntity {

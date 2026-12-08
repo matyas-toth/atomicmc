@@ -184,6 +184,16 @@ impl TenantInner {
         }
     }
 
+    /// Split borrow: dropped items (mutable) + a world (shared) for physics.
+    pub fn dropped_items_and_world(&mut self, dim: Dimension) -> (&mut Vec<DroppedItemEntity>, &TenantWorld) {
+        let w: &TenantWorld = match dim {
+            Dimension::Overworld => &self.world,
+            Dimension::TheNether => self.nether_world.as_deref().unwrap_or(&self.world),
+            Dimension::TheEnd => self.end_world.as_deref().unwrap_or(&self.world),
+        };
+        (&mut self.dropped_items, w)
+    }
+
     pub fn broadcast_dim(&self, dim: Dimension, pkt: Bytes) {
         for p in self.players.values() {
             if p.dimension == dim {
@@ -852,6 +862,15 @@ impl TenantRuntime {
             z,
             pickup_delay: 10,
             age_ticks: 0,
+            // ItemEntity(level, x, y, z, stack): random(-0.1..0.1), 0.2, random(-0.1..0.1)
+            vx: rnd_unit(eid as u64 ^ 0xA1) * 0.2 - 0.1,
+            vy: 0.2,
+            vz: rnd_unit(eid as u64 ^ 0xB7) * 0.2 - 0.1,
+            on_ground: false,
+            tick_count: 0,
+            in_water: false,
+            water_h: 0.0,
+            lava_h: 0.0,
         });
     }
 
@@ -7814,37 +7833,18 @@ impl TenantRuntime {
             let mut despawned: Vec<(usize, i32, Dimension)> = Vec::new();
             let mut item_moves: Vec<(Dimension, Bytes)> = Vec::new();
             for i in 0..guard.dropped_items.len() {
-                // Flowing-water horizontal current push (items drift downstream toward lower water level!)
-                let (cur_dim, cur_x, cur_y, cur_z) = {
-                    let it = &guard.dropped_items[i];
-                    (it.dimension, it.x, it.y, it.z)
+                // Vanilla ItemEntity.tick physics (gravity, drag, collisions, fluid push, bubble columns).
+                let cur_dim = guard.dropped_items[i].dimension;
+                let moved = {
+                    let (dropped, w) = guard.dropped_items_and_world(cur_dim);
+                    crate::vanilla::entity_tick::tick_item(w, &mut dropped[i], false)
                 };
-                if global_tick % 2 == 0 {
-                    let ibp = BlockPos::new(cur_x.floor() as i32, cur_y.floor() as i32, cur_z.floor() as i32);
-                    if let Some(w) = guard.world_for(cur_dim) {
-                        if let Some(lvl) = blocks::water_level(w.get_block(ibp)) {
-                            let mut fx = 0.0f64;
-                            let mut fz = 0.0f64;
-                            for (dx, dz) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
-                                let np = BlockPos::new(ibp.x + dx, ibp.y, ibp.z + dz);
-                                if let Some(nl) = blocks::water_level(w.get_block(np)) {
-                                    if nl > lvl && nl < 8 {
-                                        fx += dx as f64 * 0.08;
-                                        fz += dz as f64 * 0.08;
-                                    }
-                                }
-                            }
-                            if fx.abs() > 1e-4 || fz.abs() > 1e-4 {
-                                let it = &mut guard.dropped_items[i];
-                                it.x += fx;
-                                it.z += fz;
-                                item_moves.push((
-                                    cur_dim,
-                                    encode_teleport_entity(it.entity_id, it.x, it.y, it.z, 0.0, 0.0, false, comp),
-                                ));
-                            }
-                        }
-                    }
+                if moved {
+                    let it = &guard.dropped_items[i];
+                    item_moves.push((
+                        cur_dim,
+                        encode_teleport_entity(it.entity_id, it.x, it.y, it.z, 0.0, 0.0, it.on_ground, comp),
+                    ));
                 }
                 let (it_eid, it_dim, it_x, it_y, it_z, it_item) = {
                     let it = &mut guard.dropped_items[i];
@@ -7854,7 +7854,6 @@ impl TenantRuntime {
                         continue;
                     }
                     if it.pickup_delay > 0 {
-                        it.pickup_delay -= 1;
                         continue;
                     }
                     (it.entity_id, it.dimension, it.x, it.y, it.z, it.item)
@@ -8302,4 +8301,13 @@ impl TenantRuntime {
 /// Helper exposed for redstone/tests.
 pub fn debug_received_power(world: &TenantWorld, pos: BlockPos) -> u8 {
     redstone::received_power(world, pos)
+}
+
+/// Deterministic uniform [0, 1) from a seed (splitmix64).
+pub(crate) fn rnd_unit(seed: u64) -> f64 {
+    let mut z = seed.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^= z >> 31;
+    (z >> 11) as f64 / (1u64 << 53) as f64
 }

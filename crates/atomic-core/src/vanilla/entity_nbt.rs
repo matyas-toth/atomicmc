@@ -188,7 +188,7 @@ pub fn entity_nbt(g: &TenantInner, e: &EntityView) -> Compound {
         }
         EntityKind::Item => {
             let Some(it) = g.dropped_items.iter().find(|i| i.entity_id == e.eid) else { return c };
-            base_entity(&mut c, e, [0.0, 0.0, 0.0], [0.0, 0.0], -1, 300, false);
+            base_entity(&mut c, e, [it.vx, it.vy, it.vz], [0.0, 0.0], -1, 300, it.on_ground);
             c.put("Health", Tag::Short(5));
             c.put("Age", Tag::Short(it.age_ticks as i16));
             c.put("PickupDelay", Tag::Short(it.pickup_delay as i16));

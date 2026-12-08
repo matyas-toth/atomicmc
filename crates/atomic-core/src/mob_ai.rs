@@ -768,6 +768,17 @@ pub struct DroppedItemEntity {
     pub z: f64,
     pub pickup_delay: u16,
     pub age_ticks: u16,
+    /// Vanilla `deltaMovement`.
+    pub vx: f64,
+    pub vy: f64,
+    pub vz: f64,
+    pub on_ground: bool,
+    /// Entity `tickCount`.
+    pub tick_count: u32,
+    /// `wasTouchingWater` + `fluidHeight[water]`, `fluidHeight[lava]`.
+    pub in_water: bool,
+    pub water_h: f64,
+    pub lava_h: f64,
 }
 
 /// Any entity type AtomicMC has no dedicated simulation for yet (displays, markers,
