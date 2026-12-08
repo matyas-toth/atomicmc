@@ -808,9 +808,12 @@ pub fn write_slot(w: &mut PacketWriter, item: ItemStack) {
     let has_repair = extra.as_ref().map(|e| e.repair_cost > 0).unwrap_or(false);
     let has_stored = !stored_enchs.is_empty();
     let has_dyed = extra.as_ref().and_then(|e| e.dyed_color).is_some();
-    let has_potion = item.item_id == crate::items::POTION && item.potion_id > 0;
+    let has_potion = item.potion().is_some();
+    let stew: Vec<(u8, i32)> = extra.as_ref().map(|e| e.stew_effects.clone()).unwrap_or_default();
+    let has_stew = !stew.is_empty();
 
-    let add_cnt = (has_dmg as i32)
+    let add_cnt = (has_stew as i32)
+        + (has_dmg as i32)
         + (has_unbreak as i32)
         + (has_name as i32)
         + (has_lore as i32)
@@ -877,10 +880,18 @@ pub fn write_slot(w: &mut PacketWriter, item: ItemStack) {
     if has_potion {
         w.write_varint(42); // minecraft:potion_contents
         w.write_bool(true);
-        w.write_varint(item.potion_id as i32);
+        w.write_varint(item.potion().unwrap_or(0) as i32);
         w.write_bool(false); // no custom color
         w.write_varint(0); // 0 custom effects
         w.write_bool(false); // no custom name
+    }
+    if has_stew {
+        w.write_varint(44); // minecraft:suspicious_stew_effects
+        w.write_varint(stew.len() as i32);
+        for (eff, dur) in &stew {
+            w.write_varint(*eff as i32);
+            w.write_varint(*dur);
+        }
     }
 }
 
@@ -985,7 +996,7 @@ pub fn read_slot(r: &mut PacketReader<'_>) -> ProtoResult<ItemStack> {
             }
             42 => {
                 if r.read_bool()? {
-                    st.potion_id = r.read_varint()?.clamp(0, 255) as u8;
+                    st.set_potion(Some(r.read_varint()?.clamp(0, 254) as u8));
                 }
                 if r.read_bool()? {
                     let _ = r.read_i32()?;
@@ -997,6 +1008,16 @@ pub fn read_slot(r: &mut PacketReader<'_>) -> ProtoResult<ItemStack> {
                 if r.read_bool()? {
                     let _ = r.read_str(256)?;
                 }
+            }
+            44 => {
+                let n = r.read_varint()?.clamp(0, 64) as usize;
+                let mut effs = Vec::with_capacity(n);
+                for _ in 0..n {
+                    let e = r.read_varint()?.clamp(0, 255) as u8;
+                    let d = r.read_varint()?;
+                    effs.push((e, d));
+                }
+                st.modify_extra(|x| x.stew_effects = effs);
             }
             1 | 2 => {
                 let _ = r.read_varint()?;

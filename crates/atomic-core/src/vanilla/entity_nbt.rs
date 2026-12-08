@@ -59,8 +59,8 @@ pub fn item_nbt(stack: &ItemStack) -> Compound {
         }
         comps.put("minecraft:stored_enchantments", Tag::Compound(m));
     }
-    if stack.potion_id > 0 {
-        if let Some(p) = atomic_data::POTIONS.iter().find(|p| p.id == stack.potion_id) {
+    if let Some(pid) = stack.potion() {
+        if let Some(p) = atomic_data::POTIONS.iter().find(|p| p.id == pid) {
             let mut pc = Compound::new();
             pc.put("potion", Tag::String(format!("minecraft:{}", p.name)));
             comps.put("minecraft:potion_contents", Tag::Compound(pc));

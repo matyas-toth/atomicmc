@@ -49,7 +49,7 @@ pub fn apply_components(stack: &mut ItemStack, comps: &Compound) -> Result<(), S
                 if let Some(p) = pname {
                     let p = p.strip_prefix("minecraft:").unwrap_or(&p).to_string();
                     let pdef = atomic_data::POTIONS.iter().find(|d| d.name == p).ok_or("unknown potion")?;
-                    stack.potion_id = pdef.id;
+                    stack.set_potion(Some(pdef.id));
                 }
             }
             "unbreakable" => stack.set_unbreakable(true),

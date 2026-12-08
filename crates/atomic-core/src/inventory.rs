@@ -310,9 +310,46 @@ pub fn match_crafting_recipe(grid_w: usize, grid_h: usize, grid: &[ItemStack]) -
             ids[i] = grid[i].item_id as u16;
         }
     }
-    atomic_data::match_crafting(grid_w, grid_h, &ids[..n])
-        .map(|(out_id, out_cnt)| ItemStack::new(out_id as i32, out_cnt))
+    let mut out = atomic_data::match_crafting(grid_w, grid_h, &ids[..n])
+        .map(|(out_id, out_cnt)| ItemStack::new(out_id as i32, out_cnt))?;
+    // Recipe result components: suspicious stew carries the flower's effect.
+    if atomic_data::item_def(out.item_id as u16).name == "suspicious_stew" {
+        for g in &grid[..n] {
+            if g.is_empty() {
+                continue;
+            }
+            let name = atomic_data::item_def(g.item_id as u16).name;
+            if let Some((_, effs)) = SUSPICIOUS_STEW_RECIPES.iter().find(|(f, _)| *f == name) {
+                let list: Vec<(u8, i32)> = effs
+                    .iter()
+                    .filter_map(|(e, d)| atomic_data::status_effect_by_name(e).map(|def| (def.id, *d)))
+                    .collect();
+                out.modify_extra(|x| x.stew_effects = list);
+            }
+        }
+    }
+    Some(out)
 }
+
+/// `suspicious_stew_from_*` recipe result components (vanilla data pack): flower -> effects.
+static SUSPICIOUS_STEW_RECIPES: [(&str, &[(&str, i32)]); 16] = [
+    ("allium", &[("fire_resistance", 60)]),
+    ("azure_bluet", &[("blindness", 220)]),
+    ("blue_orchid", &[("saturation", 7)]),
+    ("closed_eyeblossom", &[("nausea", 140)]),
+    ("cornflower", &[("jump_boost", 100)]),
+    ("dandelion", &[("saturation", 7)]),
+    ("lily_of_the_valley", &[("poison", 220)]),
+    ("open_eyeblossom", &[("blindness", 220)]),
+    ("orange_tulip", &[("weakness", 140)]),
+    ("oxeye_daisy", &[("regeneration", 140)]),
+    ("pink_tulip", &[("weakness", 140)]),
+    ("poppy", &[("night_vision", 100)]),
+    ("red_tulip", &[("weakness", 140)]),
+    ("torchflower", &[("night_vision", 100)]),
+    ("white_tulip", &[("weakness", 140)]),
+    ("wither_rose", &[("wither", 140)]),
+];
 
 /// O(1) lookup across all 114 official MC 1.21.8 cooking recipes (`0=Furnace, 1=BlastFurnace, 2=Smoker`).
 pub fn cooking_result(station: u8, input_id: i32) -> Option<(i32, f32, u16)> {
@@ -761,6 +798,8 @@ pub struct BrewingStandState {
     pub slots: [ItemStack; 5],
     pub brew_time: u16,
     pub fuel_charges: u8,
+    /// Ingredient item the current brew started with (vanilla `ingredient`).
+    pub ingredient: i32,
 }
 
 impl Default for BrewingStandState {
@@ -769,18 +808,16 @@ impl Default for BrewingStandState {
             slots: [ItemStack::EMPTY; 5],
             brew_time: 0,
             fuel_charges: 0,
+            ingredient: 0,
         }
     }
 }
 
 impl BrewingStandState {
-    /// Tick Brewing Stand once (20 TPS, 400 ticks per brew, 20 charges per Blaze Powder).
+    /// Vanilla `BrewingStandBlockEntity.serverTick`.
     pub fn tick(&mut self) -> bool {
         let mut dirty = false;
-        if self.fuel_charges == 0
-            && !self.slots[4].is_empty()
-            && self.slots[4].item_id == items::BLAZE_POWDER
-        {
+        if self.fuel_charges == 0 && !self.slots[4].is_empty() && self.slots[4].item_id == items::BLAZE_POWDER {
             self.fuel_charges = 20;
             self.slots[4].count -= 1;
             if self.slots[4].count == 0 {
@@ -788,44 +825,35 @@ impl BrewingStandState {
             }
             dirty = true;
         }
-
         let ing = self.slots[3];
-        let can_brew = self.fuel_charges > 0
-            && !ing.is_empty()
+        let brewable = !ing.is_empty()
             && (0..3).any(|i| {
                 let b = self.slots[i];
-                !b.is_empty()
-                    && b.item_id == items::POTION
-                    && atomic_data::match_brewing(b.potion_id, ing.item_id as u16).is_some()
+                !b.is_empty() && b.potion().is_some_and(|p| atomic_data::match_brewing(p, ing.item_id as u16).is_some())
             });
-
-        if can_brew {
-            if self.brew_time == 0 {
-                self.brew_time = 400;
-                dirty = true;
-            } else {
-                self.brew_time -= 1;
-                dirty = true;
-                if self.brew_time == 0 {
-                    for i in 0..3 {
-                        let b = &mut self.slots[i];
-                        if !b.is_empty() && b.item_id == items::POTION {
-                            if let Some(new_pot) =
-                                atomic_data::match_brewing(b.potion_id, ing.item_id as u16)
-                            {
-                                b.potion_id = new_pot;
-                            }
+        if self.brew_time > 0 {
+            self.brew_time -= 1;
+            if self.brew_time == 0 && brewable {
+                for i in 0..3 {
+                    let b = &mut self.slots[i];
+                    if !b.is_empty() {
+                        if let Some(new_pot) = b.potion().and_then(|p| atomic_data::match_brewing(p, ing.item_id as u16)) {
+                            b.set_potion(Some(new_pot));
                         }
                     }
-                    self.slots[3].count -= 1;
-                    if self.slots[3].count == 0 {
-                        self.slots[3] = ItemStack::EMPTY;
-                    }
-                    self.fuel_charges = self.fuel_charges.saturating_sub(1);
                 }
+                self.slots[3].count -= 1;
+                if self.slots[3].count == 0 {
+                    self.slots[3] = ItemStack::EMPTY;
+                }
+            } else if !brewable || ing.item_id != self.ingredient {
+                self.brew_time = 0;
             }
-        } else if self.brew_time > 0 {
-            self.brew_time = 0;
+            dirty = true;
+        } else if brewable && self.fuel_charges > 0 {
+            self.fuel_charges -= 1;
+            self.brew_time = 400;
+            self.ingredient = ing.item_id;
             dirty = true;
         }
         dirty
@@ -1273,7 +1301,7 @@ mod tests {
         for _ in 0..401 {
             bs.tick();
         }
-        assert_eq!(atomic_data::POTIONS[bs.slots[0].potion_id as usize].name, "awkward");
+        assert_eq!(atomic_data::POTIONS[bs.slots[0].potion().unwrap() as usize].name, "awkward");
         assert!(bs.slots[3].is_empty());
         assert_eq!(bs.fuel_charges, 19);
     }

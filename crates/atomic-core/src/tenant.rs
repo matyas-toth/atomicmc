@@ -2924,7 +2924,7 @@ impl TenantRuntime {
                 return;
             }
             // 1b. Potion drinking -> apply compiled potion effects & return Glass Bottle!
-            if held.item_id == items::POTION && p.vitals.drink_potion(held.potion_id) {
+            if held.item_id == items::POTION && p.vitals.drink_potion(held.potion().unwrap_or(0)) {
                 if p.gamemode == 0 {
                     p.inventory.slots[slot_idx] = ItemStack::new(items::GLASS_BOTTLE, 1);
                     let sid = p.inventory.next_state_id();
@@ -3002,7 +3002,7 @@ impl TenantRuntime {
             }
             // 2c. Splash Potion throw -> apply compiled potion status effects in 4-block AoE!
             if items::item_name(held.item_id) == "splash_potion" {
-                let pot_id = held.potion_id;
+                let pot_id = held.potion().unwrap_or(0);
                 let (px, py, pz, pdim) = (p.x, p.y, p.z, p.dimension);
                 if p.gamemode == 0 {
                     p.inventory.consume_held(p.held_slot, 1);
@@ -3060,7 +3060,7 @@ impl TenantRuntime {
             }
             // 2d. Lingering Potion -> spawn persistent AreaEffectCloud (600 ticks, shrinking radius 3.0 -> 0.5)!
             if held_name == "lingering_potion" {
-                cloud_spawn = Some((p.dimension, p.x, p.y, p.z, held.potion_id));
+                cloud_spawn = Some((p.dimension, p.x, p.y, p.z, held.potion().unwrap_or(0)));
                 if p.gamemode == 0 {
                     p.inventory.consume_held(p.held_slot, 1);
                     let sid = p.inventory.next_state_id();

@@ -323,6 +323,41 @@ fn wire_conn_dir(world: &TenantWorld, pos: BlockPos, dx: i32, dz: i32) -> u8 {
     2 // none
 }
 
+/// Vanilla `RedStoneWireBlock.getConnectionState`: connections from neighbours, then a wire that
+/// is not a preserved dot becomes a line (no N/S connection -> E/W `side`, and vice versa).
+/// Returns `(north, south, east, west)` as 0 = up, 1 = side, 2 = none.
+pub fn vanilla_wire_shape(world: &TenantWorld, pos: BlockPos) -> (u8, u8, u8, u8) {
+    let mut n = wire_conn_dir(world, pos, 0, -1);
+    let mut s = wire_conn_dir(world, pos, 0, 1);
+    let mut e = wire_conn_dir(world, pos, 1, 0);
+    let mut w = wire_conn_dir(world, pos, -1, 0);
+    let old = world.get_block(pos);
+    let was_dot = blocks::is_redstone_wire(old)
+        && ["north", "south", "east", "west"]
+            .iter()
+            .all(|d| atomic_data::block_state::get_property(old, d) == Some("none"));
+    let none = |v: u8| v == 2;
+    let any_connected = !(none(n) && none(s) && none(e) && none(w));
+    if was_dot && !any_connected {
+        return (n, s, e, w);
+    }
+    let ns_none = none(n) && none(s);
+    let ew_none = none(e) && none(w);
+    if none(w) && ns_none {
+        w = 1;
+    }
+    if none(e) && ns_none {
+        e = 1;
+    }
+    if none(n) && ew_none {
+        n = 1;
+    }
+    if none(s) && ew_none {
+        s = 1;
+    }
+    (n, s, e, w)
+}
+
 fn wire_neighbors(world: &TenantWorld, pos: BlockPos) -> Vec<BlockPos> {
     let mut out = Vec::with_capacity(4);
     let above_blocked = blocks::is_solid_conductor(world.get_block(BlockPos::new(pos.x, pos.y + 1, pos.z)));
@@ -429,10 +464,7 @@ pub fn propagate_redstone(
 
     for &wpos in &visited_wires {
         let p = wire_power.get(&wpos).copied().unwrap_or(0);
-        let n = wire_conn_dir(world, wpos, 0, -1);
-        let s = wire_conn_dir(world, wpos, 0, 1);
-        let e = wire_conn_dir(world, wpos, 1, 0);
-        let w = wire_conn_dir(world, wpos, -1, 0);
+        let (n, s, e, w) = vanilla_wire_shape(world, wpos);
         let new_st = blocks::redstone_wire_state(p, n, s, e, w);
         if world.set_block_raw(wpos, new_st, interner).is_some() {
             res.block_updates.push((wpos, new_st));

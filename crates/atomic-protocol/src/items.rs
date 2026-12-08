@@ -211,6 +211,9 @@ pub struct ItemExtra {
     pub firework_flight: Option<u8>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub book_pages: Vec<String>,
+    /// `minecraft:suspicious_stew_effects` as `(mob_effect registry id, duration ticks)`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub stew_effects: Vec<(u8, i32)>,
 }
 
 impl ItemExtra {
@@ -233,6 +236,7 @@ impl ItemExtra {
             && self.container_items.is_empty()
             && self.firework_flight.is_none()
             && self.book_pages.is_empty()
+            && self.stew_effects.is_empty()
     }
 
     pub fn can_inline(&self) -> bool {
@@ -246,6 +250,7 @@ impl ItemExtra {
             && self.container_items.is_empty()
             && self.firework_flight.is_none()
             && self.book_pages.is_empty()
+            && self.stew_effects.is_empty()
     }
 }
 
@@ -433,15 +438,31 @@ impl ItemStack {
         max_stack_size(self.item_id)
     }
 
+    /// A potion-carrying stack with `minecraft:potion_contents` = potion registry id `potion`.
     #[inline]
-    pub const fn new_potion(item_id: i32, potion_id: u8) -> Self {
+    pub const fn new_potion(item_id: i32, potion: u8) -> Self {
         Self {
             item_id,
             count: 1,
             damage: 0,
-            potion_id,
+            potion_id: potion.saturating_add(1),
             enchant_bits: 0,
         }
+    }
+
+    /// `minecraft:potion_contents` potion registry id (`None` = no potion component).
+    /// Stored as `potion_id = id + 1` so the water potion (registry id 0) is representable.
+    #[inline]
+    pub const fn potion(&self) -> Option<u8> {
+        if self.potion_id > 0 { Some(self.potion_id - 1) } else { None }
+    }
+
+    #[inline]
+    pub fn set_potion(&mut self, potion: Option<u8>) {
+        self.potion_id = match potion {
+            Some(p) => p.saturating_add(1),
+            None => 0,
+        };
     }
 
     #[inline]

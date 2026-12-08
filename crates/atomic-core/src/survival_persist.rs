@@ -225,6 +225,7 @@ pub fn hydrate_block_entities(
                     slots: [ItemStack::EMPTY; 5],
                     brew_time: *brew_time,
                     fuel_charges: *fuel_charges,
+                    ingredient: 0,
                 };
                 for (idx, it) in slots {
                     if (*idx as usize) < 5 {
