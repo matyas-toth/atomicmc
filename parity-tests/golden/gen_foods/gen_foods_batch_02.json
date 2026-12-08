@@ -6,6 +6,7 @@
       "kind": "tolerance",
       "value": {
         "food_delta": 3,
+        "precondition_ok": true,
         "sat_delta": 1.8
       }
     },
@@ -14,6 +15,7 @@
       "kind": "tolerance",
       "value": {
         "food_delta": 1,
+        "precondition_ok": true,
         "sat_delta": 0.6
       }
     },
@@ -22,7 +24,8 @@
       "kind": "tolerance",
       "value": {
         "food_delta": 1,
-        "sat_delta": 0.2
+        "precondition_ok": true,
+        "sat_delta": 0.0
       }
     },
     "food_pumpkin_pie": {
@@ -30,6 +33,7 @@
       "kind": "tolerance",
       "value": {
         "food_delta": 8,
+        "precondition_ok": true,
         "sat_delta": 4.8
       }
     },
@@ -38,6 +42,7 @@
       "kind": "tolerance",
       "value": {
         "food_delta": 3,
+        "precondition_ok": true,
         "sat_delta": 1.8
       }
     },
@@ -46,6 +51,7 @@
       "kind": "tolerance",
       "value": {
         "food_delta": 10,
+        "precondition_ok": true,
         "sat_delta": 9.0
       }
     },
@@ -54,6 +60,7 @@
       "kind": "tolerance",
       "value": {
         "food_delta": 4,
+        "precondition_ok": true,
         "sat_delta": 0.8
       }
     },
@@ -62,6 +69,7 @@
       "kind": "tolerance",
       "value": {
         "food_delta": 2,
+        "precondition_ok": true,
         "sat_delta": 0.4
       }
     },
@@ -70,6 +78,7 @@
       "kind": "tolerance",
       "value": {
         "food_delta": 2,
+        "precondition_ok": true,
         "sat_delta": 3.2
       }
     },
@@ -78,6 +87,7 @@
       "kind": "tolerance",
       "value": {
         "food_delta": 6,
+        "precondition_ok": true,
         "sat_delta": 7.2
       }
     },
@@ -86,6 +96,7 @@
       "kind": "tolerance",
       "value": {
         "food_delta": 2,
+        "precondition_ok": true,
         "sat_delta": 0.4
       }
     },
@@ -94,15 +105,16 @@
       "kind": "tolerance",
       "value": {
         "food_delta": 1,
+        "precondition_ok": true,
         "sat_delta": 0.2
       }
     }
   },
-  "content_sha256": "b79803a18b767390f38727d9e3659a7569c0b8083eab378be23aa02e17fc8066",
+  "content_sha256": "c956d1b8cb61bffc8b0f90d7535118b4a11999607bcd5023b55e78516ebbcfaf",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-08T01:50:30.463527+00:00",
+  "recorded_at": "2026-12-08T08:33:15.728526+00:00",
   "scenario_id": "gen_foods_batch_02",
-  "scenario_sha256": "81913078dc9322092425b20979baa06e2d4c1c308f69d702f1e556a39b5a9a3f",
+  "scenario_sha256": "ee5e40a33688d49fa69d592acc522b9712758776e3baad2f6d7a076b1ad5e06f",
   "schema_version": 1
 }

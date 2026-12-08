@@ -15,6 +15,8 @@ MC 1.21.8 registries (`.research/upstreams/ferrumc/assets/extracted/*.json`):
 
 from __future__ import annotations
 
+import os
+
 import re
 from typing import Any
 
@@ -579,15 +581,30 @@ def _gen_food_scenarios(cat: RegistryCatalog) -> list[Scenario]:
                         ctx.step_ticks(2)
                         ctx.cmd(f"effect clear {ctx.bot.username}", wait=0.02)
                         ctx.step_ticks(1)
-                    ctx.cmd(f"effect give {ctx.bot.username} hunger 60 30 true", wait=0.02)
-                    for _ in range(180):
+                    # Players keep ticking under `/tick freeze` (at `tick rate 200`), so a fixed-duration
+                    # Hunger effect can expire in wall-clock time before the drive-down loop finishes.
+                    # Re-apply it periodically so the precondition is reached deterministically.
+                    for it in range(240):
                         if ctx.bot.food <= target_food and ctx.bot.saturation <= 0.01:
                             break
+                        if it % 8 == 0:
+                            ctx.cmd(f"effect give {ctx.bot.username} hunger 60 30 true", wait=0.02)
                         ctx.step_ticks(12 if ctx.bot.saturation > 2.0 or ctx.bot.food > target_food + 2 else 4)
                     ctx.cmd(f"effect clear {ctx.bot.username}", wait=0.02)
                     ctx.step_ticks(2)
                     food_before = ctx.bot.food
                     sat_before = ctx.bot.saturation
+                    # Precondition guard: a failed setup must never be recorded as a "0 delta" golden.
+                    precondition_ok = (
+                        target_food - 2 <= food_before <= target_food
+                        and sat_before <= 0.01
+                        and ctx.bot.health > 0
+                    )
+                    if not precondition_ok and ctx.server.target == "paper":
+                        raise RuntimeError(
+                            f"gen_foods precondition not reached on reference for {fname}: "
+                            f"food={food_before} sat={sat_before:.2f} health={ctx.bot.health}"
+                        )
                     ctx.bot.player_inventory[36] = None
                     ctx.bot.send_command(
                         f"item replace entity {ctx.bot.username} hotbar.0 with minecraft:{fname} 1"
@@ -604,13 +621,20 @@ def _gen_food_scenarios(cat: RegistryCatalog) -> list[Scenario]:
                     ctx.step_ticks(42)
                     food_delta = ctx.bot.food - food_before
                     sat_delta = round(ctx.bot.saturation - sat_before, 2)
+                    if os.environ.get("PARITY_DEBUG_FOODS"):
+                        print(
+                            f"[foods-debug] {fname}: before=({food_before},{sat_before:.2f}) "
+                            f"after=({ctx.bot.food},{ctx.bot.saturation:.2f}) health={getattr(ctx.bot, 'health', '?')} "
+                            f"slot36={ctx.bot.player_inventory[36]}",
+                            flush=True,
+                        )
                     if fname == "chorus_fruit":
                         ctx.cmd(f"tp {ctx.bot.username} {ctx.ox + 0.5} {ctx.oy} {ctx.oz + 0.5} 0 0", wait=0.04)
                         ctx.bot.send_move(ctx.ox + 0.5, float(ctx.oy), ctx.oz + 0.5, 0.0, 0.0, True)
                         ctx.step_ticks(1)
                     ctx.record_check(
                         f"food_{fname}",
-                        {"food_delta": food_delta, "sat_delta": sat_delta},
+                        {"precondition_ok": precondition_ok, "food_delta": food_delta, "sat_delta": sat_delta},
                         kind="tolerance",
                         eps=0.35,
                     )

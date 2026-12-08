@@ -91,6 +91,7 @@ class ScenarioContext:
         self.logical_tick: int = 0
         self.tick_freeze_worked: bool = False
         self.tick_step_worked: bool = False
+        self._gametime_barrier: bool = True
         self.unsupported_commands: list[str] = []
 
     def abs_pos(self, dx: int, dy: int, dz: int) -> tuple[int, int, int]:
@@ -196,11 +197,36 @@ class ScenarioContext:
             self.freeze_ticks()
         self.bot.clear_capture()
 
+    _GAMETIME_RE = re.compile(r"(?:commands\.time\.query\(|The time is )(-?\d+)")
+
+    def _query_gametime(self) -> int | None:
+        """Return world game time via `/time query gametime`; disables the step barrier if unavailable."""
+        start_idx = len(self.bot.chat_log)
+        self.bot.send_command("time query gametime")
+        found: list[int] = []
+
+        def _got(c: ProtocolClient) -> bool:
+            for line in c.chat_log[start_idx:]:
+                m = self._GAMETIME_RE.search(line)
+                if m:
+                    found.append(int(m.group(1)))
+                    return True
+                if "unknown" in line.lower() or "incorrect" in line.lower():
+                    return True
+            return False
+
+        self.bot.drain_until(_got, timeout=1.5)
+        if not found:
+            self._gametime_barrier = False
+            return None
+        return found[0]
+
     def step_ticks(self, n: int) -> bool:
         """Advance exactly `n` server ticks using `/tick step N`."""
         if n <= 0:
             return True
         if self.tick_freeze_worked:
+            gt_before = self._query_gametime() if self._gametime_barrier else None
             ev_before = len(self.bot.events)
             self.bot.send_command(f"tick step {n}")
             # Wait for step acknowledgment (`ticking_step` or chat `step.success`)
@@ -226,6 +252,16 @@ class ScenarioContext:
                     ),
                     timeout=1.0,
                 )
+            if gt_before is not None:
+                # Step barrier: world game time only advances on real ticks, so wait until it has
+                # advanced by exactly `n`. Replies are ordered after every packet emitted by those
+                # ticks, so all block/entity updates of the stepped ticks are in hand afterwards.
+                deadline = time.monotonic() + max(3.0, n * 0.05)
+                while time.monotonic() < deadline:
+                    gt_now = self._query_gametime()
+                    if gt_now is None or gt_now >= gt_before + n:
+                        break
+                    self.bot.drain(0.01)
             self.bot.drain(0.025)
             if self.bot2 is not None:
                 self.bot2.drain(0.015)
@@ -405,9 +441,11 @@ class ScenarioContext:
                 or "not a block entity" in ll
             )
 
+        # Generous reply timeout: right after a restart the server can be busy loading chunks/entities.
+        # A server that never answers still yields <NO_RESPONSE>, so this does not loosen the check.
         self.bot.drain_until(
             lambda c: any(_is_data_reply(l) for l in c.chat_log[start_idx:]),
-            timeout=1.5,
+            timeout=5.0,
         )
         lines = self.bot.chat_log[start_idx:]
         matching = [l for l in lines if _is_data_reply(l)]

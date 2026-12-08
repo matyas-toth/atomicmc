@@ -1,0 +1,3932 @@
+{
+  "generated_at": "2026-12-08T12:22:30.239128+00:00",
+  "target": "atomic",
+  "reference_server": "PaperMC 1.21.8",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "oracle_selftest": {
+    "checks_passed": 4822,
+    "checks_total": 4822,
+    "overall_match_pct": 100.0,
+    "clean": true
+  },
+  "summary": {
+    "scenarios_total": 253,
+    "scenarios_passed": 19,
+    "checks_total": 4822,
+    "checks_passed": 2690,
+    "checks_failed": 2132,
+    "overall_match_pct": 55.79,
+    "hand_written_checks_total": 531,
+    "hand_written_checks_passed": 126,
+    "hand_written_match_pct": 23.73,
+    "generated_checks_total": 4291,
+    "generated_checks_passed": 2564,
+    "generated_match_pct": 59.75
+  },
+  "categories": {
+    "blocks": {
+      "scenarios_total": 19,
+      "scenarios_passed": 0,
+      "checks_total": 63,
+      "checks_passed": 33,
+      "checks_failed": 30,
+      "generated_checks_total": 0,
+      "generated_checks_passed": 0,
+      "match_pct": 52.38
+    },
+    "combat": {
+      "scenarios_total": 29,
+      "scenarios_passed": 0,
+      "checks_total": 99,
+      "checks_passed": 9,
+      "checks_failed": 90,
+      "generated_checks_total": 0,
+      "generated_checks_passed": 0,
+      "match_pct": 9.09
+    },
+    "commands": {
+      "scenarios_total": 14,
+      "scenarios_passed": 0,
+      "checks_total": 44,
+      "checks_passed": 8,
+      "checks_failed": 36,
+      "generated_checks_total": 0,
+      "generated_checks_passed": 0,
+      "match_pct": 18.18
+    },
+    "crafting": {
+      "scenarios_total": 14,
+      "scenarios_passed": 0,
+      "checks_total": 45,
+      "checks_passed": 11,
+      "checks_failed": 34,
+      "generated_checks_total": 0,
+      "generated_checks_passed": 0,
+      "match_pct": 24.44
+    },
+    "entities_physics": {
+      "scenarios_total": 14,
+      "scenarios_passed": 0,
+      "checks_total": 33,
+      "checks_passed": 4,
+      "checks_failed": 29,
+      "generated_checks_total": 0,
+      "generated_checks_passed": 0,
+      "match_pct": 12.12
+    },
+    "fluids": {
+      "scenarios_total": 12,
+      "scenarios_passed": 0,
+      "checks_total": 36,
+      "checks_passed": 13,
+      "checks_failed": 23,
+      "generated_checks_total": 0,
+      "generated_checks_passed": 0,
+      "match_pct": 36.11
+    },
+    "gen_blocks": {
+      "scenarios_total": 15,
+      "scenarios_passed": 5,
+      "checks_total": 1105,
+      "checks_passed": 1084,
+      "checks_failed": 21,
+      "generated_checks_total": 1105,
+      "generated_checks_passed": 1084,
+      "match_pct": 98.1
+    },
+    "gen_damage_types": {
+      "scenarios_total": 2,
+      "scenarios_passed": 0,
+      "checks_total": 49,
+      "checks_passed": 1,
+      "checks_failed": 48,
+      "generated_checks_total": 49,
+      "generated_checks_passed": 1,
+      "match_pct": 2.04
+    },
+    "gen_effects": {
+      "scenarios_total": 3,
+      "scenarios_passed": 0,
+      "checks_total": 78,
+      "checks_passed": 0,
+      "checks_failed": 78,
+      "generated_checks_total": 78,
+      "generated_checks_passed": 0,
+      "match_pct": 0.0
+    },
+    "gen_enchantments": {
+      "scenarios_total": 3,
+      "scenarios_passed": 0,
+      "checks_total": 117,
+      "checks_passed": 0,
+      "checks_failed": 117,
+      "generated_checks_total": 117,
+      "generated_checks_passed": 0,
+      "match_pct": 0.0
+    },
+    "gen_entities": {
+      "scenarios_total": 4,
+      "scenarios_passed": 0,
+      "checks_total": 151,
+      "checks_passed": 64,
+      "checks_failed": 87,
+      "generated_checks_total": 151,
+      "generated_checks_passed": 64,
+      "match_pct": 42.38
+    },
+    "gen_foods": {
+      "scenarios_total": 3,
+      "scenarios_passed": 0,
+      "checks_total": 40,
+      "checks_passed": 0,
+      "checks_failed": 40,
+      "generated_checks_total": 40,
+      "generated_checks_passed": 0,
+      "match_pct": 0.0
+    },
+    "gen_items": {
+      "scenarios_total": 14,
+      "scenarios_passed": 14,
+      "checks_total": 1415,
+      "checks_passed": 1415,
+      "checks_failed": 0,
+      "generated_checks_total": 1415,
+      "generated_checks_passed": 1415,
+      "match_pct": 100.0
+    },
+    "gen_recipes": {
+      "scenarios_total": 24,
+      "scenarios_passed": 0,
+      "checks_total": 1336,
+      "checks_passed": 0,
+      "checks_failed": 1336,
+      "generated_checks_total": 1336,
+      "generated_checks_passed": 0,
+      "match_pct": 0.0
+    },
+    "inventory": {
+      "scenarios_total": 18,
+      "scenarios_passed": 0,
+      "checks_total": 43,
+      "checks_passed": 14,
+      "checks_failed": 29,
+      "generated_checks_total": 0,
+      "generated_checks_passed": 0,
+      "match_pct": 32.56
+    },
+    "mob_behavior": {
+      "scenarios_total": 10,
+      "scenarios_passed": 0,
+      "checks_total": 25,
+      "checks_passed": 5,
+      "checks_failed": 20,
+      "generated_checks_total": 0,
+      "generated_checks_passed": 0,
+      "match_pct": 20.0
+    },
+    "persistence": {
+      "scenarios_total": 8,
+      "scenarios_passed": 0,
+      "checks_total": 24,
+      "checks_passed": 1,
+      "checks_failed": 23,
+      "generated_checks_total": 0,
+      "generated_checks_passed": 0,
+      "match_pct": 4.17
+    },
+    "redstone": {
+      "scenarios_total": 18,
+      "scenarios_passed": 0,
+      "checks_total": 53,
+      "checks_passed": 10,
+      "checks_failed": 43,
+      "generated_checks_total": 0,
+      "generated_checks_passed": 0,
+      "match_pct": 18.87
+    },
+    "vitals": {
+      "scenarios_total": 14,
+      "scenarios_passed": 0,
+      "checks_total": 51,
+      "checks_passed": 18,
+      "checks_failed": 33,
+      "generated_checks_total": 0,
+      "generated_checks_passed": 0,
+      "match_pct": 35.29
+    },
+    "worldgen": {
+      "scenarios_total": 15,
+      "scenarios_passed": 0,
+      "checks_total": 15,
+      "checks_passed": 0,
+      "checks_failed": 15,
+      "generated_checks_total": 0,
+      "generated_checks_passed": 0,
+      "match_pct": 0.0
+    }
+  },
+  "worldgen": [
+    {
+      "scenario_id": "worldgen_seed_1_overworld",
+      "seed": 1,
+      "dimension": "minecraft:overworld",
+      "chunks_compared": 4,
+      "chunks_present_in_actual": 4,
+      "block_state_matched": 356892,
+      "block_state_total": 393216,
+      "block_state_match_pct": 90.7623,
+      "biome_matched": 5856,
+      "biome_total": 6144,
+      "biome_match_pct": 95.3125,
+      "heightmap_matched": 1024,
+      "heightmap_total": 1024,
+      "heightmap_match_pct": 100.0,
+      "heightmap_mae_blocks": 0.0,
+      "structures_matched": 0,
+      "structures_total": 4,
+      "structures": {
+        "mineshaft": {
+          "expected": [
+            -64,
+            0
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        },
+        "ruined_portal": {
+          "expected": [
+            304,
+            288
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        },
+        "stronghold": {
+          "expected": [
+            -1136,
+            848
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        },
+        "village_plains": {
+          "expected": [
+            640,
+            816
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        }
+      }
+    },
+    {
+      "scenario_id": "worldgen_seed_1_the_nether",
+      "seed": 1,
+      "dimension": "minecraft:the_nether",
+      "chunks_compared": 4,
+      "chunks_present_in_actual": 4,
+      "block_state_matched": 173528,
+      "block_state_total": 262144,
+      "block_state_match_pct": 66.1957,
+      "biome_matched": 0,
+      "biome_total": 4096,
+      "biome_match_pct": 0.0,
+      "heightmap_matched": 0,
+      "heightmap_total": 1024,
+      "heightmap_match_pct": 0.0,
+      "heightmap_mae_blocks": 175.875,
+      "structures_matched": 0,
+      "structures_total": 2,
+      "structures": {
+        "bastion_remnant": {
+          "expected": [
+            192,
+            0
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        },
+        "fortress": {
+          "expected": [
+            -96,
+            144
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        }
+      }
+    },
+    {
+      "scenario_id": "worldgen_seed_1_the_end",
+      "seed": 1,
+      "dimension": "minecraft:the_end",
+      "chunks_compared": 4,
+      "chunks_present_in_actual": 4,
+      "block_state_matched": 228551,
+      "block_state_total": 262144,
+      "block_state_match_pct": 87.1853,
+      "biome_matched": 320,
+      "biome_total": 4096,
+      "biome_match_pct": 7.8125,
+      "heightmap_matched": 0,
+      "heightmap_total": 1024,
+      "heightmap_match_pct": 0.0,
+      "heightmap_mae_blocks": 110.6504,
+      "structures_matched": 0,
+      "structures_total": 1,
+      "structures": {
+        "end_city": {
+          "expected": [
+            -1168,
+            -240
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        }
+      }
+    },
+    {
+      "scenario_id": "worldgen_seed_42_overworld",
+      "seed": 42,
+      "dimension": "minecraft:overworld",
+      "chunks_compared": 4,
+      "chunks_present_in_actual": 4,
+      "block_state_matched": 345374,
+      "block_state_total": 393216,
+      "block_state_match_pct": 87.8332,
+      "biome_matched": 3082,
+      "biome_total": 6144,
+      "biome_match_pct": 50.1628,
+      "heightmap_matched": 703,
+      "heightmap_total": 1024,
+      "heightmap_match_pct": 68.6523,
+      "heightmap_mae_blocks": 3.5859,
+      "structures_matched": 0,
+      "structures_total": 4,
+      "structures": {
+        "mineshaft": {
+          "expected": [
+            64,
+            0
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        },
+        "ruined_portal": {
+          "expected": [
+            -304,
+            -608
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        },
+        "stronghold": {
+          "expected": [
+            1712,
+            768
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        },
+        "village_plains": {
+          "expected": [
+            656,
+            -304
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        }
+      }
+    },
+    {
+      "scenario_id": "worldgen_seed_42_the_nether",
+      "seed": 42,
+      "dimension": "minecraft:the_nether",
+      "chunks_compared": 4,
+      "chunks_present_in_actual": 4,
+      "block_state_matched": 176028,
+      "block_state_total": 262144,
+      "block_state_match_pct": 67.1494,
+      "biome_matched": 0,
+      "biome_total": 4096,
+      "biome_match_pct": 0.0,
+      "heightmap_matched": 0,
+      "heightmap_total": 1024,
+      "heightmap_match_pct": 0.0,
+      "heightmap_mae_blocks": 175.875,
+      "structures_matched": 0,
+      "structures_total": 2,
+      "structures": {
+        "bastion_remnant": {
+          "expected": [
+            -336,
+            752
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        },
+        "fortress": {
+          "expected": [
+            0,
+            0
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        }
+      }
+    },
+    {
+      "scenario_id": "worldgen_seed_42_the_end",
+      "seed": 42,
+      "dimension": "minecraft:the_end",
+      "chunks_compared": 4,
+      "chunks_present_in_actual": 4,
+      "block_state_matched": 228116,
+      "block_state_total": 262144,
+      "block_state_match_pct": 87.0193,
+      "biome_matched": 256,
+      "biome_total": 4096,
+      "biome_match_pct": 6.25,
+      "heightmap_matched": 11,
+      "heightmap_total": 1024,
+      "heightmap_match_pct": 1.0742,
+      "heightmap_mae_blocks": 126.6309,
+      "structures_matched": 0,
+      "structures_total": 1,
+      "structures": {
+        "end_city": {
+          "expected": [
+            -896,
+            -560
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        }
+      }
+    },
+    {
+      "scenario_id": "worldgen_seed_1337_overworld",
+      "seed": 1337,
+      "dimension": "minecraft:overworld",
+      "chunks_compared": 4,
+      "chunks_present_in_actual": 4,
+      "block_state_matched": 343690,
+      "block_state_total": 393216,
+      "block_state_match_pct": 87.4049,
+      "biome_matched": 4996,
+      "biome_total": 6144,
+      "biome_match_pct": 81.3151,
+      "heightmap_matched": 287,
+      "heightmap_total": 1024,
+      "heightmap_match_pct": 28.0273,
+      "heightmap_mae_blocks": 1.2822,
+      "structures_matched": 0,
+      "structures_total": 4,
+      "structures": {
+        "mineshaft": {
+          "expected": [
+            -128,
+            96
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        },
+        "ruined_portal": {
+          "expected": [
+            224,
+            208
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        },
+        "stronghold": {
+          "expected": [
+            -1312,
+            -2032
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        },
+        "village_plains": {
+          "expected": [
+            1680,
+            896
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        }
+      }
+    },
+    {
+      "scenario_id": "worldgen_seed_1337_the_nether",
+      "seed": 1337,
+      "dimension": "minecraft:the_nether",
+      "chunks_compared": 4,
+      "chunks_present_in_actual": 4,
+      "block_state_matched": 150517,
+      "block_state_total": 262144,
+      "block_state_match_pct": 57.4177,
+      "biome_matched": 0,
+      "biome_total": 4096,
+      "biome_match_pct": 0.0,
+      "heightmap_matched": 0,
+      "heightmap_total": 1024,
+      "heightmap_match_pct": 0.0,
+      "heightmap_mae_blocks": 175.875,
+      "structures_matched": 0,
+      "structures_total": 2,
+      "structures": {
+        "bastion_remnant": {
+          "expected": [
+            -96,
+            -352
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        },
+        "fortress": {
+          "expected": [
+            32,
+            352
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        }
+      }
+    },
+    {
+      "scenario_id": "worldgen_seed_1337_the_end",
+      "seed": 1337,
+      "dimension": "minecraft:the_end",
+      "chunks_compared": 4,
+      "chunks_present_in_actual": 4,
+      "block_state_matched": 226794,
+      "block_state_total": 262144,
+      "block_state_match_pct": 86.515,
+      "biome_matched": 256,
+      "biome_total": 4096,
+      "biome_match_pct": 6.25,
+      "heightmap_matched": 297,
+      "heightmap_total": 1024,
+      "heightmap_match_pct": 29.0039,
+      "heightmap_mae_blocks": 47.8291,
+      "structures_matched": 0,
+      "structures_total": 1,
+      "structures": {
+        "end_city": {
+          "expected": [
+            432,
+            1040
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        }
+      }
+    },
+    {
+      "scenario_id": "worldgen_seed_42424242_overworld",
+      "seed": 42424242,
+      "dimension": "minecraft:overworld",
+      "chunks_compared": 4,
+      "chunks_present_in_actual": 4,
+      "block_state_matched": 345680,
+      "block_state_total": 393216,
+      "block_state_match_pct": 87.911,
+      "biome_matched": 5376,
+      "biome_total": 6144,
+      "biome_match_pct": 87.5,
+      "heightmap_matched": 335,
+      "heightmap_total": 1024,
+      "heightmap_match_pct": 32.7148,
+      "heightmap_mae_blocks": 2.5723,
+      "structures_matched": 0,
+      "structures_total": 4,
+      "structures": {
+        "mineshaft": {
+          "expected": [
+            -16,
+            -16
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        },
+        "ruined_portal": {
+          "expected": [
+            96,
+            -480
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        },
+        "stronghold": {
+          "expected": [
+            1776,
+            192
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        },
+        "village_plains": {
+          "expected": [
+            592,
+            -864
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        }
+      }
+    },
+    {
+      "scenario_id": "worldgen_seed_42424242_the_nether",
+      "seed": 42424242,
+      "dimension": "minecraft:the_nether",
+      "chunks_compared": 4,
+      "chunks_present_in_actual": 4,
+      "block_state_matched": 183566,
+      "block_state_total": 262144,
+      "block_state_match_pct": 70.0249,
+      "biome_matched": 480,
+      "biome_total": 4096,
+      "biome_match_pct": 11.7188,
+      "heightmap_matched": 0,
+      "heightmap_total": 1024,
+      "heightmap_match_pct": 0.0,
+      "heightmap_mae_blocks": 175.875,
+      "structures_matched": 0,
+      "structures_total": 2,
+      "structures": {
+        "bastion_remnant": {
+          "expected": [
+            -272,
+            176
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        },
+        "fortress": {
+          "expected": [
+            160,
+            208
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        }
+      }
+    },
+    {
+      "scenario_id": "worldgen_seed_42424242_the_end",
+      "seed": 42424242,
+      "dimension": "minecraft:the_end",
+      "chunks_compared": 4,
+      "chunks_present_in_actual": 4,
+      "block_state_matched": 226339,
+      "block_state_total": 262144,
+      "block_state_match_pct": 86.3415,
+      "biome_matched": 320,
+      "biome_total": 4096,
+      "biome_match_pct": 7.8125,
+      "heightmap_matched": 211,
+      "heightmap_total": 1024,
+      "heightmap_match_pct": 20.6055,
+      "heightmap_mae_blocks": 79.1221,
+      "structures_matched": 0,
+      "structures_total": 1,
+      "structures": {
+        "end_city": {
+          "expected": [
+            -896,
+            -928
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        }
+      }
+    },
+    {
+      "scenario_id": "worldgen_seed_neg123456789_overworld",
+      "seed": -123456789,
+      "dimension": "minecraft:overworld",
+      "chunks_compared": 4,
+      "chunks_present_in_actual": 4,
+      "block_state_matched": 354041,
+      "block_state_total": 393216,
+      "block_state_match_pct": 90.0373,
+      "biome_matched": 6144,
+      "biome_total": 6144,
+      "biome_match_pct": 100.0,
+      "heightmap_matched": 70,
+      "heightmap_total": 1024,
+      "heightmap_match_pct": 6.8359,
+      "heightmap_mae_blocks": 5.4033,
+      "structures_matched": 0,
+      "structures_total": 4,
+      "structures": {
+        "mineshaft": {
+          "expected": [
+            -48,
+            0
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        },
+        "ruined_portal": {
+          "expected": [
+            64,
+            336
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        },
+        "stronghold": {
+          "expected": [
+            2080,
+            -64
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        },
+        "village_plains": {
+          "expected": [
+            -208,
+            -496
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        }
+      }
+    },
+    {
+      "scenario_id": "worldgen_seed_neg123456789_the_nether",
+      "seed": -123456789,
+      "dimension": "minecraft:the_nether",
+      "chunks_compared": 4,
+      "chunks_present_in_actual": 4,
+      "block_state_matched": 218853,
+      "block_state_total": 262144,
+      "block_state_match_pct": 83.4858,
+      "biome_matched": 1208,
+      "biome_total": 4096,
+      "biome_match_pct": 29.4922,
+      "heightmap_matched": 0,
+      "heightmap_total": 1024,
+      "heightmap_match_pct": 0.0,
+      "heightmap_mae_blocks": 175.8125,
+      "structures_matched": 0,
+      "structures_total": 2,
+      "structures": {
+        "bastion_remnant": {
+          "expected": [
+            192,
+            112
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        },
+        "fortress": {
+          "expected": [
+            -352,
+            320
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        }
+      }
+    },
+    {
+      "scenario_id": "worldgen_seed_neg123456789_the_end",
+      "seed": -123456789,
+      "dimension": "minecraft:the_end",
+      "chunks_compared": 4,
+      "chunks_present_in_actual": 4,
+      "block_state_matched": 227633,
+      "block_state_total": 262144,
+      "block_state_match_pct": 86.8351,
+      "biome_matched": 256,
+      "biome_total": 4096,
+      "biome_match_pct": 6.25,
+      "heightmap_matched": 0,
+      "heightmap_total": 1024,
+      "heightmap_match_pct": 0.0,
+      "heightmap_mae_blocks": 103.2842,
+      "structures_matched": 0,
+      "structures_total": 1,
+      "structures": {
+        "end_city": {
+          "expected": [
+            688,
+            1040
+          ],
+          "actual": "Commands: /seed, /who, /list, /getblock, /setblock, /give, /clear, /xp, /weather, /spawnpoint, /summon, /dim, /damage, /",
+          "matched": false
+        }
+      }
+    }
+  ],
+  "unsupported_commands": {
+    "tick freeze": 238,
+    "tick step": 236
+  },
+  "top_50_mismatches": [
+    {
+      "category": "blocks",
+      "scenario_id": "block_place_log_axes",
+      "check": "tick_freeze_supported",
+      "kind": "exact",
+      "expected": true,
+      "actual": false,
+      "diff": "$: expected=True actual=False",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter block_place_log_axes"
+    },
+    {
+      "category": "combat",
+      "scenario_id": "combat_melee_wooden_sword_cow",
+      "check": "damage_dealt",
+      "kind": "tolerance",
+      "expected": 4.0,
+      "actual": null,
+      "diff": "$: type mismatch expected=4.0 actual=None",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter combat_melee_wooden_sword_cow"
+    },
+    {
+      "category": "commands",
+      "scenario_id": "cmd_setblock_fill_clone",
+      "check": "cloned_center",
+      "kind": "exact",
+      "expected": "minecraft:gold_block",
+      "actual": "minecraft:air",
+      "diff": "$: expected='minecraft:gold_block' actual='minecraft:air'",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter cmd_setblock_fill_clone"
+    },
+    {
+      "category": "crafting",
+      "scenario_id": "craft_2x2_planks",
+      "check": "inv_after_2x2_planks",
+      "kind": "exact",
+      "expected": {
+        "cursor": null,
+        "slots": {
+          "36": {
+            "count": 1,
+            "item": "minecraft:oak_log"
+          },
+          "44": {
+            "count": 4,
+            "item": "minecraft:oak_planks"
+          }
+        }
+      },
+      "actual": {
+        "cursor": null,
+        "slots": {
+          "36": {
+            "item": "minecraft:oak_log",
+            "count": 1
+          },
+          "9": {
+            "item": "minecraft:oak_planks",
+            "count": 4
+          }
+        }
+      },
+      "diff": "$.slots: key mismatch missing=['44'] extra=['9']",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter craft_2x2_planks"
+    },
+    {
+      "category": "entities_physics",
+      "scenario_id": "phys_item_gravity_drag",
+      "check": "item_fall_trajectory",
+      "kind": "tolerance",
+      "expected": [
+        {
+          "pos": [
+            2.5,
+            4.8808,
+            0.5
+          ],
+          "t": 1
+        },
+        {
+          "pos": [
+            2.5,
+            4.7632,
+            0.5
+          ],
+          "t": 2
+        },
+        {
+          "pos": [
+            2.5,
+            4.1874,
+            0.5
+          ],
+          "t": 5
+        },
+        {
+          "pos": [
+            2.5,
+            2.5283,
+            0.5
+          ],
+          "t": 10
+        },
+        {
+          "pos": [
+            2.5,
+            0.0,
+            0.5
+          ],
+          "t": 20
+        }
+      ],
+      "actual": [
+        {
+          "pos": null,
+          "t": 1
+        },
+        {
+          "pos": null,
+          "t": 2
+        },
+        {
+          "pos": null,
+          "t": 5
+        },
+        {
+          "pos": null,
+          "t": 10
+        },
+        {
+          "pos": null,
+          "t": 20
+        }
+      ],
+      "diff": "$[0].pos: type mismatch expected=[2.5, 4.8808, 0.5] actual=None",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter phys_item_gravity_drag"
+    },
+    {
+      "category": "fluids",
+      "scenario_id": "fluid_water_spread_5t",
+      "check": "tick_freeze_supported",
+      "kind": "exact",
+      "expected": true,
+      "actual": false,
+      "diff": "$: expected=True actual=False",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter fluid_water_spread_5t"
+    },
+    {
+      "category": "gen_blocks",
+      "scenario_id": "gen_blocks_batch_00",
+      "check": "block_bamboo",
+      "kind": "exact",
+      "expected": "minecraft:air",
+      "actual": "minecraft:bamboo[age=0,leaves=none,stage=0]",
+      "diff": "$: expected='minecraft:air' actual='minecraft:bamboo[age=0,leaves=none,stage=0]'",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter gen_blocks_batch_00"
+    },
+    {
+      "category": "gen_damage_types",
+      "scenario_id": "gen_damage_types_batch_00",
+      "check": "damage_type_arrow",
+      "kind": "tolerance",
+      "expected": {
+        "damage_events": [
+          "minecraft:arrow"
+        ],
+        "hp_delta": 4.0
+      },
+      "actual": {
+        "damage_events": [],
+        "hp_delta": 0.0
+      },
+      "diff": "$.damage_events: len mismatch expected=1 actual=0",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter gen_damage_types_batch_00"
+    },
+    {
+      "category": "gen_effects",
+      "scenario_id": "gen_effects_batch_00",
+      "check": "effect_absorption_amp0",
+      "kind": "tolerance",
+      "expected": {
+        "amplifier": 0,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      },
+      "actual": {
+        "amplifier": 0,
+        "hp_delta": 0.0,
+        "max_health": null,
+        "present": true,
+        "speed": null
+      },
+      "diff": "$.max_health: type mismatch expected=20.0 actual=None",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter gen_effects_batch_00"
+    },
+    {
+      "category": "gen_enchantments",
+      "scenario_id": "gen_enchantments_batch_00",
+      "check": "ench_aqua_affinity_lvl1",
+      "kind": "exact",
+      "expected": {
+        "components": {
+          "enchantments": {
+            "aqua_affinity": 1
+          }
+        },
+        "count": 1,
+        "item": "minecraft:leather_helmet"
+      },
+      "actual": null,
+      "diff": "$: type mismatch expected={'components': {'enchantments': {'aqua_affinity': 1}}, 'count': 1, 'item': 'minecraft:leather_helmet'} actual=None",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter gen_enchantments_batch_00"
+    },
+    {
+      "category": "gen_entities",
+      "scenario_id": "gen_entities_batch_00",
+      "check": "entity_allay",
+      "kind": "tolerance",
+      "expected": {
+        "max_health": 20.0,
+        "spawned": true,
+        "summonable": true
+      },
+      "actual": {
+        "max_health": null,
+        "spawned": true,
+        "summonable": true
+      },
+      "diff": "$.max_health: type mismatch expected=20.0 actual=None",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter gen_entities_batch_00"
+    },
+    {
+      "category": "gen_foods",
+      "scenario_id": "gen_foods_batch_00",
+      "check": "food_apple",
+      "kind": "tolerance",
+      "expected": {
+        "food_delta": 4,
+        "precondition_ok": true,
+        "sat_delta": 2.4
+      },
+      "actual": {
+        "food_delta": 0,
+        "precondition_ok": false,
+        "sat_delta": 0.0
+      },
+      "diff": "$.food_delta: |4 - 0| = 4 > eps=0.35",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter gen_foods_batch_00"
+    },
+    {
+      "category": "gen_recipes",
+      "scenario_id": "gen_recipes_craft_batch_00",
+      "check": "recipe_shaped_acacia_boat",
+      "kind": "exact",
+      "expected": {
+        "count": 1,
+        "item": "minecraft:acacia_boat"
+      },
+      "actual": null,
+      "diff": "$: type mismatch expected={'count': 1, 'item': 'minecraft:acacia_boat'} actual=None",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter gen_recipes_craft_batch_00"
+    },
+    {
+      "category": "inventory",
+      "scenario_id": "inv_click_pickup_split",
+      "check": "inventory_state",
+      "kind": "exact",
+      "expected": {
+        "cursor": null,
+        "slots": {
+          "36": {
+            "count": 4,
+            "item": "minecraft:cobblestone"
+          },
+          "37": {
+            "count": 1,
+            "item": "minecraft:cobblestone"
+          },
+          "38": {
+            "count": 1,
+            "item": "minecraft:cobblestone"
+          }
+        }
+      },
+      "actual": {
+        "cursor": {
+          "item": "minecraft:cobblestone",
+          "count": 4
+        },
+        "slots": {
+          "36": {
+            "item": "minecraft:cobblestone",
+            "count": 4
+          },
+          "37": {
+            "item": "minecraft:cobblestone",
+            "count": 1
+          },
+          "38": {
+            "item": "minecraft:cobblestone",
+            "count": 1
+          }
+        }
+      },
+      "diff": "$.cursor: type mismatch expected=None actual={'item': 'minecraft:cobblestone', 'count': 4}",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter inv_click_pickup_split"
+    },
+    {
+      "category": "mob_behavior",
+      "scenario_id": "mob_zombie_targets_player",
+      "check": "tick_freeze_supported",
+      "kind": "exact",
+      "expected": true,
+      "actual": false,
+      "diff": "$: expected=True actual=False",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter mob_zombie_targets_player"
+    },
+    {
+      "category": "persistence",
+      "scenario_id": "persist_player_inventory",
+      "check": "inventory_after_restart",
+      "kind": "exact",
+      "expected": "{\"cursor\": null, \"slots\": {\"36\": {\"components\": {\"enchantments\": {\"sharpness\": 5, \"unbreaking\": 3}}, \"count\": 1, \"item\": \"minecraft:diamond_sword\"}, \"37\": {\"components\": {\"custom_name\": \"\\\"SavedApple\\\"\"}, \"count\": 12, \"item\": \"minecraft:...",
+      "actual": {
+        "cursor": null,
+        "slots": {
+          "36": {
+            "item": "minecraft:diamond_sword",
+            "count": 1,
+            "components": {
+              "enchantments": {
+                "sharpness": 5,
+                "unbreaking": 3
+              }
+            }
+          },
+          "37": {
+            "item": "minecraft:shulker_box",
+            "count": 1
+          }
+        }
+      },
+      "diff": "$.slots: key mismatch missing=['38'] extra=[]",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter persist_player_inventory"
+    },
+    {
+      "category": "redstone",
+      "scenario_id": "redstone_wire_signal_decay",
+      "check": "tick_freeze_supported",
+      "kind": "exact",
+      "expected": true,
+      "actual": false,
+      "diff": "$: expected=True actual=False",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter redstone_wire_signal_decay"
+    },
+    {
+      "category": "vitals",
+      "scenario_id": "vitals_food_apple",
+      "check": "tick_freeze_supported",
+      "kind": "exact",
+      "expected": true,
+      "actual": false,
+      "diff": "$: expected=True actual=False",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter vitals_food_apple"
+    },
+    {
+      "category": "worldgen",
+      "scenario_id": "worldgen_seed_1_overworld",
+      "check": "worldgen_snapshot",
+      "kind": "worldgen",
+      "expected": "{\"chunks\": {\"-1,-1\": {\"biomes\": [13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, ...",
+      "actual": "{\"chunks\": {\"-1,-1\": {\"biomes\": [13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, ...",
+      "diff": "blocks=90.76% biomes=95.31% heightmap=100.00% (MAE=0.00b)",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter worldgen_seed_1_overworld"
+    },
+    {
+      "category": "blocks",
+      "scenario_id": "block_place_slab_merge",
+      "check": "tick_freeze_supported",
+      "kind": "exact",
+      "expected": true,
+      "actual": false,
+      "diff": "$: expected=True actual=False",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter block_place_slab_merge"
+    },
+    {
+      "category": "combat",
+      "scenario_id": "combat_melee_wooden_sword_cow",
+      "check": "hp_after",
+      "kind": "tolerance",
+      "expected": 6.0,
+      "actual": null,
+      "diff": "$: type mismatch expected=6.0 actual=None",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter combat_melee_wooden_sword_cow"
+    },
+    {
+      "category": "commands",
+      "scenario_id": "cmd_setblock_fill_clone",
+      "check": "cloned_corner",
+      "kind": "exact",
+      "expected": "minecraft:stone",
+      "actual": "minecraft:air",
+      "diff": "$: expected='minecraft:stone' actual='minecraft:air'",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter cmd_setblock_fill_clone"
+    },
+    {
+      "category": "crafting",
+      "scenario_id": "craft_2x2_planks",
+      "check": "tick_freeze_supported",
+      "kind": "exact",
+      "expected": true,
+      "actual": false,
+      "diff": "$: expected=True actual=False",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter craft_2x2_planks"
+    },
+    {
+      "category": "entities_physics",
+      "scenario_id": "phys_item_gravity_drag",
+      "check": "tick_freeze_supported",
+      "kind": "exact",
+      "expected": true,
+      "actual": false,
+      "diff": "$: expected=True actual=False",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter phys_item_gravity_drag"
+    },
+    {
+      "category": "fluids",
+      "scenario_id": "fluid_lava_spread_overworld_30t",
+      "check": "lava_at_125t",
+      "kind": "exact",
+      "expected": {
+        "0": "minecraft:lava[level=0]",
+        "1": "minecraft:lava[level=2]",
+        "2": "minecraft:lava[level=4]",
+        "3": "minecraft:lava[level=6]",
+        "4": "minecraft:air"
+      },
+      "actual": {
+        "0": "minecraft:lava[level=0]",
+        "1": "minecraft:lava[level=2]",
+        "2": "minecraft:lava[level=4]",
+        "3": "minecraft:air",
+        "4": "minecraft:air"
+      },
+      "diff": "$.3: expected='minecraft:lava[level=6]' actual='minecraft:air'",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter fluid_lava_spread_overworld_30t"
+    },
+    {
+      "category": "gen_blocks",
+      "scenario_id": "gen_blocks_batch_00",
+      "check": "block_big_dripleaf_stem",
+      "kind": "exact",
+      "expected": "minecraft:air",
+      "actual": "minecraft:big_dripleaf_stem[facing=north,waterlogged=false]",
+      "diff": "$: expected='minecraft:air' actual='minecraft:big_dripleaf_stem[facing=north,waterlogged=false]'",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter gen_blocks_batch_00"
+    },
+    {
+      "category": "gen_damage_types",
+      "scenario_id": "gen_damage_types_batch_00",
+      "check": "damage_type_bad_respawn_point",
+      "kind": "tolerance",
+      "expected": {
+        "damage_events": [
+          "minecraft:bad_respawn_point"
+        ],
+        "hp_delta": 4.0
+      },
+      "actual": {
+        "damage_events": [],
+        "hp_delta": 0.0
+      },
+      "diff": "$.damage_events: len mismatch expected=1 actual=0",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter gen_damage_types_batch_00"
+    },
+    {
+      "category": "gen_effects",
+      "scenario_id": "gen_effects_batch_00",
+      "check": "effect_absorption_amp1",
+      "kind": "tolerance",
+      "expected": {
+        "amplifier": 1,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      },
+      "actual": {
+        "amplifier": 1,
+        "hp_delta": 0.0,
+        "max_health": null,
+        "present": true,
+        "speed": null
+      },
+      "diff": "$.max_health: type mismatch expected=20.0 actual=None",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter gen_effects_batch_00"
+    },
+    {
+      "category": "gen_enchantments",
+      "scenario_id": "gen_enchantments_batch_00",
+      "check": "ench_aqua_affinity_reject_dirt",
+      "kind": "exact",
+      "expected": {
+        "count": 1,
+        "item": "minecraft:dirt"
+      },
+      "actual": null,
+      "diff": "$: type mismatch expected={'count': 1, 'item': 'minecraft:dirt'} actual=None",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter gen_enchantments_batch_00"
+    },
+    {
+      "category": "gen_entities",
+      "scenario_id": "gen_entities_batch_00",
+      "check": "entity_armadillo",
+      "kind": "tolerance",
+      "expected": {
+        "max_health": 12.0,
+        "spawned": true,
+        "summonable": true
+      },
+      "actual": {
+        "max_health": null,
+        "spawned": true,
+        "summonable": true
+      },
+      "diff": "$.max_health: type mismatch expected=12.0 actual=None",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter gen_entities_batch_00"
+    },
+    {
+      "category": "gen_foods",
+      "scenario_id": "gen_foods_batch_00",
+      "check": "food_baked_potato",
+      "kind": "tolerance",
+      "expected": {
+        "food_delta": 5,
+        "precondition_ok": true,
+        "sat_delta": 6.0
+      },
+      "actual": {
+        "food_delta": 0,
+        "precondition_ok": false,
+        "sat_delta": 0.0
+      },
+      "diff": "$.food_delta: |5 - 0| = 5 > eps=0.35",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter gen_foods_batch_00"
+    },
+    {
+      "category": "gen_recipes",
+      "scenario_id": "gen_recipes_craft_batch_00",
+      "check": "recipe_shaped_acacia_door",
+      "kind": "exact",
+      "expected": {
+        "count": 3,
+        "item": "minecraft:acacia_door"
+      },
+      "actual": null,
+      "diff": "$: type mismatch expected={'count': 3, 'item': 'minecraft:acacia_door'} actual=None",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter gen_recipes_craft_batch_00"
+    },
+    {
+      "category": "inventory",
+      "scenario_id": "inv_click_pickup_split",
+      "check": "tick_freeze_supported",
+      "kind": "exact",
+      "expected": true,
+      "actual": false,
+      "diff": "$: expected=True actual=False",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter inv_click_pickup_split"
+    },
+    {
+      "category": "mob_behavior",
+      "scenario_id": "mob_zombie_pathfind_wall",
+      "check": "tick_freeze_supported",
+      "kind": "exact",
+      "expected": true,
+      "actual": false,
+      "diff": "$: expected=True actual=False",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter mob_zombie_pathfind_wall"
+    },
+    {
+      "category": "persistence",
+      "scenario_id": "persist_player_inventory",
+      "check": "inventory_before_restart",
+      "kind": "exact",
+      "expected": "{\"cursor\": null, \"slots\": {\"36\": {\"components\": {\"enchantments\": {\"sharpness\": 5, \"unbreaking\": 3}}, \"count\": 1, \"item\": \"minecraft:diamond_sword\"}, \"37\": {\"components\": {\"custom_name\": \"\\\"SavedApple\\\"\"}, \"count\": 12, \"item\": \"minecraft:...",
+      "actual": {
+        "cursor": null,
+        "slots": {
+          "36": {
+            "item": "minecraft:diamond_sword",
+            "count": 1,
+            "components": {
+              "enchantments": {
+                "sharpness": 5,
+                "unbreaking": 3
+              }
+            }
+          },
+          "37": {
+            "item": "minecraft:shulker_box",
+            "count": 1
+          }
+        }
+      },
+      "diff": "$.slots: key mismatch missing=['38'] extra=[]",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter persist_player_inventory"
+    },
+    {
+      "category": "redstone",
+      "scenario_id": "redstone_wire_signal_decay",
+      "check": "wire_decay_states",
+      "kind": "exact",
+      "expected": "{\"1\": \"minecraft:redstone_wire[east=side,north=none,power=15,south=none,west=side]\", \"10\": \"minecraft:redstone_wire[east=side,north=none,power=6,south=none,west=side]\", \"11\": \"minecraft:redstone_wire[east=side,north=none,power=5,south=no...",
+      "actual": "{\"1\": \"minecraft:redstone_wire[east=side,north=none,power=15,south=none,west=side]\", \"10\": \"minecraft:redstone_wire[east=side,north=none,power=6,south=none,west=side]\", \"11\": \"minecraft:redstone_wire[east=side,north=none,power=5,south=no...",
+      "diff": "$.15: expected='minecraft:redstone_wire[east=side,north=none,power=1,south=none,west=side]' actual='minecraft:redstone_wire[east=none,north=none,power=1,south=none,west=side]'",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter redstone_wire_signal_decay"
+    },
+    {
+      "category": "vitals",
+      "scenario_id": "vitals_food_bread",
+      "check": "tick_freeze_supported",
+      "kind": "exact",
+      "expected": true,
+      "actual": false,
+      "diff": "$: expected=True actual=False",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter vitals_food_bread"
+    },
+    {
+      "category": "worldgen",
+      "scenario_id": "worldgen_seed_1_the_nether",
+      "check": "worldgen_snapshot",
+      "kind": "worldgen",
+      "expected": "{\"chunks\": {\"-1,-1\": {\"biomes\": [34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, 34, ...",
+      "actual": "{\"chunks\": {\"-1,-1\": {\"biomes\": [49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, 49, ...",
+      "diff": "blocks=66.20% biomes=0.00% heightmap=0.00% (MAE=175.88b)",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter worldgen_seed_1_the_nether"
+    },
+    {
+      "category": "blocks",
+      "scenario_id": "block_place_stairs_corners",
+      "check": "stair_b",
+      "kind": "exact",
+      "expected": "minecraft:oak_stairs[facing=south,half=bottom,shape=inner_left,waterlogged=false]",
+      "actual": "minecraft:oak_stairs[facing=south,half=bottom,shape=straight,waterlogged=false]",
+      "diff": "$: expected='minecraft:oak_stairs[facing=south,half=bottom,shape=inner_left,waterlogged=false]' actual='minecraft:oak_stairs[facing=south,half=bottom,shape=straight,waterlogged=false]'",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter block_place_stairs_corners"
+    },
+    {
+      "category": "combat",
+      "scenario_id": "combat_melee_wooden_sword_cow",
+      "check": "hp_before",
+      "kind": "tolerance",
+      "expected": 10.0,
+      "actual": null,
+      "diff": "$: type mismatch expected=10.0 actual=None",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter combat_melee_wooden_sword_cow"
+    },
+    {
+      "category": "commands",
+      "scenario_id": "cmd_setblock_fill_clone",
+      "check": "tick_freeze_supported",
+      "kind": "exact",
+      "expected": true,
+      "actual": false,
+      "diff": "$: expected=True actual=False",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter cmd_setblock_fill_clone"
+    },
+    {
+      "category": "crafting",
+      "scenario_id": "craft_3x3_iron_pickaxe",
+      "check": "inv_after_iron_pickaxe",
+      "kind": "exact",
+      "expected": {
+        "cursor": null,
+        "slots": {
+          "36": {
+            "count": 3,
+            "item": "minecraft:iron_ingot"
+          },
+          "37": {
+            "count": 2,
+            "item": "minecraft:stick"
+          }
+        }
+      },
+      "actual": {
+        "cursor": null,
+        "slots": {
+          "9": {
+            "item": "minecraft:iron_pickaxe",
+            "count": 1
+          }
+        }
+      },
+      "diff": "$.slots: key mismatch missing=['36', '37'] extra=['9']",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter craft_3x3_iron_pickaxe"
+    },
+    {
+      "category": "entities_physics",
+      "scenario_id": "phys_falling_sand",
+      "check": "falling_sand_trajectory",
+      "kind": "tolerance",
+      "expected": "[{\"landed\": \"minecraft:air\", \"pos\": [2.5, 5.96, 0.5], \"t\": 2}, {\"landed\": \"minecraft:air\", \"pos\": [2.5, 5.6079, 0.5], \"t\": 5}, {\"landed\": \"minecraft:air\", \"pos\": [2.5, 4.2927, 0.5], \"t\": 10}, {\"landed\": \"minecraft:air\", \"pos\": [2.5, 2.14...",
+      "actual": "[{\"landed\": \"minecraft:sand\", \"pos\": null, \"t\": 2}, {\"landed\": \"minecraft:sand\", \"pos\": null, \"t\": 5}, {\"landed\": \"minecraft:sand\", \"pos\": null, \"t\": 10}, {\"landed\": \"minecraft:sand\", \"pos\": null, \"t\": 15}, {\"landed\": \"minecraft:sand\", \"...",
+      "diff": "$[0].landed: expected='minecraft:air' actual='minecraft:sand'",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter phys_falling_sand"
+    },
+    {
+      "category": "fluids",
+      "scenario_id": "fluid_lava_spread_overworld_30t",
+      "check": "tick_freeze_supported",
+      "kind": "exact",
+      "expected": true,
+      "actual": false,
+      "diff": "$: expected=True actual=False",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter fluid_lava_spread_overworld_30t"
+    },
+    {
+      "category": "gen_blocks",
+      "scenario_id": "gen_blocks_batch_01",
+      "check": "block_bubble_column",
+      "kind": "exact",
+      "expected": "minecraft:bubble_column[drag=true]",
+      "actual": "minecraft:water[level=0]",
+      "diff": "$: expected='minecraft:bubble_column[drag=true]' actual='minecraft:water[level=0]'",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter gen_blocks_batch_01"
+    },
+    {
+      "category": "gen_damage_types",
+      "scenario_id": "gen_damage_types_batch_00",
+      "check": "damage_type_cactus",
+      "kind": "tolerance",
+      "expected": {
+        "damage_events": [
+          "minecraft:cactus"
+        ],
+        "hp_delta": 4.0
+      },
+      "actual": {
+        "damage_events": [],
+        "hp_delta": 0.0
+      },
+      "diff": "$.damage_events: len mismatch expected=1 actual=0",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter gen_damage_types_batch_00"
+    },
+    {
+      "category": "gen_effects",
+      "scenario_id": "gen_effects_batch_00",
+      "check": "effect_bad_omen_amp0",
+      "kind": "tolerance",
+      "expected": {
+        "amplifier": 0,
+        "hp_delta": 0.0,
+        "max_health": 20.0,
+        "present": true,
+        "speed": 0.1
+      },
+      "actual": {
+        "amplifier": 0,
+        "hp_delta": 0.0,
+        "max_health": null,
+        "present": true,
+        "speed": null
+      },
+      "diff": "$.max_health: type mismatch expected=20.0 actual=None",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter gen_effects_batch_00"
+    },
+    {
+      "category": "gen_enchantments",
+      "scenario_id": "gen_enchantments_batch_00",
+      "check": "ench_bane_of_arthropods_lvl1",
+      "kind": "exact",
+      "expected": {
+        "components": {
+          "enchantments": {
+            "bane_of_arthropods": 1
+          }
+        },
+        "count": 1,
+        "item": "minecraft:diamond_sword"
+      },
+      "actual": null,
+      "diff": "$: type mismatch expected={'components': {'enchantments': {'bane_of_arthropods': 1}}, 'count': 1, 'item': 'minecraft:diamond_sword'} actual=None",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter gen_enchantments_batch_00"
+    },
+    {
+      "category": "gen_entities",
+      "scenario_id": "gen_entities_batch_00",
+      "check": "entity_axolotl",
+      "kind": "tolerance",
+      "expected": {
+        "max_health": 14.0,
+        "spawned": true,
+        "summonable": true
+      },
+      "actual": {
+        "max_health": null,
+        "spawned": true,
+        "summonable": true
+      },
+      "diff": "$.max_health: type mismatch expected=14.0 actual=None",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter gen_entities_batch_00"
+    },
+    {
+      "category": "gen_foods",
+      "scenario_id": "gen_foods_batch_00",
+      "check": "food_beef",
+      "kind": "tolerance",
+      "expected": {
+        "food_delta": 3,
+        "precondition_ok": true,
+        "sat_delta": 1.8
+      },
+      "actual": {
+        "food_delta": 0,
+        "precondition_ok": false,
+        "sat_delta": 0.0
+      },
+      "diff": "$.food_delta: |3 - 0| = 3 > eps=0.35",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter gen_foods_batch_00"
+    }
+  ],
+  "all_scenarios": [
+    {
+      "scenario_id": "combat_melee_wooden_sword_cow",
+      "category": "combat",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "combat_melee_stone_sword_cow",
+      "category": "combat",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "combat_melee_iron_sword_zombie",
+      "category": "combat",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "combat_melee_diamond_sword_zombie",
+      "category": "combat",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "combat_melee_netherite_sword_zombie",
+      "category": "combat",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "combat_melee_diamond_axe_zombie",
+      "category": "combat",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "combat_melee_diamond_sword_zombie_sharpness5",
+      "category": "combat",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "combat_melee_diamond_sword_zombie_smite5",
+      "category": "combat",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "combat_melee_diamond_sword_spider_bane_of_arthropods5",
+      "category": "combat",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 2,
+      "error": null
+    },
+    {
+      "scenario_id": "combat_armor_leather_dmg10",
+      "category": "combat",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "combat_armor_chainmail_dmg10",
+      "category": "combat",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "combat_armor_iron_dmg10",
+      "category": "combat",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "combat_armor_golden_dmg10",
+      "category": "combat",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "combat_armor_diamond_dmg20",
+      "category": "combat",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "combat_armor_netherite_dmg20",
+      "category": "combat",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "combat_fall_h3_stone",
+      "category": "combat",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "combat_fall_h10_stone",
+      "category": "combat",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "combat_fall_h15_stone_ff4",
+      "category": "combat",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "combat_fall_h15_hay_block",
+      "category": "combat",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "combat_fall_h15_water",
+      "category": "combat",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "combat_crit_and_cooldown",
+      "category": "combat",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "combat_iframes_and_override",
+      "category": "combat",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "combat_protection_resistance_absorption",
+      "category": "combat",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "combat_sweeping_edge",
+      "category": "combat",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "combat_knockback_vector",
+      "category": "combat",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "combat_env_damage_types",
+      "category": "combat",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "combat_explosion_distances",
+      "category": "combat",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "combat_shield_block_and_axe",
+      "category": "combat",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 2,
+      "error": null
+    },
+    {
+      "scenario_id": "combat_death_drops_and_xp",
+      "category": "combat",
+      "generated": false,
+      "passed": false,
+      "checks_total": 5,
+      "checks_passed": 2,
+      "error": null
+    },
+    {
+      "scenario_id": "vitals_food_apple",
+      "category": "vitals",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 3,
+      "error": null
+    },
+    {
+      "scenario_id": "vitals_food_bread",
+      "category": "vitals",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 3,
+      "error": null
+    },
+    {
+      "scenario_id": "vitals_food_cooked_beef",
+      "category": "vitals",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 3,
+      "error": null
+    },
+    {
+      "scenario_id": "vitals_food_golden_apple",
+      "category": "vitals",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 2,
+      "error": null
+    },
+    {
+      "scenario_id": "vitals_food_rotten_flesh",
+      "category": "vitals",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 3,
+      "error": null
+    },
+    {
+      "scenario_id": "vitals_exhaustion_actions",
+      "category": "vitals",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "vitals_natural_fast_regen",
+      "category": "vitals",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 2,
+      "error": null
+    },
+    {
+      "scenario_id": "vitals_starvation_timing",
+      "category": "vitals",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 2,
+      "error": null
+    },
+    {
+      "scenario_id": "vitals_xp_level_math",
+      "category": "vitals",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "vitals_xp_orb_pickup",
+      "category": "vitals",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "vitals_effect_speed_amp1",
+      "category": "vitals",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "vitals_effect_slowness_amp1",
+      "category": "vitals",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "vitals_effect_strength_amp1",
+      "category": "vitals",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "vitals_poison_wither_ticks",
+      "category": "vitals",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "inv_click_pickup_split",
+      "category": "inventory",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "inv_click_quick_move_swap",
+      "category": "inventory",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 2,
+      "error": null
+    },
+    {
+      "scenario_id": "inv_click_throw_pickup_all",
+      "category": "inventory",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 2,
+      "error": null
+    },
+    {
+      "scenario_id": "inv_click_quick_craft_drag",
+      "category": "inventory",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "inv_click_creative_clone",
+      "category": "inventory",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "inv_stacking_limits",
+      "category": "inventory",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "inv_chest_container",
+      "category": "inventory",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "inv_furnace_container",
+      "category": "inventory",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "inv_crafting_table_container",
+      "category": "inventory",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "inv_anvil_rename",
+      "category": "inventory",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "inv_enchanting_table",
+      "category": "inventory",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 2,
+      "error": null
+    },
+    {
+      "scenario_id": "inv_grindstone_disenchant",
+      "category": "inventory",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "inv_smithing_table_netherite",
+      "category": "inventory",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "inv_stonecutter_container",
+      "category": "inventory",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "inv_brewing_stand_container",
+      "category": "inventory",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "inv_hopper_container",
+      "category": "inventory",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "inv_shulker_box_no_nest",
+      "category": "inventory",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "inv_loom_and_cartography",
+      "category": "inventory",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 2,
+      "error": null
+    },
+    {
+      "scenario_id": "craft_2x2_planks",
+      "category": "crafting",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "craft_3x3_iron_pickaxe",
+      "category": "crafting",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "craft_cake_bucket_remainder",
+      "category": "crafting",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "craft_smelt_furnace_raw_iron_coal",
+      "category": "crafting",
+      "generated": false,
+      "passed": false,
+      "checks_total": 5,
+      "checks_passed": 2,
+      "error": null
+    },
+    {
+      "scenario_id": "craft_smelt_furnace_raw_gold_lava_bucket",
+      "category": "crafting",
+      "generated": false,
+      "passed": false,
+      "checks_total": 5,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "craft_smelt_blast_furnace_raw_iron_coal",
+      "category": "crafting",
+      "generated": false,
+      "passed": false,
+      "checks_total": 5,
+      "checks_passed": 2,
+      "error": null
+    },
+    {
+      "scenario_id": "craft_smelt_smoker_beef_coal",
+      "category": "crafting",
+      "generated": false,
+      "passed": false,
+      "checks_total": 5,
+      "checks_passed": 2,
+      "error": null
+    },
+    {
+      "scenario_id": "craft_campfire_600t",
+      "category": "crafting",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "craft_fuel_burn_times",
+      "category": "crafting",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "craft_brewing_400t_awkward",
+      "category": "crafting",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "craft_shapeless_red_wool",
+      "category": "crafting",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "craft_mirrored_bow",
+      "category": "crafting",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "craft_firework_rocket",
+      "category": "crafting",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "craft_smelt_furnace_sand_oak_planks",
+      "category": "crafting",
+      "generated": false,
+      "passed": false,
+      "checks_total": 5,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "block_place_log_axes",
+      "category": "blocks",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 3,
+      "error": null
+    },
+    {
+      "scenario_id": "block_place_slab_merge",
+      "category": "blocks",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 3,
+      "error": null
+    },
+    {
+      "scenario_id": "block_place_stairs_corners",
+      "category": "blocks",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "block_place_directional_machines",
+      "category": "blocks",
+      "generated": false,
+      "passed": false,
+      "checks_total": 5,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "block_break_stone_wooden_pickaxe",
+      "category": "blocks",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "block_break_stone_stone_pickaxe",
+      "category": "blocks",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "block_break_stone_iron_pickaxe",
+      "category": "blocks",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "block_break_stone_diamond_pickaxe",
+      "category": "blocks",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "block_break_stone_diamond_pickaxe_eff5",
+      "category": "blocks",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "block_break_stone_diamond_pickaxe_eff5_haste2",
+      "category": "blocks",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "block_break_oak_log_diamond_axe",
+      "category": "blocks",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "block_break_dirt_hand",
+      "category": "blocks",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "block_drops_normal_vs_silk",
+      "category": "blocks",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "block_drops_fortune3_dist",
+      "category": "blocks",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "block_gravity_sand_torch",
+      "category": "blocks",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 3,
+      "error": null
+    },
+    {
+      "scenario_id": "block_support_attachment_break",
+      "category": "blocks",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "block_neighbor_shapes",
+      "category": "blocks",
+      "generated": false,
+      "passed": false,
+      "checks_total": 7,
+      "checks_passed": 6,
+      "error": null
+    },
+    {
+      "scenario_id": "block_copper_wax_scrape",
+      "category": "blocks",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 3,
+      "error": null
+    },
+    {
+      "scenario_id": "block_farming_till_bonemeal",
+      "category": "blocks",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 3,
+      "error": null
+    },
+    {
+      "scenario_id": "redstone_wire_signal_decay",
+      "category": "redstone",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "redstone_lever_lamp",
+      "category": "redstone",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 3,
+      "error": null
+    },
+    {
+      "scenario_id": "redstone_repeater_delay_1_2t",
+      "category": "redstone",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "redstone_repeater_delay_2_4t",
+      "category": "redstone",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "redstone_repeater_delay_3_6t",
+      "category": "redstone",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "redstone_repeater_delay_4_8t",
+      "category": "redstone",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "redstone_repeater_side_lock",
+      "category": "redstone",
+      "generated": false,
+      "passed": false,
+      "checks_total": 5,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "redstone_comparator_modes",
+      "category": "redstone",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "redstone_comparator_container",
+      "category": "redstone",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "redstone_torch_invert_2t",
+      "category": "redstone",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "redstone_torch_burnout",
+      "category": "redstone",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "redstone_observer_2t_pulse",
+      "category": "redstone",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "redstone_piston_push_retract",
+      "category": "redstone",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "redstone_piston_limit_slime",
+      "category": "redstone",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 3,
+      "error": null
+    },
+    {
+      "scenario_id": "redstone_piston_qc",
+      "category": "redstone",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "redstone_hopper_transfer_lock",
+      "category": "redstone",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "redstone_dropper_dispenser",
+      "category": "redstone",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "redstone_copper_bulb_tff",
+      "category": "redstone",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "fluid_water_spread_5t",
+      "category": "fluids",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 2,
+      "error": null
+    },
+    {
+      "scenario_id": "fluid_lava_spread_overworld_30t",
+      "category": "fluids",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "fluid_water_infinite_source",
+      "category": "fluids",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "fluid_water_drainage",
+      "category": "fluids",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "fluid_water_lava_mixing",
+      "category": "fluids",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 3,
+      "error": null
+    },
+    {
+      "scenario_id": "fluid_waterlogging_slab",
+      "category": "fluids",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "fluid_water_drop_pathfinding",
+      "category": "fluids",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 3,
+      "error": null
+    },
+    {
+      "scenario_id": "fluid_bubble_column_soul_sand",
+      "category": "fluids",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "fluid_bubble_column_magma",
+      "category": "fluids",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "fluid_water_pushes_entities",
+      "category": "fluids",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "fluid_water_washes_attachments",
+      "category": "fluids",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 2,
+      "error": null
+    },
+    {
+      "scenario_id": "fluid_sponge_absorption",
+      "category": "fluids",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "phys_item_gravity_drag",
+      "category": "entities_physics",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "phys_falling_sand",
+      "category": "entities_physics",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "phys_tnt_80t_explosion",
+      "category": "entities_physics",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "phys_arrow_trajectory",
+      "category": "entities_physics",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "phys_ender_pearl_tp_damage",
+      "category": "entities_physics",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "phys_projectiles_motion",
+      "category": "entities_physics",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "phys_boat_buoyancy",
+      "category": "entities_physics",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "phys_minecart_powered_rail",
+      "category": "entities_physics",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "phys_entity_riding_passengers",
+      "category": "entities_physics",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "phys_mob_base_attributes",
+      "category": "entities_physics",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "phys_item_merging",
+      "category": "entities_physics",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "phys_xp_orb_pickup",
+      "category": "entities_physics",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "phys_slime_block_bounce",
+      "category": "entities_physics",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "phys_cobweb_slowdown",
+      "category": "entities_physics",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "mob_zombie_targets_player",
+      "category": "mob_behavior",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 2,
+      "error": null
+    },
+    {
+      "scenario_id": "mob_zombie_pathfind_wall",
+      "category": "mob_behavior",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "mob_hostile_despawn_128",
+      "category": "mob_behavior",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "mob_undead_daylight_burn",
+      "category": "mob_behavior",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "mob_creeper_30t_fuse",
+      "category": "mob_behavior",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 2,
+      "error": null
+    },
+    {
+      "scenario_id": "mob_cow_breeding",
+      "category": "mob_behavior",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "mob_wolf_taming",
+      "category": "mob_behavior",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "mob_sheep_shearing",
+      "category": "mob_behavior",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "mob_villager_trading_screen",
+      "category": "mob_behavior",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "mob_zombie_loot_dist",
+      "category": "mob_behavior",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "worldgen_seed_1_overworld",
+      "category": "worldgen",
+      "generated": false,
+      "passed": false,
+      "checks_total": 1,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "worldgen_seed_1_the_nether",
+      "category": "worldgen",
+      "generated": false,
+      "passed": false,
+      "checks_total": 1,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "worldgen_seed_1_the_end",
+      "category": "worldgen",
+      "generated": false,
+      "passed": false,
+      "checks_total": 1,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "worldgen_seed_42_overworld",
+      "category": "worldgen",
+      "generated": false,
+      "passed": false,
+      "checks_total": 1,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "worldgen_seed_42_the_nether",
+      "category": "worldgen",
+      "generated": false,
+      "passed": false,
+      "checks_total": 1,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "worldgen_seed_42_the_end",
+      "category": "worldgen",
+      "generated": false,
+      "passed": false,
+      "checks_total": 1,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "worldgen_seed_1337_overworld",
+      "category": "worldgen",
+      "generated": false,
+      "passed": false,
+      "checks_total": 1,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "worldgen_seed_1337_the_nether",
+      "category": "worldgen",
+      "generated": false,
+      "passed": false,
+      "checks_total": 1,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "worldgen_seed_1337_the_end",
+      "category": "worldgen",
+      "generated": false,
+      "passed": false,
+      "checks_total": 1,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "worldgen_seed_42424242_overworld",
+      "category": "worldgen",
+      "generated": false,
+      "passed": false,
+      "checks_total": 1,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "worldgen_seed_42424242_the_nether",
+      "category": "worldgen",
+      "generated": false,
+      "passed": false,
+      "checks_total": 1,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "worldgen_seed_42424242_the_end",
+      "category": "worldgen",
+      "generated": false,
+      "passed": false,
+      "checks_total": 1,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "worldgen_seed_neg123456789_overworld",
+      "category": "worldgen",
+      "generated": false,
+      "passed": false,
+      "checks_total": 1,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "worldgen_seed_neg123456789_the_nether",
+      "category": "worldgen",
+      "generated": false,
+      "passed": false,
+      "checks_total": 1,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "worldgen_seed_neg123456789_the_end",
+      "category": "worldgen",
+      "generated": false,
+      "passed": false,
+      "checks_total": 1,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "persist_player_inventory",
+      "category": "persistence",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "persist_player_vitals_xp_effects",
+      "category": "persistence",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "persist_placed_blocks",
+      "category": "persistence",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "persist_block_entities",
+      "category": "persistence",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "persist_entities_nbt",
+      "category": "persistence",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "persist_mca_blocks_be",
+      "category": "persistence",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "persist_mca_entities",
+      "category": "persistence",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "persist_ender_chest",
+      "category": "persistence",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "cmd_setblock_fill_clone",
+      "category": "commands",
+      "generated": false,
+      "passed": false,
+      "checks_total": 5,
+      "checks_passed": 2,
+      "error": null
+    },
+    {
+      "scenario_id": "cmd_give_clear_item",
+      "category": "commands",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "cmd_gamemode_transitions",
+      "category": "commands",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "cmd_tp_coords_rotation",
+      "category": "commands",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "cmd_effect_give_clear",
+      "category": "commands",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "cmd_enchant_valid_invalid",
+      "category": "commands",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "cmd_xp_set_add_query",
+      "category": "commands",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "cmd_damage_and_kill",
+      "category": "commands",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "cmd_attribute_base_modifier",
+      "category": "commands",
+      "generated": false,
+      "passed": false,
+      "checks_total": 3,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "cmd_data_get_modify",
+      "category": "commands",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "cmd_execute_conditional",
+      "category": "commands",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 3,
+      "error": null
+    },
+    {
+      "scenario_id": "cmd_time_weather_diff_gr",
+      "category": "commands",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "cmd_scoreboard_ops",
+      "category": "commands",
+      "generated": false,
+      "passed": false,
+      "checks_total": 2,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "cmd_tick_freeze_step",
+      "category": "commands",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_items_batch_00",
+      "category": "gen_items",
+      "generated": true,
+      "passed": true,
+      "checks_total": 108,
+      "checks_passed": 108,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_items_batch_01",
+      "category": "gen_items",
+      "generated": true,
+      "passed": true,
+      "checks_total": 108,
+      "checks_passed": 108,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_items_batch_02",
+      "category": "gen_items",
+      "generated": true,
+      "passed": true,
+      "checks_total": 108,
+      "checks_passed": 108,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_items_batch_03",
+      "category": "gen_items",
+      "generated": true,
+      "passed": true,
+      "checks_total": 108,
+      "checks_passed": 108,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_items_batch_04",
+      "category": "gen_items",
+      "generated": true,
+      "passed": true,
+      "checks_total": 108,
+      "checks_passed": 108,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_items_batch_05",
+      "category": "gen_items",
+      "generated": true,
+      "passed": true,
+      "checks_total": 108,
+      "checks_passed": 108,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_items_batch_06",
+      "category": "gen_items",
+      "generated": true,
+      "passed": true,
+      "checks_total": 108,
+      "checks_passed": 108,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_items_batch_07",
+      "category": "gen_items",
+      "generated": true,
+      "passed": true,
+      "checks_total": 108,
+      "checks_passed": 108,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_items_batch_08",
+      "category": "gen_items",
+      "generated": true,
+      "passed": true,
+      "checks_total": 108,
+      "checks_passed": 108,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_items_batch_09",
+      "category": "gen_items",
+      "generated": true,
+      "passed": true,
+      "checks_total": 108,
+      "checks_passed": 108,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_items_batch_10",
+      "category": "gen_items",
+      "generated": true,
+      "passed": true,
+      "checks_total": 108,
+      "checks_passed": 108,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_items_batch_11",
+      "category": "gen_items",
+      "generated": true,
+      "passed": true,
+      "checks_total": 108,
+      "checks_passed": 108,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_items_batch_12",
+      "category": "gen_items",
+      "generated": true,
+      "passed": true,
+      "checks_total": 108,
+      "checks_passed": 108,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_items_batch_13",
+      "category": "gen_items",
+      "generated": true,
+      "passed": true,
+      "checks_total": 11,
+      "checks_passed": 11,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_recipes_craft_batch_00",
+      "category": "gen_recipes",
+      "generated": true,
+      "passed": false,
+      "checks_total": 65,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_recipes_craft_batch_01",
+      "category": "gen_recipes",
+      "generated": true,
+      "passed": false,
+      "checks_total": 65,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_recipes_craft_batch_02",
+      "category": "gen_recipes",
+      "generated": true,
+      "passed": false,
+      "checks_total": 65,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_recipes_craft_batch_03",
+      "category": "gen_recipes",
+      "generated": true,
+      "passed": false,
+      "checks_total": 65,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_recipes_craft_batch_04",
+      "category": "gen_recipes",
+      "generated": true,
+      "passed": false,
+      "checks_total": 65,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_recipes_craft_batch_05",
+      "category": "gen_recipes",
+      "generated": true,
+      "passed": false,
+      "checks_total": 65,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_recipes_craft_batch_06",
+      "category": "gen_recipes",
+      "generated": true,
+      "passed": false,
+      "checks_total": 65,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_recipes_craft_batch_07",
+      "category": "gen_recipes",
+      "generated": true,
+      "passed": false,
+      "checks_total": 65,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_recipes_craft_batch_08",
+      "category": "gen_recipes",
+      "generated": true,
+      "passed": false,
+      "checks_total": 65,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_recipes_craft_batch_09",
+      "category": "gen_recipes",
+      "generated": true,
+      "passed": false,
+      "checks_total": 65,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_recipes_craft_batch_10",
+      "category": "gen_recipes",
+      "generated": true,
+      "passed": false,
+      "checks_total": 65,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_recipes_craft_batch_11",
+      "category": "gen_recipes",
+      "generated": true,
+      "passed": false,
+      "checks_total": 65,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_recipes_craft_batch_12",
+      "category": "gen_recipes",
+      "generated": true,
+      "passed": false,
+      "checks_total": 65,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_recipes_craft_batch_13",
+      "category": "gen_recipes",
+      "generated": true,
+      "passed": false,
+      "checks_total": 65,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_recipes_craft_batch_14",
+      "category": "gen_recipes",
+      "generated": true,
+      "passed": false,
+      "checks_total": 58,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_recipes_cook_batch_00",
+      "category": "gen_recipes",
+      "generated": true,
+      "passed": false,
+      "checks_total": 30,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_recipes_cook_batch_01",
+      "category": "gen_recipes",
+      "generated": true,
+      "passed": false,
+      "checks_total": 30,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_recipes_cook_batch_02",
+      "category": "gen_recipes",
+      "generated": true,
+      "passed": false,
+      "checks_total": 30,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_recipes_cook_batch_03",
+      "category": "gen_recipes",
+      "generated": true,
+      "passed": false,
+      "checks_total": 15,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_recipes_smithing",
+      "category": "gen_recipes",
+      "generated": true,
+      "passed": false,
+      "checks_total": 9,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_recipes_stonecut_batch_00",
+      "category": "gen_recipes",
+      "generated": true,
+      "passed": false,
+      "checks_total": 84,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_recipes_stonecut_batch_01",
+      "category": "gen_recipes",
+      "generated": true,
+      "passed": false,
+      "checks_total": 76,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_recipes_stonecut_batch_02",
+      "category": "gen_recipes",
+      "generated": true,
+      "passed": false,
+      "checks_total": 78,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_recipes_stonecut_batch_03",
+      "category": "gen_recipes",
+      "generated": true,
+      "passed": false,
+      "checks_total": 16,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_blocks_batch_00",
+      "category": "gen_blocks",
+      "generated": true,
+      "passed": false,
+      "checks_total": 75,
+      "checks_passed": 73,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_blocks_batch_01",
+      "category": "gen_blocks",
+      "generated": true,
+      "passed": false,
+      "checks_total": 75,
+      "checks_passed": 73,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_blocks_batch_02",
+      "category": "gen_blocks",
+      "generated": true,
+      "passed": false,
+      "checks_total": 75,
+      "checks_passed": 71,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_blocks_batch_03",
+      "category": "gen_blocks",
+      "generated": true,
+      "passed": false,
+      "checks_total": 75,
+      "checks_passed": 74,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_blocks_batch_04",
+      "category": "gen_blocks",
+      "generated": true,
+      "passed": true,
+      "checks_total": 75,
+      "checks_passed": 75,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_blocks_batch_05",
+      "category": "gen_blocks",
+      "generated": true,
+      "passed": true,
+      "checks_total": 75,
+      "checks_passed": 75,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_blocks_batch_06",
+      "category": "gen_blocks",
+      "generated": true,
+      "passed": false,
+      "checks_total": 75,
+      "checks_passed": 74,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_blocks_batch_07",
+      "category": "gen_blocks",
+      "generated": true,
+      "passed": true,
+      "checks_total": 75,
+      "checks_passed": 75,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_blocks_batch_08",
+      "category": "gen_blocks",
+      "generated": true,
+      "passed": false,
+      "checks_total": 75,
+      "checks_passed": 72,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_blocks_batch_09",
+      "category": "gen_blocks",
+      "generated": true,
+      "passed": true,
+      "checks_total": 75,
+      "checks_passed": 75,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_blocks_batch_10",
+      "category": "gen_blocks",
+      "generated": true,
+      "passed": true,
+      "checks_total": 75,
+      "checks_passed": 75,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_blocks_batch_11",
+      "category": "gen_blocks",
+      "generated": true,
+      "passed": false,
+      "checks_total": 75,
+      "checks_passed": 71,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_blocks_batch_12",
+      "category": "gen_blocks",
+      "generated": true,
+      "passed": false,
+      "checks_total": 75,
+      "checks_passed": 74,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_blocks_batch_13",
+      "category": "gen_blocks",
+      "generated": true,
+      "passed": false,
+      "checks_total": 75,
+      "checks_passed": 74,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_blocks_batch_14",
+      "category": "gen_blocks",
+      "generated": true,
+      "passed": false,
+      "checks_total": 55,
+      "checks_passed": 53,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_entities_batch_00",
+      "category": "gen_entities",
+      "generated": true,
+      "passed": false,
+      "checks_total": 38,
+      "checks_passed": 19,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_entities_batch_01",
+      "category": "gen_entities",
+      "generated": true,
+      "passed": false,
+      "checks_total": 38,
+      "checks_passed": 19,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_entities_batch_02",
+      "category": "gen_entities",
+      "generated": true,
+      "passed": false,
+      "checks_total": 38,
+      "checks_passed": 13,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_entities_batch_03",
+      "category": "gen_entities",
+      "generated": true,
+      "passed": false,
+      "checks_total": 37,
+      "checks_passed": 13,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_foods_batch_00",
+      "category": "gen_foods",
+      "generated": true,
+      "passed": false,
+      "checks_total": 14,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_foods_batch_01",
+      "category": "gen_foods",
+      "generated": true,
+      "passed": false,
+      "checks_total": 14,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_foods_batch_02",
+      "category": "gen_foods",
+      "generated": true,
+      "passed": false,
+      "checks_total": 12,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_enchantments_batch_00",
+      "category": "gen_enchantments",
+      "generated": true,
+      "passed": false,
+      "checks_total": 38,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_enchantments_batch_01",
+      "category": "gen_enchantments",
+      "generated": true,
+      "passed": false,
+      "checks_total": 39,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_enchantments_batch_02",
+      "category": "gen_enchantments",
+      "generated": true,
+      "passed": false,
+      "checks_total": 40,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_effects_batch_00",
+      "category": "gen_effects",
+      "generated": true,
+      "passed": false,
+      "checks_total": 26,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_effects_batch_01",
+      "category": "gen_effects",
+      "generated": true,
+      "passed": false,
+      "checks_total": 26,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_effects_batch_02",
+      "category": "gen_effects",
+      "generated": true,
+      "passed": false,
+      "checks_total": 26,
+      "checks_passed": 0,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_damage_types_batch_00",
+      "category": "gen_damage_types",
+      "generated": true,
+      "passed": false,
+      "checks_total": 25,
+      "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "gen_damage_types_batch_01",
+      "category": "gen_damage_types",
+      "generated": true,
+      "passed": false,
+      "checks_total": 24,
+      "checks_passed": 0,
+      "error": null
+    }
+  ]
+}
