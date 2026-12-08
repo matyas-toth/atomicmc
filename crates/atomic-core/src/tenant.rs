@@ -4444,16 +4444,46 @@ impl TenantRuntime {
             return false;
         };
 
+        let difficulty = guard.settings.difficulty;
+        let by_living_non_player = attacker_eid.is_some_and(|a| !guard.players.contains_key(&a))
+            && attacker_eid.is_some_and(|a| guard.mobs.iter().any(|m| m.entity_id == a));
         let outcome = match guard.players.get_mut(&target_eid) {
-            Some(p) => p.vitals.apply_damage_full(
-                raw_damage,
-                damage_type,
-                armor,
-                tough,
-                ench_mult,
-                has_shield,
-                is_creative,
-            ),
+            Some(p) => {
+                let v = &mut p.vitals;
+                let tags = crate::vanilla::living::damage_tags(damage_type);
+                let bypass_shield = tags & crate::vanilla::damage_data::tag::BYPASSES_SHIELD != 0;
+                if has_shield && v.is_blocking && !bypass_shield && !v.is_dead {
+                    crate::combat::DamageOutcome {
+                        applied: false,
+                        full_hit: false,
+                        final_damage: 0.0,
+                        blocked_by_shield: true,
+                        died: false,
+                    }
+                } else {
+                    let r = crate::vanilla::living::hurt_player(
+                        v,
+                        raw_damage,
+                        damage_type,
+                        &crate::vanilla::living::HurtCtx {
+                            armor,
+                            toughness: tough,
+                            enchant_protection: ((1.0 - ench_mult) * 25.0).clamp(0.0, 20.0),
+                            creative: is_creative,
+                            difficulty,
+                            by_living_non_player,
+                            has_attacker: attacker_eid.is_some(),
+                        },
+                    );
+                    crate::combat::DamageOutcome {
+                        applied: r.hurt,
+                        full_hit: r.full_hit,
+                        final_damage: r.health_lost,
+                        blocked_by_shield: false,
+                        died: r.died,
+                    }
+                }
+            }
             None => return false,
         };
         if outcome.blocked_by_shield {
@@ -6612,6 +6642,9 @@ impl TenantRuntime {
         {
             let t0 = Instant::now();
             let diff = guard.settings.difficulty;
+            let natural_regen = guard
+                .gamerules
+                .get_bool(crate::vanilla::gamerules::rule::NATURAL_REGENERATION);
             let player_ids: Vec<i32> = guard.players.keys().copied().collect();
             let mut env_hits: Vec<(i32, f32, i32)> = Vec::new();
             let mut crack_updates: Vec<(Dimension, i32, BlockPos, u8)> = Vec::new();
@@ -6660,8 +6693,26 @@ impl TenantRuntime {
                         env_hits.push((eid, 4.0, damage_type_id::OUT_OF_WORLD));
                     } else if on_magma && gm != 1 && !p.vitals.is_sneaking && server_tick % 10 == 0 {
                         env_hits.push((eid, 1.0, damage_type_id::IN_FIRE));
-                    } else if let Some((dmg, dtype)) = p.vitals.tick(diff, in_water, in_lava, gm == 1) {
+                    }
+                    // Vanilla player tick (ServerPlayer.tick / baseTick / tickEffects / FoodData).
+                    let max_health = crate::vanilla::living::player_max_health(p);
+                    let env = crate::vanilla::living::TickEnv {
+                        difficulty: diff,
+                        natural_regen,
+                        max_health,
+                        eye_in_water: in_water,
+                        in_lava,
+                        invulnerable: gm == 1 || gm == 3,
+                    };
+                    for (dmg, dtype) in crate::vanilla::living::tick_player(&mut p.vitals, &env) {
                         env_hits.push((eid, dmg, dtype));
+                    }
+                    if in_lava && gm != 1 && gm != 3 {
+                        // LavaBlock.entityInside -> lavaHurt (after movement): ignite 15s + 4.0 lava.
+                        if !p.vitals.effects.has(crate::combat::effect_id::FIRE_RESISTANCE) {
+                            p.vitals.fire_ticks = p.vitals.fire_ticks.max(300);
+                        }
+                        env_hits.push((eid, 4.0, damage_type_id::LAVA));
                     }
                     // Broadcast active mining crack stage (0..=9)
                     if let Some((mpos, start_t, total_t)) = p.mining {

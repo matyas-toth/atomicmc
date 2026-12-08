@@ -188,6 +188,38 @@ pub fn get_mut(list: &mut Vec<AttrOverride>, attr: u8) -> &mut AttrOverride {
     list.last_mut().unwrap()
 }
 
+/// Attribute templates of mob effects (`MobEffect.addAttributeModifier`), amount per level:
+/// `(effect id, attribute id, amount, op, modifier id)`. Float literals keep their `float`
+/// widening (`0.2F` -> `0.20000000298023224`) exactly as vanilla stores them.
+pub static EFFECT_MODIFIERS: [(u8, u8, f64, Op, &str); 12] = [
+    (0, 22, 0.2f32 as f64, Op::AddMultipliedTotal, "minecraft:effect.speed"),
+    (1, 22, -0.15f32 as f64, Op::AddMultipliedTotal, "minecraft:effect.slowness"),
+    (2, 4, 0.1f32 as f64, Op::AddMultipliedTotal, "minecraft:effect.haste"),
+    (3, 4, -0.1f32 as f64, Op::AddMultipliedTotal, "minecraft:effect.mining_fatigue"),
+    (4, 2, 3.0, Op::AddValue, "minecraft:effect.strength"),
+    (7, 24, 1.0, Op::AddValue, "minecraft:effect.jump_boost"),
+    (13, 33, -1.0, Op::AddMultipliedTotal, "minecraft:effect.waypoint_transmit_range_hide"),
+    (17, 2, -4.0, Op::AddValue, "minecraft:effect.weakness"),
+    (20, 19, 4.0, Op::AddValue, "minecraft:effect.health_boost"),
+    (21, 18, 4.0, Op::AddValue, "minecraft:effect.absorption"),
+    (25, 17, 1.0, Op::AddValue, "minecraft:effect.luck"),
+    (26, 17, -1.0, Op::AddValue, "minecraft:effect.unluck"),
+];
+
+/// Stored overrides plus the modifiers contributed by active effects `(effect id, amplifier)`.
+pub fn with_effect_modifiers(stored: &[AttrOverride], effects: &[(u8, u8)]) -> Vec<AttrOverride> {
+    let mut out = stored.to_vec();
+    for &(eid, amp) in effects {
+        for &(e, attr, amount, op, id) in EFFECT_MODIFIERS.iter() {
+            if e == eid {
+                let o = get_mut(&mut out, attr);
+                o.modifiers.push(Modifier { id: id.to_string(), amount: amount * (amp as f64 + 1.0), op });
+            }
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -203,5 +235,18 @@ mod tests {
         assert_eq!(attr_id("minecraft:max_health"), Some(attr::MAX_HEALTH));
         assert_eq!(ATTRIBUTES[attr::MOVEMENT_SPEED as usize].0, "movement_speed");
         assert_eq!(ATTRIBUTES[attr::FOLLOW_RANGE as usize].0, "follow_range");
+        for &(_, a, _, _, id) in EFFECT_MODIFIERS.iter() {
+            let want = match id {
+                "minecraft:effect.speed" | "minecraft:effect.slowness" => "movement_speed",
+                "minecraft:effect.haste" | "minecraft:effect.mining_fatigue" => "attack_speed",
+                "minecraft:effect.strength" | "minecraft:effect.weakness" => "attack_damage",
+                "minecraft:effect.jump_boost" => "safe_fall_distance",
+                "minecraft:effect.waypoint_transmit_range_hide" => "waypoint_transmit_range",
+                "minecraft:effect.health_boost" => "max_health",
+                "minecraft:effect.absorption" => "max_absorption",
+                _ => "luck",
+            };
+            assert_eq!(ATTRIBUTES[a as usize].0, want, "{id}");
+        }
     }
 }

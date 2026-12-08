@@ -58,17 +58,25 @@ impl TenantRuntime {
         }
     }
 
-    fn attr_overrides<'a>(&self, g: &'a TenantInner, e: &EntityView) -> &'a [at::AttrOverride] {
+    /// Stored overrides plus active-effect modifiers (what `getAttributeValue` sees).
+    fn attr_overrides(&self, g: &TenantInner, e: &EntityView) -> Vec<at::AttrOverride> {
         match e.kind {
-            EntityKind::Player => g.players.get(&e.eid).map(|p| p.attributes.as_slice()).unwrap_or(&[]),
+            EntityKind::Player => g
+                .players
+                .get(&e.eid)
+                .map(|p| {
+                    let effs: Vec<(u8, u8)> = p.vitals.effects.list.iter().map(|x| (x.effect_id, x.amplifier)).collect();
+                    at::with_effect_modifiers(&p.attributes, &effs)
+                })
+                .unwrap_or_default(),
             EntityKind::Mob => g
                 .mobs
                 .iter()
                 .find(|m| m.entity_id == e.eid)
                 .and_then(|m| m.ext.as_ref())
-                .map(|x| x.attributes.as_slice())
-                .unwrap_or(&[]),
-            _ => &[],
+                .map(|x| x.attributes.clone())
+                .unwrap_or_default(),
+            _ => Vec::new(),
         }
     }
 
@@ -86,7 +94,7 @@ impl TenantRuntime {
         if !at::has_attribute(h, attr) {
             return None;
         }
-        Some(at::compute_value(h, attr, at::get(self.attr_overrides(g, e), attr)))
+        Some(at::compute_value(h, attr, at::get(&self.attr_overrides(g, e), attr)))
     }
 
     fn cmd_attribute(&self, g: &mut TenantInner, src_eid: i32, src: &Source, line: &str, a: &[&str]) {
@@ -115,11 +123,11 @@ impl TenantRuntime {
         let scale = |s: Option<&&str>| s.and_then(|x| x.parse::<f64>().ok()).unwrap_or(1.0);
         match rest {
             ["get", sc @ ..] => {
-                let v = at::compute_value(h, attr, at::get(self.attr_overrides(g, e), attr)) * scale(sc.first());
+                let v = at::compute_value(h, attr, at::get(&self.attr_overrides(g, e), attr)) * scale(sc.first());
                 self.cmd_success(g, src_eid, Text::tr("commands.attribute.value.get.success", vec![aname, e.display_name(), dnum(v)]), false);
             }
             ["base", "get", sc @ ..] => {
-                let base = at::get(self.attr_overrides(g, e), attr).and_then(|o| o.base).unwrap_or_else(|| at::default_base(h, attr));
+                let base = at::get(&self.attr_overrides(g, e), attr).and_then(|o| o.base).unwrap_or_else(|| at::default_base(h, attr));
                 self.cmd_success(
                     g,
                     src_eid,
@@ -181,7 +189,7 @@ impl TenantRuntime {
             }
             ["modifier", "value", "get", id, sc @ ..] => {
                 let id = if id.contains(':') { id.to_string() } else { format!("minecraft:{id}") };
-                let v = at::get(self.attr_overrides(g, e), attr).and_then(|o| o.modifiers.iter().find(|m| m.id == id)).map(|m| m.amount);
+                let v = at::get(&self.attr_overrides(g, e), attr).and_then(|o| o.modifiers.iter().find(|m| m.id == id)).map(|m| m.amount);
                 match v {
                     Some(v) => self.cmd_success(
                         g,

@@ -658,7 +658,12 @@ impl TenantRuntime {
                             .iter()
                             .find(|e| e.effect_id == def.id)
                             .map(|e| (e.amplifier, e.duration_ticks));
-                        p.vitals.apply_status_effect(def.id, amp, duration);
+                        if instant {
+                            // Vanilla `addEffect`: instantaneous effects apply on the next entity tick.
+                            p.vitals.effects.add(def.id, amp, duration);
+                        } else {
+                            p.vitals.apply_status_effect(def.id, amp, duration);
+                        }
                         let after: Option<(u8, i32)> = p
                             .vitals
                             .effects

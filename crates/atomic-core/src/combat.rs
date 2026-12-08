@@ -154,6 +154,8 @@ pub struct PlayerVitals {
     pub dirty_health: bool,
     pub dirty_xp: bool,
     pub effects: ActiveEffects,
+    /// Entity `tickCount` (periodic regen, infinite-effect timing).
+    pub tick_count: u32,
 }
 
 impl Default for PlayerVitals {
@@ -180,6 +182,7 @@ impl Default for PlayerVitals {
             dirty_health: true,
             dirty_xp: false,
             effects: ActiveEffects::default(),
+            tick_count: 0,
         }
     }
 }

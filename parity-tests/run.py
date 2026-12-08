@@ -414,7 +414,8 @@ def main() -> int:
     # Full per-check dump for engineering triage (gitignored; not part of the published report).
     _dump_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
     os.makedirs(_dump_dir, exist_ok=True)
-    with open(os.path.join(_dump_dir, f"last_{args.target}_compare.json"), "w", encoding="utf-8") as f:
+    _suffix = "" if not args.filter else "_" + "".join(ch if ch.isalnum() else "_" for ch in args.filter)
+    with open(os.path.join(_dump_dir, f"last_{args.target}_compare{_suffix}.json"), "w", encoding="utf-8") as f:
         json.dump(compared_scenarios, f, indent=1, default=str)
 
     # Load Paper-vs-Paper selftest summary if available

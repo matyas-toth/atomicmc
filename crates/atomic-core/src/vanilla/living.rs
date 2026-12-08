@@ -1,0 +1,346 @@
+//! Vanilla player vitals: `ServerPlayer.tick` / `LivingEntity.baseTick` / `tickEffects` /
+//! `ServerPlayer.tickRegeneration` / `FoodData.tick`, plus `LivingEntity.hurtServer` +
+//! `actuallyHurt` (armor, resistance, enchantment protection, absorption, invulnerability window,
+//! difficulty scaling). Ported from the 1.21.8 Mojang-mapped sources.
+
+use super::damage_data::{tag, DAMAGE_SEMANTICS};
+use crate::combat::{effect_id, PlayerVitals};
+
+/// Environment of one player tick.
+#[derive(Debug, Clone, Copy)]
+pub struct TickEnv {
+    pub difficulty: u8,
+    pub natural_regen: bool,
+    pub max_health: f32,
+    /// Eyes in water (and not in a bubble column).
+    pub eye_in_water: bool,
+    pub in_lava: bool,
+    /// Creative/spectator (`abilities.invulnerable`).
+    pub invulnerable: bool,
+}
+
+/// `(damage, damage type id)` to be applied through the full player damage path.
+pub type DamageRequest = (f32, i32);
+
+pub fn damage_tags(dtype: i32) -> u64 {
+    DAMAGE_SEMANTICS.get(dtype as usize).map(|d| d.3).unwrap_or(0)
+}
+
+/// `MobEffect.shouldApplyEffectTickThisTick` for the effects AtomicMC simulates.
+fn should_apply(effect: u8, t: i32, amp: u8) -> bool {
+    let period = |base: i32| {
+        let i = base >> amp.min(31);
+        if i > 0 { t % i == 0 } else { true }
+    };
+    match effect {
+        effect_id::REGENERATION => period(50),
+        effect_id::POISON => period(25),
+        effect_id::WITHER => period(40),
+        effect_id::HUNGER => true,
+        effect_id::INSTANT_HEALTH | effect_id::INSTANT_DAMAGE | effect_id::SATURATION => t >= 1,
+        _ => false,
+    }
+}
+
+/// `FoodData.add`
+pub fn food_add(v: &mut PlayerVitals, food: i32, sat: f32) {
+    v.food = (food + v.food).clamp(0, 20);
+    v.saturation = (sat + v.saturation).clamp(0.0, v.food as f32);
+    v.dirty_health = true;
+}
+
+/// `LivingEntity.heal`
+pub fn heal(v: &mut PlayerVitals, amount: f32, max_health: f32) {
+    if v.health > 0.0 {
+        v.health = (v.health + amount).clamp(0.0, max_health);
+        v.dirty_health = true;
+    }
+}
+
+/// One vanilla player tick. Returns damage to apply (via [`hurt_player`]) in order.
+pub fn tick_player(v: &mut PlayerVitals, env: &TickEnv) -> Vec<DamageRequest> {
+    let mut out: Vec<DamageRequest> = Vec::new();
+    // ServerPlayer.tick: invulnerability countdown.
+    if v.invulnerable_ticks > 0 {
+        v.invulnerable_ticks -= 1;
+    }
+    if v.is_dead {
+        return out;
+    }
+    v.tick_count = v.tick_count.wrapping_add(1);
+    let tc = v.tick_count as i32;
+
+    // Entity.baseTick: water extinguishes, fire ticks.
+    if env.eye_in_water && v.fire_ticks > 0 {
+        v.fire_ticks = 0;
+    }
+    if v.fire_ticks > 0 {
+        if v.effects.has(effect_id::FIRE_RESISTANCE) {
+            // fireImmune() is a type property; fire resistance makes on_fire damage ignored instead.
+        }
+        if v.fire_ticks % 20 == 0 && !env.in_lava {
+            out.push((1.0, damage_id("on_fire")));
+        }
+        v.fire_ticks -= 1;
+    }
+
+    // LivingEntity.baseTick: air supply / drowning.
+    let can_breathe = v.effects.has(effect_id::WATER_BREATHING) || env.invulnerable;
+    if env.eye_in_water && !can_breathe {
+        v.air_ticks -= 1;
+        if v.air_ticks == -20 {
+            v.air_ticks = 0;
+            out.push((2.0, damage_id("drown")));
+        }
+    } else if v.air_ticks < 300 {
+        v.air_ticks = (v.air_ticks + 4).min(300);
+    }
+
+    // LivingEntity.tickEffects (apply-then-decrement, instant effects on their single tick).
+    if !v.effects.list.is_empty() {
+        let mut expired = Vec::new();
+        let mut actions: Vec<(u8, u8)> = Vec::new();
+        for e in &mut v.effects.list {
+            let t = if e.duration_ticks == -1 { tc } else { e.duration_ticks };
+            if e.duration_ticks != 0 && should_apply(e.effect_id, t, e.amplifier) {
+                actions.push((e.effect_id, e.amplifier));
+            }
+            if e.duration_ticks > 0 {
+                e.duration_ticks -= 1;
+            }
+            if e.duration_ticks == 0 {
+                expired.push(e.effect_id);
+            }
+        }
+        for (id, amp) in actions {
+            match id {
+                effect_id::REGENERATION => {
+                    if v.health < env.max_health {
+                        heal(v, 1.0, env.max_health);
+                    }
+                }
+                effect_id::POISON => {
+                    if v.health > 1.0 {
+                        out.push((1.0, damage_id("magic")));
+                    }
+                }
+                effect_id::WITHER => out.push((1.0, damage_id("wither"))),
+                effect_id::HUNGER => v.add_exhaustion(0.005 * (amp as f32 + 1.0)),
+                effect_id::SATURATION => {
+                    let n = amp as i32 + 1;
+                    food_add(v, n, n as f32 * 1.0 * 2.0);
+                }
+                effect_id::INSTANT_HEALTH => heal(v, (4i32 << amp.min(30)).max(0) as f32, env.max_health),
+                effect_id::INSTANT_DAMAGE => out.push(((6i32 << amp.min(30)) as f32, damage_id("magic"))),
+                _ => {}
+            }
+        }
+        for id in expired {
+            if id == effect_id::ABSORPTION {
+                v.absorption = 0.0;
+                v.dirty_health = true;
+            }
+            v.effects.remove(id);
+        }
+    }
+
+    // onAttributeUpdated(MAX_HEALTH): clamp health when max health dropped (e.g. health boost ended).
+    if v.health > env.max_health {
+        v.health = env.max_health;
+        v.dirty_health = true;
+    }
+
+    // ServerPlayer.tickRegeneration (peaceful)
+    if env.difficulty == 0 && env.natural_regen {
+        if tc % 20 == 0 {
+            if v.health < env.max_health {
+                heal(v, 1.0, env.max_health);
+            }
+            if v.saturation < 20.0 {
+                v.saturation += 1.0;
+                v.dirty_health = true;
+            }
+        }
+        if tc % 10 == 0 && v.food < 20 {
+            v.food += 1;
+            v.dirty_health = true;
+        }
+    }
+
+    // FoodData.tick
+    if v.exhaustion > 4.0 {
+        v.exhaustion -= 4.0;
+        if v.saturation > 0.0 {
+            v.saturation = (v.saturation - 1.0).max(0.0);
+            v.dirty_health = true;
+        } else if env.difficulty != 0 {
+            v.food = (v.food - 1).max(0);
+            v.dirty_health = true;
+        }
+    }
+    let hurt = v.health > 0.0 && v.health < env.max_health;
+    if env.natural_regen && v.saturation > 0.0 && hurt && v.food >= 20 {
+        v.regen_timer += 1;
+        if v.regen_timer >= 10 {
+            let f = v.saturation.min(6.0);
+            heal(v, f / 6.0, env.max_health);
+            v.add_exhaustion(f);
+            v.regen_timer = 0;
+        }
+    } else if env.natural_regen && v.food >= 18 && hurt {
+        v.regen_timer += 1;
+        if v.regen_timer >= 80 {
+            heal(v, 1.0, env.max_health);
+            v.add_exhaustion(6.0);
+            v.regen_timer = 0;
+        }
+    } else if v.food <= 0 {
+        v.regen_timer += 1;
+        if v.regen_timer >= 80 {
+            if v.health > 10.0 || env.difficulty == 3 || (v.health > 1.0 && env.difficulty == 2) {
+                out.push((1.0, damage_id("starve")));
+            }
+            v.regen_timer = 0;
+        }
+    } else {
+        v.regen_timer = 0;
+    }
+    out
+}
+
+pub fn damage_id(name: &str) -> i32 {
+    DAMAGE_SEMANTICS.iter().position(|d| d.0 == name).map(|i| i as i32).unwrap_or(18)
+}
+
+/// Inputs to [`hurt_player`] that depend on equipment / attacker.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct HurtCtx {
+    pub armor: f32,
+    pub toughness: f32,
+    /// Sum of enchantment protection points for this damage source (EPF).
+    pub enchant_protection: f32,
+    pub creative: bool,
+    pub difficulty: u8,
+    /// Damage caused by a living, non-player entity (for `when_caused_by_living_non_player`).
+    pub by_living_non_player: bool,
+    pub has_attacker: bool,
+}
+
+/// Result of a vanilla hurt.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct HurtResult {
+    /// `hurtServer` returned true (the hit registered, even if fully absorbed).
+    pub hurt: bool,
+    /// Whether this was a fresh hit (not inside the invulnerability window).
+    pub full_hit: bool,
+    /// Health actually removed.
+    pub health_lost: f32,
+    pub died: bool,
+}
+
+/// `CombatRules.getDamageAfterAbsorb`
+pub fn damage_after_armor(damage: f32, armor: f32, toughness: f32) -> f32 {
+    let f = 2.0 + toughness / 4.0;
+    let f1 = (armor - damage / f).clamp(armor * 0.2, 20.0);
+    let f2 = f1 / 25.0;
+    damage * (1.0 - f2)
+}
+
+/// `Player.hurtServer` + `LivingEntity.hurtServer` + `Player.actuallyHurt` for a player.
+pub fn hurt_player(v: &mut PlayerVitals, amount: f32, dtype: i32, ctx: &HurtCtx) -> HurtResult {
+    let tags = damage_tags(dtype);
+    let (_, scaling, exhaustion, _) = DAMAGE_SEMANTICS.get(dtype as usize).copied().unwrap_or(("generic", 0, 0.0, 0));
+    let mut res = HurtResult::default();
+    if v.is_dead || v.health <= 0.0 {
+        return res;
+    }
+    // isInvulnerableTo: creative players only take bypasses_invulnerability damage.
+    if ctx.creative && tags & tag::BYPASSES_INVULNERABILITY == 0 {
+        return res;
+    }
+    // Paper `ServerPlayer.isInvulnerableTo`: `collisions.allow-player-cramming-damage` defaults false.
+    if DAMAGE_SEMANTICS.get(dtype as usize).is_some_and(|d| d.0 == "cramming") {
+        return res;
+    }
+    if tags & tag::IS_FIRE != 0 && v.effects.has(effect_id::FIRE_RESISTANCE) {
+        return res;
+    }
+    let mut amount = amount.max(0.0);
+    // Player.hurtServer difficulty scaling.
+    let scales = match scaling {
+        2 => true,
+        1 => ctx.by_living_non_player,
+        _ => false,
+    };
+    if scales {
+        amount = match ctx.difficulty {
+            0 => 0.0,
+            1 => (amount / 2.0 + 1.0).min(amount),
+            3 => amount * 3.0 / 2.0,
+            _ => amount,
+        };
+    }
+    if amount == 0.0 {
+        return res;
+    }
+    // Invulnerability window (raw amounts, as in vanilla).
+    let dealt;
+    // `bypasses_cooldown` exists in code but the 1.21.8 data pack leaves it empty.
+    if v.invulnerable_ticks > 10 {
+        if amount <= v.last_hurt_damage {
+            return res;
+        }
+        dealt = amount - v.last_hurt_damage;
+        v.last_hurt_damage = amount;
+    } else {
+        v.last_hurt_damage = amount;
+        v.invulnerable_ticks = 20;
+        dealt = amount;
+        res.full_hit = true;
+    }
+    res.hurt = true;
+    // actuallyHurt
+    let mut d = dealt;
+    if tags & tag::BYPASSES_ARMOR == 0 {
+        d = damage_after_armor(d, ctx.armor, ctx.toughness);
+    }
+    if tags & tag::BYPASSES_EFFECTS == 0 {
+        let res_lvl = v.effects.level(effect_id::RESISTANCE);
+        if res_lvl > 0 && tags & tag::BYPASSES_RESISTANCE == 0 {
+            let i = res_lvl as i32 * 5;
+            let j = 25 - i;
+            d = (d * j as f32 / 25.0).max(0.0);
+        }
+        if d > 0.0 && tags & tag::BYPASSES_ENCHANTMENTS == 0 && ctx.enchant_protection > 0.0 {
+            let f = ctx.enchant_protection.clamp(0.0, 20.0);
+            d *= 1.0 - f / 25.0;
+        }
+    }
+    let before_abs = d;
+    d = (d - v.absorption).max(0.0);
+    v.absorption = (v.absorption - (before_abs - d)).max(0.0);
+    if d != 0.0 {
+        v.add_exhaustion(exhaustion);
+        v.health -= d;
+        res.health_lost = d;
+    }
+    v.dirty_health = true;
+    if v.health <= 0.0 {
+        v.health = 0.0;
+        v.is_dead = true;
+        res.died = true;
+    }
+    res
+}
+
+/// Effective `max_health` attribute of a player: base/modifiers from `/attribute` plus the
+/// `minecraft:effect.health_boost` modifier (`+4 * (amplifier + 1)`).
+pub fn player_max_health(p: &crate::tenant::ConnectedPlayer) -> f32 {
+    use super::attributes::{self as at, AttrHolder};
+    let effs: Vec<(u8, u8)> = p.vitals.effects.list.iter().map(|x| (x.effect_id, x.amplifier)).collect();
+    let ov = at::with_effect_modifiers(&p.attributes, &effs);
+    at::compute_value(AttrHolder::Player, at::attr::MAX_HEALTH, at::get(&ov, at::attr::MAX_HEALTH)) as f32
+}
+
+/// `minecraft:health_boost` status effect id.
+pub const HEALTH_BOOST: u8 = 20;
