@@ -22,7 +22,7 @@ use std::sync::atomic::Ordering;
 use std::sync::Arc;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::oneshot;
 use tracing::debug;
 use uuid::Uuid;
 
@@ -394,7 +394,8 @@ pub async fn handle_connection(mut stream: TcpStream, hv: Arc<Hypervisor>) {
     };
 
     // Step 2: Enter Play state — bounded channel (256 packets; Phase 2 outer chunks always leave >=96 slots headroom!)
-    let (tx, mut rx) = mpsc::channel::<Bytes>(256);
+    // Never-dropping outbound queue (slow clients are disconnected, not desynchronised).
+    let (tx, mut rx) = crate::net::packet_channel();
     let plan = match tenant.add_player(
         player_uuid,
         username.clone(),
@@ -533,13 +534,7 @@ pub async fn handle_connection(mut stream: TcpStream, hv: Arc<Hypervisor>) {
                 };
                 drop(_permit);
                 for p in pkts {
-                    // Never starve gameplay packets (`try_send`): wait if channel has <96 slots free
-                    while tx.capacity() < 96 {
-                        if tx.is_closed() {
-                            return;
-                        }
-                        tokio::time::sleep(std::time::Duration::from_millis(5)).await;
-                    }
+                    // Bulk chunk data waits under backpressure; gameplay packets never wait.
                     if tx.send(p).await.is_err() {
                         return;
                     }
@@ -588,7 +583,11 @@ pub async fn handle_connection(mut stream: TcpStream, hv: Arc<Hypervisor>) {
                 };
                 write_batch.clear();
                 write_batch.extend_from_slice(&first);
-                while let Ok(more) = rx.try_recv() {
+                if rx.overflowed() {
+                    disconnect_player(&hv, &tenant, entity_id);
+                    return;
+                }
+                while let Some(more) = rx.try_recv() {
                     write_batch.extend_from_slice(&more);
                     if write_batch.len() >= 32_768 {
                         break;

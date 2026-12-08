@@ -586,6 +586,8 @@ impl SurvivalBot {
             slot,
             button,
             mode,
+            changed_slots: Vec::new(),
+            carried: atomic_protocol::packets::HashedStack::Empty,
         }
         .encode(self.compression);
         self.send(&pkt).await

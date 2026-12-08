@@ -80,9 +80,15 @@ impl From<SerItem> for ItemStack {
 
 #[derive(Debug, Clone, Default)]
 pub struct QuickCraftDrag {
-    /// 0 = inactive, 1 = left-drag (split evenly), 2 = right-drag (1 per slot)
+    /// Vanilla `quickcraftStatus` (0 idle, 1 collecting slots, 2 finishing).
+    pub status: u8,
+    /// Vanilla `quickcraftType` (0 split evenly, 1 one each, 2 full stacks in creative).
     pub kind: u8,
     pub slots: Vec<usize>,
+    /// Player has infinite materials (creative) for type-2 drags and middle-click clone.
+    pub creative: bool,
+    /// The result slot's `mayPickup` is false for this click (e.g. anvil without enough XP).
+    pub result_locked: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -1165,246 +1171,25 @@ pub fn handle_slot_click(
     slot_idx: i16,
     button: i8,
     mode: i32,
-    hotbar_base: usize,
-    is_output_slot: impl Fn(usize) -> bool,
+    menu: crate::vanilla::menu::MenuType,
+    _is_output_slot: impl Fn(usize) -> bool,
     on_output_taken: &mut dyn FnMut(&mut [ItemStack]),
     on_grid_changed: &mut dyn FnMut(&mut [ItemStack]),
 ) -> Vec<ItemStack> {
-    let mut dropped = Vec::new();
-
-    if mode == 5 {
-        match button {
-            0 | 4 => {
-                drag.kind = if button == 0 { 1 } else { 2 };
-                drag.slots.clear();
-            }
-            1 | 5 => {
-                if drag.kind != 0 && slot_idx >= 0 {
-                    let u = slot_idx as usize;
-                    if u < slots.len() && !is_output_slot(u) && !drag.slots.contains(&u) {
-                        drag.slots.push(u);
-                    }
-                }
-            }
-            2 | 6 => {
-                if drag.kind != 0 && !cursor.is_empty() && !drag.slots.is_empty() {
-                    let per_slot: u8 = if drag.kind == 2 {
-                        1
-                    } else {
-                        (cursor.count as usize / drag.slots.len()).max(1) as u8
-                    };
-                    let max_s = cursor.max_stack_size();
-                    for &u in &drag.slots {
-                        if cursor.is_empty() {
-                            break;
-                        }
-                        let dst = &mut slots[u];
-                        if dst.is_empty() || dst.can_stack_with(cursor) {
-                            let cur_c = if dst.is_empty() { 0 } else { dst.count };
-                            let add = per_slot.min(cursor.count).min(max_s.saturating_sub(cur_c));
-                            if add > 0 {
-                                let mut placed = *cursor;
-                                placed.count = cur_c + add;
-                                *dst = placed;
-                                cursor.count -= add;
-                                if cursor.count == 0 {
-                                    *cursor = ItemStack::EMPTY;
-                                }
-                            }
-                        }
-                    }
-                    on_grid_changed(slots);
-                }
-                drag.kind = 0;
-                drag.slots.clear();
-            }
-            _ => {
-                drag.kind = 0;
-                drag.slots.clear();
-            }
-        }
-        return dropped;
-    }
-
-    if slot_idx < 0 {
-        if !cursor.is_empty() {
-            if button == 0 {
-                dropped.push(*cursor);
-                *cursor = ItemStack::EMPTY;
-            } else if button == 1 {
-                let mut one = *cursor;
-                one.count = 1;
-                dropped.push(one);
-                cursor.count -= 1;
-                if cursor.count == 0 {
-                    *cursor = ItemStack::EMPTY;
-                }
-            }
-        }
-        return dropped;
-    }
-
-    let idx = slot_idx as usize;
-    if idx >= slots.len() {
-        return dropped;
-    }
-
-    match mode {
-        0 => {
-            if is_output_slot(idx) {
-                let out = slots[idx];
-                if !out.is_empty() {
-                    if cursor.is_empty() {
-                        *cursor = out;
-                        on_output_taken(slots);
-                    } else if cursor.can_stack_with(&out)
-                        && cursor.count + out.count <= out.max_stack_size()
-                    {
-                        cursor.count += out.count;
-                        on_output_taken(slots);
-                    }
-                }
-                return dropped;
-            }
-
-            let cur = slots[idx];
-            if button == 0 {
-                if cursor.is_empty() {
-                    *cursor = cur;
-                    slots[idx] = ItemStack::EMPTY;
-                } else if cur.is_empty() {
-                    slots[idx] = *cursor;
-                    *cursor = ItemStack::EMPTY;
-                } else if cur.can_stack_with(cursor) {
-                    let max_s = cur.max_stack_size();
-                    let space = max_s.saturating_sub(cur.count);
-                    let moved = space.min(cursor.count);
-                    slots[idx].count += moved;
-                    cursor.count -= moved;
-                    if cursor.count == 0 {
-                        *cursor = ItemStack::EMPTY;
-                    }
-                } else {
-                    slots[idx] = *cursor;
-                    *cursor = cur;
-                }
-            } else if button == 1 {
-                if cursor.is_empty() && !cur.is_empty() {
-                    let take = cur.count.div_ceil(2);
-                    let mut half = cur;
-                    half.count = take;
-                    *cursor = half;
-                    slots[idx].count -= take;
-                    if slots[idx].count == 0 {
-                        slots[idx] = ItemStack::EMPTY;
-                    }
-                } else if !cursor.is_empty() {
-                    if cur.is_empty() {
-                        let mut one = *cursor;
-                        one.count = 1;
-                        slots[idx] = one;
-                        cursor.count -= 1;
-                        if cursor.count == 0 {
-                            *cursor = ItemStack::EMPTY;
-                        }
-                    } else if cur.can_stack_with(cursor) && cur.count < cur.max_stack_size() {
-                        slots[idx].count += 1;
-                        cursor.count -= 1;
-                        if cursor.count == 0 {
-                            *cursor = ItemStack::EMPTY;
-                        }
-                    }
-                }
-            }
-            on_grid_changed(slots);
-        }
-        1 => {
-            if is_output_slot(idx) {
-                for _ in 0..64 {
-                    let out = slots[idx];
-                    if out.is_empty() {
-                        break;
-                    }
-                    let inv_start = hotbar_base.saturating_sub(27);
-                    if !insert_into_slice(&mut slots[inv_start..], out) {
-                        break;
-                    }
-                    on_output_taken(slots);
-                }
-                return dropped;
-            }
-            let item = slots[idx];
-            if !item.is_empty() {
-                let inv_start = hotbar_base.saturating_sub(27);
-                if idx < inv_start {
-                    if insert_into_slice(&mut slots[inv_start..], item) {
-                        slots[idx] = ItemStack::EMPTY;
-                    }
-                } else if idx < hotbar_base {
-                    if insert_into_slice(&mut slots[hotbar_base..], item) {
-                        slots[idx] = ItemStack::EMPTY;
-                    }
-                } else if insert_into_slice(&mut slots[inv_start..hotbar_base], item) {
-                    slots[idx] = ItemStack::EMPTY;
-                }
-                on_grid_changed(slots);
-            }
-        }
-        2 => {
-            if !is_output_slot(idx) {
-                if (0..=8).contains(&button) {
-                    let hb = hotbar_base + button as usize;
-                    if hb < slots.len() {
-                        slots.swap(idx, hb);
-                        on_grid_changed(slots);
-                    }
-                } else if button == 40 && slots.len() == PLAYER_INV_SLOTS {
-                    slots.swap(idx, 45);
-                    on_grid_changed(slots);
-                }
-            }
-        }
-        4 => {
-            if !is_output_slot(idx) && !slots[idx].is_empty() {
-                if button == 1 {
-                    dropped.push(slots[idx]);
-                    slots[idx] = ItemStack::EMPTY;
-                } else {
-                    let mut one = slots[idx];
-                    one.count = 1;
-                    dropped.push(one);
-                    slots[idx].count -= 1;
-                    if slots[idx].count == 0 {
-                        slots[idx] = ItemStack::EMPTY;
-                    }
-                }
-                on_grid_changed(slots);
-            }
-        }
-        6 => {
-            if !cursor.is_empty() {
-                let max_s = cursor.max_stack_size();
-                for i in 0..slots.len() {
-                    if cursor.count >= max_s {
-                        break;
-                    }
-                    if is_output_slot(i) || !slots[i].can_stack_with(cursor) {
-                        continue;
-                    }
-                    let take = (max_s - cursor.count).min(slots[i].count);
-                    cursor.count += take;
-                    slots[i].count -= take;
-                    if slots[i].count == 0 {
-                        slots[i] = ItemStack::EMPTY;
-                    }
-                }
-                on_grid_changed(slots);
-            }
-        }
-        _ => {}
-    }
-
-    dropped
+    // Vanilla `AbstractContainerMenu.doClick` (see `crate::vanilla::menu`).
+    let mut offhand = ItemStack::EMPTY;
+    let mut hooks = crate::vanilla::menu::ClickHooks {
+        on_result_taken: on_output_taken,
+        on_changed: on_grid_changed,
+        creative: drag.creative,
+        result_locked: drag.result_locked,
+    };
+    let mut d = crate::vanilla::menu::DragState { status: drag.status, kind: drag.kind, slots: std::mem::take(&mut drag.slots) };
+    let out = crate::vanilla::menu::do_click(menu, slots, cursor, &mut d, slot_idx as i32, button as i32, mode, &mut offhand, &mut hooks);
+    drag.status = d.status;
+    drag.kind = d.kind;
+    drag.slots = d.slots;
+    out
 }
 
 pub fn insert_into_slice(dst: &mut [ItemStack], mut item: ItemStack) -> bool {

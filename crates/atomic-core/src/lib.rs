@@ -4,6 +4,7 @@ pub mod files;
 pub mod hypervisor;
 pub mod inventory;
 pub mod mob_ai;
+pub mod net;
 pub mod panel;
 pub mod pathfinding;
 pub mod survival_persist;

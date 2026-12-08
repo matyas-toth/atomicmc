@@ -57,7 +57,6 @@ use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, AtomicI32, AtomicU32, AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Instant;
-use tokio::sync::mpsc;
 use uuid::Uuid;
 
 #[derive(Debug, Default, Clone, Copy)]
@@ -109,7 +108,9 @@ pub struct ConnectedPlayer {
     pub enchant_seed: i32,
     /// Sparse vanilla attribute overrides (base/modifiers); empty = type defaults.
     pub attributes: Vec<crate::vanilla::attributes::AttrOverride>,
-    pub tx: mpsc::Sender<Bytes>,
+    /// Client-side view of the open block-entity menu (vanilla remote slots/data).
+    pub menu_remote: crate::vanilla::menu::MenuRemote,
+    pub tx: crate::net::PacketTx,
 }
 
 pub struct TenantInner {
@@ -467,7 +468,7 @@ impl TenantRuntime {
         username: String,
         requested_vd: i32,
         max_vd: i32,
-        tx: mpsc::Sender<Bytes>,
+        tx: crate::net::PacketTx,
         game_event_start_chunks: Bytes,
     ) -> Result<PlayerJoinPlan, &'static str> {
         let mut guard = self.inner.lock();
@@ -746,6 +747,7 @@ impl TenantRuntime {
                 pose: 0,
                 enchant_seed: (self.tenant_hash ^ (entity_id as u64)).wrapping_mul(2654435761) as i32,
                 attributes: restored_attributes,
+                menu_remote: Default::default(),
                 tx,
             },
         );
@@ -1177,7 +1179,7 @@ impl TenantRuntime {
         let mut pending_stream: Option<(
             Dimension,
             u64,
-            mpsc::Sender<Bytes>,
+            crate::net::PacketTx,
             Vec<(ChunkPos, ChunkOverlaySnapshot)>,
         )> = None;
         if moved_chunk && trigger_portal_to.is_none() {
@@ -3368,39 +3370,53 @@ impl TenantRuntime {
                     }
                     _ => {}
                 }
-                for it in transient {
-                    if !it.is_empty() {
-                        let rem = p.inventory.add_stack(it);
-                        if rem > 0 {
-                            let mut left = it;
-                            left.count = rem;
-                            return_items.push(left);
-                        }
+                // AbstractContainerMenu.removed: carried item first, then the menu's transient slots
+                // (`clearContainer`), each via `placeItemBackInInventory` + per-slot packets.
+                let mut order: Vec<ItemStack> = Vec::new();
+                if !p.inventory.cursor.is_empty() {
+                    order.push(p.inventory.cursor);
+                    p.inventory.cursor = ItemStack::EMPTY;
+                }
+                order.extend(transient.into_iter().filter(|it| !it.is_empty()));
+                let held = p.held_slot;
+                let mut touched_all: Vec<usize> = Vec::new();
+                for it in order {
+                    let (touched, left) = crate::vanilla::menu::place_item_back_in_inventory(&mut p.inventory, held, it);
+                    touched_all.extend(touched);
+                    if let Some(l) = left {
+                        return_items.push(l);
                     }
+                }
+                for slot in touched_all {
+                    let c = match slot {
+                        0..=8 => 36 + slot,
+                        40 => 45,
+                        _ => slot,
+                    };
+                    let _ = p.tx.try_send(encode_set_player_inventory(slot as i32, p.inventory.slots[c], comp));
                 }
                 if !return_items.is_empty() {
                     drop_pos = Some((p.dimension, p.x, p.y + 1.0, p.z));
                 }
-            }
-            if !p.inventory.cursor.is_empty() {
+            } else if !p.inventory.cursor.is_empty() {
+                // Closing the player inventory screen: carried item goes back as well.
                 let c = p.inventory.cursor;
                 p.inventory.cursor = ItemStack::EMPTY;
-                let rem = p.inventory.add_stack(c);
-                if rem > 0 {
-                    let mut left = c;
-                    left.count = rem;
-                    return_items.push(left);
+                let held = p.held_slot;
+                let (touched, left) = crate::vanilla::menu::place_item_back_in_inventory(&mut p.inventory, held, c);
+                for slot in touched {
+                    let ci = match slot {
+                        0..=8 => 36 + slot,
+                        40 => 45,
+                        _ => slot,
+                    };
+                    let _ = p.tx.try_send(encode_set_player_inventory(slot as i32, p.inventory.slots[ci], comp));
+                }
+                if let Some(l) = left {
+                    return_items.push(l);
                     drop_pos = Some((p.dimension, p.x, p.y + 1.0, p.z));
                 }
             }
-            let sid = p.inventory.next_state_id();
-            let _ = p.tx.try_send(encode_container_set_content(
-                0,
-                sid,
-                &p.inventory.slots,
-                p.inventory.cursor,
-                comp,
-            ));
         }
         if let Some((dim, x, y, z)) = drop_pos {
             for it in return_items {
@@ -3428,10 +3444,16 @@ impl TenantRuntime {
 
         let mut dropped = Vec::new();
         let mut comparator_dirty_pos: Option<BlockPos> = None;
+        if let Some(p) = guard.players.get_mut(&entity_id) {
+            p.inventory.drag.creative = p.gamemode == 1;
+            p.inventory.drag.result_locked = false;
+        }
         if pkt.window_id == 0 {
             if let Some(p) = guard.players.get_mut(&entity_id) {
                 let mut slots = p.inventory.slots;
                 let mut cursor = p.inventory.cursor;
+                let __before = slots.clone();
+                let __before_cursor = cursor;
                 dropped = handle_slot_click(
                     &mut slots,
                     &mut cursor,
@@ -3439,7 +3461,7 @@ impl TenantRuntime {
                     pkt.slot,
                     pkt.button,
                     pkt.mode,
-                    36,
+                    crate::vanilla::menu::MenuType::PlayerInventory,
                     |i| i == 0,
                     &mut |s| {
                         for idx in 1..=4 {
@@ -3455,8 +3477,9 @@ impl TenantRuntime {
                 );
                 p.inventory.slots = slots;
                 p.inventory.cursor = cursor;
-                let sid = p.inventory.next_state_id();
-                let _ = tx.try_send(encode_container_set_content(0, sid, &slots, cursor, comp));
+                for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
+                    let _ = tx.try_send(__pkt);
+                }
             }
             guard.survival_dirty = true;
         } else {
@@ -3475,6 +3498,8 @@ impl TenantRuntime {
                         slots[1..10].copy_from_slice(&grid);
                         slots[10..46].copy_from_slice(&p.inventory.slots[9..45]);
                         let mut cursor = p.inventory.cursor;
+                        let __before = slots.clone();
+                        let __before_cursor = cursor;
                         dropped = handle_slot_click(
                             &mut slots,
                             &mut cursor,
@@ -3482,7 +3507,7 @@ impl TenantRuntime {
                             pkt.slot,
                             pkt.button,
                             pkt.mode,
-                            37,
+                            crate::vanilla::menu::MenuType::Crafting,
                             |i| i == 0,
                             &mut |s| {
                                 for idx in 1..=9 {
@@ -3505,14 +3530,9 @@ impl TenantRuntime {
                                 output: slots[0],
                             },
                         });
-                        let sid = p.inventory.next_state_id();
-                        let _ = tx.try_send(encode_container_set_content(
-                            pkt.window_id,
-                            sid,
-                            &slots,
-                            cursor,
-                            comp,
-                        ));
+                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
+                            let _ = tx.try_send(__pkt);
+                        }
                     }
                     guard.survival_dirty = true;
                 }
@@ -3529,6 +3549,8 @@ impl TenantRuntime {
                         slots[2] = f.output;
                         slots[3..39].copy_from_slice(&p.inventory.slots[9..45]);
                         let mut cursor = p.inventory.cursor;
+                        let __before = slots.clone();
+                        let __before_cursor = cursor;
                         dropped = handle_slot_click(
                             &mut slots,
                             &mut cursor,
@@ -3536,7 +3558,7 @@ impl TenantRuntime {
                             pkt.slot,
                             pkt.button,
                             pkt.mode,
-                            30,
+                            crate::vanilla::menu::MenuType::Furnace,
                             |i| i == 2,
                             &mut |s| {
                                 s[2] = ItemStack::EMPTY;
@@ -3559,14 +3581,9 @@ impl TenantRuntime {
                                 comp,
                             ));
                         }
-                        let sid = p.inventory.next_state_id();
-                        let _ = tx.try_send(encode_container_set_content(
-                            pkt.window_id,
-                            sid,
-                            &slots,
-                            cursor,
-                            comp,
-                        ));
+                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
+                            let _ = tx.try_send(__pkt);
+                        }
                     }
                     guard.block_entities.insert((dim, pos), BlockEntityState::Furnace(f));
                     comparator_dirty_pos = Some(pos);
@@ -3582,6 +3599,8 @@ impl TenantRuntime {
                         slots[0..27].copy_from_slice(&ch.slots);
                         slots[27..63].copy_from_slice(&p.inventory.slots[9..45]);
                         let mut cursor = p.inventory.cursor;
+                        let __before = slots.clone();
+                        let __before_cursor = cursor;
                         dropped = handle_slot_click(
                             &mut slots,
                             &mut cursor,
@@ -3589,7 +3608,7 @@ impl TenantRuntime {
                             pkt.slot,
                             pkt.button,
                             pkt.mode,
-                            54,
+                            crate::vanilla::menu::MenuType::Container { size: 27, shulker: false, dispenser: false },
                             |_| false,
                             &mut |_| {},
                             &mut |_| {},
@@ -3597,14 +3616,9 @@ impl TenantRuntime {
                         ch.slots.copy_from_slice(&slots[0..27]);
                         p.inventory.slots[9..45].copy_from_slice(&slots[27..63]);
                         p.inventory.cursor = cursor;
-                        let sid = p.inventory.next_state_id();
-                        let _ = tx.try_send(encode_container_set_content(
-                            pkt.window_id,
-                            sid,
-                            &slots,
-                            cursor,
-                            comp,
-                        ));
+                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
+                            let _ = tx.try_send(__pkt);
+                        }
                     }
                     guard.block_entities.insert((dim, pos), BlockEntityState::Chest(ch));
                     comparator_dirty_pos = Some(pos);
@@ -3622,6 +3636,8 @@ impl TenantRuntime {
                         slots[0..27].copy_from_slice(&vslots);
                         slots[27..63].copy_from_slice(&p.inventory.slots[9..45]);
                         let mut cursor = p.inventory.cursor;
+                        let __before = slots.clone();
+                        let __before_cursor = cursor;
                         dropped = handle_slot_click(
                             &mut slots,
                             &mut cursor,
@@ -3629,7 +3645,7 @@ impl TenantRuntime {
                             pkt.slot,
                             pkt.button,
                             pkt.mode,
-                            54,
+                            crate::vanilla::menu::MenuType::Container { size: 27, shulker: false, dispenser: false },
                             |_| false,
                             &mut |_| {},
                             &mut |_| {},
@@ -3637,8 +3653,9 @@ impl TenantRuntime {
                         vslots.copy_from_slice(&slots[0..27]);
                         p.inventory.slots[9..45].copy_from_slice(&slots[27..63]);
                         p.inventory.cursor = cursor;
-                        let sid = p.inventory.next_state_id();
-                        let _ = tx.try_send(encode_container_set_content(pkt.window_id, sid, &slots, cursor, comp));
+                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
+                            let _ = tx.try_send(__pkt);
+                        }
                     }
                     if let Some(v) = guard.vehicles.iter_mut().find(|v| v.entity_id == vehicle_eid) {
                         if let Some(c) = v.container.as_deref_mut() {
@@ -3662,6 +3679,8 @@ impl TenantRuntime {
                             slots[0..27].copy_from_slice(&ch.slots);
                             slots[27..63].copy_from_slice(&p.inventory.slots[9..45]);
                             let mut cursor = p.inventory.cursor;
+                            let __before = slots.clone();
+                            let __before_cursor = cursor;
                             dropped = handle_slot_click(
                                 &mut slots,
                                 &mut cursor,
@@ -3669,7 +3688,7 @@ impl TenantRuntime {
                                 pkt.slot,
                                 pkt.button,
                                 pkt.mode,
-                                54,
+                                crate::vanilla::menu::MenuType::Container { size: 27, shulker: true, dispenser: false },
                                 |_| false,
                                 &mut |_| {},
                                 &mut |_| {},
@@ -3677,14 +3696,9 @@ impl TenantRuntime {
                             ch.slots.copy_from_slice(&slots[0..27]);
                             p.inventory.slots[9..45].copy_from_slice(&slots[27..63]);
                             p.inventory.cursor = cursor;
-                            let sid = p.inventory.next_state_id();
-                            let _ = tx.try_send(encode_container_set_content(
-                                pkt.window_id,
-                                sid,
-                                &slots,
-                                cursor,
-                                comp,
-                            ));
+                            for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
+                                let _ = tx.try_send(__pkt);
+                            }
                         }
                     }
                     guard.block_entities.insert((dim, pos), BlockEntityState::ShulkerBox(ch));
@@ -3697,6 +3711,8 @@ impl TenantRuntime {
                         slots[0..27].copy_from_slice(&p.inventory.ender_chest);
                         slots[27..63].copy_from_slice(&p.inventory.slots[9..45]);
                         let mut cursor = p.inventory.cursor;
+                        let __before = slots.clone();
+                        let __before_cursor = cursor;
                         dropped = handle_slot_click(
                             &mut slots,
                             &mut cursor,
@@ -3704,7 +3720,7 @@ impl TenantRuntime {
                             pkt.slot,
                             pkt.button,
                             pkt.mode,
-                            54,
+                            crate::vanilla::menu::MenuType::Container { size: 27, shulker: false, dispenser: false },
                             |_| false,
                             &mut |_| {},
                             &mut |_| {},
@@ -3712,14 +3728,9 @@ impl TenantRuntime {
                         p.inventory.ender_chest.copy_from_slice(&slots[0..27]);
                         p.inventory.slots[9..45].copy_from_slice(&slots[27..63]);
                         p.inventory.cursor = cursor;
-                        let sid = p.inventory.next_state_id();
-                        let _ = tx.try_send(encode_container_set_content(
-                            pkt.window_id,
-                            sid,
-                            &slots,
-                            cursor,
-                            comp,
-                        ));
+                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
+                            let _ = tx.try_send(__pkt);
+                        }
                     }
                     guard.survival_dirty = true;
                 }
@@ -3733,6 +3744,8 @@ impl TenantRuntime {
                         slots[0..5].copy_from_slice(&bs.slots);
                         slots[5..41].copy_from_slice(&p.inventory.slots[9..45]);
                         let mut cursor = p.inventory.cursor;
+                        let __before = slots.clone();
+                        let __before_cursor = cursor;
                         dropped = handle_slot_click(
                             &mut slots,
                             &mut cursor,
@@ -3740,7 +3753,7 @@ impl TenantRuntime {
                             pkt.slot,
                             pkt.button,
                             pkt.mode,
-                            32,
+                            crate::vanilla::menu::MenuType::Brewing,
                             |_| false,
                             &mut |_| {},
                             &mut |_| {},
@@ -3748,14 +3761,9 @@ impl TenantRuntime {
                         bs.slots.copy_from_slice(&slots[0..5]);
                         p.inventory.slots[9..45].copy_from_slice(&slots[5..41]);
                         p.inventory.cursor = cursor;
-                        let sid = p.inventory.next_state_id();
-                        let _ = tx.try_send(encode_container_set_content(
-                            pkt.window_id,
-                            sid,
-                            &slots,
-                            cursor,
-                            comp,
-                        ));
+                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
+                            let _ = tx.try_send(__pkt);
+                        }
                     }
                     guard.block_entities.insert((dim, pos), BlockEntityState::BrewingStand(bs));
                     comparator_dirty_pos = Some(pos);
@@ -3771,6 +3779,8 @@ impl TenantRuntime {
                         slots[0..5].copy_from_slice(&hp.slots);
                         slots[5..41].copy_from_slice(&p.inventory.slots[9..45]);
                         let mut cursor = p.inventory.cursor;
+                        let __before = slots.clone();
+                        let __before_cursor = cursor;
                         dropped = handle_slot_click(
                             &mut slots,
                             &mut cursor,
@@ -3778,7 +3788,7 @@ impl TenantRuntime {
                             pkt.slot,
                             pkt.button,
                             pkt.mode,
-                            32,
+                            crate::vanilla::menu::MenuType::Container { size: 5, shulker: false, dispenser: false },
                             |_| false,
                             &mut |_| {},
                             &mut |_| {},
@@ -3786,14 +3796,9 @@ impl TenantRuntime {
                         hp.slots.copy_from_slice(&slots[0..5]);
                         p.inventory.slots[9..45].copy_from_slice(&slots[5..41]);
                         p.inventory.cursor = cursor;
-                        let sid = p.inventory.next_state_id();
-                        let _ = tx.try_send(encode_container_set_content(
-                            pkt.window_id,
-                            sid,
-                            &slots,
-                            cursor,
-                            comp,
-                        ));
+                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
+                            let _ = tx.try_send(__pkt);
+                        }
                     }
                     guard.block_entities.insert((dim, pos), BlockEntityState::Hopper(hp));
                     comparator_dirty_pos = Some(pos);
@@ -3809,6 +3814,8 @@ impl TenantRuntime {
                         slots[0..9].copy_from_slice(&ds.slots);
                         slots[9..45].copy_from_slice(&p.inventory.slots[9..45]);
                         let mut cursor = p.inventory.cursor;
+                        let __before = slots.clone();
+                        let __before_cursor = cursor;
                         dropped = handle_slot_click(
                             &mut slots,
                             &mut cursor,
@@ -3816,7 +3823,7 @@ impl TenantRuntime {
                             pkt.slot,
                             pkt.button,
                             pkt.mode,
-                            36,
+                            crate::vanilla::menu::MenuType::Container { size: 9, shulker: false, dispenser: true },
                             |_| false,
                             &mut |_| {},
                             &mut |_| {},
@@ -3824,14 +3831,9 @@ impl TenantRuntime {
                         ds.slots.copy_from_slice(&slots[0..9]);
                         p.inventory.slots[9..45].copy_from_slice(&slots[9..45]);
                         p.inventory.cursor = cursor;
-                        let sid = p.inventory.next_state_id();
-                        let _ = tx.try_send(encode_container_set_content(
-                            pkt.window_id,
-                            sid,
-                            &slots,
-                            cursor,
-                            comp,
-                        ));
+                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
+                            let _ = tx.try_send(__pkt);
+                        }
                     }
                     guard.block_entities.insert((dim, pos), BlockEntityState::Dispenser(ds));
                     comparator_dirty_pos = Some(pos);
@@ -3845,6 +3847,8 @@ impl TenantRuntime {
                         slots[2] = output;
                         slots[3..39].copy_from_slice(&p.inventory.slots[9..45]);
                         let mut cursor = p.inventory.cursor;
+                        let __before = slots.clone();
+                        let __before_cursor = cursor;
                         let mut xp_refund = 0i32;
                         dropped = handle_slot_click(
                             &mut slots,
@@ -3853,7 +3857,7 @@ impl TenantRuntime {
                             pkt.slot,
                             pkt.button,
                             pkt.mode,
-                            30,
+                            crate::vanilla::menu::MenuType::Grindstone,
                             |i| i == 2,
                             &mut |s| {
                                 let (_, xp) = compute_grindstone_result(s[0], s[1]);
@@ -3885,14 +3889,9 @@ impl TenantRuntime {
                                 output: slots[2],
                             },
                         });
-                        let sid = p.inventory.next_state_id();
-                        let _ = tx.try_send(encode_container_set_content(
-                            pkt.window_id,
-                            sid,
-                            &slots,
-                            cursor,
-                            comp,
-                        ));
+                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
+                            let _ = tx.try_send(__pkt);
+                        }
                     }
                     guard.survival_dirty = true;
                 }
@@ -3914,6 +3913,8 @@ impl TenantRuntime {
                         slots[1] = compute_sc(input, selected);
                         slots[2..38].copy_from_slice(&p.inventory.slots[9..45]);
                         let mut cursor = p.inventory.cursor;
+                        let __before = slots.clone();
+                        let __before_cursor = cursor;
                         dropped = handle_slot_click(
                             &mut slots,
                             &mut cursor,
@@ -3921,7 +3922,7 @@ impl TenantRuntime {
                             pkt.slot,
                             pkt.button,
                             pkt.mode,
-                            29,
+                            crate::vanilla::menu::MenuType::Stonecutter,
                             |i| i == 1,
                             &mut |s| {
                                 consume_craft_slot(&mut s[0]);
@@ -3940,14 +3941,9 @@ impl TenantRuntime {
                                 selected,
                             },
                         });
-                        let sid = p.inventory.next_state_id();
-                        let _ = tx.try_send(encode_container_set_content(
-                            pkt.window_id,
-                            sid,
-                            &slots,
-                            cursor,
-                            comp,
-                        ));
+                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
+                            let _ = tx.try_send(__pkt);
+                        }
                     }
                     guard.survival_dirty = true;
                 }
@@ -3977,6 +3973,8 @@ impl TenantRuntime {
                             }
                         };
                         let mut cursor = p.inventory.cursor;
+                        let __before = slots.clone();
+                        let __before_cursor = cursor;
                         dropped = handle_slot_click(
                             &mut slots,
                             &mut cursor,
@@ -3984,7 +3982,7 @@ impl TenantRuntime {
                             pkt.slot,
                             pkt.button,
                             pkt.mode,
-                            31,
+                            crate::vanilla::menu::MenuType::Combiner { inputs: 3 },
                             |i| i == 3,
                             &mut |s| {
                                 consume_craft_slot(&mut s[0]);
@@ -4007,14 +4005,9 @@ impl TenantRuntime {
                                 output: slots[3],
                             },
                         });
-                        let sid = p.inventory.next_state_id();
-                        let _ = tx.try_send(encode_container_set_content(
-                            pkt.window_id,
-                            sid,
-                            &slots,
-                            cursor,
-                            comp,
-                        ));
+                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
+                            let _ = tx.try_send(__pkt);
+                        }
                     }
                     guard.survival_dirty = true;
                 }
@@ -4026,8 +4019,13 @@ impl TenantRuntime {
                         slots[2] = output;
                         slots[3..39].copy_from_slice(&p.inventory.slots[9..45]);
                         let mut cursor = p.inventory.cursor;
+                        let __before = slots.clone();
+                        let __before_cursor = cursor;
                         let rname = rename_text.clone();
                         let mut took_output = false;
+                        // AnvilMenu.mayPickup: (infinite materials || level >= cost) && cost > 0
+                        p.inventory.drag.result_locked =
+                            !((p.gamemode == 1 || p.vitals.xp_level >= repair_cost as i32) && repair_cost > 0);
                         dropped = handle_slot_click(
                             &mut slots,
                             &mut cursor,
@@ -4035,7 +4033,7 @@ impl TenantRuntime {
                             pkt.slot,
                             pkt.button,
                             pkt.mode,
-                            30,
+                            crate::vanilla::menu::MenuType::Combiner { inputs: 2 },
                             |i| i == 2,
                             &mut |s| {
                                 s[0] = ItemStack::EMPTY;
@@ -4079,14 +4077,9 @@ impl TenantRuntime {
                                 repair_cost: new_cost,
                             },
                         });
-                        let sid = p.inventory.next_state_id();
-                        let _ = tx.try_send(encode_container_set_content(
-                            pkt.window_id,
-                            sid,
-                            &slots,
-                            cursor,
-                            comp,
-                        ));
+                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
+                            let _ = tx.try_send(__pkt);
+                        }
                         let _ = tx.try_send(encode_container_set_data(pkt.window_id, 0, new_cost as i16, comp));
                     }
                     guard.survival_dirty = true;
@@ -4098,6 +4091,8 @@ impl TenantRuntime {
                         slots[1] = es.lapis;
                         slots[2..38].copy_from_slice(&p.inventory.slots[9..45]);
                         let mut cursor = p.inventory.cursor;
+                        let __before = slots.clone();
+                        let __before_cursor = cursor;
                         dropped = handle_slot_click(
                             &mut slots,
                             &mut cursor,
@@ -4105,7 +4100,7 @@ impl TenantRuntime {
                             pkt.slot,
                             pkt.button,
                             pkt.mode,
-                            29,
+                            crate::vanilla::menu::MenuType::Enchanting,
                             |_| false,
                             &mut |_| {},
                             &mut |_| {},
@@ -4127,8 +4122,9 @@ impl TenantRuntime {
                             window_id: wid,
                             kind: OpenWindowKind::Enchanting(es),
                         });
-                        let sid = p.inventory.next_state_id();
-                        let _ = tx.try_send(encode_container_set_content(wid, sid, &slots, cursor, comp));
+                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
+                            let _ = tx.try_send(__pkt);
+                        }
                     }
                     guard.survival_dirty = true;
                 }
@@ -4140,6 +4136,8 @@ impl TenantRuntime {
                         slots[2] = ms.output;
                         slots[3..39].copy_from_slice(&p.inventory.slots[9..45]);
                         let mut cursor = p.inventory.cursor;
+                        let __before = slots.clone();
+                        let __before_cursor = cursor;
                         let offers = ms.offers.clone();
                         let sel = ms.selected;
                         let compute_trade_out = |s: &[ItemStack]| -> ItemStack {
@@ -4164,7 +4162,7 @@ impl TenantRuntime {
                             pkt.slot,
                             pkt.button,
                             pkt.mode,
-                            30,
+                            crate::vanilla::menu::MenuType::InputsResult { inputs: 2 },
                             |i| i == 2,
                             &mut |s| {
                                 if let Some(off) = offers.get(sel) {
@@ -4207,14 +4205,9 @@ impl TenantRuntime {
                             window_id: pkt.window_id,
                             kind: OpenWindowKind::Merchant(ms),
                         });
-                        let sid = p.inventory.next_state_id();
-                        let _ = tx.try_send(encode_container_set_content(
-                            pkt.window_id,
-                            sid,
-                            &slots,
-                            cursor,
-                            comp,
-                        ));
+                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
+                            let _ = tx.try_send(__pkt);
+                        }
                     }
                     guard.survival_dirty = true;
                 }
@@ -4224,6 +4217,8 @@ impl TenantRuntime {
                         slots[0] = payment;
                         slots[1..37].copy_from_slice(&p.inventory.slots[9..45]);
                         let mut cursor = p.inventory.cursor;
+                        let __before = slots.clone();
+                        let __before_cursor = cursor;
                         dropped = handle_slot_click(
                             &mut slots,
                             &mut cursor,
@@ -4231,7 +4226,7 @@ impl TenantRuntime {
                             pkt.slot,
                             pkt.button,
                             pkt.mode,
-                            28,
+                            crate::vanilla::menu::MenuType::Beacon,
                             |_| false,
                             &mut |_| {},
                             &mut |_| {},
@@ -4242,14 +4237,9 @@ impl TenantRuntime {
                             window_id: pkt.window_id,
                             kind: OpenWindowKind::Beacon { pos, payment: slots[0] },
                         });
-                        let sid = p.inventory.next_state_id();
-                        let _ = tx.try_send(encode_container_set_content(
-                            pkt.window_id,
-                            sid,
-                            &slots,
-                            cursor,
-                            comp,
-                        ));
+                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
+                            let _ = tx.try_send(__pkt);
+                        }
                     }
                     guard.survival_dirty = true;
                 }
@@ -4274,6 +4264,8 @@ impl TenantRuntime {
                             }
                         };
                         let mut cursor = p.inventory.cursor;
+                        let __before = slots.clone();
+                        let __before_cursor = cursor;
                         dropped = handle_slot_click(
                             &mut slots,
                             &mut cursor,
@@ -4281,7 +4273,7 @@ impl TenantRuntime {
                             pkt.slot,
                             pkt.button,
                             pkt.mode,
-                            31,
+                            crate::vanilla::menu::MenuType::InputsResult { inputs: 3 },
                             |i| i == 3,
                             &mut |s| {
                                 consume_craft_slot(&mut s[0]);
@@ -4304,14 +4296,9 @@ impl TenantRuntime {
                                 selected,
                             },
                         });
-                        let sid = p.inventory.next_state_id();
-                        let _ = tx.try_send(encode_container_set_content(
-                            pkt.window_id,
-                            sid,
-                            &slots,
-                            cursor,
-                            comp,
-                        ));
+                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
+                            let _ = tx.try_send(__pkt);
+                        }
                     }
                     guard.survival_dirty = true;
                 }
@@ -4341,6 +4328,8 @@ impl TenantRuntime {
                             }
                         };
                         let mut cursor = p.inventory.cursor;
+                        let __before = slots.clone();
+                        let __before_cursor = cursor;
                         dropped = handle_slot_click(
                             &mut slots,
                             &mut cursor,
@@ -4348,7 +4337,7 @@ impl TenantRuntime {
                             pkt.slot,
                             pkt.button,
                             pkt.mode,
-                            30,
+                            crate::vanilla::menu::MenuType::InputsResult { inputs: 2 },
                             |i| i == 2,
                             &mut |s| {
                                 consume_craft_slot(&mut s[0]);
@@ -4369,14 +4358,9 @@ impl TenantRuntime {
                                 output: slots[2],
                             },
                         });
-                        let sid = p.inventory.next_state_id();
-                        let _ = tx.try_send(encode_container_set_content(
-                            pkt.window_id,
-                            sid,
-                            &slots,
-                            cursor,
-                            comp,
-                        ));
+                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
+                            let _ = tx.try_send(__pkt);
+                        }
                     }
                     guard.survival_dirty = true;
                 }
@@ -4393,6 +4377,8 @@ impl TenantRuntime {
         }
 
         // Sync live Comparator container fullness signal (0..=15) whenever a container changed!
+        // The click response synchronised the client's view of the menu.
+        crate::vanilla::menu::adopt_remote(&mut guard, entity_id);
         if let Some(cpos) = comparator_dirty_pos {
             let sig = guard
                 .block_entities
@@ -6578,59 +6564,9 @@ impl TenantRuntime {
                     guard.broadcast_dim(dim, encode_block_update(pos, st as i32, comp));
                 }
             }
-            if !dirty_furnaces.is_empty() {
+            // Viewers are synchronised by `broadcastChanges` (vanilla::menu) every player tick.
+            if !dirty_furnaces.is_empty() || !dirty_brews.is_empty() {
                 guard.survival_dirty = true;
-                for p in guard.players.values_mut() {
-                    if let Some(OpenWindow {
-                        window_id,
-                        kind: OpenWindowKind::Furnace { pos: fpos, .. },
-                    }) = &p.open_window
-                    {
-                        for &(dim, pos, lit_r, lit_t, cook_s, cook_t, inp, fuel, out) in &dirty_furnaces {
-                            if p.dimension == dim && *fpos == pos {
-                                let wid = *window_id;
-                                if global_tick % 5 == 0 || cook_s == 0 {
-                                    let _ = p.tx.try_send(encode_container_set_data(wid, 0, lit_r as i16, comp));
-                                    let _ = p.tx.try_send(encode_container_set_data(wid, 1, lit_t as i16, comp));
-                                    let _ = p.tx.try_send(encode_container_set_data(wid, 2, cook_s as i16, comp));
-                                    let _ = p.tx.try_send(encode_container_set_data(wid, 3, cook_t as i16, comp));
-                                }
-                                if cook_s == 0 {
-                                    let sid = p.inventory.next_state_id();
-                                    let _ = p.tx.try_send(encode_container_set_slot(wid, sid, 0, inp, comp));
-                                    let _ = p.tx.try_send(encode_container_set_slot(wid, sid, 1, fuel, comp));
-                                    let _ = p.tx.try_send(encode_container_set_slot(wid, sid, 2, out, comp));
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            if !dirty_brews.is_empty() {
-                guard.survival_dirty = true;
-                for p in guard.players.values_mut() {
-                    if let Some(OpenWindow {
-                        window_id,
-                        kind: OpenWindowKind::BrewingStand { pos: bpos },
-                    }) = &p.open_window
-                    {
-                        for &(dim, pos, btime, fuel, slots) in &dirty_brews {
-                            if p.dimension == dim && *bpos == pos {
-                                let wid = *window_id;
-                                if global_tick % 5 == 0 || btime == 0 {
-                                    let _ = p.tx.try_send(encode_container_set_data(wid, 0, btime as i16, comp));
-                                    let _ = p.tx.try_send(encode_container_set_data(wid, 1, fuel as i16, comp));
-                                }
-                                if btime == 0 {
-                                    let sid = p.inventory.next_state_id();
-                                    for (si, &it) in slots.iter().enumerate() {
-                                        let _ = p.tx.try_send(encode_container_set_slot(wid, sid, si as i16, it, comp));
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
             }
             timings.furnaces_ns += t0.elapsed().as_nanos() as u64;
         }
@@ -6756,6 +6692,11 @@ impl TenantRuntime {
             }
             for (eid, dmg, dtype) in env_hits {
                 self.damage_player_locked(&mut guard, eid, dmg, dtype, None, None);
+            }
+            // ServerPlayer.tick: containerMenu.broadcastChanges()
+            let viewer_ids: Vec<i32> = guard.players.iter().filter(|(_, p)| p.open_window.is_some()).map(|(e, _)| *e).collect();
+            for veid in viewer_ids {
+                crate::vanilla::menu::broadcast_changes(&mut guard, veid, comp);
             }
             timings.vitals_ns += t0.elapsed().as_nanos() as u64;
         }

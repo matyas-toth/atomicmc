@@ -471,6 +471,21 @@ pub fn encode_disguised_chat(
     })
 }
 
+/// `ClientboundSetPlayerInventoryPacket(slot, contents)` (vanilla `Inventory` slot numbering).
+pub fn encode_set_player_inventory(slot: i32, item: ItemStack, compression: Option<usize>) -> Bytes {
+    build_packet(play_cb::SET_PLAYER_INVENTORY, compression, |w| {
+        w.write_varint(slot);
+        write_slot(w, item);
+    })
+}
+
+/// `ClientboundSetCursorItemPacket(contents)`.
+pub fn encode_set_cursor_item(item: ItemStack, compression: Option<usize>) -> Bytes {
+    build_packet(play_cb::SET_CURSOR_ITEM, compression, |w| {
+        write_slot(w, item);
+    })
+}
+
 /// `ClientboundTickingStatePacket(tickRate, isFrozen)`.
 pub fn encode_ticking_state(tick_rate: f32, frozen: bool, compression: Option<usize>) -> Bytes {
     build_packet(play_cb::TICKING_STATE, compression, |w| {
@@ -1286,18 +1301,79 @@ pub struct ContainerClickPacket {
     pub slot: i16,
     pub button: i8,
     pub mode: i32, // 0=Pickup, 1=QuickMove, 2=Swap, 3=Clone, 4=Throw, 5=QuickCraft, 6=PickupAll
+    /// Client-predicted slot contents after the click (`changedSlots`).
+    pub changed_slots: Vec<(i16, HashedStack)>,
+    /// Client-predicted carried item (`carriedItem`).
+    pub carried: HashedStack,
+}
+
+/// Vanilla `HashedStack` (1.21.5+): what the client believes a slot holds. Component patches are
+/// only known by hash, so stacks with components are kept as `Hashed`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HashedStack {
+    Empty,
+    Plain { item_id: i32, count: i32 },
+    Hashed { item_id: i32, count: i32 },
+}
+
+impl HashedStack {
+    fn read(r: &mut PacketReader) -> ProtoResult<Self> {
+        if !r.read_bool()? {
+            return Ok(HashedStack::Empty);
+        }
+        let item_id = r.read_varint()?;
+        let count = r.read_varint()?;
+        let added = r.read_varint()?;
+        for _ in 0..added.clamp(0, 256) {
+            let _ty = r.read_varint()?;
+            let _hash = r.read_i32()?;
+        }
+        let removed = r.read_varint()?;
+        for _ in 0..removed.clamp(0, 256) {
+            let _ty = r.read_varint()?;
+        }
+        Ok(if added == 0 && removed == 0 {
+            HashedStack::Plain { item_id, count }
+        } else {
+            HashedStack::Hashed { item_id, count }
+        })
+    }
+
+    /// Whether the client's claim certainly equals `stack` (unknown hashes never match).
+    pub fn matches(&self, stack: &ItemStack) -> bool {
+        match *self {
+            HashedStack::Empty => stack.is_empty(),
+            HashedStack::Plain { item_id, count } => {
+                !stack.is_empty()
+                    && stack.item_id == item_id
+                    && stack.count as i32 == count
+                    && stack.damage == 0
+                    && stack.potion_id == 0
+                    && stack.enchant_bits == 0
+            }
+            HashedStack::Hashed { .. } => false,
+        }
+    }
 }
 
 impl ContainerClickPacket {
     pub fn decode(data: &[u8]) -> ProtoResult<Self> {
         let mut r = PacketReader::new(data);
-        Ok(Self {
-            window_id: r.read_varint()?,
-            state_id: r.read_varint()?,
-            slot: r.read_i16()?,
-            button: r.read_i8()?,
-            mode: r.read_varint()?,
-        })
+        let window_id = r.read_varint()?;
+        let state_id = r.read_varint()?;
+        let slot = r.read_i16()?;
+        let button = r.read_i8()?;
+        let mode = r.read_varint()?;
+        let mut changed_slots = Vec::new();
+        let mut carried = HashedStack::Empty;
+        if let Ok(n) = r.read_varint() {
+            for _ in 0..n.clamp(0, 128) {
+                let s = r.read_i16()?;
+                changed_slots.push((s, HashedStack::read(&mut r)?));
+            }
+            carried = HashedStack::read(&mut r).unwrap_or(HashedStack::Empty);
+        }
+        Ok(Self { window_id, state_id, slot, button, mode, changed_slots, carried })
     }
 
     pub fn encode(&self, compression: Option<usize>) -> Bytes {
