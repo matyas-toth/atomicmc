@@ -80,9 +80,10 @@ pub fn item_description_id(item_id: i32) -> String {
 }
 
 fn entity_dims(type_name: &str) -> (f64, f64) {
-    atomic_data::entity_id_by_name(type_name)
-        .and_then(atomic_data::entity_def)
-        .map(|d| (d.width as f64, d.height as f64))
+    super::entity_data::VANILLA_ENTITY_TYPES
+        .iter()
+        .find(|t| t.name == type_name)
+        .map(|t| (t.width as f64, t.height as f64))
         .unwrap_or((0.6, 1.8))
 }
 

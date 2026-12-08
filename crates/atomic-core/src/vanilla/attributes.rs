@@ -54,14 +54,16 @@ pub mod attr {
     pub const MOVEMENT_SPEED: u8 = 22;
 }
 
-/// `LivingEntity.createLivingAttributes()` set.
+/// `LivingEntity.createLivingAttributes()` set (documentation; data comes from the runtime dump).
+#[allow(dead_code)]
 const LIVING: &[&str] = &[
     "max_health", "knockback_resistance", "movement_speed", "armor", "armor_toughness", "max_absorption",
     "step_height", "scale", "gravity", "safe_fall_distance", "fall_damage_multiplier", "jump_strength",
     "oxygen_bonus", "burning_time", "explosion_knockback_resistance", "water_movement_efficiency",
     "movement_efficiency", "attack_knockback", "camera_distance", "waypoint_transmit_range",
 ];
-/// `Player.createAttributes()` additions.
+/// `Player.createAttributes()` additions (documentation; data comes from the runtime dump).
+#[allow(dead_code)]
 const PLAYER: &[&str] = &[
     "attack_damage", "attack_speed", "luck", "block_interaction_range", "entity_interaction_range",
     "block_break_speed", "submerged_mining_speed", "sneaking_speed", "mining_efficiency",
@@ -112,49 +114,30 @@ pub enum AttrHolder {
     Mob(u16),
 }
 
-/// Whether the holder has `attr` at all (vanilla `AttributeSupplier.hasAttribute`).
-pub fn has_attribute(h: AttrHolder, attr: u8) -> bool {
-    let name = ATTRIBUTES[attr as usize].0;
-    if LIVING.contains(&name) {
-        return true;
+fn supplier(h: AttrHolder) -> Option<&'static [(u8, f64)]> {
+    use super::entity_data::{VANILLA_ENTITY_ATTRS, VANILLA_ENTITY_TYPES};
+    let t = match h {
+        AttrHolder::Player => VANILLA_ENTITY_TYPES.iter().find(|t| t.name == "player")?,
+        AttrHolder::Mob(id) => VANILLA_ENTITY_TYPES.get(id as usize)?,
+    };
+    if !t.living {
+        return None;
     }
-    match h {
-        AttrHolder::Player => PLAYER.contains(&name),
-        AttrHolder::Mob(t) => {
-            let def = atomic_data::entity_def(t);
-            match name {
-                "follow_range" => true,
-                "attack_damage" => def.is_some_and(|d| d.attack_damage > 0.0),
-                "flying_speed" => def.is_some_and(|d| d.flags & atomic_data::entity_flags::FLYING != 0),
-                _ => false,
-            }
-        }
-    }
+    let s = t.attr_start as usize;
+    Some(&VANILLA_ENTITY_ATTRS[s..s + t.attr_len as usize])
 }
 
-/// Type default base value.
+/// Whether the holder has `attr` at all (vanilla `AttributeSupplier.hasAttribute`), from the
+/// default attribute suppliers dumped from the Paper runtime.
+pub fn has_attribute(h: AttrHolder, attr: u8) -> bool {
+    supplier(h).is_some_and(|s| s.iter().any(|&(a, _)| a == attr))
+}
+
+/// Type default base value (`AttributeSupplier.getBaseValue`).
 pub fn default_base(h: AttrHolder, attr: u8) -> f64 {
-    let (name, dflt, _, _) = ATTRIBUTES[attr as usize];
-    match h {
-        AttrHolder::Player => match name {
-            "attack_damage" => 1.0,
-            "movement_speed" => 0.1f32 as f64,
-            "waypoint_transmit_range" | "waypoint_receive_range" => 6.0e7,
-            _ => dflt,
-        },
-        AttrHolder::Mob(t) => {
-            let Some(d) = atomic_data::entity_def(t) else { return dflt };
-            match name {
-                "max_health" => d.max_health as f64,
-                "movement_speed" => d.move_speed as f64,
-                "attack_damage" => d.attack_damage as f64,
-                "armor" => d.armor as f64,
-                "follow_range" => d.follow_range as f64,
-                "knockback_resistance" => d.knockback_res as f64,
-                _ => dflt,
-            }
-        }
-    }
+    supplier(h)
+        .and_then(|s| s.iter().find(|&&(a, _)| a == attr).map(|&(_, v)| v))
+        .unwrap_or(ATTRIBUTES[attr as usize].1)
 }
 
 /// `AttributeInstance.calculateValue()` + `Attribute.sanitizeValue()`.
@@ -222,6 +205,17 @@ pub fn with_effect_modifiers(stored: &[AttrOverride], effects: &[(u8, u8)]) -> V
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn vanilla_entity_table_matches_registry() {
+        use super::super::entity_data::VANILLA_ENTITY_TYPES;
+        assert_eq!(VANILLA_ENTITY_TYPES.len(), atomic_data::ENTITY_TYPES.len());
+        for (i, t) in VANILLA_ENTITY_TYPES.iter().enumerate() {
+            let d = atomic_data::entity_def(i as u16).expect("entity def");
+            assert_eq!(d.name, t.name, "entity id {i}");
+        }
+        assert_eq!(super::default_base(super::AttrHolder::Player, super::attr::MAX_HEALTH), 20.0);
+    }
+
     use super::*;
 
     #[test]

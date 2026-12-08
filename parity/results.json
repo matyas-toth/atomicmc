@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-08T14:15:43.653114+00:00",
+  "generated_at": "2026-12-08T14:28:17.753661+00:00",
   "target": "atomic",
   "reference_server": "PaperMC 1.21.8",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
@@ -11,17 +11,17 @@
   },
   "summary": {
     "scenarios_total": 253,
-    "scenarios_passed": 128,
+    "scenarios_passed": 140,
     "checks_total": 4822,
-    "checks_passed": 4577,
-    "checks_failed": 245,
-    "overall_match_pct": 94.92,
+    "checks_passed": 4616,
+    "checks_failed": 206,
+    "overall_match_pct": 95.73,
     "hand_written_checks_total": 531,
-    "hand_written_checks_passed": 398,
-    "hand_written_match_pct": 74.95,
+    "hand_written_checks_passed": 416,
+    "hand_written_match_pct": 78.34,
     "generated_checks_total": 4291,
-    "generated_checks_passed": 4179,
-    "generated_match_pct": 97.39
+    "generated_checks_passed": 4200,
+    "generated_match_pct": 97.88
   },
   "categories": {
     "blocks": {
@@ -36,13 +36,13 @@
     },
     "combat": {
       "scenarios_total": 29,
-      "scenarios_passed": 12,
+      "scenarios_passed": 15,
       "checks_total": 99,
-      "checks_passed": 69,
-      "checks_failed": 30,
+      "checks_passed": 80,
+      "checks_failed": 19,
       "generated_checks_total": 0,
       "generated_checks_passed": 0,
-      "match_pct": 69.7
+      "match_pct": 80.81
     },
     "commands": {
       "scenarios_total": 14,
@@ -68,11 +68,11 @@
       "scenarios_total": 14,
       "scenarios_passed": 4,
       "checks_total": 33,
-      "checks_passed": 21,
-      "checks_failed": 12,
+      "checks_passed": 22,
+      "checks_failed": 11,
       "generated_checks_total": 0,
       "generated_checks_passed": 0,
-      "match_pct": 63.64
+      "match_pct": 66.67
     },
     "fluids": {
       "scenarios_total": 12,
@@ -96,23 +96,23 @@
     },
     "gen_damage_types": {
       "scenarios_total": 2,
-      "scenarios_passed": 0,
+      "scenarios_passed": 2,
       "checks_total": 49,
-      "checks_passed": 37,
-      "checks_failed": 12,
+      "checks_passed": 49,
+      "checks_failed": 0,
       "generated_checks_total": 49,
-      "generated_checks_passed": 37,
-      "match_pct": 75.51
+      "generated_checks_passed": 49,
+      "match_pct": 100.0
     },
     "gen_effects": {
       "scenarios_total": 3,
-      "scenarios_passed": 0,
+      "scenarios_passed": 2,
       "checks_total": 78,
-      "checks_passed": 67,
-      "checks_failed": 11,
+      "checks_passed": 76,
+      "checks_failed": 2,
       "generated_checks_total": 78,
-      "generated_checks_passed": 67,
-      "match_pct": 85.9
+      "generated_checks_passed": 76,
+      "match_pct": 97.44
     },
     "gen_enchantments": {
       "scenarios_total": 3,
@@ -206,13 +206,13 @@
     },
     "vitals": {
       "scenarios_total": 14,
-      "scenarios_passed": 6,
+      "scenarios_passed": 11,
       "checks_total": 51,
-      "checks_passed": 39,
-      "checks_failed": 12,
+      "checks_passed": 45,
+      "checks_failed": 6,
       "generated_checks_total": 0,
       "generated_checks_passed": 0,
-      "match_pct": 76.47
+      "match_pct": 88.24
     },
     "worldgen": {
       "scenarios_total": 15,
@@ -1007,46 +1007,26 @@
       "repro": "python parity-tests/run.py --target atomic --compare --filter gen_blocks_batch_00"
     },
     {
-      "category": "gen_damage_types",
-      "scenario_id": "gen_damage_types_batch_00",
-      "check": "damage_type_arrow",
-      "kind": "tolerance",
-      "expected": {
-        "damage_events": [
-          "minecraft:arrow"
-        ],
-        "hp_delta": 4.0
-      },
-      "actual": {
-        "damage_events": [
-          "minecraft:arrow"
-        ],
-        "hp_delta": 2.0
-      },
-      "diff": "$.hp_delta: |4.0 - 2.0| = 2 > eps=0.05",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter gen_damage_types_batch_00"
-    },
-    {
       "category": "gen_effects",
-      "scenario_id": "gen_effects_batch_00",
-      "check": "effect_health_boost_amp0",
+      "scenario_id": "gen_effects_batch_01",
+      "check": "effect_instant_damage_amp0",
       "kind": "tolerance",
       "expected": {
-        "amplifier": 0,
-        "hp_delta": 0.0,
-        "max_health": 24.0,
-        "present": true,
+        "amplifier": null,
+        "hp_delta": -6.0,
+        "max_health": 20.0,
+        "present": false,
         "speed": 0.1
       },
       "actual": {
-        "amplifier": 0,
+        "amplifier": null,
         "hp_delta": 0.0,
         "max_health": 20.0,
-        "present": true,
+        "present": false,
         "speed": 0.1
       },
-      "diff": "$.max_health: |24.0 - 20.0| = 4 > eps=0.001",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter gen_effects_batch_00"
+      "diff": "$.hp_delta: |-6.0 - 0.0| = 6 > eps=0.001",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter gen_effects_batch_01"
     },
     {
       "category": "gen_entities",
@@ -1079,9 +1059,9 @@
       "actual": {
         "food_delta": 10,
         "precondition_ok": true,
-        "sat_delta": 6.0
+        "sat_delta": 2.0
       },
-      "diff": "$.sat_delta: |9.0 - 6.0| = 3 > eps=0.35",
+      "diff": "$.sat_delta: |9.0 - 2.0| = 7 > eps=0.35",
       "repro": "python parity-tests/run.py --target atomic --compare --filter gen_foods_batch_02"
     },
     {
@@ -1269,46 +1249,26 @@
       "repro": "python parity-tests/run.py --target atomic --compare --filter gen_blocks_batch_00"
     },
     {
-      "category": "gen_damage_types",
-      "scenario_id": "gen_damage_types_batch_00",
-      "check": "damage_type_bad_respawn_point",
-      "kind": "tolerance",
-      "expected": {
-        "damage_events": [
-          "minecraft:bad_respawn_point"
-        ],
-        "hp_delta": 4.0
-      },
-      "actual": {
-        "damage_events": [
-          "minecraft:bad_respawn_point"
-        ],
-        "hp_delta": 2.0
-      },
-      "diff": "$.hp_delta: |4.0 - 2.0| = 2 > eps=0.05",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter gen_damage_types_batch_00"
-    },
-    {
       "category": "gen_effects",
-      "scenario_id": "gen_effects_batch_00",
-      "check": "effect_health_boost_amp1",
+      "scenario_id": "gen_effects_batch_01",
+      "check": "effect_instant_damage_amp1",
       "kind": "tolerance",
       "expected": {
-        "amplifier": 1,
-        "hp_delta": 0.0,
-        "max_health": 28.0,
-        "present": true,
+        "amplifier": null,
+        "hp_delta": -12.0,
+        "max_health": 20.0,
+        "present": false,
         "speed": 0.1
       },
       "actual": {
-        "amplifier": 1,
-        "hp_delta": 0.0,
+        "amplifier": null,
+        "hp_delta": -6.0,
         "max_health": 20.0,
-        "present": true,
+        "present": false,
         "speed": 0.1
       },
-      "diff": "$.max_health: |28.0 - 20.0| = 8 > eps=0.001",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter gen_effects_batch_00"
+      "diff": "$.hp_delta: |-12.0 - -6.0| = 6 > eps=0.001",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter gen_effects_batch_01"
     },
     {
       "category": "gen_entities",
@@ -1476,48 +1436,6 @@
       "actual": "minecraft:water[level=0]",
       "diff": "$: expected='minecraft:bubble_column[drag=true]' actual='minecraft:water[level=0]'",
       "repro": "python parity-tests/run.py --target atomic --compare --filter gen_blocks_batch_01"
-    },
-    {
-      "category": "gen_damage_types",
-      "scenario_id": "gen_damage_types_batch_00",
-      "check": "damage_type_cactus",
-      "kind": "tolerance",
-      "expected": {
-        "damage_events": [
-          "minecraft:cactus"
-        ],
-        "hp_delta": 4.0
-      },
-      "actual": {
-        "damage_events": [
-          "minecraft:cactus"
-        ],
-        "hp_delta": 1.0
-      },
-      "diff": "$.hp_delta: |4.0 - 1.0| = 3 > eps=0.05",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter gen_damage_types_batch_00"
-    },
-    {
-      "category": "gen_effects",
-      "scenario_id": "gen_effects_batch_01",
-      "check": "effect_instant_damage_amp0",
-      "kind": "tolerance",
-      "expected": {
-        "amplifier": null,
-        "hp_delta": -6.0,
-        "max_health": 20.0,
-        "present": false,
-        "speed": 0.1
-      },
-      "actual": {
-        "amplifier": null,
-        "hp_delta": -2.0,
-        "max_health": 20.0,
-        "present": false,
-        "speed": 0.1
-      },
-      "diff": "$.hp_delta: |-6.0 - -2.0| = 4 > eps=0.001",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter gen_effects_batch_01"
     },
     {
       "category": "gen_entities",
@@ -1721,6 +1639,71 @@
       ],
       "diff": "$[0].pos[0]: |2.49 - 0.5| = 1.99 > eps=0.05",
       "repro": "python parity-tests/run.py --target atomic --compare --filter phys_arrow_trajectory"
+    },
+    {
+      "category": "fluids",
+      "scenario_id": "fluid_bubble_column_soul_sand",
+      "check": "item_lifted_pos",
+      "kind": "tolerance",
+      "expected": [
+        2.5,
+        3.043,
+        2.5
+      ],
+      "actual": [
+        2.5,
+        1.2,
+        2.5
+      ],
+      "diff": "$[1]: |3.043 - 1.2| = 1.843 > eps=0.05",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter fluid_bubble_column_soul_sand"
+    },
+    {
+      "category": "gen_blocks",
+      "scenario_id": "gen_blocks_batch_01",
+      "check": "block_cactus",
+      "kind": "exact",
+      "expected": "minecraft:air",
+      "actual": "minecraft:cactus[age=0]",
+      "diff": "$: expected='minecraft:air' actual='minecraft:cactus[age=0]'",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter gen_blocks_batch_01"
+    },
+    {
+      "category": "gen_entities",
+      "scenario_id": "gen_entities_batch_00",
+      "check": "entity_camel",
+      "kind": "tolerance",
+      "expected": {
+        "max_health": 32.0,
+        "spawned": true,
+        "summonable": true
+      },
+      "actual": {
+        "max_health": 30.0,
+        "spawned": true,
+        "summonable": true
+      },
+      "diff": "$.max_health: |32.0 - 30.0| = 2 > eps=0.0001",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter gen_entities_batch_00"
+    },
+    {
+      "category": "gen_recipes",
+      "scenario_id": "gen_recipes_craft_batch_12",
+      "check": "recipe_shapeless_suspicious_stew_11",
+      "kind": "exact",
+      "expected": {
+        "components": {
+          "suspicious_stew_effects": "<unparsed_component>"
+        },
+        "count": 1,
+        "item": "minecraft:suspicious_stew"
+      },
+      "actual": {
+        "item": "minecraft:suspicious_stew",
+        "count": 1
+      },
+      "diff": "$: key mismatch missing=['components'] extra=[]",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter gen_recipes_craft_batch_12"
     }
   ],
   "all_scenarios": [
@@ -1811,7 +1794,7 @@
       "generated": false,
       "passed": false,
       "checks_total": 4,
-      "checks_passed": 2,
+      "checks_passed": 3,
       "error": null
     },
     {
@@ -1820,7 +1803,7 @@
       "generated": false,
       "passed": false,
       "checks_total": 4,
-      "checks_passed": 2,
+      "checks_passed": 3,
       "error": null
     },
     {
@@ -1829,7 +1812,7 @@
       "generated": false,
       "passed": false,
       "checks_total": 4,
-      "checks_passed": 2,
+      "checks_passed": 3,
       "error": null
     },
     {
@@ -1838,7 +1821,7 @@
       "generated": false,
       "passed": false,
       "checks_total": 4,
-      "checks_passed": 2,
+      "checks_passed": 3,
       "error": null
     },
     {
@@ -1847,7 +1830,7 @@
       "generated": false,
       "passed": false,
       "checks_total": 4,
-      "checks_passed": 1,
+      "checks_passed": 2,
       "error": null
     },
     {
@@ -1856,7 +1839,7 @@
       "generated": false,
       "passed": false,
       "checks_total": 4,
-      "checks_passed": 1,
+      "checks_passed": 2,
       "error": null
     },
     {
@@ -1917,9 +1900,9 @@
       "scenario_id": "combat_iframes_and_override",
       "category": "combat",
       "generated": false,
-      "passed": false,
+      "passed": true,
       "checks_total": 4,
-      "checks_passed": 1,
+      "checks_passed": 4,
       "error": null
     },
     {
@@ -1953,18 +1936,18 @@
       "scenario_id": "combat_env_damage_types",
       "category": "combat",
       "generated": false,
-      "passed": false,
+      "passed": true,
       "checks_total": 2,
-      "checks_passed": 1,
+      "checks_passed": 2,
       "error": null
     },
     {
       "scenario_id": "combat_explosion_distances",
       "category": "combat",
       "generated": false,
-      "passed": false,
+      "passed": true,
       "checks_total": 2,
-      "checks_passed": 1,
+      "checks_passed": 2,
       "error": null
     },
     {
@@ -2043,9 +2026,9 @@
       "scenario_id": "vitals_natural_fast_regen",
       "category": "vitals",
       "generated": false,
-      "passed": false,
+      "passed": true,
       "checks_total": 4,
-      "checks_passed": 3,
+      "checks_passed": 4,
       "error": null
     },
     {
@@ -2079,36 +2062,36 @@
       "scenario_id": "vitals_effect_speed_amp1",
       "category": "vitals",
       "generated": false,
-      "passed": false,
+      "passed": true,
       "checks_total": 4,
-      "checks_passed": 3,
+      "checks_passed": 4,
       "error": null
     },
     {
       "scenario_id": "vitals_effect_slowness_amp1",
       "category": "vitals",
       "generated": false,
-      "passed": false,
+      "passed": true,
       "checks_total": 4,
-      "checks_passed": 3,
+      "checks_passed": 4,
       "error": null
     },
     {
       "scenario_id": "vitals_effect_strength_amp1",
       "category": "vitals",
       "generated": false,
-      "passed": false,
+      "passed": true,
       "checks_total": 4,
-      "checks_passed": 3,
+      "checks_passed": 4,
       "error": null
     },
     {
       "scenario_id": "vitals_poison_wither_ticks",
       "category": "vitals",
       "generated": false,
-      "passed": false,
+      "passed": true,
       "checks_total": 3,
-      "checks_passed": 1,
+      "checks_passed": 3,
       "error": null
     },
     {
@@ -2882,7 +2865,7 @@
       "generated": false,
       "passed": false,
       "checks_total": 3,
-      "checks_passed": 1,
+      "checks_passed": 2,
       "error": null
     },
     {
@@ -3960,9 +3943,9 @@
       "scenario_id": "gen_effects_batch_00",
       "category": "gen_effects",
       "generated": true,
-      "passed": false,
+      "passed": true,
       "checks_total": 26,
-      "checks_passed": 24,
+      "checks_passed": 26,
       "error": null
     },
     {
@@ -3971,34 +3954,34 @@
       "generated": true,
       "passed": false,
       "checks_total": 26,
-      "checks_passed": 22,
+      "checks_passed": 24,
       "error": null
     },
     {
       "scenario_id": "gen_effects_batch_02",
       "category": "gen_effects",
       "generated": true,
-      "passed": false,
+      "passed": true,
       "checks_total": 26,
-      "checks_passed": 21,
+      "checks_passed": 26,
       "error": null
     },
     {
       "scenario_id": "gen_damage_types_batch_00",
       "category": "gen_damage_types",
       "generated": true,
-      "passed": false,
+      "passed": true,
       "checks_total": 25,
-      "checks_passed": 19,
+      "checks_passed": 25,
       "error": null
     },
     {
       "scenario_id": "gen_damage_types_batch_01",
       "category": "gen_damage_types",
       "generated": true,
-      "passed": false,
+      "passed": true,
       "checks_total": 24,
-      "checks_passed": 18,
+      "checks_passed": 24,
       "error": null
     }
   ]

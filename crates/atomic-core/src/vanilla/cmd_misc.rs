@@ -66,7 +66,24 @@ impl TenantRuntime {
                 .get(&e.eid)
                 .map(|p| {
                     let effs: Vec<(u8, u8)> = p.vitals.effects.list.iter().map(|x| (x.effect_id, x.amplifier)).collect();
-                    at::with_effect_modifiers(&p.attributes, &effs)
+                    let mut ov = at::with_effect_modifiers(&p.attributes, &effs);
+                    // Equipment attribute modifiers (armor items: armor / armor_toughness).
+                    let (armor, tough) = p.inventory.total_armor();
+                    if armor != 0.0 {
+                        at::get_mut(&mut ov, at::attr::ARMOR).modifiers.push(Modifier {
+                            id: "minecraft:armor.equipment".into(),
+                            amount: armor as f64,
+                            op: Op::AddValue,
+                        });
+                    }
+                    if tough != 0.0 {
+                        at::get_mut(&mut ov, at::attr::ARMOR_TOUGHNESS).modifiers.push(Modifier {
+                            id: "minecraft:armor.equipment".into(),
+                            amount: tough as f64,
+                            op: Op::AddValue,
+                        });
+                    }
+                    ov
                 })
                 .unwrap_or_default(),
             EntityKind::Mob => g

@@ -54,6 +54,17 @@ pub fn apply_mob_nbt(mob: &mut WorldMob, nbt: &Compound) {
             mob.vz = l[2].as_f64().unwrap_or(0.0);
         }
     }
+    // Slime / Magma Cube `Size` (stored size - 1): setSize() rescales max health = size^2.
+    if let Some(sz) = nbt.get("Size").and_then(Tag::as_f64) {
+        if let MobExtra::Slime { size } = &mut mob.extra {
+            let s = (sz as i32 + 1).clamp(1, 127) as u8;
+            *size = s;
+            let mh = (s as f64) * (s as f64);
+            let ext = mob.ext_mut();
+            super::attributes::get_mut(&mut ext.attributes, super::attributes::attr::MAX_HEALTH).base = Some(mh);
+            mob.health = mh as f32;
+        }
+    }
     if let Some(h) = nbt.get("Health").and_then(Tag::as_f64) {
         mob.health = h as f32;
     }
@@ -463,7 +474,13 @@ impl TenantRuntime {
                     return;
                 }
                 if !is_mob {
-                    g.broadcast_dim(dim, encode_spawn_entity(eid, uuid, etype as i32, pos.0, pos.1, pos.2, 0.0, 0.0, comp));
+                    // Entities with `clientTrackingRange == 0` (markers) are never sent to clients.
+                    let tracked = super::entity_data::VANILLA_ENTITY_TYPES
+                        .get(etype as usize)
+                        .is_none_or(|t| t.tracking_range > 0);
+                    if tracked {
+                        g.broadcast_dim(dim, encode_spawn_entity(eid, uuid, etype as i32, pos.0, pos.1, pos.2, 0.0, 0.0, comp));
+                    }
                     let custom = nbt.get("CustomName").and_then(Tag::as_str).map(str::to_string);
                     g.generic_entities.push(crate::mob_ai::GenericEntity {
                         entity_id: eid,

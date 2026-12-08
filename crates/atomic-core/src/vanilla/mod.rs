@@ -11,6 +11,7 @@ pub mod cmd_misc;
 pub mod cmd_world;
 pub mod commands;
 pub mod damage_data;
+pub mod entity_data;
 pub mod entity_nbt;
 pub mod gamerules;
 pub mod living;

@@ -141,6 +141,12 @@ impl TenantRuntime {
         interner: &SectionInterner,
     ) -> Option<u16> {
         let old = g.world_for_mut(dim).set_block_raw(pos, state, interner);
+        // `LevelChunk.setBlockState` only drops the block entity when the block *type* changes;
+        // a state change of the same block (e.g. furnace lit -> unlit) keeps it.
+        let same_block = old.is_some_and(|o| atomic_data::state_to_block_id(o) == atomic_data::state_to_block_id(state));
+        if same_block && be.is_none() && g.block_entities.contains_key(&(dim, pos)) {
+            return old;
+        }
         if old.is_some() || be.is_some() {
             g.block_entities.remove(&(dim, pos));
             g.block_entity_extra.remove(&(dim, pos));

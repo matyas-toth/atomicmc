@@ -122,7 +122,14 @@ impl WorldMob {
         z: f64,
     ) -> Self {
         let def = atomic_data::entity_def(entity_type_id);
-        let max_hp = def.map(|d| d.max_health).unwrap_or(20.0).max(1.0);
+        // Spawn health = vanilla default `max_health` attribute of the type (runtime-dumped supplier).
+        let mh_attr = crate::vanilla::attributes::attr::MAX_HEALTH;
+        let holder = crate::vanilla::attributes::AttrHolder::Mob(entity_type_id);
+        let max_hp = if crate::vanilla::attributes::has_attribute(holder, mh_attr) {
+            crate::vanilla::attributes::default_base(holder, mh_attr) as f32
+        } else {
+            def.map(|d| d.max_health).unwrap_or(20.0).max(1.0)
+        };
         let extra = match def.map(|d| d.special_hook).unwrap_or(SpecialHook::None) {
             SpecialHook::Creeper => MobExtra::Creeper { fuse: 0 },
             SpecialHook::Slime | SpecialHook::MagmaCube => MobExtra::Slime { size: 2 },
