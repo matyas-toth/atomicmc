@@ -100,7 +100,8 @@ pub struct ConnectedPlayer {
     pub portal_cooldown: u16,
     pub bed_spawn: Option<(i32, i32, i32)>,
     pub last_attack_tick: u64,
-    pub mining: Option<(BlockPos, u64, u32)>,
+    /// `ServerPlayerGameMode` digging state (Paper lag-compensated ticks).
+    pub dig: DigState,
     pub riding_vehicle: Option<i32>,
     pub is_gliding: bool,
     pub use_item_start_tick: Option<u64>,
@@ -117,6 +118,24 @@ pub struct ConnectedPlayer {
     /// Vanilla `PlayerChunkSender` pacing for chunks streamed after join.
     pub chunk_sender: ChunkSender,
     pub tx: crate::net::PacketTx,
+}
+
+/// `ServerPlayerGameMode` block-breaking state. Paper measures dig time in lag-compensated
+/// ticks (`(nanoTime - serverInit) / 50ms`), so a stopped dig keeps progressing in real time.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct DigState {
+    /// `isDestroyingBlock` at `destroyPos` since `destroyProgressStart`.
+    pub destroying: Option<(BlockPos, i64)>,
+    /// `hasDelayedDestroy` at `delayedDestroyPos` since `delayedTickStart`.
+    pub delayed: Option<(BlockPos, i64)>,
+    pub last_sent: i32,
+}
+
+/// Paper `Level.getLagCompensationTick()`: wall-clock ticks since server start.
+pub fn lag_compensation_tick() -> i64 {
+    static INIT: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    let init = INIT.get_or_init(std::time::Instant::now);
+    (init.elapsed().as_nanos() / 50_000_000) as i64
 }
 
 /// Vanilla `PlayerChunkSender`: chunks wait in `pending` and go out nearest-first in batches
@@ -193,6 +212,8 @@ pub struct TenantInner {
     /// Weather (`rainLevel`/`thunderLevel` targets set by `/weather`).
     pub raining: bool,
     pub thundering: bool,
+    /// Delayed destroys completed during the tick, broken once the lock is released.
+    pub pending_player_breaks: Vec<(i32, BlockPos)>,
     pub arrows: Vec<ArrowProjectile>,
     pub area_clouds: Vec<AreaEffectCloud>,
     pub active_raid: Option<ActiveRaid>,
@@ -511,6 +532,7 @@ impl TenantRuntime {
                 falling_blocks: Vec::new(),
                 raining: false,
                 thundering: false,
+                pending_player_breaks: Vec::new(),
                 arrows: Vec::new(),
                 area_clouds: Vec::new(),
                 active_raid: None,
@@ -822,7 +844,7 @@ impl TenantRuntime {
                 portal_cooldown: 40,
                 bed_spawn: None,
                 last_attack_tick: 0,
-                mining: None,
+                dig: DigState::default(),
                 riding_vehicle: None,
                 is_gliding: false,
                 use_item_start_tick: None,
@@ -1766,52 +1788,64 @@ impl TenantRuntime {
             return;
         }
 
-        // Status 0 in Survival: start mining (track vanilla mining duration & crack stages!)
-        if action.status == 0 && gamemode == 0 {
-            let cur = guard.world_for_mut(dim).get_block(action.location);
-            let eff_lvl = held_item.enchant_level_by_name("efficiency");
-            let haste_lvl = guard
-                .players
-                .get(&entity_id)
-                .map(|p| p.vitals.haste_level())
-                .unwrap_or(0);
-            if let Some(ticks) = atomic_data::mining_ticks(cur, held_item.item_id.max(0) as u16, eff_lvl, haste_lvl) {
-                if ticks == 0 && blocks::is_breakable(cur) {
-                    // Instant break (e.g. torches, grass, TNT, Efficiency V haste insta-mine!)
-                    // Fall through to break logic below by treating as instant break
-                } else {
-                    if let Some(p) = guard.players.get_mut(&entity_id) {
-                        p.mining = Some((action.location, current_tick, ticks));
+        // ServerPlayerGameMode.handleBlockBreakAction (survival/adventure); status 255 is the
+        // server's own completion of a delayed destroy.
+        let mut confirmed = action.status == 255;
+        if !confirmed && (gamemode == 0 || gamemode == 2) && matches!(action.status, 0 | 1 | 2) {
+            let lag = lag_compensation_tick();
+            let loc = action.location;
+            let cur = guard.world_for(dim).map(|w| w.get_block(loc)).unwrap_or(blocks::AIR);
+            let progress = guard.players.get(&entity_id).map(|p| player_destroy_progress(&guard, p, cur)).unwrap_or(0.0);
+            match action.status {
+                0 => {
+                    if !blocks::is_air(cur) && progress >= 1.0 {
+                        confirmed = true; // insta mine
+                    } else {
+                        let stage = (progress * 10.0) as i32;
+                        if let Some(p) = guard.players.get_mut(&entity_id) {
+                            p.dig.destroying = Some((loc, lag));
+                            p.dig.last_sent = stage;
+                        }
+                        guard.broadcast_dim(dim, encode_block_destruction(entity_id, loc, stage.clamp(0, 255) as u8, comp));
+                        let _ = tx.try_send(encode_block_changed_ack(action.sequence, comp));
+                        return;
                     }
-                    guard.broadcast_dim(dim, encode_block_destruction(entity_id, action.location, 1, comp));
+                }
+                2 => {
+                    let started = guard.players.get(&entity_id).and_then(|p| p.dig.destroying).filter(|d| d.0 == loc);
+                    if let Some((_, start)) = started {
+                        if !blocks::is_air(cur) {
+                            let f1 = progress * (lag - start + 1) as f32;
+                            if f1 >= 0.7 {
+                                if let Some(p) = guard.players.get_mut(&entity_id) {
+                                    p.dig.destroying = None;
+                                }
+                                confirmed = true;
+                            } else if let Some(p) = guard.players.get_mut(&entity_id) {
+                                if p.dig.delayed.is_none() {
+                                    p.dig.destroying = None;
+                                    p.dig.delayed = Some((loc, start));
+                                }
+                            }
+                        }
+                    }
+                    if !confirmed {
+                        let _ = tx.try_send(encode_block_changed_ack(action.sequence, comp));
+                        return;
+                    }
+                }
+                _ => {
+                    if let Some(p) = guard.players.get_mut(&entity_id) {
+                        p.dig.destroying = None;
+                    }
+                    guard.broadcast_dim(dim, encode_block_destruction(entity_id, loc, 255, comp));
                     let _ = tx.try_send(encode_block_changed_ack(action.sequence, comp));
                     return;
                 }
             }
         }
-        // Status 1: abort mining -> clear crack stage
-        if action.status == 1 {
-            if let Some(p) = guard.players.get_mut(&entity_id) {
-                p.mining = None;
-            }
-            guard.broadcast_dim(dim, encode_block_destruction(entity_id, action.location, 255, comp));
-            let _ = tx.try_send(encode_block_changed_ack(action.sequence, comp));
-            return;
-        }
-
-        let cur_for_instant = if action.status == 0 && gamemode == 0 {
-            let cur = guard.world_for_mut(dim).get_block(action.location);
-            let eff_lvl = held_item.enchant_level_by_name("efficiency");
-            let haste_lvl = guard.players.get(&entity_id).map(|p| p.vitals.haste_level()).unwrap_or(0);
-            atomic_data::mining_ticks(cur, held_item.item_id.max(0) as u16, eff_lvl, haste_lvl) == Some(0)
-        } else {
-            false
-        };
-        let should_break = (action.status == 0 && (gamemode == 1 || cur_for_instant)) || action.status == 2;
+        let should_break = confirmed || (action.status == 0 && gamemode == 1);
         if should_break {
-            if let Some(p) = guard.players.get_mut(&entity_id) {
-                p.mining = None;
-            }
             guard.broadcast_dim(dim, encode_block_destruction(entity_id, action.location, 255, comp));
             let cur = guard.world_for_mut(dim).get_block(action.location);
             if blocks::is_breakable(cur) {
@@ -1950,7 +1984,9 @@ impl TenantRuntime {
                 }
             }
         }
-        let _ = tx.try_send(encode_block_changed_ack(action.sequence, comp));
+        if action.sequence >= 0 {
+            let _ = tx.try_send(encode_block_changed_ack(action.sequence, comp));
+        }
     }
 
     pub fn handle_place_block(
@@ -3003,6 +3039,9 @@ impl TenantRuntime {
                     player_pitch,
                     target_is_water,
                 );
+                // getStateForPlacement parts that read the neighbourhood (stairs corners, wire
+                // connections, repeater lock)
+                let resolved = atomic_world::vredstone::placement_shape(guard.world_for_mut(dim), target, resolved);
                 (target, resolved)
             };
 
@@ -7333,7 +7372,7 @@ impl TenantRuntime {
                 .get_bool(crate::vanilla::gamerules::rule::NATURAL_REGENERATION);
             let player_ids: Vec<i32> = guard.players.keys().copied().collect();
             let mut env_hits: Vec<(i32, f32, i32)> = Vec::new();
-            let mut crack_updates: Vec<(Dimension, i32, BlockPos, u8)> = Vec::new();
+            let mut dig_checks: Vec<i32> = Vec::new();
             for eid in player_ids {
                 let Some((dim, x, y, z, gm)) = guard
                     .players
@@ -7400,13 +7439,9 @@ impl TenantRuntime {
                         }
                         env_hits.push((eid, 4.0, damage_type_id::LAVA));
                     }
-                    // Broadcast active mining crack stage (0..=9)
-                    if let Some((mpos, start_t, total_t)) = p.mining {
-                        if total_t > 0 && server_tick % 4 == 0 {
-                            let elapsed = global_tick.saturating_sub(start_t) as u32;
-                            let stage = ((elapsed * 9) / total_t).min(9) as u8;
-                            crack_updates.push((dim, eid, mpos, stage));
-                        }
+                    // ServerPlayerGameMode.tick: dig progress / delayed destroy (lag-compensated)
+                    if p.dig.delayed.is_some() || p.dig.destroying.is_some() {
+                        dig_checks.push(eid);
                     }
                     // Flush status effect sync packets (UPDATE_MOB_EFFECT / REMOVE_MOB_EFFECT)
                     for ev in p.vitals.effects.take_sync_events() {
@@ -7442,8 +7477,47 @@ impl TenantRuntime {
                     }
                 }
             }
-            for (dim, eid, mpos, stage) in crack_updates {
-                guard.broadcast_dim(dim, encode_block_destruction(eid, mpos, stage, comp));
+            // ServerPlayerGameMode.tick: crack stage updates and delayed-destroy completion
+            let lag = lag_compensation_tick();
+            for eid in dig_checks {
+                let Some((dim, dig)) = guard.players.get(&eid).map(|p| (p.dimension, p.dig)) else { continue };
+                let (pos, start, delayed) = match (dig.delayed, dig.destroying) {
+                    (Some((p, t)), _) => (p, t, true),
+                    (None, Some((p, t))) => (p, t, false),
+                    _ => continue,
+                };
+                let st = guard.world_for(dim).map(|w| w.get_block(pos)).unwrap_or(blocks::AIR);
+                if blocks::is_air(st) {
+                    if let Some(p) = guard.players.get_mut(&eid) {
+                        if delayed {
+                            p.dig.delayed = None;
+                        } else {
+                            p.dig.destroying = None;
+                            p.dig.last_sent = -1;
+                        }
+                    }
+                    if !delayed {
+                        guard.broadcast_dim(dim, encode_block_destruction(eid, pos, 255, comp));
+                    }
+                    continue;
+                }
+                let progress = guard.players.get(&eid).map(|p| player_destroy_progress(&guard, p, st)).unwrap_or(0.0);
+                let f = progress * (lag - start + 1) as f32;
+                let stage = (f * 10.0) as i32;
+                let changed = guard.players.get_mut(&eid).map(|p| {
+                    let c = p.dig.last_sent != stage;
+                    p.dig.last_sent = stage;
+                    c
+                });
+                if changed == Some(true) {
+                    guard.broadcast_dim(dim, encode_block_destruction(eid, pos, stage.clamp(0, 255) as u8, comp));
+                }
+                if delayed && f >= 1.0 {
+                    if let Some(p) = guard.players.get_mut(&eid) {
+                        p.dig.delayed = None;
+                    }
+                    guard.pending_player_breaks.push((eid, pos));
+                }
             }
             for (eid, dmg, dtype) in env_hits {
                 self.damage_player_locked(&mut guard, eid, dmg, dtype, None, None);
@@ -8723,7 +8797,12 @@ impl TenantRuntime {
             guard.last_flush_tick = global_tick;
         }
         let seed = guard.meta.seed;
+        let player_breaks = std::mem::take(&mut guard.pending_player_breaks);
         drop(guard);
+        for (eid, pos) in player_breaks {
+            let act = PlayerActionPacket { status: 255, location: pos, face: 1, sequence: -1 };
+            self.handle_dig(eid, &act, self.game_time.load(Ordering::Relaxed), interner);
+        }
         // Chunk encoding happens off the tenant lock.
         for (tx, dim, snaps) in chunk_jobs {
             let _ = tx.try_send(encode_chunk_batch_start(comp));
@@ -9137,6 +9216,46 @@ pub(crate) fn rnd_unit(seed: u64) -> f64 {
 /// Rain at an open-sky position makes the entity wet (`isInWaterOrRain`).
 fn guard_raining_at(rain: f64) -> bool {
     rain > 0.0
+}
+
+/// `BlockState.getDestroyProgress(player)`: `Player.getDestroySpeed / hardness / (30 | 100)`.
+pub(crate) fn player_destroy_progress(g: &TenantInner, p: &ConnectedPlayer, state: u16) -> f32 {
+    let hardness = atomic_data::block_def_for_state(state).hardness;
+    if hardness < 0.0 {
+        return 0.0;
+    }
+    if hardness == 0.0 {
+        return 1.0;
+    }
+    let held = p.inventory.hotbar_slot(p.held_slot);
+    let (mut f, _right, harvest) = atomic_data::tool_destroy_speed(state, held.item_id.max(0) as u16);
+    if f > 1.0 {
+        let e = held.enchant_level_by_name("efficiency") as f32;
+        if e > 0.0 {
+            f += e * e + 1.0;
+        }
+    }
+    let haste = p.vitals.haste_level();
+    if haste > 0 {
+        f *= 1.0 + haste as f32 * 0.2;
+    }
+    let fatigue = p.vitals.effects.level(crate::combat::effect_id::MINING_FATIGUE);
+    if fatigue > 0 {
+        f *= match fatigue - 1 {
+            0 => 0.3,
+            1 => 0.09,
+            2 => 0.0027,
+            _ => 8.1e-4,
+        };
+    }
+    let eye = BlockPos::new(p.x.floor() as i32, (p.y + 1.62).floor() as i32, p.z.floor() as i32);
+    if g.world_for(p.dimension).is_some_and(|w| blocks::is_water_or_waterlogged(w.get_block(eye))) {
+        f *= 0.2;
+    }
+    if !p.on_ground {
+        f *= 0.2;
+    }
+    f / hardness / if harvest { 30.0 } else { 100.0 }
 }
 
 /// Effective `Mob.removeWhenFarAway` per entity class (state the server does not track yet,

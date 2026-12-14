@@ -218,6 +218,11 @@ def extract_loot_entries(lt_json: dict, item_name_to_id: dict) -> list[tuple]:
             ct = cond.get("condition", "")
             if ct == "minecraft:killed_by_player":
                 pool_flags |= 1 << 5
+            elif ct == "minecraft:match_tool" and "silk_touch" in json.dumps(cond):
+                # pool-level `match_tool` silk touch (glass, ice, ...): silk-only pool
+                pool_flags |= 1 << 0
+            elif ct == "minecraft:inverted" and "silk_touch" in json.dumps(cond):
+                pool_flags |= 1 << 1
         for ent in pool.get("entries", []):
             walk_entry(ent, pool_flags)
 

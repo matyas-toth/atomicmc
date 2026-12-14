@@ -2442,3 +2442,20 @@ fn stairs_shape(w: &TenantWorld, pos: BlockPos, st: u16) -> &'static str {
     }
     "straight"
 }
+
+/// Neighbour-dependent parts of `getStateForPlacement`: stair corner shapes
+/// (`StairBlock`), wire connections (`RedStoneWireBlock.getConnectionState`) and the repeater
+/// `locked` property. Other states are returned unchanged.
+pub fn placement_shape(w: &TenantWorld, pos: BlockPos, st: u16) -> u16 {
+    match kind(st) {
+        Kind::Stairs => set(st, "shape", stairs_shape(w, pos, st)),
+        Kind::Wire => wire_connection_state(w, pos, st),
+        Kind::Repeater => {
+            let mut scratch = WorldMutationEvents::default();
+            let interner = SectionInterner::new();
+            let cx = Cx::new(&interner, 0, &mut scratch);
+            setb(st, "locked", repeater_locked(w, &cx, pos, st))
+        }
+        _ => st,
+    }
+}

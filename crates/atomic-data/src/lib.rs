@@ -1168,6 +1168,18 @@ pub fn match_brewing(from_potion: u8, ingredient_item: u16) -> Option<u8> {
 
 /// Exact vanilla mining tick duration for breaking `block_state` with `held_item`,
 /// `efficiency_level` (0..=5), and `haste_level` (0..=2). Returns `None` if unbreakable (`hardness < 0`).
+/// `ItemStack.getDestroySpeed(state)` and `Player.hasCorrectToolForDrops(state)` for a held
+/// item: (tool speed, tool is effective for the block, block drops with this item).
+pub fn tool_destroy_speed(block_state: u16, held_item: u16) -> (f32, bool, bool) {
+    let bdef = block_def_for_state(block_state);
+    let idef = item_def(held_item);
+    let right_tool = idef.tool_kind != 0 && (bdef.tool_mask & (1 << idef.tool_kind)) != 0;
+    let can_harvest = (state_flags(block_state) & block_flags::TOOL_REQUIRED) == 0
+        || (right_tool && idef.tool_tier >= bdef.min_tool_tier);
+    let speed = if right_tool { (idef.tool_speed_x10 as f32) * 0.1 } else { 1.0 };
+    (speed, right_tool, can_harvest)
+}
+
 pub fn mining_ticks(
     block_state: u16,
     held_item: u16,
