@@ -43,7 +43,7 @@ use atomic_storage::{PersistedPlayerState, PersistedTenantMeta};
 use atomic_world::blocks;
 use atomic_world::generator::{spawn_y, spawn_y_dim, surface_height};
 use atomic_world::overlay::{
-    encode_chunk_from_snapshot_dim, ChunkOverlaySnapshot, ScheduledTickKind, SharedChunkWireCache,
+    encode_chunk_from_snapshot_dim, ChunkOverlaySnapshot, SharedChunkWireCache,
     TenantWorld, WorldMutationEvents,
 };
 use atomic_world::redstone;
@@ -1038,6 +1038,17 @@ impl TenantRuntime {
         for tnt_pos in ev.ignited_tnt {
             self.spawn_primed_tnt_locked(guard, dim, tnt_pos);
         }
+        // Blocks broken by block updates (Level.destroyBlock): break particles + drops
+        for (pos, old) in ev.destroyed {
+            guard.broadcast_dim(dim, encode_level_event(2001, pos, old as i32, false, comp));
+            let seed = guard.meta.world_age as u64 ^ ((pos.x as u64) << 20) ^ (pos.z as u64);
+            for it in blocks::roll_block_survival_drops(old, ItemStack::EMPTY, seed) {
+                self.spawn_dropped_item_locked(guard, dim, it, pos.x as f64 + 0.5, pos.y as f64 + 0.5, pos.z as f64 + 0.5);
+            }
+        }
+        for (id, pos, data) in ev.level_events {
+            guard.broadcast_dim(dim, encode_level_event(id, pos, data, false, comp));
+        }
         for (pos, state) in ev.falling_blocks {
             let (x, y, z) = (pos.x as f64 + 0.5, pos.y as f64, pos.z as f64 + 0.5);
             self.spawn_falling_block_locked(guard, dim, (x, y, z), (0.0, 0.0, 0.0), state, true, None);
@@ -1240,19 +1251,12 @@ impl TenantRuntime {
         }
 
         // Pressure Plate activation on player step (20-tick wooden/stone, 10-tick weighted)
-        if blocks::is_pressure_plate(foot_block) && blocks::pressure_plate_power(foot_block) == 0 {
-            let next = blocks::set_pressure_plate_power(foot_block, 15);
+        if matches!(atomic_world::vredstone::kind(foot_block), atomic_world::vredstone::Kind::Plate { .. }) {
             let now_t = guard.meta.world_age.max(0) as u64;
-            if let Some((_, ev)) =
-                guard.world_for_mut(dim).set_block_with_events(foot_pos, next, now_t, interner)
-            {
-                guard.world_for_mut(dim).schedule_tick(
-                    foot_pos,
-                    now_t + 20,
-                    ScheduledTickKind::ButtonOff,
-                );
-                self.broadcast_world_events_locked(&mut guard, dim, ev);
-            }
+            let ev = guard.world_for_mut(dim).redstone_action(now_t, interner, |w, cx| {
+                atomic_world::vredstone::press_plate(w, cx, foot_pos, 1)
+            });
+            self.broadcast_world_events_locked(&mut guard, dim, ev);
         }
 
         if blocks::is_portal(foot_block) && (foot_block == blocks::END_PORTAL || guard.settings.allow_nether) {
@@ -2433,39 +2437,27 @@ impl TenantRuntime {
                 return;
             }
 
-            // Lever toggle
-            if blocks::is_lever(clicked) {
-                let next = blocks::toggle_lever(clicked);
-                if let Some((_, ev)) = guard.world_for_mut(dim).set_block_with_events(
-                    pkt.location,
-                    next,
-                    current_tick,
-                    interner,
-                ) {
+            // Lever (LeverBlock.pull) and buttons (ButtonBlock.press) through the redstone engine
+            match atomic_world::vredstone::kind(clicked) {
+                atomic_world::vredstone::Kind::Lever => {
+                    let loc = pkt.location;
+                    let ev = guard.world_for_mut(dim).redstone_action(current_tick, interner, |w, cx| {
+                        atomic_world::vredstone::pull_lever(w, cx, loc)
+                    });
                     self.broadcast_world_events_locked(&mut guard, dim, ev);
+                    let _ = tx.try_send(encode_block_changed_ack(pkt.sequence, comp));
+                    return;
                 }
-                let _ = tx.try_send(encode_block_changed_ack(pkt.sequence, comp));
-                return;
-            }
-
-            // Stone Button press (20-tick pulse)
-            if blocks::is_stone_button(clicked) && !blocks::button_powered(clicked) {
-                let on = blocks::set_button_powered(clicked, true);
-                if let Some((_, ev)) = guard.world_for_mut(dim).set_block_with_events(
-                    pkt.location,
-                    on,
-                    current_tick,
-                    interner,
-                ) {
-                    guard.world_for_mut(dim).schedule_tick(
-                        pkt.location,
-                        current_tick + 20,
-                        ScheduledTickKind::ButtonOff,
-                    );
+                atomic_world::vredstone::Kind::Button { .. } => {
+                    let loc = pkt.location;
+                    let ev = guard.world_for_mut(dim).redstone_action(current_tick, interner, |w, cx| {
+                        atomic_world::vredstone::press_button(w, cx, loc)
+                    });
                     self.broadcast_world_events_locked(&mut guard, dim, ev);
+                    let _ = tx.try_send(encode_block_changed_ack(pkt.sequence, comp));
+                    return;
                 }
-                let _ = tx.try_send(encode_block_changed_ack(pkt.sequence, comp));
-                return;
+                _ => {}
             }
 
             // Repeater delay cycle (1 -> 2 -> 3 -> 4 -> 1)
@@ -8097,10 +8089,10 @@ impl TenantRuntime {
                             let bp = BlockPos::new(cx + dx, cy + dy, cz + dz);
                             let st = guard.world_for(dim).map(|w| w.get_block(bp)).unwrap_or(0);
                             if blocks::is_lever(st) {
-                                let next = blocks::toggle_lever(st);
-                                if let Some((_, ev)) = guard.world_for_mut(dim).set_block_with_events(bp, next, global_tick, interner) {
-                                    self.broadcast_world_events_locked(&mut guard, dim, ev);
-                                }
+                                let ev = guard.world_for_mut(dim).redstone_action(global_tick, interner, |w, cx| {
+                                    atomic_world::vredstone::pull_lever(w, cx, bp)
+                                });
+                                self.broadcast_world_events_locked(&mut guard, dim, ev);
                             } else if blocks::is_oak_door(st) {
                                 let next = blocks::set_oak_door_open(st, !blocks::oak_door_open(st), false);
                                 if guard.world_for_mut(dim).set_block_raw(bp, next, interner).is_some() {

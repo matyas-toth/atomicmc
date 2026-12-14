@@ -110,6 +110,13 @@ impl BlockPredicate {
     }
 }
 
+/// Property names written explicitly in a block-state argument (`BlockInput.properties`).
+fn explicit_properties(arg: &str) -> Vec<String> {
+    let Some(open) = arg.find('[') else { return Vec::new() };
+    let body = arg[open + 1..].trim_end_matches(|c| c != ']').trim_end_matches(']');
+    body.split(',').filter_map(|kv| kv.split('=').next()).map(|k| k.trim().to_string()).filter(|k| !k.is_empty()).collect()
+}
+
 fn parse_state(s: &str) -> Result<u16, Text> {
     use atomic_data::block_state::{parse_block_state, BlockStateParseError as E};
     parse_block_state(s).map_err(|e| match e {
@@ -246,12 +253,17 @@ impl TenantRuntime {
                 return;
             }
         }
-        match self.place_block_raw_locked(g, dim, pos, state, None, interner) {
+        let explicit = explicit_properties(a[3]);
+        let placed = if strict { state } else { g.world_for_mut(dim).command_shape(pos, state, &explicit, tick, interner) };
+        match self.place_block_raw_locked(g, dim, pos, placed, None, interner) {
             Some(old) => {
                 if !strict {
-                    self.finish_block_change_locked(g, dim, pos, old, state, tick, interner);
+                    let ev = g.world_for_mut(dim).after_command_place(pos, old, placed, tick, interner);
+                    self.broadcast_world_events_locked(g, dim, ev);
+                    let ev = g.world_for_mut(dim).command_update_neighbours(pos, old, tick, interner);
+                    self.broadcast_world_events_locked(g, dim, ev);
                 } else {
-                    g.broadcast_dim(dim, atomic_protocol::packets::encode_block_update(pos, state as i32, self.compression));
+                    g.broadcast_dim(dim, atomic_protocol::packets::encode_block_update(pos, placed as i32, self.compression));
                 }
                 self.cmd_success(
                     g,
@@ -284,6 +296,7 @@ impl TenantRuntime {
                 return;
             }
         };
+        let explicit = explicit_properties(a[6]);
         let mode = a.get(7).copied().unwrap_or("replace");
         let filter = if mode == "replace" {
             match a.get(8) {
@@ -348,8 +361,14 @@ impl TenantRuntime {
                                 count += 1;
                             }
                         }
-                        Some(t) => match self.place_block_raw_locked(g, dim, pos, t, None, interner) {
+                        Some(t) => {
+                            let t = if strict { t } else { g.world_for_mut(dim).command_shape(pos, t, &explicit, tick, interner) };
+                            match self.place_block_raw_locked(g, dim, pos, t, None, interner) {
                             Some(old) => {
+                                if !strict {
+                                    let ev = g.world_for_mut(dim).after_command_place(pos, old, t, tick, interner);
+                                    self.broadcast_world_events_locked(g, dim, ev);
+                                }
                                 changed.push((pos, old, t));
                                 count += 1;
                             }
@@ -358,7 +377,8 @@ impl TenantRuntime {
                                     count += 1;
                                 }
                             }
-                        },
+                        }
+                        }
                     }
                 }
             }
@@ -367,7 +387,8 @@ impl TenantRuntime {
             if strict {
                 g.broadcast_dim(dim, atomic_protocol::packets::encode_block_update(pos, new as i32, self.compression));
             } else {
-                self.finish_block_change_locked(g, dim, pos, old, new, tick, interner);
+                let ev = g.world_for_mut(dim).command_update_neighbours(pos, old, tick, interner);
+                self.broadcast_world_events_locked(g, dim, ev);
             }
         }
         if count == 0 {

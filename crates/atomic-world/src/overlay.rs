@@ -102,6 +102,14 @@ pub struct WorldMutationEvents {
     pub triggered_dispensers: Vec<BlockPos>,
     /// `FallingBlockEntity.fall`: (origin, falling state); the origin already holds its fluid.
     pub falling_blocks: Vec<(BlockPos, u16)>,
+    /// Blocks destroyed by block updates (`Level.destroyBlock` with drops): (pos, old state).
+    pub destroyed: Vec<(BlockPos, u16)>,
+    /// `Level.levelEvent` (id, pos, data), e.g. 1502 redstone torch burnout.
+    pub level_events: Vec<(i32, BlockPos, i32)>,
+    /// Note blocks that received a rising redstone edge.
+    pub note_blocks: Vec<BlockPos>,
+    /// Pistons that must re-check their power (`PistonBaseBlock.checkIfExtend`).
+    pub piston_checks: Vec<BlockPos>,
     pub fluids_ns: u64,
     pub redstone_ns: u64,
 }
@@ -122,6 +130,9 @@ pub struct TenantWorld {
     pub container_signals: FxHashMap<BlockPos, u8>,
     /// O(1) index of active Sculk Sensors in this world (0 heap bytes when empty!).
     pub sculk_sensors: FxHashSet<BlockPos>,
+    /// Vanilla redstone engine state (scheduled block ticks, torch toggles, comparator
+    /// outputs); created on first use.
+    pub vr: Option<Box<crate::vredstone::VrState>>,
 }
 
 impl TenantWorld {
@@ -140,6 +151,7 @@ impl TenantWorld {
             total_mutations: 0,
             container_signals: FxHashMap::default(),
             sculk_sensors: FxHashSet::default(),
+            vr: None,
         }
     }
 
@@ -166,21 +178,79 @@ impl TenantWorld {
         } else {
             self.container_signals.insert(pos, clamped);
         }
-        let rres = redstone::propagate_redstone(self, pos, current_tick, interner);
-        WorldMutationEvents {
-            block_updates: rres.block_updates,
-            fizzes: Vec::new(),
-            ignited_tnt: rres.ignited_tnt,
-            triggered_dispensers: rres.triggered_dispensers,
-            falling_blocks: Vec::new(),
-            fluids_ns: 0,
-            redstone_ns: 0,
+        let mut events = WorldMutationEvents::default();
+        {
+            let mut cx = crate::vredstone::Cx::new(interner, current_tick, &mut events);
+            crate::vredstone::container_changed(self, &mut cx, pos);
         }
+        self.resolve_piston_checks(current_tick, interner, &mut events);
+        events
     }
 
     #[inline]
     pub fn scheduled_tick_count(&self) -> usize {
-        self.scheduled_pending.len()
+        self.scheduled_pending.len() + self.vr.as_ref().map_or(0, |v| v.ticks.len())
+    }
+
+    /// Run a redstone engine action (lever pull, button press, plate press) and collect its
+    /// block updates and side effects.
+    pub fn redstone_action(
+        &mut self,
+        current_tick: u64,
+        interner: &SectionInterner,
+        f: impl FnOnce(&mut TenantWorld, &mut crate::vredstone::Cx),
+    ) -> WorldMutationEvents {
+        let mut events = WorldMutationEvents::default();
+        {
+            let mut cx = crate::vredstone::Cx::new(interner, current_tick, &mut events);
+            f(self, &mut cx);
+        }
+        self.resolve_piston_checks(current_tick, interner, &mut events);
+        events
+    }
+
+    /// Server-side block change hooks outside the redstone engine (gravity, fluids, crops).
+    pub(crate) fn legacy_block_change_hooks(&mut self, pos: BlockPos, old: u16, new_state: u16, current_tick: u64) {
+        self.trigger_neighbor_mechanics(pos, old, new_state, current_tick);
+    }
+
+    /// Run the vanilla redstone engine for a block already written at `pos`, then resolve
+    /// any piston checks it produced.
+    fn run_redstone_engine(
+        &mut self,
+        pos: BlockPos,
+        old: u16,
+        new_state: u16,
+        current_tick: u64,
+        interner: &SectionInterner,
+        events: &mut WorldMutationEvents,
+    ) {
+        let t0 = Instant::now();
+        {
+            let mut cx = crate::vredstone::Cx::new(interner, current_tick, events);
+            crate::vredstone::notify_block_set(self, &mut cx, pos, old, new_state);
+        }
+        self.resolve_piston_checks(current_tick, interner, events);
+        events.redstone_ns += t0.elapsed().as_nanos() as u64;
+    }
+
+    fn resolve_piston_checks(&mut self, current_tick: u64, interner: &SectionInterner, events: &mut WorldMutationEvents) {
+        let mut rounds = 0;
+        while !events.piston_checks.is_empty() && rounds < 64 {
+            rounds += 1;
+            let checks = std::mem::take(&mut events.piston_checks);
+            for p in checks {
+                let mut res = redstone::RedstoneStepResult::default();
+                redstone::evaluate_component(self, p, current_tick, interner, &mut res);
+                events.ignited_tnt.extend(res.ignited_tnt);
+                events.triggered_dispensers.extend(res.triggered_dispensers);
+                for (bp, st) in res.block_updates {
+                    events.block_updates.push((bp, st));
+                    let mut cx = crate::vredstone::Cx::new(interner, current_tick, events);
+                    crate::vredstone::notify_moved(self, &mut cx, bp, st);
+                }
+            }
+        }
     }
 
     pub fn schedule_tick(&mut self, pos: BlockPos, due_tick: u64, kind: ScheduledTickKind) {
@@ -364,7 +434,90 @@ impl TenantWorld {
     ) -> WorldMutationEvents {
         let mut events = WorldMutationEvents::default();
         events.block_updates.push((pos, new_state));
+        self.legacy_after_change(pos, old, new_state, current_tick, interner, &mut events);
 
+        // Vanilla neighbour/shape updates through the redstone engine (Level.setBlock flags 3).
+        if crate::vredstone::touches_engine(self, pos, old, new_state) {
+            self.run_redstone_engine(pos, old, new_state, current_tick, interner, &mut events);
+        }
+
+        // Sculk Sensor vibration detection on block edits within 8 blocks!
+        if !self.sculk_sensors.is_empty() && blocks::sculk_sensor_decode(new_state).is_none() {
+            let sres = redstone::trigger_sculk_vibration(self, pos, current_tick, interner);
+            events.block_updates.extend(sres.block_updates);
+            events.ignited_tnt.extend(sres.ignited_tnt);
+            events.triggered_dispensers.extend(sres.triggered_dispensers);
+        }
+
+        events
+    }
+
+    /// Command placement (`/setblock`, `/fill`) of a block already written raw: the shaped
+    /// state from [`Self::command_shape`] is in place; runs `onPlace`, client update and
+    /// neighbour shape updates (flags `2 | 256`). Follow with
+    /// [`Self::command_update_neighbours`] unless the command was `strict`.
+    pub fn after_command_place(
+        &mut self,
+        pos: BlockPos,
+        old: u16,
+        new_state: u16,
+        current_tick: u64,
+        interner: &SectionInterner,
+    ) -> WorldMutationEvents {
+        let mut events = WorldMutationEvents::default();
+        events.block_updates.push((pos, new_state));
+        self.legacy_after_change(pos, old, new_state, current_tick, interner, &mut events);
+        let t0 = Instant::now();
+        {
+            let mut cx = crate::vredstone::Cx::new(interner, current_tick, &mut events);
+            crate::vredstone::after_command_place(self, &mut cx, pos, old, new_state);
+        }
+        self.resolve_piston_checks(current_tick, interner, &mut events);
+        events.redstone_ns += t0.elapsed().as_nanos() as u64;
+        events
+    }
+
+    /// `ServerLevel.updateNeighboursOnBlockSet` after command placement.
+    pub fn command_update_neighbours(
+        &mut self,
+        pos: BlockPos,
+        old: u16,
+        current_tick: u64,
+        interner: &SectionInterner,
+    ) -> WorldMutationEvents {
+        self.redstone_action(current_tick, interner, |w, cx| {
+            crate::vredstone::update_neighbours_on_block_set(w, cx, pos, old)
+        })
+    }
+
+    /// `BlockInput.place` shaping: `Block.updateFromNeighbourShapes`, falling back to the
+    /// parsed state if that yields air, with the command's explicit properties re-applied.
+    pub fn command_shape(&mut self, pos: BlockPos, state: u16, explicit: &[String], current_tick: u64, interner: &SectionInterner) -> u16 {
+        let mut scratch = WorldMutationEvents::default();
+        let shaped = {
+            let mut cx = crate::vredstone::Cx::new(interner, current_tick, &mut scratch);
+            crate::vredstone::update_from_neighbour_shapes(self, &mut cx, pos, state)
+        };
+        let mut s = if blocks::is_air(shaped) { state } else { shaped };
+        for name in explicit {
+            if let Some(v) = atomic_data::block_state::get_property(state, name) {
+                s = atomic_data::block_state::with_property(s, name, v).unwrap_or(s);
+            }
+        }
+        s
+    }
+
+    /// Fluid mixing, bubble columns, sculk index, side connections and gravity/fluid/crop
+    /// scheduling that accompany any block change.
+    fn legacy_after_change(
+        &mut self,
+        pos: BlockPos,
+        old: u16,
+        new_state: u16,
+        current_tick: u64,
+        interner: &SectionInterner,
+        events: &mut WorldMutationEvents,
+    ) {
         self.trigger_neighbor_mechanics(pos, old, new_state, current_tick);
 
         // Immediate fluid mixing check (lava + water -> obsidian / cobblestone / stone)
@@ -404,29 +557,6 @@ impl TenantWorld {
         // Dynamic horizontal side-connections (fences, glass panes, iron bars, walls)
         self.update_horizontal_connections(pos, interner, &mut events.block_updates);
 
-        // Immediate redstone propagation if redstone-relevant block changed (plus QC neighbor below!)
-        let below_is_qc = {
-            let b = self.get_block(BlockPos::new(pos.x, pos.y - 1, pos.z));
-            blocks::is_piston(b) || blocks::is_sticky_piston(b) || blocks::is_dispenser(b) || blocks::is_dropper(b)
-        };
-        if is_redstone_relevant(new_state) || is_redstone_relevant(old) || self.has_redstone_neighbor(pos) || below_is_qc {
-            let t0 = Instant::now();
-            let rres = redstone::propagate_redstone(self, pos, current_tick, interner);
-            events.redstone_ns += t0.elapsed().as_nanos() as u64;
-            events.block_updates.extend(rres.block_updates);
-            events.ignited_tnt.extend(rres.ignited_tnt);
-            events.triggered_dispensers.extend(rres.triggered_dispensers);
-        }
-
-        // Sculk Sensor vibration detection on block edits within 8 blocks!
-        if !self.sculk_sensors.is_empty() && blocks::sculk_sensor_decode(new_state).is_none() {
-            let sres = redstone::trigger_sculk_vibration(self, pos, current_tick, interner);
-            events.block_updates.extend(sres.block_updates);
-            events.ignited_tnt.extend(sres.ignited_tnt);
-            events.triggered_dispensers.extend(sres.triggered_dispensers);
-        }
-
-        events
     }
 
     fn can_horizontally_connect(self_name: &str, neighbor_st: u16) -> bool {
@@ -497,14 +627,6 @@ impl TenantWorld {
         }
     }
 
-    fn has_redstone_neighbor(&self, pos: BlockPos) -> bool {
-        for (dx, dy, dz) in [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)] {
-            if is_redstone_relevant(self.get_block(BlockPos::new(pos.x + dx, pos.y + dy, pos.z + dz))) {
-                return true;
-            }
-        }
-        false
-    }
 
     fn trigger_neighbor_mechanics(&mut self, pos: BlockPos, old: u16, new_state: u16, current_tick: u64) {
         let min_y = self.dimension.min_y();
@@ -549,6 +671,16 @@ impl TenantWorld {
         interner: &SectionInterner,
     ) -> WorldMutationEvents {
         let mut events = WorldMutationEvents::default();
+        // Vanilla block ticks of redstone engine blocks run first (`blockTicks.tick`).
+        if self.vr.as_ref().and_then(|v| v.ticks.next_due()).is_some_and(|t| t <= current_tick) {
+            let t0 = Instant::now();
+            {
+                let mut cx = crate::vredstone::Cx::new(interner, current_tick, &mut events);
+                crate::vredstone::run_block_ticks(self, &mut cx);
+            }
+            self.resolve_piston_checks(current_tick, interner, &mut events);
+            events.redstone_ns += t0.elapsed().as_nanos() as u64;
+        }
         // Fast path: nothing due on current_tick!
         let Some(&first_due) = self.scheduled_by_tick.keys().next() else {
             return events;
@@ -1023,30 +1155,6 @@ impl TenantWorld {
     }
 }
 
-#[inline]
-fn is_redstone_relevant(st: u16) -> bool {
-    blocks::is_redstone_wire(st)
-        || st == blocks::REDSTONE_BLOCK
-        || st == blocks::REDSTONE_TORCH_LIT
-        || st == blocks::REDSTONE_TORCH_UNLIT
-        || blocks::is_lever(st)
-        || blocks::is_stone_button(st)
-        || blocks::is_repeater(st)
-        || st == blocks::REDSTONE_LAMP_LIT
-        || st == blocks::REDSTONE_LAMP_UNLIT
-        || blocks::is_piston(st)
-        || blocks::is_sticky_piston(st)
-        || blocks::observer_decode(st).is_some()
-        || blocks::comparator_decode(st).is_some()
-        || blocks::is_dispenser(st)
-        || blocks::is_dropper(st)
-        || blocks::is_pressure_plate(st)
-        || blocks::is_trapdoor(st)
-        || blocks::is_fence_gate(st)
-        || blocks::daylight_detector_decode(st).is_some()
-        || blocks::is_oak_door(st)
-        || st == blocks::TNT
-}
 
 pub fn encode_generated_chunk_packet(
     pos: ChunkPos,
@@ -1360,8 +1468,11 @@ mod tests {
         // Observer facing East (dir=1) at (5,125,0): placing Stone at (6,125,0) triggers 2-tick pulse!
         world.set_block_raw(BlockPos::new(5, 125, 0), blocks::observer_encode(1, false), &interner);
         world.set_block_with_events(BlockPos::new(6, 125, 0), blocks::STONE, 10, &interner);
-        assert_eq!(blocks::observer_decode(world.get_block(BlockPos::new(5, 125, 0))), Some((1, true)));
+        // ObserverBlock.updateShape schedules a 2-tick pulse: on at t+2, off at t+4
+        assert_eq!(blocks::observer_decode(world.get_block(BlockPos::new(5, 125, 0))), Some((1, false)));
         world.process_scheduled_ticks_full(12, &interner);
+        assert_eq!(blocks::observer_decode(world.get_block(BlockPos::new(5, 125, 0))), Some((1, true)));
+        world.process_scheduled_ticks_full(14, &interner);
         assert_eq!(blocks::observer_decode(world.get_block(BlockPos::new(5, 125, 0))), Some((1, false)));
 
         // Nether portal 4x5 obsidian frame -> ignites 2x3 interior!
@@ -1380,9 +1491,9 @@ mod tests {
         // Dispenser rising-edge + Trapdoor + Fence Gate + Pressure Plate + Comparator fullness!
         let disp_pos = BlockPos::new(0, 140, 0);
         world.set_block_raw(disp_pos, blocks::dispenser_encode(false, 1, false), &interner);
-        let (_, ev) = world
-            .set_block_with_events(BlockPos::new(0, 141, 0), blocks::REDSTONE_BLOCK, 20, &interner)
-            .unwrap();
+        world.set_block_with_events(BlockPos::new(0, 141, 0), blocks::REDSTONE_BLOCK, 20, &interner);
+        // DispenserBlock.neighborChanged schedules the dispense 4 ticks later
+        let ev = world.process_scheduled_ticks_full(24, &interner);
         assert!(ev.triggered_dispensers.contains(&disp_pos), "Dispenser should trigger on power");
 
         let td_pos = BlockPos::new(4, 140, 0);

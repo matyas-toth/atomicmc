@@ -494,7 +494,7 @@ pub fn propagate_redstone(
     res
 }
 
-fn evaluate_component(
+pub(crate) fn evaluate_component(
     world: &mut TenantWorld,
     pos: BlockPos,
     current_tick: u64,

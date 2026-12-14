@@ -10,6 +10,7 @@ pub mod redstone;
 pub mod section;
 pub mod structures;
 pub mod vanilla_noise;
+pub mod vredstone;
 
 pub const WORLD_MIN_Y: i32 = -64;
 pub const WORLD_HEIGHT: i32 = 384;
