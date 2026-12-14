@@ -161,11 +161,19 @@ pub fn player_slot(name: &str, held: u8) -> Option<PlayerSlot> {
 }
 
 impl TenantRuntime {
-    pub fn vanilla_item_command(&self, g: &mut TenantInner, src_eid: i32, line: &str, root: &str, a: &[&str]) -> bool {
+    pub fn vanilla_item_command(
+        &self,
+        g: &mut TenantInner,
+        src_eid: i32,
+        line: &str,
+        root: &str,
+        a: &[&str],
+        interner: &atomic_world::section::SectionInterner,
+    ) -> bool {
         let src = self.player_source(g, src_eid);
         match root {
             "give" => self.cmd_give(g, src_eid, &src, line, a),
-            "item" => self.cmd_item(g, src_eid, &src, line, a),
+            "item" => self.cmd_item(g, src_eid, &src, line, a, interner),
             "enchant" => self.cmd_enchant(g, src_eid, &src, line, a),
             _ => return false,
         }
@@ -249,7 +257,7 @@ impl TenantRuntime {
         self.cmd_success(g, src_eid, msg, true);
     }
 
-    fn cmd_item(&self, g: &mut TenantInner, src_eid: i32, src: &Source, line: &str, a: &[&str]) {
+    fn cmd_item(&self, g: &mut TenantInner, src_eid: i32, src: &Source, line: &str, a: &[&str], interner: &atomic_world::section::SectionInterner) {
         let bad = |rt: &Self, g: &mut TenantInner| {
             rt.cmd_failure(g, src_eid, syntax_error(Text::tr("command.unknown.command", vec![]), line, line.len()))
         };
@@ -356,6 +364,7 @@ impl TenantRuntime {
                 };
                 *slot = stack;
                 g.survival_dirty = true;
+                self.block_entity_changed_locked(g, dim, pos, interner);
                 self.cmd_success(
                     g,
                     src_eid,

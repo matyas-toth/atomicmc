@@ -181,7 +181,7 @@ impl TenantRuntime {
             "weather" => self.cmd_weather(g, src, line, &args),
             "data" | "summon" => return self.vanilla_data_command(g, src, line, root, &args, interner),
             "setblock" | "fill" | "clone" => return self.vanilla_world_command(g, src, line, root, &args, interner),
-            "give" | "item" | "enchant" => return self.vanilla_item_command(g, src, line, root, &args),
+            "give" | "item" | "enchant" => return self.vanilla_item_command(g, src, line, root, &args, interner),
             "execute" | "say" => return self.vanilla_execute_command(g, src, line, root, &args, interner),
             "attribute" | "damage" | "scoreboard" => return self.vanilla_misc_command(g, src, line, root, &args, interner),
             _ => return self.vanilla_entity_command(g, src, line, root, &args, interner),

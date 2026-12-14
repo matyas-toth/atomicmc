@@ -5760,6 +5760,15 @@ impl TenantRuntime {
         }
     }
 
+    /// `BlockEntity.setChanged`: refresh the container's comparator output signal and notify
+    /// comparators reading it (`updateNeighbourForOutputSignal`).
+    pub(crate) fn block_entity_changed_locked(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos, interner: &SectionInterner) {
+        let sig = g.block_entities.get(&(dim, pos)).map(|be| be.comparator_signal()).unwrap_or(0);
+        let tick = g.meta.world_age.max(0) as u64;
+        let ev = g.world_for_mut(dim).update_container_signal(pos, sig, tick, interner);
+        self.broadcast_world_events_locked(g, dim, ev);
+    }
+
     /// Add a `FallingBlockEntity` (data field = block state id).
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn spawn_falling_block_locked(

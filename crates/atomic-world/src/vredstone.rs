@@ -424,7 +424,7 @@ pub fn after_set(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, old: u16, stat
             }
         }
         if flags & UPDATE_KNOWN_SHAPE == 0 && recursion > 0 {
-            let f = flags & !(UPDATE_CLIENTS | UPDATE_SUPPRESS_DROPS);
+            let f = flags & !(UPDATE_NEIGHBORS | UPDATE_SUPPRESS_DROPS);
             update_indirect_neighbour_shapes(w, cx, pos, old, f, recursion - 1);
             update_neighbour_shapes(w, cx, pos, state, f, recursion - 1);
             update_indirect_neighbour_shapes(w, cx, pos, state, f, recursion - 1);
