@@ -340,6 +340,7 @@ impl Hypervisor {
             self.config.compression_threshold,
             cur_tick,
             self.config.spawn_ambient_mobs,
+            Arc::clone(&self.interner),
         );
 
         // Race-safe insertion: if another player simultaneously woke the same tenant, reuse winner
