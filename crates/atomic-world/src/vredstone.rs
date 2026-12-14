@@ -170,38 +170,22 @@ pub fn is_conductor(st: u16) -> bool {
     atomic_data::state_flags(st) & atomic_data::block_flags::REDSTONE_CONDUCTOR != 0
 }
 
-/// Whether the union of the state's collision boxes covers the whole face on side `d`
-/// (`isFaceSturdy` with the collision shape standing in for the support shape).
+/// `isFaceSturdy(d, SupportType.FULL)` from the runtime support-shape dump.
+#[inline]
 pub fn face_sturdy(st: u16, d: Dir) -> bool {
-    let boxes = atomic_data::collision_boxes(st);
-    if boxes.is_empty() {
-        return false;
-    }
-    const E: f64 = 1.0e-7;
-    let samples = [0.0625, 0.3125, 0.6875, 0.9375];
-    for &a in &samples {
-        for &b in &samples {
-            let hit = boxes.iter().any(|bx| match d {
-                Dir::Up => bx[4] >= 1.0 - E && bx[0] <= a && bx[3] >= a && bx[2] <= b && bx[5] >= b,
-                Dir::Down => bx[1] <= E && bx[0] <= a && bx[3] >= a && bx[2] <= b && bx[5] >= b,
-                Dir::North => bx[2] <= E && bx[0] <= a && bx[3] >= a && bx[1] <= b && bx[4] >= b,
-                Dir::South => bx[5] >= 1.0 - E && bx[0] <= a && bx[3] >= a && bx[1] <= b && bx[4] >= b,
-                Dir::West => bx[0] <= E && bx[2] <= a && bx[5] >= a && bx[1] <= b && bx[4] >= b,
-                Dir::East => bx[3] >= 1.0 - E && bx[2] <= a && bx[5] >= a && bx[1] <= b && bx[4] >= b,
-            });
-            if !hit {
-                return false;
-            }
-        }
-    }
-    true
+    atomic_data::state_props::face_sturdy(st, d as u8)
 }
 
-/// `Block.canSupportCenter(level, pos, UP)`: the top face supports a 4x4 center.
+/// `Block.canSupportCenter(level, pos, UP)`.
+#[inline]
 pub fn supports_center_up(st: u16) -> bool {
-    atomic_data::collision_boxes(st)
-        .iter()
-        .any(|b| b[4] >= 1.0 - 1.0e-7 && b[0] <= 0.4375 && b[3] >= 0.5625 && b[2] <= 0.4375 && b[5] >= 0.5625)
+    atomic_data::state_props::supports_center_up(st)
+}
+
+/// `Block.canSupportRigidBlock` (diodes).
+#[inline]
+pub fn supports_rigid_up(st: u16) -> bool {
+    atomic_data::state_props::supports_rigid_up(st)
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -231,7 +215,17 @@ pub enum Kind {
     NoteBlock,
     Hopper,
     Piston,
+    PistonHead,
+    MovingPiston,
     PowerSource,
+    /// `BaseTorchBlock` on the floor (needs center support below).
+    FloorTorch,
+    /// `WallTorchBlock` (needs a sturdy face behind it).
+    WallTorchPlain,
+    /// `BaseRailBlock` (survival checked on neighbour changes).
+    Rail,
+    /// `StairBlock` (corner shapes from horizontal neighbours).
+    Stairs,
 }
 
 fn kind_of_name(n: &str) -> Kind {
@@ -250,9 +244,15 @@ fn kind_of_name(n: &str) -> Kind {
         "note_block" => Kind::NoteBlock,
         "hopper" => Kind::Hopper,
         "piston" | "sticky_piston" => Kind::Piston,
+        "piston_head" => Kind::PistonHead,
+        "moving_piston" => Kind::MovingPiston,
         "light_weighted_pressure_plate" | "heavy_weighted_pressure_plate" => Kind::Plate { weighted: true },
         "daylight_detector" | "target" | "sculk_sensor" | "calibrated_sculk_sensor" | "lightning_rod"
         | "tripwire_hook" | "detector_rail" | "trapped_chest" | "lectern" => Kind::PowerSource,
+        "torch" | "soul_torch" | "copper_torch" => Kind::FloorTorch,
+        "wall_torch" | "soul_wall_torch" | "copper_wall_torch" => Kind::WallTorchPlain,
+        "rail" | "powered_rail" | "activator_rail" => Kind::Rail,
+        n if n.ends_with("_stairs") => Kind::Stairs,
         n if n.ends_with("copper_bulb") => Kind::Bulb,
         n if n.ends_with("_button") => Kind::Button { ticks: if n == "stone_button" || n == "polished_blackstone_button" { 20 } else { 30 } },
         n if n.ends_with("_pressure_plate") => Kind::Plate { weighted: false },
@@ -335,6 +335,10 @@ pub struct VrState {
     pub torch_toggles: VecDeque<(BlockPos, u64)>,
     /// `ComparatorBlockEntity.output` per comparator.
     pub comparator_out: FxHashMap<BlockPos, u8>,
+    /// Pending `Level.blockEvent`s (pos, block, id, param).
+    pub block_events: VecDeque<(BlockPos, u16, u8, u8)>,
+    /// `PistonMovingBlockEntity`s in ticker insertion order.
+    pub moving: Vec<(BlockPos, MovingPiston)>,
 }
 
 enum Update {
@@ -353,11 +357,13 @@ pub struct Cx<'a> {
     count: u32,
     /// `RedStoneWireBlock.shouldSignal`
     wire_signals: bool,
+    /// `ServerLevel.isHandlingTick` (scheduled block ticks are running)
+    pub handling_ticks: bool,
 }
 
 impl<'a> Cx<'a> {
     pub fn new(interner: &'a SectionInterner, time: u64, out: &'a mut WorldMutationEvents) -> Self {
-        Cx { interner, time, out, stack: Vec::new(), added: Vec::new(), count: 0, wire_signals: true }
+        Cx { interner, time, out, stack: Vec::new(), added: Vec::new(), count: 0, wire_signals: true, handling_ticks: false }
     }
 }
 
@@ -961,9 +967,35 @@ fn handle_neighbor_changed(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: 
             }
         }
         Kind::Hopper => hopper_check_powered(w, cx, pos, st),
-        Kind::Piston => cx.out.piston_checks.push(pos),
+        Kind::Rail => {
+            if rail_should_be_removed(w, pos, st) {
+                cx.out.destroyed.push((pos, st));
+                remove_block(w, cx, pos);
+            }
+        }
+        Kind::PowerSource if block_named(st, "detector_rail") => {
+            if rail_should_be_removed(w, pos, st) {
+                cx.out.destroyed.push((pos, st));
+                remove_block(w, cx, pos);
+            }
+        }
+        Kind::Piston => piston_check_if_extend(w, cx, pos, st),
+        Kind::PistonHead => {
+            if piston_head_can_survive(w, pos, st) {
+                neighbor_changed(w, cx, rel(pos, facing(st).opposite()), from);
+            }
+        }
         _ => {}
     }
+}
+
+/// `PistonHeadBlock.canSurvive`: a matching extended base or a moving piston behind it.
+fn piston_head_can_survive(w: &TenantWorld, pos: BlockPos, st: u16) -> bool {
+    let f = facing(st);
+    let behind = w.get_block(rel(pos, f.opposite()));
+    let want = if prop(st, "type") == Some("sticky") { "sticky_piston" } else { "piston" };
+    (block_named(behind, want) && flag(behind, "extended") && facing(behind) == f)
+        || (block_named(behind, "moving_piston") && facing(behind) == f)
 }
 
 /// `BlockState.updateShape` for engine blocks (others are unchanged here).
@@ -990,7 +1022,7 @@ fn update_shape(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, dir: D
             }
         }
         Kind::Repeater => {
-            if dir == Dir::Down && !face_sturdy(ns, Dir::Up) {
+            if dir == Dir::Down && !supports_rigid_up(ns) {
                 blocks::AIR
             } else if dir.axis() != facing(st).axis() {
                 setb(st, "locked", repeater_locked(w, cx, pos, st))
@@ -999,7 +1031,7 @@ fn update_shape(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, dir: D
             }
         }
         Kind::Comparator => {
-            if dir == Dir::Down && !face_sturdy(ns, Dir::Up) {
+            if dir == Dir::Down && !supports_rigid_up(ns) {
                 blocks::AIR
             } else {
                 st
@@ -1036,6 +1068,35 @@ fn update_shape(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, dir: D
                 }
             }
             st
+        }
+        Kind::FloorTorch => {
+            if dir == Dir::Down && !supports_center_up(w.get_block(rel(pos, Dir::Down))) {
+                blocks::AIR
+            } else {
+                st
+            }
+        }
+        Kind::WallTorchPlain => {
+            let f = facing(st);
+            if dir.opposite() == f && !face_sturdy(w.get_block(rel(pos, f.opposite())), f) {
+                blocks::AIR
+            } else {
+                st
+            }
+        }
+        Kind::Stairs => {
+            if dir.axis() != 1 {
+                set(st, "shape", stairs_shape(w, pos, st))
+            } else {
+                st
+            }
+        }
+        Kind::PistonHead => {
+            if dir.opposite() == facing(st) && !piston_head_can_survive(w, pos, st) {
+                blocks::AIR
+            } else {
+                st
+            }
         }
         Kind::Door => {
             let lower = prop(st, "half") == Some("lower");
@@ -1128,8 +1189,9 @@ fn on_place(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, old: u16, 
             }
         }
         Kind::Piston => {
-            if !same {
-                cx.out.piston_checks.push(pos);
+            let has_moving = w.vr.as_ref().is_some_and(|v| v.moving.iter().any(|m| m.0 == pos));
+            if !same && !has_moving {
+                piston_check_if_extend(w, cx, pos, st);
             }
         }
         _ => {}
@@ -1490,7 +1552,7 @@ fn torch_tick(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
 // ---------------------------------------------------------------------------------------------
 
 fn diode_can_survive(w: &TenantWorld, pos: BlockPos) -> bool {
-    face_sturdy(w.get_block(rel(pos, Dir::Down)), Dir::Up)
+    supports_rigid_up(w.get_block(rel(pos, Dir::Down)))
 }
 
 fn diode_input_signal(w: &TenantWorld, cx: &Cx, pos: BlockPos, st: u16) -> u8 {
@@ -1685,6 +1747,7 @@ pub fn run_block_ticks(w: &mut TenantWorld, cx: &mut Cx) {
         v.ticks.running_set.insert((pos, block));
         n += 1;
     }
+    cx.handling_ticks = true;
     loop {
         let next = {
             let Some(v) = w.vr.as_mut() else { break };
@@ -1698,6 +1761,7 @@ pub fn run_block_ticks(w: &mut TenantWorld, cx: &mut Cx) {
             tick_block(w, cx, pos, st);
         }
     }
+    cx.handling_ticks = false;
 }
 
 trait PairDefault {
@@ -1833,4 +1897,548 @@ pub fn update_neighbours_on_block_set(w: &mut TenantWorld, cx: &mut Cx, pos: Blo
     if has_analog_output(st) {
         update_neighbour_for_output_signal(w, cx, pos, bid(st));
     }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Pistons (PistonBaseBlock, PistonStructureResolver, PistonMovingBlockEntity, block events)
+// ---------------------------------------------------------------------------------------------
+
+/// `PistonMovingBlockEntity` state for a `moving_piston` block.
+#[derive(Debug, Clone, Copy)]
+pub struct MovingPiston {
+    pub moved: u16,
+    pub facing: Dir,
+    pub extending: bool,
+    pub source: bool,
+    pub progress: f32,
+    pub progress_o: f32,
+    pub last_ticked: u64,
+}
+
+impl MovingPiston {
+    fn push_direction(&self) -> Dir {
+        if self.extending {
+            self.facing
+        } else {
+            self.facing.opposite()
+        }
+    }
+}
+
+fn rel_n(p: BlockPos, d: Dir, n: i32) -> BlockPos {
+    let (x, y, z) = d.offset();
+    BlockPos::new(p.x + x * n, p.y + y * n, p.z + z * n)
+}
+
+fn block_named(st: u16, name: &str) -> bool {
+    atomic_data::block_def_for_state(st).name == name
+}
+
+fn is_piston_base(st: u16) -> bool {
+    matches!(atomic_data::block_def_for_state(st).name, "piston" | "sticky_piston")
+}
+
+/// `PistonBaseBlock.getNeighborSignal` (includes quasi-connectivity through the block above).
+fn piston_neighbor_signal(w: &TenantWorld, cx: &Cx, pos: BlockPos, facing: Dir) -> bool {
+    for d in Dir::ALL {
+        if d != facing && has_signal(w, cx, rel(pos, d), d) {
+            return true;
+        }
+    }
+    if has_signal(w, cx, pos, Dir::Down) {
+        return true;
+    }
+    let above = rel(pos, Dir::Up);
+    Dir::ALL.iter().any(|&d| d != Dir::Down && has_signal(w, cx, rel(above, d), d))
+}
+
+/// `PistonBaseBlock.isPushable`.
+fn is_pushable(w: &TenantWorld, st: u16, pos: BlockPos, move_dir: Dir, allow_destroy: bool, piston_facing: Dir) -> bool {
+    let (min_y, max_y) = (w.dimension.min_y(), w.dimension.max_y());
+    if pos.y < min_y || pos.y > max_y {
+        return false;
+    }
+    if blocks::is_air(st) {
+        return true;
+    }
+    let name = atomic_data::block_def_for_state(st).name;
+    if matches!(name, "obsidian" | "crying_obsidian" | "respawn_anchor" | "reinforced_deepslate") {
+        return false;
+    }
+    if (move_dir == Dir::Down && pos.y == min_y) || (move_dir == Dir::Up && pos.y == max_y) {
+        return false;
+    }
+    use atomic_data::state_props as sp;
+    if !is_piston_base(st) {
+        if sp::unbreakable(st) {
+            return false;
+        }
+        match sp::push_reaction(st) {
+            sp::PUSH_BLOCK => return false,
+            sp::PUSH_DESTROY => return allow_destroy,
+            sp::PUSH_ONLY => return move_dir == piston_facing,
+            _ => {}
+        }
+    } else if flag(st, "extended") {
+        return false;
+    }
+    !sp::has_block_entity(st)
+}
+
+fn is_sticky(st: u16) -> bool {
+    matches!(atomic_data::block_def_for_state(st).name, "slime_block" | "honey_block")
+}
+
+fn can_stick_to_each_other(a: u16, b: u16) -> bool {
+    let (na, nb) = (atomic_data::block_def_for_state(a).name, atomic_data::block_def_for_state(b).name);
+    !(na == "honey_block" && nb == "slime_block") && !(na == "slime_block" && nb == "honey_block") && (is_sticky(a) || is_sticky(b))
+}
+
+/// `PistonStructureResolver`.
+struct Resolver<'w> {
+    w: &'w TenantWorld,
+    piston: BlockPos,
+    extending: bool,
+    start: BlockPos,
+    push: Dir,
+    facing: Dir,
+    to_push: Vec<BlockPos>,
+    to_destroy: Vec<BlockPos>,
+}
+
+impl<'w> Resolver<'w> {
+    fn new(w: &'w TenantWorld, piston: BlockPos, facing: Dir, extending: bool) -> Self {
+        let (push, start) = if extending { (facing, rel(piston, facing)) } else { (facing.opposite(), rel_n(piston, facing, 2)) };
+        Resolver { w, piston, extending, start, push, facing, to_push: Vec::new(), to_destroy: Vec::new() }
+    }
+
+    fn resolve(&mut self) -> bool {
+        self.to_push.clear();
+        self.to_destroy.clear();
+        let st = self.w.get_block(self.start);
+        if !is_pushable(self.w, st, self.start, self.push, false, self.facing) {
+            if self.extending && atomic_data::state_props::push_reaction(st) == atomic_data::state_props::PUSH_DESTROY {
+                self.to_destroy.push(self.start);
+                return true;
+            }
+            return false;
+        }
+        if !self.add_block_line(self.start, self.push) {
+            return false;
+        }
+        let mut i = 0;
+        while i < self.to_push.len() {
+            let p = self.to_push[i];
+            if is_sticky(self.w.get_block(p)) && !self.add_branching_blocks(p) {
+                return false;
+            }
+            i += 1;
+        }
+        true
+    }
+
+    fn add_block_line(&mut self, origin: BlockPos, dir: Dir) -> bool {
+        let mut st = self.w.get_block(origin);
+        if blocks::is_air(st) || !is_pushable(self.w, st, origin, self.push, false, dir) || origin == self.piston || self.to_push.contains(&origin) {
+            return true;
+        }
+        let mut i = 1;
+        if i + self.to_push.len() > 12 {
+            return false;
+        }
+        while is_sticky(st) {
+            let bp = rel_n(origin, self.push.opposite(), i as i32);
+            let prev = st;
+            st = self.w.get_block(bp);
+            if blocks::is_air(st) || !can_stick_to_each_other(prev, st) || !is_pushable(self.w, st, bp, self.push, false, self.push.opposite()) || bp == self.piston {
+                break;
+            }
+            i += 1;
+            if i + self.to_push.len() > 12 {
+                return false;
+            }
+        }
+        let mut i1 = 0;
+        for i2 in (0..i).rev() {
+            self.to_push.push(rel_n(origin, self.push.opposite(), i2 as i32));
+            i1 += 1;
+        }
+        let mut i2 = 1;
+        loop {
+            let bp1 = rel_n(origin, self.push, i2);
+            if let Some(index) = self.to_push.iter().position(|p| *p == bp1) {
+                self.reorder_list_at_collision(i1, index);
+                for i3 in 0..=(index + i1) {
+                    let p = self.to_push[i3];
+                    if is_sticky(self.w.get_block(p)) && !self.add_branching_blocks(p) {
+                        return false;
+                    }
+                }
+                return true;
+            }
+            st = self.w.get_block(bp1);
+            if blocks::is_air(st) {
+                return true;
+            }
+            if !is_pushable(self.w, st, bp1, self.push, true, self.push) || bp1 == self.piston {
+                return false;
+            }
+            if atomic_data::state_props::push_reaction(st) == atomic_data::state_props::PUSH_DESTROY {
+                self.to_destroy.push(bp1);
+                return true;
+            }
+            if self.to_push.len() >= 12 {
+                return false;
+            }
+            self.to_push.push(bp1);
+            i1 += 1;
+            i2 += 1;
+        }
+    }
+
+    fn reorder_list_at_collision(&mut self, offsets: usize, index: usize) {
+        let n = self.to_push.len();
+        let mut out = Vec::with_capacity(n);
+        out.extend_from_slice(&self.to_push[..index]);
+        out.extend_from_slice(&self.to_push[n - offsets..]);
+        out.extend_from_slice(&self.to_push[index..n - offsets]);
+        self.to_push = out;
+    }
+
+    fn add_branching_blocks(&mut self, from: BlockPos) -> bool {
+        let st = self.w.get_block(from);
+        for d in Dir::ALL {
+            if d.axis() != self.push.axis() {
+                let bp = rel(from, d);
+                let bs = self.w.get_block(bp);
+                if can_stick_to_each_other(bs, st) && !self.add_block_line(bp, d) {
+                    return false;
+                }
+            }
+        }
+        true
+    }
+}
+
+fn piston_state(sticky: bool) -> &'static str {
+    if sticky {
+        "sticky"
+    } else {
+        "normal"
+    }
+}
+
+/// `Level.blockEvent` (deduplicated like vanilla's linked hash set).
+pub fn block_event(w: &mut TenantWorld, pos: BlockPos, block: u16, id: u8, param: u8) {
+    let v = vr(w);
+    let ev = (pos, block, id, param);
+    if !v.block_events.contains(&ev) {
+        v.block_events.push_back(ev);
+    }
+}
+
+/// `PistonBaseBlock.checkIfExtend`.
+fn piston_check_if_extend(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
+    let pf = facing(st);
+    let signal = piston_neighbor_signal(w, cx, pos, pf);
+    let extended = flag(st, "extended");
+    if signal && !extended {
+        if Resolver::new(w, pos, pf, true).resolve() {
+            block_event(w, pos, bid(st), 0, pf as u8);
+        }
+    } else if !signal && extended {
+        let p2 = rel_n(pos, pf, 2);
+        let s2 = w.get_block(p2);
+        let mut id = 1;
+        if block_named(s2, "moving_piston") && facing(s2) == pf {
+            if let Some(mp) = w.vr.as_ref().and_then(|v| v.moving.iter().find(|m| m.0 == p2).map(|m| m.1)) {
+                if mp.extending && (mp.progress < 0.5 || mp.last_ticked == cx.time || cx.handling_ticks) {
+                    id = 2;
+                }
+            }
+        }
+        block_event(w, pos, bid(st), id, pf as u8);
+    }
+}
+
+fn add_moving(w: &mut TenantWorld, pos: BlockPos, mp: MovingPiston) {
+    let v = vr(w);
+    v.moving.retain(|m| m.0 != pos);
+    v.moving.push((pos, mp));
+}
+
+fn take_moving(w: &mut TenantWorld, pos: BlockPos) -> Option<MovingPiston> {
+    let v = w.vr.as_mut()?;
+    let i = v.moving.iter().position(|m| m.0 == pos)?;
+    Some(v.moving.remove(i).1)
+}
+
+fn moving_piston_state(facing: Dir, sticky: bool) -> u16 {
+    let base = atomic_data::default_state_by_name("moving_piston").unwrap_or(0);
+    set(set(base, "facing", facing.name()), "type", piston_state(sticky))
+}
+
+/// `PistonMovingBlockEntity.finalTick`.
+fn moving_final_tick(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos) {
+    let Some(mut mp) = take_moving(w, pos) else { return };
+    if mp.progress_o >= 1.0 {
+        return;
+    }
+    mp.progress = 1.0;
+    mp.progress_o = 1.0;
+    if block_named(w.get_block(pos), "moving_piston") {
+        let st = if mp.source { blocks::AIR } else { update_from_neighbour_shapes(w, cx, pos, mp.moved) };
+        set_block(w, cx, pos, st, UPDATE_ALL, UPDATE_LIMIT);
+        neighbor_changed(w, cx, pos, bid(st));
+    }
+}
+
+/// `PistonBaseBlock.moveBlocks`.
+fn piston_move_blocks(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, facing: Dir, extending: bool, sticky: bool) -> bool {
+    let head = rel(pos, facing);
+    if !extending && block_named(w.get_block(head), "piston_head") {
+        set_block(w, cx, head, blocks::AIR, 276, UPDATE_LIMIT);
+    }
+    let mut r = Resolver::new(w, pos, facing, extending);
+    if !r.resolve() {
+        return false;
+    }
+    let (to_push, to_destroy) = (r.to_push.clone(), r.to_destroy.clone());
+    // HashMap<BlockPos, BlockState> in insertion order (iteration order emulated below)
+    let mut map: Vec<(BlockPos, u16)> = to_push.iter().map(|&p| (p, w.get_block(p))).collect();
+    let dir = if extending { facing } else { facing.opposite() };
+    let mut states: Vec<u16> = Vec::with_capacity(to_push.len() + to_destroy.len());
+    for &p in to_destroy.iter().rev() {
+        let st = w.get_block(p);
+        cx.out.destroyed.push((p, st));
+        set_block(w, cx, p, blocks::AIR, UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE, UPDATE_LIMIT);
+        states.push(st);
+    }
+    let moving_base = atomic_data::default_state_by_name("moving_piston").unwrap_or(0);
+    for &old in to_push.iter().rev() {
+        let np = rel(old, dir);
+        map.retain(|e| e.0 != np);
+        let mstate = set(moving_base, "facing", facing.name());
+        set_block(w, cx, np, mstate, 324, UPDATE_LIMIT);
+        let moved = w.get_block(old);
+        if let Some(e) = map.iter_mut().find(|e| e.0 == old) {
+            e.1 = moved;
+        }
+        add_moving(w, np, MovingPiston { moved, facing, extending, source: false, progress: 0.0, progress_o: 0.0, last_ticked: 0 });
+        set_block(w, cx, old, blocks::AIR, 594, UPDATE_LIMIT);
+        states.push(moved);
+    }
+    if extending {
+        let head_base = atomic_data::default_state_by_name("piston_head").unwrap_or(0);
+        let head_state = set(set(head_base, "facing", facing.name()), "type", piston_state(sticky));
+        let ms = moving_piston_state(facing, sticky);
+        map.retain(|e| e.0 != head);
+        set_block(w, cx, head, ms, 324, UPDATE_LIMIT);
+        add_moving(w, head, MovingPiston { moved: head_state, facing, extending: true, source: true, progress: 0.0, progress_o: 0.0, last_ticked: 0 });
+    }
+    let keys: Vec<BlockPos> = map.iter().map(|e| e.0).collect();
+    let ordered = java_hashset_order(&keys);
+    for p in &ordered {
+        set_block(w, cx, *p, blocks::AIR, 82, UPDATE_LIMIT);
+    }
+    for p in &ordered {
+        let old = map.iter().find(|e| e.0 == *p).map(|e| e.1).unwrap_or(blocks::AIR);
+        update_indirect_neighbour_shapes(w, cx, *p, old, UPDATE_CLIENTS, UPDATE_LIMIT);
+        update_neighbour_shapes(w, cx, *p, blocks::AIR, UPDATE_CLIENTS, UPDATE_LIMIT);
+    }
+    let mut i = 0;
+    for &p in to_destroy.iter().rev() {
+        let st = states[i];
+        i += 1;
+        affect_neighbors_after_removal(w, cx, p, st, false);
+        update_indirect_neighbour_shapes(w, cx, p, st, UPDATE_CLIENTS, UPDATE_LIMIT);
+        update_neighbors_at(w, cx, p, bid(st));
+    }
+    for &p in to_push.iter().rev() {
+        let st = states[i];
+        i += 1;
+        update_neighbors_at(w, cx, p, bid(st));
+    }
+    if extending {
+        let hb = atomic_data::block_id_by_name("piston_head").unwrap_or(0);
+        update_neighbors_at(w, cx, head, hb);
+    }
+    true
+}
+
+/// `PistonBaseBlock.triggerEvent`.
+fn piston_trigger_event(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, id: u8, param: u8) -> bool {
+    let pf = facing(st);
+    if pf as u8 != (param & 7) {
+        return false;
+    }
+    let sticky = block_named(st, "sticky_piston");
+    let extended_state = setb(st, "extended", true);
+    let signal = piston_neighbor_signal(w, cx, pos, pf);
+    if signal && (id == 1 || id == 2) {
+        set_block(w, cx, pos, extended_state, UPDATE_CLIENTS, UPDATE_LIMIT);
+        return false;
+    }
+    if !signal && id == 0 {
+        return false;
+    }
+    if id == 0 {
+        if !piston_move_blocks(w, cx, pos, pf, true, sticky) {
+            return false;
+        }
+        set_block(w, cx, pos, extended_state, 67, UPDATE_LIMIT);
+    } else {
+        let head = rel(pos, pf);
+        if block_named(w.get_block(head), "moving_piston") {
+            moving_final_tick(w, cx, head);
+        }
+        let ms = moving_piston_state(pf, sticky);
+        set_block(w, cx, pos, ms, 276, UPDATE_LIMIT);
+        let base = setb(set(st, "facing", pf.name()), "extended", false);
+        add_moving(w, pos, MovingPiston { moved: base, facing: pf, extending: false, source: true, progress: 0.0, progress_o: 0.0, last_ticked: 0 });
+        update_neighbors_at(w, cx, pos, bid(ms));
+        update_neighbour_shapes(w, cx, pos, ms, UPDATE_CLIENTS, UPDATE_LIMIT);
+        if sticky {
+            let p2 = rel_n(pos, pf, 2);
+            let s2 = w.get_block(p2);
+            let mut finalized = false;
+            if block_named(s2, "moving_piston") {
+                if let Some(mp) = w.vr.as_ref().and_then(|v| v.moving.iter().find(|m| m.0 == p2).map(|m| m.1)) {
+                    if mp.facing == pf && mp.extending {
+                        moving_final_tick(w, cx, p2);
+                        finalized = true;
+                    }
+                }
+            }
+            if !finalized {
+                let pushable = !blocks::is_air(s2) && is_pushable(w, s2, p2, pf.opposite(), false, pf);
+                let normal = atomic_data::state_props::push_reaction(s2) == atomic_data::state_props::PUSH_NORMAL || is_piston_base(s2);
+                if id != 1 || !pushable || !normal {
+                    remove_block(w, cx, rel(pos, pf));
+                } else {
+                    piston_move_blocks(w, cx, pos, pf, false, sticky);
+                }
+            }
+        } else {
+            let head_state = {
+                let hb = atomic_data::default_state_by_name("piston_head").unwrap_or(0);
+                set(hb, "facing", pf.name())
+            };
+            if w.get_block(head) == head_state {
+                remove_block(w, cx, head);
+            } else {
+                cx.out.block_updates.push((head, w.get_block(head)));
+            }
+        }
+    }
+    true
+}
+
+/// `ServerLevel.runBlockEvents`: events whose block still matches fire (and are sent to clients).
+pub fn run_block_events(w: &mut TenantWorld, cx: &mut Cx) {
+    let mut guard = 0;
+    loop {
+        let next = w.vr.as_mut().and_then(|v| v.block_events.pop_front());
+        let Some((pos, block, id, param)) = next else { break };
+        guard += 1;
+        if guard > 65536 {
+            break;
+        }
+        let st = w.get_block(pos);
+        if bid(st) != block {
+            continue;
+        }
+        let fired = match kind(st) {
+            Kind::Piston => piston_trigger_event(w, cx, pos, st, id, param),
+            _ => false,
+        };
+        if fired {
+            cx.out.block_events.push((pos, id, param, block));
+        }
+    }
+}
+
+/// `PistonMovingBlockEntity.tick` for every moving piston (insertion order).
+pub fn tick_moving_pistons(w: &mut TenantWorld, cx: &mut Cx) {
+    let Some(v) = w.vr.as_ref() else { return };
+    if v.moving.is_empty() {
+        return;
+    }
+    let positions: Vec<BlockPos> = v.moving.iter().map(|m| m.0).collect();
+    for pos in positions {
+        let Some(i) = w.vr.as_ref().and_then(|v| v.moving.iter().position(|m| m.0 == pos)) else { continue };
+        let mp = {
+            let v = w.vr.as_mut().expect("vr");
+            let m = &mut v.moving[i].1;
+            m.last_ticked = cx.time;
+            m.progress_o = m.progress;
+            if m.progress_o < 1.0 {
+                m.progress = (m.progress + 0.5).min(1.0);
+                continue;
+            }
+            v.moving.remove(i).1
+        };
+        if block_named(w.get_block(pos), "moving_piston") {
+            let st = update_from_neighbour_shapes(w, cx, pos, mp.moved);
+            if blocks::is_air(st) {
+                set_block(w, cx, pos, mp.moved, 342, UPDATE_LIMIT);
+                let cur = w.get_block(pos);
+                update_or_destroy(w, cx, cur, st, pos, UPDATE_ALL, UPDATE_LIMIT);
+            } else {
+                let st = if atomic_data::is_waterlogged(st) { atomic_data::set_waterlogged(st, false) } else { st };
+                set_block(w, cx, pos, st, 67, UPDATE_LIMIT);
+                neighbor_changed(w, cx, pos, bid(st));
+            }
+        }
+        let _ = mp.push_direction();
+    }
+}
+
+/// Whether block events or moving pistons are pending (keeps the world ticking).
+pub fn has_pending_work(w: &TenantWorld) -> bool {
+    w.vr.as_ref().is_some_and(|v| !v.block_events.is_empty() || !v.moving.is_empty())
+}
+
+/// `BaseRailBlock.shouldBeRemoved`.
+fn rail_should_be_removed(w: &TenantWorld, pos: BlockPos, st: u16) -> bool {
+    if !supports_rigid_up(w.get_block(rel(pos, Dir::Down))) {
+        return true;
+    }
+    let side = match prop(st, "shape") {
+        Some("ascending_east") => Some(Dir::East),
+        Some("ascending_west") => Some(Dir::West),
+        Some("ascending_north") => Some(Dir::North),
+        Some("ascending_south") => Some(Dir::South),
+        _ => None,
+    };
+    side.is_some_and(|d| !supports_rigid_up(w.get_block(rel(pos, d))))
+}
+
+fn is_stairs(st: u16) -> bool {
+    kind(st) == Kind::Stairs
+}
+
+/// `StairBlock.getStairsShape`.
+fn stairs_shape(w: &TenantWorld, pos: BlockPos, st: u16) -> &'static str {
+    let d = facing(st);
+    let half = prop(st, "half");
+    let front = w.get_block(rel(pos, d));
+    let can_take = |face: Dir| {
+        let b = w.get_block(rel(pos, face));
+        !is_stairs(b) || facing(b) != d || prop(b, "half") != half
+    };
+    if is_stairs(front) && prop(front, "half") == half {
+        let d1 = facing(front);
+        if d1.axis() != d.axis() && can_take(d1.opposite()) {
+            return if d1 == d.ccw() { "outer_left" } else { "outer_right" };
+        }
+    }
+    let back = w.get_block(rel(pos, d.opposite()));
+    if is_stairs(back) && prop(back, "half") == half {
+        let d2 = facing(back);
+        if d2.axis() != d.axis() && can_take(d2) {
+            return if d2 == d.ccw() { "inner_left" } else { "inner_right" };
+        }
+    }
+    "straight"
 }

@@ -1788,3 +1788,13 @@ pub fn encode_cooldown(group: &str, duration: i32, compression: Option<usize>) -
         w.write_varint(duration);
     })
 }
+
+/// `ClientboundBlockEventPacket` (piston/note block/chest animations).
+pub fn encode_block_event(pos: BlockPos, id: u8, param: u8, block_id: i32, compression: Option<usize>) -> Bytes {
+    build_packet(play_cb::BLOCK_EVENT, compression, |w| {
+        w.write_position(pos);
+        w.write_u8(id);
+        w.write_u8(param);
+        w.write_varint(block_id);
+    })
+}

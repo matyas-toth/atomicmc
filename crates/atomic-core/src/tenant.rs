@@ -1053,6 +1053,9 @@ impl TenantRuntime {
         for (id, pos, data) in ev.level_events {
             guard.broadcast_dim(dim, encode_level_event(id, pos, data, false, comp));
         }
+        for (pos, id, param, block) in ev.block_events {
+            guard.broadcast_dim(dim, encode_block_event(pos, id, param, block as i32, comp));
+        }
         for (pos, state) in ev.falling_blocks {
             let (x, y, z) = (pos.x as f64 + 0.5, pos.y as f64, pos.z as f64 + 0.5);
             self.spawn_falling_block_locked(guard, dim, (x, y, z), (0.0, 0.0, 0.0), state, true, None);

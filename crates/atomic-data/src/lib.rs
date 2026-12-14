@@ -55,6 +55,68 @@ pub fn collision_boxes(state_id: u16) -> &'static [[f64; 6]] {
     &SHAPE_BOXES[s..s + SHAPE_LEN[sh] as usize]
 }
 
+/// Per-state block properties dumped from the Paper runtime (`tools/gen_block_props.py`).
+pub mod state_props {
+    static BYTES: &[u8] = include_bytes!("generated/state_props.bin");
+
+    pub const PUSH_NORMAL: u8 = 0;
+    pub const PUSH_DESTROY: u8 = 1;
+    pub const PUSH_BLOCK: u8 = 2;
+    pub const PUSH_IGNORE: u8 = 3;
+    pub const PUSH_ONLY: u8 = 4;
+
+    #[inline]
+    pub fn get(state: u16) -> u16 {
+        let i = state as usize * 2;
+        if i + 1 >= BYTES.len() {
+            return 0;
+        }
+        u16::from_le_bytes([BYTES[i], BYTES[i + 1]])
+    }
+
+    /// `BlockState.getPistonPushReaction()` (Paper defaults).
+    #[inline]
+    pub fn push_reaction(state: u16) -> u8 {
+        (get(state) & 7) as u8
+    }
+
+    #[inline]
+    pub fn has_block_entity(state: u16) -> bool {
+        get(state) & (1 << 3) != 0
+    }
+
+    /// `isFaceSturdy(dir, SupportType.FULL)`; `dir` is the `Direction` 3D data value
+    /// (0 down, 1 up, 2 north, 3 south, 4 west, 5 east).
+    #[inline]
+    pub fn face_sturdy(state: u16, dir: u8) -> bool {
+        get(state) & (1 << (4 + dir as u16)) != 0
+    }
+
+    /// `isFaceSturdy(UP, SupportType.CENTER)` (`Block.canSupportCenter`).
+    #[inline]
+    pub fn supports_center_up(state: u16) -> bool {
+        get(state) & (1 << 10) != 0
+    }
+
+    /// `isFaceSturdy(UP, SupportType.RIGID)` (`Block.canSupportRigidBlock`).
+    #[inline]
+    pub fn supports_rigid_up(state: u16) -> bool {
+        get(state) & (1 << 11) != 0
+    }
+
+    /// `isCollisionShapeFullBlock`.
+    #[inline]
+    pub fn full_block(state: u16) -> bool {
+        get(state) & (1 << 12) != 0
+    }
+
+    /// `destroySpeed == -1` (bedrock, barriers, portals, ...).
+    #[inline]
+    pub fn unbreakable(state: u16) -> bool {
+        get(state) & (1 << 14) != 0
+    }
+}
+
 pub mod block_flags {
     pub const AIR: u16 = 1 << 0;
     pub const SOLID: u16 = 1 << 1;

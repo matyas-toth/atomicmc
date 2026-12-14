@@ -94,6 +94,24 @@ pub struct ScheduledBlockTick {
     pub kind: ScheduledTickKind,
 }
 
+impl WorldMutationEvents {
+    /// Append another event batch (in order).
+    pub fn absorb(&mut self, o: WorldMutationEvents) {
+        self.block_updates.extend(o.block_updates);
+        self.fizzes.extend(o.fizzes);
+        self.ignited_tnt.extend(o.ignited_tnt);
+        self.triggered_dispensers.extend(o.triggered_dispensers);
+        self.falling_blocks.extend(o.falling_blocks);
+        self.destroyed.extend(o.destroyed);
+        self.level_events.extend(o.level_events);
+        self.note_blocks.extend(o.note_blocks);
+        self.piston_checks.extend(o.piston_checks);
+        self.block_events.extend(o.block_events);
+        self.fluids_ns += o.fluids_ns;
+        self.redstone_ns += o.redstone_ns;
+    }
+}
+
 #[derive(Debug, Default)]
 pub struct WorldMutationEvents {
     pub block_updates: Vec<(BlockPos, u16)>,
@@ -110,6 +128,8 @@ pub struct WorldMutationEvents {
     pub note_blocks: Vec<BlockPos>,
     /// Pistons that must re-check their power (`PistonBaseBlock.checkIfExtend`).
     pub piston_checks: Vec<BlockPos>,
+    /// Block events that fired (`ClientboundBlockEventPacket`): (pos, id, param, block).
+    pub block_events: Vec<(BlockPos, u8, u8, u16)>,
     pub fluids_ns: u64,
     pub redstone_ns: u64,
 }
@@ -189,7 +209,8 @@ impl TenantWorld {
 
     #[inline]
     pub fn scheduled_tick_count(&self) -> usize {
-        self.scheduled_pending.len() + self.vr.as_ref().map_or(0, |v| v.ticks.len())
+        self.scheduled_pending.len()
+            + self.vr.as_ref().map_or(0, |v| v.ticks.len() + v.block_events.len() + v.moving.len())
     }
 
     /// Run a redstone engine action (lever pull, button press, plate press) and collect its
@@ -671,16 +692,32 @@ impl TenantWorld {
         interner: &SectionInterner,
     ) -> WorldMutationEvents {
         let mut events = WorldMutationEvents::default();
-        // Vanilla block ticks of redstone engine blocks run first (`blockTicks.tick`).
+        // ServerLevel.tick order: block ticks, fluid/legacy ticks, block events, then block
+        // entities (moving pistons).
         if self.vr.as_ref().and_then(|v| v.ticks.next_due()).is_some_and(|t| t <= current_tick) {
             let t0 = Instant::now();
             {
                 let mut cx = crate::vredstone::Cx::new(interner, current_tick, &mut events);
                 crate::vredstone::run_block_ticks(self, &mut cx);
             }
-            self.resolve_piston_checks(current_tick, interner, &mut events);
             events.redstone_ns += t0.elapsed().as_nanos() as u64;
         }
+        let legacy = self.process_scheduled_ticks_legacy(current_tick, interner);
+        events.absorb(legacy);
+        if crate::vredstone::has_pending_work(self) {
+            let t0 = Instant::now();
+            {
+                let mut cx = crate::vredstone::Cx::new(interner, current_tick, &mut events);
+                crate::vredstone::run_block_events(self, &mut cx);
+                crate::vredstone::tick_moving_pistons(self, &mut cx);
+            }
+            events.redstone_ns += t0.elapsed().as_nanos() as u64;
+        }
+        events
+    }
+
+    fn process_scheduled_ticks_legacy(&mut self, current_tick: u64, interner: &SectionInterner) -> WorldMutationEvents {
+        let mut events = WorldMutationEvents::default();
         // Fast path: nothing due on current_tick!
         let Some(&first_due) = self.scheduled_by_tick.keys().next() else {
             return events;
@@ -1459,9 +1496,16 @@ mod tests {
         let sp_pos = BlockPos::new(1, 125, 0);
         world.set_block_raw(sp_pos, blocks::STICKY_PISTON_UNEXTENDED_MIN + 1, &interner);
         world.set_block_raw(BlockPos::new(2, 125, 0), blocks::STONE, &interner);
+        // Block event at the next world tick, then the moving block lands two ticks later.
         world.set_block_with_events(BlockPos::new(0, 125, 0), blocks::REDSTONE_BLOCK, 5, &interner);
+        for t in 5..=8 {
+            world.process_scheduled_ticks_full(t, &interner);
+        }
         assert_eq!(world.get_block(BlockPos::new(3, 125, 0)), blocks::STONE);
-        world.set_block_with_events(BlockPos::new(0, 125, 0), blocks::AIR, 6, &interner);
+        world.set_block_with_events(BlockPos::new(0, 125, 0), blocks::AIR, 9, &interner);
+        for t in 9..=12 {
+            world.process_scheduled_ticks_full(t, &interner);
+        }
         assert_eq!(world.get_block(BlockPos::new(2, 125, 0)), blocks::STONE);
         assert_eq!(world.get_block(BlockPos::new(3, 125, 0)), blocks::AIR);
 
@@ -1588,12 +1632,18 @@ mod tests {
 
         // Power piston -> Slime + Gold move to x=3, Honey stays at x=2!
         world.set_block_with_events(BlockPos::new(0, 130, 0), blocks::REDSTONE_BLOCK, 1, &interner);
+        for t in 1..=4 {
+            world.process_scheduled_ticks_full(t, &interner);
+        }
         assert_eq!(world.get_block(BlockPos::new(3, 130, 0)), blocks::SLIME_BLOCK);
         assert_eq!(world.get_block(BlockPos::new(3, 131, 0)), blocks::GOLD_BLOCK);
         assert_eq!(world.get_block(BlockPos::new(2, 129, 0)), blocks::HONEY_BLOCK, "Slime must NOT stick to Honey");
 
         // Unpower piston -> Sticky piston pulls BOTH Slime and attached Gold back to x=2!
-        world.set_block_with_events(BlockPos::new(0, 130, 0), blocks::AIR, 2, &interner);
+        world.set_block_with_events(BlockPos::new(0, 130, 0), blocks::AIR, 5, &interner);
+        for t in 5..=8 {
+            world.process_scheduled_ticks_full(t, &interner);
+        }
         assert_eq!(world.get_block(BlockPos::new(2, 130, 0)), blocks::SLIME_BLOCK);
         assert_eq!(world.get_block(BlockPos::new(2, 131, 0)), blocks::GOLD_BLOCK);
         assert_eq!(world.get_block(BlockPos::new(3, 131, 0)), blocks::AIR);
@@ -1660,6 +1710,9 @@ mod tests {
         // Trigger neighbor update at qc_piston + (0, 1, 0) -> piston senses QC power at pos.up() and extends!
         world.set_block_raw(BlockPos::new(20, 131, 5), blocks::DIRT, &interner);
         world.set_block_with_events(BlockPos::new(20, 131, 5), blocks::AIR, 50, &interner);
+        for t in 50..=53 {
+            world.process_scheduled_ticks_full(t, &interner);
+        }
         assert!(blocks::piston_extended(world.get_block(qc_piston)));
         assert_eq!(world.get_block(BlockPos::new(22, 130, 5)), blocks::STONE);
 
