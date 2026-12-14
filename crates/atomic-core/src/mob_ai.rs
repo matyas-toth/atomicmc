@@ -391,43 +391,9 @@ pub fn step_mob_compositional(
         mob.love_ticks = mob.love_ticks.saturating_sub(2);
     }
 
-    // 1. Environmental trait: Fire damage (unless FIRE_IMMUNE)
-    if mob.fire_ticks > 0 {
-        mob.fire_ticks = mob.fire_ticks.saturating_sub(2);
-        if in_water || (flags & entity_flags::FIRE_IMMUNE) != 0 {
-            mob.fire_ticks = 0;
-        } else if global_tick % 20 == 0 {
-            mob.health -= 1.0;
-            events.push(MobStepEvent::HurtAnim {
-                entity_id: mob.entity_id,
-                dim: mob.dimension,
-            });
-            if mob.health <= 0.0 {
-                events.push(MobStepEvent::DiedNatural { mob_idx });
-                return false;
-            }
-        }
-    }
-
-    // 2. Environmental trait: Daylight undead burning (ONLY when exposed to sky light >= 15!)
-    if !is_night
-        && !in_water
-        && sky_exposed
-        && mob.dimension == Dimension::Overworld
-        && (flags & entity_flags::BURNS_IN_DAYLIGHT) != 0
-        && global_tick % 20 == 0
-    {
-        mob.fire_ticks = mob.fire_ticks.max(60);
-        mob.health -= 2.0;
-        events.push(MobStepEvent::HurtAnim {
-            entity_id: mob.entity_id,
-            dim: mob.dimension,
-        });
-        if mob.health <= 0.0 {
-            events.push(MobStepEvent::DiedNatural { mob_idx });
-            return false;
-        }
-    }
+    // Fire (Entity.baseTick) and daylight ignition (Mob.isSunBurnTick) run every tick for all
+    // mobs in `TenantRuntime::mob_base_tick_locked`.
+    let _ = (is_night, sky_exposed);
 
     // 3. Environmental trait: Water sensitivity (Enderman, Blaze, Snow Golem, Strider)
     if in_water && (flags & entity_flags::WATER_SENSITIVE) != 0 && global_tick % 20 == 0 {

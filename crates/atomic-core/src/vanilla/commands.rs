@@ -400,6 +400,8 @@ impl TenantRuntime {
                 return;
             }
         };
+        g.raining = kind != "clear";
+        g.thundering = kind == "thunder";
         for (e, v) in events {
             let pkt = encode_game_event(*e, *v, self.compression);
             for p in g.players.values() {

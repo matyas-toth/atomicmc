@@ -190,6 +190,9 @@ pub struct TenantInner {
     pub primed_tnts: Vec<PrimedTntEntity>,
     pub xp_orbs: Vec<crate::mob_ai::ExperienceOrbEntity>,
     pub falling_blocks: Vec<crate::mob_ai::FallingBlockEntity>,
+    /// Weather (`rainLevel`/`thunderLevel` targets set by `/weather`).
+    pub raining: bool,
+    pub thundering: bool,
     pub arrows: Vec<ArrowProjectile>,
     pub area_clouds: Vec<AreaEffectCloud>,
     pub active_raid: Option<ActiveRaid>,
@@ -502,6 +505,8 @@ impl TenantRuntime {
                 primed_tnts: Vec::new(),
                 xp_orbs: Vec::new(),
                 falling_blocks: Vec::new(),
+                raining: false,
+                thundering: false,
                 arrows: Vec::new(),
                 area_clouds: Vec::new(),
                 active_raid: None,
@@ -5946,6 +5951,119 @@ impl TenantRuntime {
         }
     }
 
+    /// `Entity.baseTick` fire handling for mobs: water extinguishes, fire-immune mobs shed 4
+    /// ticks per tick, others take 1.0 `on_fire` damage every 20 ticks of fire.
+    fn mob_fire_tick_locked(&self, guard: &mut TenantInner, tick: u64, interner: &SectionInterner) {
+        let burning: Vec<i32> = guard.mobs.iter().filter(|m| m.fire_ticks > 0).map(|m| m.entity_id).collect();
+        for eid in burning {
+            let Some(i) = guard.mobs.iter().position(|m| m.entity_id == eid) else { continue };
+            let (x, y, z, dim, immune) = {
+                let m = &guard.mobs[i];
+                (m.x, m.y, m.z, m.dimension, m.def().flags & entity_flags::FIRE_IMMUNE != 0)
+            };
+            let feet = guard
+                .world_for(dim)
+                .map(|w| w.get_block(BlockPos::new(x.floor() as i32, y.floor() as i32, z.floor() as i32)))
+                .unwrap_or(blocks::AIR);
+            if blocks::is_water_or_waterlogged(feet) {
+                guard.mobs[i].fire_ticks = 0;
+                continue;
+            }
+            if immune {
+                let m = &mut guard.mobs[i];
+                m.fire_ticks = m.fire_ticks.saturating_sub(4);
+                continue;
+            }
+            let ft = guard.mobs[i].fire_ticks;
+            if ft % 20 == 0 && !blocks::is_lava(feet) {
+                let r = self.hurt_mob_at(guard, i, 1.0, damage_type_id::ON_FIRE, None);
+                if r.died {
+                    self.kill_mob_locked(guard, i, None, 0, tick ^ eid as u64, interner);
+                    continue;
+                }
+            }
+            guard.mobs[i].fire_ticks = ft - 1;
+        }
+    }
+
+    /// Per-tick mob checks that vanilla runs for every mob regardless of `NoAI`:
+    /// `Mob.checkDespawn` (non-persistent mobs > 128 blocks from every player) and the
+    /// daylight ignition of sun-sensitive undead (`Mob.isSunBurnTick` -> `igniteForSeconds(8)`).
+    fn despawn_and_sunburn_locked(&self, guard: &mut TenantInner, tick: u64) {
+        if guard.mobs.is_empty() {
+            return;
+        }
+        let comp = self.compression;
+        let players: Vec<(Dimension, f64, f64, f64)> = guard
+            .players
+            .values()
+            .filter(|p| p.gamemode != 3)
+            .map(|p| (p.dimension, p.x, p.y, p.z))
+            .collect();
+        let mut despawned: Vec<(Dimension, i32)> = Vec::new();
+        guard.mobs.retain(|m| {
+            let persistent = m.ext.as_ref().is_some_and(|x| x.persistence_required);
+            if persistent {
+                return true;
+            }
+            let nearest = players
+                .iter()
+                .filter(|p| p.0 == m.dimension)
+                .map(|p| (p.1 - m.x).powi(2) + (p.2 - m.y).powi(2) + (p.3 - m.z).powi(2))
+                .fold(f64::INFINITY, f64::min);
+            if nearest.is_finite() && nearest > 128.0 * 128.0 && remove_when_far_away(m) {
+                despawned.push((m.dimension, m.entity_id));
+                return false;
+            }
+            true
+        });
+        for (dim, eid) in despawned {
+            guard.broadcast_dim(dim, encode_remove_entities(&[eid], comp));
+        }
+
+        // Level.isBrightOutside: skyDarken < 4 (Level.updateSkyBrightness)
+        let day = guard.meta.time_of_day.rem_euclid(24_000) as f64;
+        let d = (day / 24000.0 - 0.25).rem_euclid(1.0);
+        let celestial = (d * 2.0 + (0.5 - (d * std::f64::consts::PI).cos() / 2.0)) / 3.0;
+        let rain = if guard.raining { 1.0 } else { 0.0 };
+        let thunder = if guard.thundering { 1.0 } else { 0.0 };
+        let d2 = 0.5 + 2.0 * ((celestial * std::f64::consts::TAU).cos()).clamp(-0.25, 0.25);
+        let sky_darken = ((1.0 - d2 * (1.0 - rain * 5.0 / 16.0) * (1.0 - thunder * 5.0 / 16.0)) * 11.0) as i32;
+        if sky_darken >= 4 {
+            return;
+        }
+        let TenantInner { mobs, world, .. } = &mut *guard;
+        for m in mobs.iter_mut() {
+            if m.dimension != Dimension::Overworld
+                || m.def().flags & entity_flags::BURNS_IN_DAYLIGHT == 0
+                || m.health <= 0.0
+            {
+                continue;
+            }
+            // getLightLevelDependentMagicValue at the eye with an open sky column
+            let raw = (15 - sky_darken).max(0) as f32 / 15.0;
+            let f = raw / (4.0 - 3.0 * raw);
+            let roll = rnd_unit(tick ^ ((m.entity_id as u64) << 21) ^ 0x50_4E) as f32;
+            if !(f > 0.5 && roll * 30.0 < (f - 0.4) * 2.0) {
+                continue;
+            }
+            let eye_y = m.y + m.def().eye_height as f64 * if m.is_baby { 0.5 } else { 1.0 };
+            let eye = BlockPos::new(m.x.floor() as i32, eye_y.floor() as i32, m.z.floor() as i32);
+            let here = world.get_block(eye);
+            if blocks::is_water_or_waterlogged(here) {
+                continue;
+            }
+            // LevelReader.canSeeSky: sky light 15 at the eye (fully transparent column above)
+            let top = Dimension::Overworld.max_y();
+            let open = ((eye.y + 1)..=top).all(|y| atomic_world::lighting::light_opacity(world.get_block(BlockPos::new(eye.x, y, eye.z))) == 0);
+            if !open || guard_raining_at(rain) {
+                continue;
+            }
+            // A helmet takes the damage instead (not tracked on AtomicMC mobs yet).
+            m.fire_ticks = m.fire_ticks.max(160);
+        }
+    }
+
     /// `ServerboundChunkBatchReceivedPacket`
     pub fn handle_chunk_batch_received(&self, entity_id: i32, desired: f32) {
         if let Some(p) = self.inner.lock().players.get_mut(&entity_id) {
@@ -7166,6 +7284,9 @@ impl TenantRuntime {
                 m.invulnerable_ticks -= 1;
             }
         }
+        // Entity.baseTick fire, Mob.checkDespawn (hard range 128) and Mob.isSunBurnTick.
+        self.mob_fire_tick_locked(&mut guard, global_tick, interner);
+        self.despawn_and_sunburn_locked(&mut guard, global_tick);
         // Entity.checkBelowWorld: living entities below minY - 64 take 4.0 out_of_world damage
         // per tick; everything else is discarded.
         {
@@ -8782,4 +8903,30 @@ pub(crate) fn rnd_unit(seed: u64) -> f64 {
     z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
     z ^= z >> 31;
     (z >> 11) as f64 / (1u64 << 53) as f64
+}
+
+/// Rain at an open-sky position makes the entity wet (`isInWaterOrRain`).
+fn guard_raining_at(rain: f64) -> bool {
+    rain > 0.0
+}
+
+/// Effective `Mob.removeWhenFarAway` per entity class (state the server does not track yet,
+/// such as bucket origin, taming or jockeys, takes the freshly-summoned default).
+fn remove_when_far_away(m: &WorldMob) -> bool {
+    let named = m.ext.as_ref().is_some_and(|x| x.custom_name.is_some());
+    match m.def().name {
+        // Animal subclasses
+        "armadillo" | "bee" | "camel" | "cow" | "donkey" | "fox" | "frog" | "happy_ghast" | "goat" | "horse"
+        | "llama" | "mooshroom" | "mule" | "panda" | "parrot" | "pig" | "polar_bear" | "rabbit" | "sheep"
+        | "skeleton_horse" | "sniffer" | "strider" | "trader_llama" | "turtle" | "wolf" | "zombie_horse" => false,
+        // AbstractGolem, Allay, Villager, WanderingTrader, Warden
+        "iron_golem" | "shulker" | "snow_golem" | "allay" | "villager" | "wandering_trader" | "warden" => false,
+        // AbstractFish / Axolotl: !fromBucket && !hasCustomName
+        "cod" | "pufferfish" | "salmon" | "tadpole" | "tropical_fish" | "axolotl" => !named,
+        // Cat / Ocelot: untamed and tickCount > 2400 (age not tracked: treated as young)
+        "cat" | "ocelot" => false,
+        // Chicken: only chicken jockeys
+        "chicken" => false,
+        _ => true,
+    }
 }
