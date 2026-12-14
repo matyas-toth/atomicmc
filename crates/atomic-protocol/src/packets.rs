@@ -1780,3 +1780,11 @@ pub fn encode_spawn_entity_with_data(
         w.write_i16((vel.2.clamp(-3.9, 3.9) * 8000.0) as i16);
     })
 }
+
+/// `ClientboundCooldownPacket`: cooldown group (item id) and duration in ticks.
+pub fn encode_cooldown(group: &str, duration: i32, compression: Option<usize>) -> Bytes {
+    build_packet(play_cb::COOLDOWN, compression, |w| {
+        w.write_str(group);
+        w.write_varint(duration);
+    })
+}

@@ -16,6 +16,7 @@ pub mod effect_id {
     pub const INSTANT_DAMAGE: u8 = 6;
     pub const JUMP_BOOST: u8 = 7;
     pub const REGENERATION: u8 = 9;
+    pub const BLINDNESS: u8 = 14;
     pub const RESISTANCE: u8 = 10;
     pub const FIRE_RESISTANCE: u8 = 11;
     pub const WATER_BREATHING: u8 = 12;

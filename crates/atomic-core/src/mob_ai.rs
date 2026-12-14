@@ -378,9 +378,6 @@ pub fn step_mob_compositional(
     let flags = def.flags;
     let goals = def.goals;
 
-    if mob.invulnerable_ticks > 0 {
-        mob.invulnerable_ticks = mob.invulnerable_ticks.saturating_sub(2);
-    }
     if mob.attack_cooldown > 0 {
         mob.attack_cooldown = mob.attack_cooldown.saturating_sub(2);
     }

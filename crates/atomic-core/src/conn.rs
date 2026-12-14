@@ -633,9 +633,9 @@ fn dispatch_play_packet(
             }
         }
         play_sb::USE_ITEM => {
-            if let Ok((_hand, _seq, yaw, pitch)) = decode_use_item(payload) {
+            if let Ok((hand, _seq, yaw, pitch)) = decode_use_item(payload) {
                 let tick = tenant.game_time.load(Ordering::Relaxed);
-                tenant.handle_use_item(entity_id, Some((yaw, pitch)), tick);
+                tenant.handle_use_item(entity_id, hand, Some((yaw, pitch)), tick);
             }
         }
         play_sb::INTERACT => {

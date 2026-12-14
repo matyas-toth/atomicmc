@@ -303,41 +303,69 @@ impl TenantRuntime {
         interner: &SectionInterner,
     ) -> bool {
         let Some(idx) = g.mobs.iter().position(|m| m.entity_id == eid) else { return false };
-        let flags = atomic_data::damage_type_def(dtype).map(|d| d.tag_mask).unwrap_or(0);
-        let bypass_invul = flags & atomic_data::damage_flags::BYPASSES_INVULNERABILITY != 0;
-        let bypass_armor = flags & atomic_data::damage_flags::BYPASSES_ARMOR != 0;
-        let m = &mut g.mobs[idx];
-        if m.health <= 0.0 {
-            return false;
-        }
-        if m.ext.as_ref().is_some_and(|x| x.invulnerable) && !bypass_invul {
-            return false;
-        }
-        let mut dealt = amount;
-        if m.invulnerable_ticks > 10 && !bypass_invul {
-            let last = m.ext.as_ref().map(|x| x.last_hurt).unwrap_or(0.0);
-            if amount <= last {
-                return false;
-            }
-            dealt = amount - last;
-            m.ext_mut().last_hurt = amount;
-        } else {
-            m.ext_mut().last_hurt = amount;
-            m.invulnerable_ticks = 20;
-        }
-        if !bypass_armor {
-            let armor = m.def().armor;
-            dealt = crate::combat::apply_armor_reduction(dealt, armor, 0.0);
-        }
-        m.health -= dealt;
-        let died = m.health <= 0.0;
-        let dim = m.dimension;
-        g.broadcast_dim(dim, encode_hurt_animation(eid, 0.0, self.compression));
-        if died {
+        let from = attacker.and_then(|a| g.players.get(&a).map(|p| (a, p.x, p.z)));
+        let r = self.hurt_mob_at(g, idx, amount, dtype, from);
+        if r.died {
             let seed = g.meta.world_age as u64 ^ (eid as u64).wrapping_mul(0x2545_F491);
             self.kill_mob_locked(g, idx, attacker, 0, seed, interner);
         }
-        true
+        if r.hurt {
+            self.sync_mob_motion(g, idx);
+        }
+        r.hurt
+    }
+
+    /// `LivingEntity.hurtServer` core on `g.mobs[idx]` (the caller handles death): i-frames,
+    /// armor, damage event, and the 0.4 knockback away from `attacker = (eid, x, z)` on a fresh hit.
+    pub(crate) fn hurt_mob_at(&self, g: &mut TenantInner, idx: usize, amount: f32, dtype: i32, attacker: Option<(i32, f64, f64)>) -> MobHurt {
+        let flags = atomic_data::damage_type_def(dtype).map(|d| d.tag_mask).unwrap_or(0);
+        let bypass_invul = flags & atomic_data::damage_flags::BYPASSES_INVULNERABILITY != 0;
+        let bypass_armor = flags & atomic_data::damage_flags::BYPASSES_ARMOR != 0;
+        let on_ground = mob_on_ground(g, idx);
+        let m = &mut g.mobs[idx];
+        if m.health <= 0.0 || (m.ext.as_ref().is_some_and(|x| x.invulnerable) && !bypass_invul) {
+            return MobHurt::default();
+        }
+        let mut dealt = amount;
+        let fresh;
+        if m.invulnerable_ticks > 10 && !bypass_invul {
+            let last = m.ext.as_ref().map(|x| x.last_hurt).unwrap_or(0.0);
+            if amount <= last {
+                return MobHurt::default();
+            }
+            dealt = amount - last;
+            m.ext_mut().last_hurt = amount;
+            fresh = false;
+        } else {
+            m.ext_mut().last_hurt = amount;
+            m.invulnerable_ticks = 20;
+            fresh = true;
+        }
+        if !bypass_armor {
+            dealt = crate::combat::apply_armor_reduction(dealt, m.def().armor, 0.0);
+        }
+        m.health -= dealt;
+        let (eid, dim) = (m.entity_id, m.dimension);
+        if fresh {
+            if let Some((aeid, ax, az)) = attacker {
+                if flags & atomic_data::damage_flags::NO_KNOCKBACK == 0 {
+                    mob_knockback(m, on_ground, 0.4, ax - m.x, az - m.z);
+                }
+                m.on_damaged(Some(aeid), g.meta.world_age as u64 ^ eid as u64);
+            }
+            let src = attacker.map(|a| a.0);
+            g.broadcast_dim(dim, encode_damage_event(eid, dtype, src, src, self.compression));
+        }
+        g.broadcast_dim(dim, encode_hurt_animation(eid, 0.0, self.compression));
+        MobHurt { hurt: true, fresh, died: g.mobs[idx].health <= 0.0 }
+    }
+
+    /// Send the mob's current velocity (`hurtMarked` -> `ClientboundSetEntityMotionPacket`).
+    pub(crate) fn sync_mob_motion(&self, g: &mut TenantInner, idx: usize) {
+        if let Some(m) = g.mobs.get(idx) {
+            let (eid, dim, v) = (m.entity_id, m.dimension, (m.vx, m.vy, m.vz));
+            g.broadcast_dim(dim, encode_set_entity_motion(eid, v.0, v.1, v.2, self.compression));
+        }
     }
 
     fn cmd_scoreboard(&self, g: &mut TenantInner, src_eid: i32, src: &Source, line: &str, a: &[&str]) {
@@ -442,4 +470,40 @@ impl TenantRuntime {
             _ => bad(self, g),
         }
     }
+}
+
+/// Outcome of a mob hurt.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct MobHurt {
+    pub hurt: bool,
+    /// A fresh hit (not an i-frame top-up): knockback and damage event were applied.
+    pub fresh: bool,
+    pub died: bool,
+}
+
+/// Whether the mob stands on a collidable block (its feet box touches one just below).
+pub(crate) fn mob_on_ground(g: &TenantInner, idx: usize) -> bool {
+    let m = &g.mobs[idx];
+    let Some(w) = g.world_for(m.dimension) else { return false };
+    let s = if m.is_baby { 0.5 } else { 1.0 };
+    let bb = atomic_world::physics::Aabb::of_entity(m.x, m.y - 0.01, m.z, m.def().width as f64 * s, 0.01);
+    !atomic_world::physics::block_collisions(w, &bb).is_empty()
+}
+
+/// `LivingEntity.knockback(strength, x, z)`.
+pub(crate) fn mob_knockback(m: &mut crate::mob_ai::WorldMob, on_ground: bool, strength: f64, x: f64, z: f64) {
+    let strength = strength * (1.0 - m.def().knockback_res as f64).max(0.0);
+    if strength <= 0.0 {
+        return;
+    }
+    let (mut x, mut z) = (x, z);
+    if x * x + z * z < 1.0e-5 {
+        x = 1.0e-2;
+        z = 0.0;
+    }
+    let len = (x * x + z * z).sqrt();
+    let (kx, kz) = (x / len * strength, z / len * strength);
+    m.vx = m.vx / 2.0 - kx;
+    m.vy = if on_ground { (m.vy / 2.0 + strength).min(0.4) } else { m.vy };
+    m.vz = m.vz / 2.0 - kz;
 }

@@ -510,6 +510,64 @@ def decode_chunk_packet(
     }
 
 
+class LazyChunk(dict):
+    """A decoded `LEVEL_CHUNK_WITH_LIGHT` that is parsed on first access.
+
+    Chunk palettes are unpacked in pure Python, which is expensive; most received chunks are
+    never inspected, so decoding is deferred until a key is read. The decoded mapping is
+    identical to `decode_chunk_packet`'s result for every target.
+    """
+
+    __slots__ = ("_payload", "_num_sections", "_min_y")
+
+    def __init__(self, payload: bytes, num_sections: int, min_y: int) -> None:
+        super().__init__()
+        self._payload: bytes | None = bytes(payload)
+        self._num_sections = num_sections
+        self._min_y = min_y
+
+    def _ensure(self) -> None:
+        if self._payload is not None:
+            payload, self._payload = self._payload, None
+            dict.update(self, decode_chunk_packet(payload, self._num_sections, self._min_y))
+
+    def __getitem__(self, key):
+        self._ensure()
+        return dict.__getitem__(self, key)
+
+    def get(self, key, default=None):
+        self._ensure()
+        return dict.get(self, key, default)
+
+    def __contains__(self, key) -> bool:
+        self._ensure()
+        return dict.__contains__(self, key)
+
+    def __iter__(self):
+        self._ensure()
+        return dict.__iter__(self)
+
+    def __len__(self) -> int:
+        self._ensure()
+        return dict.__len__(self)
+
+    def keys(self):
+        self._ensure()
+        return dict.keys(self)
+
+    def values(self):
+        self._ensure()
+        return dict.values(self)
+
+    def items(self):
+        self._ensure()
+        return dict.items(self)
+
+    def __repr__(self) -> str:
+        self._ensure()
+        return dict.__repr__(self)
+
+
 class ProtocolClient:
     """Synchronous MC 1.21.8 Protocol 772 client for deterministic parity testing."""
 
@@ -902,8 +960,8 @@ class ProtocolClient:
                 seq = PacketReader(payload).read_varint()
                 self._emit("block_changed_ack", sequence=seq)
             elif pid == CB_LEVEL_CHUNK_WITH_LIGHT:
-                ch = decode_chunk_packet(payload, self.num_sections, self.min_y)
-                self.chunks[(ch["chunk_x"], ch["chunk_z"])] = ch
+                cx, cz = struct.unpack_from(">ii", payload, 0)
+                self.chunks[(cx, cz)] = LazyChunk(payload, self.num_sections, self.min_y)
             elif pid == CB_SET_HEALTH:
                 r = PacketReader(payload)
                 self.health = r.read_f32()

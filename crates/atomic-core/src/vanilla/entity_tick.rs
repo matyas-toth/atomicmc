@@ -542,3 +542,22 @@ pub fn tick_falling_block(world: &TenantWorld, fb: &mut FallingBlockEntity) -> F
     fb.vz = v[2] * 0.98;
     outcome
 }
+
+/// `ExperienceOrb.getExperienceValue`: the largest orb denomination for `v` remaining points.
+pub fn xp_orb_value(v: i32) -> i32 {
+    const TIERS: [i32; 26] = [
+        81335063, 40667527, 20333759, 10166857, 5083423, 2541701, 1270849, 635413, 317701, 158849, 79423, 39709,
+        19853, 9923, 4957, 2477, 1237, 617, 307, 149, 73, 37, 17, 7, 3, 1,
+    ];
+    if v > 162670129 {
+        return v - 100000;
+    }
+    // Above 4957 the thresholds are strict (`>`), below inclusive (`>=`).
+    for (i, &t) in TIERS.iter().enumerate() {
+        let hit = if i <= 14 { v > t } else { v >= t };
+        if hit {
+            return t;
+        }
+    }
+    1
+}

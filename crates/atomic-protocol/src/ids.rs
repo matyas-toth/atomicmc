@@ -94,6 +94,7 @@ pub mod play_cb {
     pub const CONTAINER_SET_DATA: i32 = 0x13;
     pub const CONTAINER_SET_SLOT: i32 = 0x14;
     pub const DAMAGE_EVENT: i32 = 0x19;
+    pub const COOLDOWN: i32 = 0x16;
     pub const DISCONNECT: i32 = 0x1C;
     pub const ENTITY_EVENT: i32 = 0x1E;
     pub const EXPLODE: i32 = 0x20;
