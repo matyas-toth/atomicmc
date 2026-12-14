@@ -21,11 +21,15 @@ OUT = os.path.join(ROOT, "crates", "atomic-data", "src", "generated", "state_pro
 
 
 def main() -> int:
-    props = json.load(open(sys.argv[1] if len(sys.argv) > 1 else DUMP, encoding="utf-8"))["props"]
+    dump = json.load(open(sys.argv[1] if len(sys.argv) > 1 else DUMP, encoding="utf-8"))
+    props = dump["props"]
     with open(OUT, "wb") as f:
         for v in props:
             f.write(struct.pack("<H", v & 0xFFFF))
-    print(f"wrote {len(props)} states -> {OUT}")
+    # BlockState.instrument() ordinal per state (NoteBlockInstrument order)
+    with open(os.path.join(os.path.dirname(OUT), "state_instrument.bin"), "wb") as f:
+        f.write(bytes(dump["instrument"]))
+    print(f"wrote {len(props)} states -> {OUT} (+ instruments: {[n for n, _ in dump['instrument_names']]})")
     return 0
 
 

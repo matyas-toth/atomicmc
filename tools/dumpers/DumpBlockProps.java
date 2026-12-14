@@ -57,6 +57,18 @@ public class DumpBlockProps {
                 if (id > 0) out.print(",");
                 out.print(v);
             }
+            out.print("],\"instrument\":[");
+            for (int id = 0; id < n; id++) {
+                BlockState s = Block.BLOCK_STATE_REGISTRY.byId(id);
+                if (id > 0) out.print(",");
+                out.print(s.instrument().ordinal());
+            }
+            out.print("],\"instrument_names\":[");
+            net.minecraft.world.level.block.state.properties.NoteBlockInstrument[] ins = net.minecraft.world.level.block.state.properties.NoteBlockInstrument.values();
+            for (int i = 0; i < ins.length; i++) {
+                if (i > 0) out.print(",");
+                out.print("[\"" + ins[i].getSerializedName() + "\"," + (ins[i].worksAboveNoteBlock() ? 1 : 0) + "]");
+            }
             out.println("]}");
         }
         System.exit(0);

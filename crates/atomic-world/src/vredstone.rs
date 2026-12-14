@@ -226,6 +226,26 @@ pub enum Kind {
     Rail,
     /// `StairBlock` (corner shapes from horizontal neighbours).
     Stairs,
+    /// Blocks that pop when unsupported (`updateShape` -> scheduled survival check).
+    Plant(PlantRule),
+    /// `ScaffoldingBlock` (distance / bottom recomputed one tick after a shape update).
+    Scaffolding,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlantRule {
+    Cactus,
+    SugarCane,
+    Bamboo,
+    ChorusFlower,
+    ChorusPlant,
+    DripleafStem,
+    HangingMoss,
+    /// `GrowingPlantHeadBlock` growing up (`down = false`) or down.
+    GrowHead { down: bool, body: &'static str },
+    /// `GrowingPlantBodyBlock`.
+    GrowBody { down: bool, head: &'static str },
+    SoulFire,
 }
 
 fn kind_of_name(n: &str) -> Kind {
@@ -253,6 +273,23 @@ fn kind_of_name(n: &str) -> Kind {
         "wall_torch" | "soul_wall_torch" | "copper_wall_torch" => Kind::WallTorchPlain,
         "rail" | "powered_rail" | "activator_rail" => Kind::Rail,
         n if n.ends_with("_stairs") => Kind::Stairs,
+        "cactus" => Kind::Plant(PlantRule::Cactus),
+        "sugar_cane" => Kind::Plant(PlantRule::SugarCane),
+        "bamboo" => Kind::Plant(PlantRule::Bamboo),
+        "chorus_flower" => Kind::Plant(PlantRule::ChorusFlower),
+        "chorus_plant" => Kind::Plant(PlantRule::ChorusPlant),
+        "big_dripleaf_stem" => Kind::Plant(PlantRule::DripleafStem),
+        "pale_hanging_moss" => Kind::Plant(PlantRule::HangingMoss),
+        "cave_vines" => Kind::Plant(PlantRule::GrowHead { down: true, body: "cave_vines_plant" }),
+        "weeping_vines" => Kind::Plant(PlantRule::GrowHead { down: true, body: "weeping_vines_plant" }),
+        "twisting_vines" => Kind::Plant(PlantRule::GrowHead { down: false, body: "twisting_vines_plant" }),
+        "kelp" => Kind::Plant(PlantRule::GrowHead { down: false, body: "kelp_plant" }),
+        "cave_vines_plant" => Kind::Plant(PlantRule::GrowBody { down: true, head: "cave_vines" }),
+        "weeping_vines_plant" => Kind::Plant(PlantRule::GrowBody { down: true, head: "weeping_vines" }),
+        "twisting_vines_plant" => Kind::Plant(PlantRule::GrowBody { down: false, head: "twisting_vines" }),
+        "kelp_plant" => Kind::Plant(PlantRule::GrowBody { down: false, head: "kelp" }),
+        "soul_fire" => Kind::Plant(PlantRule::SoulFire),
+        "scaffolding" => Kind::Scaffolding,
         n if n.ends_with("copper_bulb") => Kind::Bulb,
         n if n.ends_with("_button") => Kind::Button { ticks: if n == "stone_button" || n == "polished_blackstone_button" { 20 } else { 30 } },
         n if n.ends_with("_pressure_plate") => Kind::Plate { weighted: false },
@@ -1091,6 +1128,18 @@ fn update_shape(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, dir: D
                 st
             }
         }
+        Kind::NoteBlock => {
+            if dir.axis() == 1 {
+                note_block_instrument(w, pos, st)
+            } else {
+                st
+            }
+        }
+        Kind::Scaffolding => {
+            schedule_tick(w, cx, pos, bid(st), 1, prio::NORMAL);
+            st
+        }
+        Kind::Plant(rule) => plant_update_shape(w, cx, pos, st, rule, dir, ns),
         Kind::PistonHead => {
             if dir.opposite() == facing(st) && !piston_head_can_survive(w, pos, st) {
                 blocks::AIR
@@ -1186,6 +1235,12 @@ fn on_place(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, old: u16, 
         Kind::Hopper => {
             if !same {
                 hopper_check_powered(w, cx, pos, st);
+            }
+        }
+        // BaseFireBlock.onPlace: fire that cannot survive here is removed immediately
+        Kind::Plant(PlantRule::SoulFire) => {
+            if !same && !plant_can_survive(w, pos, PlantRule::SoulFire) {
+                remove_block(w, cx, pos);
             }
         }
         Kind::Piston => {
@@ -1303,6 +1358,12 @@ fn tick_block(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
             }
         }
         Kind::Dispenser => cx.out.triggered_dispensers.push(pos),
+        Kind::Plant(rule) => {
+            if !plant_can_survive(w, pos, rule) {
+                destroy_block(w, cx, pos, true, UPDATE_LIMIT);
+            }
+        }
+        Kind::Scaffolding => scaffolding_tick(w, cx, pos, st),
         _ => {}
     }
 }
@@ -2457,5 +2518,259 @@ pub fn placement_shape(w: &TenantWorld, pos: BlockPos, st: u16) -> u16 {
             setb(st, "locked", repeater_locked(w, &cx, pos, st))
         }
         _ => st,
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Plants and other support-dependent blocks
+// ---------------------------------------------------------------------------------------------
+
+fn block_tag_has(name: &str, st: u16) -> bool {
+    static CACHE: std::sync::OnceLock<FxHashMap<&'static str, u16>> = std::sync::OnceLock::new();
+    let m = CACHE.get_or_init(|| atomic_data::BLOCK_TAG_NAMES.iter().map(|&(n, id)| (n, id)).collect());
+    m.get(name).is_some_and(|&t| atomic_data::block_has_tag(t, bid(st)))
+}
+
+fn is_water_fluid(st: u16) -> bool {
+    blocks::is_water(st) || atomic_data::is_waterlogged(st) || blocks::is_bubble_column(st)
+}
+
+/// `canSurvive` of the support-dependent plants.
+fn plant_can_survive(w: &TenantWorld, pos: BlockPos, rule: PlantRule) -> bool {
+    let below = w.get_block(rel(pos, Dir::Down));
+    let above = w.get_block(rel(pos, Dir::Up));
+    match rule {
+        PlantRule::Cactus => {
+            for d in Dir::HORIZONTAL {
+                let n = w.get_block(rel(pos, d));
+                if blocks::is_solid_collision(n) || blocks::is_lava(n) {
+                    return false;
+                }
+            }
+            (block_named(below, "cactus") || block_tag_has("sand", below)) && !blocks::is_fluid(above)
+        }
+        PlantRule::SugarCane => {
+            if block_named(below, "sugar_cane") {
+                return true;
+            }
+            if block_tag_has("dirt", below) || block_tag_has("sand", below) {
+                let bp = rel(pos, Dir::Down);
+                return Dir::HORIZONTAL.iter().any(|&d| {
+                    let n = w.get_block(rel(bp, d));
+                    is_water_fluid(n) || block_named(n, "frosted_ice")
+                });
+            }
+            false
+        }
+        PlantRule::Bamboo => block_tag_has("bamboo_plantable_on", below),
+        PlantRule::ChorusFlower => {
+            if block_named(below, "chorus_plant") || block_named(below, "end_stone") {
+                return true;
+            }
+            if !blocks::is_air(below) {
+                return false;
+            }
+            let mut found = false;
+            for d in Dir::HORIZONTAL {
+                let n = w.get_block(rel(pos, d));
+                if block_named(n, "chorus_plant") {
+                    if found {
+                        return false;
+                    }
+                    found = true;
+                } else if !blocks::is_air(n) {
+                    return false;
+                }
+            }
+            found
+        }
+        PlantRule::ChorusPlant => {
+            let vertical_blocked = !blocks::is_air(above) && !blocks::is_air(below);
+            for d in Dir::HORIZONTAL {
+                let np = rel(pos, d);
+                if block_named(w.get_block(np), "chorus_plant") {
+                    if vertical_blocked {
+                        return false;
+                    }
+                    let b = w.get_block(rel(np, Dir::Down));
+                    if block_named(b, "chorus_plant") || block_named(b, "end_stone") {
+                        return true;
+                    }
+                }
+            }
+            block_named(below, "chorus_plant") || block_named(below, "end_stone")
+        }
+        PlantRule::DripleafStem => {
+            (block_named(below, "big_dripleaf_stem") || block_tag_has("big_dripleaf_placeable", below))
+                && (block_named(above, "big_dripleaf_stem") || block_named(above, "big_dripleaf"))
+        }
+        PlantRule::HangingMoss => block_named(above, "pale_hanging_moss") || face_sturdy(above, Dir::Down),
+        PlantRule::GrowHead { down, body } => {
+            let growth = if down { Dir::Down } else { Dir::Up };
+            let attach = w.get_block(rel(pos, growth.opposite()));
+            let head = atomic_data::block_def_for_state(attach).name;
+            let me = if down { body.trim_end_matches("_plant") } else { body.trim_end_matches("_plant") };
+            grow_can_attach(attach) && (head == me || head == body || face_sturdy(attach, growth))
+        }
+        PlantRule::GrowBody { down, head } => {
+            let growth = if down { Dir::Down } else { Dir::Up };
+            let attach = w.get_block(rel(pos, growth.opposite()));
+            let n = atomic_data::block_def_for_state(attach).name;
+            let body = format!("{head}_plant");
+            grow_can_attach(attach) && (n == head || n == body || face_sturdy(attach, growth))
+        }
+        PlantRule::SoulFire => block_tag_has("soul_fire_base_blocks", below),
+    }
+}
+
+/// `GrowingPlantBlock.canAttachTo` (kelp refuses magma blocks).
+fn grow_can_attach(st: u16) -> bool {
+    !block_named(st, "magma_block")
+}
+
+fn plant_update_shape(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, rule: PlantRule, dir: Dir, ns: u16) -> u16 {
+    match rule {
+        PlantRule::SoulFire => {
+            if plant_can_survive(w, pos, rule) {
+                st
+            } else {
+                blocks::AIR
+            }
+        }
+        PlantRule::GrowHead { down, body } => {
+            let growth = if down { Dir::Down } else { Dir::Up };
+            if dir == growth.opposite() && !plant_can_survive(w, pos, rule) {
+                schedule_tick(w, cx, pos, bid(st), 1, prio::NORMAL);
+            }
+            let n = atomic_data::block_def_for_state(ns).name;
+            if dir == growth && (bid(ns) == bid(st) || n == body) {
+                // updateBodyAfterConvertedFromHead
+                let mut b = atomic_data::default_state_by_name(body).unwrap_or(st);
+                if let Some(v) = prop(st, "berries") {
+                    b = set(b, "berries", v);
+                }
+                return b;
+            }
+            st
+        }
+        PlantRule::GrowBody { down, head } => {
+            let growth = if down { Dir::Down } else { Dir::Up };
+            if dir == growth.opposite() && !plant_can_survive(w, pos, rule) {
+                schedule_tick(w, cx, pos, bid(st), 1, prio::NORMAL);
+            }
+            let n = atomic_data::block_def_for_state(ns).name;
+            if dir == growth && bid(ns) != bid(st) && n != head {
+                // head.getStateForPlacement(random): age = random.nextInt(25)
+                let seed = (cx.time ^ ((pos.x as u64) << 20) ^ ((pos.z as u64) << 40) ^ pos.y as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+                let age = ((seed >> 33) % 25) as u8;
+                let mut h = atomic_data::default_state_by_name(head).unwrap_or(st);
+                h = seti(h, "age", age);
+                if let Some(v) = prop(st, "berries") {
+                    h = set(h, "berries", v);
+                }
+                return h;
+            }
+            st
+        }
+        PlantRule::DripleafStem => {
+            if dir.axis() == 1 && !plant_can_survive(w, pos, rule) {
+                schedule_tick(w, cx, pos, bid(st), 1, prio::NORMAL);
+            }
+            st
+        }
+        _ => {
+            if !plant_can_survive(w, pos, rule) {
+                schedule_tick(w, cx, pos, bid(st), 1, prio::NORMAL);
+            }
+            st
+        }
+    }
+}
+
+/// `NoteBlock.setInstrument`: a mob head above wins, otherwise the block below.
+fn note_block_instrument(w: &TenantWorld, pos: BlockPos, st: u16) -> u16 {
+    use atomic_data::state_props as sp;
+    let above = sp::instrument(w.get_block(rel(pos, Dir::Up)));
+    let ins = if sp::instrument_works_above(above) {
+        above
+    } else {
+        let below = sp::instrument(w.get_block(rel(pos, Dir::Down)));
+        if sp::instrument_works_above(below) {
+            0
+        } else {
+            below
+        }
+    };
+    set(st, "instrument", sp::INSTRUMENTS[ins as usize % sp::INSTRUMENTS.len()])
+}
+
+/// `ScaffoldingBlock.getDistance`.
+fn scaffolding_distance(w: &TenantWorld, pos: BlockPos) -> u8 {
+    let below = w.get_block(rel(pos, Dir::Down));
+    let mut i = 7u8;
+    if kind(below) == Kind::Scaffolding {
+        i = int(below, "distance");
+    } else if face_sturdy(below, Dir::Up) {
+        return 0;
+    }
+    for d in Dir::HORIZONTAL {
+        let n = w.get_block(rel(pos, d));
+        if kind(n) == Kind::Scaffolding {
+            i = i.min(int(n, "distance") + 1);
+            if i == 1 {
+                break;
+            }
+        }
+    }
+    i
+}
+
+/// `ScaffoldingBlock.tick`.
+fn scaffolding_tick(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
+    let d = scaffolding_distance(w, pos);
+    let bottom = d != 0 && kind(w.get_block(rel(pos, Dir::Down))) != Kind::Scaffolding;
+    let ns = setb(seti(st, "distance", d), "bottom", bottom);
+    if d == 7 {
+        if int(st, "distance") == 7 {
+            // FallingBlockEntity.fall
+            let fluid = if atomic_data::is_waterlogged(st) { blocks::WATER } else { blocks::AIR };
+            set_block(w, cx, pos, fluid, UPDATE_ALL, UPDATE_LIMIT);
+            cx.out.falling_blocks.push((pos, ns));
+        } else {
+            destroy_block(w, cx, pos, true, UPDATE_LIMIT);
+        }
+    } else if ns != st {
+        set_block(w, cx, pos, ns, UPDATE_ALL, UPDATE_LIMIT);
+    }
+}
+
+/// `DaylightDetectorBlock.updateSignalStrength` for every detector (called when
+/// `gameTime % 20 == 0`). `sky_darken` is `Level.getSkyDarken()`, `sun_angle` is
+/// `getSunAngle(1.0)` in radians.
+pub fn update_daylight_detectors(w: &mut TenantWorld, cx: &mut Cx, sky_darken: i32, sun_angle: f32) {
+    if w.daylight_detectors.is_empty() {
+        return;
+    }
+    let has_sky = w.dimension == crate::Dimension::Overworld;
+    let mut list: Vec<BlockPos> = w.daylight_detectors.iter().copied().collect();
+    list.sort_by_key(|p| (p.x, p.y, p.z));
+    for pos in list {
+        let st = w.get_block(pos);
+        if !block_named(st, "daylight_detector") {
+            continue;
+        }
+        let sky = if has_sky { crate::lighting::sample_light_at(w, pos).0 as i32 } else { 0 };
+        let mut i = sky - sky_darken;
+        if flag(st, "inverted") {
+            i = 15 - i;
+        } else if i > 0 {
+            let f = if sun_angle < std::f32::consts::PI { 0.0 } else { std::f32::consts::TAU };
+            let a = sun_angle + (f - sun_angle) * 0.2;
+            i = (i as f32 * a.cos()).round() as i32;
+        }
+        let i = i.clamp(0, 15) as u8;
+        if int(st, "power") != i {
+            set_block(w, cx, pos, seti(st, "power", i), UPDATE_ALL, UPDATE_LIMIT);
+        }
     }
 }

@@ -94,6 +94,11 @@ pub struct ScheduledBlockTick {
     pub kind: ScheduledTickKind,
 }
 
+fn daylight_detector_block() -> u16 {
+    static ID: std::sync::OnceLock<u16> = std::sync::OnceLock::new();
+    *ID.get_or_init(|| atomic_data::block_id_by_name("daylight_detector").unwrap_or(u16::MAX))
+}
+
 impl WorldMutationEvents {
     /// Append another event batch (in order).
     pub fn absorb(&mut self, o: WorldMutationEvents) {
@@ -153,6 +158,8 @@ pub struct TenantWorld {
     /// Vanilla redstone engine state (scheduled block ticks, torch toggles, comparator
     /// outputs); created on first use.
     pub vr: Option<Box<crate::vredstone::VrState>>,
+    /// `DaylightDetectorBlockEntity` positions (ticked every 20 game ticks by the server).
+    pub daylight_detectors: FxHashSet<BlockPos>,
 }
 
 impl TenantWorld {
@@ -172,6 +179,7 @@ impl TenantWorld {
             container_signals: FxHashMap::default(),
             sculk_sensors: FxHashSet::default(),
             vr: None,
+            daylight_detectors: FxHashSet::default(),
         }
     }
 
@@ -359,6 +367,12 @@ impl TenantWorld {
         let old = self.get_block(pos);
         if old == new_state {
             return None;
+        }
+        let dd = daylight_detector_block();
+        if atomic_data::state_to_block_id(new_state) == dd {
+            self.daylight_detectors.insert(pos);
+        } else if atomic_data::state_to_block_id(old) == dd {
+            self.daylight_detectors.remove(&pos);
         }
 
         let cpos = ChunkPos::from_block(pos.x, pos.z);

@@ -110,6 +110,27 @@ pub mod state_props {
         get(state) & (1 << 12) != 0
     }
 
+    static INSTRUMENT: &[u8] = include_bytes!("generated/state_instrument.bin");
+
+    /// `NoteBlockInstrument` serialized names in ordinal order.
+    pub const INSTRUMENTS: [&str; 23] = [
+        "harp", "basedrum", "snare", "hat", "bass", "flute", "bell", "guitar", "chime", "xylophone",
+        "iron_xylophone", "cow_bell", "didgeridoo", "bit", "banjo", "pling", "zombie", "skeleton", "creeper",
+        "dragon", "wither_skeleton", "piglin", "custom_head",
+    ];
+
+    /// `BlockState.instrument()` ordinal.
+    #[inline]
+    pub fn instrument(state: u16) -> u8 {
+        INSTRUMENT.get(state as usize).copied().unwrap_or(0)
+    }
+
+    /// `NoteBlockInstrument.worksAboveNoteBlock()` (mob heads).
+    #[inline]
+    pub fn instrument_works_above(ordinal: u8) -> bool {
+        ordinal >= 16
+    }
+
     /// `destroySpeed == -1` (bedrock, barriers, portals, ...).
     #[inline]
     pub fn unbreakable(state: u16) -> bool {

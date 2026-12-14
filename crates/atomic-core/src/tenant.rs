@@ -6366,13 +6366,8 @@ impl TenantRuntime {
         }
 
         // Level.isBrightOutside: skyDarken < 4 (Level.updateSkyBrightness)
-        let day = guard.meta.time_of_day.rem_euclid(24_000) as f64;
-        let d = (day / 24000.0 - 0.25).rem_euclid(1.0);
-        let celestial = (d * 2.0 + (0.5 - (d * std::f64::consts::PI).cos() / 2.0)) / 3.0;
+        let (sky_darken, _) = sky_darken_and_angle(guard);
         let rain = if guard.raining { 1.0 } else { 0.0 };
-        let thunder = if guard.thundering { 1.0 } else { 0.0 };
-        let d2 = 0.5 + 2.0 * ((celestial * std::f64::consts::TAU).cos()).clamp(-0.25, 0.25);
-        let sky_darken = ((1.0 - d2 * (1.0 - rain * 5.0 / 16.0) * (1.0 - thunder * 5.0 / 16.0)) * 11.0) as i32;
         if sky_darken >= 4 {
             return;
         }
@@ -7528,6 +7523,22 @@ impl TenantRuntime {
                 crate::vanilla::menu::broadcast_changes(&mut guard, veid, comp);
             }
             timings.vitals_ns += t0.elapsed().as_nanos() as u64;
+        }
+
+        // DaylightDetectorBlockEntity.tick: every 20 game ticks
+        if runs_normally && guard.meta.world_age.rem_euclid(20) == 0 {
+            let (darken, celestial) = sky_darken_and_angle(&guard);
+            let angle = (celestial * std::f64::consts::TAU) as f32;
+            for dim in [Dimension::Overworld, Dimension::TheNether, Dimension::TheEnd] {
+                let has = guard.world_for(dim).is_some_and(|w| !w.daylight_detectors.is_empty());
+                if has {
+                    let now = guard.meta.world_age.max(0) as u64;
+                    let ev = guard.world_for_mut(dim).redstone_action(now, interner, |w, cx| {
+                        atomic_world::vredstone::update_daylight_detectors(w, cx, darken, angle)
+                    });
+                    self.broadcast_world_events_locked(&mut guard, dim, ev);
+                }
+            }
         }
 
         // 3b. Falling blocks
@@ -9365,4 +9376,16 @@ fn can_take_down(be: &BlockEntityState, slot: usize, item: ItemStack) -> bool {
         BlockEntityState::BrewingStand(_) => slot != 3 || items::item_name(item.item_id) == "glass_bottle",
         _ => true,
     }
+}
+
+/// `Level.updateSkyBrightness` skyDarken and `getTimeOfDay(1.0)` (celestial angle, 0..1).
+pub(crate) fn sky_darken_and_angle(g: &TenantInner) -> (i32, f64) {
+    let day = g.meta.time_of_day.rem_euclid(24_000) as f64;
+    let d = (day / 24000.0 - 0.25).rem_euclid(1.0);
+    let celestial = (d * 2.0 + (0.5 - (d * std::f64::consts::PI).cos() / 2.0)) / 3.0;
+    let rain = if g.raining { 1.0 } else { 0.0 };
+    let thunder = if g.thundering { 1.0 } else { 0.0 };
+    let d2 = 0.5 + 2.0 * ((celestial * std::f64::consts::TAU).cos()).clamp(-0.25, 0.25);
+    let sky_darken = ((1.0 - d2 * (1.0 - rain * 5.0 / 16.0) * (1.0 - thunder * 5.0 / 16.0)) * 11.0) as i32;
+    (sky_darken, celestial)
 }
