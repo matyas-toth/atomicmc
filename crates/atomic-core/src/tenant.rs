@@ -46,7 +46,6 @@ use atomic_world::overlay::{
     encode_chunk_from_snapshot_dim, ChunkOverlaySnapshot, SharedChunkWireCache,
     TenantWorld, WorldMutationEvents,
 };
-use atomic_world::redstone;
 use atomic_world::section::SectionInterner;
 use atomic_world::{ChunkPos, Dimension};
 use bytes::Bytes;
@@ -278,6 +277,34 @@ impl TenantInner {
             Dimension::TheEnd => self.end_world.as_deref().unwrap_or(&self.world),
         };
         (&mut self.dropped_items, w)
+    }
+
+    /// `Level.playSound(except, x, y, z, sound, source, volume, pitch)`: heard within
+    /// `volume > 1 ? 16 * volume : 16` blocks.
+    #[allow(clippy::too_many_arguments)]
+    pub fn play_sound(
+        &self,
+        dim: Dimension,
+        at: (f64, f64, f64),
+        name: &str,
+        source: i32,
+        volume: f32,
+        pitch: f32,
+        except: Option<i32>,
+        comp: Option<usize>,
+    ) {
+        let Some(id) = atomic_data::sound_event_id(name) else { return };
+        let range = if volume > 1.0 { 16.0 * volume as f64 } else { 16.0 };
+        let mut pkt: Option<Bytes> = None;
+        for p in self.players.values() {
+            let d2 = (p.x - at.0).powi(2) + (p.y - at.1).powi(2) + (p.z - at.2).powi(2);
+            if p.dimension != dim || Some(p.entity_id) == except || d2 >= range * range {
+                continue;
+            }
+            let seed = self.meta.world_age;
+            let b = pkt.get_or_insert_with(|| encode_sound(id, source, at, volume, pitch, seed, comp));
+            let _ = p.tx.try_send(b.clone());
+        }
     }
 
     pub fn broadcast_dim(&self, dim: Dimension, pkt: Bytes) {
@@ -1058,9 +1085,6 @@ impl TenantRuntime {
                 );
             }
         }
-        for fizz_pos in ev.fizzes {
-            guard.broadcast_dim(dim, encode_level_event(1501, fizz_pos, 0, false, comp));
-        }
         for tnt_pos in ev.ignited_tnt {
             self.spawn_primed_tnt_locked(guard, dim, tnt_pos);
         }
@@ -1072,8 +1096,22 @@ impl TenantRuntime {
                 self.spawn_dropped_item_locked(guard, dim, it, pos.x as f64 + 0.5, pos.y as f64 + 0.5, pos.z as f64 + 0.5);
             }
         }
+        // Block.dropResources without break particles (fluid wash-out, leaf decay, rails)
+        for (pos, old) in ev.drops {
+            let seed = guard.meta.world_age as u64 ^ ((pos.x as u64) << 20) ^ (pos.z as u64) ^ 0x5bd1;
+            for it in blocks::roll_block_survival_drops(old, ItemStack::EMPTY, seed) {
+                self.spawn_dropped_item_locked(guard, dim, it, pos.x as f64 + 0.5, pos.y as f64 + 0.5, pos.z as f64 + 0.5);
+            }
+        }
         for (id, pos, data) in ev.level_events {
             guard.broadcast_dim(dim, encode_level_event(id, pos, data, false, comp));
+        }
+        for (name, pos, volume, pitch) in ev.sounds {
+            let at = (pos.x as f64 + 0.5, pos.y as f64 + 0.5, pos.z as f64 + 0.5);
+            guard.play_sound(dim, at, name, SOUND_BLOCKS, volume, pitch, None, comp);
+        }
+        for pos in ev.entity_checks {
+            self.block_entity_check_locked(guard, dim, pos);
         }
         for (pos, id, param, block) in ev.block_events {
             guard.broadcast_dim(dim, encode_block_event(pos, id, param, block as i32, comp));
@@ -1086,6 +1124,74 @@ impl TenantRuntime {
         for dpos in ev.triggered_dispensers {
             self.dispense_from_locked(guard, dim, dpos);
         }
+    }
+
+    /// Copy game rules, weather and time of day into the per-dimension block engine state.
+    fn refresh_level_env_locked(&self, guard: &mut TenantInner) {
+        use crate::vanilla::gamerules::rule;
+        let (darken, celestial) = sky_darken_and_angle(guard);
+        let day = guard.meta.time_of_day.rem_euclid(24_000);
+        let r = &guard.gamerules;
+        let env = atomic_world::overlay::LevelEnv {
+            water_source_conversion: r.get_bool(rule::WATER_SOURCE_CONVERSION),
+            lava_source_conversion: r.get_bool(rule::LAVA_SOURCE_CONVERSION),
+            do_fire_tick: r.get_bool(rule::DO_FIRE_TICK),
+            do_vines_spread: r.get_bool(rule::DO_VINES_SPREAD),
+            do_mob_spawning: r.get_bool(rule::DO_MOB_SPAWNING),
+            raining: guard.raining,
+            thundering: guard.thundering,
+            difficulty: guard.settings.difficulty,
+            sky_darken: darken.clamp(0, 15) as u8,
+            natural_night: (12_600..=23_400).contains(&day),
+            turtle_egg_window: celestial > 0.65 && celestial < 0.69,
+        };
+        for dim in [Dimension::Overworld, Dimension::TheNether, Dimension::TheEnd] {
+            if guard.world_for(dim).is_some_and(|w| w.env != env) {
+                guard.world_for_mut(dim).env = env;
+            }
+        }
+    }
+
+    /// Re-check entities on a tripwire or detector rail (`checkPressed`).
+    fn block_entity_check_locked(&self, guard: &mut TenantInner, dim: Dimension, pos: BlockPos) {
+        let st = guard.world_for(dim).map(|w| w.get_block(pos)).unwrap_or(blocks::AIR);
+        let name = atomic_data::block_def_for_state(st).name;
+        let bb = |x: f64, y: f64, z: f64, w: f64, h: f64, b: [f64; 6]| {
+            let hw = w / 2.0;
+            x - hw < b[3] && x + hw > b[0] && y < b[4] && y + h > b[1] && z - hw < b[5] && z + hw > b[2]
+        };
+        let (px, py, pz) = (pos.x as f64, pos.y as f64, pos.z as f64);
+        let ev = match name {
+            "tripwire" => {
+                let attached = atomic_data::block_state::get_property(st, "attached") == Some("true");
+                let (y0, y1) = if attached { (1.0 / 16.0, 2.5 / 16.0) } else { (0.0, 0.5) };
+                let b = [px, py + y0, pz, px + 1.0, py + y1, pz + 1.0];
+                let pressed = guard.players.values().any(|p| p.dimension == dim && p.gamemode != 3 && bb(p.x, p.y, p.z, 0.6, 1.8, b))
+                    || guard.mobs.iter().any(|m| {
+                        m.dimension == dim && {
+                            let (w, h) = atomic_data::entity_def(m.entity_type_id).map(|d| (d.width as f64, d.height as f64)).unwrap_or((0.6, 1.8));
+                            bb(m.x, m.y, m.z, w, h, b)
+                        }
+                    })
+                    || guard.dropped_items.iter().any(|i| i.dimension == dim && bb(i.x, i.y, i.z, 0.25, 0.25, b));
+                let now = guard.meta.world_age.max(0) as u64;
+                guard.world_for_mut(dim).redstone_action(now, &self.interner, |w, cx| {
+                    atomic_world::behavior::tripwire_check(w, cx, pos, pressed)
+                })
+            }
+            "detector_rail" => {
+                let b = [px + 0.2, py, pz + 0.2, px + 0.8, py + 0.8, pz + 0.8];
+                let occupied = guard.vehicles.iter().any(|v| {
+                    v.dimension == dim && !matches!(v.kind, VehicleKind::Boat) && bb(v.x, v.y, v.z, 0.98, 0.7, b)
+                });
+                let now = guard.meta.world_age.max(0) as u64;
+                guard.world_for_mut(dim).redstone_action(now, &self.interner, |w, cx| {
+                    atomic_world::rails::detector_check(w, cx, pos, occupied)
+                })
+            }
+            _ => return,
+        };
+        self.broadcast_world_events_locked(guard, dim, ev);
     }
 
     /// Vanilla `DispenserBlock.dispenseFrom` / `DropperBlock.dispenseFrom`.
@@ -2734,10 +2840,12 @@ impl TenantRuntime {
                     used_bm = true;
                 }
             } else if clicked == blocks::OAK_SAPLING {
-                let grown = guard.world_for_mut(dim).grow_oak_tree(pkt.location, interner);
-                for (gp, gst) in grown {
-                    guard.broadcast_dim(dim, encode_block_update(gp, gst as i32, comp));
-                }
+                let loc = pkt.location;
+                let ev = guard.world_for_mut(dim).redstone_action(current_tick, interner, |w, cx| {
+                    let st = w.get_block(loc);
+                    atomic_world::random_tick::advance_tree(w, cx, loc, st);
+                });
+                self.broadcast_world_events_locked(&mut guard, dim, ev);
                 used_bm = true;
             }
             if used_bm {
@@ -2827,9 +2935,17 @@ impl TenantRuntime {
                     self.spawn_primed_tnt_locked(&mut guard, dim, pkt.location);
                 }
             } else {
-                let lit = guard.world_for_mut(dim).try_ignite_nether_portal(target, interner);
-                for (pp, st) in lit {
-                    guard.broadcast_dim(dim, encode_block_update(pp, st as i32, comp));
+                let ev = {
+                    let w = guard.world_for_mut(dim);
+                    let fire = atomic_world::behavior::fire_state(w, target);
+                    if blocks::is_air(w.get_block(target)) {
+                        w.set_block_with_events(target, fire, current_tick, interner)
+                    } else {
+                        None
+                    }
+                };
+                if let Some((_, ev)) = ev {
+                    self.broadcast_world_events_locked(&mut guard, dim, ev);
                 }
             }
             let _ = tx.try_send(encode_block_changed_ack(pkt.sequence, comp));
@@ -7202,7 +7318,8 @@ impl TenantRuntime {
         let global_tick: u64 = guard.meta.world_age.max(0) as u64;
 
         if runs_normally {
-        // 1. Scheduled block ticks across active dimensions (gravity, fluids, redstone, buttons, crops)
+        // 1. Scheduled block and fluid ticks across active dimensions
+        self.refresh_level_env_locked(&mut guard);
         for dim in [Dimension::Overworld, Dimension::TheNether, Dimension::TheEnd] {
             let has_ticks = guard
                 .world_for(dim)
@@ -7218,8 +7335,9 @@ impl TenantRuntime {
             }
         }
 
-        // 1b. Bounded Random Ticks (grass spread/decay, all crops, fire, ice melt, leaf decay)
-        if global_tick % 4 == (self.tenant_hash % 4) {
+        // 1b. Random ticks (ServerLevel.tickChunk) in modified sections near players
+        let tick_speed = guard.gamerules.get_int(crate::vanilla::gamerules::rule::RANDOM_TICK_SPEED).max(0) as u32;
+        if tick_speed > 0 {
             for dim in [Dimension::Overworld, Dimension::TheNether, Dimension::TheEnd] {
                 let anchors: Vec<BlockPos> = guard
                     .players
@@ -7228,12 +7346,9 @@ impl TenantRuntime {
                     .map(|p| BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32))
                     .collect();
                 if !anchors.is_empty() {
-                    let updates = guard
-                        .world_for_mut(dim)
-                        .process_random_ticks(global_tick, &anchors, 3, true, interner);
-                    for (bp, st) in updates {
-                        guard.broadcast_dim(dim, encode_block_update(bp, st as i32, comp));
-                    }
+                    let sim = guard.settings.view_distance.clamp(2, 10);
+                    let ev = guard.world_for_mut(dim).process_random_ticks(global_tick, &anchors, sim, tick_speed, interner);
+                    self.broadcast_world_events_locked(&mut guard, dim, ev);
                 }
             }
         }
@@ -8862,9 +8977,8 @@ impl TenantRuntime {
         let destroyed = guard
             .world_for_mut(dim)
             .apply_explosion(center, radius, current_tick, interner);
-        for (pos, _old) in destroyed {
-            guard.broadcast_dim(dim, encode_block_update(pos, blocks::AIR as i32, comp));
-        }
+        let (_destroyed, ev) = destroyed;
+        self.broadcast_world_events_locked(guard, dim, ev);
         // ServerExplosion.isSmall(): radius < 2 -> small particle, else emitter
         let particle = if radius < 2.0 { 22 } else { 21 };
         const GENERIC_EXPLODE_SOUND: i32 = 615;
@@ -9196,10 +9310,8 @@ impl TenantRuntime {
     }
 }
 
-/// Helper exposed for redstone/tests.
-pub fn debug_received_power(world: &TenantWorld, pos: BlockPos) -> u8 {
-    redstone::received_power(world, pos)
-}
+/// `SoundSource` ordinals.
+pub(crate) const SOUND_BLOCKS: i32 = 4;
 
 /// `Projectile.shootFromRotation(shooter, xRot, yRot, 0, velocity, inaccuracy)` motion (without
 /// the shooter's known movement), with the vanilla triangular spread.

@@ -1230,6 +1230,29 @@ pub fn encode_level_event(
     })
 }
 
+/// `ClientboundSoundPacket` for a registered sound event.
+#[allow(clippy::too_many_arguments)]
+pub fn encode_sound(
+    sound: i32,
+    source: i32,
+    at: (f64, f64, f64),
+    volume: f32,
+    pitch: f32,
+    seed: i64,
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_cb::SOUND, compression, |w| {
+        w.write_varint(sound + 1); // holder reference
+        w.write_varint(source);
+        w.write_i32((at.0 * 8.0) as i32);
+        w.write_i32((at.1 * 8.0) as i32);
+        w.write_i32((at.2 * 8.0) as i32);
+        w.write_f32(volume);
+        w.write_f32(pitch);
+        w.write_i64(seed);
+    })
+}
+
 pub fn encode_take_item_entity(
     collected_id: i32,
     collector_id: i32,

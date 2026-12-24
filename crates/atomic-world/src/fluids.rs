@@ -1,410 +1,448 @@
-//! Vanilla Minecraft 1.21.8 Fluid Simulation (Water & Lava):
-//! - Water: 5-tick schedule, drop-off 1 (range 7), infinite 2-source creation, falling level=8, drainage.
-//! - Lava: 30-tick schedule in Overworld (drop-off 2, range 3) / 10-tick in Nether (drop-off 1, range 7).
-//! - Fluid Mixing:
-//!   - Lava source touching water -> Obsidian (2400) + fizz
-//!   - Flowing lava touching water -> Cobblestone (14) + fizz
-//!   - Water flowing down onto lava -> Stone (1) or Obsidian (2400) + fizz
+//! Vanilla `FlowingFluid` (water and lava), run as `LevelTicks<Fluid>` inside the block-update
+//! engine: new-liquid evaluation, slope search, waterloggable containers, lava/water reactions
+//! (`LiquidBlock.shouldSpreadLiquid`, `LavaFluid.spreadTo`).
 
-use crate::blocks;
-use crate::overlay::{ScheduledTickKind, TenantWorld};
-use crate::section::SectionInterner;
+use atomic_data::{is_instance, state_bits, BlockClass as C};
 use atomic_protocol::types::BlockPos;
 
-pub const HORIZONTAL_DIRS: [(i32, i32); 4] = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+use crate::blocks;
+use crate::overlay::TenantWorld;
+use crate::shapes;
+use crate::vredstone::{self as eng, rel, Cx, Dir, UPDATE_ALL, UPDATE_LIMIT};
 
+pub const WATER: u8 = 1;
+pub const LAVA: u8 = 2;
+
+/// Registry identity of a fluid (`Fluids.WATER`, `FLOWING_WATER`, `LAVA`, `FLOWING_LAVA`),
+/// used as the key of scheduled fluid ticks.
+pub const WATER_SOURCE: u16 = 1;
+pub const WATER_FLOWING: u16 = 2;
+pub const LAVA_SOURCE: u16 = 3;
+pub const LAVA_FLOWING: u16 = 4;
+
+/// `FluidState`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FluidKind {
-    Water,
-    Lava,
+pub struct Fluid {
+    /// 0 empty, [`WATER`], [`LAVA`]
+    pub kind: u8,
+    pub amount: u8,
+    pub source: bool,
+    pub falling: bool,
 }
 
-impl FluidKind {
-    pub fn of_block(state: u16) -> Option<(Self, u8)> {
-        if let Some(lvl) = blocks::water_level(state) {
-            Some((Self::Water, lvl))
-        } else if atomic_data::is_waterlogged(state) || blocks::is_bubble_column(state) {
-            Some((Self::Water, 0))
-        } else if let Some(lvl) = blocks::lava_level(state) {
-            Some((Self::Lava, lvl))
+pub const EMPTY: Fluid = Fluid { kind: 0, amount: 0, source: false, falling: false };
+
+impl Fluid {
+    #[inline]
+    pub fn of(state: u16) -> Fluid {
+        let b = state_bits::get(state);
+        Fluid { kind: (b >> 18 & 3) as u8, amount: (b >> 20 & 15) as u8, source: b & 1 << 24 != 0, falling: b & 1 << 25 != 0 }
+    }
+
+    #[inline]
+    pub fn is_empty(self) -> bool {
+        self.kind == 0
+    }
+
+    pub fn type_id(self) -> u16 {
+        match (self.kind, self.source) {
+            (WATER, true) => WATER_SOURCE,
+            (WATER, false) => WATER_FLOWING,
+            (LAVA, true) => LAVA_SOURCE,
+            (LAVA, false) => LAVA_FLOWING,
+            _ => 0,
+        }
+    }
+
+    /// `createLegacyBlock()`.
+    pub fn legacy_block(self) -> u16 {
+        let level = if self.source { 0 } else { 8 - self.amount.min(8) + if self.falling { 8 } else { 0 } };
+        match self.kind {
+            WATER => blocks::water_state(level),
+            LAVA => blocks::lava_state(level),
+            _ => blocks::AIR,
+        }
+    }
+
+    pub fn own_height(self) -> f32 {
+        self.amount as f32 / 9.0
+    }
+}
+
+/// Fluid block left behind when a block is removed (`getFluidState().createLegacyBlock()`).
+#[inline]
+pub fn legacy_block_of(state: u16) -> u16 {
+    Fluid::of(state).legacy_block()
+}
+
+fn fluid_at(w: &TenantWorld, pos: BlockPos) -> Fluid {
+    Fluid::of(w.get_block(pos))
+}
+
+/// `Fluid.getTickDelay`.
+pub fn tick_delay(w: &TenantWorld, kind: u8) -> u64 {
+    if kind == WATER {
+        5
+    } else if w.dimension.is_ultrawarm() {
+        10
+    } else {
+        30
+    }
+}
+
+fn drop_off(w: &TenantWorld, kind: u8) -> i32 {
+    if kind == WATER || w.dimension.is_ultrawarm() {
+        1
+    } else {
+        2
+    }
+}
+
+fn slope_find_distance(w: &TenantWorld, kind: u8) -> i32 {
+    if kind == WATER || w.dimension.is_ultrawarm() {
+        4
+    } else {
+        2
+    }
+}
+
+/// Schedule the water tick a waterlogged block requests (`scheduleTick(pos, Fluids.WATER, 5)`).
+pub fn schedule_water(w: &mut TenantWorld, cx: &Cx, pos: BlockPos) {
+    eng::schedule_fluid_tick(w, cx, pos, WATER_SOURCE, 5);
+}
+
+/// `BlockState.getBlock() instanceof LiquidBlockContainer`.
+pub fn is_container(st: u16) -> bool {
+    atomic_data::is_waterloggable(st)
+        || matches!(atomic_data::block_class(st), C::KelpBlock | C::KelpPlantBlock | C::SeagrassBlock | C::TallSeagrassBlock)
+}
+
+/// `LiquidBlockContainer.canPlaceLiquid(null, ...)`; `source` = the fluid is a source type.
+pub fn container_can_place(st: u16, kind: u8, source: bool) -> bool {
+    match atomic_data::block_class(st) {
+        C::KelpBlock | C::KelpPlantBlock | C::SeagrassBlock | C::TallSeagrassBlock | C::BarrierBlock => false,
+        _ => {
+            if is_instance(st, C::SlabBlock) && eng::prop(st, "type") == Some("double") {
+                return false;
+            }
+            kind == WATER && source
+        }
+    }
+}
+
+/// `LiquidBlockContainer.placeLiquid`.
+pub fn container_place(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, f: Fluid) -> bool {
+    match atomic_data::block_class(st) {
+        C::KelpBlock | C::KelpPlantBlock | C::SeagrassBlock | C::TallSeagrassBlock => return false,
+        _ => {
+            if is_instance(st, C::SlabBlock) && eng::prop(st, "type") == Some("double") {
+                return false;
+            }
+        }
+    }
+    if eng::flag(st, "waterlogged") || f.kind != WATER || !f.source {
+        return false;
+    }
+    let mut ns = eng::setb(st, "waterlogged", true);
+    let mut flags = UPDATE_ALL;
+    let class = atomic_data::block_class(st);
+    if class == C::CampfireBlock {
+        if eng::flag(st, "lit") {
+            cx.out.sound("block.fire.extinguish", pos, 1.0, 1.0);
+        }
+        ns = eng::setb(ns, "lit", false);
+    } else if class == C::CandleBlock && eng::flag(st, "lit") {
+        ns = eng::setb(ns, "lit", false);
+        flags = 11;
+        cx.out.sound("block.candle.extinguish", pos, 1.0, 1.0);
+    } else if class == C::DriedGhastBlock {
+        cx.out.sound("block.dried_ghast.place_in_water", pos, 1.0, 1.0);
+    }
+    eng::set_block(w, cx, pos, ns, flags, UPDATE_LIMIT);
+    eng::schedule_fluid_tick(w, cx, pos, WATER_SOURCE, 5);
+    true
+}
+
+/// `FlowingFluid.canPassThroughWall`.
+fn can_pass_through_wall(d: Dir, from: u16, to: u16) -> bool {
+    let (a, b) = (atomic_data::collision_boxes(from).is_empty(), atomic_data::collision_boxes(to).is_empty());
+    if a && b {
+        return true;
+    }
+    !shapes::merged_face_occludes(from, to, d)
+}
+
+fn can_hold_any_fluid(st: u16) -> bool {
+    if is_container(st) {
+        return true;
+    }
+    if state_bits::blocks_motion(st) || is_instance(st, C::DoorBlock) || eng::tagged(st, "signs") {
+        return false;
+    }
+    !matches!(
+        eng::bname(st),
+        "ladder" | "sugar_cane" | "bubble_column" | "nether_portal" | "end_portal" | "end_gateway" | "structure_void"
+    )
+}
+
+fn can_hold_specific_fluid(st: u16, kind: u8, source: bool) -> bool {
+    !is_container(st) || container_can_place(st, kind, source)
+}
+
+fn is_source_of(f: Fluid, kind: u8) -> bool {
+    f.kind == kind && f.source
+}
+
+fn can_maybe_pass_through(kind: u8, st: u16, d: Dir, spread_state: u16, f: Fluid) -> bool {
+    !is_source_of(f, kind) && can_hold_any_fluid(spread_state) && can_pass_through_wall(d, st, spread_state)
+}
+
+/// `FluidState.canBeReplacedWith(level, pos, fluid, direction)`.
+fn can_be_replaced_with(w: &TenantWorld, pos: BlockPos, f: Fluid, new_kind: u8, d: Dir) -> bool {
+    match f.kind {
+        0 => true,
+        WATER => d == Dir::Down && new_kind != WATER,
+        _ => {
+            let h = if fluid_at(w, rel(pos, Dir::Up)).kind == f.kind { 1.0 } else { f.own_height() };
+            h >= 0.444_444_45 && new_kind == WATER
+        }
+    }
+}
+
+fn is_water_hole(kind: u8, st: u16, below: u16) -> bool {
+    can_pass_through_wall(Dir::Down, st, below)
+        && (Fluid::of(below).kind == kind || (can_hold_any_fluid(below) && can_hold_specific_fluid(below, kind, false)))
+}
+
+/// `FlowingFluid.getNewLiquid`.
+fn new_liquid(w: &TenantWorld, kind: u8, pos: BlockPos, st: u16) -> Fluid {
+    let mut max = 0i32;
+    let mut sources = 0;
+    for d in Dir::HORIZONTAL {
+        let ns = w.get_block(rel(pos, d));
+        let f = Fluid::of(ns);
+        if f.kind == kind && can_pass_through_wall(d, st, ns) {
+            if f.source {
+                sources += 1;
+            }
+            max = max.max(f.amount as i32);
+        }
+    }
+    let converts = if kind == WATER { w.env.water_source_conversion } else { w.env.lava_source_conversion };
+    if sources >= 2 && converts {
+        let below = w.get_block(rel(pos, Dir::Down));
+        if state_bits::legacy_solid(below) || is_source_of(Fluid::of(below), kind) {
+            return Fluid { kind, amount: 8, source: true, falling: false };
+        }
+    }
+    let above = w.get_block(rel(pos, Dir::Up));
+    if Fluid::of(above).kind == kind && can_pass_through_wall(Dir::Up, st, above) {
+        return Fluid { kind, amount: 8, source: false, falling: true };
+    }
+    let amount = max - drop_off(w, kind);
+    if amount <= 0 {
+        EMPTY
+    } else {
+        Fluid { kind, amount: amount as u8, source: false, falling: false }
+    }
+}
+
+/// `FlowingFluid.spreadTo` (with the lava-over-water reaction of `LavaFluid`).
+fn spread_to(w: &mut TenantWorld, cx: &mut Cx, kind: u8, pos: BlockPos, st: u16, d: Dir, f: Fluid) {
+    if kind == LAVA && d == Dir::Down && fluid_at(w, pos).kind == WATER {
+        if atomic_data::block_class(st) == C::LiquidBlock {
+            eng::set_block(w, cx, pos, blocks::STONE, UPDATE_ALL, UPDATE_LIMIT);
+        }
+        cx.out.level_events.push((1501, pos, 0));
+        return;
+    }
+    if is_container(st) {
+        container_place(w, cx, pos, st, f);
+        return;
+    }
+    if !blocks::is_air(st) {
+        if kind == WATER {
+            cx.out.drops.push((pos, st));
         } else {
-            None
+            cx.out.level_events.push((1501, pos, 0));
         }
     }
-
-    #[inline]
-    pub fn state_for_level(self, level: u8) -> u16 {
-        match self {
-            Self::Water => blocks::water_state(level),
-            Self::Lava => blocks::lava_state(level),
-        }
-    }
-
-    #[inline]
-    pub fn tick_delay(self, ultrawarm: bool) -> u64 {
-        match self {
-            Self::Water => 5,
-            Self::Lava => if ultrawarm { 10 } else { 30 },
-        }
-    }
-
-    #[inline]
-    pub fn dropoff(self, ultrawarm: bool) -> u8 {
-        match self {
-            Self::Water => 1,
-            Self::Lava => if ultrawarm { 1 } else { 2 },
-        }
-    }
+    eng::set_block(w, cx, pos, f.legacy_block(), UPDATE_ALL, UPDATE_LIMIT);
 }
 
-/// Check water + lava mixing around `pos`. Returns `(block_updates, fizz_positions)`.
-pub fn check_fluid_mixing(
-    world: &mut TenantWorld,
-    pos: BlockPos,
-    current_tick: u64,
-    interner: &SectionInterner,
-) -> (Vec<(BlockPos, u16)>, Vec<BlockPos>) {
-    let mut updates = Vec::new();
-    let mut fizzes = Vec::new();
-    let cur = world.get_block(pos);
+/// `FlowingFluid.SpreadContext`: hole lookups cached per search.
+struct Slope<'w> {
+    w: &'w TenantWorld,
+    kind: u8,
+    max: i32,
+    holes: Vec<(BlockPos, bool)>,
+}
 
-    // Case 1: `pos` is LAVA -> check if any horizontal or above neighbor is WATER (or waterlogged/bubble column!)
-    if let Some(lava_lvl) = blocks::lava_level(cur) {
-        let mut touches_water = false;
-        let above = BlockPos::new(pos.x, pos.y + 1, pos.z);
-        if blocks::is_water_or_waterlogged(world.get_block(above)) {
-            touches_water = true;
+impl Slope<'_> {
+    fn is_hole(&mut self, pos: BlockPos, st: u16) -> bool {
+        if let Some(h) = self.holes.iter().find(|h| h.0 == pos) {
+            return h.1;
         }
-        for (dx, dz) in HORIZONTAL_DIRS {
-            if blocks::is_water_or_waterlogged(world.get_block(BlockPos::new(pos.x + dx, pos.y, pos.z + dz))) {
-                touches_water = true;
-                break;
-            }
-        }
-        if touches_water {
-            let result = if lava_lvl == 0 {
-                blocks::OBSIDIAN
-            } else {
-                blocks::COBBLESTONE
-            };
-            if world.set_block_raw(pos, result, interner).is_some() {
-                updates.push((pos, result));
-                fizzes.push(pos);
-            }
-            return (updates, fizzes);
-        }
+        let r = is_water_hole(self.kind, st, self.w.get_block(rel(pos, Dir::Down)));
+        self.holes.push((pos, r));
+        r
     }
 
-    // Case 2: `pos` is WATER -> check adjacent LAVA blocks (harden them!) and lava directly below (stone/obsidian)
-    if blocks::is_water(cur) {
-        let below = BlockPos::new(pos.x, pos.y - 1, pos.z);
-        if let Some(lava_lvl) = blocks::lava_level(world.get_block(below)) {
-            let result = if lava_lvl == 0 {
-                blocks::OBSIDIAN
-            } else {
-                blocks::STONE
-            };
-            if world.set_block_raw(below, result, interner).is_some() {
-                updates.push((below, result));
-                fizzes.push(below);
+    /// `getSlopeDistance`.
+    fn distance(&mut self, pos: BlockPos, depth: i32, from: Dir, st: u16) -> i32 {
+        let mut best = 1000;
+        for d in Dir::HORIZONTAL {
+            if d == from {
+                continue;
             }
-        }
-        for (dx, dz) in HORIZONTAL_DIRS {
-            let np = BlockPos::new(pos.x + dx, pos.y, pos.z + dz);
-            if let Some(lava_lvl) = blocks::lava_level(world.get_block(np)) {
-                let result = if lava_lvl == 0 {
-                    blocks::OBSIDIAN
-                } else {
-                    blocks::COBBLESTONE
-                };
-                if world.set_block_raw(np, result, interner).is_some() {
-                    updates.push((np, result));
-                    fizzes.push(np);
-                    // Reschedule neighbors of hardened lava
-                    schedule_fluid_neighbors(world, np, current_tick);
+            let np = rel(pos, d);
+            let ns = self.w.get_block(np);
+            if can_maybe_pass_through(self.kind, st, d, ns, Fluid::of(ns)) && can_hold_specific_fluid(ns, self.kind, false) {
+                if self.is_hole(np, ns) {
+                    return depth;
+                }
+                if depth < self.max {
+                    best = best.min(self.distance(np, depth + 1, d.opposite(), ns));
                 }
             }
         }
-    }
-
-    (updates, fizzes)
-}
-
-pub fn schedule_fluid_neighbors(world: &mut TenantWorld, pos: BlockPos, current_tick: u64) {
-    let ultrawarm = world.dimension.is_ultrawarm();
-    let check_list = [
-        pos,
-        BlockPos::new(pos.x + 1, pos.y, pos.z),
-        BlockPos::new(pos.x - 1, pos.y, pos.z),
-        BlockPos::new(pos.x, pos.y, pos.z + 1),
-        BlockPos::new(pos.x, pos.y, pos.z - 1),
-        BlockPos::new(pos.x, pos.y + 1, pos.z),
-        BlockPos::new(pos.x, pos.y - 1, pos.z),
-    ];
-    for p in check_list {
-        if let Some((kind, _)) = FluidKind::of_block(world.get_block(p)) {
-            world.schedule_tick(
-                p,
-                current_tick + kind.tick_delay(ultrawarm),
-                ScheduledTickKind::Fluid,
-            );
-        }
+        best
     }
 }
 
-/// Vanilla shortest-path-to-drop distance helper (depth 1..=max_dist).
-/// Returns distance to nearest open block underneath, or `max_dist + 1` if none.
-fn slope_distance(
-    world: &TenantWorld,
-    pos: BlockPos,
-    dist: u8,
-    max_dist: u8,
-    from_dx: i32,
-    from_dz: i32,
-) -> u8 {
-    let below = BlockPos::new(pos.x, pos.y - 1, pos.z);
-    if blocks::is_replaceable_by_fluid(world.get_block(below)) {
-        return dist;
-    }
-    if dist >= max_dist {
-        return max_dist + 1;
-    }
-    let mut best = max_dist + 1;
-    for (dx, dz) in HORIZONTAL_DIRS {
-        if dx == -from_dx && dz == -from_dz {
+/// `FlowingFluid.getSpread`; entries in `Direction` ordinal order (`EnumMap`).
+fn spread_targets(w: &TenantWorld, kind: u8, pos: BlockPos, st: u16) -> Vec<(Dir, Fluid)> {
+    let mut best = 1000;
+    let mut out: Vec<(Dir, Fluid)> = Vec::new();
+    let mut slope = Slope { w, kind, max: slope_find_distance(w, kind), holes: Vec::new() };
+    for d in Dir::HORIZONTAL {
+        let np = rel(pos, d);
+        let ns = w.get_block(np);
+        let nf = Fluid::of(ns);
+        if !can_maybe_pass_through(kind, st, d, ns, nf) {
             continue;
         }
-        let np = BlockPos::new(pos.x + dx, pos.y, pos.z + dz);
-        let nst = world.get_block(np);
-        if blocks::is_replaceable_by_fluid(nst) || blocks::is_fluid(nst) {
-            let d = slope_distance(world, np, dist + 1, max_dist.min(best - 1), dx, dz);
-            if d < best {
-                best = d;
-                if best == dist + 1 {
-                    break;
-                }
+        let liquid = new_liquid(w, kind, np, ns);
+        if !can_hold_specific_fluid(ns, liquid.kind, liquid.source) {
+            continue;
+        }
+        let dist = if slope.is_hole(np, ns) { 0 } else { slope.distance(np, 1, d.opposite(), ns) };
+        if dist < best {
+            out.clear();
+        }
+        if dist <= best {
+            if can_be_replaced_with(w, np, nf, liquid.kind, d) {
+                out.push((d, liquid));
             }
+            best = dist;
         }
     }
-    best
+    out.sort_by_key(|e| e.0 as u8);
+    out
 }
 
-/// Process a single scheduled fluid tick at `pos`. Returns `(block_updates, fizz_positions)`.
-pub fn step_fluid_tick(
-    world: &mut TenantWorld,
-    pos: BlockPos,
-    current_tick: u64,
-    interner: &SectionInterner,
-) -> (Vec<(BlockPos, u16)>, Vec<BlockPos>) {
-    let cur = world.get_block(pos);
-    let Some((kind, cur_lvl)) = FluidKind::of_block(cur) else {
-        return (Vec::new(), Vec::new());
-    };
-
-    let (mut updates, mut fizzes) = check_fluid_mixing(world, pos, current_tick, interner);
-    if !updates.is_empty() && !blocks::is_fluid(world.get_block(pos)) {
-        return (updates, fizzes);
+fn spread_to_sides(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, f: Fluid) {
+    let amount = if f.falling { 7 } else { f.amount as i32 - drop_off(w, f.kind) };
+    if amount <= 0 {
+        return;
     }
-
-    let ultrawarm = world.dimension.is_ultrawarm();
-    let dropoff = kind.dropoff(ultrawarm);
-    let delay = kind.tick_delay(ultrawarm);
-
-    // Effective flow level: 0 = source (depth 8), 8..=15 = falling (depth 8), 1..=7 = depth (8 - level)
-    let mut effective_level = cur_lvl;
-
-    // 1. If not a source block, recompute target level from neighbors (drainage / infinite water source!)
-    if cur_lvl != 0 {
-        let above = BlockPos::new(pos.x, pos.y + 1, pos.z);
-        let above_same = FluidKind::of_block(world.get_block(above))
-            .map(|(k, _)| k == kind)
-            .unwrap_or(false);
-
-        let mut adjacent_sources = 0u8;
-        let mut best_neighbor_depth: i8 = 0; // depth in 1..=8
-        for (dx, dz) in HORIZONTAL_DIRS {
-            let np = BlockPos::new(pos.x + dx, pos.y, pos.z + dz);
-            if let Some((nk, nl)) = FluidKind::of_block(world.get_block(np)) {
-                if nk == kind {
-                    if nl == 0 {
-                        adjacent_sources += 1;
-                        best_neighbor_depth = best_neighbor_depth.max(8);
-                    } else if nl >= 8 {
-                        best_neighbor_depth = best_neighbor_depth.max(8);
-                    } else {
-                        let d = (8 - nl) as i8;
-                        best_neighbor_depth = best_neighbor_depth.max(d);
-                    }
-                }
-            }
-        }
-
-        // Infinite water source rule: >= 2 adjacent water sources + solid or water source below
-        let below_st = world.get_block(BlockPos::new(pos.x, pos.y - 1, pos.z));
-        let new_level_opt = if kind == FluidKind::Water
-            && adjacent_sources >= 2
-            && (blocks::is_solid_collision(below_st) || blocks::water_level(below_st) == Some(0))
-        {
-            Some(0u8)
-        } else if above_same {
-            Some(8u8)
-        } else {
-            let new_depth = best_neighbor_depth - dropoff as i8;
-            if new_depth <= 0 {
-                None // Drain to AIR!
-            } else {
-                Some((8 - new_depth) as u8)
-            }
-        };
-
-        match new_level_opt {
-            None => {
-                if world.set_block_raw(pos, blocks::AIR, interner).is_some() {
-                    updates.push((pos, blocks::AIR));
-                    schedule_fluid_neighbors(world, pos, current_tick);
-                }
-                return (updates, fizzes);
-            }
-            Some(new_lvl) if new_lvl != cur_lvl => {
-                let ns = kind.state_for_level(new_lvl);
-                if world.set_block_raw(pos, ns, interner).is_some() {
-                    updates.push((pos, ns));
-                    schedule_fluid_neighbors(world, pos, current_tick);
-                    world.schedule_tick(pos, current_tick + delay, ScheduledTickKind::Fluid);
-                }
-                effective_level = new_lvl;
-            }
-            _ => {}
-        }
+    for (d, liquid) in spread_targets(w, f.kind, pos, st) {
+        let np = rel(pos, d);
+        let ns = w.get_block(np);
+        spread_to(w, cx, f.kind, np, ns, d, liquid);
     }
-
-    // 2. Spread downward first (falling fluid = level 8)
-    let min_y = world.dimension.min_y();
-    let mut spread_down = false;
-    if pos.y > min_y + 1 {
-        let below = BlockPos::new(pos.x, pos.y - 1, pos.z);
-        let below_st = world.get_block(below);
-        if blocks::is_replaceable_by_fluid(below_st) {
-            let falling = kind.state_for_level(8);
-            if world.set_block_raw(below, falling, interner).is_some() {
-                updates.push((below, falling));
-                world.schedule_tick(below, current_tick + delay, ScheduledTickKind::Fluid);
-                let (mu, mf) = check_fluid_mixing(world, below, current_tick, interner);
-                updates.extend(mu);
-                fizzes.extend(mf);
-            }
-            spread_down = true;
-        } else if let Some((bk, _)) = FluidKind::of_block(below_st) {
-            if bk != kind {
-                let (mu, mf) = check_fluid_mixing(world, pos, current_tick, interner);
-                updates.extend(mu);
-                fizzes.extend(mf);
-            } else {
-                spread_down = true;
-            }
-        }
-    }
-
-    // 3. Spread horizontally if on solid ground or source block (using vanilla shortest-path-to-drop!)
-    if !spread_down || effective_level == 0 {
-        let my_depth: i8 = if effective_level == 0 || effective_level >= 8 {
-            8
-        } else {
-            (8 - effective_level) as i8
-        };
-        let next_depth = my_depth - dropoff as i8;
-        if next_depth > 0 {
-            let next_lvl = (8 - next_depth) as u8;
-            let next_st = kind.state_for_level(next_lvl);
-            let max_slope = if kind == FluidKind::Water || ultrawarm { 4u8 } else { 2u8 };
-            let mut dir_dists = [max_slope + 2; 4];
-            let mut min_dist = max_slope + 2;
-            let mut can_spread_dir = [false; 4];
-
-            for (i, &(dx, dz)) in HORIZONTAL_DIRS.iter().enumerate() {
-                let np = BlockPos::new(pos.x + dx, pos.y, pos.z + dz);
-                let nst = world.get_block(np);
-                let can_spread = if blocks::is_replaceable_by_fluid(nst) {
-                    true
-                } else if let Some((nk, nl)) = FluidKind::of_block(nst) {
-                    nk == kind && nl != 0 && nl < 8 && nl > next_lvl
-                } else {
-                    false
-                };
-                can_spread_dir[i] = can_spread;
-                if can_spread || FluidKind::of_block(nst).map(|(nk, _)| nk == kind).unwrap_or(false) {
-                    let d = slope_distance(world, np, 1, max_slope, dx, dz);
-                    dir_dists[i] = d;
-                    if d < min_dist {
-                        min_dist = d;
-                    }
-                }
-            }
-
-            for (i, &(dx, dz)) in HORIZONTAL_DIRS.iter().enumerate() {
-                if !can_spread_dir[i] || dir_dists[i] > min_dist {
-                    continue;
-                }
-                let np = BlockPos::new(pos.x + dx, pos.y, pos.z + dz);
-                if world.set_block_raw(np, next_st, interner).is_some() {
-                    updates.push((np, next_st));
-                    world.schedule_tick(np, current_tick + delay, ScheduledTickKind::Fluid);
-                    let (mu, mf) = check_fluid_mixing(world, np, current_tick, interner);
-                    updates.extend(mu);
-                    fizzes.extend(mf);
-                }
-            }
-        }
-    }
-
-    (updates, fizzes)
 }
 
-/// Propagate MC 1.21.8 Bubble Columns upward from Soul Sand (`drag=false`) or Magma Block (`drag=true`),
-/// or revert orphaned bubble columns back to `WATER` source blocks when the base block is removed!
-pub fn propagate_bubble_column(
-    world: &mut TenantWorld,
-    changed: BlockPos,
-    interner: &SectionInterner,
-) -> Vec<(BlockPos, u16)> {
-    let mut updates = Vec::new();
-    let max_y = world.dimension.max_y();
-
-    // Find the column base: either `changed` itself (if soul_sand/magma/air below water) or scan downward through bubble columns
-    let mut base_y = changed.y;
-    while base_y > world.dimension.min_y() {
-        let st = world.get_block(BlockPos::new(changed.x, base_y, changed.z));
-        if blocks::is_bubble_column(st) || st == blocks::WATER {
-            base_y -= 1;
-        } else {
-            break;
-        }
+/// `FlowingFluid.spread`.
+fn spread(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, f: Fluid) {
+    if f.is_empty() {
+        return;
     }
-    let base_st = world.get_block(BlockPos::new(changed.x, base_y, changed.z));
-    let desired = if base_st == blocks::SOUL_SAND {
-        Some(blocks::BUBBLE_COLUMN_UP)
-    } else if base_st == blocks::MAGMA_BLOCK {
-        Some(blocks::BUBBLE_COLUMN_DOWN)
-    } else {
-        None
-    };
-
-    let mut y = base_y + 1;
-    let limit = (base_y + 64).min(max_y);
-    while y <= limit {
-        let p = BlockPos::new(changed.x, y, changed.z);
-        let st = world.get_block(p);
-        if st == blocks::WATER || blocks::is_bubble_column(st) {
-            let target = desired.unwrap_or(blocks::WATER);
-            if st != target {
-                if world.set_block_raw(p, target, interner).is_some() {
-                    updates.push((p, target));
-                }
+    let below = rel(pos, Dir::Down);
+    if below.y < w.dimension.min_y() {
+        // void air below the world: nothing to flow into, sides still spread
+        if f.source {
+            spread_to_sides(w, cx, pos, st, f);
+        }
+        return;
+    }
+    let bs = w.get_block(below);
+    let bf = Fluid::of(bs);
+    if can_maybe_pass_through(f.kind, st, Dir::Down, bs, bf) {
+        let liquid = new_liquid(w, f.kind, below, bs);
+        if can_be_replaced_with(w, below, bf, liquid.kind, Dir::Down) && can_hold_specific_fluid(bs, liquid.kind, liquid.source) {
+            spread_to(w, cx, f.kind, below, bs, Dir::Down, liquid);
+            let n = Dir::HORIZONTAL.iter().filter(|&&d| is_source_of(fluid_at(w, rel(pos, d)), f.kind)).count();
+            if n >= 3 {
+                spread_to_sides(w, cx, pos, st, f);
             }
-            y += 1;
-        } else {
-            break;
+            return;
         }
     }
-    updates
+    if f.source || !is_water_hole(f.kind, st, bs) {
+        spread_to_sides(w, cx, pos, st, f);
+    }
+}
+
+/// `FluidState.tick` for a due scheduled fluid tick at `pos` (`ServerLevel.tickFluid`).
+pub fn tick_fluid(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, type_id: u16) {
+    let mut st = w.get_block(pos);
+    let mut f = Fluid::of(st);
+    if f.type_id() != type_id {
+        return;
+    }
+    if !f.source {
+        let nl = new_liquid(w, f.kind, pos, st);
+        let mut delay = tick_delay(w, f.kind);
+        if f.kind == LAVA && !nl.is_empty() && !f.falling && !nl.falling && nl.amount > f.amount && w.rand_int(4) != 0 {
+            delay *= 4;
+        }
+        if nl.is_empty() {
+            f = nl;
+            st = blocks::AIR;
+            eng::set_block(w, cx, pos, st, UPDATE_ALL, UPDATE_LIMIT);
+        } else if nl != f {
+            f = nl;
+            st = nl.legacy_block();
+            eng::set_block(w, cx, pos, st, UPDATE_ALL, UPDATE_LIMIT);
+            eng::schedule_fluid_tick(w, cx, pos, nl.type_id(), delay);
+        }
+    }
+    spread(w, cx, pos, st, f);
+}
+
+/// `LiquidBlock.shouldSpreadLiquid`: lava next to water hardens instead of flowing.
+fn should_spread_liquid(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) -> bool {
+    let f = Fluid::of(st);
+    if f.kind != LAVA {
+        return true;
+    }
+    let soul_soil = eng::bname(w.get_block(rel(pos, Dir::Down))) == "soul_soil";
+    // POSSIBLE_FLOW_DIRECTIONS (down, south, north, east, west), opposite side
+    for d in [Dir::Up, Dir::North, Dir::South, Dir::West, Dir::East] {
+        let ns = w.get_block(rel(pos, d));
+        if Fluid::of(ns).kind == WATER {
+            let b = if fluid_at(w, pos).source { blocks::OBSIDIAN } else { blocks::COBBLESTONE };
+            eng::set_block(w, cx, pos, b, UPDATE_ALL, UPDATE_LIMIT);
+            cx.out.level_events.push((1501, pos, 0));
+            return false;
+        }
+        if soul_soil && eng::bname(ns) == "blue_ice" {
+            let b = atomic_data::default_state_by_name("basalt").unwrap_or(blocks::STONE);
+            eng::set_block(w, cx, pos, b, UPDATE_ALL, UPDATE_LIMIT);
+            cx.out.level_events.push((1501, pos, 0));
+            return false;
+        }
+    }
+    true
+}
+
+/// `LiquidBlock.onPlace` / `neighborChanged`.
+pub fn liquid_block_changed(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
+    if should_spread_liquid(w, cx, pos, st) {
+        let f = Fluid::of(w.get_block(pos));
+        let f = if f.is_empty() { Fluid::of(st) } else { f };
+        let delay = tick_delay(w, f.kind);
+        eng::schedule_fluid_tick(w, cx, pos, Fluid::of(st).type_id(), delay);
+    }
 }

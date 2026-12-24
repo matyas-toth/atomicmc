@@ -89,7 +89,19 @@ pub fn entity_move(
 
 /// `Entity.applyEffectsFromBlocks` subset: bubble columns push vertically.
 pub fn apply_block_effects(world: &TenantWorld, pos: &[f64; 3], vel: &mut [f64; 3], dims: (f64, f64)) {
-    let bb = Aabb::of_entity(pos[0], pos[1], pos[2], dims.0, dims.1).deflate(1.0e-5);
+    apply_block_effects_between(world, pos, pos, vel, dims);
+}
+
+/// `Entity.applyEffectsFromBlocks(from, to)`: every block the entity box passes through during
+/// this tick's movement applies its inside effect once (1.21.5+ `checkInsideBlocks`).
+pub fn apply_block_effects_between(world: &TenantWorld, from: &[f64; 3], pos: &[f64; 3], vel: &mut [f64; 3], dims: (f64, f64)) {
+    let a = Aabb::of_entity(from[0], from[1], from[2], dims.0, dims.1);
+    let b = Aabb::of_entity(pos[0], pos[1], pos[2], dims.0, dims.1);
+    let bb = Aabb {
+        min: [a.min[0].min(b.min[0]), a.min[1].min(b.min[1]), a.min[2].min(b.min[2])],
+        max: [a.max[0].max(b.max[0]), a.max[1].max(b.max[1]), a.max[2].max(b.max[2])],
+    }
+    .deflate(1.0e-5);
     for x in bb.min[0].floor() as i32..=bb.max[0].floor() as i32 {
         for y in bb.min[1].floor() as i32..=bb.max[1].floor() as i32 {
             for z in bb.min[2].floor() as i32..=bb.max[2].floor() as i32 {

@@ -91,6 +91,7 @@ pub mod rule {
     pub const DO_TRADER_SPAWNING: usize = 38;
     pub const WATER_SOURCE_CONVERSION: usize = 47;
     pub const LAVA_SOURCE_CONVERSION: usize = 48;
+    pub const DO_VINES_SPREAD: usize = 50;
     pub const TNT_EXPLODES: usize = 54;
 }
 

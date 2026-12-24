@@ -323,7 +323,8 @@ pub fn collide_with_step(world: &TenantWorld, bb: &Aabb, movement: [f64; 3], on_
 /// Fluid amount in a block state (8 = source/falling full, 1..7 flowing), 0 = none.
 fn fluid_amount(st: u16, water: bool) -> u8 {
     let lvl = if water {
-        if atomic_data::is_waterlogged(st) { Some(0) } else { blocks::water_level(st) }
+        // waterlogged blocks and bubble columns carry a water source fluid state
+        if atomic_data::is_waterlogged(st) || blocks::is_bubble_column(st) { Some(0) } else { blocks::water_level(st) }
     } else {
         blocks::lava_level(st)
     };

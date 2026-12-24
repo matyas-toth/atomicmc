@@ -1,3 +1,4 @@
+pub mod behavior;
 pub mod blocks;
 pub mod fluids;
 pub mod generated_worldgen;
@@ -6,8 +7,11 @@ pub mod lighting;
 pub mod mca;
 pub mod overlay;
 pub mod physics;
-pub mod redstone;
+pub mod rails;
+pub mod random_tick;
+pub mod sculk;
 pub mod section;
+pub mod shapes;
 pub mod structures;
 pub mod vanilla_noise;
 pub mod vredstone;

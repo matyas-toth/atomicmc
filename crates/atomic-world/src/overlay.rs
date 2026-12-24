@@ -5,12 +5,10 @@
 //! Tier 2 (Materialized, >128 block mutations): CoW Vec<Arc<ChunkSection>> with SectionInterner.
 
 use crate::blocks;
-use crate::fluids;
 use crate::generator::{
     encode_procedural_chunk_direct_dim_with_router, generate_chunk_dim,
     generate_chunk_dim_with_router, procedural_block_at_dim, GeneratedChunk,
 };
-use crate::redstone;
 use crate::section::{ChunkSection, SectionInterner};
 use crate::vanilla_noise::VanillaOverworldRouter;
 use crate::{ChunkPos, Dimension};
@@ -18,7 +16,6 @@ use atomic_protocol::types::{BlockPos, PacketWriter};
 use bytes::Bytes;
 use dashmap::DashMap;
 use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
-use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Instant;
@@ -76,22 +73,43 @@ impl ChunkOverlay {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-#[repr(u8)]
-pub enum ScheduledTickKind {
-    Gravity = 0,
-    Fluid = 1,
-    Redstone = 2,
-    ButtonOff = 3,
-    Crop = 4,
-    Sapling = 5,
+/// Level-wide conditions the block engine reads (game rules, weather, time of day). The
+/// server refreshes them before ticking the world.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LevelEnv {
+    pub water_source_conversion: bool,
+    pub lava_source_conversion: bool,
+    pub do_fire_tick: bool,
+    pub do_vines_spread: bool,
+    pub do_mob_spawning: bool,
+    pub raining: bool,
+    pub thundering: bool,
+    /// 0 peaceful .. 3 hard
+    pub difficulty: u8,
+    /// `Level.getSkyDarken()`
+    pub sky_darken: u8,
+    /// `isMoonVisible()` in a natural dimension
+    pub natural_night: bool,
+    /// Time of day in which turtle eggs always advance.
+    pub turtle_egg_window: bool,
 }
 
-#[derive(Debug, Clone, Copy)]
-pub struct ScheduledBlockTick {
-    pub pos: BlockPos,
-    pub due_tick: u64,
-    pub kind: ScheduledTickKind,
+impl Default for LevelEnv {
+    fn default() -> Self {
+        LevelEnv {
+            water_source_conversion: true,
+            lava_source_conversion: false,
+            do_fire_tick: true,
+            do_vines_spread: true,
+            do_mob_spawning: true,
+            raining: false,
+            thundering: false,
+            difficulty: 2,
+            sky_darken: 0,
+            natural_night: false,
+            turtle_egg_window: false,
+        }
+    }
 }
 
 fn daylight_detector_block() -> u16 {
@@ -103,24 +121,34 @@ impl WorldMutationEvents {
     /// Append another event batch (in order).
     pub fn absorb(&mut self, o: WorldMutationEvents) {
         self.block_updates.extend(o.block_updates);
-        self.fizzes.extend(o.fizzes);
         self.ignited_tnt.extend(o.ignited_tnt);
         self.triggered_dispensers.extend(o.triggered_dispensers);
         self.falling_blocks.extend(o.falling_blocks);
         self.destroyed.extend(o.destroyed);
         self.level_events.extend(o.level_events);
         self.note_blocks.extend(o.note_blocks);
-        self.piston_checks.extend(o.piston_checks);
         self.block_events.extend(o.block_events);
+        self.drops.extend(o.drops);
+        self.sounds.extend(o.sounds);
+        self.golem_checks.extend(o.golem_checks);
+        self.pushed_up.extend(o.pushed_up);
+        self.brushable_resets.extend(o.brushable_resets);
+        self.entity_checks.extend(o.entity_checks);
+        self.spawns.extend(o.spawns);
+        self.grow_trees.extend(o.grow_trees);
         self.fluids_ns += o.fluids_ns;
         self.redstone_ns += o.redstone_ns;
+    }
+
+    /// `Level.playSound(null, pos, sound, BLOCKS, volume, pitch)`.
+    pub fn sound(&mut self, id: &'static str, pos: BlockPos, volume: f32, pitch: f32) {
+        self.sounds.push((id, pos, volume, pitch));
     }
 }
 
 #[derive(Debug, Default)]
 pub struct WorldMutationEvents {
     pub block_updates: Vec<(BlockPos, u16)>,
-    pub fizzes: Vec<BlockPos>,
     pub ignited_tnt: Vec<BlockPos>,
     pub triggered_dispensers: Vec<BlockPos>,
     /// `FallingBlockEntity.fall`: (origin, falling state); the origin already holds its fluid.
@@ -131,10 +159,23 @@ pub struct WorldMutationEvents {
     pub level_events: Vec<(i32, BlockPos, i32)>,
     /// Note blocks that received a rising redstone edge.
     pub note_blocks: Vec<BlockPos>,
-    /// Pistons that must re-check their power (`PistonBaseBlock.checkIfExtend`).
-    pub piston_checks: Vec<BlockPos>,
     /// Block events that fired (`ClientboundBlockEventPacket`): (pos, id, param, block).
     pub block_events: Vec<(BlockPos, u8, u8, u16)>,
+    /// `Block.dropResources` without break particles: (pos, state).
+    pub drops: Vec<(BlockPos, u16)>,
+    /// Block sounds: (sound id, pos, volume, pitch).
+    pub sounds: Vec<(&'static str, BlockPos, f32, f32)>,
+    /// Carved pumpkins that may complete a golem.
+    pub golem_checks: Vec<BlockPos>,
+    /// Blocks that grew to a full cube: entities inside are pushed up.
+    pub pushed_up: Vec<BlockPos>,
+    pub brushable_resets: Vec<BlockPos>,
+    /// Tripwires and detector rails that must re-check the entities on them.
+    pub entity_checks: Vec<BlockPos>,
+    /// Entities created by blocks (hatching, portals): (type, pos, facing).
+    pub spawns: Vec<(&'static str, BlockPos, crate::vredstone::Dir)>,
+    /// Saplings ready to grow into a tree: (pos, sapling state).
+    pub grow_trees: Vec<(BlockPos, u16)>,
     pub fluids_ns: u64,
     pub redstone_ns: u64,
 }
@@ -144,10 +185,6 @@ pub struct TenantWorld {
     pub dimension: Dimension,
     pub seed: u64,
     pub chunks: FxHashMap<ChunkPos, ChunkOverlay>,
-    /// Tick-indexed schedule map: O(1) skip when no ticks are due on `current_tick`!
-    pub scheduled_by_tick: BTreeMap<u64, Vec<(BlockPos, ScheduledTickKind)>>,
-    /// O(1) deduplication set of currently queued `(pos, kind)` pairs.
-    pub scheduled_pending: FxHashSet<(BlockPos, ScheduledTickKind)>,
     pub dirty_deltas: Vec<(BlockPos, u16)>,
     pub total_mutations: u64,
     /// Exact 0..=15 Comparator analog fullness signals for containers (Chest, Furnace, Hopper, Dispenser, ShulkerBox).
@@ -160,6 +197,10 @@ pub struct TenantWorld {
     pub vr: Option<Box<crate::vredstone::VrState>>,
     /// `DaylightDetectorBlockEntity` positions (ticked every 20 game ticks by the server).
     pub daylight_detectors: FxHashSet<BlockPos>,
+    /// Sections (bit per section) ever modified in each chunk; only these receive random ticks.
+    pub touched_sections: FxHashMap<ChunkPos, u32>,
+    pub env: LevelEnv,
+    rng: u64,
 }
 
 impl TenantWorld {
@@ -172,15 +213,42 @@ impl TenantWorld {
             dimension,
             seed,
             chunks: FxHashMap::default(),
-            scheduled_by_tick: BTreeMap::new(),
-            scheduled_pending: FxHashSet::default(),
             dirty_deltas: Vec::new(),
             total_mutations: 0,
             container_signals: FxHashMap::default(),
             sculk_sensors: FxHashSet::default(),
             vr: None,
             daylight_detectors: FxHashSet::default(),
+            touched_sections: FxHashMap::default(),
+            env: LevelEnv::default(),
+            rng: seed ^ 0x9E37_79B9_7F4A_7C15 ^ ((dimension as u64) << 56),
         }
+    }
+
+    /// `level.random` (a SplitMix stream; vanilla seeds this source from the clock).
+    #[inline]
+    pub fn rand_u64(&mut self) -> u64 {
+        self.rng = self.rng.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.rng;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+
+    /// Uniform in `0..n` (`n` = 0 yields 0).
+    #[inline]
+    pub fn rand_int(&mut self, n: u32) -> u32 {
+        ((self.rand_u64() >> 32) * n as u64 >> 32) as u32
+    }
+
+    #[inline]
+    pub fn rand_f32(&mut self) -> f32 {
+        (self.rand_u64() >> 40) as f32 * (1.0 / (1u32 << 24) as f32)
+    }
+
+    #[inline]
+    pub fn rand_f64(&mut self) -> f64 {
+        (self.rand_u64() >> 11) as f64 * (1.0 / (1u64 << 53) as f64)
     }
 
     #[inline]
@@ -211,14 +279,12 @@ impl TenantWorld {
             let mut cx = crate::vredstone::Cx::new(interner, current_tick, &mut events);
             crate::vredstone::container_changed(self, &mut cx, pos);
         }
-        self.resolve_piston_checks(current_tick, interner, &mut events);
         events
     }
 
     #[inline]
     pub fn scheduled_tick_count(&self) -> usize {
-        self.scheduled_pending.len()
-            + self.vr.as_ref().map_or(0, |v| v.ticks.len() + v.block_events.len() + v.moving.len())
+        self.vr.as_ref().map_or(0, |v| v.ticks.len() + v.fluid_ticks.len() + v.block_events.len() + v.moving.len())
     }
 
     /// Run a redstone engine action (lever pull, button press, plate press) and collect its
@@ -234,65 +300,7 @@ impl TenantWorld {
             let mut cx = crate::vredstone::Cx::new(interner, current_tick, &mut events);
             f(self, &mut cx);
         }
-        self.resolve_piston_checks(current_tick, interner, &mut events);
         events
-    }
-
-    /// Server-side block change hooks outside the redstone engine (gravity, fluids, crops).
-    pub(crate) fn legacy_block_change_hooks(&mut self, pos: BlockPos, old: u16, new_state: u16, current_tick: u64) {
-        self.trigger_neighbor_mechanics(pos, old, new_state, current_tick);
-    }
-
-    /// Run the vanilla redstone engine for a block already written at `pos`, then resolve
-    /// any piston checks it produced.
-    fn run_redstone_engine(
-        &mut self,
-        pos: BlockPos,
-        old: u16,
-        new_state: u16,
-        current_tick: u64,
-        interner: &SectionInterner,
-        events: &mut WorldMutationEvents,
-    ) {
-        let t0 = Instant::now();
-        {
-            let mut cx = crate::vredstone::Cx::new(interner, current_tick, events);
-            crate::vredstone::notify_block_set(self, &mut cx, pos, old, new_state);
-        }
-        self.resolve_piston_checks(current_tick, interner, events);
-        events.redstone_ns += t0.elapsed().as_nanos() as u64;
-    }
-
-    fn resolve_piston_checks(&mut self, current_tick: u64, interner: &SectionInterner, events: &mut WorldMutationEvents) {
-        let mut rounds = 0;
-        while !events.piston_checks.is_empty() && rounds < 64 {
-            rounds += 1;
-            let checks = std::mem::take(&mut events.piston_checks);
-            for p in checks {
-                let mut res = redstone::RedstoneStepResult::default();
-                redstone::evaluate_component(self, p, current_tick, interner, &mut res);
-                events.ignited_tnt.extend(res.ignited_tnt);
-                events.triggered_dispensers.extend(res.triggered_dispensers);
-                for (bp, st) in res.block_updates {
-                    events.block_updates.push((bp, st));
-                    let mut cx = crate::vredstone::Cx::new(interner, current_tick, events);
-                    crate::vredstone::notify_moved(self, &mut cx, bp, st);
-                }
-            }
-        }
-    }
-
-    pub fn schedule_tick(&mut self, pos: BlockPos, due_tick: u64, kind: ScheduledTickKind) {
-        if self.scheduled_pending.len() >= 2048 {
-            return;
-        }
-        if !self.scheduled_pending.insert((pos, kind)) {
-            return;
-        }
-        self.scheduled_by_tick
-            .entry(due_tick)
-            .or_default()
-            .push((pos, kind));
     }
 
     pub fn load_deltas(&mut self, deltas: &[(BlockPos, u16)]) {
@@ -318,6 +326,7 @@ impl TenantWorld {
                     deltas.insert(key, state);
                 }
             }
+            *self.touched_sections.entry(cpos).or_default() |= 1 << ((pos.y - min_y) >> 4);
             self.total_mutations += 1;
         }
     }
@@ -375,7 +384,15 @@ impl TenantWorld {
             self.daylight_detectors.remove(&pos);
         }
 
+        // Sculk sensors are indexed so vibrations cost nothing without one.
+        if blocks::sculk_sensor_decode(new_state).is_some() {
+            self.sculk_sensors.insert(pos);
+        } else if !self.sculk_sensors.is_empty() && blocks::sculk_sensor_decode(old).is_some() {
+            self.sculk_sensors.remove(&pos);
+        }
+
         let cpos = ChunkPos::from_block(pos.x, pos.z);
+        *self.touched_sections.entry(cpos).or_default() |= 1 << ((pos.y - min_y) >> 4);
         let lx = pos.x.rem_euclid(16) as usize;
         let lz = pos.z.rem_euclid(16) as usize;
         let key = pack_local_pos(lx as u8, pos.y, lz as u8, min_y);
@@ -431,20 +448,8 @@ impl TenantWorld {
         Some(old)
     }
 
-    /// Full block mutation: applies CoW block edit and triggers gravity, fluid, redstone & crop schedules!
-    pub fn set_block(
-        &mut self,
-        pos: BlockPos,
-        new_state: u16,
-        current_tick: u64,
-        interner: &SectionInterner,
-    ) -> Option<u16> {
-        let old = self.set_block_raw(pos, new_state, interner)?;
-        self.trigger_neighbor_mechanics(pos, old, new_state, current_tick);
-        Some(old)
-    }
-
-    /// Full block mutation that also runs immediate fluid mixing & redstone propagation, returning all cascading updates!
+    /// `Level.setBlock(pos, state, 3)` with every resulting update and side effect; `None`
+    /// when the block did not change.
     pub fn set_block_with_events(
         &mut self,
         pos: BlockPos,
@@ -457,8 +462,7 @@ impl TenantWorld {
     }
 
     /// Run the block-change mechanics for a change that was already written with
-    /// [`Self::set_block_raw`] (vanilla `updateNeighboursOnBlockSet` + `onPlace`/`onRemove`).
-    /// Lets commands like `/fill` place every block first and update neighbours afterwards.
+    /// [`Self::set_block_raw`] (callbacks, client update, neighbour and shape updates).
     pub fn after_block_change(
         &mut self,
         pos: BlockPos,
@@ -467,23 +471,15 @@ impl TenantWorld {
         current_tick: u64,
         interner: &SectionInterner,
     ) -> WorldMutationEvents {
-        let mut events = WorldMutationEvents::default();
-        events.block_updates.push((pos, new_state));
-        self.legacy_after_change(pos, old, new_state, current_tick, interner, &mut events);
-
-        // Vanilla neighbour/shape updates through the redstone engine (Level.setBlock flags 3).
-        if crate::vredstone::touches_engine(self, pos, old, new_state) {
-            self.run_redstone_engine(pos, old, new_state, current_tick, interner, &mut events);
-        }
-
-        // Sculk Sensor vibration detection on block edits within 8 blocks!
+        let t0 = Instant::now();
+        let mut events = self.redstone_action(current_tick, interner, |w, cx| {
+            crate::vredstone::notify_block_set(w, cx, pos, old, new_state);
+        });
         if !self.sculk_sensors.is_empty() && blocks::sculk_sensor_decode(new_state).is_none() {
-            let sres = redstone::trigger_sculk_vibration(self, pos, current_tick, interner);
-            events.block_updates.extend(sres.block_updates);
-            events.ignited_tnt.extend(sres.ignited_tnt);
-            events.triggered_dispensers.extend(sres.triggered_dispensers);
+            let ev = self.redstone_action(current_tick, interner, |w, cx| crate::sculk::vibration(w, cx, pos));
+            events.absorb(ev);
         }
-
+        events.redstone_ns += t0.elapsed().as_nanos() as u64;
         events
     }
 
@@ -499,17 +495,7 @@ impl TenantWorld {
         current_tick: u64,
         interner: &SectionInterner,
     ) -> WorldMutationEvents {
-        let mut events = WorldMutationEvents::default();
-        events.block_updates.push((pos, new_state));
-        self.legacy_after_change(pos, old, new_state, current_tick, interner, &mut events);
-        let t0 = Instant::now();
-        {
-            let mut cx = crate::vredstone::Cx::new(interner, current_tick, &mut events);
-            crate::vredstone::after_command_place(self, &mut cx, pos, old, new_state);
-        }
-        self.resolve_piston_checks(current_tick, interner, &mut events);
-        events.redstone_ns += t0.elapsed().as_nanos() as u64;
-        events
+        self.redstone_action(current_tick, interner, |w, cx| crate::vredstone::after_command_place(w, cx, pos, old, new_state))
     }
 
     /// `ServerLevel.updateNeighboursOnBlockSet` after command placement.
@@ -542,511 +528,50 @@ impl TenantWorld {
         s
     }
 
-    /// Fluid mixing, bubble columns, sculk index, side connections and gravity/fluid/crop
-    /// scheduling that accompany any block change.
-    fn legacy_after_change(
-        &mut self,
-        pos: BlockPos,
-        old: u16,
-        new_state: u16,
-        current_tick: u64,
-        interner: &SectionInterner,
-        events: &mut WorldMutationEvents,
-    ) {
-        self.trigger_neighbor_mechanics(pos, old, new_state, current_tick);
-
-        // Immediate fluid mixing check (lava + water -> obsidian / cobblestone / stone)
-        if blocks::is_fluid(new_state)
-            || blocks::is_fluid(old)
-            || atomic_data::is_waterlogged(new_state)
-            || atomic_data::is_waterlogged(old)
-        {
-            let t0 = Instant::now();
-            let (fu, ff) = fluids::check_fluid_mixing(self, pos, current_tick, interner);
-            events.fluids_ns += t0.elapsed().as_nanos() as u64;
-            events.block_updates.extend(fu);
-            events.fizzes.extend(ff);
-        }
-
-        // Bubble column propagation when Soul Sand, Magma Block, Water, or Bubble Column changes
-        if new_state == blocks::SOUL_SAND
-            || old == blocks::SOUL_SAND
-            || new_state == blocks::MAGMA_BLOCK
-            || old == blocks::MAGMA_BLOCK
-            || new_state == blocks::WATER
-            || old == blocks::WATER
-            || blocks::is_bubble_column(new_state)
-            || blocks::is_bubble_column(old)
-        {
-            let bu = fluids::propagate_bubble_column(self, pos, interner);
-            events.block_updates.extend(bu);
-        }
-
-        // Maintain O(1) Sculk Sensor index
-        if blocks::sculk_sensor_decode(new_state).is_some() {
-            self.sculk_sensors.insert(pos);
-        } else if !self.sculk_sensors.is_empty() && blocks::sculk_sensor_decode(old).is_some() {
-            self.sculk_sensors.remove(&pos);
-        }
-
-        // Dynamic horizontal side-connections (fences, glass panes, iron bars, walls)
-        self.update_horizontal_connections(pos, interner, &mut events.block_updates);
-
-    }
-
-    fn can_horizontally_connect(self_name: &str, neighbor_st: u16) -> bool {
-        if blocks::is_air(neighbor_st) || blocks::is_fluid(neighbor_st) {
-            return false;
-        }
-        let ndef = atomic_data::block_def_for_state(neighbor_st);
-        let nname = ndef.name;
-        if self_name.ends_with("_fence") {
-            if nname.ends_with("_fence") || nname.ends_with("_fence_gate") {
-                return (self_name == "nether_brick_fence") == (nname == "nether_brick_fence")
-                    || nname.ends_with("_fence_gate");
-            }
-            return blocks::is_solid_collision(neighbor_st)
-                && !nname.ends_with("_leaves")
-                && !nname.ends_with("_wall")
-                && !nname.ends_with("glass_pane")
-                && nname != "iron_bars";
-        }
-        if self_name.ends_with("_wall") {
-            return nname.ends_with("_wall")
-                || nname.ends_with("_fence_gate")
-                || nname.ends_with("glass_pane")
-                || nname == "iron_bars"
-                || (blocks::is_solid_collision(neighbor_st) && !nname.ends_with("_leaves") && !nname.ends_with("_fence"));
-        }
-        // Glass panes & Iron bars
-        nname.ends_with("glass_pane")
-            || nname == "iron_bars"
-            || nname.ends_with("_wall")
-            || (blocks::is_solid_collision(neighbor_st) && !nname.ends_with("_leaves") && !nname.ends_with("_fence"))
-    }
-
-    fn update_horizontal_connections(
-        &mut self,
-        center: BlockPos,
-        interner: &SectionInterner,
-        out: &mut Vec<(BlockPos, u16)>,
-    ) {
-        let candidates = [
-            center,
-            BlockPos::new(center.x, center.y, center.z - 1),
-            BlockPos::new(center.x, center.y, center.z + 1),
-            BlockPos::new(center.x + 1, center.y, center.z),
-            BlockPos::new(center.x - 1, center.y, center.z),
-            BlockPos::new(center.x, center.y - 1, center.z),
-        ];
-        for p in candidates {
-            let st = self.get_block(p);
-            let bname = atomic_data::block_def_for_state(st).name;
-            if !(bname.ends_with("_fence")
-                || bname.ends_with("glass_pane")
-                || bname == "iron_bars"
-                || bname.ends_with("_wall"))
-            {
-                continue;
-            }
-            let n = Self::can_horizontally_connect(bname, self.get_block(BlockPos::new(p.x, p.y, p.z - 1)));
-            let s = Self::can_horizontally_connect(bname, self.get_block(BlockPos::new(p.x, p.y, p.z + 1)));
-            let e = Self::can_horizontally_connect(bname, self.get_block(BlockPos::new(p.x + 1, p.y, p.z)));
-            let w = Self::can_horizontally_connect(bname, self.get_block(BlockPos::new(p.x - 1, p.y, p.z)));
-            let up_solid = blocks::is_solid_collision(self.get_block(BlockPos::new(p.x, p.y + 1, p.z)));
-            if let Some(next_st) = atomic_data::resolve_horizontal_connection(st, n, s, e, w, up_solid) {
-                if next_st != st && self.set_block_raw(p, next_st, interner).is_some() {
-                    out.push((p, next_st));
-                }
-            }
-        }
-    }
-
-
-    fn trigger_neighbor_mechanics(&mut self, pos: BlockPos, old: u16, new_state: u16, current_tick: u64) {
-        let min_y = self.dimension.min_y();
-        let max_y = self.dimension.max_y();
-
-        // Gravity blocks (Sand / Gravel)
-        if blocks::is_gravity_block(new_state) && pos.y > min_y + 1 {
-            self.schedule_tick(pos, current_tick + 2, ScheduledTickKind::Gravity);
-        }
-        if (blocks::is_air(new_state) || blocks::is_fluid(new_state)) && pos.y < max_y {
-            let above = BlockPos::new(pos.x, pos.y + 1, pos.z);
-            if blocks::is_gravity_block(self.get_block(above)) {
-                self.schedule_tick(above, current_tick + 2, ScheduledTickKind::Gravity);
-            }
-        }
-
-        // Fluids: schedule self and adjacent fluid blocks (including waterlogged sources!)
-        if blocks::is_fluid(new_state)
-            || blocks::is_fluid(old)
-            || atomic_data::is_waterlogged(new_state)
-            || atomic_data::is_waterlogged(old)
-            || blocks::is_air(new_state)
-        {
-            fluids::schedule_fluid_neighbors(self, pos, current_tick);
-        }
-
-        // Crops & saplings: wheat, sugar cane, oak sapling
-        if (new_state >= blocks::WHEAT_BASE && new_state < blocks::WHEAT_MAX)
-            || new_state == blocks::SUGAR_CANE
-        {
-            self.schedule_tick(pos, current_tick + 200, ScheduledTickKind::Crop);
-        } else if new_state == blocks::OAK_SAPLING {
-            self.schedule_tick(pos, current_tick + 400, ScheduledTickKind::Sapling);
-        }
-    }
-
-    /// Process all due scheduled ticks (gravity, fluids, redstone, buttons, crops, saplings).
-    /// Uses O(1) BTreeMap due-tick check so tenants with no ticks due on `current_tick` spend ~1 ns!
+    /// Scheduled block and fluid ticks, then block events and moving pistons
+    /// (`ServerLevel.tick`). Free when nothing is due.
     pub fn process_scheduled_ticks_full(
         &mut self,
         current_tick: u64,
         interner: &SectionInterner,
     ) -> WorldMutationEvents {
+        use crate::vredstone as eng;
         let mut events = WorldMutationEvents::default();
-        // ServerLevel.tick order: block ticks, fluid/legacy ticks, block events, then block
-        // entities (moving pistons).
-        if self.vr.as_ref().and_then(|v| v.ticks.next_due()).is_some_and(|t| t <= current_tick) {
+        let Some(v) = self.vr.as_ref() else { return events };
+        let due = |t: &eng::LevelTicks| t.next_due().is_some_and(|d| d <= current_tick);
+        let (blocks_due, fluids_due) = (due(&v.ticks), due(&v.fluid_ticks));
+        if blocks_due {
             let t0 = Instant::now();
-            {
-                let mut cx = crate::vredstone::Cx::new(interner, current_tick, &mut events);
-                crate::vredstone::run_block_ticks(self, &mut cx);
-            }
+            eng::run_block_ticks(self, &mut eng::Cx::new(interner, current_tick, &mut events));
             events.redstone_ns += t0.elapsed().as_nanos() as u64;
         }
-        let legacy = self.process_scheduled_ticks_legacy(current_tick, interner);
-        events.absorb(legacy);
-        if crate::vredstone::has_pending_work(self) {
+        if fluids_due {
             let t0 = Instant::now();
-            {
-                let mut cx = crate::vredstone::Cx::new(interner, current_tick, &mut events);
-                crate::vredstone::run_block_events(self, &mut cx);
-                crate::vredstone::tick_moving_pistons(self, &mut cx);
-            }
+            eng::run_fluid_ticks(self, &mut eng::Cx::new(interner, current_tick, &mut events));
+            events.fluids_ns += t0.elapsed().as_nanos() as u64;
+        }
+        if eng::has_pending_work(self) {
+            let t0 = Instant::now();
+            let mut cx = eng::Cx::new(interner, current_tick, &mut events);
+            eng::run_block_events(self, &mut cx);
+            eng::tick_moving_pistons(self, &mut cx);
             events.redstone_ns += t0.elapsed().as_nanos() as u64;
         }
         events
     }
 
-    fn process_scheduled_ticks_legacy(&mut self, current_tick: u64, interner: &SectionInterner) -> WorldMutationEvents {
-        let mut events = WorldMutationEvents::default();
-        // Fast path: nothing due on current_tick!
-        let Some(&first_due) = self.scheduled_by_tick.keys().next() else {
-            return events;
-        };
-        if first_due > current_tick {
-            return events;
-        }
-
-        let mut due_items: Vec<(BlockPos, ScheduledTickKind)> = Vec::new();
-        const MAX_TICKS_PER_STEP: usize = 96;
-        while let Some((&tick_key, _)) = self.scheduled_by_tick.first_key_value() {
-            if tick_key > current_tick {
-                break;
-            }
-            if let Some(mut bucket) = self.scheduled_by_tick.remove(&tick_key) {
-                if due_items.len() + bucket.len() <= MAX_TICKS_PER_STEP {
-                    due_items.append(&mut bucket);
-                } else {
-                    let take_n = MAX_TICKS_PER_STEP.saturating_sub(due_items.len());
-                    let overflow = bucket.split_off(take_n);
-                    due_items.append(&mut bucket);
-                    // Defer overflow to next tick for strict multi-tenant fairness!
-                    self.scheduled_by_tick
-                        .entry(current_tick + 1)
-                        .or_default()
-                        .extend(overflow);
-                    break;
-                }
-            }
-        }
-
-        let min_y = self.dimension.min_y();
-        for (pos, kind) in due_items {
-            self.scheduled_pending.remove(&(pos, kind));
-            match kind {
-                ScheduledTickKind::Gravity => {
-                    // FallingBlock.tick: isFree(below) && y >= minY -> FallingBlockEntity.fall
-                    let st = self.get_block(pos);
-                    let below = BlockPos::new(pos.x, pos.y - 1, pos.z);
-                    if blocks::is_gravity_block(st) && pos.y >= min_y && blocks::is_falling_free(self.get_block(below)) {
-                        let fluid = if atomic_data::is_waterlogged(st) { blocks::WATER } else { blocks::AIR };
-                        let falling = atomic_data::block_state::with_property(st, "waterlogged", "false").unwrap_or(st);
-                        self.set_block(pos, fluid, current_tick, interner);
-                        events.block_updates.push((pos, fluid));
-                        events.falling_blocks.push((pos, falling));
-                    }
-                }
-                ScheduledTickKind::Fluid => {
-                    let t0 = Instant::now();
-                    let (fu, ff) = fluids::step_fluid_tick(self, pos, current_tick, interner);
-                    events.fluids_ns += t0.elapsed().as_nanos() as u64;
-                    events.block_updates.extend(fu);
-                    events.fizzes.extend(ff);
-                }
-                ScheduledTickKind::Redstone | ScheduledTickKind::ButtonOff => {
-                    let t0 = Instant::now();
-                    let rres = redstone::step_redstone_tick(self, pos, kind, current_tick, interner);
-                    events.redstone_ns += t0.elapsed().as_nanos() as u64;
-                    events.block_updates.extend(rres.block_updates);
-                    events.ignited_tnt.extend(rres.ignited_tnt);
-                    events.triggered_dispensers.extend(rres.triggered_dispensers);
-                }
-                ScheduledTickKind::Crop => {
-                    let st = self.get_block(pos);
-                    if st >= blocks::WHEAT_BASE && st < blocks::WHEAT_MAX {
-                        let next = st + 1;
-                        if self.set_block_raw(pos, next, interner).is_some() {
-                            events.block_updates.push((pos, next));
-                            if next < blocks::WHEAT_MAX {
-                                self.schedule_tick(pos, current_tick + 200, ScheduledTickKind::Crop);
-                            }
-                        }
-                    } else if st == blocks::SUGAR_CANE {
-                        let above = BlockPos::new(pos.x, pos.y + 1, pos.z);
-                        let below2 = BlockPos::new(pos.x, pos.y - 2, pos.z);
-                        if blocks::is_air(self.get_block(above))
-                            && self.get_block(below2) != blocks::SUGAR_CANE
-                            && self.set_block_raw(above, blocks::SUGAR_CANE, interner).is_some()
-                        {
-                            events.block_updates.push((above, blocks::SUGAR_CANE));
-                        }
-                    }
-                }
-                ScheduledTickKind::Sapling => {
-                    let st = self.get_block(pos);
-                    if st == blocks::OAK_SAPLING {
-                        let grown = self.grow_oak_tree(pos, interner);
-                        events.block_updates.extend(grown);
-                    }
-                }
-            }
-        }
-        events
-    }
-
-    /// Bounded multi-tenant MC 1.21.8 Random Tick engine (`randomTickSpeed` samples per anchor).
-    /// Handles grass spread/decay, all ageable crops, sugar cane/cactus, fire spread/extinguish,
-    /// ice melt near light sources, and non-persistent leaf decay with ~1 us/tenant cost!
+    /// Random ticks for modified sections of chunks within `sim_distance` of the anchors.
     pub fn process_random_ticks(
         &mut self,
         current_tick: u64,
         anchors: &[BlockPos],
+        sim_distance: i32,
         random_tick_speed: u32,
-        do_fire_tick: bool,
         interner: &SectionInterner,
-    ) -> Vec<(BlockPos, u16)> {
-        if random_tick_speed == 0 || anchors.is_empty() {
-            return Vec::new();
-        }
-        let mut updates = Vec::new();
-        let samples_per_anchor = random_tick_speed.min(12) as usize;
-        let min_y = self.dimension.min_y();
-        let max_y = self.dimension.max_y();
-
-        let mut rng = self
-            .seed
-            .wrapping_mul(0x9E37_79B9_7F4A_7C15)
-            .wrapping_add(current_tick.wrapping_mul(0xBF58_476D_1CE4_E5B9));
-        let mut next_u64 = || -> u64 {
-            rng = rng.wrapping_add(0x9E37_79B9_7F4A_7C15);
-            let mut z = rng;
-            z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-            z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-            z ^ (z >> 31)
-        };
-
-        for &anchor in anchors.iter().take(4) {
-            for _ in 0..samples_per_anchor {
-                let h = next_u64();
-                let dx = ((h & 31) as i32) - 16;
-                let dy = (((h >> 5) & 15) as i32) - 8;
-                let dz = (((h >> 9) & 31) as i32) - 16;
-                let pos = BlockPos::new(
-                    anchor.x + dx,
-                    (anchor.y + dy).clamp(min_y + 1, max_y - 1),
-                    anchor.z + dz,
-                );
-                // O(1) modified-chunk guard: never invoke procedural NoiseRouter inside the hot tick loop!
-                if !self.chunks.contains_key(&ChunkPos::from_block(pos.x, pos.z)) {
-                    continue;
-                }
-                let st = self.get_block(pos);
-                let bname = atomic_data::block_def_for_state(st).name;
-                let is_copper_or_amethyst = bname == "budding_amethyst"
-                    || (!bname.starts_with("waxed_") && bname.contains("copper"));
-                if !is_copper_or_amethyst
-                    && (atomic_data::state_flags(st) & atomic_data::block_flags::RANDOM_TICK) == 0
-                {
-                    continue;
-                }
-
-                if st == blocks::GRASS_BLOCK {
-                    let above = self.get_block(BlockPos::new(pos.x, pos.y + 1, pos.z));
-                    if atomic_data::state_opacity(above) >= 15 {
-                        if self.set_block_raw(pos, blocks::DIRT, interner).is_some() {
-                            updates.push((pos, blocks::DIRT));
-                        }
-                    } else {
-                        // Spread grass to 1 nearby dirt block with open sky/transparent above
-                        let sh = next_u64();
-                        let sdx = ((sh & 3) as i32) - 1;
-                        let sdy = (((sh >> 2) & 3) as i32) - 1;
-                        let sdz = (((sh >> 4) & 3) as i32) - 1;
-                        let target = BlockPos::new(pos.x + sdx, pos.y + sdy, pos.z + sdz);
-                        if self.get_block(target) == blocks::DIRT {
-                            let tabove = self.get_block(BlockPos::new(target.x, target.y + 1, target.z));
-                            if atomic_data::state_opacity(tabove) < 3 && !blocks::is_fluid(tabove) {
-                                if self.set_block_raw(target, blocks::GRASS_BLOCK, interner).is_some() {
-                                    updates.push((target, blocks::GRASS_BLOCK));
-                                }
-                            }
-                        }
-                    }
-                } else if st == blocks::ICE {
-                    // Melt ice if a warm light source (luminance >= 12) is within 3 blocks
-                    let mut warm = false;
-                    for (ox, oy, oz) in [(1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1),(2,0,0),(-2,0,0),(0,0,2),(0,0,-2)] {
-                        let nst = self.get_block(BlockPos::new(pos.x + ox, pos.y + oy, pos.z + oz));
-                        if atomic_data::state_luminance(nst) >= 12 {
-                            warm = true;
-                            break;
-                        }
-                    }
-                    if warm && self.set_block_raw(pos, blocks::WATER, interner).is_some() {
-                        updates.push((pos, blocks::WATER));
-                        self.schedule_tick(pos, current_tick + 5, ScheduledTickKind::Fluid);
-                    }
-                } else if bname == "fire" {
-                    if do_fire_tick {
-                        // Try spreading to 1 adjacent burnable block or advance fire age -> extinguish
-                        let sh = next_u64();
-                        let dirs = [(1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1)];
-                        let (ox, oy, oz) = dirs[(sh as usize) % dirs.len()];
-                        let np = BlockPos::new(pos.x + ox, pos.y + oy, pos.z + oz);
-                        let nst = self.get_block(np);
-                        if (atomic_data::state_flags(nst) & atomic_data::block_flags::BURNABLE) != 0
-                            && (sh & 3) == 0
-                        {
-                            if self.set_block_raw(np, blocks::FIRE, interner).is_some() {
-                                updates.push((np, blocks::FIRE));
-                            }
-                        } else if let Some(next_fire) = atomic_data::next_age_state(st) {
-                            if self.set_block_raw(pos, next_fire, interner).is_some() {
-                                updates.push((pos, next_fire));
-                            }
-                        } else if self.set_block_raw(pos, blocks::AIR, interner).is_some() {
-                            updates.push((pos, blocks::AIR));
-                        }
-                    }
-                } else if st == blocks::SUGAR_CANE || st == blocks::CACTUS {
-                    let above = BlockPos::new(pos.x, pos.y + 1, pos.z);
-                    let below2 = BlockPos::new(pos.x, pos.y - 2, pos.z);
-                    if blocks::is_air(self.get_block(above))
-                        && self.get_block(below2) != st
-                        && self.set_block_raw(above, st, interner).is_some()
-                    {
-                        updates.push((above, st));
-                    }
-                } else if bname.ends_with("_leaves") {
-                    // Decay leaves if no log within Manhattan radius 4 (skip persistent placed leaves)
-                    let mut has_log = false;
-                    'log_scan: for lx in -3..=3 {
-                        for ly in -3..=3 {
-                            for lz in -3..=3 {
-                                let bid = atomic_data::state_to_block_id(
-                                    self.get_block(BlockPos::new(pos.x + lx, pos.y + ly, pos.z + lz)),
-                                );
-                                if atomic_data::block_has_tag(atomic_data::TAG_BLOCK_LOGS, bid) {
-                                    has_log = true;
-                                    break 'log_scan;
-                                }
-                            }
-                        }
-                    }
-                    if !has_log && (next_u64() & 7) == 0 {
-                        if self.set_block_raw(pos, blocks::AIR, interner).is_some() {
-                            updates.push((pos, blocks::AIR));
-                        }
-                    }
-                } else if bname == "budding_amethyst" {
-                    // Budding Amethyst grows crystal buds on a random adjacent face (small -> medium -> large -> cluster)
-                    let dirs = [(0, 1, 0), (0, -1, 0), (0, 0, -1), (0, 0, 1), (-1, 0, 0), (1, 0, 0)];
-                    let (ox, oy, oz) = dirs[(next_u64() as usize) % dirs.len()];
-                    let bp = BlockPos::new(pos.x + ox, pos.y + oy, pos.z + oz);
-                    let cur = self.get_block(bp);
-                    let cname = atomic_data::block_def_for_state(cur).name;
-                    let next_name = if blocks::is_air(cur) || blocks::is_water(cur) {
-                        Some("small_amethyst_bud")
-                    } else if cname == "small_amethyst_bud" {
-                        Some("medium_amethyst_bud")
-                    } else if cname == "medium_amethyst_bud" {
-                        Some("large_amethyst_bud")
-                    } else if cname == "large_amethyst_bud" {
-                        Some("amethyst_cluster")
-                    } else {
-                        None
-                    };
-                    if let Some(nn) = next_name {
-                        if let Some(nst) = atomic_data::default_state_by_name(nn) {
-                            if self.set_block_raw(bp, nst, interner).is_some() {
-                                updates.push((bp, nst));
-                            }
-                        }
-                    }
-                } else if let Some(ox_st) = atomic_data::oxidize_copper_state(st) {
-                    if (next_u64() & 3) == 0 && self.set_block_raw(pos, ox_st, interner).is_some() {
-                        updates.push((pos, ox_st));
-                    }
-                } else if let Some(next_st) = atomic_data::next_age_state(st) {
-                    // Data-driven crop growth across ALL ageable crops (wheat, carrots, potatoes, beetroots, nether_wart, sweet_berry_bush, cocoa!)
-                    if self.set_block_raw(pos, next_st, interner).is_some() {
-                        updates.push((pos, next_st));
-                    }
-                }
-            }
-        }
-        updates
-    }
-
-    /// Grow a full vanilla-style Oak tree (4-block trunk + 2-layer canopy) at `base`.
-    pub fn grow_oak_tree(
-        &mut self,
-        base: BlockPos,
-        interner: &SectionInterner,
-    ) -> Vec<(BlockPos, u16)> {
-        let mut updates = Vec::new();
-        for dy in 0..=4 {
-            let p = BlockPos::new(base.x, base.y + dy, base.z);
-            if self.set_block_raw(p, blocks::OAK_LOG, interner).is_some() {
-                updates.push((p, blocks::OAK_LOG));
-            }
-        }
-        for dy in 3..=5 {
-            let r: i32 = if dy == 5 { 1 } else { 2 };
-            for dx in -r..=r {
-                for dz in -r..=r {
-                    if dy == 5 && dx.abs() + dz.abs() > 1 {
-                        continue;
-                    }
-                    if dy < 5 && dx.abs() == 2 && dz.abs() == 2 {
-                        continue;
-                    }
-                    if dx == 0 && dz == 0 && dy <= 4 {
-                        continue;
-                    }
-                    let p = BlockPos::new(base.x + dx, base.y + dy, base.z + dz);
-                    if blocks::is_air(self.get_block(p)) {
-                        if self.set_block_raw(p, blocks::OAK_LEAVES, interner).is_some() {
-                            updates.push((p, blocks::OAK_LEAVES));
-                        }
-                    }
-                }
-            }
-        }
-        updates
+    ) -> WorldMutationEvents {
+        self.redstone_action(current_tick, interner, |w, cx| {
+            crate::random_tick::tick_chunks(w, cx, anchors, sim_distance, random_tick_speed)
+        })
     }
 
     /// Backwards-compatible wrapper for tests.
@@ -1066,7 +591,8 @@ impl TenantWorld {
         radius: f32,
         current_tick: u64,
         interner: &SectionInterner,
-    ) -> Vec<(BlockPos, u16)> {
+    ) -> (Vec<(BlockPos, u16)>, WorldMutationEvents) {
+        let mut events = WorldMutationEvents::default();
         let r = radius.ceil() as i32;
         let r2 = radius * radius;
         let mut destroyed = Vec::new();
@@ -1082,104 +608,16 @@ impl TenantWorld {
                     if blocks::is_air(st) || blocks::is_blast_proof(st) {
                         continue;
                     }
-                    if self.set_block(p, blocks::AIR, current_tick, interner).is_some() {
+                    if let Some((_, ev)) = self.set_block_with_events(p, blocks::AIR, current_tick, interner) {
                         destroyed.push((p, st));
+                        events.absorb(ev);
                     }
                 }
             }
         }
-        destroyed
+        (destroyed, events)
     }
 
-    /// Attempt to ignite a rectangular Obsidian Nether Portal frame (minimum 2x3 interior) around `pos`.
-    pub fn try_ignite_nether_portal(
-        &mut self,
-        pos: BlockPos,
-        interner: &SectionInterner,
-    ) -> Vec<(BlockPos, u16)> {
-        for axis_x in [true, false] {
-            let portal_state = if axis_x {
-                blocks::NETHER_PORTAL_X
-            } else {
-                blocks::NETHER_PORTAL_Z
-            };
-            // Find bottom of air column
-            let mut base_y = pos.y;
-            while base_y > self.dimension.min_y() + 1 {
-                let below = BlockPos::new(pos.x, base_y - 1, pos.z);
-                if blocks::is_air(self.get_block(below)) {
-                    base_y -= 1;
-                } else {
-                    break;
-                }
-            }
-            // Scan left/right along axis to find obsidian edges (max width 21)
-            let (dx, dz) = if axis_x { (1, 0) } else { (0, 1) };
-            let mut min_h = 0i32;
-            while min_h > -10 && blocks::is_air(self.get_block(BlockPos::new(pos.x + dx * (min_h - 1), base_y, pos.z + dz * (min_h - 1)))) {
-                min_h -= 1;
-            }
-            let mut max_h = 0i32;
-            while max_h < 10 && blocks::is_air(self.get_block(BlockPos::new(pos.x + dx * (max_h + 1), base_y, pos.z + dz * (max_h + 1)))) {
-                max_h += 1;
-            }
-            let width = max_h - min_h + 1;
-            if !(2..=21).contains(&width) {
-                continue;
-            }
-            // Scan height (min 3, max 21)
-            let mut height = 0i32;
-            while height < 21 {
-                let mut row_air = true;
-                for h in min_h..=max_h {
-                    if !blocks::is_air(self.get_block(BlockPos::new(pos.x + dx * h, base_y + height, pos.z + dz * h))) {
-                        row_air = false;
-                        break;
-                    }
-                }
-                if !row_air {
-                    break;
-                }
-                height += 1;
-            }
-            if !(3..=21).contains(&height) {
-                continue;
-            }
-            // Validate obsidian surround on bottom, top, left, right
-            let mut valid = true;
-            for h in min_h..=max_h {
-                if self.get_block(BlockPos::new(pos.x + dx * h, base_y - 1, pos.z + dz * h)) != blocks::OBSIDIAN
-                    || self.get_block(BlockPos::new(pos.x + dx * h, base_y + height, pos.z + dz * h)) != blocks::OBSIDIAN
-                {
-                    valid = false;
-                    break;
-                }
-            }
-            if valid {
-                for y_off in 0..height {
-                    if self.get_block(BlockPos::new(pos.x + dx * (min_h - 1), base_y + y_off, pos.z + dz * (min_h - 1))) != blocks::OBSIDIAN
-                        || self.get_block(BlockPos::new(pos.x + dx * (max_h + 1), base_y + y_off, pos.z + dz * (max_h + 1))) != blocks::OBSIDIAN
-                    {
-                        valid = false;
-                        break;
-                    }
-                }
-            }
-            if valid {
-                let mut placed = Vec::new();
-                for y_off in 0..height {
-                    for h in min_h..=max_h {
-                        let pp = BlockPos::new(pos.x + dx * h, base_y + y_off, pos.z + dz * h);
-                        if self.set_block_raw(pp, portal_state, interner).is_some() {
-                            placed.push((pp, portal_state));
-                        }
-                    }
-                }
-                return placed;
-            }
-        }
-        Vec::new()
-    }
 
     pub fn take_dirty_deltas(&mut self) -> Vec<(BlockPos, u16)> {
         std::mem::take(&mut self.dirty_deltas)
@@ -1191,7 +629,7 @@ impl TenantWorld {
             + self.chunks.capacity() * 48
             + chunk_bytes
             + self.dirty_deltas.capacity() * 16
-            + self.scheduled_pending.capacity() * 24
+            + self.touched_sections.capacity() * 16
     }
 
     pub fn encode_chunk_packet(
@@ -1427,7 +865,7 @@ mod tests {
         let p = BlockPos::new(5, 100, 5);
         assert_eq!(world.get_block(p), blocks::AIR);
 
-        world.set_block(p, blocks::SAND, 10, &interner);
+        world.set_block_with_events(p, blocks::SAND, 10, &interner);
         assert_eq!(world.get_block(p), blocks::SAND);
         assert_eq!(world.scheduled_tick_count(), 1);
 
@@ -1442,7 +880,7 @@ mod tests {
             let lx = (i % 16) as i32;
             let lz = ((i / 16) % 16) as i32;
             let ly = 80 + (i / 256) as i32;
-            world.set_block(
+            world.set_block_with_events(
                 BlockPos::new(lx, ly, lz),
                 blocks::DIAMOND_BLOCK,
                 20,
@@ -1468,7 +906,7 @@ mod tests {
             }
         }
         // Place water source at (0, 111, 0) -> spreads horizontally every 5 ticks
-        world.set_block(BlockPos::new(0, 111, 0), blocks::WATER, 0, &interner);
+        world.set_block_with_events(BlockPos::new(0, 111, 0), blocks::WATER, 0, &interner);
         world.process_scheduled_ticks_full(5, &interner);
         assert_eq!(world.get_block(BlockPos::new(1, 111, 0)), blocks::water_state(1));
         world.process_scheduled_ticks_full(10, &interner);
@@ -1479,7 +917,7 @@ mod tests {
             .set_block_with_events(BlockPos::new(3, 111, 0), blocks::LAVA, 12, &interner)
             .unwrap();
         assert_eq!(world.get_block(BlockPos::new(3, 111, 0)), blocks::OBSIDIAN);
-        assert!(!ev.fizzes.is_empty());
+        assert!(ev.level_events.iter().any(|e| e.0 == 1501));
 
         // Flowing lava (level=2) touching water -> Cobblestone!
         world.set_block_with_events(BlockPos::new(2, 111, 1), blocks::lava_state(2), 14, &interner);
@@ -1542,8 +980,8 @@ mod tests {
             world.set_block_raw(BlockPos::new(10, y, 0), blocks::OBSIDIAN, &interner);
             world.set_block_raw(BlockPos::new(13, y, 0), blocks::OBSIDIAN, &interner);
         }
-        let lit = world.try_ignite_nether_portal(BlockPos::new(11, 131, 0), &interner);
-        assert_eq!(lit.len(), 6);
+        // BaseFireBlock.onPlace turns the fire into the portal
+        world.set_block_with_events(BlockPos::new(11, 131, 0), blocks::FIRE, 15, &interner);
         assert_eq!(world.get_block(BlockPos::new(11, 131, 0)), blocks::NETHER_PORTAL_X);
 
         // Dispenser rising-edge + Trapdoor + Fence Gate + Pressure Plate + Comparator fullness!
@@ -1586,16 +1024,26 @@ mod tests {
         world.set_block_raw(BlockPos::new(2, 111, 2), blocks::WATER, &interner);
         world.set_block_raw(BlockPos::new(2, 112, 2), blocks::WATER, &interner);
         world.set_block_with_events(base, blocks::SOUL_SAND, 1, &interner);
+        // SoulSandBlock.onPlace schedules the column 20 ticks later
+        for t in 1..=21 {
+            world.process_scheduled_ticks_full(t, &interner);
+        }
         assert_eq!(world.get_block(BlockPos::new(2, 111, 2)), blocks::BUBBLE_COLUMN_UP);
         assert_eq!(world.get_block(BlockPos::new(2, 112, 2)), blocks::BUBBLE_COLUMN_UP);
 
         // Swap to Magma Block -> BUBBLE_COLUMN_DOWN
-        world.set_block_with_events(base, blocks::MAGMA_BLOCK, 2, &interner);
+        world.set_block_with_events(base, blocks::MAGMA_BLOCK, 22, &interner);
+        for t in 22..=42 {
+            world.process_scheduled_ticks_full(t, &interner);
+        }
         assert_eq!(world.get_block(BlockPos::new(2, 111, 2)), blocks::BUBBLE_COLUMN_DOWN);
         assert_eq!(world.get_block(BlockPos::new(2, 112, 2)), blocks::BUBBLE_COLUMN_DOWN);
 
         // Remove base -> reverts cleanly back to WATER
-        world.set_block_with_events(base, blocks::STONE, 3, &interner);
+        world.set_block_with_events(base, blocks::STONE, 43, &interner);
+        for t in 43..=48 {
+            world.process_scheduled_ticks_full(t, &interner);
+        }
         assert_eq!(world.get_block(BlockPos::new(2, 111, 2)), blocks::WATER);
 
         // 2. Waterlogged slab adjacent to lava -> turns lava into Obsidian!
@@ -1614,8 +1062,8 @@ mod tests {
         let mut melted = false;
         let mut decayed = false;
         for t in 1..4000u64 {
-            let upd = world.process_random_ticks(t, &[BlockPos::new(0, 120, 0)], 12, true, &interner);
-            for (bp, st) in upd {
+            let upd = world.process_random_ticks(t, &[BlockPos::new(0, 120, 0)], 2, 12, &interner);
+            for (bp, st) in upd.block_updates {
                 if bp == BlockPos::new(0, 120, 0) && st == blocks::WATER {
                     melted = true;
                 }
@@ -1737,7 +1185,7 @@ mod tests {
         // Place a block 3 blocks away -> activates sculk sensor with power 12!
         world.set_block_with_events(BlockPos::new(33, 130, 5), blocks::STONE, 61, &interner);
         let dec = blocks::sculk_sensor_decode(world.get_block(sculk));
-        assert_eq!(dec, Some((12, 1, false)));
+        assert_eq!(dec, Some((10, 1, false)));
         world.process_scheduled_ticks_full(91, &interner);
         assert_eq!(blocks::sculk_sensor_decode(world.get_block(sculk)), Some((0, 0, false)));
     }

@@ -57,6 +57,14 @@ pub fn collision_boxes(state_id: u16) -> &'static [[f64; 6]] {
     &SHAPE_BOXES[s..s + SHAPE_LEN[sh] as usize]
 }
 
+/// `BuiltInRegistries.SOUND_EVENT` id by path (`"block.lever.click"`).
+pub fn sound_event_id(name: &str) -> Option<i32> {
+    static MAP: std::sync::OnceLock<std::collections::HashMap<&'static str, i32>> = std::sync::OnceLock::new();
+    MAP.get_or_init(|| include_str!("generated/sound_events.txt").lines().enumerate().map(|(i, n)| (n, i as i32)).collect())
+        .get(name)
+        .copied()
+}
+
 /// Implementing class of a block state.
 #[inline]
 pub fn block_class(state: u16) -> BlockClass {

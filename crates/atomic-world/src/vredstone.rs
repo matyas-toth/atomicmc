@@ -128,39 +128,51 @@ pub fn rel(p: BlockPos, d: Dir) -> BlockPos {
 // ---------------------------------------------------------------------------------------------
 
 #[inline]
-fn bid(st: u16) -> u16 {
+pub(crate) fn bid(st: u16) -> u16 {
     atomic_data::state_to_block_id(st)
 }
 
+/// Block path (`"stone"`).
 #[inline]
-fn prop(st: u16, name: &str) -> Option<&'static str> {
+pub(crate) fn bname(st: u16) -> &'static str {
+    atomic_data::block_def_for_state(st).name
+}
+
+/// `state.is(BlockTags.X)` by tag path.
+#[inline]
+pub(crate) fn tagged(st: u16, tag: &str) -> bool {
+    block_tag_has(tag, st)
+}
+
+#[inline]
+pub(crate) fn prop(st: u16, name: &str) -> Option<&'static str> {
     atomic_data::block_state::get_property(st, name)
 }
 
 #[inline]
-fn flag(st: u16, name: &str) -> bool {
+pub(crate) fn flag(st: u16, name: &str) -> bool {
     prop(st, name) == Some("true")
 }
 
 #[inline]
-fn set(st: u16, name: &str, v: &str) -> u16 {
+pub(crate) fn set(st: u16, name: &str, v: &str) -> u16 {
     atomic_data::block_state::with_property(st, name, v).unwrap_or(st)
 }
 
 #[inline]
-fn setb(st: u16, name: &str, v: bool) -> u16 {
+pub(crate) fn setb(st: u16, name: &str, v: bool) -> u16 {
     set(st, name, if v { "true" } else { "false" })
 }
 
-fn int(st: u16, name: &str) -> u8 {
+pub(crate) fn int(st: u16, name: &str) -> u8 {
     prop(st, name).and_then(|v| v.parse().ok()).unwrap_or(0)
 }
 
-fn seti(st: u16, name: &str, v: u8) -> u16 {
+pub(crate) fn seti(st: u16, name: &str, v: u8) -> u16 {
     set(st, name, &v.to_string())
 }
 
-fn facing(st: u16) -> Dir {
+pub(crate) fn facing(st: u16) -> Dir {
     prop(st, "facing").and_then(Dir::from_name).unwrap_or(Dir::North)
 }
 
@@ -230,6 +242,12 @@ pub enum Kind {
     Plant(PlantRule),
     /// `ScaffoldingBlock` (distance / bottom recomputed one tick after a shape update).
     Scaffolding,
+    /// `BubbleColumnBlock`.
+    BubbleColumn,
+    /// Soul sand (`drag = false`) / magma block (`drag = true`) feeding a bubble column.
+    ColumnBase,
+    /// `SpongeBlock` (dry).
+    Sponge,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -290,6 +308,9 @@ fn kind_of_name(n: &str) -> Kind {
         "kelp_plant" => Kind::Plant(PlantRule::GrowBody { down: false, head: "kelp" }),
         "soul_fire" => Kind::Plant(PlantRule::SoulFire),
         "scaffolding" => Kind::Scaffolding,
+        "bubble_column" => Kind::BubbleColumn,
+        "soul_sand" | "magma_block" => Kind::ColumnBase,
+        "sponge" => Kind::Sponge,
         n if n.ends_with("copper_bulb") => Kind::Bulb,
         n if n.ends_with("_button") => Kind::Button { ticks: if n == "stone_button" || n == "polished_blackstone_button" { 20 } else { 30 } },
         n if n.ends_with("_pressure_plate") => Kind::Plate { weighted: false },
@@ -304,12 +325,6 @@ pub fn kind(st: u16) -> Kind {
     static TABLE: std::sync::OnceLock<Vec<Kind>> = std::sync::OnceLock::new();
     let t = TABLE.get_or_init(|| atomic_data::BLOCKS.iter().map(|b| kind_of_name(b.name)).collect());
     t.get(bid(st) as usize).copied().unwrap_or(Kind::Other)
-}
-
-/// Whether a block is handled by this engine (its neighbour/shape updates run here).
-#[inline]
-pub fn is_engine_block(st: u16) -> bool {
-    kind(st) != Kind::Other
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -355,6 +370,31 @@ impl LevelTicks {
         }
     }
 
+    /// Move every tick due at `now` into the running queue (at most 65536 per game tick).
+    fn collect_due(&mut self, now: u64) {
+        while self.running.len() < 65536 {
+            match self.queue.first_key_value() {
+                Some((k, _)) if k.0 <= now => {}
+                _ => break,
+            }
+            let Some((_, t)) = self.queue.pop_first() else { break };
+            self.pending.remove(&t);
+            self.running.push_back(t);
+            self.running_set.insert(t);
+        }
+    }
+
+    fn pop_running(&mut self) -> Option<(BlockPos, u16)> {
+        let t = self.running.pop_front()?;
+        self.running_set.remove(&t);
+        Some(t)
+    }
+
+    /// Queued ticks as `(pos, key, trigger, priority)` in run order (persistence).
+    pub fn iter(&self) -> impl Iterator<Item = (BlockPos, u16, u64, i8)> + '_ {
+        self.queue.iter().map(|(k, v)| (v.0, v.1, k.0, k.1))
+    }
+
     pub fn has_scheduled(&self, pos: BlockPos, block: u16) -> bool {
         self.pending.contains(&(pos, block))
     }
@@ -368,6 +408,8 @@ impl LevelTicks {
 #[derive(Debug, Default)]
 pub struct VrState {
     pub ticks: LevelTicks,
+    /// `LevelTicks<Fluid>`; the key is the fluid type (`fluids::WATER_SOURCE`, ...).
+    pub fluid_ticks: LevelTicks,
     /// `RedstoneTorchBlock` recent toggles (`level.redstoneUpdateInfos`).
     pub torch_toggles: VecDeque<(BlockPos, u64)>,
     /// `ComparatorBlockEntity.output` per comparator.
@@ -427,7 +469,13 @@ pub fn schedule_tick(w: &mut TenantWorld, cx: &Cx, pos: BlockPos, block: u16, de
     vr(w).ticks.schedule(pos, block, t, priority);
 }
 
-fn has_scheduled(w: &TenantWorld, pos: BlockPos, block: u16) -> bool {
+/// `scheduleTick(pos, fluid, delay)`.
+pub fn schedule_fluid_tick(w: &mut TenantWorld, cx: &Cx, pos: BlockPos, fluid: u16, delay: u64) {
+    let t = cx.time + delay;
+    vr(w).fluid_ticks.schedule(pos, fluid, t, prio::NORMAL);
+}
+
+pub(crate) fn has_scheduled(w: &TenantWorld, pos: BlockPos, block: u16) -> bool {
     w.vr.as_ref().is_some_and(|v| v.ticks.has_scheduled(pos, block))
 }
 
@@ -473,27 +521,26 @@ pub fn after_set(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, old: u16, stat
             update_indirect_neighbour_shapes(w, cx, pos, state, f, recursion - 1);
         }
     }
-    w.legacy_block_change_hooks(pos, old, state, cx.time);
 }
 
 /// `Level.removeBlock(pos, false)` (sets the fluid's legacy block).
-fn remove_block(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos) {
+pub(crate) fn remove_block(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos) {
     let st = w.get_block(pos);
-    let fluid = if atomic_data::is_waterlogged(st) { blocks::WATER } else { blocks::AIR };
-    set_block(w, cx, pos, fluid, UPDATE_ALL, UPDATE_LIMIT);
+    set_block(w, cx, pos, crate::fluids::legacy_block_of(st), UPDATE_ALL, UPDATE_LIMIT);
 }
 
 /// `Level.destroyBlock(pos, drop)`: removal with drops reported to the caller.
-fn destroy_block(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, drop: bool, recursion: i32) {
+pub(crate) fn destroy_block(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, drop: bool, recursion: i32) {
     let st = w.get_block(pos);
     if blocks::is_air(st) {
         return;
     }
     if drop {
         cx.out.destroyed.push((pos, st));
+    } else if !crate::behavior::is(st, "fire") && !crate::behavior::is(st, "soul_fire") {
+        cx.out.level_events.push((2001, pos, st as i32));
     }
-    let fluid = if atomic_data::is_waterlogged(st) || blocks::is_water(st) { blocks::WATER } else { blocks::AIR };
-    set_block(w, cx, pos, fluid, UPDATE_ALL, recursion);
+    set_block(w, cx, pos, crate::fluids::legacy_block_of(st), UPDATE_ALL, recursion);
 }
 
 pub fn update_neighbors_at(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, block: u16) {
@@ -612,7 +659,7 @@ fn update_neighbour_shapes(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, stat
 // Signals (`SignalGetter`)
 // ---------------------------------------------------------------------------------------------
 
-fn is_signal_source(cx: &Cx, st: u16) -> bool {
+pub(crate) fn is_signal_source(cx: &Cx, st: u16) -> bool {
     match kind(st) {
         Kind::Wire => cx.wire_signals,
         Kind::Torch | Kind::WallTorch | Kind::Repeater | Kind::Comparator | Kind::Observer | Kind::RedstoneBlock
@@ -854,7 +901,7 @@ fn control_input_signal(w: &TenantWorld, cx: &Cx, pos: BlockPos, d: Dir, diodes_
 // Analog output (comparators)
 // ---------------------------------------------------------------------------------------------
 
-fn has_analog_output(st: u16) -> bool {
+pub(crate) fn has_analog_output(st: u16) -> bool {
     if atomic_data::state_flags(st) & atomic_data::block_flags::CONTAINER != 0 {
         return true;
     }
@@ -916,7 +963,7 @@ pub fn update_neighbour_for_output_signal(w: &mut TenantWorld, cx: &mut Cx, pos:
 // ---------------------------------------------------------------------------------------------
 
 /// `BlockState.handleNeighborChanged`.
-fn handle_neighbor_changed(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, from: u16) {
+pub(crate) fn handle_neighbor_changed(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, from: u16) {
     match kind(st) {
         Kind::Wire => {
             if wire_can_survive(w, pos) {
@@ -1004,10 +1051,13 @@ fn handle_neighbor_changed(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: 
             }
         }
         Kind::Hopper => hopper_check_powered(w, cx, pos, st),
+        Kind::Sponge => sponge_try_absorb(w, cx, pos),
         Kind::Rail => {
             if rail_should_be_removed(w, pos, st) {
-                cx.out.destroyed.push((pos, st));
+                cx.out.drops.push((pos, st));
                 remove_block(w, cx, pos);
+            } else {
+                crate::rails::update_state(w, cx, pos, st, from);
             }
         }
         Kind::PowerSource if block_named(st, "detector_rail") => {
@@ -1022,7 +1072,7 @@ fn handle_neighbor_changed(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: 
                 neighbor_changed(w, cx, rel(pos, facing(st).opposite()), from);
             }
         }
-        _ => {}
+        _ => crate::behavior::neighbor_changed(w, cx, pos, st, from),
     }
 }
 
@@ -1036,7 +1086,10 @@ fn piston_head_can_survive(w: &TenantWorld, pos: BlockPos, st: u16) -> bool {
 }
 
 /// `BlockState.updateShape` for engine blocks (others are unchanged here).
-fn update_shape(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, dir: Dir, _np: BlockPos, ns: u16) -> u16 {
+fn update_shape(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, dir: Dir, np: BlockPos, ns: u16) -> u16 {
+    if atomic_data::is_waterlogged(st) {
+        crate::fluids::schedule_water(w, cx, pos);
+    }
     match kind(st) {
         Kind::Wire => {
             if dir == Dir::Down {
@@ -1140,6 +1193,21 @@ fn update_shape(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, dir: D
             st
         }
         Kind::Plant(rule) => plant_update_shape(w, cx, pos, st, rule, dir, ns),
+        Kind::ColumnBase => {
+            // SoulSandBlock/MagmaBlock.updateShape: water above -> rebuild the column in 20 ticks
+            if dir == Dir::Up && block_named(ns, "water") {
+                schedule_tick(w, cx, pos, bid(st), 20, prio::NORMAL);
+            }
+            st
+        }
+        Kind::BubbleColumn => {
+            crate::fluids::schedule_water(w, cx, pos);
+            let survive = column_can_survive(w, pos);
+            if !survive || dir == Dir::Down || (dir == Dir::Up && kind(ns) != Kind::BubbleColumn && column_can_exist_in(ns)) {
+                schedule_tick(w, cx, pos, bid(st), 5, prio::NORMAL);
+            }
+            st
+        }
         Kind::PistonHead => {
             if dir.opposite() == facing(st) && !piston_head_can_survive(w, pos, st) {
                 blocks::AIR
@@ -1166,7 +1234,7 @@ fn update_shape(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, dir: D
             }
             st
         }
-        _ => st,
+        _ => crate::behavior::update_shape(w, cx, pos, st, dir, np, ns),
     }
 }
 
@@ -1237,10 +1305,27 @@ fn on_place(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, old: u16, 
                 hopper_check_powered(w, cx, pos, st);
             }
         }
+        Kind::ColumnBase => schedule_tick(w, cx, pos, bid(st), 20, prio::NORMAL),
+        Kind::Sponge => {
+            if !same {
+                sponge_try_absorb(w, cx, pos);
+            }
+        }
         // BaseFireBlock.onPlace: fire that cannot survive here is removed immediately
         Kind::Plant(PlantRule::SoulFire) => {
             if !same && !plant_can_survive(w, pos, PlantRule::SoulFire) {
                 remove_block(w, cx, pos);
+            }
+        }
+        Kind::Rail => {
+            if !same {
+                crate::rails::on_place(w, cx, pos, st);
+            }
+        }
+        Kind::PowerSource if block_named(st, "detector_rail") => {
+            if !same {
+                crate::rails::on_place(w, cx, pos, st);
+                cx.out.entity_checks.push(pos);
             }
         }
         Kind::Piston => {
@@ -1249,7 +1334,7 @@ fn on_place(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, old: u16, 
                 piston_check_if_extend(w, cx, pos, st);
             }
         }
-        _ => {}
+        _ => crate::behavior::on_place(w, cx, pos, st, old),
     }
 }
 
@@ -1298,7 +1383,17 @@ fn affect_neighbors_after_removal(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPo
                 update_neighbors_at(w, cx, rel(pos, Dir::Down), bid(old));
             }
         }
-        _ => {}
+        Kind::Rail => {
+            if !moved {
+                crate::rails::after_removal(w, cx, pos, old);
+            }
+        }
+        Kind::PowerSource if block_named(old, "detector_rail") => {
+            if !moved {
+                crate::rails::after_removal(w, cx, pos, old);
+            }
+        }
+        _ => crate::behavior::after_removal(w, cx, pos, old, moved),
     }
 }
 
@@ -1363,8 +1458,13 @@ fn tick_block(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
                 destroy_block(w, cx, pos, true, UPDATE_LIMIT);
             }
         }
+        Kind::ColumnBase => update_bubble_column(w, cx, rel(pos, Dir::Up), st),
+        Kind::BubbleColumn => {
+            let below = w.get_block(rel(pos, Dir::Down));
+            update_bubble_column_with(w, cx, pos, st, below);
+        }
         Kind::Scaffolding => scaffolding_tick(w, cx, pos, st),
-        _ => {}
+        _ => crate::behavior::tick(w, cx, pos, st),
     }
 }
 
@@ -1793,30 +1893,13 @@ fn face_attached_update_neighbours(w: &mut TenantWorld, cx: &mut Cx, pos: BlockP
 // Entry points used by the server
 // ---------------------------------------------------------------------------------------------
 
-/// Run every due engine block tick (`blockTicks.tick(gameTime, 65536, tickBlock)`).
+/// Run every due block tick (`blockTicks.tick(gameTime, 65536, tickBlock)`).
 pub fn run_block_ticks(w: &mut TenantWorld, cx: &mut Cx) {
-    let Some(v) = w.vr.as_mut() else { return };
     let now = cx.time;
-    let mut n = 0;
-    while let Some((&key, _)) = v.ticks.queue.first_key_value() {
-        if key.0 > now || n >= 65536 {
-            break;
-        }
-        let (pos, block) = v.ticks.queue.remove(&key).unwrap_or_default_pair();
-        v.ticks.pending.remove(&(pos, block));
-        v.ticks.running.push_back((pos, block));
-        v.ticks.running_set.insert((pos, block));
-        n += 1;
-    }
+    let Some(v) = w.vr.as_mut() else { return };
+    v.ticks.collect_due(now);
     cx.handling_ticks = true;
-    loop {
-        let next = {
-            let Some(v) = w.vr.as_mut() else { break };
-            let Some(t) = v.ticks.running.pop_front() else { break };
-            v.ticks.running_set.remove(&t);
-            t
-        };
-        let (pos, block) = next;
+    while let Some((pos, block)) = w.vr.as_mut().and_then(|v| v.ticks.pop_running()) {
         let st = w.get_block(pos);
         if bid(st) == block {
             tick_block(w, cx, pos, st);
@@ -1825,13 +1908,13 @@ pub fn run_block_ticks(w: &mut TenantWorld, cx: &mut Cx) {
     cx.handling_ticks = false;
 }
 
-trait PairDefault {
-    fn unwrap_or_default_pair(self) -> (BlockPos, u16);
-}
-
-impl PairDefault for Option<(BlockPos, u16)> {
-    fn unwrap_or_default_pair(self) -> (BlockPos, u16) {
-        self.unwrap_or((BlockPos::new(0, 0, 0), 0))
+/// Run every due fluid tick (`fluidTicks.tick(gameTime, 65536, tickFluid)`).
+pub fn run_fluid_ticks(w: &mut TenantWorld, cx: &mut Cx) {
+    let now = cx.time;
+    let Some(v) = w.vr.as_mut() else { return };
+    v.fluid_ticks.collect_due(now);
+    while let Some((pos, fluid)) = w.vr.as_mut().and_then(|v| v.fluid_ticks.pop_running()) {
+        crate::fluids::tick_fluid(w, cx, pos, fluid);
     }
 }
 
@@ -1887,25 +1970,6 @@ pub fn container_changed(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos) {
 /// `setBlock(pos, new, 3)` side effects through the vanilla engine.
 pub fn notify_block_set(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, old: u16, new: u16) {
     after_set(w, cx, pos, old, new, UPDATE_ALL, UPDATE_LIMIT);
-}
-
-/// Whether a state change needs the engine (either side is an engine block, or a neighbour is).
-pub fn touches_engine(w: &TenantWorld, pos: BlockPos, old: u16, new: u16) -> bool {
-    if is_engine_block(old) || is_engine_block(new) || w.vr.as_ref().is_some_and(|v| !v.ticks.is_empty()) {
-        return true;
-    }
-    for d in Dir::ALL {
-        let p = rel(pos, d);
-        if is_engine_block(w.get_block(p)) {
-            return true;
-        }
-        for d2 in Dir::ALL {
-            if is_engine_block(w.get_block(rel(p, d2))) {
-                return true;
-            }
-        }
-    }
-    false
 }
 
 #[cfg(test)]
@@ -2651,6 +2715,9 @@ fn plant_update_shape(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, 
                 }
                 return b;
             }
+            if body == "kelp_plant" {
+                crate::fluids::schedule_water(w, cx, pos);
+            }
             st
         }
         PlantRule::GrowBody { down, head } => {
@@ -2669,6 +2736,9 @@ fn plant_update_shape(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, 
                     h = set(h, "berries", v);
                 }
                 return h;
+            }
+            if head == "kelp" {
+                crate::fluids::schedule_water(w, cx, pos);
             }
             st
         }
@@ -2705,7 +2775,7 @@ fn note_block_instrument(w: &TenantWorld, pos: BlockPos, st: u16) -> u16 {
 }
 
 /// `ScaffoldingBlock.getDistance`.
-fn scaffolding_distance(w: &TenantWorld, pos: BlockPos) -> u8 {
+pub(crate) fn scaffolding_distance(w: &TenantWorld, pos: BlockPos) -> u8 {
     let below = w.get_block(rel(pos, Dir::Down));
     let mut i = 7u8;
     if kind(below) == Kind::Scaffolding {
@@ -2772,5 +2842,98 @@ pub fn update_daylight_detectors(w: &mut TenantWorld, cx: &mut Cx, sky_darken: i
         if int(st, "power") != i {
             set_block(w, cx, pos, seti(st, "power", i), UPDATE_ALL, UPDATE_LIMIT);
         }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Bubble columns and sponges
+// ---------------------------------------------------------------------------------------------
+
+/// `BubbleColumnBlock.canExistIn`: an existing column or a full water source.
+fn column_can_exist_in(st: u16) -> bool {
+    kind(st) == Kind::BubbleColumn || st == blocks::WATER
+}
+
+/// `BubbleColumnBlock.canSurvive`.
+fn column_can_survive(w: &TenantWorld, pos: BlockPos) -> bool {
+    let b = w.get_block(rel(pos, Dir::Down));
+    matches!(kind(b), Kind::BubbleColumn | Kind::ColumnBase)
+}
+
+/// `BubbleColumnBlock.getColumnState`.
+fn column_state(below: u16) -> u16 {
+    match kind(below) {
+        Kind::BubbleColumn => below,
+        Kind::ColumnBase => {
+            let col = atomic_data::default_state_by_name("bubble_column").unwrap_or(blocks::WATER);
+            setb(col, "drag", block_named(below, "magma_block"))
+        }
+        _ => blocks::WATER,
+    }
+}
+
+fn update_bubble_column(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, below: u16) {
+    let here = w.get_block(pos);
+    update_bubble_column_with(w, cx, pos, here, below);
+}
+
+/// `BubbleColumnBlock.updateColumn(level, pos, fluid, below)`.
+fn update_bubble_column_with(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, here: u16, below: u16) {
+    if !column_can_exist_in(here) {
+        return;
+    }
+    let col = column_state(below);
+    set_block(w, cx, pos, col, UPDATE_CLIENTS, UPDATE_LIMIT);
+    let mut p = rel(pos, Dir::Up);
+    while column_can_exist_in(w.get_block(p)) {
+        if !set_block(w, cx, p, col, UPDATE_CLIENTS, UPDATE_LIMIT) && w.get_block(p) != col {
+            return;
+        }
+        p = rel(p, Dir::Up);
+    }
+}
+
+/// `SpongeBlock.tryAbsorbWater` -> `removeWaterBreadthFirstSearch` (depth 6, at most 65 blocks).
+fn sponge_try_absorb(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos) {
+    let mut queue: VecDeque<(BlockPos, u32)> = VecDeque::new();
+    let mut seen: FxHashSet<BlockPos> = FxHashSet::default();
+    queue.push_back((pos, 0));
+    seen.insert(pos);
+    let mut removed = 0;
+    while let Some((p, depth)) = queue.pop_front() {
+        if removed >= 65 {
+            break;
+        }
+        let mut visit_neighbours = p == pos;
+        if p != pos {
+            let st = w.get_block(p);
+            let fluid_water = blocks::water_level(st).is_some() || atomic_data::is_waterlogged(st) || kind(st) == Kind::BubbleColumn;
+            if !fluid_water {
+                continue;
+            }
+            if atomic_data::is_waterlogged(st) {
+                set_block(w, cx, p, atomic_data::set_waterlogged(st, false), UPDATE_ALL, UPDATE_LIMIT);
+            } else if blocks::water_level(st).is_some() || kind(st) == Kind::BubbleColumn {
+                set_block(w, cx, p, blocks::AIR, UPDATE_ALL, UPDATE_LIMIT);
+            } else {
+                // kelp, seagrass and other water plants drop their resources
+                cx.out.destroyed.push((p, st));
+                set_block(w, cx, p, blocks::AIR, UPDATE_ALL, UPDATE_LIMIT);
+            }
+            removed += 1;
+            visit_neighbours = true;
+        }
+        if visit_neighbours && depth < 6 {
+            for d in Dir::ALL {
+                let np = rel(p, d);
+                if seen.insert(np) {
+                    queue.push_back((np, depth + 1));
+                }
+            }
+        }
+    }
+    if removed > 0 {
+        let wet = atomic_data::default_state_by_name("wet_sponge").unwrap_or(blocks::AIR);
+        set_block(w, cx, pos, wet, UPDATE_CLIENTS, UPDATE_LIMIT);
     }
 }
