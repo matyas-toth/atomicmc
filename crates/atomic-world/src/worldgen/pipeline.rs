@@ -1,0 +1,267 @@
+//! Chunk generation stages.
+
+use super::biome;
+use super::carver::{Carver, Target};
+use super::density::{Graph, Lanes};
+use super::feature::{features_per_step, Registry};
+use super::noise_chunk::{Beard, NoiseChunk, NoiseState};
+use super::proto::Proto;
+use super::random::{PositionalRandom, RandomSource, WorldgenRandom};
+use super::region::{Decoration, Region};
+use crate::Dimension;
+use atomic_protocol::types::BlockPos;
+use parking_lot::Mutex;
+use rustc_hash::FxHashMap;
+use std::sync::Arc;
+
+/// Immutable generator of one (dimension, seed), shared by every tenant using that seed.
+pub struct Generator {
+    pub noise: NoiseState,
+    carvers: FxHashMap<&'static str, Carver>,
+    biome_cache: Mutex<FxHashMap<(i32, i32), Arc<[u8]>>>,
+    terrain_cache: Mutex<FxHashMap<(i32, i32), Arc<Proto>>>,
+    decoration_cache: Mutex<FxHashMap<(i32, i32), Arc<Decoration>>>,
+    /// Placed features per step in global index order.
+    steps: Vec<Vec<&'static str>>,
+    /// `worldgen_region_random`
+    pub region_random: PositionalRandom,
+    /// `generate-structures`
+    pub structures: bool,
+}
+
+/// `(position, state, feature)`
+pub type TraceEntry = (BlockPos, u16, &'static str);
+
+/// Biomes of the chunks around one chunk.
+struct BiomeRegion<'a> {
+    source: &'a Generator,
+    chunks: FxHashMap<(i32, i32), Arc<[u8]>>,
+}
+
+impl BiomeRegion<'_> {
+    fn quart(&mut self, qx: i32, qy: i32, qz: i32) -> u8 {
+        let dim = self.source.noise.dim;
+        let y = (qy - (dim.min_y() >> 2)).clamp(0, (dim.height() >> 2) - 1);
+        let key = (qx >> 2, qz >> 2);
+        let c = self.chunks.entry(key).or_insert_with(|| self.source.biomes(key.0, key.1));
+        c[((y << 4) | ((qz & 3) << 2) | (qx & 3)) as usize]
+    }
+
+    fn block(&mut self, p: BlockPos) -> u8 {
+        let (x, y, z) = biome::zoom(self.source.noise.zoom_seed, p);
+        self.quart(x, y, z)
+    }
+}
+
+/// Bound of the per-generator biome cache (1.5 KB per overworld chunk).
+const BIOME_CACHE: usize = 2048;
+/// Bound of the carved chunk cache (200 KB per overworld chunk); a streaming player needs the
+/// two rows ahead of the frontier.
+const TERRAIN_CACHE: usize = 128;
+const DECORATION_CACHE: usize = 1024;
+
+fn cached<T: Clone>(m: &Mutex<FxHashMap<(i32, i32), T>>, key: (i32, i32), max: usize, make: impl FnOnce() -> T) -> T {
+    if let Some(v) = m.lock().get(&key) {
+        return v.clone();
+    }
+    let v = make();
+    let mut c = m.lock();
+    if c.len() >= max {
+        // Keep the neighbourhood that is being generated right now.
+        c.retain(|k, _| (k.0 - key.0).abs() <= 4 && (k.1 - key.1).abs() <= 4);
+        if c.len() >= max {
+            c.clear();
+        }
+    }
+    c.insert(key, v.clone());
+    v
+}
+
+impl Generator {
+    pub fn new(dim: Dimension, seed: i64) -> Self {
+        Self::with_structures(dim, seed, true)
+    }
+
+    pub fn with_structures(dim: Dimension, seed: i64, structures: bool) -> Self {
+        let noise = NoiseState::new(dim, seed);
+        let mut carvers = FxHashMap::default();
+        for name in ["cave", "cave_extra_underground", "canyon", "nether_cave"] {
+            carvers.insert(name, Carver::parse(name, noise.min_y, noise.height));
+        }
+        let name = if dim == Dimension::Overworld { "overworld" } else { "nether" };
+        let steps = features_per_step(&noise.biomes.possible(name));
+        let region_random = noise.random.from_hash_of("minecraft:worldgen_region_random").fork_positional();
+        Generator {
+            noise,
+            carvers,
+            biome_cache: Mutex::default(),
+            terrain_cache: Mutex::default(),
+            decoration_cache: Mutex::default(),
+            steps,
+            region_random,
+            structures,
+        }
+    }
+
+    /// Quart biomes of a chunk (`[y][z][x]`), cached.
+    pub fn biomes(&self, cx: i32, cz: i32) -> Arc<[u8]> {
+        if let Some(b) = self.biome_cache.lock().get(&(cx, cz)) {
+            return b.clone();
+        }
+        let b: Arc<[u8]> = with_lanes(&self.noise.graph, |l| self.noise.fill_biomes(l, cx, cz)).into();
+        let mut c = self.biome_cache.lock();
+        if c.len() >= BIOME_CACHE {
+            c.clear();
+        }
+        c.insert((cx, cz), b.clone());
+        b
+    }
+
+    /// Everything before features: biomes, noise, surface and carvers.
+    pub fn terrain(&self, cx: i32, cz: i32, beard: Option<&dyn Beard>, stage: Stage) -> Proto {
+        let st = &self.noise;
+        let mut chunk = Proto::new(st.dim, cx, cz);
+        let mut nc = NoiseChunk::new(st, cx, cz);
+        chunk.biomes = self.biomes(cx, cz).to_vec();
+        nc.fill(&mut chunk, beard);
+        if stage == Stage::Noise {
+            return chunk;
+        }
+        let mut region = BiomeRegion { source: self, chunks: FxHashMap::default() };
+        st.surface.build(&mut nc, &mut chunk, &mut |p| region.block(p));
+        if stage == Stage::Surface {
+            return chunk;
+        }
+        self.carve(&mut chunk, &mut nc, &mut region);
+        chunk
+    }
+
+    /// Carved chunk with all heightmaps primed, cached.
+    pub fn carved(&self, cx: i32, cz: i32) -> Arc<Proto> {
+        cached(&self.terrain_cache, (cx, cz), TERRAIN_CACHE, || {
+            let mut c = self.terrain(cx, cz, None, Stage::Carvers);
+            c.prime_final_heightmaps();
+            c.carved = Vec::new();
+            Arc::new(c)
+        })
+    }
+
+    /// `ChunkGenerator.applyBiomeDecoration` of one chunk against its carved neighbourhood.
+    pub fn decoration(&self, cx: i32, cz: i32) -> Arc<Decoration> {
+        cached(&self.decoration_cache, (cx, cz), DECORATION_CACHE, || {
+            let chunks = (-1..=1).flat_map(|x| (-1..=1).map(move |z| (x, z))).map(|(x, z)| self.carved(cx + x, cz + z));
+            let mut region = Region::new(self, cx, cz, chunks.collect());
+            self.decorate(&mut region, cx, cz);
+            Arc::new(region.into_decoration())
+        })
+    }
+
+    /// Decorate one chunk against explicit neighbour chunks (diagnostics, order experiments).
+    pub fn decorate_with(&self, cx: i32, cz: i32, chunks: Vec<Arc<Proto>>, trace: bool) -> (Decoration, Vec<TraceEntry>) {
+        let mut region = Region::new(self, cx, cz, chunks);
+        region.trace = trace.then(Vec::new);
+        self.decorate(&mut region, cx, cz);
+        let t = region.trace.take().unwrap_or_default();
+        (region.into_decoration(), t)
+    }
+
+    /// Every block write of decorating a chunk with the feature that made it (diagnostics).
+    pub fn trace(&self, cx: i32, cz: i32) -> Vec<TraceEntry> {
+        let chunks = (-1..=1).flat_map(|x| (-1..=1).map(move |z| (x, z))).map(|(x, z)| self.carved(cx + x, cz + z));
+        let mut region = Region::new(self, cx, cz, chunks.collect());
+        region.trace = Some(Vec::new());
+        self.decorate(&mut region, cx, cz);
+        region.trace.unwrap()
+    }
+
+    fn decorate(&self, l: &mut Region, cx: i32, cz: i32) {
+        let origin = BlockPos::new(cx * 16, self.noise.dim.min_y(), cz * 16);
+        let mut r = WorldgenRandom::xoroshiro(0);
+        let seed = r.set_decoration_seed(self.noise.seed, origin.x, origin.z);
+        let mut present = 0u128;
+        for x in -1..=1 {
+            for z in -1..=1 {
+                for b in self.biomes(cx + x, cz + z).iter() {
+                    present |= 1 << b;
+                }
+            }
+        }
+        let registry = Registry::of(self.noise.dim);
+        for (step, features) in self.steps.iter().enumerate() {
+            for (i, name) in features.iter().enumerate() {
+                let used = (0..biome::BIOME_COUNT as u8).any(|b| {
+                    present >> b & 1 != 0 && biome::info(b).features.get(step).is_some_and(|f| f.contains(name))
+                });
+                if used {
+                    l.current = name;
+                    r.set_feature_seed(seed, i as i32, step as i32);
+                    registry.placed(name).place(l, &mut r, origin, Some(name));
+                }
+            }
+        }
+    }
+
+    /// Fully decorated chunk: the carved chunk plus the writes of its 3x3 neighbourhood.
+    pub fn chunk(&self, cx: i32, cz: i32) -> Proto {
+        let mut c = (*self.carved(cx, cz)).clone();
+        c.final_heightmaps = true;
+        let mine = |p: &BlockPos| p.x >> 4 == cx && p.z >> 4 == cz;
+        for x in -1..=1 {
+            for z in -1..=1 {
+                let d = self.decoration(cx + x, cz + z);
+                for (p, st) in d.blocks.iter().filter(|b| mine(&b.0)) {
+                    c.set(p.x, p.y, p.z, *st);
+                    c.block_entities.retain(|b| b.pos != *p);
+                }
+                c.block_entities.extend(d.block_entities.iter().filter(|b| mine(&b.pos)).cloned());
+                c.entities.extend(
+                    d.entities
+                        .iter()
+                        .filter(|e| (e.pos[0].floor() as i32) >> 4 == cx && (e.pos[2].floor() as i32) >> 4 == cz)
+                        .cloned(),
+                );
+                c.post_process.extend(d.post_process.iter().filter(|p| mine(p)));
+                c.fluid_ticks.extend(d.fluid_ticks.iter().filter(|t| mine(&t.0)));
+                c.block_ticks.extend(d.block_ticks.iter().filter(|t| mine(&t.0)));
+            }
+        }
+        c
+    }
+
+    /// `NoiseBasedChunkGenerator.applyCarvers`.
+    fn carve(&self, chunk: &mut Proto, nc: &mut NoiseChunk, region: &mut BiomeRegion) {
+        let st = &self.noise;
+        let (cx, cz) = (chunk.cx, chunk.cz);
+        let mut starts = Vec::new();
+        for i in -8..=8 {
+            for k in -8..=8 {
+                let (x, z) = (cx + i, cz + k);
+                starts.push((x, z, biome::info(st.biome_at_quart(x * 4, 0, z * 4))));
+            }
+        }
+        let mut f = |p: BlockPos| region.block(p);
+        let mut t = Target::new(chunk, nc, &mut f);
+        let mut r = WorldgenRandom::legacy(0);
+        for (x, z, b) in starts {
+            for (i, name) in b.carvers.iter().enumerate() {
+                let c = &self.carvers[name];
+                r.set_large_feature_seed(st.seed.wrapping_add(i as i64), x, z);
+                if c.is_start(&mut r) {
+                    c.carve(&mut t, &mut r, x, z);
+                }
+            }
+        }
+    }
+}
+
+/// How far to run the terrain stages (tests compare every stage with the reference server).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd)]
+pub enum Stage {
+    Noise,
+    Surface,
+    Carvers,
+}
+
+fn with_lanes<R>(g: &Graph, f: impl FnOnce(&mut Lanes) -> R) -> R {
+    f(&mut Lanes::new(g))
+}

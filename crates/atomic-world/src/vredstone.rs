@@ -16,6 +16,7 @@ use atomic_protocol::types::BlockPos;
 use rustc_hash::{FxHashMap, FxHashSet};
 
 use crate::blocks;
+use crate::view::{BlockView, Live, ShapeLevel};
 use crate::overlay::{TenantWorld, WorldMutationEvents};
 use crate::section::SectionInterner;
 
@@ -629,7 +630,7 @@ fn execute_shape_update(w: &mut TenantWorld, cx: &mut Cx, dir: Dir, pos: BlockPo
     if flags & UPDATE_SKIP_SHAPE_UPDATE_ON_WIRE != 0 && kind(st) == Kind::Wire {
         return;
     }
-    let new = update_shape(w, cx, pos, st, dir, neighbor_pos, neighbor_state);
+    let new = update_shape(&mut Live { w: &mut *w, cx: &*cx }, pos, st, dir, neighbor_pos, neighbor_state);
     update_or_destroy(w, cx, st, new, pos, flags, limit);
 }
 
@@ -1077,7 +1078,7 @@ pub(crate) fn handle_neighbor_changed(w: &mut TenantWorld, cx: &mut Cx, pos: Blo
 }
 
 /// `PistonHeadBlock.canSurvive`: a matching extended base or a moving piston behind it.
-fn piston_head_can_survive(w: &TenantWorld, pos: BlockPos, st: u16) -> bool {
+fn piston_head_can_survive(w: &dyn BlockView, pos: BlockPos, st: u16) -> bool {
     let f = facing(st);
     let behind = w.get_block(rel(pos, f.opposite()));
     let want = if prop(st, "type") == Some("sticky") { "sticky_piston" } else { "piston" };
@@ -1086,9 +1087,9 @@ fn piston_head_can_survive(w: &TenantWorld, pos: BlockPos, st: u16) -> bool {
 }
 
 /// `BlockState.updateShape` for engine blocks (others are unchanged here).
-fn update_shape(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, dir: Dir, np: BlockPos, ns: u16) -> u16 {
+pub(crate) fn update_shape(w: &mut dyn ShapeLevel, pos: BlockPos, st: u16, dir: Dir, np: BlockPos, ns: u16) -> u16 {
     if atomic_data::is_waterlogged(st) {
-        crate::fluids::schedule_water(w, cx, pos);
+        w.schedule_fluid(pos, crate::fluids::WATER_SOURCE, 5);
     }
     match kind(st) {
         Kind::Wire => {
@@ -1115,7 +1116,7 @@ fn update_shape(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, dir: D
             if dir == Dir::Down && !supports_rigid_up(ns) {
                 blocks::AIR
             } else if dir.axis() != facing(st).axis() {
-                setb(st, "locked", repeater_locked(w, cx, pos, st))
+                setb(st, "locked", w.repeater_locked(pos, st))
             } else {
                 st
             }
@@ -1128,8 +1129,8 @@ fn update_shape(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, dir: D
             }
         }
         Kind::Observer => {
-            if facing(st) == dir && !flag(st, "powered") && !has_scheduled(w, pos, bid(st)) {
-                schedule_tick(w, cx, pos, bid(st), 2, prio::NORMAL);
+            if facing(st) == dir && !flag(st, "powered") && !w.has_scheduled(pos, bid(st)) {
+                w.schedule(pos, bid(st), 2, prio::NORMAL);
             }
             st
         }
@@ -1189,22 +1190,22 @@ fn update_shape(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, dir: D
             }
         }
         Kind::Scaffolding => {
-            schedule_tick(w, cx, pos, bid(st), 1, prio::NORMAL);
+            w.schedule(pos, bid(st), 1, prio::NORMAL);
             st
         }
-        Kind::Plant(rule) => plant_update_shape(w, cx, pos, st, rule, dir, ns),
+        Kind::Plant(rule) => plant_update_shape(w, pos, st, rule, dir, ns),
         Kind::ColumnBase => {
             // SoulSandBlock/MagmaBlock.updateShape: water above -> rebuild the column in 20 ticks
             if dir == Dir::Up && block_named(ns, "water") {
-                schedule_tick(w, cx, pos, bid(st), 20, prio::NORMAL);
+                w.schedule(pos, bid(st), 20, prio::NORMAL);
             }
             st
         }
         Kind::BubbleColumn => {
-            crate::fluids::schedule_water(w, cx, pos);
+            w.schedule_fluid(pos, crate::fluids::WATER_SOURCE, 5);
             let survive = column_can_survive(w, pos);
             if !survive || dir == Dir::Down || (dir == Dir::Up && kind(ns) != Kind::BubbleColumn && column_can_exist_in(ns)) {
-                schedule_tick(w, cx, pos, bid(st), 5, prio::NORMAL);
+                w.schedule(pos, bid(st), 5, prio::NORMAL);
             }
             st
         }
@@ -1234,7 +1235,7 @@ fn update_shape(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, dir: D
             }
             st
         }
-        _ => crate::behavior::update_shape(w, cx, pos, st, dir, np, ns),
+        _ => crate::behavior::update_shape(w, pos, st, dir, np, ns),
     }
 }
 
@@ -1476,7 +1477,7 @@ fn wire_can_survive_on(st: u16) -> bool {
     face_sturdy(st, Dir::Up) || atomic_data::block_def_for_state(st).name == "hopper"
 }
 
-fn wire_can_survive(w: &TenantWorld, pos: BlockPos) -> bool {
+fn wire_can_survive(w: &dyn BlockView, pos: BlockPos) -> bool {
     wire_can_survive_on(w.get_block(rel(pos, Dir::Down)))
 }
 
@@ -1515,12 +1516,12 @@ fn wire_should_connect_to(st: u16, d: Option<Dir>) -> bool {
     }
 }
 
-fn wire_connecting_side(w: &TenantWorld, pos: BlockPos, d: Dir) -> &'static str {
+fn wire_connecting_side(w: &dyn BlockView, pos: BlockPos, d: Dir) -> &'static str {
     let non_normal_above = !is_conductor(w.get_block(rel(pos, Dir::Up)));
     wire_connecting_side_with(w, pos, d, non_normal_above)
 }
 
-fn wire_connecting_side_with(w: &TenantWorld, pos: BlockPos, d: Dir, non_normal_above: bool) -> &'static str {
+fn wire_connecting_side_with(w: &dyn BlockView, pos: BlockPos, d: Dir, non_normal_above: bool) -> &'static str {
     let bp = rel(pos, d);
     let bs = w.get_block(bp);
     if non_normal_above {
@@ -1537,7 +1538,7 @@ fn wire_connecting_side_with(w: &TenantWorld, pos: BlockPos, d: Dir, non_normal_
 }
 
 /// `RedStoneWireBlock.getConnectionState`.
-pub fn wire_connection_state(w: &TenantWorld, pos: BlockPos, st: u16) -> u16 {
+pub fn wire_connection_state(w: &dyn BlockView, pos: BlockPos, st: u16) -> u16 {
     let was_dot = wire_is_dot(st);
     let mut s = atomic_data::default_state_by_name("redstone_wire").unwrap_or(st);
     s = seti(s, "power", int(st, "power"));
@@ -2001,7 +2002,7 @@ pub fn update_from_neighbour_shapes(w: &mut TenantWorld, cx: &mut Cx, pos: Block
     for d in Dir::SHAPE_ORDER {
         let np = rel(pos, d);
         let ns = w.get_block(np);
-        s = update_shape(w, cx, pos, s, d, np, ns);
+        s = update_shape(&mut Live { w: &mut *w, cx: &*cx }, pos, s, d, np, ns);
     }
     s
 }
@@ -2544,7 +2545,7 @@ fn is_stairs(st: u16) -> bool {
 }
 
 /// `StairBlock.getStairsShape`.
-pub(crate) fn stairs_shape(w: &TenantWorld, pos: BlockPos, st: u16) -> &'static str {
+pub(crate) fn stairs_shape(w: &dyn BlockView, pos: BlockPos, st: u16) -> &'static str {
     let d = facing(st);
     let half = prop(st, "half");
     let front = w.get_block(rel(pos, d));
@@ -2600,7 +2601,7 @@ fn is_water_fluid(st: u16) -> bool {
 }
 
 /// `canSurvive` of the support-dependent plants.
-fn plant_can_survive(w: &TenantWorld, pos: BlockPos, rule: PlantRule) -> bool {
+fn plant_can_survive(w: &dyn BlockView, pos: BlockPos, rule: PlantRule) -> bool {
     let below = w.get_block(rel(pos, Dir::Down));
     let above = w.get_block(rel(pos, Dir::Up));
     match rule {
@@ -2692,7 +2693,7 @@ fn grow_can_attach(st: u16) -> bool {
     !block_named(st, "magma_block")
 }
 
-fn plant_update_shape(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, rule: PlantRule, dir: Dir, ns: u16) -> u16 {
+fn plant_update_shape(w: &mut dyn ShapeLevel, pos: BlockPos, st: u16, rule: PlantRule, dir: Dir, ns: u16) -> u16 {
     match rule {
         PlantRule::SoulFire => {
             if plant_can_survive(w, pos, rule) {
@@ -2704,7 +2705,7 @@ fn plant_update_shape(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, 
         PlantRule::GrowHead { down, body } => {
             let growth = if down { Dir::Down } else { Dir::Up };
             if dir == growth.opposite() && !plant_can_survive(w, pos, rule) {
-                schedule_tick(w, cx, pos, bid(st), 1, prio::NORMAL);
+                w.schedule(pos, bid(st), 1, prio::NORMAL);
             }
             let n = atomic_data::block_def_for_state(ns).name;
             if dir == growth && (bid(ns) == bid(st) || n == body) {
@@ -2716,20 +2717,19 @@ fn plant_update_shape(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, 
                 return b;
             }
             if body == "kelp_plant" {
-                crate::fluids::schedule_water(w, cx, pos);
+                w.schedule_fluid(pos, crate::fluids::WATER_SOURCE, 5);
             }
             st
         }
         PlantRule::GrowBody { down, head } => {
             let growth = if down { Dir::Down } else { Dir::Up };
             if dir == growth.opposite() && !plant_can_survive(w, pos, rule) {
-                schedule_tick(w, cx, pos, bid(st), 1, prio::NORMAL);
+                w.schedule(pos, bid(st), 1, prio::NORMAL);
             }
             let n = atomic_data::block_def_for_state(ns).name;
             if dir == growth && bid(ns) != bid(st) && n != head {
                 // head.getStateForPlacement(random): age = random.nextInt(25)
-                let seed = (cx.time ^ ((pos.x as u64) << 20) ^ ((pos.z as u64) << 40) ^ pos.y as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
-                let age = ((seed >> 33) % 25) as u8;
+                let age = w.random_int(25) as u8;
                 let mut h = atomic_data::default_state_by_name(head).unwrap_or(st);
                 h = seti(h, "age", age);
                 if let Some(v) = prop(st, "berries") {
@@ -2738,19 +2738,19 @@ fn plant_update_shape(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, 
                 return h;
             }
             if head == "kelp" {
-                crate::fluids::schedule_water(w, cx, pos);
+                w.schedule_fluid(pos, crate::fluids::WATER_SOURCE, 5);
             }
             st
         }
         PlantRule::DripleafStem => {
             if dir.axis() == 1 && !plant_can_survive(w, pos, rule) {
-                schedule_tick(w, cx, pos, bid(st), 1, prio::NORMAL);
+                w.schedule(pos, bid(st), 1, prio::NORMAL);
             }
             st
         }
         _ => {
             if !plant_can_survive(w, pos, rule) {
-                schedule_tick(w, cx, pos, bid(st), 1, prio::NORMAL);
+                w.schedule(pos, bid(st), 1, prio::NORMAL);
             }
             st
         }
@@ -2758,7 +2758,7 @@ fn plant_update_shape(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, 
 }
 
 /// `NoteBlock.setInstrument`: a mob head above wins, otherwise the block below.
-pub(crate) fn note_block_instrument(w: &TenantWorld, pos: BlockPos, st: u16) -> u16 {
+pub(crate) fn note_block_instrument(w: &dyn BlockView, pos: BlockPos, st: u16) -> u16 {
     use atomic_data::state_props as sp;
     let above = sp::instrument(w.get_block(rel(pos, Dir::Up)));
     let ins = if sp::instrument_works_above(above) {
@@ -2775,7 +2775,7 @@ pub(crate) fn note_block_instrument(w: &TenantWorld, pos: BlockPos, st: u16) -> 
 }
 
 /// `ScaffoldingBlock.getDistance`.
-pub(crate) fn scaffolding_distance(w: &TenantWorld, pos: BlockPos) -> u8 {
+pub(crate) fn scaffolding_distance(w: &dyn BlockView, pos: BlockPos) -> u8 {
     let below = w.get_block(rel(pos, Dir::Down));
     let mut i = 7u8;
     if kind(below) == Kind::Scaffolding {
@@ -2883,7 +2883,7 @@ fn column_can_exist_in(st: u16) -> bool {
 }
 
 /// `BubbleColumnBlock.canSurvive`.
-fn column_can_survive(w: &TenantWorld, pos: BlockPos) -> bool {
+fn column_can_survive(w: &dyn BlockView, pos: BlockPos) -> bool {
     let b = w.get_block(rel(pos, Dir::Down));
     matches!(kind(b), Kind::BubbleColumn | Kind::ColumnBase)
 }

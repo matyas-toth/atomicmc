@@ -16,12 +16,12 @@ use crate::vredstone::{
 };
 
 /// `Mth.sin` (65536-entry table).
-fn mth_sin(v: f32) -> f32 {
+pub(crate) fn mth_sin(v: f32) -> f32 {
     let i = (v * 10_430.378f32) as i32 & 65_535;
     ((i as f64 * std::f64::consts::PI * 2.0 / 65_536.0).sin()) as f32
 }
 
-fn mth_cos(v: f32) -> f32 {
+pub(crate) fn mth_cos(v: f32) -> f32 {
     let i = (v * 10_430.378f32 + 16_384.0f32) as i32 & 65_535;
     ((i as f64 * std::f64::consts::PI * 2.0 / 65_536.0).sin()) as f32
 }

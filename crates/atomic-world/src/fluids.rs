@@ -7,6 +7,7 @@ use atomic_protocol::types::BlockPos;
 
 use crate::blocks;
 use crate::overlay::TenantWorld;
+use crate::view::BlockView;
 use crate::shapes;
 use crate::vredstone::{self as eng, rel, Cx, Dir, UPDATE_ALL, UPDATE_LIMIT};
 
@@ -80,10 +81,10 @@ fn fluid_at(w: &TenantWorld, pos: BlockPos) -> Fluid {
 }
 
 /// `Fluid.getTickDelay`.
-pub fn tick_delay(w: &TenantWorld, kind: u8) -> u64 {
+pub fn tick_delay(w: &dyn BlockView, kind: u8) -> u64 {
     if kind == WATER {
         5
-    } else if w.dimension.is_ultrawarm() {
+    } else if w.dimension().is_ultrawarm() {
         10
     } else {
         30

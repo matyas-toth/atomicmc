@@ -9,6 +9,7 @@ use atomic_protocol::types::BlockPos;
 use crate::blocks;
 use crate::fluids::{self, Fluid};
 use crate::overlay::TenantWorld;
+use crate::view::{BlockView, ShapeLevel};
 use crate::shapes;
 use crate::vredstone::{
     bid, bname, destroy_block, face_sturdy, facing, flag, has_neighbor_signal, has_scheduled, int, prop, remove_block, rel,
@@ -39,9 +40,8 @@ fn rigid_up(st: u16) -> bool {
 }
 
 /// `LevelReader.getRawBrightness(pos, 0)`.
-pub fn raw_brightness(w: &TenantWorld, pos: BlockPos) -> u8 {
-    let (sky, block) = crate::lighting::sample_light_at(w, pos);
-    sky.max(block)
+pub fn raw_brightness(w: &dyn BlockView, pos: BlockPos) -> u8 {
+    w.raw_brightness(pos)
 }
 
 /// `getMaxLocalRawBrightness(pos)` (sky light reduced by the time of day / weather).
@@ -73,7 +73,7 @@ pub fn raining_at(w: &TenantWorld, pos: BlockPos) -> bool {
 // ---------------------------------------------------------------------------------------------
 
 /// `VegetationBlock.mayPlaceOn(below, level, belowPos)`.
-fn may_place_on(w: &TenantWorld, st: u16, below: u16, below_pos: BlockPos) -> bool {
+fn may_place_on(w: &dyn BlockView, st: u16, below: u16, below_pos: BlockPos) -> bool {
     let base = |b: u16| tagged(b, "dirt") || is(b, "farmland");
     match block_class(st) {
         C::AttachedStemBlock | C::StemBlock | C::PitcherCropBlock => is(below, "farmland"),
@@ -102,13 +102,13 @@ fn may_place_on(w: &TenantWorld, st: u16, below: u16, below_pos: BlockPos) -> bo
     }
 }
 
-fn double_plant_lower_below(w: &TenantWorld, pos: BlockPos, st: u16) -> bool {
+fn double_plant_lower_below(w: &dyn BlockView, pos: BlockPos, st: u16) -> bool {
     let b = w.get_block(rel(pos, Dir::Down));
     bid(b) == bid(st) && prop(b, "half") == Some("lower")
 }
 
 /// `MultifaceBlock.canAttachTo(level, pos, direction)`.
-pub fn multiface_can_attach(w: &TenantWorld, pos: BlockPos, d: Dir) -> bool {
+pub fn multiface_can_attach(w: &dyn BlockView, pos: BlockPos, d: Dir) -> bool {
     multiface_attachable(w.get_block(rel(pos, d)), d)
 }
 
@@ -143,14 +143,14 @@ fn is_dripstone(st: u16, d: Dir) -> bool {
     is(st, "pointed_dripstone") && tip_dir(st) == d
 }
 
-pub fn dripstone_valid_placement(w: &TenantWorld, pos: BlockPos, d: Dir) -> bool {
+pub fn dripstone_valid_placement(w: &dyn BlockView, pos: BlockPos, d: Dir) -> bool {
     let b = w.get_block(rel(pos, d.opposite()));
     face_sturdy(b, d) || is_dripstone(b, d)
 }
 
 /// Whether `HangingSignBlock` on a wall may attach (`WallHangingSignBlock.canAttachTo` is only
 /// checked on placement; survival is unconditional).
-pub fn can_survive(w: &TenantWorld, pos: BlockPos, st: u16) -> bool {
+pub fn can_survive(w: &dyn BlockView, pos: BlockPos, st: u16) -> bool {
     let below_pos = rel(pos, Dir::Down);
     let behind_sturdy = || {
         let f = facing(st);
@@ -479,7 +479,7 @@ fn wall_state(st: u16, above: u16, conn: [bool; 4]) -> u16 {
 }
 
 /// Wall state computed from all four neighbours (`WallBlock.getStateForPlacement`).
-pub fn wall_placement(w: &TenantWorld, pos: BlockPos, st: u16) -> u16 {
+pub fn wall_placement(w: &dyn BlockView, pos: BlockPos, st: u16) -> u16 {
     let mut conn = [false; 4];
     for (i, d) in Dir::HORIZONTAL.iter().enumerate() {
         conn[i] = connects_to(st, w.get_block(rel(pos, *d)), *d);
@@ -487,7 +487,7 @@ pub fn wall_placement(w: &TenantWorld, pos: BlockPos, st: u16) -> u16 {
     wall_state(st, w.get_block(rel(pos, Dir::Up)), conn)
 }
 
-fn wall_update(w: &TenantWorld, pos: BlockPos, st: u16, d: Dir, ns: u16) -> u16 {
+fn wall_update(w: &dyn BlockView, pos: BlockPos, st: u16, d: Dir, ns: u16) -> u16 {
     let mut conn = [false; 4];
     for (i, h) in Dir::HORIZONTAL.iter().enumerate() {
         conn[i] = if *h == d { connects_to(st, ns, d) } else { prop(st, h.name()).unwrap_or("none") != "none" };
@@ -505,7 +505,7 @@ pub fn vine_has_faces(st: u16) -> bool {
 }
 
 /// `VineBlock.canSupportAtFace`.
-pub fn vine_can_support(w: &TenantWorld, pos: BlockPos, d: Dir) -> bool {
+pub fn vine_can_support(w: &dyn BlockView, pos: BlockPos, d: Dir) -> bool {
     if d == Dir::Down {
         return false;
     }
@@ -519,7 +519,7 @@ pub fn vine_can_support(w: &TenantWorld, pos: BlockPos, d: Dir) -> bool {
     is(a, "vine") && flag(a, d.name())
 }
 
-fn vine_updated_state(w: &TenantWorld, pos: BlockPos, st: u16) -> u16 {
+fn vine_updated_state(w: &dyn BlockView, pos: BlockPos, st: u16) -> u16 {
     let mut s = st;
     let above = w.get_block(rel(pos, Dir::Up));
     if flag(s, "up") {
@@ -540,7 +540,7 @@ fn moss_carpet_has_faces(st: u16) -> bool {
 }
 
 /// `MossyCarpetBlock.getUpdatedState`.
-pub fn moss_carpet_updated(w: &TenantWorld, pos: BlockPos, st: u16, tip: bool) -> u16 {
+pub fn moss_carpet_updated(w: &dyn BlockView, pos: BlockPos, st: u16, tip: bool) -> u16 {
     let base = flag(st, "bottom");
     let tip = tip || base;
     let above = w.get_block(rel(pos, Dir::Up));
@@ -571,7 +571,7 @@ pub fn moss_carpet_updated(w: &TenantWorld, pos: BlockPos, st: u16, tip: bool) -
 }
 
 /// `MossyCarpetBlock.createTopperWithSideChance`; `keep` decides each side.
-pub fn moss_carpet_topper(w: &TenantWorld, pos: BlockPos, mut keep: impl FnMut() -> bool) -> u16 {
+pub fn moss_carpet_topper(w: &dyn BlockView, pos: BlockPos, mut keep: impl FnMut() -> bool) -> u16 {
     let ap = rel(pos, Dir::Up);
     let a = w.get_block(ap);
     let carpet = is(a, "pale_moss_carpet");
@@ -596,7 +596,7 @@ pub fn moss_carpet_topper(w: &TenantWorld, pos: BlockPos, mut keep: impl FnMut()
 // ---------------------------------------------------------------------------------------------
 
 /// `PointedDripstoneBlock.calculateDripstoneThickness`.
-pub fn dripstone_thickness(w: &TenantWorld, pos: BlockPos, d: Dir, merge: bool) -> &'static str {
+pub fn dripstone_thickness(w: &dyn BlockView, pos: BlockPos, d: Dir, merge: bool) -> &'static str {
     let o = d.opposite();
     let ahead = w.get_block(rel(pos, d));
     if is_dripstone(ahead, o) {
@@ -784,12 +784,12 @@ fn burn_odds(st: u16) -> i32 {
     atomic_data::FIRE_ODDS.get(bid(st) as usize).map_or(0, |o| o.1 as i32)
 }
 
-fn valid_fire_location(w: &TenantWorld, pos: BlockPos) -> bool {
+fn valid_fire_location(w: &dyn BlockView, pos: BlockPos) -> bool {
     Dir::ALL.iter().any(|&d| ignite_odds(w.get_block(rel(pos, d))) > 0)
 }
 
 /// `BaseFireBlock.getState(level, pos)`.
-pub fn fire_state(w: &TenantWorld, pos: BlockPos) -> u16 {
+pub fn fire_state(w: &dyn BlockView, pos: BlockPos) -> u16 {
     let below = w.get_block(rel(pos, Dir::Down));
     if tagged(below, "soul_fire_base_blocks") {
         return dflt("soul_fire");
@@ -805,7 +805,7 @@ pub fn fire_state(w: &TenantWorld, pos: BlockPos) -> u16 {
     s
 }
 
-fn fire_state_with_age(w: &TenantWorld, pos: BlockPos, age: u8) -> u16 {
+fn fire_state_with_age(w: &dyn BlockView, pos: BlockPos, age: u8) -> u16 {
     let s = fire_state(w, pos);
     if is(s, "fire") {
         seti(s, "age", age)
@@ -934,7 +934,7 @@ fn portal_empty(st: u16) -> bool {
     blocks::is_air(st) || tagged(st, "fire") || is(st, "nether_portal")
 }
 
-fn portal_edge(w: &TenantWorld, pos: BlockPos, d: Dir) -> i32 {
+fn portal_edge(w: &dyn BlockView, pos: BlockPos, d: Dir) -> i32 {
     for i in 0..=21 {
         let p = shift(pos, d, i);
         let st = w.get_block(p);
@@ -950,10 +950,10 @@ fn portal_edge(w: &TenantWorld, pos: BlockPos, d: Dir) -> i32 {
 
 impl PortalShape {
     /// `findAnyShape`.
-    pub fn find_any(w: &TenantWorld, pos: BlockPos, axis_x: bool) -> PortalShape {
+    pub fn find_any(w: &dyn BlockView, pos: BlockPos, axis_x: bool) -> PortalShape {
         let right = if axis_x { Dir::West } else { Dir::South };
         let none = |bl| PortalShape { axis_x, bottom_left: bl, right, width: 0, height: 0, portal_blocks: 0 };
-        let floor = w.dimension.min_y().max(pos.y - 21);
+        let floor = w.dimension().min_y().max(pos.y - 21);
         let mut p = pos;
         while p.y > floor && portal_empty(w.get_block(rel(p, Dir::Down))) {
             p = rel(p, Dir::Down);
@@ -1003,7 +1003,7 @@ impl PortalShape {
     }
 
     /// `findEmptyPortalShape(level, pos, preferredAxis)`.
-    pub fn find_empty(w: &TenantWorld, pos: BlockPos, axis_x: bool) -> Option<PortalShape> {
+    pub fn find_empty(w: &dyn BlockView, pos: BlockPos, axis_x: bool) -> Option<PortalShape> {
         [axis_x, !axis_x].into_iter().map(|a| Self::find_any(w, pos, a)).find(|s| s.is_valid() && s.portal_blocks == 0)
     }
 
@@ -1038,7 +1038,7 @@ fn leaf_distance(st: u16) -> i32 {
     }
 }
 
-pub(crate) fn leaves_distance_state(w: &TenantWorld, pos: BlockPos, st: u16) -> u16 {
+pub(crate) fn leaves_distance_state(w: &dyn BlockView, pos: BlockPos, st: u16) -> u16 {
     let mut i = 7;
     for d in Dir::ALL {
         i = i.min(leaf_distance(w.get_block(rel(pos, d))) + 1);
@@ -1049,19 +1049,19 @@ pub(crate) fn leaves_distance_state(w: &TenantWorld, pos: BlockPos, st: u16) -> 
     seti(st, "distance", i as u8)
 }
 
-fn water_adjacent(w: &TenantWorld, pos: BlockPos) -> bool {
+fn water_adjacent(w: &dyn BlockView, pos: BlockPos) -> bool {
     Dir::ALL.iter().any(|&d| Fluid::of(w.get_block(rel(pos, d))).kind == fluids::WATER)
 }
 
-fn coral_alive_schedule(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
+fn coral_alive_schedule(w: &mut dyn ShapeLevel, pos: BlockPos, st: u16) {
     if !flag(st, "waterlogged") && !water_adjacent(w, pos) {
-        let t = 60 + w.rand_int(40) as u64;
-        schedule_tick(w, cx, pos, bid(st), t, prio::NORMAL);
+        let t = 60 + w.random_int(40) as u64;
+        w.schedule(pos, bid(st), t, prio::NORMAL);
     }
 }
 
 /// `ConcretePowderBlock.touchesLiquid`.
-pub fn concrete_touches_liquid(w: &TenantWorld, pos: BlockPos) -> bool {
+pub fn concrete_touches_liquid(w: &dyn BlockView, pos: BlockPos) -> bool {
     let water = |st: u16| Fluid::of(st).kind == fluids::WATER;
     let mut cur = w.get_block(pos);
     for d in Dir::ALL {
@@ -1088,7 +1088,7 @@ fn trip_wire_connects(ns: u16, d: Dir) -> bool {
 }
 
 /// `BlockState.updateShape` (the generic waterlogged tick already ran).
-pub fn update_shape(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, dir: Dir, np: BlockPos, ns: u16) -> u16 {
+pub fn update_shape(w: &mut dyn ShapeLevel, pos: BlockPos, st: u16, dir: Dir, np: BlockPos, ns: u16) -> u16 {
     let class = block_class(st);
     let horizontal = dir.axis() != 1;
     match class {
@@ -1164,7 +1164,7 @@ pub fn update_shape(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, di
             }
         }
         C::BrushableBlock => {
-            schedule_tick(w, cx, pos, bid(st), 2, prio::NORMAL);
+            w.schedule(pos, bid(st), 2, prio::NORMAL);
             st
         }
         C::CampfireBlock => {
@@ -1208,13 +1208,13 @@ pub fn update_shape(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, di
             if concrete_touches_liquid(w, pos) {
                 return concrete_of(st);
             }
-            schedule_tick(w, cx, pos, bid(st), 2, prio::NORMAL);
+            w.schedule(pos, bid(st), 2, prio::NORMAL);
             st
         }
         C::CoralBlock => {
             if !water_adjacent(w, pos) {
-                let t = 60 + w.rand_int(40) as u64;
-                schedule_tick(w, cx, pos, bid(st), t, prio::NORMAL);
+                let t = 60 + w.random_int(40) as u64;
+                w.schedule(pos, bid(st), t, prio::NORMAL);
             }
             st
         }
@@ -1222,23 +1222,23 @@ pub fn update_shape(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, di
             if dir == Dir::Down && !can_survive(w, pos, st) {
                 return AIR;
             }
-            coral_alive_schedule(w, cx, pos, st);
+            coral_alive_schedule(w, pos, st);
             st
         }
         C::CoralWallFanBlock => {
             if dir.opposite() == facing(st) && !can_survive(w, pos, st) {
                 return AIR;
             }
-            coral_alive_schedule(w, cx, pos, st);
+            coral_alive_schedule(w, pos, st);
             st
         }
         C::CreakingHeartBlock => {
-            schedule_tick(w, cx, pos, bid(st), 1, prio::NORMAL);
+            w.schedule(pos, bid(st), 1, prio::NORMAL);
             st
         }
         C::DirtPathBlock | C::FarmBlock => {
             if dir == Dir::Up && !can_survive(w, pos, st) {
-                schedule_tick(w, cx, pos, bid(st), 1, prio::NORMAL);
+                w.schedule(pos, bid(st), 1, prio::NORMAL);
             }
             st
         }
@@ -1343,11 +1343,11 @@ pub fn update_shape(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, di
                 return st;
             }
             let t = tip_dir(st);
-            if t == Dir::Down && has_scheduled(w, pos, bid(st)) {
+            if t == Dir::Down && w.has_scheduled(pos, bid(st)) {
                 return st;
             }
             if dir == t.opposite() && !can_survive(w, pos, st) {
-                schedule_tick(w, cx, pos, bid(st), if t == Dir::Down { 2 } else { 1 }, prio::NORMAL);
+                w.schedule(pos, bid(st), if t == Dir::Down { 2 } else { 1 }, prio::NORMAL);
                 return st;
             }
             let merge = prop(st, "thickness") == Some("tip_merge");
@@ -1384,13 +1384,13 @@ pub fn update_shape(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, di
             let (f, nf) = (Fluid::of(st), Fluid::of(ns));
             if f.source || nf.source {
                 let d = fluids::tick_delay(w, f.kind);
-                crate::vredstone::schedule_fluid_tick(w, cx, pos, f.type_id(), d);
+                w.schedule_fluid(pos, f.type_id(), d);
             }
             st
         }
         C::BigDripleafStemBlock => {
             if !horizontal && !can_survive(w, pos, st) {
-                schedule_tick(w, cx, pos, bid(st), 1, prio::NORMAL);
+                w.schedule(pos, bid(st), 1, prio::NORMAL);
             }
             st
         }
@@ -1398,18 +1398,18 @@ pub fn update_shape(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, di
             if is_instance(st, C::LeavesBlock) {
                 let i = leaf_distance(ns) + 1;
                 if i != 1 || int(st, "distance") as i32 != i {
-                    schedule_tick(w, cx, pos, bid(st), 1, prio::NORMAL);
+                    w.schedule(pos, bid(st), 1, prio::NORMAL);
                 }
                 return st;
             }
             if is_instance(st, C::FallingBlock) {
-                schedule_tick(w, cx, pos, bid(st), falling_delay(st), prio::NORMAL);
+                w.schedule(pos, bid(st), falling_delay(st), prio::NORMAL);
                 return st;
             }
             if is_instance(st, C::VegetationBlock) {
                 let s = survive_or_air(w, pos, st);
                 if s != AIR && class == C::SeagrassBlock {
-                    fluids::schedule_water(w, cx, pos);
+                    w.schedule_fluid(pos, fluids::WATER_SOURCE, 5);
                 }
                 return s;
             }
@@ -1419,7 +1419,7 @@ pub fn update_shape(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, di
     }
 }
 
-fn survive_or_air(w: &TenantWorld, pos: BlockPos, st: u16) -> u16 {
+fn survive_or_air(w: &dyn BlockView, pos: BlockPos, st: u16) -> u16 {
     if can_survive(w, pos, st) {
         st
     } else {
@@ -1427,7 +1427,7 @@ fn survive_or_air(w: &TenantWorld, pos: BlockPos, st: u16) -> u16 {
     }
 }
 
-fn down_survive(w: &TenantWorld, pos: BlockPos, st: u16, dir: Dir) -> u16 {
+fn down_survive(w: &dyn BlockView, pos: BlockPos, st: u16, dir: Dir) -> u16 {
     if dir == Dir::Down && !can_survive(w, pos, st) {
         AIR
     } else {
@@ -1436,7 +1436,7 @@ fn down_survive(w: &TenantWorld, pos: BlockPos, st: u16, dir: Dir) -> u16 {
 }
 
 /// `DoublePlantBlock.updateShape` followed by `VegetationBlock.updateShape`.
-fn double_plant_shape(w: &TenantWorld, pos: BlockPos, st: u16, dir: Dir, ns: u16) -> u16 {
+fn double_plant_shape(w: &dyn BlockView, pos: BlockPos, st: u16, dir: Dir, ns: u16) -> u16 {
     let lower = prop(st, "half") == Some("lower");
     let other_half_side = dir.axis() == 1 && lower == (dir == Dir::Up);
     if other_half_side && !(bid(ns) == bid(st) && prop(ns, "half") != prop(st, "half")) {
@@ -1499,7 +1499,7 @@ pub fn on_place(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, old: u
                 schedule_tick(w, cx, pos, bid(st), 20, prio::NORMAL);
             }
         }
-        C::CoralFanBlock | C::CoralPlantBlock | C::CoralWallFanBlock => coral_alive_schedule(w, cx, pos, st),
+        C::CoralFanBlock | C::CoralPlantBlock | C::CoralWallFanBlock => coral_alive_schedule(&mut crate::view::Live { w: &mut *w, cx: &*cx }, pos, st),
         C::FrogspawnBlock => {
             let t = 3600 + w.rand_int(8400) as u64;
             schedule_tick(w, cx, pos, bid(st), t, prio::NORMAL);

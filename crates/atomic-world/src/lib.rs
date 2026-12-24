@@ -18,6 +18,7 @@ pub mod section;
 pub mod shapes;
 pub mod structures;
 pub mod vanilla_noise;
+pub mod view;
 pub mod vredstone;
 pub mod worldgen;
 

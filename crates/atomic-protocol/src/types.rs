@@ -26,7 +26,7 @@ pub enum ProtoError {
 
 pub type ProtoResult<T> = Result<T, ProtoError>;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct BlockPos {
     pub x: i32,
     pub y: i32,
