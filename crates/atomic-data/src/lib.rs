@@ -13,6 +13,7 @@
 
 #[allow(dead_code, clippy::all)]
 pub mod generated {
+    pub mod block_class;
     pub mod block_states;
     pub mod collision;
     pub mod blocks;
@@ -23,6 +24,7 @@ pub mod generated {
     pub mod tags;
 }
 
+pub use generated::block_class::{BlockClass, BLOCK_CLASS, CLASS_PARENT, FIRE_ODDS};
 pub use generated::blocks::{
     BLOCKS, BLOCK_LOOT_ENTRIES, BLOCK_NAMES, BLOCK_PLACEMENT, NUM_BLOCKS, NUM_BLOCK_STATES,
 };
@@ -53,6 +55,116 @@ pub fn collision_boxes(state_id: u16) -> &'static [[f64; 6]] {
     let sh = u16::from_le_bytes([STATE_SHAPE_BYTES[i], STATE_SHAPE_BYTES[i + 1]]) as usize;
     let s = SHAPE_START[sh] as usize;
     &SHAPE_BOXES[s..s + SHAPE_LEN[sh] as usize]
+}
+
+/// Implementing class of a block state.
+#[inline]
+pub fn block_class(state: u16) -> BlockClass {
+    BLOCK_CLASS.get(state_to_block_id(state) as usize).copied().unwrap_or(BlockClass::Block)
+}
+
+/// `state.getBlock() instanceof class`.
+pub fn is_instance(state: u16, class: BlockClass) -> bool {
+    let mut c = block_class(state);
+    loop {
+        if c == class {
+            return true;
+        }
+        let p = CLASS_PARENT[c as usize];
+        if p == c {
+            return false;
+        }
+        c = p;
+    }
+}
+
+/// Behaviour bits per state (`tools/gen_block_class.py`).
+pub mod state_bits {
+    static BYTES: &[u8] = include_bytes!("generated/state_bits.bin");
+
+    #[inline]
+    pub fn get(state: u16) -> u32 {
+        let i = state as usize * 4;
+        match BYTES.get(i..i + 4) {
+            Some(b) => u32::from_le_bytes([b[0], b[1], b[2], b[3]]),
+            None => 0,
+        }
+    }
+
+    /// `isSolid()` (legacy solid).
+    #[inline]
+    pub fn legacy_solid(s: u16) -> bool {
+        get(s) & 1 != 0
+    }
+    #[inline]
+    pub fn ignited_by_lava(s: u16) -> bool {
+        get(s) & 2 != 0
+    }
+    /// `canBeReplaced()` (the material property).
+    #[inline]
+    pub fn replaceable(s: u16) -> bool {
+        get(s) & 4 != 0
+    }
+    #[inline]
+    pub fn randomly_ticking(s: u16) -> bool {
+        get(s) & 8 != 0
+    }
+    #[inline]
+    pub fn blocks_motion(s: u16) -> bool {
+        get(s) & 16 != 0
+    }
+    #[inline]
+    pub fn solid_render(s: u16) -> bool {
+        get(s) & 32 != 0
+    }
+    /// `isFaceSturdy(dir, SupportType.CENTER)`.
+    #[inline]
+    pub fn center_sturdy(s: u16, dir: u8) -> bool {
+        get(s) & (1 << (6 + dir as u32)) != 0
+    }
+    /// `isFaceSturdy(dir, SupportType.RIGID)`.
+    #[inline]
+    pub fn rigid_sturdy(s: u16, dir: u8) -> bool {
+        get(s) & (1 << (12 + dir as u32)) != 0
+    }
+    /// Fluid kind: 0 empty, 1 water, 2 lava.
+    #[inline]
+    pub fn fluid_kind(s: u16) -> u8 {
+        (get(s) >> 18 & 3) as u8
+    }
+    /// `FluidState.getAmount()`.
+    #[inline]
+    pub fn fluid_amount(s: u16) -> u8 {
+        (get(s) >> 20 & 15) as u8
+    }
+    #[inline]
+    pub fn fluid_source(s: u16) -> bool {
+        get(s) & (1 << 24) != 0
+    }
+    #[inline]
+    pub fn fluid_falling(s: u16) -> bool {
+        get(s) & (1 << 25) != 0
+    }
+    #[inline]
+    pub fn view_blocking(s: u16) -> bool {
+        get(s) & (1 << 26) != 0
+    }
+    #[inline]
+    pub fn suffocating(s: u16) -> bool {
+        get(s) & (1 << 27) != 0
+    }
+    #[inline]
+    pub fn path_land(s: u16) -> bool {
+        get(s) & (1 << 29) != 0
+    }
+    #[inline]
+    pub fn path_water(s: u16) -> bool {
+        get(s) & (1 << 30) != 0
+    }
+    #[inline]
+    pub fn path_air(s: u16) -> bool {
+        get(s) & (1 << 31) != 0
+    }
 }
 
 /// Per-state block properties dumped from the Paper runtime (`tools/gen_block_props.py`).

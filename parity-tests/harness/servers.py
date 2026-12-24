@@ -12,6 +12,7 @@ import os
 import shutil
 import socket
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -21,8 +22,11 @@ from .golden import sha256_file
 from .mc_protocol import offline_uuid
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-PAPER_JAR = os.path.join(REPO_ROOT, ".research", "paper-baseline", "paper-1.21.8.jar")
-PAPER_WARMUP_DIR = os.path.join(REPO_ROOT, ".research", "paper-baseline", "runs", "warmup")
+sys.path.insert(0, os.path.join(REPO_ROOT, "tools", "dev"))
+from research_dir import RESEARCH  # noqa: E402
+
+PAPER_JAR = os.path.join(RESEARCH, "paper-baseline", "paper-1.21.8.jar")
+PAPER_WARMUP_DIR = os.path.join(RESEARCH, "paper-baseline", "runs", "warmup")
 # Overridable so a long suite run can use a snapshot copy while the release binary is rebuilt.
 ATOMIC_BIN = os.environ.get("PARITY_ATOMIC_BIN") or os.path.join(REPO_ROOT, "target", "release", "atomic-server.exe")
 PAPER_VERSION = "1.21.8"

@@ -58,8 +58,11 @@ def load_all_scenarios(include_generated: bool = True) -> list[Scenario]:
 
 
 def matches_filter(sc: Scenario, pattern: str | None) -> bool:
+    """Glob match on id, category or category/id; commas separate alternatives."""
     if not pattern:
         return True
+    if "," in pattern:
+        return any(matches_filter(sc, p.strip()) for p in pattern.split(",") if p.strip())
     full = f"{sc.category}/{sc.id}"
     return (
         fnmatch.fnmatch(sc.id, pattern)
@@ -211,6 +214,18 @@ def _run_fresh_scenario_group(
     )
 
 
+def _process_entry(
+    kind: str, uid: int, target: str, port: int, scenario_ids: list[str]
+) -> list[dict[str, Any]]:
+    """Worker-process entry: scenarios hold closures, so they are reloaded by id. One
+    process per server keeps bots' packet decoding off a shared GIL."""
+    by_id = {s.id: s for s in load_all_scenarios()}
+    batch = [by_id[i] for i in scenario_ids]
+    if kind == "fresh":
+        return _run_fresh_scenario_group(uid, target, port, batch)
+    return _worker_run_batch(uid, target, port, batch, 42424242, "flat", "normal")
+
+
 def execute_scenarios(
     target: str, scenarios: list[Scenario], jobs: int, base_port: int = 26200
 ) -> list[dict[str, Any]]:
@@ -253,16 +268,11 @@ def execute_scenarios(
     total_sc = len(scenarios)
     done_sc = 0
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
+    with concurrent.futures.ProcessPoolExecutor(max_workers=max(1, jobs)) as pool:
         futs = {}
         for uid, (kind, batch) in enumerate(work_units):
             port = base_port + uid * 2
-            if kind == "fresh":
-                fut = pool.submit(_run_fresh_scenario_group, uid, target, port, batch)
-            else:
-                fut = pool.submit(
-                    _worker_run_batch, uid, target, port, batch, 42424242, "flat", "normal"
-                )
+            fut = pool.submit(_process_entry, kind, uid, target, port, [sc.id for sc in batch])
             futs[fut] = (uid, len(batch))
 
         for fut in concurrent.futures.as_completed(futs):
@@ -414,7 +424,7 @@ def main() -> int:
     # Full per-check dump for engineering triage (gitignored; not part of the published report).
     _dump_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
     os.makedirs(_dump_dir, exist_ok=True)
-    _suffix = "" if not args.filter else "_" + "".join(ch if ch.isalnum() else "_" for ch in args.filter)
+    _suffix = "" if not args.filter else "_" + "".join(ch if ch.isalnum() else "_" for ch in args.filter)[:60]
     with open(os.path.join(_dump_dir, f"last_{args.target}_compare{_suffix}.json"), "w", encoding="utf-8") as f:
         json.dump(compared_scenarios, f, indent=1, default=str)
 

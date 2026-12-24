@@ -10,12 +10,14 @@ from __future__ import annotations
 import functools
 import json
 import os
+import sys
 from typing import Any
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-EXTRACTED_DIR = os.path.join(
-    REPO_ROOT, ".research", "upstreams", "ferrumc", "assets", "extracted"
-)
+sys.path.insert(0, os.path.join(REPO_ROOT, "tools", "dev"))
+from research_dir import RESEARCH  # noqa: E402
+
+EXTRACTED_DIR = os.path.join(RESEARCH, "upstreams", "ferrumc", "assets", "extracted")
 
 
 def _load_json(filename: str) -> Any:
