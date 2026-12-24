@@ -214,6 +214,9 @@ pub struct ItemExtra {
     /// `minecraft:suspicious_stew_effects` as `(mob_effect registry id, duration ticks)`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub stew_effects: Vec<(u8, i32)>,
+    /// `minecraft:charged_projectiles` as `(item id, potion id)`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub charged: Vec<(i32, u8)>,
 }
 
 impl ItemExtra {
@@ -234,6 +237,7 @@ impl ItemExtra {
             && !self.unbreakable
             && self.dyed_color.is_none()
             && self.container_items.is_empty()
+            && self.charged.is_empty()
             && self.firework_flight.is_none()
             && self.book_pages.is_empty()
             && self.stew_effects.is_empty()
@@ -248,6 +252,7 @@ impl ItemExtra {
             && !self.unbreakable
             && self.dyed_color.is_none()
             && self.container_items.is_empty()
+            && self.charged.is_empty()
             && self.firework_flight.is_none()
             && self.book_pages.is_empty()
             && self.stew_effects.is_empty()

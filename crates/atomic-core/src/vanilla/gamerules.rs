@@ -73,6 +73,10 @@ pub mod rule {
     pub const KEEP_INVENTORY: usize = 3;
     pub const DO_MOB_SPAWNING: usize = 4;
     pub const DO_MOB_LOOT: usize = 5;
+    pub const PROJECTILES_CAN_BREAK_BLOCKS: usize = 6;
+    pub const BLOCK_EXPLOSION_DROP_DECAY: usize = 43;
+    pub const MOB_EXPLOSION_DROP_DECAY: usize = 44;
+    pub const TNT_EXPLOSION_DROP_DECAY: usize = 45;
     pub const DO_TILE_DROPS: usize = 7;
     pub const DO_ENTITY_DROPS: usize = 8;
     pub const NATURAL_REGENERATION: usize = 10;

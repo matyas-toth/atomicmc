@@ -42,6 +42,7 @@ use atomic_protocol::{ARROW_ENTITY_TYPE_ID, ITEM_ENTITY_TYPE_ID, PRIMED_TNT_ENTI
 use atomic_storage::{PersistedPlayerState, PersistedTenantMeta};
 use atomic_world::blocks;
 use atomic_world::generator::{spawn_y, spawn_y_dim, surface_height};
+use crate::vanilla::blast::{Blast, Interaction};
 use atomic_world::overlay::{
     encode_chunk_from_snapshot_dim, ChunkOverlaySnapshot, SharedChunkWireCache,
     TenantWorld, WorldMutationEvents,
@@ -106,6 +107,8 @@ pub struct ConnectedPlayer {
     pub use_item_start_tick: Option<u64>,
     /// Hand of the item being used (0 main, 1 off).
     pub use_hand: u8,
+    /// Item being used (a different item in that hand cancels the use).
+    pub use_item_id: i32,
     /// `ItemCooldowns`: (item id, game time the cooldown ends).
     pub item_cooldowns: Vec<(i32, u64)>,
     pub pose: u8,
@@ -879,6 +882,7 @@ impl TenantRuntime {
                 is_gliding: false,
                 use_item_start_tick: None,
                 use_hand: 0,
+                use_item_id: 0,
                 item_cooldowns: Vec::new(),
                 pose: 0,
                 enchant_seed: (self.tenant_hash ^ (entity_id as u64)).wrapping_mul(2654435761) as i32,
@@ -1800,113 +1804,9 @@ impl TenantRuntime {
             return;
         }
 
-        // Status 5: RELEASE_USE_ITEM (Bow pull-charge curve, Trident release/Riptide, Shield lower!)
+        // Status 5: RELEASE_USE_ITEM
         if action.status == 5 {
-            let mut proj_spawns: Vec<(Dimension, f64, f64, f64, f64, f64, f64, f32, ProjectileKind)> = Vec::new();
-            if let Some(p) = guard.players.get_mut(&entity_id) {
-                p.vitals.is_blocking = false;
-                let held_ticks = p
-                    .use_item_start_tick
-                    .take()
-                    .map(|st| current_tick.saturating_sub(st))
-                    .unwrap_or(20);
-                let slot_idx = 36 + (p.held_slot as usize % 9);
-                let held = p.inventory.slots[slot_idx];
-                let hname = items::item_name(held.item_id);
-                if held.item_id == items::BOW {
-                    // Exact Mojang BowItem.getPowerForTime curve: f = t/20, p = min(1, (f^2 + 2f)/3)
-                    let f = (held_ticks as f32) / 20.0;
-                    let power = ((f * f + f * 2.0) / 3.0).min(1.0);
-                    if power >= 0.1 {
-                        let has_infinity = held.enchant_level_by_name("infinity") > 0;
-                        let power_lvl = held.enchant_level_by_name("power");
-                        let punch_lvl = held.enchant_level_by_name("punch");
-                        let has_flame = held.enchant_level_by_name("flame") > 0;
-                        let can_fire = p.gamemode == 1
-                            || (has_infinity && p.inventory.slots.iter().any(|s| s.item_id == items::ARROW))
-                            || p.inventory.consume_item_anywhere(items::ARROW, 1);
-                        if can_fire {
-                            if p.gamemode == 0 && !has_infinity {
-                                let sid = p.inventory.next_state_id();
-                                let _ = p.tx.try_send(encode_container_set_content(
-                                    0,
-                                    sid,
-                                    &p.inventory.slots,
-                                    p.inventory.cursor,
-                                    comp,
-                                ));
-                            }
-                            let base_dmg = if power_lvl > 0 {
-                                6.0 * (1.0 + 0.25 * (power_lvl as f32 + 1.0))
-                            } else {
-                                6.0
-                            };
-                            let dmg = base_dmg * power * if power >= 1.0 { 1.25 } else { 1.0 };
-                            let yaw_rad = (p.yaw as f64).to_radians();
-                            let pitch_rad = (p.pitch as f64).to_radians();
-                            let speed = (power as f64) * 3.0;
-                            proj_spawns.push((
-                                p.dimension,
-                                p.x,
-                                p.y + 1.5,
-                                p.z,
-                                -yaw_rad.sin() * pitch_rad.cos() * speed,
-                                -pitch_rad.sin() * speed,
-                                yaw_rad.cos() * pitch_rad.cos() * speed,
-                                dmg,
-                                ProjectileKind::Arrow {
-                                    punch: punch_lvl,
-                                    flame: has_flame,
-                                    pierce_left: 0,
-                                },
-                            ));
-                            guard.survival_dirty = true;
-                        }
-                    }
-                } else if hname == "trident" && held_ticks >= 10 {
-                    let riptide = held.enchant_level_by_name("riptide");
-                    let loyalty = held.enchant_level_by_name("loyalty");
-                    let channeling = held.enchant_level_by_name("channeling") > 0;
-                    let yaw_rad = (p.yaw as f64).to_radians();
-                    let pitch_rad = (p.pitch as f64).to_radians();
-                    if riptide > 0 {
-                        let boost = 1.2 + 0.5 * (riptide as f64);
-                        let vx = -yaw_rad.sin() * pitch_rad.cos() * boost;
-                        let vy = -pitch_rad.sin() * boost + 0.25;
-                        let vz = yaw_rad.cos() * pitch_rad.cos() * boost;
-                        let _ = p.tx.try_send(encode_set_entity_motion(entity_id, vx, vy, vz, comp));
-                    } else {
-                        let spd = 2.5;
-                        let thrown_item = held;
-                        proj_spawns.push((
-                            p.dimension,
-                            p.x,
-                            p.y + 1.5,
-                            p.z,
-                            -yaw_rad.sin() * pitch_rad.cos() * spd,
-                            -pitch_rad.sin() * spd,
-                            yaw_rad.cos() * pitch_rad.cos() * spd,
-                            8.0,
-                            ProjectileKind::Trident { loyalty, channeling, item: thrown_item },
-                        ));
-                        if p.gamemode == 0 {
-                            p.inventory.consume_held(p.held_slot, 1);
-                            let sid = p.inventory.next_state_id();
-                            let _ = p.tx.try_send(encode_container_set_slot(
-                                0,
-                                sid,
-                                slot_idx as i16,
-                                p.inventory.slots[slot_idx],
-                                comp,
-                            ));
-                        }
-                        guard.survival_dirty = true;
-                    }
-                }
-            }
-            for (pdim, x, y, z, vx, vy, vz, dmg, kind) in proj_spawns {
-                self.spawn_projectile_locked(&mut guard, entity_id, pdim, x, y, z, vx, vy, vz, dmg, kind);
-            }
+            self.release_using(&mut guard, entity_id);
             return;
         }
 
@@ -2374,7 +2274,7 @@ impl TenantRuntime {
                     window_id: wid,
                     kind: OpenWindowKind::Stonecutter {
                         input: ItemStack::EMPTY,
-                        selected: 0,
+                        selected: usize::MAX,
                     },
                 });
                 let _ = tx.try_send(encode_open_screen(wid, menu_type::STONECUTTER, "Stonecutter", comp));
@@ -2387,6 +2287,7 @@ impl TenantRuntime {
                     p.inventory.cursor,
                     comp,
                 ));
+                let _ = tx.try_send(encode_container_set_data(wid, 0, 0, comp));
             }
             return true;
         }
@@ -2415,6 +2316,7 @@ impl TenantRuntime {
                     p.inventory.cursor,
                     comp,
                 ));
+                let _ = tx.try_send(encode_container_set_data(wid, 0, 0, comp));
             }
             return true;
         }
@@ -2668,6 +2570,7 @@ impl TenantRuntime {
                     p.inventory.cursor,
                     comp,
                 ));
+                let _ = tx.try_send(encode_container_set_data(wid, 0, 0, comp));
             }
             return true;
         }
@@ -2747,358 +2650,19 @@ impl TenantRuntime {
         false
     }
 
-    /// Handle `USE_ITEM (0x40)` — food, potions, lingering potions, Ender Pearls, Wind Charges,
-    /// Bow (`Power`/`Punch`/`Flame`/`Infinity`), Crossbow (`Multishot`/`Piercing`), Trident (`Loyalty`/`Riptide`/`Channeling`),
-    /// Shield raising, Elytra Firework Rocket boost, and right-click armor equip!
-    pub fn handle_use_item(&self, entity_id: i32, hand: i32, rot: Option<(f32, f32)>, current_tick: u64) {
+    /// `ServerGamePacketListenerImpl.handleUseItem`.
+    pub fn handle_use_item(&self, entity_id: i32, hand: i32, rot: Option<(f32, f32)>, _current_tick: u64) {
         let mut guard = self.inner.lock();
-        let comp = self.compression;
-        let mut proj_spawns: Vec<(Dimension, f64, f64, f64, f64, f64, f64, f32, ProjectileKind)> = Vec::new();
-        let mut cloud_spawn: Option<(Dimension, f64, f64, f64, u8)> = None;
-
-        let seed_now = guard.meta.world_age as u64 ^ (entity_id as u64);
         if let (Some(p), Some((yaw, pitch))) = (guard.players.get_mut(&entity_id), rot) {
             p.yaw = yaw;
             p.pitch = pitch;
         }
         let interner = self.interner.clone();
-        if self.item_use_raycast(&mut guard, entity_id, hand as u8, &interner).is_some() {
-            return;
-        }
-        if let Some(p) = guard.players.get_mut(&entity_id) {
-            let slot_idx = 36 + (p.held_slot as usize % 9);
-            let hand_slot = if hand == 1 { 45 } else { slot_idx };
-            // Shield (`blocks_attacks`) in the used hand: Player.startUsingItem
-            let used = p.inventory.slots[hand_slot];
-            if !used.is_empty()
-                && (atomic_data::item_def(used.item_id.max(0) as u16).flags & item_flags::BLOCKS_ATTACKS) != 0
-            {
-                p.item_cooldowns.retain(|&(_, until)| until > current_tick);
-                if !p.item_cooldowns.iter().any(|&(i, _)| i == used.item_id) {
-                    p.use_item_start_tick = Some(current_tick);
-                    p.use_hand = hand as u8;
-                }
-                return;
-            }
-            if hand == 1 {
-                return;
-            }
-            let held = p.inventory.slots[slot_idx];
-            if held.is_empty() {
-                return;
-            }
-            let held_name = items::item_name(held.item_id);
-            // 1. Food consumption (ALL vanilla foods + compiled CONSUME_EFFECTS!)
-            if p.vitals.try_eat_with_rng(held.item_id, seed_now) {
-                if p.gamemode == 0 {
-                    p.inventory.consume_held(p.held_slot, 1);
-                    let sid = p.inventory.next_state_id();
-                    let _ = p.tx.try_send(encode_container_set_slot(
-                        0,
-                        sid,
-                        slot_idx as i16,
-                        p.inventory.slots[slot_idx],
-                        comp,
-                    ));
-                }
-                let _ = p.tx.try_send(encode_entity_event(entity_id, 9, comp));
-                let _ = p.tx.try_send(encode_set_health(
-                    p.vitals.health,
-                    p.vitals.food,
-                    p.vitals.saturation,
-                    comp,
-                ));
-                for ev in p.vitals.effects.take_sync_events() {
-                    match ev {
-                        EffectSyncEvent::Add { effect_id, amplifier, duration_ticks } => {
-                            let _ = p.tx.try_send(encode_update_mob_effect(
-                                entity_id,
-                                effect_id,
-                                amplifier,
-                                duration_ticks,
-                                0x06,
-                                comp,
-                            ));
-                        }
-                        EffectSyncEvent::Remove { effect_id } => {
-                            let _ = p.tx.try_send(encode_remove_mob_effect(entity_id, effect_id, comp));
-                        }
-                    }
-                }
-                p.vitals.dirty_health = false;
-                guard.survival_dirty = true;
-                return;
-            }
-            // 1b. Potion drinking -> apply compiled potion effects & return Glass Bottle!
-            if held.item_id == items::POTION && p.vitals.drink_potion(held.potion().unwrap_or(0)) {
-                if p.gamemode == 0 {
-                    p.inventory.slots[slot_idx] = ItemStack::new(items::GLASS_BOTTLE, 1);
-                    let sid = p.inventory.next_state_id();
-                    let _ = p.tx.try_send(encode_container_set_slot(
-                        0,
-                        sid,
-                        slot_idx as i16,
-                        p.inventory.slots[slot_idx],
-                        comp,
-                    ));
-                }
-                let _ = p.tx.try_send(encode_entity_event(entity_id, 9, comp));
-                let _ = p.tx.try_send(encode_set_health(
-                    p.vitals.health,
-                    p.vitals.food,
-                    p.vitals.saturation,
-                    comp,
-                ));
-                for ev in p.vitals.effects.take_sync_events() {
-                    if let EffectSyncEvent::Add { effect_id, amplifier, duration_ticks } = ev {
-                        let _ = p.tx.try_send(encode_update_mob_effect(
-                            entity_id,
-                            effect_id,
-                            amplifier,
-                            duration_ticks,
-                            0x06,
-                            comp,
-                        ));
-                    }
-                }
-                guard.survival_dirty = true;
-                return;
-            }
-            // 2. Right-click quick armor equip (swaps held armor piece directly into armor slot 5..=8!)
-            if let Some(armor_slot) = items::armor_slot_index(held.item_id) {
-                p.inventory.slots.swap(slot_idx, armor_slot);
-                let sid = p.inventory.next_state_id();
-                let _ = p.tx.try_send(encode_container_set_content(
-                    0,
-                    sid,
-                    &p.inventory.slots,
-                    p.inventory.cursor,
-                    comp,
-                ));
-                guard.survival_dirty = true;
-                return;
-            }
-            // 2b. Firework Rocket boost while Elytra gliding!
-            if p.is_gliding && items::item_name(held.item_id) == "firework_rocket" {
-                let yaw_rad = (p.yaw as f64).to_radians();
-                let pitch_rad = (p.pitch as f64).to_radians();
-                let boost = 1.5;
-                let vx = -yaw_rad.sin() * pitch_rad.cos() * boost;
-                let vy = -pitch_rad.sin() * boost + 0.1;
-                let vz = yaw_rad.cos() * pitch_rad.cos() * boost;
-                let _ = p.tx.try_send(encode_set_entity_motion(entity_id, vx, vy, vz, comp));
-                if p.gamemode == 0 {
-                    p.inventory.consume_held(p.held_slot, 1);
-                    let sid = p.inventory.next_state_id();
-                    let _ = p.tx.try_send(encode_container_set_slot(
-                        0,
-                        sid,
-                        slot_idx as i16,
-                        p.inventory.slots[slot_idx],
-                        comp,
-                    ));
-                }
-                guard.survival_dirty = true;
-                return;
-            }
-            // 2c. Splash Potion throw -> apply compiled potion status effects in 4-block AoE!
-            if items::item_name(held.item_id) == "splash_potion" {
-                let pot_id = held.potion().unwrap_or(0);
-                let (px, py, pz, pdim) = (p.x, p.y, p.z, p.dimension);
-                if p.gamemode == 0 {
-                    p.inventory.consume_held(p.held_slot, 1);
-                    let sid = p.inventory.next_state_id();
-                    let _ = p.tx.try_send(encode_container_set_slot(
-                        0,
-                        sid,
-                        slot_idx as i16,
-                        p.inventory.slots[slot_idx],
-                        comp,
-                    ));
-                }
-                if let Some(pdef) = atomic_data::POTIONS.get(pot_id as usize) {
-                    let effs = &atomic_data::POTION_EFFECTS
-                        [pdef.effect_start as usize..(pdef.effect_start as usize + pdef.effect_len as usize)];
-                    // Apply to thrower and nearby players within 4 blocks
-                    for other in guard.players.values_mut() {
-                        if other.dimension == pdim
-                            && (other.x - px).powi(2) + (other.y - py).powi(2) + (other.z - pz).powi(2) <= 16.0
-                        {
-                            for ef in effs {
-                                other.vitals.apply_status_effect(
-                                    ef.effect_id,
-                                    ef.amplifier,
-                                    (ef.duration_ticks as i32 * 3) / 4,
-                                );
-                            }
-                            for ev in other.vitals.effects.take_sync_events() {
-                                if let EffectSyncEvent::Add { effect_id, amplifier, duration_ticks } = ev {
-                                    let _ = other.tx.try_send(encode_update_mob_effect(
-                                        other.entity_id,
-                                        effect_id,
-                                        amplifier,
-                                        duration_ticks,
-                                        0x06,
-                                        comp,
-                                    ));
-                                }
-                            }
-                            if other.vitals.dirty_health {
-                                let _ = other.tx.try_send(encode_set_health(
-                                    other.vitals.health,
-                                    other.vitals.food,
-                                    other.vitals.saturation,
-                                    comp,
-                                ));
-                                other.vitals.dirty_health = false;
-                            }
-                        }
-                    }
-                }
-                guard.broadcast_dim(pdim, encode_level_event(2002, BlockPos::new(px.floor() as i32, py.floor() as i32, pz.floor() as i32), 0x385DC6, false, comp));
-                guard.survival_dirty = true;
-                return;
-            }
-            // 2d. Lingering Potion -> spawn persistent AreaEffectCloud (600 ticks, shrinking radius 3.0 -> 0.5)!
-            if held_name == "lingering_potion" {
-                cloud_spawn = Some((p.dimension, p.x, p.y, p.z, held.potion().unwrap_or(0)));
-                if p.gamemode == 0 {
-                    p.inventory.consume_held(p.held_slot, 1);
-                    let sid = p.inventory.next_state_id();
-                    let _ = p.tx.try_send(encode_container_set_slot(
-                        0,
-                        sid,
-                        slot_idx as i16,
-                        p.inventory.slots[slot_idx],
-                        comp,
-                    ));
-                }
-                guard.survival_dirty = true;
-            }
-            // 2e. Ender Pearl throw -> teleports thrower + deals exact vanilla 5.0 fall damage on landing!
-            else if matches!(held_name, "ender_pearl" | "snowball" | "egg") {
-                // ThrowableItemProjectile at eye height - 0.1, shootFromRotation(xRot, yRot, 0, 1.5, 1.0)
-                let seed = current_tick ^ ((entity_id as u64) << 20) ^ 0x5EED;
-                let v = shoot_from_rotation(p.yaw, p.pitch, 1.5, 1.0, seed);
-                let kind = match held_name {
-                    "ender_pearl" => ProjectileKind::EnderPearl,
-                    "snowball" => ProjectileKind::Snowball,
-                    _ => ProjectileKind::Egg,
-                };
-                let eye = if p.pose == 5 { 1.27 } else { 1.62 };
-                proj_spawns.push((p.dimension, p.x, p.y + eye - 0.1, p.z, v[0], v[1], v[2], 0.0, kind));
-                if p.gamemode == 0 {
-                    p.inventory.consume_held(p.held_slot, 1);
-                    let sid = p.inventory.next_state_id();
-                    let _ = p.tx.try_send(encode_container_set_slot(
-                        0,
-                        sid,
-                        slot_idx as i16,
-                        p.inventory.slots[slot_idx],
-                        comp,
-                    ));
-                }
-                guard.survival_dirty = true;
-            }
-            // 2f. Breeze Wind Charge -> AoE knockback burst + flips nearby doors/trapdoors/levers/fence gates!
-            else if held_name == "wind_charge" {
-                let yaw_rad = (p.yaw as f64).to_radians();
-                let pitch_rad = (p.pitch as f64).to_radians();
-                let spd = 1.6;
-                proj_spawns.push((
-                    p.dimension,
-                    p.x,
-                    p.y + 1.5,
-                    p.z,
-                    -yaw_rad.sin() * pitch_rad.cos() * spd,
-                    -pitch_rad.sin() * spd,
-                    yaw_rad.cos() * pitch_rad.cos() * spd,
-                    1.0,
-                    ProjectileKind::WindCharge,
-                ));
-                if p.gamemode == 0 {
-                    p.inventory.consume_held(p.held_slot, 1);
-                    let sid = p.inventory.next_state_id();
-                    let _ = p.tx.try_send(encode_container_set_slot(
-                        0,
-                        sid,
-                        slot_idx as i16,
-                        p.inventory.slots[slot_idx],
-                        comp,
-                    ));
-                }
-                guard.survival_dirty = true;
-            }
-            // 2g. Trident / Bow: start pull-charge timer (released on PLAYER_ACTION status 5 = RELEASE_USE_ITEM!)
-            else if held_name == "trident" || held.item_id == items::BOW {
-                p.use_item_start_tick = Some(current_tick);
-            }
-            // 2h. Crossbow (`Multishot` 3-bolt spread + `Piercing` multi-target pass-through!)
-            else if held_name == "crossbow" {
-                let multishot = held.enchant_level_by_name("multishot") > 0;
-                let pierce = held.enchant_level_by_name("piercing");
-                let can_fire = p.gamemode == 1 || p.inventory.consume_item_anywhere(items::ARROW, 1);
-                if can_fire {
-                    if p.gamemode == 0 {
-                        let sid = p.inventory.next_state_id();
-                        let _ = p.tx.try_send(encode_container_set_content(
-                            0,
-                            sid,
-                            &p.inventory.slots,
-                            p.inventory.cursor,
-                            comp,
-                        ));
-                    }
-                    let angles: &[f64] = if multishot { &[-10.0, 0.0, 10.0] } else { &[0.0] };
-                    let spd = 3.15;
-                    let pitch_rad = (p.pitch as f64).to_radians();
-                    for &deg in angles {
-                        let yaw_rad = ((p.yaw as f64) + deg).to_radians();
-                        proj_spawns.push((
-                            p.dimension,
-                            p.x,
-                            p.y + 1.5,
-                            p.z,
-                            -yaw_rad.sin() * pitch_rad.cos() * spd,
-                            -pitch_rad.sin() * spd,
-                            yaw_rad.cos() * pitch_rad.cos() * spd,
-                            9.0,
-                            ProjectileKind::Arrow { punch: 0, flame: false, pierce_left: pierce },
-                        ));
-                    }
-                    guard.survival_dirty = true;
-                }
-            }
-        }
-
-        if let Some((dim, x, y, z, pot_id)) = cloud_spawn {
-            if let Some(pdef) = atomic_data::POTIONS.get(pot_id as usize) {
-                let effs = &atomic_data::POTION_EFFECTS
-                    [pdef.effect_start as usize..(pdef.effect_start as usize + pdef.effect_len as usize)];
-                if let Some(ef) = effs.first() {
-                    self.spawn_area_cloud_locked(
-                        &mut guard,
-                        dim,
-                        x,
-                        y,
-                        z,
-                        3.0,
-                        ef.effect_id,
-                        ef.amplifier,
-                        (ef.duration_ticks as i32 / 4).max(20),
-                        600,
-                    );
-                }
-            }
-        }
-
-        for (dim, x, y, z, vx, vy, vz, dmg, kind) in proj_spawns {
-            self.spawn_projectile_locked(&mut guard, entity_id, dim, x, y, z, vx, vy, vz, dmg, kind);
-        }
+        self.use_item(&mut guard, entity_id, (hand & 1) as u8, &interner);
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn spawn_area_cloud_locked(
+    pub(crate) fn spawn_area_cloud_locked(
         &self,
         guard: &mut TenantInner,
         dim: Dimension,
@@ -3158,24 +2722,11 @@ impl TenantRuntime {
         let etype = atomic_data::entity_id_by_name(kind.type_name()).map_or(ARROW_ENTITY_TYPE_ID, |t| t as i32);
         guard.broadcast_dim(dim, encode_spawn_entity(eid, uuid, etype, x, y, z, 0.0, 0.0, comp));
         guard.broadcast_dim(dim, encode_set_entity_motion(eid, vx, vy, vz, comp));
-        guard.arrows.push(ArrowProjectile {
-            entity_id: eid,
-            uuid,
-            shooter_id,
-            dimension: dim,
-            kind,
-            x,
-            y,
-            z,
-            vx,
-            vy,
-            vz,
-            damage,
-            age_ticks: 0,
-            in_ground: false,
-            life: 0,
-            last_state: 0,
-        });
+        let mut a = ArrowProjectile::new(dim, kind, [x, y, z], [vx, vy, vz], damage);
+        a.entity_id = eid;
+        a.uuid = uuid;
+        a.shooter_id = shooter_id;
+        guard.arrows.push(a);
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -3791,7 +3342,6 @@ impl TenantRuntime {
                             }
                             let recs = atomic_data::stonecutting_for_item(inp.item_id as u16);
                             recs.get(sel)
-                                .or_else(|| recs.first())
                                 .and_then(|&ri| atomic_data::STONECUTTING_RECIPES.get(ri as usize))
                                 .map(|r| ItemStack::new(r.output_id as i32, r.output_count))
                                 .unwrap_or(ItemStack::EMPTY)
@@ -3820,6 +3370,14 @@ impl TenantRuntime {
                         );
                         p.inventory.slots[9..45].copy_from_slice(&slots[2..38]);
                         p.inventory.cursor = cursor;
+                        // StonecutterMenu.slotsChanged: a different input resets the selection
+                        let selected = if slots[0].item_id != input.item_id || slots[0].is_empty() != input.is_empty() {
+                            slots[1] = ItemStack::EMPTY;
+                            let _ = tx.try_send(encode_container_set_data(pkt.window_id, 0, -1, comp));
+                            usize::MAX
+                        } else {
+                            selected
+                        };
                         p.open_window = Some(OpenWindow {
                             window_id: pkt.window_id,
                             kind: OpenWindowKind::Stonecutter {
@@ -5010,7 +4568,9 @@ impl TenantRuntime {
                 let ec = guard.mobs.remove(idx);
                 guard.broadcast_dim(dim, encode_remove_entities(&[ec.entity_id], comp));
                 let pos = BlockPos::new(ec.x.floor() as i32, ec.y.floor() as i32, ec.z.floor() as i32);
-                self.detonate_explosion_locked(&mut guard, dim, pos, 6.0, now_tick, interner);
+                let _ = pos;
+                let blast = Blast::new(6.0, Interaction::Block).by(Some(attacker_eid));
+                self.explode(&mut guard, dim, (ec.x, ec.y, ec.z), blast, interner);
                 return;
             }
             self.player_attack_mob_locked(&mut guard, attacker_eid, idx, held_item, raw_base, elapsed_ticks, dmg_seed, interner);
@@ -5361,7 +4921,11 @@ impl TenantRuntime {
                 guard.survival_dirty = true;
             }
             OpenWindowKind::Stonecutter { input, selected } => {
+                if *selected == button_id.max(0) as usize {
+                    return;
+                }
                 *selected = button_id.max(0) as usize;
+                let _ = p.tx.try_send(encode_container_set_data(window_id, 0, button_id as i16, comp));
                 let out = if !input.is_empty() && input.item_id > 0 {
                     let recs = atomic_data::stonecutting_for_item(input.item_id as u16);
                     recs.get(*selected)
@@ -6396,6 +5960,7 @@ impl TenantRuntime {
                             vz: 0.0,
                             passenger_eid: None,
                             container,
+                            phys: Default::default(),
                         };
                         guard.broadcast_dim(
                             dim,
@@ -6870,6 +6435,8 @@ impl TenantRuntime {
         }
 
         self.tick_campfires(&mut guard, interner);
+        self.tick_using(&mut guard, interner);
+        self.tick_mob_effects(&mut guard, interner);
 
         // 2. Tick active Furnaces / Blast Furnaces / Smokers, Brewing Stands & Hoppers!
         if !guard.block_entities.is_empty() {
@@ -7221,7 +6788,7 @@ impl TenantRuntime {
                 guard.broadcast_dim(tnt.dimension, encode_remove_entities(&[tnt.entity_id], comp));
                 // PrimedTnt.explode(): center at getY(0.0625)
                 let cy = tnt.y + 0.0625 * 0.98;
-                self.detonate_explosion_at_locked(&mut guard, tnt.dimension, (tnt.x, cy, tnt.z), 4.0, global_tick, interner);
+                self.explode(&mut guard, tnt.dimension, (tnt.x, cy, tnt.z), Blast::new(4.0, Interaction::Tnt), interner);
             }
         }
 
@@ -7599,108 +7166,46 @@ impl TenantRuntime {
                     }
                 }
                 for (dim, pos) in creeper_blasts {
-                    self.detonate_explosion_locked(&mut guard, dim, pos, 3.0, global_tick, interner);
+                    let c = (pos.x as f64 + 0.5, pos.y as f64, pos.z as f64 + 0.5);
+                    self.explode(&mut guard, dim, c, Blast::new(3.0, Interaction::Mob), interner);
                 }
             }
 
-            // 5a. Tick Vehicles (Boats: water buoyancy/gravity; Minecarts: rail friction, powered-rail boost, detector/activator rails)
+            // 5a. Boats and minecarts (AbstractBoat.tick / OldMinecartBehavior)
             if !guard.vehicles.is_empty() {
                 let mut veh_pkts: Vec<(Dimension, Bytes)> = Vec::new();
                 let mut veh_ejects: Vec<(Dimension, i32, i32)> = Vec::new();
                 let mut veh_detectors: Vec<(Dimension, BlockPos)> = Vec::new();
                 for vi in 0..guard.vehicles.len() {
-                    let (vdim, vkind, vx, vy, vz, rider) = {
-                        let v = &guard.vehicles[vi];
-                        (v.dimension, v.kind, v.x, v.y, v.z, v.passenger_eid)
-                    };
-                    let bp = BlockPos::new(vx.floor() as i32, vy.floor() as i32, vz.floor() as i32);
-                    let blk_here = guard.world_for(vdim).map(|w| w.get_block(bp)).unwrap_or(blocks::AIR);
-                    if let Some(peid) = rider {
-                        // Driver drives position via MOVE_VEHICLE (0x21), but minecart still triggers activator/detector rails!
-                        if vkind == VehicleKind::Minecart {
-                            let bname = atomic_data::block_def_for_state(blk_here).name;
-                            if bname == "activator_rail" {
-                                guard.vehicles[vi].passenger_eid = None;
-                                veh_ejects.push((vdim, guard.vehicles[vi].entity_id, peid));
-                            } else if bname == "detector_rail" {
-                                veh_detectors.push((vdim, bp));
-                            }
-                        }
+                    let vdim = guard.vehicles[vi].dimension;
+                    let boat = guard.vehicles[vi].kind == VehicleKind::Boat;
+                    // A boat with a player at the oars is moved by that client (MOVE_VEHICLE).
+                    if boat && guard.vehicles[vi].passenger_eid.is_some() {
                         continue;
                     }
-                    let blk_below = guard
-                        .world_for(vdim)
-                        .map(|w| w.get_block(BlockPos::new(bp.x, bp.y - 1, bp.z)))
-                        .unwrap_or(blocks::AIR);
-                    let v = &mut guard.vehicles[vi];
-                    let old_x = v.x;
-                    let old_y = v.y;
-                    let old_z = v.z;
-                    match vkind {
-                        VehicleKind::Boat => {
-                            if blocks::is_water(blk_here) {
-                                v.vy = (v.vy + 0.04).min(0.15);
-                                v.vx *= 0.9;
-                                v.vz *= 0.9;
-                            } else if blocks::is_solid_collision(blk_below) {
-                                v.vy = 0.0;
-                                v.vx *= 0.5;
-                                v.vz *= 0.5;
-                            } else {
-                                v.vy = (v.vy - 0.04).max(-0.8);
-                            }
-                            v.x += v.vx;
-                            v.y += v.vy;
-                            v.z += v.vz;
-                            if blocks::is_solid_collision(blk_below) && v.y < bp.y as f64 {
-                                v.y = bp.y as f64;
-                                v.vy = 0.0;
-                            }
-                        }
-                        VehicleKind::Minecart | VehicleKind::ChestMinecart | VehicleKind::HopperMinecart => {
-                            let bname = atomic_data::block_def_for_state(blk_here).name;
-                            if bname == "powered_rail" {
-                                // Powered rail accelerates minecart along current velocity
-                                let spd = (v.vx * v.vx + v.vz * v.vz).sqrt();
-                                if spd > 0.01 {
-                                    v.vx = (v.vx / spd) * (spd + 0.06).min(0.4);
-                                    v.vz = (v.vz / spd) * (spd + 0.06).min(0.4);
-                                }
-                                v.vy = 0.0;
-                            } else if bname == "activator_rail" {
-                                // Activator rail ejects passenger if powered
-                                if let Some(peid) = v.passenger_eid.take() {
-                                    veh_ejects.push((vdim, v.entity_id, peid));
-                                }
-                                v.vx *= 0.96;
-                                v.vz *= 0.96;
-                                v.vy = 0.0;
-                            } else if bname == "detector_rail" {
-                                // Detector rail emits redstone signal while cart is on it
-                                veh_detectors.push((vdim, bp));
-                                v.vx *= 0.96;
-                                v.vz *= 0.96;
-                                v.vy = 0.0;
-                            } else if bname.ends_with("rail") {
-                                v.vx *= 0.96;
-                                v.vz *= 0.96;
-                                v.vy = 0.0;
-                            } else if blocks::is_solid_collision(blk_below) {
-                                v.vx *= 0.5;
-                                v.vz *= 0.5;
-                                v.vy = 0.0;
-                            } else {
-                                v.vy = (v.vy - 0.04).max(-0.8);
-                            }
-                            v.x += v.vx;
-                            v.y += v.vy;
-                            v.z += v.vz;
+                    guard.world_for_mut(vdim);
+                    let g = &mut *guard;
+                    let w = match vdim {
+                        Dimension::Overworld => Some(&g.world),
+                        Dimension::TheNether => g.nether_world.as_deref(),
+                        Dimension::TheEnd => g.end_world.as_deref(),
+                    };
+                    let Some(w) = w else { continue };
+                    let v = &mut g.vehicles[vi];
+                    let (ox, oy, oz, oyaw) = (v.x, v.y, v.z, v.yaw);
+                    let step = if boat { crate::vanilla::vehicle::tick_boat(w, v) } else { crate::vanilla::vehicle::tick_minecart(w, v) };
+                    if step.eject {
+                        if let Some(peid) = v.passenger_eid.take() {
+                            veh_ejects.push((vdim, v.entity_id, peid));
                         }
                     }
-                    if (v.x - old_x).abs() > 1e-3 || (v.y - old_y).abs() > 1e-3 || (v.z - old_z).abs() > 1e-3 {
+                    if let Some(dp) = step.detector {
+                        veh_detectors.push((vdim, dp));
+                    }
+                    if (v.x - ox).abs() > 1e-4 || (v.y - oy).abs() > 1e-4 || (v.z - oz).abs() > 1e-4 || v.yaw != oyaw {
                         veh_pkts.push((
                             vdim,
-                            encode_teleport_entity(v.entity_id, v.x, v.y, v.z, v.yaw, v.pitch, true, comp),
+                            encode_teleport_entity(v.entity_id, v.x, v.y, v.z, v.yaw, v.pitch, v.phys.on_ground, comp),
                         ));
                     }
                 }
@@ -7713,10 +7218,10 @@ impl TenantRuntime {
                     guard.broadcast_dim(dim, encode_set_passengers(vid, &[], comp));
                 }
                 for (dim, dp) in veh_detectors {
-                    // Propagate redstone pulse from detector rail via adjacent update
-                    let cur = guard.world_for(dim).map(|w| w.get_block(dp)).unwrap_or(0);
-                    if let Some((_, ev)) = guard.world_for_mut(dim).set_block_with_events(dp, cur, global_tick, interner) {
-                        self.broadcast_world_events_locked(&mut guard, dim, ev);
+                    // DetectorRailBlock.entityInside: only an unpowered rail re-checks
+                    let st = guard.world_for(dim).map(|w| w.get_block(dp)).unwrap_or(0);
+                    if atomic_data::block_state::get_property(st, "powered") == Some("false") {
+                        self.block_entity_check_locked(&mut guard, dim, dp);
                     }
                 }
                 for (dim, pkt) in veh_pkts {
@@ -7838,342 +7343,8 @@ impl TenantRuntime {
             }
         }
 
-        // 5b. Projectiles (Arrow w/ Punch/Flame/Piercing, Trident w/ Loyalty/Channeling, EnderPearl, WindCharge, WitherSkull)
-        if !guard.arrows.is_empty() {
-            let mut remove_arrows: Vec<usize> = Vec::new();
-            let mut player_hits: Vec<(i32, i32, f32, (f64, f64, f64), ProjectileKind)> = Vec::new();
-            let mut mob_hits: Vec<(usize, i32, f32, (f64, f64, f64), ProjectileKind)> = Vec::new();
-            let mut pearl_tps: Vec<(i32, Dimension, f64, f64, f64)> = Vec::new();
-            let mut wind_bursts: Vec<(Dimension, f64, f64, f64)> = Vec::new();
-            let mut skull_blasts: Vec<(Dimension, BlockPos)> = Vec::new();
-            let mut loyalty_returns: Vec<(i32, Dimension, ItemStack, f64, f64, f64)> = Vec::new();
-
-            for i in 0..guard.arrows.len() {
-                use crate::vanilla::entity_tick::{tick_projectile, HitBox, HitTarget};
-                use atomic_world::physics::Aabb;
-                let dim = guard.arrows[i].dimension;
-                let shooter = guard.arrows[i].shooter_id;
-                let mut targets: Vec<HitBox> = Vec::new();
-                for p in guard.players.values() {
-                    if p.entity_id == shooter || p.dimension != dim || p.vitals.is_dead || p.gamemode == 3 {
-                        continue;
-                    }
-                    let h = match p.pose {
-                        5 => 1.5,
-                        1 | 3 | 4 => 0.6,
-                        2 => 0.2,
-                        _ => 1.8,
-                    };
-                    targets.push(HitBox { target: HitTarget::Player(p.entity_id), bb: Aabb::of_entity(p.x, p.y, p.z, 0.6, h) });
-                }
-                for (mi, m) in guard.mobs.iter().enumerate() {
-                    if m.entity_id == shooter || m.dimension != dim || m.health <= 0.0 {
-                        continue;
-                    }
-                    let s = if m.is_baby { 0.5 } else { 1.0 };
-                    let (w, h) = (m.def().width as f64 * s, m.def().height as f64 * s);
-                    targets.push(HitBox { target: HitTarget::Mob(mi), bb: Aabb::of_entity(m.x, m.y, m.z, w, h) });
-                }
-                let step = {
-                    let TenantInner { arrows, world, nether_world, end_world, .. } = &mut *guard;
-                    let w = match dim {
-                        Dimension::Overworld => Some(&*world),
-                        Dimension::TheNether => nether_world.as_deref(),
-                        Dimension::TheEnd => end_world.as_deref(),
-                    };
-                    match w {
-                        Some(w) => tick_projectile(w, &mut arrows[i], &targets),
-                        None => continue,
-                    }
-                };
-                let (kind, dmg, eid) = (guard.arrows[i].kind, guard.arrows[i].damage, guard.arrows[i].entity_id);
-                let a = &guard.arrows[i];
-                let (nx, ny, nz, vx, vz) = (a.x, a.y, a.z, a.vx, a.vz);
-                if step.despawn {
-                    remove_arrows.push(i);
-                    continue;
-                }
-                let kb_mul = match kind {
-                    ProjectileKind::Arrow { punch, .. } => 0.25 + 0.18 * (punch as f64),
-                    _ => 0.25,
-                };
-                let hit_pos = BlockPos::new(nx.floor() as i32, ny.floor() as i32, nz.floor() as i32);
-                let mut remove = false;
-                for t in &step.entity_hits {
-                    let kb = (vx * kb_mul, 0.28, vz * kb_mul);
-                    match kind {
-                        ProjectileKind::EnderPearl => {
-                            let o = step.old_pos;
-                            pearl_tps.push((shooter, dim, o[0], o[1], o[2]));
-                        }
-                        ProjectileKind::WindCharge => wind_bursts.push((dim, nx, ny, nz)),
-                        ProjectileKind::Snowball | ProjectileKind::Egg => {
-                            // Snowballs only hurt blazes (3.0); eggs deal 0 damage.
-                            if let (ProjectileKind::Snowball, HitTarget::Mob(mi)) = (kind, *t) {
-                                if guard.mobs.get(mi).is_some_and(|m| m.def().name == "blaze") {
-                                    mob_hits.push((mi, shooter, 3.0, kb, kind));
-                                }
-                            }
-                        }
-                        _ => {
-                            if matches!(kind, ProjectileKind::WitherSkull { .. }) {
-                                skull_blasts.push((dim, hit_pos));
-                            }
-                            let bonus = match kind {
-                                ProjectileKind::Trident { channeling: true, .. } => 5.0,
-                                _ => 0.0,
-                            };
-                            match *t {
-                                HitTarget::Player(pid) => player_hits.push((pid, shooter, dmg + bonus, kb, kind)),
-                                HitTarget::Mob(mi) => mob_hits.push((mi, shooter, dmg + bonus, kb, kind)),
-                            }
-                            if let ProjectileKind::Trident { loyalty, item, .. } = kind {
-                                if loyalty > 0 {
-                                    loyalty_returns.push((shooter, dim, item, nx, ny, nz));
-                                }
-                            }
-                        }
-                    }
-                    if let ProjectileKind::Arrow { pierce_left, .. } = &mut guard.arrows[i].kind {
-                        if *pierce_left > 0 {
-                            *pierce_left -= 1;
-                            continue;
-                        }
-                    }
-                    remove = true;
-                }
-                if !remove {
-                    if let Some(b) = step.block_hit {
-                        match kind {
-                            ProjectileKind::EnderPearl => {
-                                let o = step.old_pos;
-                                pearl_tps.push((shooter, dim, o[0], o[1], o[2]));
-                                remove = true;
-                            }
-                            ProjectileKind::WindCharge => {
-                                wind_bursts.push((dim, nx, ny, nz));
-                                remove = true;
-                            }
-                            ProjectileKind::WitherSkull { .. } => {
-                                skull_blasts.push((dim, b.pos));
-                                remove = true;
-                            }
-                            ProjectileKind::Snowball | ProjectileKind::Egg => remove = true,
-                            ProjectileKind::Trident { loyalty, item, .. } if loyalty > 0 => {
-                                loyalty_returns.push((shooter, dim, item, nx, ny, nz));
-                                remove = true;
-                            }
-                            // Arrows and tridents stick in the block.
-                            _ => {}
-                        }
-                    }
-                }
-                if remove {
-                    remove_arrows.push(i);
-                } else if step.moved {
-                    guard.broadcast_dim(dim, encode_teleport_entity(eid, nx, ny, nz, 0.0, 0.0, false, comp));
-                }
-            }
-
-            for idx in remove_arrows.into_iter().rev() {
-                let a = guard.arrows.remove(idx);
-                guard.broadcast_dim(a.dimension, encode_remove_entities(&[a.entity_id], comp));
-            }
-            // Ender Pearl teleport + exact vanilla 5.0 fall damage!
-            for (shooter, dim, px, py, pz) in pearl_tps {
-                let tp_ok = if let Some(p) = guard.players.get_mut(&shooter) {
-                    if p.dimension == dim && !p.vitals.is_dead {
-                        p.x = px;
-                        p.y = py;
-                        p.z = pz;
-                        p.vitals.fall_distance = 0.0;
-                        let _ = p.tx.try_send(encode_sync_player_position(9, px, py, pz, p.yaw, p.pitch, comp));
-                        true
-                    } else {
-                        false
-                    }
-                } else {
-                    false
-                };
-                if tp_ok {
-                    self.damage_player_locked(&mut guard, shooter, 5.0, damage_type_id::ENDER_PEARL, None, None);
-                }
-            }
-            // Wind Charge AoE impulse + toggle levers & oak doors within 2 blocks!
-            for (dim, wx, wy, wz) in wind_bursts {
-                for p in guard.players.values() {
-                    if p.dimension != dim || p.vitals.is_dead {
-                        continue;
-                    }
-                    let dx = p.x - wx;
-                    let dy = (p.y + 0.9) - wy;
-                    let dz = p.z - wz;
-                    let d = (dx * dx + dy * dy + dz * dz).sqrt();
-                    if d < 4.0 {
-                        let s = (1.0 - d / 4.0) * 0.9;
-                        let inv = if d > 0.05 { 1.0 / d } else { 0.0 };
-                        let _ = p.tx.try_send(encode_set_entity_motion(
-                            p.entity_id,
-                            dx * inv * s,
-                            0.65 * (1.0 - d / 5.0).max(0.25),
-                            dz * inv * s,
-                            comp,
-                        ));
-                    }
-                }
-                for m in &mut guard.mobs {
-                    if m.dimension != dim {
-                        continue;
-                    }
-                    let dx = m.x - wx;
-                    let dz = m.z - wz;
-                    let d = (dx * dx + dz * dz).sqrt();
-                    if d < 4.0 {
-                        let inv = if d > 0.05 { 1.0 / d } else { 0.0 };
-                        m.vx += dx * inv * 0.6;
-                        m.vy = 0.55;
-                        m.vz += dz * inv * 0.6;
-                    }
-                }
-                let cx = wx.floor() as i32;
-                let cy = wy.floor() as i32;
-                let cz = wz.floor() as i32;
-                for dx in -2..=2 {
-                    for dy in -2..=2 {
-                        for dz in -2..=2 {
-                            let bp = BlockPos::new(cx + dx, cy + dy, cz + dz);
-                            let st = guard.world_for(dim).map(|w| w.get_block(bp)).unwrap_or(0);
-                            if blocks::is_lever(st) {
-                                let ev = guard.world_for_mut(dim).redstone_action(global_tick, interner, |w, cx| {
-                                    atomic_world::vredstone::pull_lever(w, cx, bp)
-                                });
-                                self.broadcast_world_events_locked(&mut guard, dim, ev);
-                            } else if blocks::is_oak_door(st) {
-                                let next = blocks::set_oak_door_open(st, !blocks::oak_door_open(st), false);
-                                if guard.world_for_mut(dim).set_block_raw(bp, next, interner).is_some() {
-                                    guard.broadcast_dim(dim, encode_block_update(bp, next as i32, comp));
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            // Wither Skull explosions
-            for (dim, bpos) in skull_blasts {
-                self.detonate_explosion_locked(&mut guard, dim, bpos, 1.5, global_tick, interner);
-            }
-            // Loyalty Trident return to shooter
-            for (shooter, dim, item, rx, ry, rz) in loyalty_returns {
-                let returned = if let Some(p) = guard.players.get_mut(&shooter) {
-                    if p.inventory.add_item(item.item_id, 1) == 0 {
-                        let sid = p.inventory.next_state_id();
-                        let _ = p.tx.try_send(encode_container_set_content(0, sid, &p.inventory.slots, p.inventory.cursor, comp));
-                        true
-                    } else {
-                        false
-                    }
-                } else {
-                    false
-                };
-                if !returned {
-                    self.spawn_dropped_item_locked(&mut guard, dim, item, rx, ry, rz);
-                }
-            }
-            for (pid, shooter, dmg, kb, kind) in player_hits {
-                let dtype = match kind {
-                    ProjectileKind::Trident { .. } => damage_type_id::TRIDENT,
-                    ProjectileKind::Snowball | ProjectileKind::Egg | ProjectileKind::EnderPearl => damage_type_id::THROWN,
-                    _ => damage_type_id::ARROW,
-                };
-                let shooter = (shooter >= 0).then_some(shooter);
-                self.damage_player_locked(&mut guard, pid, dmg, dtype, shooter, Some(kb));
-                if let Some(p) = guard.players.get_mut(&pid) {
-                    if matches!(kind, ProjectileKind::Arrow { flame: true, .. }) {
-                        p.vitals.fire_ticks = p.vitals.fire_ticks.max(100);
-                    }
-                    if matches!(kind, ProjectileKind::WitherSkull { .. }) {
-                        p.vitals.effects.add(crate::combat::effect_id::WITHER, 1, 200);
-                        let _ = p.tx.try_send(encode_update_mob_effect(pid, crate::combat::effect_id::WITHER, 1, 200, 0x06, comp));
-                    }
-                }
-            }
-            let mut dead_mobs: Vec<(usize, i32)> = Vec::new();
-            for (mi, shooter, dmg, (kx, ky, kz), kind) in mob_hits {
-                if let Some(m) = guard.mobs.get_mut(mi) {
-                    if m.invulnerable_ticks <= 10 {
-                        let mitigated_dmg = crate::combat::apply_armor_reduction(dmg, m.def().armor, 0.0);
-                        m.health -= mitigated_dmg;
-                        m.invulnerable_ticks = 20;
-                        if matches!(kind, ProjectileKind::Arrow { flame: true, .. }) {
-                            m.fire_ticks = m.fire_ticks.max(100);
-                        }
-                        m.on_damaged(Some(shooter), global_tick ^ (m.entity_id as u64));
-                        let eid = m.entity_id;
-                        let dim = m.dimension;
-                        let died = m.health <= 0.0;
-                        let boss_bar = if matches!(m.def().name, "ender_dragon" | "wither") {
-                            Some((m.uuid, (m.health / m.max_health().max(1.0)).clamp(0.0, 1.0)))
-                        } else {
-                            None
-                        };
-                        guard.broadcast_dim(dim, encode_damage_event(eid, damage_type_id::ARROW, Some(shooter), Some(shooter), comp));
-                        guard.broadcast_dim(dim, encode_hurt_animation(eid, 0.0, comp));
-                        guard.broadcast_dim(dim, encode_set_entity_motion(eid, kx, ky, kz, comp));
-                        if let Some((buuid, bfrac)) = boss_bar {
-                            if died {
-                                guard.broadcast_dim(dim, encode_boss_event_remove(buuid, comp));
-                            } else {
-                                guard.broadcast_dim(dim, encode_boss_event_health(buuid, bfrac, comp));
-                            }
-                        }
-                        if died {
-                            dead_mobs.push((mi, shooter));
-                        }
-                    }
-                }
-            }
-            dead_mobs.sort_by_key(|&(i, _)| i);
-            dead_mobs.dedup_by_key(|x| x.0);
-            for (mi, shooter) in dead_mobs.into_iter().rev() {
-                if mi < guard.mobs.len() {
-                    let dead = guard.mobs.remove(mi);
-                    let dead_name = dead.def().name;
-                    guard.broadcast_dim(dead.dimension, encode_entity_event(dead.entity_id, 3, comp));
-                    guard.broadcast_dim(dead.dimension, encode_remove_entities(&[dead.entity_id], comp));
-                    let (drops, mut xp) = dead.roll_death_drops(true, 0, global_tick ^ (dead.entity_id as u64));
-                    for it in drops {
-                        self.spawn_dropped_item_locked(&mut guard, dead.dimension, it, dead.x, dead.y + 0.3, dead.z);
-                    }
-                    if dead_name == "ender_dragon" {
-                        xp = 12_000;
-                        let egg_state = atomic_data::default_state_by_name("dragon_egg").unwrap_or(0);
-                        let ep_state = atomic_data::default_state_by_name("end_portal").unwrap_or(0);
-                        let egg_pos = BlockPos::new(0, 68, 0);
-                        if egg_state != 0 && guard.world_for_mut(dead.dimension).set_block_raw(egg_pos, egg_state, interner).is_some() {
-                            guard.broadcast_dim(dead.dimension, encode_block_update(egg_pos, egg_state as i32, comp));
-                        }
-                        if ep_state != 0 {
-                            for dx in -1..=1 {
-                                for dz in -1..=1 {
-                                    let pp = BlockPos::new(dx, 64, dz);
-                                    if guard.world_for_mut(dead.dimension).set_block_raw(pp, ep_state, interner).is_some() {
-                                        guard.broadcast_dim(dead.dimension, encode_block_update(pp, ep_state as i32, comp));
-                                    }
-                                }
-                            }
-                        }
-                    } else if dead_name == "wither" {
-                        if let Some(ns) = atomic_data::item_id_by_name("nether_star") {
-                            self.spawn_dropped_item_locked(&mut guard, dead.dimension, ItemStack::new(ns as i32, 1), dead.x, dead.y + 0.3, dead.z);
-                        }
-                    }
-                    let do_mob_loot = guard.gamerules.get_bool(crate::vanilla::gamerules::rule::DO_MOB_LOOT);
-                    if guard.players.contains_key(&shooter) && do_mob_loot && xp > 0 && dead_name != "ender_dragon" {
-                        self.award_xp_locked(&mut guard, dead.dimension, (dead.x, dead.y, dead.z), xp);
-                    }
-                }
-            }
-        }
+        // 5b. Projectiles
+        self.tick_projectiles(&mut guard, interner);
 
         // 5c. AreaEffectClouds (Lingering Potions & Ender Dragon Breath) + Multi-Wave Pillager Raids!
         if !guard.area_clouds.is_empty() {
@@ -8463,70 +7634,6 @@ impl TenantRuntime {
             meta_snapshot: meta_out,
             survival_save: sv_out,
             timings,
-        }
-    }
-
-    fn detonate_explosion_locked(
-        &self,
-        guard: &mut TenantInner,
-        dim: Dimension,
-        center: BlockPos,
-        radius: f32,
-        current_tick: u64,
-        interner: &SectionInterner,
-    ) {
-        let c = (center.x as f64 + 0.5, center.y as f64 + 0.5, center.z as f64 + 0.5);
-        self.detonate_explosion_at_locked(guard, dim, c, radius, current_tick, interner);
-    }
-
-    /// Explosion at an exact point: block destruction, entity damage and the
-    /// `ClientboundExplodePacket` every player in range receives (`ServerLevel.explode`).
-    pub(crate) fn detonate_explosion_at_locked(
-        &self,
-        guard: &mut TenantInner,
-        dim: Dimension,
-        c: (f64, f64, f64),
-        radius: f32,
-        current_tick: u64,
-        interner: &SectionInterner,
-    ) {
-        let center = BlockPos::new(c.0.floor() as i32, c.1.floor() as i32, c.2.floor() as i32);
-        let comp = self.compression;
-        let destroyed = guard
-            .world_for_mut(dim)
-            .apply_explosion(center, radius, current_tick, interner);
-        let (_destroyed, ev) = destroyed;
-        self.broadcast_world_events_locked(guard, dim, ev);
-        // ServerExplosion.isSmall(): radius < 2 -> small particle, else emitter
-        let particle = if radius < 2.0 { 22 } else { 21 };
-        const GENERIC_EXPLODE_SOUND: i32 = 615;
-        let pkt = encode_explode(c, None, particle, GENERIC_EXPLODE_SOUND, comp);
-        for p in guard.players.values() {
-            if p.dimension == dim && (p.x - c.0).powi(2) + (p.y - c.1).powi(2) + (p.z - c.2).powi(2) < 4096.0 {
-                let _ = p.tx.try_send(pkt.clone());
-            }
-        }
-        // Blast damage & knockback to players within 2 * radius
-        let (cx, cy, cz) = c;
-        let max_r = (radius * 2.0) as f64;
-        let hits: Vec<(i32, f32, (f64, f64, f64))> = guard
-            .players
-            .values()
-            .filter(|p| p.dimension == dim)
-            .filter_map(|p| {
-                let dist = ((p.x - cx).powi(2) + (p.y - cy).powi(2) + (p.z - cz).powi(2)).sqrt();
-                if dist < max_r {
-                    let impact = (1.0 - dist / max_r) as f32;
-                    let dmg = ((impact * impact + impact) * 7.0 * radius + 1.0).min(40.0);
-                    let kb = knockback_vector(cx, cz, p.x, p.z, true);
-                    Some((p.entity_id, dmg, kb))
-                } else {
-                    None
-                }
-            })
-            .collect();
-        for (pid, dmg, kb) in hits {
-            self.damage_player_locked(guard, pid, dmg, damage_type_id::EXPLOSION, None, Some(kb));
         }
     }
 

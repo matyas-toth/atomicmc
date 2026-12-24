@@ -505,24 +505,15 @@ impl TenantRuntime {
                 if motion != (0.0, 0.0, 0.0) {
                     g.broadcast_dim(dim, encode_set_entity_motion(eid, motion.0, motion.1, motion.2, comp));
                 }
-                g.arrows.push(crate::mob_ai::ArrowProjectile {
-                    entity_id: eid,
-                    uuid,
-                    shooter_id: -1,
-                    dimension: dim,
-                    kind,
-                    x: pos.0,
-                    y: pos.1,
-                    z: pos.2,
-                    vx: motion.0,
-                    vy: motion.1,
-                    vz: motion.2,
-                    damage,
-                    age_ticks: 0,
-                    in_ground: nbt.get("inGround").and_then(Tag::as_f64).is_some_and(|v| v != 0.0),
-                    life: nbt.get("life").and_then(Tag::as_f64).unwrap_or(0.0) as u16,
-                    last_state: 0,
-                });
+                let mut a = crate::mob_ai::ArrowProjectile::new(dim, kind, [pos.0, pos.1, pos.2], [motion.0, motion.1, motion.2], damage);
+                a.entity_id = eid;
+                a.uuid = uuid;
+                a.in_ground = nbt.get("inGround").and_then(Tag::as_f64).is_some_and(|v| v != 0.0);
+                a.life = nbt.get("life").and_then(Tag::as_f64).unwrap_or(0.0) as u16;
+                a.crit = nbt.get("crit").and_then(Tag::as_f64).is_some_and(|v| v != 0.0);
+                a.pickup = nbt.get("pickup").and_then(Tag::as_f64).unwrap_or(0.0) as u8;
+                a.item = nbt.get("Item").or_else(|| nbt.get("item")).and_then(Tag::as_compound).and_then(item_from_nbt).unwrap_or(ItemStack::EMPTY);
+                g.arrows.push(a);
                 display = Text::tr(&format!("entity.minecraft.{n}"), vec![]);
             }
             _ => {
@@ -562,6 +553,7 @@ impl TenantRuntime {
                         vz: motion.2,
                         passenger_eid: None,
                         container,
+                        phys: Default::default(),
                     });
                     return Some(Text::tr(format!("entity.minecraft.{tname}"), vec![]));
                 }

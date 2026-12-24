@@ -811,8 +811,12 @@ pub fn write_slot(w: &mut PacketWriter, item: ItemStack) {
     let has_potion = item.potion().is_some();
     let stew: Vec<(u8, i32)> = extra.as_ref().map(|e| e.stew_effects.clone()).unwrap_or_default();
     let has_stew = !stew.is_empty();
+    let charged = extra.as_ref().map(|e| e.charged.clone()).unwrap_or_default();
+    let contents = extra.as_ref().map(|e| e.container_items.clone()).unwrap_or_default();
 
     let add_cnt = (has_stew as i32)
+        + (!charged.is_empty() as i32)
+        + (!contents.is_empty() as i32)
         + (has_dmg as i32)
         + (has_unbreak as i32)
         + (has_name as i32)
@@ -876,6 +880,26 @@ pub fn write_slot(w: &mut PacketWriter, item: ItemStack) {
     if let Some(rgb) = extra.as_ref().and_then(|e| e.dyed_color) {
         w.write_varint(35); // minecraft:dyed_color
         w.write_i32(rgb as i32);
+    }
+    if !charged.is_empty() {
+        w.write_varint(40); // minecraft:charged_projectiles
+        w.write_varint(charged.len() as i32);
+        for &(id, potion) in &charged {
+            write_slot(w, ItemStack { item_id: id, count: 1, potion_id: potion, ..ItemStack::EMPTY });
+        }
+    }
+    if !contents.is_empty() {
+        w.write_varint(66); // minecraft:container (dense up to the last filled slot)
+        let n = contents.iter().map(|c| c.0 as usize + 1).max().unwrap_or(0);
+        w.write_varint(n as i32);
+        for i in 0..n {
+            match contents.iter().find(|c| c.0 as usize == i) {
+                Some(&(_, id, count, damage, potion_id, enchant_bits)) => {
+                    write_slot(w, ItemStack { item_id: id, count, damage, potion_id, enchant_bits })
+                }
+                None => w.write_varint(0),
+            }
+        }
     }
     if has_potion {
         w.write_varint(42); // minecraft:potion_contents
@@ -1816,6 +1840,22 @@ pub fn encode_cooldown(group: &str, duration: i32, compression: Option<usize>) -
     build_packet(play_cb::COOLDOWN, compression, |w| {
         w.write_str(group);
         w.write_varint(duration);
+    })
+}
+
+/// `ClientboundOpenBookPacket`.
+pub fn encode_open_book(hand: i32, compression: Option<usize>) -> Bytes {
+    build_packet(play_cb::OPEN_BOOK, compression, |w| w.write_varint(hand))
+}
+
+/// `SET_ENTITY_DATA` with a single BYTE entry.
+pub fn encode_entity_byte_metadata(entity_id: i32, index: u8, value: u8, compression: Option<usize>) -> Bytes {
+    build_packet(play_cb::SET_ENTITY_DATA, compression, |w| {
+        w.write_varint(entity_id);
+        w.write_u8(index);
+        w.write_varint(0); // EntityDataSerializers.BYTE
+        w.write_u8(value);
+        w.write_u8(0xFF);
     })
 }
 

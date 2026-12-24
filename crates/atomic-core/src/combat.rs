@@ -8,6 +8,8 @@ use atomic_protocol::items::ItemStack;
 /// Official MC 1.21.8 status effect registry IDs (matched to `atomic_data::STATUS_EFFECTS`).
 pub mod effect_id {
     pub const SPEED: u8 = 0;
+    pub const GLOWING: u8 = 23;
+    pub const BAD_OMEN: u8 = 30;
     pub const SLOWNESS: u8 = 1;
     pub const HASTE: u8 = 2;
     pub const MINING_FATIGUE: u8 = 3;

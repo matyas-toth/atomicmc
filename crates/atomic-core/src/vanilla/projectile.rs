@@ -1,0 +1,780 @@
+//! Projectile consequences: entity and block hits of every simulated projectile type
+//! (`AbstractArrow`, `ThrownTrident`, throwables, potions, wind charges, fireballs), arrow
+//! pickup and trident return.
+
+use atomic_data::{block_class, BlockClass as C};
+use atomic_protocol::items::ItemStack;
+use atomic_protocol::packets::*;
+use atomic_protocol::types::BlockPos;
+use atomic_world::behavior;
+use atomic_world::blocks;
+use atomic_world::physics::{Aabb, BlockHit};
+use atomic_world::section::SectionInterner;
+use atomic_world::vredstone::{self as eng, rel, Dir, UPDATE_LIMIT};
+use atomic_world::Dimension;
+
+use super::blast::{Blast, Interaction};
+use super::entity_tick::{tick_projectile, HitBox, HitTarget};
+use super::living::damage_id;
+use crate::mob_ai::{ArrowProjectile, ProjectileKind};
+use crate::tenant::{TenantInner, TenantRuntime};
+
+/// `AbstractArrow.Pickup`.
+pub const PICKUP_NONE: u8 = 0;
+pub const PICKUP_ALLOWED: u8 = 1;
+pub const PICKUP_CREATIVE: u8 = 2;
+
+fn enchant(s: &ItemStack, name: &str) -> f32 {
+    if s.is_empty() {
+        0.0
+    } else {
+        s.enchant_level_by_name(name) as f32
+    }
+}
+
+impl TenantRuntime {
+    /// Spawn a projectile with default flight state and announce it.
+    pub(crate) fn launch(&self, g: &mut TenantInner, mut a: ArrowProjectile) -> usize {
+        let comp = self.compression;
+        a.entity_id = self.alloc_entity_id();
+        a.uuid = uuid::Uuid::new_v4();
+        let etype = atomic_data::entity_id_by_name(a.kind.type_name()).unwrap_or(0) as i32;
+        let h = (a.vx * a.vx + a.vz * a.vz).sqrt();
+        let yaw = a.vx.atan2(a.vz).to_degrees() as f32;
+        let pitch = a.vy.atan2(h).to_degrees() as f32;
+        g.broadcast_dim(
+            a.dimension,
+            encode_spawn_entity_with_data(a.entity_id, a.uuid, etype, (a.x, a.y, a.z), yaw, pitch, a.shooter_id.max(0), (a.vx, a.vy, a.vz), comp),
+        );
+        g.broadcast_dim(a.dimension, encode_set_entity_motion(a.entity_id, a.vx, a.vy, a.vz, comp));
+        g.arrows.push(a);
+        g.arrows.len() - 1
+    }
+
+    /// Tick every projectile (`ServerLevel` entity tick order: as stored).
+    pub(crate) fn tick_projectiles(&self, g: &mut TenantInner, interner: &SectionInterner) {
+        if g.arrows.is_empty() {
+            return;
+        }
+        let comp = self.compression;
+        let ids: Vec<i32> = g.arrows.iter().map(|a| a.entity_id).collect();
+        for id in ids {
+            let Some(i) = g.arrows.iter().position(|a| a.entity_id == id) else { continue };
+            let dim = g.arrows[i].dimension;
+            self.trident_return(g, i);
+            let targets = self.projectile_targets(g, i);
+            let step = {
+                let TenantInner { arrows, world, nether_world, end_world, .. } = &mut *g;
+                let w = match dim {
+                    Dimension::Overworld => Some(&*world),
+                    Dimension::TheNether => nether_world.as_deref(),
+                    Dimension::TheEnd => end_world.as_deref(),
+                };
+                match w {
+                    Some(w) => tick_projectile(w, &mut arrows[i], &targets),
+                    None => continue,
+                }
+            };
+            let mut remove = step.despawn;
+            if !remove {
+                for t in &step.entity_hits {
+                    if self.projectile_hits_entity(g, id, *t, &step.old_pos, interner) {
+                        remove = true;
+                        break;
+                    }
+                }
+            }
+            if !remove {
+                if let Some(b) = step.block_hit {
+                    remove = self.projectile_hits_block(g, id, &b, &step.old_pos, interner);
+                }
+            }
+            if !remove {
+                remove = self.arrow_pickup(g, id);
+            }
+            let Some(i) = g.arrows.iter().position(|a| a.entity_id == id) else { continue };
+            if remove {
+                g.arrows.remove(i);
+                g.broadcast_dim(dim, encode_remove_entities(&[id], comp));
+            } else if step.moved {
+                let a = &g.arrows[i];
+                let (x, y, z) = (a.x, a.y, a.z);
+                g.broadcast_dim(dim, encode_teleport_entity(id, x, y, z, 0.0, 0.0, false, comp));
+            }
+        }
+    }
+
+    fn projectile_targets(&self, g: &TenantInner, i: usize) -> Vec<HitBox> {
+        let a = &g.arrows[i];
+        let mut out = Vec::new();
+        // Projectile.canHitEntity: the owner only after the projectile left it
+        let owner_ok = a.left_owner;
+        for p in g.players.values() {
+            if p.dimension != a.dimension || p.vitals.is_dead || p.gamemode == 3 || (p.entity_id == a.shooter_id && !owner_ok) || a.hit_ids.contains(&p.entity_id) {
+                continue;
+            }
+            let h = match p.pose {
+                5 => 1.5,
+                1 | 3 | 4 => 0.6,
+                2 => 0.2,
+                _ => 1.8,
+            };
+            out.push(HitBox { target: HitTarget::Player(p.entity_id), bb: Aabb::of_entity(p.x, p.y, p.z, 0.6, h) });
+        }
+        for (mi, m) in g.mobs.iter().enumerate() {
+            if m.dimension != a.dimension || m.health <= 0.0 || (m.entity_id == a.shooter_id && !owner_ok) || a.hit_ids.contains(&m.entity_id) {
+                continue;
+            }
+            let s = if m.is_baby { 0.5 } else { 1.0 };
+            let (w, h) = (m.def().width as f64 * s, m.def().height as f64 * s);
+            out.push(HitBox { target: HitTarget::Mob(mi), bb: Aabb::of_entity(m.x, m.y, m.z, w, h) });
+        }
+        if a.dealt {
+            out.clear();
+        }
+        out
+    }
+
+    /// `ThrownTrident.tick` loyalty return.
+    fn trident_return(&self, g: &mut TenantInner, i: usize) {
+        let a = &mut g.arrows[i];
+        let ProjectileKind::Trident { loyalty, .. } = a.kind else { return };
+        if a.in_ground && a.life > 4 {
+            a.dealt = true;
+        }
+        if loyalty == 0 || !a.dealt {
+            return;
+        }
+        let owner = a.shooter_id;
+        let Some(p) = g.players.get(&owner).filter(|p| !p.vitals.is_dead && p.gamemode != 3) else { return };
+        let eye = [p.x, p.y + 1.62, p.z];
+        let a = &mut g.arrows[i];
+        a.no_physics = true;
+        a.in_ground = false;
+        let d = [eye[0] - a.x, eye[1] - a.y, eye[2] - a.z];
+        let l = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt().max(1e-9);
+        let k = loyalty as f64;
+        a.y += d[1] * 0.015 * k;
+        let s = 0.05 * k;
+        a.vx = a.vx * 0.95 + d[0] / l * s;
+        a.vy = a.vy * 0.95 + d[1] / l * s;
+        a.vz = a.vz * 0.95 + d[2] / l * s;
+    }
+
+    /// `AbstractArrow.playerTouch`.
+    fn arrow_pickup(&self, g: &mut TenantInner, id: i32) -> bool {
+        let Some(a) = g.arrows.iter_mut().find(|a| a.entity_id == id) else { return false };
+        if !a.kind.is_arrow_like() {
+            return false;
+        }
+        if a.shake > 0 {
+            a.shake -= 1;
+        }
+        if !(a.in_ground || a.no_physics) || a.shake > 0 {
+            return false;
+        }
+        let (dim, pickup, owner, no_phys) = (a.dimension, a.pickup, a.shooter_id, a.no_physics);
+        let item = match a.kind {
+            ProjectileKind::Trident { item, .. } => item,
+            _ if !a.item.is_empty() => a.item,
+            _ => atomic_data::item_id_by_name("arrow").map_or(ItemStack::EMPTY, |i| ItemStack::new(i as i32, 1)),
+        };
+        let bb = Aabb::of_entity(a.x, a.y, a.z, 0.5, 0.5);
+        let hit = g
+            .players
+            .values()
+            .filter(|p| p.dimension == dim && !p.vitals.is_dead && p.gamemode != 3)
+            // Player.aiStep: getBoundingBox().inflate(1, 0.5, 1)
+            .find(|p| {
+                let b = Aabb::of_entity(p.x, p.y, p.z, 0.6, 1.8);
+                Aabb { min: [b.min[0] - 1.0, b.min[1] - 0.5, b.min[2] - 1.0], max: [b.max[0] + 1.0, b.max[1] + 0.5, b.max[2] + 1.0] }.intersects(&bb)
+            })
+            .map(|p| (p.entity_id, p.gamemode == 1, p.inventory.slots.iter().skip(9).take(36).any(|s| s.is_empty() || (s.can_stack_with(&item) && s.count < s.max_stack_size()))));
+        let Some((eid, creative, room)) = hit else { return false };
+        let take = match pickup {
+            PICKUP_ALLOWED => room,
+            PICKUP_CREATIVE => creative,
+            _ => false,
+        } || (no_phys && owner == eid && room);
+        if !take {
+            return false;
+        }
+        if pickup == PICKUP_ALLOWED || no_phys {
+            self.give_or_drop(g, eid, item);
+        }
+        g.broadcast_dim(dim, encode_take_item_entity(id, eid, 1, self.compression));
+        true
+    }
+
+    fn play_at(&self, g: &TenantInner, dim: Dimension, at: (f64, f64, f64), name: &str, source: i32, vol: f32, pitch: f32) {
+        g.play_sound(dim, at, name, source, vol, pitch, None, self.compression);
+    }
+
+    /// `onHitEntity` + `onHit`; true when the projectile is discarded.
+    fn projectile_hits_entity(&self, g: &mut TenantInner, id: i32, t: HitTarget, old: &[f64; 3], interner: &SectionInterner) -> bool {
+        let Some(i) = g.arrows.iter().position(|a| a.entity_id == id) else { return true };
+        let a = &g.arrows[i];
+        let (dim, owner, kind) = (a.dimension, a.shooter_id, a.kind);
+        let (vel, pos, weapon) = ([a.vx, a.vy, a.vz], (a.x, a.y, a.z), a.weapon);
+        let (crit, base, fire) = (a.crit, a.damage as f64, a.fire);
+        let attacker = (owner >= 0).then_some(owner);
+        let target_id = match t {
+            HitTarget::Player(p) => p,
+            HitTarget::Mob(mi) => match g.mobs.get(mi) {
+                Some(m) => m.entity_id,
+                None => return false,
+            },
+        };
+        let mob_name = match t {
+            HitTarget::Mob(mi) => g.mobs[mi].def().name,
+            _ => "player",
+        };
+        match kind {
+            ProjectileKind::Arrow { pierce_left, .. } => {
+                let speed = (vel[0] * vel[0] + vel[1] * vel[1] + vel[2] * vel[2]).sqrt() as f32;
+                let mut d = base;
+                // power: +0.5 * level + 0.5 base damage
+                let power = enchant(&weapon, "power");
+                if power > 0.0 {
+                    d += (0.5 * power + 0.5) as f64;
+                }
+                let mut dmg = (speed as f64 * d).clamp(0.0, i32::MAX as f64).ceil() as i32;
+                if crit {
+                    dmg += g.world_for_mut(dim).rand_int((dmg / 2 + 2).max(1) as u32) as i32;
+                }
+                if fire && mob_name != "enderman" {
+                    self.ignite(g, t, 100);
+                }
+                let hurt = self.hurt_target(g, t, dmg as f32, "arrow", attacker, interner);
+                if hurt {
+                    if mob_name == "enderman" {
+                        return false;
+                    }
+                    let punch = enchant(&weapon, "punch");
+                    if punch > 0.0 {
+                        let h = (vel[0] * vel[0] + vel[2] * vel[2]).sqrt();
+                        if h > 0.0 {
+                            let k = punch as f64 * 0.6;
+                            self.push_target(g, target_id, [vel[0] / h * k, 0.1, vel[2] / h * k]);
+                        }
+                    }
+                    self.tipped_effects(g, id, target_id);
+                    let pitch = 1.2 / (g.world_for_mut(dim).rand_f32() * 0.2 + 0.9);
+                    self.play_at(g, dim, pos, "entity.arrow.hit", 6, 1.0, pitch);
+                    if let (HitTarget::Player(_), Some(p)) = (t, attacker.and_then(|a| g.players.get(&a))) {
+                        if p.entity_id != target_id {
+                            let _ = p.tx.try_send(encode_game_event(6, 0.0, self.compression));
+                        }
+                    }
+                    if pierce_left > 0 {
+                        if let Some(a) = g.arrows.iter_mut().find(|a| a.entity_id == id) {
+                            a.hit_ids.push(target_id);
+                            if let ProjectileKind::Arrow { pierce_left, .. } = &mut a.kind {
+                                *pierce_left -= 1;
+                            }
+                        }
+                        return false;
+                    }
+                    true
+                } else {
+                    self.bounce(g, id, [-0.1, -0.1, -0.1])
+                }
+            }
+            ProjectileKind::Trident { channeling, .. } => {
+                let mut dmg = base as f32;
+                let impaling = enchant(&weapon, "impaling");
+                let aquatic = matches!(mob_name, "axolotl" | "cod" | "dolphin" | "elder_guardian" | "glow_squid" | "guardian" | "pufferfish" | "salmon" | "squid" | "tadpole" | "tropical_fish" | "turtle");
+                if impaling > 0.0 && aquatic {
+                    dmg += 2.5 * impaling;
+                }
+                if let Some(a) = g.arrows.iter_mut().find(|a| a.entity_id == id) {
+                    a.dealt = true;
+                }
+                if self.hurt_target(g, t, dmg, "trident", attacker, interner) && mob_name == "enderman" {
+                    return false;
+                }
+                if channeling && g.thundering && behavior::raining_at(g.world_for_mut(dim), BlockPos::new(pos.0.floor() as i32, pos.1.floor() as i32, pos.2.floor() as i32)) {
+                    self.summon_entity(g, dim, "lightning_bolt", pos, &super::nbt::Compound::new());
+                }
+                self.play_at(g, dim, pos, "item.trident.hit", 6, 1.0, 1.0);
+                self.bounce(g, id, [-0.02, -0.2, -0.02])
+            }
+            ProjectileKind::Snowball => {
+                let d = if mob_name == "blaze" { 3.0 } else { 0.0 };
+                self.hurt_target(g, t, d, "thrown", attacker, interner);
+                self.throwable_landed(g, id, kind, old, None, interner)
+            }
+            ProjectileKind::Egg | ProjectileKind::EnderPearl => {
+                self.hurt_target(g, t, 0.0, "thrown", attacker, interner);
+                self.throwable_landed(g, id, kind, old, None, interner)
+            }
+            ProjectileKind::ExperienceBottle | ProjectileKind::Potion { .. } => self.throwable_landed(g, id, kind, old, None, interner),
+            ProjectileKind::WindCharge => {
+                self.hurt_target(g, t, 1.0, "wind_charge", attacker, interner);
+                self.explode(g, dim, pos, Blast { source: Some(id), ..Blast::new(1.2, Interaction::Trigger) }, interner);
+                true
+            }
+            ProjectileKind::WitherSkull { blue } => {
+                let hurt = self.hurt_target(g, t, 8.0, "wither_skull", attacker, interner);
+                let secs = match g.settings.difficulty {
+                    2 => 10,
+                    3 => 40,
+                    _ => 0,
+                };
+                if hurt && secs > 0 {
+                    self.add_effect(g, target_id, crate::combat::effect_id::WITHER, 1, 20 * secs);
+                }
+                let b = Blast { resistance_cap: blue.then_some(0.8), attacker, ..Blast::new(1.0, Interaction::Mob) };
+                self.explode(g, dim, pos, b, interner);
+                true
+            }
+            ProjectileKind::Fireball { power } => {
+                self.hurt_target(g, t, 6.0, "fireball", attacker, interner);
+                self.explode(g, dim, pos, Blast { fire: g.gamerules.get_bool(super::gamerules::rule::MOB_GRIEFING), attacker, ..Blast::new(power as f32, Interaction::Mob) }, interner);
+                true
+            }
+            ProjectileKind::SmallFireball => {
+                self.ignite(g, t, 100);
+                self.hurt_target(g, t, 5.0, "fireball", attacker, interner);
+                true
+            }
+        }
+    }
+
+    /// `Projectile.deflect(REVERSE)` followed by the class's motion scaling.
+    fn bounce(&self, g: &mut TenantInner, id: i32, k: [f64; 3]) -> bool {
+        let dim_motion = {
+            let Some(a) = g.arrows.iter_mut().find(|a| a.entity_id == id) else { return true };
+            a.vx *= k[0];
+            a.vy *= k[1];
+            a.vz *= k[2];
+            (a.dimension, a.vx, a.vy, a.vz, a.pickup, a.x, a.y, a.z)
+        };
+        let (dim, vx, vy, vz, pickup, x, y, z) = dim_motion;
+        g.broadcast_dim(dim, encode_set_entity_motion(id, vx, vy, vz, self.compression));
+        if vx * vx + vy * vy + vz * vz < 1.0e-7 {
+            if pickup == PICKUP_ALLOWED {
+                let arrow = atomic_data::item_id_by_name("arrow").map_or(ItemStack::EMPTY, |i| ItemStack::new(i as i32, 1));
+                self.spawn_dropped_item_locked(g, dim, arrow, x, y + 0.1, z);
+            }
+            return true;
+        }
+        false
+    }
+
+    /// `onHitBlock` + `onHit`.
+    fn projectile_hits_block(&self, g: &mut TenantInner, id: i32, h: &BlockHit, old: &[f64; 3], interner: &SectionInterner) -> bool {
+        let Some(a) = g.arrows.iter_mut().find(|a| a.entity_id == id) else { return true };
+        let (dim, kind, owner, fire) = (a.dimension, a.kind, a.shooter_id, a.fire);
+        if a.kind.is_arrow_like() {
+            a.crit = false;
+            a.shake = 7;
+            a.hit_ids.clear();
+        }
+        let pos = (a.x, a.y, a.z);
+        let face = Dir::ALL[h.face as usize % 6];
+        let st = g.world_for_mut(dim).get_block(h.pos);
+        self.block_projectile_hit(g, dim, h, st, kind, fire, owner, interner);
+        match kind {
+            ProjectileKind::Arrow { .. } | ProjectileKind::Trident { .. } => {
+                let pitch = 1.2 / (g.world_for_mut(dim).rand_f32() * 0.2 + 0.9);
+                let s = if matches!(kind, ProjectileKind::Trident { .. }) { "item.trident.hit_ground" } else { "entity.arrow.hit" };
+                self.play_at(g, dim, pos, s, 6, 1.0, pitch);
+                false
+            }
+            ProjectileKind::WindCharge => {
+                let (dx, dy, dz) = face.offset();
+                let c = (h.loc[0] + dx as f64 * 0.25, h.loc[1] + dy as f64 * 0.25, h.loc[2] + dz as f64 * 0.25);
+                self.explode(g, dim, c, Blast { source: Some(id), ..Blast::new(1.2, Interaction::Trigger) }, interner);
+                true
+            }
+            ProjectileKind::WitherSkull { blue } => {
+                let b = Blast { resistance_cap: blue.then_some(0.8), attacker: (owner >= 0).then_some(owner), ..Blast::new(1.0, Interaction::Mob) };
+                self.explode(g, dim, pos, b, interner);
+                true
+            }
+            ProjectileKind::Fireball { power } => {
+                let b = Blast { fire: g.gamerules.get_bool(super::gamerules::rule::MOB_GRIEFING), attacker: (owner >= 0).then_some(owner), ..Blast::new(power as f32, Interaction::Mob) };
+                self.explode(g, dim, pos, b, interner);
+                true
+            }
+            ProjectileKind::SmallFireball => {
+                let p = rel(h.pos, face);
+                self.world_act(g, dim, interner, |w, cx| {
+                    if blocks::is_air(w.get_block(p)) {
+                        let f = behavior::fire_state(w, p);
+                        eng::set_block(w, cx, p, f, 3, UPDATE_LIMIT);
+                    }
+                });
+                true
+            }
+            _ => self.throwable_landed(g, id, kind, old, Some(h), interner),
+        }
+    }
+
+    /// `BlockBehaviour.onProjectileHit`.
+    #[allow(clippy::too_many_arguments)]
+    fn block_projectile_hit(&self, g: &mut TenantInner, dim: Dimension, h: &BlockHit, st: u16, kind: ProjectileKind, fire: bool, _owner: i32, interner: &SectionInterner) {
+        let pos = h.pos;
+        let prop = |n: &str| atomic_data::block_state::get_property(st, n);
+        let with = |n: &str, v: &str| atomic_data::block_state::with_property(st, n, v).unwrap_or(st);
+        let face = Dir::ALL[h.face as usize % 6];
+        match block_class(st) {
+            C::TargetBlock => {
+                // TargetBlock.getRedstoneStrength
+                let f = |v: f64| (v - v.floor() - 0.5).abs();
+                let (dx, dy, dz) = (f(h.loc[0]), f(h.loc[1]), f(h.loc[2]));
+                let d = match face.axis() {
+                    1 => dx.max(dz),
+                    2 => dx.max(dy),
+                    _ => dy.max(dz),
+                };
+                let power = ((15.0 * ((0.5 - d) / 0.5).clamp(0.0, 1.0)).ceil() as i32).max(1);
+                let ticks = if kind.is_arrow_like() { 20 } else { 8 };
+                let block = atomic_data::state_to_block_id(st);
+                self.world_act(g, dim, interner, |w, cx| {
+                    if !w.vr.as_ref().is_some_and(|v| v.ticks.has_scheduled(pos, block)) {
+                        eng::set_block(w, cx, pos, with("power", &power.to_string()), 3, UPDATE_LIMIT);
+                        eng::schedule_tick(w, cx, pos, block, ticks, eng::prio::NORMAL);
+                    }
+                });
+            }
+            C::TntBlock if fire => {
+                self.spawn_primed_tnt_locked(g, dim, pos);
+                self.set_state(g, dim, interner, pos, blocks::AIR, 3);
+            }
+            C::CampfireBlock if fire && prop("lit") == Some("false") && prop("waterlogged") == Some("false") => {
+                self.set_state(g, dim, interner, pos, with("lit", "true"), 11);
+            }
+            C::CandleBlock | C::CandleCakeBlock if fire && prop("lit") == Some("false") && prop("waterlogged") != Some("true") => {
+                self.set_state(g, dim, interner, pos, with("lit", "true"), 11);
+            }
+            C::BellBlock => {
+                let proper = face.axis() != 1 && h.loc[1] - pos.y as f64 <= 0.8124;
+                if proper {
+                    self.world_act(g, dim, interner, |w, cx| behavior::ring_bell(w, cx, pos, st, face));
+                }
+            }
+            C::BigDripleafBlock => {
+                self.world_act(g, dim, interner, |w, cx| behavior::dripleaf_tilt(w, cx, pos, st, "full"));
+            }
+            C::ChorusFlowerBlock | C::DecoratedPotBlock => {
+                if g.gamerules.get_bool(super::gamerules::rule::PROJECTILES_CAN_BREAK_BLOCKS) {
+                    self.world_act(g, dim, interner, |w, cx| eng::destroy_block(w, cx, pos, true, UPDATE_LIMIT));
+                }
+            }
+            C::PointedDripstoneBlock if matches!(kind, ProjectileKind::Trident { .. }) => {
+                self.world_act(g, dim, interner, |w, cx| eng::destroy_block(w, cx, pos, true, UPDATE_LIMIT));
+            }
+            C::AmethystBlock | C::AmethystClusterBlock | C::BuddingAmethystBlock => {
+                let at = (pos.x as f64 + 0.5, pos.y as f64 + 0.5, pos.z as f64 + 0.5);
+                let pitch = 0.5 + g.world_for_mut(dim).rand_f32() * 1.2;
+                self.play_at(g, dim, at, "block.amethyst_block.hit", 4, 1.0, pitch);
+                self.play_at(g, dim, at, "block.amethyst_block.chime", 4, 1.0, pitch);
+            }
+            _ => {
+
+            }
+        }
+    }
+
+    /// `onHit` of pearls, eggs, snowballs, bottles and potions.
+    fn throwable_landed(&self, g: &mut TenantInner, id: i32, kind: ProjectileKind, old: &[f64; 3], block: Option<&BlockHit>, interner: &SectionInterner) -> bool {
+        let comp = self.compression;
+        let Some(a) = g.arrows.iter().find(|a| a.entity_id == id) else { return true };
+        let (dim, owner, pos) = (a.dimension, a.shooter_id, (a.x, a.y, a.z));
+        let vel = (a.vx, a.vy, a.vz);
+        match kind {
+            ProjectileKind::EnderPearl => {
+                let mut tp = false;
+                let mut from = (0.0, 0.0, 0.0);
+                if let Some(p) = g.players.get_mut(&owner) {
+                    if p.dimension == dim && !p.vitals.is_dead {
+                        from = (p.x, p.y, p.z);
+                        (p.x, p.y, p.z) = (old[0], old[1], old[2]);
+                        p.vitals.fall_distance = 0.0;
+                        let _ = p.tx.try_send(encode_sync_player_position(9, old[0], old[1], old[2], p.yaw, p.pitch, comp));
+                        tp = true;
+                    }
+                }
+                if tp {
+                    if g.world_for_mut(dim).rand_f32() < 0.05 && g.gamerules.get_bool(super::gamerules::rule::DO_MOB_SPAWNING) {
+                        self.summon_entity(g, dim, "endermite", from, &super::nbt::Compound::new());
+                    }
+                    self.damage_player_locked(g, owner, 5.0, damage_id("ender_pearl"), None, None);
+                    self.play_at(g, dim, (old[0], old[1], old[2]), "entity.player.teleport", 7, 1.0, 1.0);
+                }
+            }
+            ProjectileKind::Egg => {
+                let w = g.world_for_mut(dim);
+                let n = if w.rand_int(8) == 0 {
+                    if w.rand_int(32) == 0 {
+                        4
+                    } else {
+                        1
+                    }
+                } else {
+                    0
+                };
+                for _ in 0..n {
+                    let mut nbt = super::nbt::Compound::new();
+                    nbt.put("Age", super::nbt::Tag::Int(-24000));
+                    self.summon_entity(g, dim, "chicken", pos, &nbt);
+                }
+                g.broadcast_dim(dim, encode_entity_event(id, 3, comp));
+            }
+            ProjectileKind::Snowball => g.broadcast_dim(dim, encode_entity_event(id, 3, comp)),
+            ProjectileKind::ExperienceBottle => {
+                let w = g.world_for_mut(dim);
+                let xp = 3 + w.rand_int(5) as i32 + w.rand_int(5) as i32;
+                let at = block.map_or(pos, |b| (b.loc[0], b.loc[1], b.loc[2]));
+                self.award_xp_locked(g, dim, at, xp);
+                let bp = BlockPos::new(pos.0.floor() as i32, pos.1.floor() as i32, pos.2.floor() as i32);
+                g.broadcast_dim(dim, encode_level_event(2002, bp, -13083194, false, comp));
+                let _ = vel;
+            }
+            ProjectileKind::Potion { lingering } => self.potion_splash(g, id, lingering, block, interner),
+            _ => {}
+        }
+        true
+    }
+
+    fn potion_splash(&self, g: &mut TenantInner, id: i32, lingering: bool, block: Option<&BlockHit>, interner: &SectionInterner) {
+        let comp = self.compression;
+        let Some(a) = g.arrows.iter().find(|a| a.entity_id == id) else { return };
+        let (dim, owner, pos, item) = (a.dimension, a.shooter_id, (a.x, a.y, a.z), a.item);
+        let Some(pid) = item.potion() else { return };
+        let Some(def) = atomic_data::POTIONS.get(pid as usize) else { return };
+        let effects = &atomic_data::POTION_EFFECTS[def.effect_start as usize..def.effect_start as usize + def.effect_len as usize];
+        let attacker = (owner >= 0).then_some(owner);
+        if def.name == "water" {
+            if let Some(h) = block {
+                let face = Dir::ALL[h.face as usize % 6];
+                let p1 = rel(h.pos, face);
+                let mut all = vec![p1, h.pos];
+                all.extend(Dir::HORIZONTAL.iter().map(|&d| rel(p1, d)));
+                for p in all {
+                    self.dowse(g, dim, p, interner);
+                }
+            }
+            for p in g.players.values_mut().filter(|p| p.dimension == dim) {
+                if (p.x - pos.0).powi(2) + (p.y - pos.1).powi(2) + (p.z - pos.2).powi(2) < 16.0 {
+                    p.vitals.fire_ticks = 0;
+                }
+            }
+            for m in g.mobs.iter_mut().filter(|m| m.dimension == dim) {
+                if (m.x - pos.0).powi(2) + (m.y - pos.1).powi(2) + (m.z - pos.2).powi(2) < 16.0 {
+                    m.fire_ticks = 0;
+                }
+            }
+        } else if lingering {
+            if let Some(e) = effects.first() {
+                self.spawn_area_cloud_locked(g, dim, pos.0, pos.1, pos.2, 3.0, e.effect_id, e.amplifier, (e.duration_ticks as i32 / 4).max(1), 600);
+            }
+        } else {
+            let hit = block.map_or([pos.0, pos.1, pos.2], |b| b.loc);
+            let bb = Aabb::of_entity(hit[0], hit[1], hit[2], 0.25, 0.25);
+            let area = Aabb { min: [bb.min[0] - 4.0, bb.min[1] - 2.0, bb.min[2] - 4.0], max: [bb.max[0] + 4.0, bb.max[1] + 2.0, bb.max[2] + 4.0] };
+            let dist2 = |o: &Aabb| (0..3).map(|i| (o.min[i] - bb.max[i]).max(bb.min[i] - o.max[i]).max(0.0).powi(2)).sum::<f64>();
+            let mut victims: Vec<(HitTarget, i32, f64)> = Vec::new();
+            for p in g.players.values().filter(|p| p.dimension == dim && !p.vitals.is_dead && p.gamemode != 3) {
+                let b = Aabb::of_entity(p.x, p.y, p.z, 0.6, 1.8);
+                if b.intersects(&area) && dist2(&b) < 16.0 {
+                    victims.push((HitTarget::Player(p.entity_id), p.entity_id, 1.0 - dist2(&b).sqrt() / 4.0));
+                }
+            }
+            for (i, m) in g.mobs.iter().enumerate().filter(|(_, m)| m.dimension == dim && m.health > 0.0) {
+                let b = Aabb::of_entity(m.x, m.y, m.z, m.def().width as f64, m.def().height as f64);
+                if b.intersects(&area) && dist2(&b) < 16.0 {
+                    victims.push((HitTarget::Mob(i), m.entity_id, 1.0 - dist2(&b).sqrt() / 4.0));
+                }
+            }
+            for (_, eid, scale) in victims {
+                for e in effects {
+                    if matches!(e.effect_id, crate::combat::effect_id::INSTANT_HEALTH | crate::combat::effect_id::INSTANT_DAMAGE) {
+                        self.instant_effect(g, eid, e.effect_id, e.amplifier, scale, attacker, interner);
+                    } else {
+                        let d = (scale * e.duration_ticks as f64 + 0.5) as i32;
+                        if d > 20 {
+                            self.add_effect(g, eid, e.effect_id, e.amplifier, d);
+                        }
+                    }
+                }
+            }
+        }
+        // 2002 splash, 2007 for instantaneous potions
+        let instant = effects.iter().any(|e| matches!(e.effect_id, crate::combat::effect_id::INSTANT_HEALTH | crate::combat::effect_id::INSTANT_DAMAGE));
+        let color = effects.first().map_or(0x385DC6, |e| atomic_data::STATUS_EFFECTS.get(e.effect_id as usize).map_or(0x385DC6, |s| s.color as i32));
+        let bp = BlockPos::new(pos.0.floor() as i32, pos.1.floor() as i32, pos.2.floor() as i32);
+        g.broadcast_dim(dim, encode_level_event(if instant { 2007 } else { 2002 }, bp, color, false, comp));
+    }
+
+    /// `AbstractThrownPotion.dowseFire`.
+    fn dowse(&self, g: &mut TenantInner, dim: Dimension, p: BlockPos, interner: &SectionInterner) {
+        let st = g.world_for_mut(dim).get_block(p);
+        let lit = atomic_data::block_state::get_property(st, "lit") == Some("true");
+        match block_class(st) {
+            C::FireBlock | C::SoulFireBlock => self.world_act(g, dim, interner, |w, cx| eng::destroy_block(w, cx, p, false, UPDATE_LIMIT)),
+            C::CandleBlock | C::CandleCakeBlock | C::CampfireBlock if lit => {
+                if block_class(st) == C::CampfireBlock {
+                    g.broadcast_dim(dim, encode_level_event(1009, p, 0, false, self.compression));
+                }
+                let ns = atomic_data::block_state::with_property(st, "lit", "false").unwrap_or(st);
+                self.set_state(g, dim, interner, p, ns, 3);
+            }
+            _ => {}
+        }
+    }
+
+    /// `HealOrHarmMobEffect.applyInstantenousEffect`.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn instant_effect(&self, g: &mut TenantInner, eid: i32, effect: u8, amp: u8, scale: f64, attacker: Option<i32>, interner: &SectionInterner) {
+        let undead = g.mobs.iter().find(|m| m.entity_id == eid).is_some_and(|m| {
+            atomic_data::entity_tag_id_by_name("inverted_healing_and_harm").is_some_and(|t| atomic_data::entity_has_tag(t, m.entity_type_id))
+        });
+        let heals = (effect == crate::combat::effect_id::INSTANT_HEALTH) != undead;
+        if heals {
+            let n = (scale * (4i32 << amp.min(30)) as f64 + 0.5) as i32 as f32;
+            if let Some(p) = g.players.get_mut(&eid) {
+                let max = super::living::player_max_health(p);
+                super::living::heal(&mut p.vitals, n, max);
+                let _ = p.tx.try_send(encode_set_health(p.vitals.health, p.vitals.food, p.vitals.saturation, self.compression));
+            } else if let Some(m) = g.mobs.iter_mut().find(|m| m.entity_id == eid) {
+                m.health = (m.health + n).min(m.max_health());
+            }
+        } else {
+            let n = (scale * (6i32 << amp.min(30)) as f64 + 0.5) as i32 as f32;
+            let t = match g.mobs.iter().position(|m| m.entity_id == eid) {
+                Some(i) => HitTarget::Mob(i),
+                None => HitTarget::Player(eid),
+            };
+            self.hurt_target(g, t, n, if attacker.is_some() { "indirect_magic" } else { "magic" }, attacker, interner);
+        }
+    }
+
+    /// `LivingEntity.addEffect` for a player or mob.
+    pub(crate) fn add_effect(&self, g: &mut TenantInner, eid: i32, effect: u8, amp: u8, ticks: i32) {
+        let comp = self.compression;
+        if let Some(p) = g.players.get_mut(&eid) {
+            p.vitals.apply_status_effect(effect, amp, ticks);
+            for ev in p.vitals.effects.take_sync_events() {
+                if let crate::combat::EffectSyncEvent::Add { effect_id, amplifier, duration_ticks } = ev {
+                    let _ = p.tx.try_send(encode_update_mob_effect(eid, effect_id, amplifier, duration_ticks, 0x06, comp));
+                }
+            }
+        } else if let Some(m) = g.mobs.iter_mut().find(|m| m.entity_id == eid) {
+            let dim = m.dimension;
+            m.ext_mut().effects.add(effect, amp, ticks);
+            g.broadcast_dim(dim, encode_update_mob_effect(eid, effect, amp, ticks, 0x06, comp));
+        }
+    }
+
+    /// `LivingEntity.tickEffects` for mobs carrying effects.
+    pub(crate) fn tick_mob_effects(&self, g: &mut TenantInner, interner: &SectionInterner) {
+        use crate::combat::effect_id as E;
+        let ids: Vec<i32> =
+            g.mobs.iter().filter(|m| m.ext.as_ref().is_some_and(|x| !x.effects.list.is_empty())).map(|m| m.entity_id).collect();
+        for eid in ids {
+            let Some(m) = g.mobs.iter_mut().find(|m| m.entity_id == eid) else { continue };
+            let (dim, max) = (m.dimension, m.max_health());
+            let mut due: Vec<(u8, u8)> = Vec::new();
+            let mut ended: Vec<u8> = Vec::new();
+            for e in &mut m.ext_mut().effects.list {
+                if super::living::should_apply(e.effect_id, e.duration_ticks, e.amplifier) {
+                    due.push((e.effect_id, e.amplifier));
+                }
+                if e.duration_ticks > 0 {
+                    e.duration_ticks -= 1;
+                    if e.duration_ticks == 0 {
+                        ended.push(e.effect_id);
+                    }
+                }
+            }
+            for id in &ended {
+                m.ext_mut().effects.remove(*id);
+            }
+            m.ext_mut().effects.pending_sync.clear();
+            for id in ended {
+                g.broadcast_dim(dim, encode_remove_mob_effect(eid, id, self.compression));
+            }
+            for (id, amp) in due {
+                let Some(i) = g.mobs.iter().position(|m| m.entity_id == eid) else { break };
+                let undead = atomic_data::entity_tag_id_by_name("ignores_poison_and_regen")
+                    .is_some_and(|t| atomic_data::entity_has_tag(t, g.mobs[i].entity_type_id));
+                match id {
+                    E::REGENERATION if !undead => g.mobs[i].health = (g.mobs[i].health + 1.0).min(max),
+                    E::POISON if !undead && g.mobs[i].health > 1.0 => {
+                        self.hurt_target(g, HitTarget::Mob(i), 1.0, "magic", None, interner);
+                    }
+                    E::WITHER => {
+                        self.hurt_target(g, HitTarget::Mob(i), 1.0, "wither", None, interner);
+                    }
+                    E::INSTANT_HEALTH | E::INSTANT_DAMAGE => self.instant_effect(g, eid, id, amp, 1.0, None, interner),
+                    _ => {}
+                }
+            }
+        }
+    }
+
+    fn tipped_effects(&self, g: &mut TenantInner, id: i32, target: i32) {
+        let Some(a) = g.arrows.iter().find(|a| a.entity_id == id) else { return };
+        let name = if a.item.is_empty() { "" } else { atomic_protocol::items::item_name(a.item.item_id) };
+        if name == "spectral_arrow" {
+            self.add_effect(g, target, crate::combat::effect_id::GLOWING, 0, 200);
+        } else if name == "tipped_arrow" {
+            let Some(def) = a.item.potion().and_then(|p| atomic_data::POTIONS.get(p as usize)) else { return };
+            for e in &atomic_data::POTION_EFFECTS[def.effect_start as usize..def.effect_start as usize + def.effect_len as usize] {
+                self.add_effect(g, target, e.effect_id, e.amplifier, (e.duration_ticks as i32 / 8).max(1));
+            }
+        }
+    }
+
+    fn ignite(&self, g: &mut TenantInner, t: HitTarget, ticks: u16) {
+        match t {
+            HitTarget::Player(p) => {
+                if let Some(p) = g.players.get_mut(&p) {
+                    p.vitals.fire_ticks = p.vitals.fire_ticks.max(ticks);
+                }
+            }
+            HitTarget::Mob(i) => {
+                if let Some(m) = g.mobs.get_mut(i) {
+                    m.fire_ticks = m.fire_ticks.max(ticks);
+                }
+            }
+        }
+    }
+
+    fn push_target(&self, g: &mut TenantInner, eid: i32, v: [f64; 3]) {
+        if let Some(p) = g.players.get(&eid) {
+            let _ = p.tx.try_send(encode_set_entity_motion(eid, v[0], v[1], v[2], self.compression));
+        } else if let Some(i) = g.mobs.iter().position(|m| m.entity_id == eid) {
+            let m = &mut g.mobs[i];
+            m.vx += v[0];
+            m.vy += v[1];
+            m.vz += v[2];
+            self.sync_mob_motion(g, i);
+        }
+    }
+
+    /// `entity.hurtServer(source, amount)` including knockback and death.
+    pub(crate) fn hurt_target(&self, g: &mut TenantInner, t: HitTarget, amount: f32, dtype: &str, attacker: Option<i32>, interner: &SectionInterner) -> bool {
+        match t {
+            HitTarget::Player(p) => self.damage_player_locked(g, p, amount, damage_id(dtype), attacker, None),
+            HitTarget::Mob(i) => {
+                let Some(m) = g.mobs.get(i) else { return false };
+                let eid = m.entity_id;
+                let from = attacker.and_then(|a| {
+                    g.players.get(&a).map(|p| (a, p.x, p.z)).or_else(|| g.mobs.iter().find(|m| m.entity_id == a).map(|m| (a, m.x, m.z)))
+                });
+                let r = self.hurt_mob_at(g, i, amount, damage_id(dtype), from);
+                if r.died {
+                    let seed = g.meta.world_age as u64 ^ (eid as u64).wrapping_mul(0x2545_F491);
+                    self.kill_mob_locked(g, i, attacker, 0, seed, interner);
+                } else if r.hurt {
+                    self.sync_mob_motion(g, i);
+                }
+                r.hurt
+            }
+        }
+    }
+}

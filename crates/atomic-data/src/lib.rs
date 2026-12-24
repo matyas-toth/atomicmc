@@ -1411,7 +1411,12 @@ pub fn roll_block_loot(
     if requires_tool && (!right_tool || idef.tool_tier < bdef.min_tool_tier) {
         return Vec::new();
     }
+    roll_block_loot_table(block_state, silk_touch, fortune_level, rng_seed)
+}
 
+/// The loot table alone, without the harvest check (explosions, block updates).
+pub fn roll_block_loot_table(block_state: u16, silk_touch: bool, fortune_level: u8, rng_seed: u64) -> Vec<(u16, u8)> {
+    let bdef = block_def_for_state(block_state);
     let start = bdef.loot_start as usize;
     let end = (start + bdef.loot_len as usize).min(BLOCK_LOOT_ENTRIES.len());
     let mut out = Vec::new();

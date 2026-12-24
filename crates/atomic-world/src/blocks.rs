@@ -801,6 +801,11 @@ pub fn roll_block_survival_drops(state: u16, held: ItemStack, rng_seed: u64) -> 
         .collect()
 }
 
+/// Drops without a tool check (`Block.getDrops` with an empty tool).
+pub fn roll_block_drops_any_tool(state: u16, rng_seed: u64) -> Vec<ItemStack> {
+    atomic_data::roll_block_loot_table(state, false, 0, rng_seed).into_iter().map(|(id, cnt)| ItemStack::new(id as i32, cnt)).collect()
+}
+
 /// Backwards-compatible wrapper for legacy callers.
 pub fn block_survival_drop(state: u16, pickaxe_tier: u8) -> Option<(i32, u8)> {
     let tool = match pickaxe_tier {

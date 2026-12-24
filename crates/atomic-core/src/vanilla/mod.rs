@@ -3,6 +3,7 @@
 pub mod anvil_export;
 pub mod args;
 pub mod attributes;
+pub mod blast;
 pub mod cmd_data;
 pub mod cmd_entity;
 pub mod cmd_execute;
@@ -20,5 +21,8 @@ pub mod living;
 pub mod menu;
 pub mod nbt;
 pub mod persist;
+pub mod projectile;
 pub mod selector;
 pub mod tick_rate;
+pub mod use_item;
+pub mod vehicle;

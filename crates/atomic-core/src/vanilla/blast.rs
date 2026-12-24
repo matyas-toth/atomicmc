@@ -1,0 +1,326 @@
+//! Explosions (`ServerLevel.explode` / `ServerExplosion`): rays, exposure damage, knockback,
+//! block drops with decay, chained TNT, fire and wind-burst block triggers.
+
+use atomic_data::{block_class, is_instance, BlockClass as C};
+use atomic_protocol::items::ItemStack;
+use atomic_protocol::packets::*;
+use atomic_protocol::types::BlockPos;
+use atomic_world::behavior;
+use atomic_world::blocks;
+use atomic_world::explosion::{exploded_positions, seen_fraction};
+use atomic_world::physics::Aabb;
+use atomic_world::section::SectionInterner;
+use atomic_world::vredstone::{self as eng, rel, Dir, UPDATE_ALL, UPDATE_LIMIT};
+use atomic_world::Dimension;
+
+use super::gamerules::rule;
+use crate::tenant::{TenantInner, TenantRuntime};
+
+/// `Level.ExplosionInteraction`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Interaction {
+    None,
+    /// Beds, anchors, end crystals.
+    Block,
+    /// Creepers, withers, fireballs.
+    Mob,
+    Tnt,
+    /// Wind charges.
+    Trigger,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct Blast {
+    pub radius: f32,
+    pub fire: bool,
+    pub interaction: Interaction,
+    /// `getIndirectSourceEntity` (player or mob responsible)
+    pub attacker: Option<i32>,
+    /// The exploding entity itself (excluded from damage).
+    pub source: Option<i32>,
+    /// Resistance cap of charged wither skulls.
+    pub resistance_cap: Option<f32>,
+}
+
+impl Blast {
+    pub fn new(radius: f32, interaction: Interaction) -> Self {
+        Blast { radius, fire: false, interaction, attacker: None, source: None, resistance_cap: None }
+    }
+
+    pub fn by(mut self, attacker: Option<i32>) -> Self {
+        self.attacker = attacker;
+        self
+    }
+}
+
+fn mob_dims(g: &TenantInner, i: usize) -> (f64, f64) {
+    let m = &g.mobs[i];
+    let s = if m.is_baby { 0.5 } else { 1.0 };
+    (m.def().width as f64 * s, m.def().height as f64 * s)
+}
+
+impl TenantRuntime {
+    /// `ServerLevel.explode`.
+    pub(crate) fn explode(&self, g: &mut TenantInner, dim: Dimension, c: (f64, f64, f64), b: Blast, interner: &SectionInterner) {
+        let comp = self.compression;
+        let center = [c.0, c.1, c.2];
+        let wind = b.interaction == Interaction::Trigger;
+        // getDestroyType: drop decay game rules decide DESTROY vs DESTROY_WITH_DECAY
+        let (breaks, decay) = match b.interaction {
+            Interaction::None => (false, false),
+            Interaction::Block => (true, g.gamerules.get_bool(rule::BLOCK_EXPLOSION_DROP_DECAY)),
+            Interaction::Mob => (g.gamerules.get_bool(rule::MOB_GRIEFING), g.gamerules.get_bool(rule::MOB_EXPLOSION_DROP_DECAY)),
+            Interaction::Tnt => (true, g.gamerules.get_bool(rule::TNT_EXPLOSION_DROP_DECAY)),
+            Interaction::Trigger => (true, false),
+        };
+        let mut positions = exploded_positions(g.world_for_mut(dim), center, b.radius, b.fire, b.resistance_cap);
+        let knock = self.blast_entities(g, dim, center, &b, interner);
+
+        if breaks {
+            // Util.shuffle
+            let w = g.world_for_mut(dim);
+            for i in (1..positions.len()).rev() {
+                let j = w.rand_int(i as u32 + 1) as usize;
+                positions.swap(i, j);
+            }
+            if wind {
+                for &p in &positions {
+                    self.wind_trigger(g, dim, p, interner);
+                }
+            } else {
+                self.blast_blocks(g, dim, &positions, b.radius, decay, interner);
+            }
+        }
+        if b.fire {
+            for &p in &positions {
+                self.world_act(g, dim, interner, |w, cx| {
+                    if w.rand_int(3) == 0
+                        && blocks::is_air(w.get_block(p))
+                        && atomic_data::state_bits::solid_render(w.get_block(rel(p, Dir::Down)))
+                    {
+                        let f = behavior::fire_state(w, p);
+                        eng::set_block(w, cx, p, f, UPDATE_ALL, UPDATE_LIMIT);
+                    }
+                });
+            }
+        }
+
+        // ServerExplosion.isSmall()
+        let small = b.radius < 2.0 || !breaks;
+        let (particle, sound) = if wind {
+            (if small { 26 } else { 25 }, "entity.wind_charge.wind_burst")
+        } else {
+            (if small { 22 } else { 21 }, "entity.generic.explode")
+        };
+        let sid = atomic_data::sound_event_id(sound).unwrap_or(0);
+        for p in g.players.values() {
+            if p.dimension == dim && (p.x - c.0).powi(2) + (p.y - c.1).powi(2) + (p.z - c.2).powi(2) < 4096.0 {
+                let kb = knock.iter().find(|k| k.0 == p.entity_id).map(|k| (k.1[0], k.1[1], k.1[2]));
+                let _ = p.tx.try_send(encode_explode(c, kb, particle, sid, comp));
+            }
+        }
+    }
+
+    /// `hurtEntities`; returns the knockback of each hit player.
+    fn blast_entities(&self, g: &mut TenantInner, dim: Dimension, center: [f64; 3], b: &Blast, interner: &SectionInterner) -> Vec<(i32, [f64; 3])> {
+        let f = (b.radius * 2.0) as f64;
+        let wind = b.interaction == Interaction::Trigger;
+        let mult = if wind { 1.22f32 as f64 } else { 1.0 };
+        let reach = |x: f64, y: f64, z: f64| ((x - center[0]).powi(2) + (y - center[1]).powi(2) + (z - center[2]).powi(2)).sqrt() / f;
+        let push = |x: f64, y: f64, z: f64, k: f64| {
+            let d = [x - center[0], y - center[1], z - center[2]];
+            let l = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
+            if l == 0.0 {
+                [0.0; 3]
+            } else {
+                [d[0] / l * k, d[1] / l * k, d[2] / l * k]
+            }
+        };
+        let damage = |d: f64, seen: f32| {
+            let d1 = (1.0 - d) * seen as f64;
+            ((d1 * d1 + d1) / 2.0 * 7.0 * f + 1.0) as f32
+        };
+        let dtype = super::living::damage_id(if b.attacker.is_some() { "player_explosion" } else { "explosion" });
+        let mut knock = Vec::new();
+
+        let players: Vec<(i32, f64, f64, f64, f64, bool)> = g
+            .players
+            .values()
+            .filter(|p| p.dimension == dim && p.gamemode != 3 && p.vitals.health > 0.0)
+            .map(|p| (p.entity_id, p.x, p.y, p.z, if p.pose == 5 { 1.5 } else { 1.8 }, p.gamemode == 1))
+            .collect();
+        for (eid, x, y, z, h, creative) in players {
+            let d = reach(x, y, z);
+            if d > 1.0 {
+                continue;
+            }
+            let seen = seen_fraction(g.world_for_mut(dim), center, &Aabb::of_entity(x, y, z, 0.6, h));
+            if !wind {
+                self.damage_player_locked(g, eid, damage(d, seen), dtype, b.attacker, Some((0.0, 0.0, 0.0)));
+            }
+            let resist = g.players.get(&eid).map_or(0.0, |p| super::living::player_attribute(p, "explosion_knockback_resistance"));
+            let eye = if h < 1.6 { 1.27 } else { 1.62 };
+            let kb = push(x, y + eye, z, (1.0 - d) * seen as f64 * mult * (1.0 - resist));
+            if !creative || !wind {
+                knock.push((eid, kb));
+            }
+            if wind {
+                if let Some(p) = g.players.get_mut(&eid) {
+                    p.vitals.fall_distance = 0.0;
+                }
+            }
+        }
+
+        let mobs: Vec<i32> = g.mobs.iter().filter(|m| m.dimension == dim && m.health > 0.0 && Some(m.entity_id) != b.source).map(|m| m.entity_id).collect();
+        for eid in mobs {
+            let Some(i) = g.mobs.iter().position(|m| m.entity_id == eid) else { continue };
+            let (x, y, z) = (g.mobs[i].x, g.mobs[i].y, g.mobs[i].z);
+            let d = reach(x, y, z);
+            if d > 1.0 {
+                continue;
+            }
+            let (w, h) = mob_dims(g, i);
+            let seen = seen_fraction(g.world_for_mut(dim), center, &Aabb::of_entity(x, y, z, w, h));
+            if !wind {
+                let from = b.attacker.and_then(|a| g.players.get(&a).map(|p| (a, p.x, p.z)));
+                let r = self.hurt_mob_at(g, i, damage(d, seen), dtype, from);
+                if r.died {
+                    let seed = g.world_for_mut(dim).rand_u64();
+                    self.kill_mob_locked(g, i, b.attacker, 0, seed, interner);
+                    continue;
+                }
+            }
+            let kb = push(x, y + h * 0.85, z, (1.0 - d) * seen as f64 * mult);
+            let m = &mut g.mobs[i];
+            m.vx += kb[0];
+            m.vy += kb[1];
+            m.vz += kb[2];
+            self.sync_mob_motion(g, i);
+        }
+
+        // Items have 5 health; primed TNT and falling blocks are only pushed.
+        let mut gone = Vec::new();
+        for i in (0..g.dropped_items.len()).rev() {
+            let (idim, x, y, z) = (g.dropped_items[i].dimension, g.dropped_items[i].x, g.dropped_items[i].y, g.dropped_items[i].z);
+            let d = reach(x, y, z);
+            if idim != dim || d > 1.0 {
+                continue;
+            }
+            let seen = seen_fraction(g.world_for_mut(dim), center, &Aabb::of_entity(x, y, z, 0.25, 0.25));
+            let name = atomic_protocol::items::item_name(g.dropped_items[i].item.item_id);
+            if !wind && name != "nether_star" && damage(d, seen) >= 5.0 {
+                gone.push(g.dropped_items.remove(i).entity_id);
+                continue;
+            }
+            let kb = push(x, y + 0.2125, z, (1.0 - d) * seen as f64 * mult);
+            let it = &mut g.dropped_items[i];
+            it.vx += kb[0];
+            it.vy += kb[1];
+            it.vz += kb[2];
+        }
+        if !gone.is_empty() {
+            g.broadcast_dim(dim, encode_remove_entities(&gone, self.compression));
+        }
+        for i in 0..g.primed_tnts.len() {
+            let t = &g.primed_tnts[i];
+            let (tdim, eid, x, y, z) = (t.dimension, t.entity_id, t.x, t.y, t.z);
+            let d = reach(x, y, z);
+            if tdim != dim || d > 1.0 || Some(eid) == b.source {
+                continue;
+            }
+            let seen = seen_fraction(g.world_for_mut(dim), center, &Aabb::of_entity(x, y, z, 0.98, 0.98));
+            let kb = push(x, y, z, (1.0 - d) * seen as f64 * mult);
+            let t = &mut g.primed_tnts[i];
+            t.vx += kb[0];
+            t.vy += kb[1];
+            t.vz += kb[2];
+        }
+        knock
+    }
+
+    /// `BlockBehaviour.onExplosionHit` for destructive explosions.
+    fn blast_blocks(&self, g: &mut TenantInner, dim: Dimension, positions: &[BlockPos], radius: f32, decay: bool, interner: &SectionInterner) {
+        let mut stacks: Vec<(BlockPos, ItemStack)> = Vec::new();
+        let tnt_explodes = g.gamerules.get_bool(rule::TNT_EXPLODES);
+        let drops_on = g.gamerules.get_bool(rule::DO_TILE_DROPS);
+        for &p in positions {
+            let st = g.world_for_mut(dim).get_block(p);
+            if blocks::is_air(st) {
+                continue;
+            }
+            let tnt = block_class(st) == C::TntBlock;
+            if !tnt && drops_on {
+                let seed = g.world_for_mut(dim).rand_u64();
+                for mut s in blocks::roll_block_drops_any_tool(st, seed) {
+                    if decay {
+                        // explosion_decay: each item survives with probability 1 / radius
+                        let w = g.world_for_mut(dim);
+                        s.count = (0..s.count).filter(|_| w.rand_f32() <= 1.0 / radius).count() as u8;
+                    }
+                    if s.count > 0 {
+                        merge_stack(&mut stacks, p, s);
+                    }
+                }
+            }
+            self.set_state(g, dim, interner, p, blocks::AIR, 3);
+            if tnt && tnt_explodes {
+                self.spawn_primed_tnt_locked(g, dim, p);
+                let fuse = 10 + g.world_for_mut(dim).rand_int(20) as u16;
+                if let Some(t) = g.primed_tnts.last_mut() {
+                    t.fuse_ticks = fuse;
+                }
+            }
+        }
+        for (p, s) in stacks {
+            self.pop_resource(g, dim, p, s);
+        }
+    }
+
+    /// Blocks reacting to a wind burst (`explosion.canTriggerBlocks()`).
+    fn wind_trigger(&self, g: &mut TenantInner, dim: Dimension, p: BlockPos, interner: &SectionInterner) {
+        let st = g.world_for_mut(dim).get_block(p);
+        let prop = |n: &str| atomic_data::block_state::get_property(st, n);
+        let toggled = |n: &str| {
+            let v = if prop(n) == Some("true") { "false" } else { "true" };
+            atomic_data::block_state::with_property(st, n, v).unwrap_or(st)
+        };
+        let name = atomic_data::block_def_for_state(st).name;
+        let free = prop("powered") == Some("false") && !name.starts_with("iron_");
+        match block_class(st) {
+            C::CandleBlock | C::CandleCakeBlock if prop("lit") == Some("true") => {
+                self.set_state(g, dim, interner, p, toggled("lit"), 11);
+            }
+            C::ButtonBlock if prop("powered") == Some("false") => self.world_act(g, dim, interner, |w, cx| eng::press_button(w, cx, p)),
+            C::LeverBlock => self.world_act(g, dim, interner, |w, cx| eng::pull_lever(w, cx, p)),
+            C::BellBlock => {
+                let f = prop("facing").and_then(Dir::from_name).unwrap_or(Dir::North);
+                self.world_act(g, dim, interner, |w, cx| behavior::ring_bell(w, cx, p, st, f));
+            }
+            _ if is_instance(st, C::DoorBlock) && free && prop("half") == Some("lower") => {
+                self.set_state(g, dim, interner, p, toggled("open"), 10);
+            }
+            _ if is_instance(st, C::TrapDoorBlock) && free => {
+                self.set_state(g, dim, interner, p, toggled("open"), 2);
+            }
+            _ if is_instance(st, C::FenceGateBlock) && free => {
+                self.set_state(g, dim, interner, p, toggled("open"), 3);
+            }
+            _ => {}
+        }
+    }
+}
+
+/// `ServerExplosion.addOrAppendStack` (at most 16 items per merged drop).
+fn merge_stack(stacks: &mut Vec<(BlockPos, ItemStack)>, pos: BlockPos, mut s: ItemStack) {
+    for (_, t) in stacks.iter_mut() {
+        if t.can_stack_with(&s) && t.count < 16 {
+            let n = (16 - t.count).min(s.count);
+            t.count += n;
+            s.count -= n;
+            if s.count == 0 {
+                return;
+            }
+        }
+    }
+    stacks.push((pos, s));
+}

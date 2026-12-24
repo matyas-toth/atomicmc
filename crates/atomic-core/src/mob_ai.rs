@@ -53,6 +53,7 @@ pub struct MobExt {
     pub attributes: Vec<crate::vanilla::attributes::AttrOverride>,
     /// Vanilla `lastHurt` (damage of the last hit inside the invulnerability window).
     pub last_hurt: f32,
+    pub effects: crate::combat::ActiveEffects,
 }
 
 pub struct WorldMob {
@@ -109,6 +110,7 @@ pub struct VehicleEntity {
     pub passenger_eid: Option<i32>,
     /// Lazy 27-slot mobile container for ChestMinecart & HopperMinecart (0 heap bytes for Boat/Minecart!).
     pub container: Option<Box<[ItemStack; 27]>>,
+    pub phys: crate::vanilla::vehicle::VehiclePhys,
 }
 
 impl WorldMob {
@@ -821,6 +823,12 @@ pub enum ProjectileKind {
     WitherSkull { blue: bool },
     Snowball,
     Egg,
+    ExperienceBottle,
+    /// Splash or lingering potion; contents in `ArrowProjectile::item`.
+    Potion { lingering: bool },
+    /// Ghast fireball with its explosion power.
+    Fireball { power: u8 },
+    SmallFireball,
 }
 
 impl ProjectileKind {
@@ -834,6 +842,11 @@ impl ProjectileKind {
             ProjectileKind::WitherSkull { .. } => "wither_skull",
             ProjectileKind::Snowball => "snowball",
             ProjectileKind::Egg => "egg",
+            ProjectileKind::ExperienceBottle => "experience_bottle",
+            ProjectileKind::Potion { lingering: false } => "splash_potion",
+            ProjectileKind::Potion { lingering: true } => "lingering_potion",
+            ProjectileKind::Fireball { .. } => "fireball",
+            ProjectileKind::SmallFireball => "small_fireball",
         }
     }
 
@@ -844,7 +857,10 @@ impl ProjectileKind {
 
     /// `ThrowableProjectile` subclasses (gravity + drag before the move).
     pub fn is_throwable(&self) -> bool {
-        matches!(self, ProjectileKind::EnderPearl | ProjectileKind::Snowball | ProjectileKind::Egg)
+        matches!(
+            self,
+            ProjectileKind::EnderPearl | ProjectileKind::Snowball | ProjectileKind::Egg | ProjectileKind::ExperienceBottle | ProjectileKind::Potion { .. }
+        )
     }
 
     /// Kind + base damage for a summoned entity type name.
@@ -862,6 +878,13 @@ impl ProjectileKind {
             "ender_pearl" => (ProjectileKind::EnderPearl, 0.0),
             "snowball" => (ProjectileKind::Snowball, 0.0),
             "egg" => (ProjectileKind::Egg, 0.0),
+            "experience_bottle" => (ProjectileKind::ExperienceBottle, 0.0),
+            "splash_potion" => (ProjectileKind::Potion { lingering: false }, 0.0),
+            "lingering_potion" => (ProjectileKind::Potion { lingering: true }, 0.0),
+            "wind_charge" => (ProjectileKind::WindCharge, 0.0),
+            "wither_skull" => (ProjectileKind::WitherSkull { blue: false }, 8.0),
+            "fireball" => (ProjectileKind::Fireball { power: 1 }, 6.0),
+            "small_fireball" => (ProjectileKind::SmallFireball, 5.0),
             _ => return None,
         })
     }
@@ -887,6 +910,58 @@ pub struct ArrowProjectile {
     pub life: u16,
     /// Block state the arrow is stuck in (`lastState`).
     pub last_state: u16,
+    /// `isCritArrow`
+    pub crit: bool,
+    /// On fire (Flame bows): ignites what it hits.
+    pub fire: bool,
+    /// `ThrownTrident.dealtDamage`
+    pub dealt: bool,
+    /// Returning loyalty trident.
+    pub no_physics: bool,
+    /// `Projectile.leftOwner`: the owner can be hit again.
+    pub left_owner: bool,
+    pub shake: u8,
+    /// `AbstractArrow.Pickup`: 0 disallowed, 1 allowed, 2 creative only.
+    pub pickup: u8,
+    /// Weapon that fired it (enchantments).
+    pub weapon: ItemStack,
+    /// Pickup item / potion contents.
+    pub item: ItemStack,
+    /// Entities already pierced.
+    pub hit_ids: Vec<i32>,
+}
+
+impl ArrowProjectile {
+    pub fn new(dimension: Dimension, kind: ProjectileKind, pos: [f64; 3], vel: [f64; 3], damage: f32) -> Self {
+        ArrowProjectile {
+            entity_id: 0,
+            uuid: Uuid::nil(),
+            shooter_id: -1,
+            dimension,
+            kind,
+            x: pos[0],
+            y: pos[1],
+            z: pos[2],
+            vx: vel[0],
+            vy: vel[1],
+            vz: vel[2],
+            damage,
+            age_ticks: 0,
+            in_ground: false,
+            life: 0,
+            last_state: 0,
+            crit: false,
+            fire: false,
+            dealt: false,
+            no_physics: false,
+            left_owner: false,
+            shake: 0,
+            pickup: 0,
+            weapon: ItemStack::EMPTY,
+            item: ItemStack::EMPTY,
+            hit_ids: Vec::new(),
+        }
+    }
 }
 
 /// Persistent AoE status-effect cloud (Lingering Potions & Ender Dragon Breath!).

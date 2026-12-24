@@ -153,24 +153,14 @@ pub fn restore_entities(g: &mut TenantInner, saved: &[String], mut alloc: impl F
             n if ProjectileKind::for_summon(n).is_some() => {
                 let (kind, damage) = ProjectileKind::for_summon(n).unwrap();
                 let m = read_vec3(&c, "Motion");
-                g.arrows.push(ArrowProjectile {
-                    entity_id: eid,
-                    uuid,
-                    shooter_id: -1,
-                    dimension: dim,
-                    kind,
-                    x: pos.0,
-                    y: pos.1,
-                    z: pos.2,
-                    vx: m.0,
-                    vy: m.1,
-                    vz: m.2,
-                    damage: c.get("damage").and_then(Tag::as_f64).map_or(damage, |d| d as f32),
-                    age_ticks: 0,
-                    in_ground: c.get("inGround").and_then(Tag::as_f64).is_some_and(|v| v != 0.0),
-                    life: c.get("life").and_then(Tag::as_f64).unwrap_or(0.0) as u16,
-                    last_state: 0,
-                });
+                let damage = c.get("damage").and_then(Tag::as_f64).map_or(damage, |d| d as f32);
+                let mut a = ArrowProjectile::new(dim, kind, [pos.0, pos.1, pos.2], [m.0, m.1, m.2], damage);
+                a.entity_id = eid;
+                a.uuid = uuid;
+                a.in_ground = c.get("inGround").and_then(Tag::as_f64).is_some_and(|v| v != 0.0);
+                a.life = c.get("life").and_then(Tag::as_f64).unwrap_or(0.0) as u16;
+                a.pickup = c.get("pickup").and_then(Tag::as_f64).unwrap_or(0.0) as u8;
+                g.arrows.push(a);
             }
             n => {
                 let Some(etype) = atomic_data::entity_id_by_name(n) else { continue };
@@ -201,6 +191,7 @@ pub fn restore_entities(g: &mut TenantInner, saved: &[String], mut alloc: impl F
                         vz: 0.0,
                         passenger_eid: None,
                         container,
+                        phys: Default::default(),
                     });
                 } else if def.is_some_and(|d| d.flags & atomic_data::entity_flags::MOB != 0) {
                     let mut mob = WorldMob::new(eid, uuid, etype, dim, pos.0, pos.1, pos.2);

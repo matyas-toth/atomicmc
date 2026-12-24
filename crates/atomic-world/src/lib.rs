@@ -1,6 +1,7 @@
 pub mod behavior;
 pub mod blocks;
 pub mod bonemeal;
+pub mod explosion;
 pub mod fluids;
 pub mod generated_worldgen;
 pub mod generator;

@@ -27,7 +27,7 @@ pub fn damage_tags(dtype: i32) -> u64 {
 }
 
 /// `MobEffect.shouldApplyEffectTickThisTick` for the effects AtomicMC simulates.
-fn should_apply(effect: u8, t: i32, amp: u8) -> bool {
+pub(crate) fn should_apply(effect: u8, t: i32, amp: u8) -> bool {
     let period = |base: i32| {
         let i = base >> amp.min(31);
         if i > 0 { t % i == 0 } else { true }

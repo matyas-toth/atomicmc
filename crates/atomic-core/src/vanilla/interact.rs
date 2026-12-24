@@ -792,7 +792,8 @@ impl TenantRuntime {
                 if dim != Dimension::TheNether {
                     self.set_state(g, dim, interner, pos, blocks::AIR, 3);
                     let at = (pos.x as f64 + 0.5, pos.y as f64 + 0.5, pos.z as f64 + 0.5);
-                    self.detonate_explosion_at_locked(g, dim, at, 5.0, g.meta.world_age.max(0) as u64, interner);
+                    let blast = super::blast::Blast { fire: true, ..super::blast::Blast::new(5.0, super::blast::Interaction::Block) };
+                    self.explode(g, dim, at, blast, interner);
                     return Use::Success;
                 }
                 self.block_sound(g, dim, pos, "block.respawn_anchor.set_spawn", 1.0, 1.0, None);

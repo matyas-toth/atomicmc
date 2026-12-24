@@ -267,7 +267,8 @@ pub fn tick_projectile(world: &TenantWorld, a: &mut ArrowProjectile, targets: &[
     let tick_count = a.age_ticks as f64;
     let dims = match a.kind {
         ProjectileKind::Arrow { .. } | ProjectileKind::Trident { .. } => (0.5, 0.5),
-        ProjectileKind::WindCharge | ProjectileKind::WitherSkull { .. } => (0.3125, 0.3125),
+        ProjectileKind::WindCharge | ProjectileKind::WitherSkull { .. } | ProjectileKind::SmallFireball => (0.3125, 0.3125),
+        ProjectileKind::Fireball { .. } => (1.0, 1.0),
         _ => (0.25, 0.25),
     };
     let mut step = ProjectileStep { old_pos: [a.x, a.y, a.z], ..Default::default() };
@@ -280,6 +281,15 @@ pub fn tick_projectile(world: &TenantWorld, a: &mut ArrowProjectile, targets: &[
         return step;
     }
 
+    // Projectile.checkLeftOwner: a few ticks of flight clear the shooter's box
+    a.left_owner = tick_count > 5.0;
+    if a.no_physics {
+        a.x += a.vx;
+        a.y += a.vy;
+        a.z += a.vz;
+        step.moved = true;
+        return step;
+    }
     if a.kind.is_arrow_like() {
         let bp = BlockPos::new(pos[0].floor() as i32, pos[1].floor() as i32, pos[2].floor() as i32);
         let st = world.get_block(bp);
@@ -365,7 +375,12 @@ pub fn tick_projectile(world: &TenantWorld, a: &mut ArrowProjectile, targets: &[
         }
     } else {
         let (gravity, inertia) = match a.kind {
-            ProjectileKind::WindCharge | ProjectileKind::WitherSkull { .. } => (0.0, 1.0),
+            ProjectileKind::WindCharge | ProjectileKind::WitherSkull { .. } | ProjectileKind::Fireball { .. } | ProjectileKind::SmallFireball => (0.0, 1.0),
+            ProjectileKind::ExperienceBottle | ProjectileKind::Potion { .. } => {
+                let in_water = projectile_in_water(world, pos, dims);
+                let g = if matches!(a.kind, ProjectileKind::ExperienceBottle) { 0.07 } else { 0.05 };
+                (g, if in_water { 0.8f32 } else { 0.99f32 } as f64)
+            }
             _ => {
                 let in_water = projectile_in_water(world, pos, dims);
                 (0.03, if in_water { 0.8f32 } else { 0.99f32 } as f64)
