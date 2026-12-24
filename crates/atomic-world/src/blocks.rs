@@ -10,6 +10,8 @@ use atomic_protocol::items::{self, ItemStack};
 
 // Core terrain & ores
 pub const AIR: u16 = 0;
+pub const VOID_AIR: u16 = 14013;
+pub const CAVE_AIR: u16 = 14014;
 pub const STONE: u16 = 1;
 pub const GRASS_BLOCK: u16 = 9;
 pub const DIRT: u16 = 10;
@@ -131,7 +133,8 @@ pub const OAK_DOOR_UPPER_OPEN: u16 = 4687;
 
 #[inline]
 pub const fn is_air(state: u16) -> bool {
-    state == AIR
+    // `air`, `void_air` and `cave_air`
+    state == AIR || state == VOID_AIR || state == CAVE_AIR
 }
 
 #[inline]

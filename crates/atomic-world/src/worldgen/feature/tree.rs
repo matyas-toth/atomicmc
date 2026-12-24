@@ -1129,14 +1129,14 @@ impl Shape {
         self.bits[self.at(p.x - self.lo.x, p.y - self.lo.y, p.z - self.lo.z)]
     }
 
-    /// `forAllFaces`: per axis Z, X, Y (`AxisCycle` NONE, FORWARD, BACKWARD).
+    /// `forAllFaces`: per axis Z, Y, X (`AxisCycle` NONE, FORWARD, BACKWARD).
     pub fn faces(&self) -> Vec<(Dir, BlockPos)> {
         let mut out = Vec::new();
         // (scan axis, outer axis, middle axis, negative face, positive face)
         for (axis, a, b, neg, pos) in [
             (2usize, 0usize, 1usize, Dir::North, Dir::South),
-            (0, 1, 2, Dir::West, Dir::East),
             (1, 2, 0, Dir::Down, Dir::Up),
+            (0, 1, 2, Dir::West, Dir::East),
         ] {
             for i in 0..self.size[a] {
                 for j in 0..self.size[b] {

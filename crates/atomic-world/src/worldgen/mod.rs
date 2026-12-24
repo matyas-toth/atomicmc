@@ -17,6 +17,7 @@ pub mod level;
 pub mod noise;
 pub mod noise_chunk;
 pub mod pipeline;
+mod pos_set;
 pub mod proto;
 pub mod providers;
 pub mod random;

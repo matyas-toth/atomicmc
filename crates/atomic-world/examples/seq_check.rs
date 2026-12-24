@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 fn main() {
+    let watch = std::env::var("WATCH").ok();
     let verbose = std::env::var("ONLY").ok();
     for path in std::env::args().skip(1) {
         let stem = std::path::Path::new(&path).file_stem().unwrap().to_string_lossy().into_owned();
@@ -40,7 +41,10 @@ fn main() {
                 }
             }
             let (d, trace) = g.decorate_with(*cx, *cz, near, true);
-            for (p, _, f) in trace {
+            for (p, s, f) in trace {
+                if watch.as_deref() == Some(&format!("{},{},{}", p.x, p.y, p.z)) {
+                    println!("  write by {cx},{cz} {f}: {}", atomic_data::block_state::state_to_string(s));
+                }
                 by.insert((p.x, p.y, p.z), (f, (*cx, *cz)));
             }
             for (p, s) in &d.blocks {
