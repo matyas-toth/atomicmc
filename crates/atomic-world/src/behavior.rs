@@ -1038,7 +1038,7 @@ fn leaf_distance(st: u16) -> i32 {
     }
 }
 
-fn leaves_distance_state(w: &TenantWorld, pos: BlockPos, st: u16) -> u16 {
+pub(crate) fn leaves_distance_state(w: &TenantWorld, pos: BlockPos, st: u16) -> u16 {
     let mut i = 7;
     for d in Dir::ALL {
         i = i.min(leaf_distance(w.get_block(rel(pos, d))) + 1);

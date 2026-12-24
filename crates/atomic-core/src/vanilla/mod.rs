@@ -15,6 +15,7 @@ pub mod entity_data;
 pub mod entity_nbt;
 pub mod entity_tick;
 pub mod gamerules;
+pub mod interact;
 pub mod living;
 pub mod menu;
 pub mod nbt;

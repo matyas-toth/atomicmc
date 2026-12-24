@@ -1230,6 +1230,13 @@ pub fn encode_level_event(
     })
 }
 
+pub fn encode_open_sign_editor(pos: BlockPos, front: bool, compression: Option<usize>) -> Bytes {
+    build_packet(play_cb::OPEN_SIGN_EDITOR, compression, |w| {
+        w.write_position(pos);
+        w.write_bool(front);
+    })
+}
+
 /// `ClientboundSoundPacket` for a registered sound event.
 #[allow(clippy::too_many_arguments)]
 pub fn encode_sound(

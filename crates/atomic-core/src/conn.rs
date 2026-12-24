@@ -633,7 +633,8 @@ fn dispatch_play_packet(
             }
         }
         play_sb::USE_ITEM => {
-            if let Ok((hand, _seq, yaw, pitch)) = decode_use_item(payload) {
+            if let Ok((hand, seq, yaw, pitch)) = decode_use_item(payload) {
+                tenant.ack_block_changes(entity_id, seq);
                 let tick = tenant.game_time.load(Ordering::Relaxed);
                 tenant.handle_use_item(entity_id, hand, Some((yaw, pitch)), tick);
             }

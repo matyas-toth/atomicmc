@@ -114,6 +114,7 @@ pub mod play_cb {
     pub const MOVE_VEHICLE: i32 = 0x32;
     pub const OPEN_BOOK: i32 = 0x33;
     pub const OPEN_SCREEN: i32 = 0x34;
+    pub const OPEN_SIGN_EDITOR: i32 = 0x35;
     pub const PLAYER_ABILITIES: i32 = 0x39;
     pub const PLAYER_INFO_REMOVE: i32 = 0x3E;
     pub const PLAYER_INFO_UPDATE: i32 = 0x3F;

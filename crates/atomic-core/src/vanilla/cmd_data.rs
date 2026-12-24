@@ -339,14 +339,14 @@ impl TenantRuntime {
             return;
         };
         let tname = type_tok.strip_prefix("minecraft:").unwrap_or(type_tok).to_string();
-        let Some(etype) = atomic_data::entity_id_by_name(&tname) else {
+        if atomic_data::entity_id_by_name(&tname).is_none() {
             self.cmd_failure(
                 g,
                 src_eid,
                 Text::tr("argument.resource.not_found", vec![Text::lit(tname.clone()), Text::lit("minecraft:entity_type")]),
             );
             return;
-        };
+        }
         let pos = if a.len() >= 4 {
             match parse_vec3(&a[1..4], src, true) {
                 Some(p) => p,
@@ -372,8 +372,16 @@ impl TenantRuntime {
             self.cmd_failure(g, src_eid, Text::tr("commands.summon.invalidPosition", vec![]));
             return;
         }
+        match self.summon_entity(g, src.dim, &tname, pos, &nbt) {
+            Some(name) => self.cmd_success(g, src_eid, Text::tr("commands.summon.success", vec![name]), true),
+            None => self.cmd_failure(g, src_eid, Text::tr("commands.summon.failed", vec![])),
+        }
+    }
+
+    /// Create an entity of `tname` at `pos` from NBT and announce it; returns its display name.
+    pub(crate) fn summon_entity(&self, g: &mut TenantInner, dim: atomic_world::Dimension, tname: &str, pos: (f64, f64, f64), nbt: &Compound) -> Option<Text> {
+        let etype = atomic_data::entity_id_by_name(tname)?;
         let comp = self.compression;
-        let dim = src.dim;
         let eid = self.alloc_entity_id();
         let uuid = Uuid::new_v4();
         let motion = match nbt.get("Motion") {
@@ -384,14 +392,16 @@ impl TenantRuntime {
             ),
             _ => (0.0, 0.0, 0.0),
         };
+        let rotation = match nbt.get("Rotation") {
+            Some(Tag::List(l)) if l.len() == 2 => (l[0].as_f64().unwrap_or(0.0) as f32, l[1].as_f64().unwrap_or(0.0) as f32),
+            _ => (0.0, 0.0),
+        };
         let display: Text;
-        match tname.as_str() {
+        match tname {
             "item" => {
                 let stack = nbt.get("Item").and_then(Tag::as_compound).and_then(item_from_nbt).unwrap_or(ItemStack::EMPTY);
                 if stack.is_empty() {
-                    // Vanilla discards an item entity with an empty stack -> summon fails.
-                    self.cmd_failure(g, src_eid, Text::tr("commands.summon.failed", vec![]));
-                    return;
+                    return None;
                 }
                 let pickup = nbt.get("PickupDelay").and_then(Tag::as_f64).unwrap_or(0.0) as u16;
                 let age = nbt.get("Age").and_then(Tag::as_f64).unwrap_or(0.0) as u16;
@@ -519,16 +529,15 @@ impl TenantRuntime {
                 let def = atomic_data::entity_def(etype);
                 let summonable = def.is_some_and(|d| d.flags & atomic_data::entity_flags::SUMMONABLE != 0);
                 if !summonable {
-                    self.cmd_failure(g, src_eid, Text::tr("commands.summon.failed", vec![]));
-                    return;
+                    return None;
                 }
                 let is_mob = def.is_some_and(|d| d.flags & atomic_data::entity_flags::MOB != 0);
                 let is_vehicle = tname.ends_with("_boat")
                     || tname.ends_with("_raft")
-                    || matches!(tname.as_str(), "minecart" | "chest_minecart" | "hopper_minecart");
+                    || matches!(tname, "minecart" | "chest_minecart" | "hopper_minecart");
                 if is_vehicle {
                     use crate::mob_ai::{VehicleEntity, VehicleKind};
-                    let kind = match tname.as_str() {
+                    let kind = match tname {
                         "minecart" => VehicleKind::Minecart,
                         "chest_minecart" => VehicleKind::ChestMinecart,
                         "hopper_minecart" => VehicleKind::HopperMinecart,
@@ -536,7 +545,7 @@ impl TenantRuntime {
                     };
                     let container = matches!(kind, VehicleKind::ChestMinecart | VehicleKind::HopperMinecart)
                         .then(|| Box::new([ItemStack::EMPTY; 27]));
-                    g.broadcast_dim(dim, encode_spawn_entity(eid, uuid, etype as i32, pos.0, pos.1, pos.2, 0.0, 0.0, comp));
+                    g.broadcast_dim(dim, encode_spawn_entity(eid, uuid, etype as i32, pos.0, pos.1, pos.2, rotation.0, rotation.1, comp));
                     g.vehicles.push(VehicleEntity {
                         entity_id: eid,
                         uuid,
@@ -546,17 +555,15 @@ impl TenantRuntime {
                         x: pos.0,
                         y: pos.1,
                         z: pos.2,
-                        yaw: 0.0,
-                        pitch: 0.0,
+                        yaw: rotation.0,
+                        pitch: rotation.1,
                         vx: motion.0,
                         vy: motion.1,
                         vz: motion.2,
                         passenger_eid: None,
                         container,
                     });
-                    let msg = Text::tr("commands.summon.success", vec![Text::tr(format!("entity.minecraft.{tname}"), vec![])]);
-                    self.cmd_success(g, src_eid, msg, true);
-                    return;
+                    return Some(Text::tr(format!("entity.minecraft.{tname}"), vec![]));
                 }
                 if !is_mob {
                     // Entities with `clientTrackingRange == 0` (markers) are never sent to clients.
@@ -564,7 +571,7 @@ impl TenantRuntime {
                         .get(etype as usize)
                         .is_none_or(|t| t.tracking_range > 0);
                     if tracked {
-                        g.broadcast_dim(dim, encode_spawn_entity(eid, uuid, etype as i32, pos.0, pos.1, pos.2, 0.0, 0.0, comp));
+                        g.broadcast_dim(dim, encode_spawn_entity(eid, uuid, etype as i32, pos.0, pos.1, pos.2, rotation.0, rotation.1, comp));
                     }
                     let custom = nbt.get("CustomName").and_then(Tag::as_str).map(str::to_string);
                     g.generic_entities.push(crate::mob_ai::GenericEntity {
@@ -575,22 +582,21 @@ impl TenantRuntime {
                         x: pos.0,
                         y: pos.1,
                         z: pos.2,
-                        yaw: 0.0,
-                        pitch: 0.0,
+                        yaw: rotation.0,
+                        pitch: rotation.1,
                         nbt: (!nbt.is_empty()).then(|| Box::new(nbt.clone())),
                     });
                     let name = match custom {
                         Some(n) => Text::lit(n),
                         None => Text::tr(format!("entity.minecraft.{tname}"), vec![]),
                     };
-                    self.cmd_success(g, src_eid, Text::tr("commands.summon.success", vec![name]), true);
-                    return;
+                    return Some(name);
                 }
                 let mut mob = WorldMob::new(eid, uuid, etype, dim, pos.0, pos.1, pos.2);
                 mob.vx = motion.0;
                 mob.vy = motion.1;
                 mob.vz = motion.2;
-                apply_mob_nbt(&mut mob, &nbt);
+                apply_mob_nbt(&mut mob, nbt);
                 g.broadcast_dim(dim, encode_spawn_entity(eid, uuid, mob.entity_type(), pos.0, pos.1, pos.2, mob.yaw, 0.0, comp));
                 display = match mob.custom_name() {
                     Some(n) => Text::lit(n.to_string()),
@@ -599,6 +605,6 @@ impl TenantRuntime {
                 g.mobs.push(mob);
             }
         }
-        self.cmd_success(g, src_eid, Text::tr("commands.summon.success", vec![display]), true);
+        Some(display)
     }
 }

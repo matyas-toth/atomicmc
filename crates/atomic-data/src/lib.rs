@@ -19,6 +19,7 @@ pub mod generated {
     pub mod blocks;
     pub mod combat_data;
     pub mod entities;
+    pub mod interact;
     pub mod items;
     pub mod recipes;
     pub mod tags;
@@ -63,6 +64,15 @@ pub fn sound_event_id(name: &str) -> Option<i32> {
     MAP.get_or_init(|| include_str!("generated/sound_events.txt").lines().enumerate().map(|(i, n)| (n, i as i32)).collect())
         .get(name)
         .copied()
+}
+
+/// Id of a jukebox song (registry entries in file order, as synced to clients).
+pub fn jukebox_song_id(name: &str) -> Option<i32> {
+    const SONGS: [&str; 21] = [
+        "11", "13", "5", "blocks", "cat", "chirp", "creator", "creator_music_box", "far", "lava_chicken", "mall",
+        "mellohi", "otherside", "pigstep", "precipice", "relic", "stal", "strad", "tears", "wait", "ward",
+    ];
+    SONGS.iter().position(|n| *n == name).map(|i| i as i32)
 }
 
 /// Implementing class of a block state.
@@ -173,6 +183,32 @@ pub mod state_bits {
     pub fn path_air(s: u16) -> bool {
         get(s) & (1 << 31) != 0
     }
+}
+
+/// Outline (`getShape`) boxes of a block state, used for picking.
+pub fn outline_boxes(state_id: u16) -> &'static [[f64; 6]] {
+    use generated::interact::{OUTLINE_BOXES, OUTLINE_LEN, OUTLINE_START, STATE_OUTLINE_BYTES};
+    let i = state_id as usize * 2;
+    if i + 1 >= STATE_OUTLINE_BYTES.len() {
+        return &[];
+    }
+    let sh = u16::from_le_bytes([STATE_OUTLINE_BYTES[i], STATE_OUTLINE_BYTES[i + 1]]) as usize;
+    let s = OUTLINE_START[sh] as usize;
+    &OUTLINE_BOXES[s..s + OUTLINE_LEN[sh] as usize]
+}
+
+pub use generated::interact::SoundType;
+
+/// `BlockState.getSoundType()`.
+pub fn sound_type(state_id: u16) -> &'static SoundType {
+    use generated::interact::{BLOCK_SOUND_TYPE, SOUND_TYPES};
+    &SOUND_TYPES[BLOCK_SOUND_TYPE.get(state_to_block_id(state_id) as usize).copied().unwrap_or(0) as usize]
+}
+
+/// Composter chance of an item path.
+pub fn compost_chance(item: &str) -> Option<f32> {
+    use generated::interact::COMPOSTABLES;
+    COMPOSTABLES.binary_search_by_key(&item, |e| e.0).ok().map(|i| COMPOSTABLES[i].1)
 }
 
 /// Per-state block properties dumped from the Paper runtime (`tools/gen_block_props.py`).

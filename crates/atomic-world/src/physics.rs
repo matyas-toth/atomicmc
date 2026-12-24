@@ -109,9 +109,16 @@ pub struct BlockHit {
     pub face: u8,
 }
 
-/// `VoxelShape.clip` for the collision shape of `state` at `pos`.
-fn clip_shape(state: u16, pos: BlockPos, from: [f64; 3], to: [f64; 3]) -> Option<BlockHit> {
-    let boxes = atomic_data::collision_boxes(state);
+/// `ClipContext.Fluid`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ClipFluid {
+    None,
+    SourceOnly,
+    Any,
+}
+
+/// `VoxelShape.clip` of `boxes` (block-local) at `pos`.
+fn clip_shape(boxes: &[[f64; 6]], pos: BlockPos, from: [f64; 3], to: [f64; 3]) -> Option<BlockHit> {
     if boxes.is_empty() {
         return None;
     }
@@ -146,8 +153,42 @@ fn clip_shape(state: u16, pos: BlockPos, from: [f64; 3], to: [f64; 3]) -> Option
     face.map(|f| BlockHit { pos, loc: [from[0] + t * d[0], from[1] + t * d[1], from[2] + t * d[2]], face: f })
 }
 
-/// `Level.clip` with `ClipContext.Block.COLLIDER` and `Fluid.NONE` (`BlockGetter.traverseBlocks`).
+/// `Level.clip` with `ClipContext.Block.COLLIDER` and `Fluid.NONE`.
 pub fn clip_blocks(world: &TenantWorld, from: [f64; 3], to: [f64; 3]) -> Option<BlockHit> {
+    traverse_blocks(from, to, |p| clip_shape(atomic_data::collision_boxes(world.get_block(p)), p, from, to))
+}
+
+/// `Level.clip` with `ClipContext.Block.OUTLINE` and the given fluid mode (player picking).
+pub fn clip_outline(world: &TenantWorld, from: [f64; 3], to: [f64; 3], fluid: ClipFluid) -> Option<BlockHit> {
+    traverse_blocks(from, to, |p| {
+        let st = world.get_block(p);
+        if blocks::is_air(st) {
+            return None;
+        }
+        let block = clip_shape(atomic_data::outline_boxes(st), p, from, to);
+        let f = crate::fluids::Fluid::of(st);
+        let pick = match fluid {
+            ClipFluid::None => false,
+            ClipFluid::SourceOnly => f.source,
+            ClipFluid::Any => !f.is_empty(),
+        };
+        if !pick {
+            return block;
+        }
+        let above = crate::fluids::Fluid::of(world.get_block(BlockPos::new(p.x, p.y + 1, p.z)));
+        let h = if above.kind == f.kind { 1.0 } else { f.own_height() as f64 };
+        let liquid = clip_shape(&[[0.0, 0.0, 0.0, 1.0, h, 1.0]], p, from, to);
+        let d2 = |h: &Option<BlockHit>| h.map_or(f64::MAX, |h| (0..3).map(|i| (h.loc[i] - from[i]).powi(2)).sum::<f64>());
+        if d2(&block) <= d2(&liquid) {
+            block
+        } else {
+            liquid
+        }
+    })
+}
+
+/// `BlockGetter.traverseBlocks`.
+fn traverse_blocks(from: [f64; 3], to: [f64; 3], test: impl Fn(BlockPos) -> Option<BlockHit>) -> Option<BlockHit> {
     if from == to {
         return None;
     }
@@ -155,10 +196,7 @@ pub fn clip_blocks(world: &TenantWorld, from: [f64; 3], to: [f64; 3]) -> Option<
     let end = lerp(-1.0e-7, to, from);
     let start = lerp(-1.0e-7, from, to);
     let mut c = [start[0].floor() as i32, start[1].floor() as i32, start[2].floor() as i32];
-    let check = |c: [i32; 3]| {
-        let p = BlockPos::new(c[0], c[1], c[2]);
-        clip_shape(world.get_block(p), p, from, to)
-    };
+    let check = |c: [i32; 3]| test(BlockPos::new(c[0], c[1], c[2]));
     if let Some(h) = check(c) {
         return Some(h);
     }

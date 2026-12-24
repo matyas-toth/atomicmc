@@ -136,6 +136,8 @@ impl WorldMutationEvents {
         self.entity_checks.extend(o.entity_checks);
         self.spawns.extend(o.spawns);
         self.grow_trees.extend(o.grow_trees);
+        self.features.extend(o.features);
+        self.items.extend(o.items);
         self.fluids_ns += o.fluids_ns;
         self.redstone_ns += o.redstone_ns;
     }
@@ -176,6 +178,10 @@ pub struct WorldMutationEvents {
     pub spawns: Vec<(&'static str, BlockPos, crate::vredstone::Dir)>,
     /// Saplings ready to grow into a tree: (pos, sapling state).
     pub grow_trees: Vec<(BlockPos, u16)>,
+    /// Configured features to place on the live world (bone meal): (id, pos).
+    pub features: Vec<(&'static str, BlockPos)>,
+    /// `Block.popResource`: (pos, item path, count).
+    pub items: Vec<(BlockPos, &'static str, u8)>,
     pub fluids_ns: u64,
     pub redstone_ns: u64,
 }

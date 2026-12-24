@@ -524,13 +524,13 @@ pub fn after_set(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, old: u16, stat
 }
 
 /// `Level.removeBlock(pos, false)` (sets the fluid's legacy block).
-pub(crate) fn remove_block(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos) {
+pub fn remove_block(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos) {
     let st = w.get_block(pos);
     set_block(w, cx, pos, crate::fluids::legacy_block_of(st), UPDATE_ALL, UPDATE_LIMIT);
 }
 
 /// `Level.destroyBlock(pos, drop)`: removal with drops reported to the caller.
-pub(crate) fn destroy_block(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, drop: bool, recursion: i32) {
+pub fn destroy_block(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, drop: bool, recursion: i32) {
     let st = w.get_block(pos);
     if blocks::is_air(st) {
         return;
@@ -648,7 +648,7 @@ fn update_or_destroy(w: &mut TenantWorld, cx: &mut Cx, old: u16, new: u16, pos: 
 }
 
 /// `BlockStateBase.updateNeighbourShapes`.
-fn update_neighbour_shapes(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, state: u16, flags: u32, limit: i32) {
+pub(crate) fn update_neighbour_shapes(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, state: u16, flags: u32, limit: i32) {
     for d in Dir::SHAPE_ORDER {
         let np = rel(pos, d);
         neighbor_shape_changed(w, cx, d.opposite(), np, pos, state, flags, limit);
@@ -1488,7 +1488,7 @@ fn wire_is_dot(st: u16) -> bool {
     Dir::HORIZONTAL.iter().all(|d| prop(st, d.name()).unwrap_or("none") == "none")
 }
 
-fn wire_cross(st: u16) -> u16 {
+pub(crate) fn wire_cross(st: u16) -> u16 {
     let mut s = st;
     for d in Dir::HORIZONTAL {
         s = set(s, d.name(), "side");
@@ -1732,7 +1732,7 @@ fn diode_alternate_signal(w: &TenantWorld, cx: &Cx, pos: BlockPos, st: u16, diod
     control_input_signal(w, cx, rel(pos, a), a, diodes_only).max(control_input_signal(w, cx, rel(pos, b), b, diodes_only))
 }
 
-fn repeater_locked(w: &TenantWorld, cx: &Cx, pos: BlockPos, st: u16) -> bool {
+pub(crate) fn repeater_locked(w: &TenantWorld, cx: &Cx, pos: BlockPos, st: u16) -> bool {
     diode_alternate_signal(w, cx, pos, st, true) > 0
 }
 
@@ -1822,7 +1822,7 @@ fn diode_check_tick_on_neighbor(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos,
     }
 }
 
-fn comparator_refresh(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
+pub fn comparator_refresh(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
     let out = comparator_output(w, cx, pos, st);
     let prev = {
         let v = vr(w);
@@ -2544,7 +2544,7 @@ fn is_stairs(st: u16) -> bool {
 }
 
 /// `StairBlock.getStairsShape`.
-fn stairs_shape(w: &TenantWorld, pos: BlockPos, st: u16) -> &'static str {
+pub(crate) fn stairs_shape(w: &TenantWorld, pos: BlockPos, st: u16) -> &'static str {
     let d = facing(st);
     let half = prop(st, "half");
     let front = w.get_block(rel(pos, d));
@@ -2758,7 +2758,7 @@ fn plant_update_shape(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, 
 }
 
 /// `NoteBlock.setInstrument`: a mob head above wins, otherwise the block below.
-fn note_block_instrument(w: &TenantWorld, pos: BlockPos, st: u16) -> u16 {
+pub(crate) fn note_block_instrument(w: &TenantWorld, pos: BlockPos, st: u16) -> u16 {
     use atomic_data::state_props as sp;
     let above = sp::instrument(w.get_block(rel(pos, Dir::Up)));
     let ins = if sp::instrument_works_above(above) {
@@ -2817,31 +2817,59 @@ fn scaffolding_tick(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
 /// `DaylightDetectorBlock.updateSignalStrength` for every detector (called when
 /// `gameTime % 20 == 0`). `sky_darken` is `Level.getSkyDarken()`, `sun_angle` is
 /// `getSunAngle(1.0)` in radians.
+pub fn update_daylight_detector(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, sky_darken: i32, sun_angle: f32) {
+    let st = w.get_block(pos);
+    if !block_named(st, "daylight_detector") {
+        return;
+    }
+    let sky = if w.dimension == crate::Dimension::Overworld { crate::lighting::sample_light_at(w, pos).0 as i32 } else { 0 };
+    let mut i = sky - sky_darken;
+    if flag(st, "inverted") {
+        i = 15 - i;
+    } else if i > 0 {
+        let f = if sun_angle < std::f32::consts::PI { 0.0 } else { std::f32::consts::TAU };
+        let a = sun_angle + (f - sun_angle) * 0.2;
+        i = (i as f32 * a.cos()).round() as i32;
+    }
+    let i = i.clamp(0, 15) as u8;
+    if int(st, "power") != i {
+        set_block(w, cx, pos, seti(st, "power", i), UPDATE_ALL, UPDATE_LIMIT);
+    }
+}
+
+/// `RedStoneWireBlock.useWithoutItem`: switch between dot and cross.
+pub fn wire_toggle(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos) -> bool {
+    let st = w.get_block(pos);
+    if kind(st) != Kind::Wire || !(wire_is_cross(st) || wire_is_dot(st)) {
+        return false;
+    }
+    let base = atomic_data::block_def(bid(st)).default_state;
+    let base = if wire_is_cross(st) { base } else { wire_cross(base) };
+    let ns = wire_connection_state(w, pos, seti(base, "power", int(st, "power")));
+    if ns == st {
+        return false;
+    }
+    set_block(w, cx, pos, ns, UPDATE_ALL, UPDATE_LIMIT);
+    // updatesOnShapeChange
+    for d in Dir::HORIZONTAL {
+        let c = |s: u16| prop(s, d.name()).unwrap_or("none") != "none";
+        let p = rel(pos, d);
+        if c(st) != c(ns) && is_conductor(w.get_block(p)) {
+            update_neighbors_at_except(w, cx, p, bid(ns), d.opposite());
+        }
+    }
+    true
+}
+
+/// `DaylightDetectorBlockEntity.tick` for every detector.
 pub fn update_daylight_detectors(w: &mut TenantWorld, cx: &mut Cx, sky_darken: i32, sun_angle: f32) {
     if w.daylight_detectors.is_empty() {
         return;
     }
-    let has_sky = w.dimension == crate::Dimension::Overworld;
     let mut list: Vec<BlockPos> = w.daylight_detectors.iter().copied().collect();
     list.sort_by_key(|p| (p.x, p.y, p.z));
     for pos in list {
-        let st = w.get_block(pos);
-        if !block_named(st, "daylight_detector") {
-            continue;
-        }
-        let sky = if has_sky { crate::lighting::sample_light_at(w, pos).0 as i32 } else { 0 };
-        let mut i = sky - sky_darken;
-        if flag(st, "inverted") {
-            i = 15 - i;
-        } else if i > 0 {
-            let f = if sun_angle < std::f32::consts::PI { 0.0 } else { std::f32::consts::TAU };
-            let a = sun_angle + (f - sun_angle) * 0.2;
-            i = (i as f32 * a.cos()).round() as i32;
-        }
-        let i = i.clamp(0, 15) as u8;
-        if int(st, "power") != i {
-            set_block(w, cx, pos, seti(st, "power", i), UPDATE_ALL, UPDATE_LIMIT);
-        }
+        update_daylight_detector(w, cx, pos, sky_darken, sun_angle);
     }
 }
 
@@ -2935,5 +2963,14 @@ fn sponge_try_absorb(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos) {
     if removed > 0 {
         let wet = atomic_data::default_state_by_name("wet_sponge").unwrap_or(blocks::AIR);
         set_block(w, cx, pos, wet, UPDATE_CLIENTS, UPDATE_LIMIT);
+    }
+}
+
+/// `DiodeBlock.shouldTurnOn`.
+pub(crate) fn diode_should_turn_on(w: &TenantWorld, cx: &Cx, pos: BlockPos, st: u16) -> bool {
+    if kind(st) == Kind::Comparator {
+        comparator_should_turn_on(w, cx, pos, st)
+    } else {
+        diode_input_signal(w, cx, pos, st) > 0
     }
 }

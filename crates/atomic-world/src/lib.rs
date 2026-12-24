@@ -1,12 +1,15 @@
 pub mod behavior;
 pub mod blocks;
+pub mod bonemeal;
 pub mod fluids;
 pub mod generated_worldgen;
 pub mod generator;
 pub mod lighting;
 pub mod mca;
+pub mod multiface;
 pub mod overlay;
 pub mod physics;
+pub mod placement;
 pub mod rails;
 pub mod random_tick;
 pub mod sculk;
