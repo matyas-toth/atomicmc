@@ -1,0 +1,85 @@
+{
+  "category": "mob_physics",
+  "checks": {
+    "health": {
+      "kind": "exact",
+      "value": "10.0f)"
+    },
+    "path": {
+      "kind": "exact",
+      "value": [
+        [
+          0.5,
+          5.9902,
+          0.5
+        ],
+        [
+          0.5,
+          5.970796,
+          0.5
+        ],
+        [
+          0.5,
+          5.94198,
+          0.5
+        ],
+        [
+          0.5,
+          5.90394,
+          0.5
+        ],
+        [
+          0.5,
+          5.856862,
+          0.5
+        ],
+        [
+          0.5,
+          5.800924,
+          0.5
+        ],
+        [
+          0.5,
+          5.736306,
+          0.5
+        ],
+        [
+          0.5,
+          5.66318,
+          0.5
+        ],
+        [
+          0.5,
+          5.581716,
+          0.5
+        ],
+        [
+          0.5,
+          5.492082,
+          0.5
+        ],
+        [
+          0.5,
+          5.39444,
+          0.5
+        ],
+        [
+          0.5,
+          5.288951,
+          0.5
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "8e5ec2b0e294c8ddcf1fe0ee4722a94c37d87f7b020f2c5ae5d8bd33518bc819",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T06:59:54.611347+00:00",
+  "scenario_id": "mob_physics_slow_falling",
+  "scenario_sha256": "e2e1bda7289d9b06aa43d403e86a7bfb940da24775833fd35d18b0cb42980bb0",
+  "schema_version": 1
+}

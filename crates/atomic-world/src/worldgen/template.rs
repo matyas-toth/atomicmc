@@ -398,16 +398,24 @@ impl<'a> Reader<'a> {
     }
 }
 
+fn index() -> &'static FxHashMap<&'static str, &'static [u8]> {
+    static INDEX: OnceLock<FxHashMap<&'static str, &'static [u8]>> = OnceLock::new();
+    INDEX.get_or_init(|| data::unpack(TEMPLATES).into_iter().collect())
+}
+
+/// Template by name, if there is one.
+pub fn find(name: &str) -> Option<Arc<Template>> {
+    index().contains_key(name).then(|| template(name))
+}
+
 /// `StructureTemplateManager.getOrCreate` (templates are shared and never unloaded).
 pub fn template(name: &str) -> Arc<Template> {
-    static INDEX: OnceLock<FxHashMap<&'static str, &'static [u8]>> = OnceLock::new();
     static CACHE: OnceLock<RwLock<FxHashMap<String, Arc<Template>>>> = OnceLock::new();
     let cache = CACHE.get_or_init(RwLock::default);
     if let Some(t) = cache.read().get(name) {
         return t.clone();
     }
-    let index = INDEX.get_or_init(|| data::unpack(TEMPLATES).into_iter().collect());
-    let t = Arc::new(match index.get(name) {
+    let t = Arc::new(match index().get(name) {
         Some(b) => Template::load(&data::inflate(b)),
         None => Template { size: [0; 3], palettes: Vec::new(), entities: Vec::new(), jigsaws: OnceLock::new() },
     });

@@ -68,6 +68,11 @@ impl PacketTx {
         self.try_send(pkt)
     }
 
+    /// Disconnect once everything queued so far has been sent.
+    pub fn close(&self) {
+        let _ = self.inner.send(Bytes::new());
+    }
+
     pub fn is_closed(&self) -> bool {
         self.inner.is_closed()
     }

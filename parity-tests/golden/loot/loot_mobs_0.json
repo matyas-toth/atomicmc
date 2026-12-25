@@ -1,0 +1,479 @@
+{
+  "category": "loot",
+  "checks": {
+    "chicken variant:\"minecraft:cold\"": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "chicken",
+            1,
+            []
+          ],
+          [
+            "feather",
+            2,
+            []
+          ]
+        ],
+        [
+          [
+            "chicken",
+            3,
+            []
+          ],
+          [
+            "feather",
+            3,
+            []
+          ]
+        ],
+        [
+          [
+            "chicken",
+            3,
+            []
+          ],
+          [
+            "feather",
+            2,
+            []
+          ]
+        ]
+      ]
+    },
+    "cod": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "cod",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "cod",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "cod",
+            1,
+            []
+          ]
+        ]
+      ]
+    },
+    "cow Fire:200s": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "cooked_beef",
+            3,
+            []
+          ],
+          [
+            "leather",
+            2,
+            []
+          ]
+        ],
+        [
+          [
+            "cooked_beef",
+            3,
+            []
+          ],
+          [
+            "leather",
+            3,
+            []
+          ]
+        ],
+        [
+          [
+            "cooked_beef",
+            4,
+            []
+          ],
+          [
+            "leather",
+            3,
+            []
+          ]
+        ]
+      ]
+    },
+    "drowned": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "rotten_flesh",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "copper_ingot",
+            1,
+            []
+          ],
+          [
+            "rotten_flesh",
+            2,
+            []
+          ]
+        ],
+        [
+          [
+            "rotten_flesh",
+            1,
+            []
+          ]
+        ]
+      ]
+    },
+    "elder_guardian": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "prismarine_crystals",
+            2,
+            []
+          ],
+          [
+            "prismarine_shard",
+            2,
+            []
+          ],
+          [
+            "wet_sponge",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "cod",
+            2,
+            []
+          ],
+          [
+            "prismarine_shard",
+            3,
+            []
+          ],
+          [
+            "wet_sponge",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "cod",
+            2,
+            []
+          ],
+          [
+            "prismarine_shard",
+            3,
+            []
+          ],
+          [
+            "wet_sponge",
+            1,
+            []
+          ]
+        ]
+      ]
+    },
+    "guardian": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "prismarine_crystals",
+            3,
+            []
+          ],
+          [
+            "prismarine_shard",
+            2,
+            []
+          ]
+        ],
+        [
+          [
+            "cod",
+            1,
+            []
+          ],
+          [
+            "cod",
+            2,
+            []
+          ],
+          [
+            "prismarine_shard",
+            5,
+            []
+          ]
+        ],
+        [
+          [
+            "prismarine_crystals",
+            2,
+            []
+          ],
+          [
+            "prismarine_shard",
+            3,
+            []
+          ]
+        ]
+      ]
+    },
+    "magma_cube Size:1": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "magma_cream",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "magma_cream",
+            3,
+            []
+          ]
+        ],
+        [
+          [
+            "magma_cream",
+            1,
+            []
+          ]
+        ]
+      ]
+    },
+    "pig": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "porkchop",
+            3,
+            []
+          ]
+        ],
+        [
+          [
+            "porkchop",
+            4,
+            []
+          ]
+        ],
+        [
+          [
+            "porkchop",
+            4,
+            []
+          ]
+        ]
+      ]
+    },
+    "piglin": {
+      "kind": "exact",
+      "value": [
+        [],
+        [],
+        []
+      ]
+    },
+    "rabbit": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "rabbit",
+            3,
+            []
+          ],
+          [
+            "rabbit_hide",
+            3,
+            []
+          ]
+        ],
+        [
+          [
+            "rabbit",
+            2,
+            []
+          ],
+          [
+            "rabbit_hide",
+            3,
+            []
+          ]
+        ],
+        [
+          [
+            "rabbit",
+            2,
+            []
+          ],
+          [
+            "rabbit_foot",
+            1,
+            []
+          ],
+          [
+            "rabbit_hide",
+            1,
+            []
+          ]
+        ]
+      ]
+    },
+    "sheep Color:5b": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "lime_wool",
+            1,
+            []
+          ],
+          [
+            "mutton",
+            3,
+            []
+          ]
+        ],
+        [
+          [
+            "lime_wool",
+            1,
+            []
+          ],
+          [
+            "mutton",
+            5,
+            []
+          ]
+        ],
+        [
+          [
+            "lime_wool",
+            1,
+            []
+          ],
+          [
+            "mutton",
+            3,
+            []
+          ]
+        ]
+      ]
+    },
+    "slime Size:0": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "slime_ball",
+            4,
+            []
+          ]
+        ],
+        [
+          [
+            "slime_ball",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "slime_ball",
+            3,
+            []
+          ]
+        ]
+      ]
+    },
+    "slime Size:3": {
+      "kind": "exact",
+      "value": [
+        [],
+        [],
+        []
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "wither_skeleton": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "bone",
+            1,
+            []
+          ],
+          [
+            "coal",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "bone",
+            3,
+            []
+          ],
+          [
+            "coal",
+            2,
+            []
+          ]
+        ],
+        [
+          [
+            "bone",
+            1,
+            []
+          ],
+          [
+            "coal",
+            2,
+            []
+          ]
+        ]
+      ]
+    }
+  },
+  "content_sha256": "383c0a3374080e67cfc707626386357d8aea4e60a94b503f3b7e62f89c95e5a2",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T06:59:54.593997+00:00",
+  "scenario_id": "loot_mobs_0",
+  "scenario_sha256": "c324cc805e94b51bd023aad08bfbed148a49afe818dde47fc9e79381ca3173ff",
+  "schema_version": 1
+}

@@ -1,0 +1,297 @@
+{
+  "category": "loot",
+  "checks": {
+    "clay": {
+      "kind": "exact",
+      "value": {
+        "diamond_pickaxe": [
+          [
+            "clay_ball",
+            4,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={fortune:3}]": [
+          [
+            "clay_ball",
+            4,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={silk_touch:1}]": [
+          [
+            "clay",
+            1,
+            []
+          ]
+        ],
+        "hand": [
+          [
+            "clay_ball",
+            4,
+            []
+          ]
+        ],
+        "shears": [
+          [
+            "clay_ball",
+            4,
+            []
+          ]
+        ]
+      }
+    },
+    "copper_ore": {
+      "kind": "exact",
+      "value": {
+        "diamond_pickaxe": [
+          [
+            "raw_copper",
+            4,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={fortune:3}]": [
+          [
+            "raw_copper",
+            8,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={silk_touch:1}]": [
+          [
+            "copper_ore",
+            1,
+            []
+          ]
+        ],
+        "hand": [
+          [
+            "raw_copper",
+            3,
+            []
+          ]
+        ],
+        "shears": [
+          [
+            "raw_copper",
+            5,
+            []
+          ]
+        ]
+      }
+    },
+    "deepslate": {
+      "kind": "exact",
+      "value": {
+        "diamond_pickaxe": [
+          [
+            "cobbled_deepslate",
+            1,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={fortune:3}]": [
+          [
+            "cobbled_deepslate",
+            1,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={silk_touch:1}]": [
+          [
+            "deepslate",
+            1,
+            []
+          ]
+        ],
+        "hand": [
+          [
+            "cobbled_deepslate",
+            1,
+            []
+          ]
+        ],
+        "shears": [
+          [
+            "cobbled_deepslate",
+            1,
+            []
+          ]
+        ]
+      }
+    },
+    "infested_stone": {
+      "kind": "exact",
+      "value": {
+        "diamond_pickaxe": [],
+        "diamond_pickaxe[enchantments={fortune:3}]": [],
+        "diamond_pickaxe[enchantments={silk_touch:1}]": [
+          [
+            "stone",
+            1,
+            []
+          ]
+        ],
+        "hand": [],
+        "shears": []
+      }
+    },
+    "mushroom_stem": {
+      "kind": "exact",
+      "value": {
+        "diamond_pickaxe": [],
+        "diamond_pickaxe[enchantments={fortune:3}]": [],
+        "diamond_pickaxe[enchantments={silk_touch:1}]": [
+          [
+            "mushroom_stem",
+            1,
+            []
+          ]
+        ],
+        "hand": [],
+        "shears": []
+      }
+    },
+    "nether_gold_ore": {
+      "kind": "exact",
+      "value": {
+        "diamond_pickaxe": [
+          [
+            "gold_nugget",
+            4,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={fortune:3}]": [
+          [
+            "gold_nugget",
+            5,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={silk_touch:1}]": [
+          [
+            "nether_gold_ore",
+            1,
+            []
+          ]
+        ],
+        "hand": [
+          [
+            "gold_nugget",
+            4,
+            []
+          ]
+        ],
+        "shears": [
+          [
+            "gold_nugget",
+            4,
+            []
+          ]
+        ]
+      }
+    },
+    "pink_petals[flower_amount=4]": {
+      "kind": "exact",
+      "value": {
+        "diamond_pickaxe": [
+          [
+            "pink_petals",
+            4,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={fortune:3}]": [
+          [
+            "pink_petals",
+            4,
+            []
+          ],
+          [
+            "pink_petals",
+            4,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={silk_touch:1}]": [],
+        "hand": [
+          [
+            "pink_petals",
+            4,
+            []
+          ]
+        ],
+        "shears": []
+      }
+    },
+    "sea_pickle[pickles=3]": {
+      "kind": "exact",
+      "value": {
+        "diamond_pickaxe": [
+          [
+            "sea_pickle",
+            3,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={fortune:3}]": [
+          [
+            "sea_pickle",
+            3,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={silk_touch:1}]": [
+          [
+            "sea_pickle",
+            3,
+            []
+          ]
+        ],
+        "hand": [
+          [
+            "sea_pickle",
+            3,
+            []
+          ]
+        ],
+        "shears": [
+          [
+            "sea_pickle",
+            3,
+            []
+          ]
+        ]
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "turtle_egg[eggs=2]": {
+      "kind": "exact",
+      "value": {
+        "diamond_pickaxe": [],
+        "diamond_pickaxe[enchantments={fortune:3}]": [],
+        "diamond_pickaxe[enchantments={silk_touch:1}]": [
+          [
+            "turtle_egg",
+            1,
+            []
+          ]
+        ],
+        "hand": [],
+        "shears": []
+      }
+    }
+  },
+  "content_sha256": "4e7db0b9c356e4b0f13dd429598efd99ce87566176545ef25a812439a9442f49",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T06:59:54.591997+00:00",
+  "scenario_id": "loot_blocks_3",
+  "scenario_sha256": "adfd63cfb18f466c5d5029cfe49c8e084d24e45db15176dd4a96b50bdf56d189",
+  "schema_version": 1
+}

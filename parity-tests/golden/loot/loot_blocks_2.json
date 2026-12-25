@@ -1,0 +1,255 @@
+{
+  "category": "loot",
+  "checks": {
+    "amethyst_cluster": {
+      "kind": "exact",
+      "value": {
+        "diamond_pickaxe": [
+          [
+            "amethyst_shard",
+            4,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={fortune:3}]": [
+          [
+            "amethyst_shard",
+            4,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={silk_touch:1}]": [
+          [
+            "amethyst_cluster",
+            1,
+            []
+          ]
+        ],
+        "hand": [
+          [
+            "amethyst_shard",
+            2,
+            []
+          ]
+        ],
+        "shears": [
+          [
+            "amethyst_shard",
+            2,
+            []
+          ]
+        ]
+      }
+    },
+    "bee_nest[honey_level=5]": {
+      "kind": "exact",
+      "value": {
+        "diamond_pickaxe": [],
+        "diamond_pickaxe[enchantments={fortune:3}]": [],
+        "diamond_pickaxe[enchantments={silk_touch:1}]": [
+          [
+            "bee_nest",
+            1,
+            []
+          ]
+        ],
+        "hand": [],
+        "shears": []
+      }
+    },
+    "campfire": {
+      "kind": "exact",
+      "value": {
+        "diamond_pickaxe": [
+          [
+            "charcoal",
+            2,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={fortune:3}]": [
+          [
+            "charcoal",
+            2,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={silk_touch:1}]": [
+          [
+            "campfire",
+            1,
+            []
+          ]
+        ],
+        "hand": [
+          [
+            "charcoal",
+            2,
+            []
+          ]
+        ],
+        "shears": [
+          [
+            "charcoal",
+            2,
+            []
+          ]
+        ]
+      }
+    },
+    "cave_vines[berries=true]": {
+      "kind": "exact",
+      "value": {
+        "diamond_pickaxe": [],
+        "diamond_pickaxe[enchantments={fortune:3}]": [],
+        "diamond_pickaxe[enchantments={silk_touch:1}]": [],
+        "hand": [
+          [
+            "glow_berries",
+            1,
+            []
+          ],
+          [
+            "glow_berries",
+            1,
+            []
+          ]
+        ],
+        "shears": []
+      }
+    },
+    "chest": {
+      "kind": "exact",
+      "value": {
+        "diamond_pickaxe": [
+          [
+            "chest",
+            1,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={fortune:3}]": [
+          [
+            "chest",
+            1,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={silk_touch:1}]": [
+          [
+            "chest",
+            1,
+            []
+          ]
+        ],
+        "hand": [
+          [
+            "chest",
+            1,
+            []
+          ]
+        ],
+        "shears": [
+          [
+            "chest",
+            1,
+            []
+          ]
+        ]
+      }
+    },
+    "decorated_pot": {
+      "kind": "exact",
+      "value": {
+        "diamond_pickaxe": [
+          [
+            "decorated_pot",
+            1,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={fortune:3}]": [
+          [
+            "decorated_pot",
+            1,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={silk_touch:1}]": [
+          [
+            "decorated_pot",
+            1,
+            []
+          ]
+        ],
+        "hand": [
+          [
+            "decorated_pot",
+            1,
+            []
+          ]
+        ],
+        "shears": [
+          [
+            "decorated_pot",
+            1,
+            []
+          ]
+        ]
+      }
+    },
+    "sculk_catalyst": {
+      "kind": "exact",
+      "value": {
+        "diamond_pickaxe": [],
+        "diamond_pickaxe[enchantments={fortune:3}]": [],
+        "diamond_pickaxe[enchantments={silk_touch:1}]": [
+          [
+            "sculk_catalyst",
+            1,
+            []
+          ]
+        ],
+        "hand": [],
+        "shears": []
+      }
+    },
+    "tall_grass[half=lower]": {
+      "kind": "exact",
+      "value": {
+        "diamond_pickaxe": [],
+        "diamond_pickaxe[enchantments={fortune:3}]": [],
+        "diamond_pickaxe[enchantments={silk_touch:1}]": [],
+        "hand": [],
+        "shears": []
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "vine[up=true]": {
+      "kind": "exact",
+      "value": {
+        "diamond_pickaxe": [],
+        "diamond_pickaxe[enchantments={fortune:3}]": [],
+        "diamond_pickaxe[enchantments={silk_touch:1}]": [],
+        "hand": [],
+        "shears": [
+          [
+            "vine",
+            1,
+            []
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "05dc7e6d2ae2ea83ece529019ab879e5c7a045359f859c3c6b817e6d46b4b58c",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T06:59:54.590999+00:00",
+  "scenario_id": "loot_blocks_2",
+  "scenario_sha256": "f88f5d9ce5ac91823cc35ce82b8a8022e7e98c5de0e4b09f72869b666da27767",
+  "schema_version": 1
+}

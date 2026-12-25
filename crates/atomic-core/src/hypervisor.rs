@@ -445,6 +445,10 @@ impl Hypervisor {
             if let Some(m) = res.meta_snapshot {
                 let _ = self.store.save_tenant_meta(h, &m);
             }
+            if let Some((settings, lists)) = res.access {
+                let _ = crate::panel::save_settings(&self.config.data_dir, &host, &settings);
+                let _ = crate::panel::save_access_lists(&self.config.data_dir, &host, &lists);
+            }
             if let Some(sv) = res.survival_save {
                 let _ = survival_persist::save_survival_state(&self.config.data_dir, &host, &sv);
             }

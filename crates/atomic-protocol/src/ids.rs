@@ -147,6 +147,28 @@ pub mod play_cb {
     pub const TELEPORT_ENTITY: i32 = 0x76;
     pub const TICKING_STATE: i32 = 0x78;
     pub const TICKING_STEP: i32 = 0x79;
+    pub const CLEAR_TITLES: i32 = 0x0E;
+    pub const INITIALIZE_BORDER: i32 = 0x25;
+    pub const LEVEL_PARTICLES: i32 = 0x29;
+    pub const SET_ACTION_BAR_TEXT: i32 = 0x50;
+    pub const SET_BORDER_CENTER: i32 = 0x51;
+    pub const SET_BORDER_LERP_SIZE: i32 = 0x52;
+    pub const SET_BORDER_SIZE: i32 = 0x53;
+    pub const SET_BORDER_WARNING_DELAY: i32 = 0x54;
+    pub const SET_BORDER_WARNING_DISTANCE: i32 = 0x55;
+    pub const SET_CAMERA: i32 = 0x56;
+    pub const SET_DISPLAY_OBJECTIVE: i32 = 0x5B;
+    pub const SET_OBJECTIVE: i32 = 0x63;
+    pub const RESET_SCORE: i32 = 0x48;
+    pub const SET_SCORE: i32 = 0x67;
+    pub const SET_PLAYER_TEAM: i32 = 0x66;
+    pub const SET_SUBTITLE_TEXT: i32 = 0x69;
+    pub const SET_TITLE_TEXT: i32 = 0x6B;
+    pub const SET_TITLES_ANIMATION: i32 = 0x6C;
+    pub const STOP_SOUND: i32 = 0x70;
+    pub const UPDATE_ATTRIBUTES: i32 = 0x7C;
+    pub const TRANSFER: i32 = 0x7A;
+    pub const CHUNKS_BIOMES: i32 = 0x0D;
     pub const UPDATE_MOB_EFFECT: i32 = 0x7D;
 }
 

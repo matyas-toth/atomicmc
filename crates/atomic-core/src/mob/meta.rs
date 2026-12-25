@@ -192,7 +192,7 @@ pub fn send_changes(c: &mut Cx) {
     let mut s = a.sent;
     let mut out: Vec<Bytes> = Vec::new();
     let dirty = data != s.data;
-    if n % 3 == 0 || dirty {
+    if n % 3 == 0 || dirty || a.impulse {
         s.since_teleport += 1;
         let rot = (angle(yaw), angle(pitch));
         let turned = rot != s.rot;
@@ -265,6 +265,7 @@ pub fn send_changes(c: &mut Cx) {
         }
     }
     c.aim().sent = s;
+    c.aim().impulse = false;
     let dim = c.dim;
     for b in out {
         c.g.broadcast_dim(dim, b);

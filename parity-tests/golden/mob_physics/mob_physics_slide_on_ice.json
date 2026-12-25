@@ -1,0 +1,85 @@
+{
+  "category": "mob_physics",
+  "checks": {
+    "health": {
+      "kind": "exact",
+      "value": "20.0f)"
+    },
+    "path": {
+      "kind": "exact",
+      "value": [
+        [
+          -2.545,
+          0.0,
+          0.5
+        ],
+        [
+          -2.13095,
+          0.0,
+          0.5
+        ],
+        [
+          -1.7617,
+          0.0,
+          0.5
+        ],
+        [
+          -1.432403,
+          0.0,
+          0.5
+        ],
+        [
+          -1.138736,
+          0.0,
+          0.5
+        ],
+        [
+          -0.876844,
+          0.0,
+          0.5
+        ],
+        [
+          -0.643288,
+          0.0,
+          0.5
+        ],
+        [
+          -0.435003,
+          0.0,
+          0.5
+        ],
+        [
+          -0.249255,
+          0.0,
+          0.5
+        ],
+        [
+          -0.083604,
+          0.0,
+          0.5
+        ],
+        [
+          0.064123,
+          0.0,
+          0.5
+        ],
+        [
+          0.195866,
+          0.0,
+          0.5
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "725bca40a22e6e852746358d8dfbeba98db97d09f0a1d1de363fe2be90b15079",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T06:59:54.599316+00:00",
+  "scenario_id": "mob_physics_slide_on_ice",
+  "scenario_sha256": "745b314adca0c4da4b8d1742856b876e58ecf2a1f7b0765979b4861761083d3f",
+  "schema_version": 1
+}

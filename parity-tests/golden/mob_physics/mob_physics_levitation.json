@@ -1,0 +1,85 @@
+{
+  "category": "mob_physics",
+  "checks": {
+    "health": {
+      "kind": "exact",
+      "value": "10.0f)"
+    },
+    "path": {
+      "kind": "exact",
+      "value": [
+        [
+          0.5,
+          0.0196,
+          0.5
+        ],
+        [
+          0.5,
+          0.054566,
+          0.5
+        ],
+        [
+          0.5,
+          0.10158,
+          0.5
+        ],
+        [
+          0.5,
+          0.158039,
+          0.5
+        ],
+        [
+          0.5,
+          0.221902,
+          0.5
+        ],
+        [
+          0.5,
+          0.291571,
+          0.5
+        ],
+        [
+          0.5,
+          0.365792,
+          0.5
+        ],
+        [
+          0.5,
+          0.443581,
+          0.5
+        ],
+        [
+          0.5,
+          0.524167,
+          0.5
+        ],
+        [
+          0.5,
+          0.606947,
+          0.5
+        ],
+        [
+          0.5,
+          0.691447,
+          0.5
+        ],
+        [
+          0.5,
+          0.777294,
+          0.5
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "f0018fec809bf5809afb8c4cae395be8b69b9b8e25b33a8abb71f52f14b65ba7",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T06:59:54.611347+00:00",
+  "scenario_id": "mob_physics_levitation",
+  "scenario_sha256": "036e32e6a782080dff5ca32505e4b5cbd050c905e0a406f8c5bc0ec6356d7b7e",
+  "schema_version": 1
+}

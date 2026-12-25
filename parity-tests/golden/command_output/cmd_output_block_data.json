@@ -1,0 +1,130 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_setblock ~5 ~ ~5 chest{Items:[{Slot:3b,id:\"minecraft:stone\",": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.success(165, 120, 5)"
+      ]
+    },
+    "01_data get block ~5 ~ ~5": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(165, 120, 5, {z: 5, id: \"minecraft:chest\", y: 120, x: 165, Items: [{Slot: 3b, id: \"minecraft:stone\", count: 5}], components: {}, CustomName: \"Box\"})"
+      ]
+    },
+    "02_setblock ~5 ~ ~5 chest[facing=west]{Items:[{Slot:3b,id:\"mine": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.success(165, 120, 5)"
+      ]
+    },
+    "03_setblock ~5 ~ ~5 air destroy": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.success(165, 120, 5)"
+      ]
+    },
+    "04_setblock ~5 ~ ~5 spawner{SpawnData:{entity:{id:\"minecraft:pi": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.success(165, 120, 5)"
+      ]
+    },
+    "05_data get block ~5 ~ ~5 SpawnData": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(165, 120, 5, {entity: {id: \"minecraft:pig\"}})"
+      ]
+    },
+    "06_setblock ~5 ~ ~5 lectern[has_book=true]{Book:{id:\"minecraft:": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.success(165, 120, 5)"
+      ]
+    },
+    "07_data get block ~5 ~ ~5 Book": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(165, 120, 5, {id: \"minecraft:writable_book\", count: 1})"
+      ]
+    },
+    "08_setblock ~5 ~ ~5 jukebox": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.success(165, 120, 5)"
+      ]
+    },
+    "09_data get block ~5 ~ ~5": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(165, 120, 5, {z: 5, id: \"minecraft:jukebox\", y: 120, x: 165, components: {}})"
+      ]
+    },
+    "10_setblock ~5 ~ ~5 white_banner{patterns:[{pattern:\"minecraft:": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.success(165, 120, 5)"
+      ]
+    },
+    "11_data get block ~5 ~ ~5 patterns": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(165, 120, 5, [{pattern: \"minecraft:cross\", color: \"red\"}])"
+      ]
+    },
+    "12_setblock ~5 ~ ~5 player_head": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.success(165, 120, 5)"
+      ]
+    },
+    "13_data get block ~5 ~ ~5": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(165, 120, 5, {z: 5, id: \"minecraft:skull\", y: 120, x: 165, components: {}})"
+      ]
+    },
+    "14_setblock ~5 ~ ~5 furnace{Items:[{Slot:0b,id:\"minecraft:iron_": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.success(165, 120, 5)"
+      ]
+    },
+    "15_data get block ~5 ~ ~5 lit_total_time": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(165, 120, 5, 200s)"
+      ]
+    },
+    "16_fill ~4 ~ ~4 ~5 ~ ~5 barrel{Items:[{Slot:0b,id:\"minecraft:di": {
+      "kind": "exact",
+      "value": [
+        "commands.fill.success(4)"
+      ]
+    },
+    "17_data get block ~4 ~ ~4": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(164, 120, 4, {z: 4, id: \"minecraft:barrel\", y: 120, x: 164, Items: [{Slot: 0b, id: \"minecraft:dirt\", count: 1}], components: {}})"
+      ]
+    },
+    "18_setblock ~5 ~ ~5 air": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.success(165, 120, 5)"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "da796d6bb91fb1eb70106db947c0d0dee3b8ba0a106633487026c78ac6c4b193",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T07:02:12.130186+00:00",
+  "scenario_id": "cmd_output_block_data",
+  "scenario_sha256": "adf7464ab8d8b9323f042b87a627b4fd8841e86472151f837a74ec60b8d47d52",
+  "schema_version": 1
+}

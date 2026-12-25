@@ -1,0 +1,65 @@
+{
+  "category": "mob_physics",
+  "checks": {
+    "health": {
+      "kind": "exact",
+      "value": "10.0f)"
+    },
+    "path": {
+      "kind": "exact",
+      "value": [
+        [
+          -1.6816,
+          0.875,
+          0.5
+        ],
+        [
+          -1.602102,
+          0.875,
+          0.5
+        ],
+        [
+          -1.58474,
+          0.875,
+          0.5
+        ],
+        [
+          -1.580948,
+          0.875,
+          0.5
+        ],
+        [
+          -1.580948,
+          0.875,
+          0.5
+        ],
+        [
+          -1.580948,
+          0.875,
+          0.5
+        ],
+        [
+          -1.580948,
+          0.875,
+          0.5
+        ],
+        [
+          -1.580948,
+          0.875,
+          0.5
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "82facc684c2d60cc955d840c3af6af57e82bf02c3b5fae65181c05229c58d293",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T06:59:54.605830+00:00",
+  "scenario_id": "mob_physics_soul_sand",
+  "scenario_sha256": "e2a911992d2e1cf6a5e5217440cc50c53c9bc47130256f0579520bc82b7eb9cc",
+  "schema_version": 1
+}

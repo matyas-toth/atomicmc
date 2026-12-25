@@ -1,0 +1,142 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_worldborder get": {
+      "kind": "exact",
+      "value": [
+        "commands.worldborder.get(59999968)"
+      ]
+    },
+    "01_worldborder set 1000": {
+      "kind": "exact",
+      "value": [
+        "commands.worldborder.set.immediate(1000.0)"
+      ]
+    },
+    "02_worldborder set 1000": {
+      "kind": "exact",
+      "value": [
+        "commands.worldborder.set.failed.nochange"
+      ]
+    },
+    "03_worldborder add 100": {
+      "kind": "exact",
+      "value": [
+        "commands.worldborder.set.immediate(1100.0)"
+      ]
+    },
+    "04_worldborder center 10 20": {
+      "kind": "exact",
+      "value": [
+        "commands.worldborder.center.success(10.50, 20.50)"
+      ]
+    },
+    "05_worldborder center 10 20": {
+      "kind": "exact",
+      "value": [
+        "commands.worldborder.center.failed"
+      ]
+    },
+    "06_worldborder damage amount 1": {
+      "kind": "exact",
+      "value": [
+        "commands.worldborder.damage.amount.success(1.00)"
+      ]
+    },
+    "07_worldborder damage amount 1": {
+      "kind": "exact",
+      "value": [
+        "commands.worldborder.damage.amount.failed"
+      ]
+    },
+    "08_worldborder damage buffer 3": {
+      "kind": "exact",
+      "value": [
+        "commands.worldborder.damage.buffer.success(3.00)"
+      ]
+    },
+    "09_worldborder warning distance 10": {
+      "kind": "exact",
+      "value": [
+        "commands.worldborder.warning.distance.success(10)"
+      ]
+    },
+    "10_worldborder warning distance 10": {
+      "kind": "exact",
+      "value": [
+        "commands.worldborder.warning.distance.failed"
+      ]
+    },
+    "11_worldborder warning time 20": {
+      "kind": "exact",
+      "value": [
+        "commands.worldborder.warning.time.success(20)"
+      ]
+    },
+    "12_worldborder warning time 20": {
+      "kind": "exact",
+      "value": [
+        "commands.worldborder.warning.time.failed"
+      ]
+    },
+    "13_worldborder set 0.5": {
+      "kind": "exact",
+      "value": [
+        "commands.worldborder.set.failed.small"
+      ]
+    },
+    "14_worldborder set 59999968": {
+      "kind": "exact",
+      "value": [
+        "commands.worldborder.set.immediate(59999968.0)"
+      ]
+    },
+    "15_worldborder center 0 0": {
+      "kind": "exact",
+      "value": [
+        "commands.worldborder.center.success(0.50, 0.50)"
+      ]
+    },
+    "16_worldborder damage amount 0.2": {
+      "kind": "exact",
+      "value": [
+        "commands.worldborder.damage.amount.success(0.20)"
+      ]
+    },
+    "17_worldborder damage buffer 5": {
+      "kind": "exact",
+      "value": [
+        "commands.worldborder.damage.buffer.success(5.00)"
+      ]
+    },
+    "18_worldborder warning distance 5": {
+      "kind": "exact",
+      "value": [
+        "commands.worldborder.warning.distance.success(5)"
+      ]
+    },
+    "19_worldborder warning time 15": {
+      "kind": "exact",
+      "value": [
+        "commands.worldborder.warning.time.success(15)"
+      ]
+    },
+    "20_worldborder get": {
+      "kind": "exact",
+      "value": [
+        "commands.worldborder.get(59999968)"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "d6d89bcde8cf5e501e067a2a22c6cce1160c3e6efbe071184dc9ad297b0b018e",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T07:02:12.123136+00:00",
+  "scenario_id": "cmd_output_worldborder",
+  "scenario_sha256": "7f929bd05fd2a7b1c934d6f9391c0953107ab9899009dd7bdb7b50efbef9130b",
+  "schema_version": 1
+}

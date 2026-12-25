@@ -1,0 +1,455 @@
+{
+  "category": "loot",
+  "checks": {
+    "breeze": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "breeze_rod",
+            5,
+            []
+          ]
+        ],
+        [
+          [
+            "breeze_rod",
+            7,
+            []
+          ]
+        ],
+        [
+          [
+            "breeze_rod",
+            6,
+            []
+          ]
+        ]
+      ]
+    },
+    "enderman": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "ender_pearl",
+            3,
+            []
+          ]
+        ],
+        [
+          [
+            "ender_pearl",
+            2,
+            []
+          ]
+        ],
+        [
+          [
+            "ender_pearl",
+            2,
+            []
+          ]
+        ]
+      ]
+    },
+    "evoker": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "emerald",
+            4,
+            []
+          ],
+          [
+            "totem_of_undying",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "emerald",
+            3,
+            []
+          ],
+          [
+            "totem_of_undying",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "emerald",
+            1,
+            []
+          ],
+          [
+            "totem_of_undying",
+            1,
+            []
+          ]
+        ]
+      ]
+    },
+    "ghast": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "ghast_tear",
+            2,
+            []
+          ],
+          [
+            "gunpowder",
+            3,
+            []
+          ]
+        ],
+        [
+          [
+            "gunpowder",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "ghast_tear",
+            3,
+            []
+          ],
+          [
+            "gunpowder",
+            5,
+            []
+          ]
+        ]
+      ]
+    },
+    "iron_golem": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "iron_ingot",
+            4,
+            []
+          ],
+          [
+            "poppy",
+            2,
+            []
+          ]
+        ],
+        [
+          [
+            "iron_ingot",
+            3,
+            []
+          ],
+          [
+            "poppy",
+            2,
+            []
+          ]
+        ],
+        [
+          [
+            "iron_ingot",
+            5,
+            []
+          ]
+        ]
+      ]
+    },
+    "mooshroom": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "beef",
+            5,
+            []
+          ],
+          [
+            "leather",
+            2,
+            []
+          ]
+        ],
+        [
+          [
+            "beef",
+            2,
+            []
+          ],
+          [
+            "leather",
+            2,
+            []
+          ]
+        ],
+        [
+          [
+            "beef",
+            4,
+            []
+          ],
+          [
+            "leather",
+            3,
+            []
+          ]
+        ]
+      ]
+    },
+    "phantom": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "phantom_membrane",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "phantom_membrane",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "phantom_membrane",
+            2,
+            []
+          ]
+        ]
+      ]
+    },
+    "shulker": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "shulker_shell",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "shulker_shell",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "shulker_shell",
+            1,
+            []
+          ]
+        ]
+      ]
+    },
+    "snow_golem": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "snowball",
+            14,
+            []
+          ]
+        ],
+        [
+          [
+            "snowball",
+            6,
+            []
+          ]
+        ],
+        [
+          [
+            "snowball",
+            4,
+            []
+          ]
+        ]
+      ]
+    },
+    "spider": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "spider_eye",
+            2,
+            []
+          ],
+          [
+            "string",
+            2,
+            []
+          ]
+        ],
+        [
+          [
+            "spider_eye",
+            2,
+            []
+          ],
+          [
+            "string",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "string",
+            2,
+            []
+          ]
+        ]
+      ]
+    },
+    "strider": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "string",
+            5,
+            []
+          ]
+        ],
+        [
+          [
+            "string",
+            5,
+            []
+          ]
+        ],
+        [
+          [
+            "string",
+            6,
+            []
+          ]
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "turtle": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "seagrass",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "seagrass",
+            2,
+            []
+          ]
+        ],
+        [
+          [
+            "seagrass",
+            5,
+            []
+          ]
+        ]
+      ]
+    },
+    "vindicator": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "emerald",
+            2,
+            []
+          ]
+        ],
+        [
+          [
+            "emerald",
+            4,
+            []
+          ]
+        ],
+        [
+          [
+            "emerald",
+            1,
+            []
+          ]
+        ]
+      ]
+    },
+    "zombified_piglin": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "gold_nugget",
+            4,
+            []
+          ],
+          [
+            "rotten_flesh",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "gold_nugget",
+            1,
+            []
+          ],
+          [
+            "rotten_flesh",
+            2,
+            []
+          ]
+        ],
+        [
+          [
+            "gold_nugget",
+            1,
+            []
+          ],
+          [
+            "rotten_flesh",
+            2,
+            []
+          ]
+        ]
+      ]
+    }
+  },
+  "content_sha256": "8c9466d042dda2e768f71821d6283c096ad6498266365bc8c37cee7d8387ed17",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T06:59:54.595000+00:00",
+  "scenario_id": "loot_mobs_1",
+  "scenario_sha256": "5f057646ca77ae305fef472bf4ce76bf376884ed96ce93328a281fa726052e05",
+  "schema_version": 1
+}

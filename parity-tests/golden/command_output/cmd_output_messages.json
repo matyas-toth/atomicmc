@@ -1,0 +1,62 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_me waves": {
+      "kind": "exact",
+      "value": []
+    },
+    "01_msg OracleA hello there": {
+      "kind": "exact",
+      "value": []
+    },
+    "02_tell OracleA hi": {
+      "kind": "exact",
+      "value": []
+    },
+    "03_teammsg hi": {
+      "kind": "exact",
+      "value": [
+        "commands.teammsg.failed.noteam"
+      ]
+    },
+    "04_tellraw @s \"raw text\"": {
+      "kind": "exact",
+      "value": [
+        "raw text"
+      ]
+    },
+    "05_tellraw @s {\"text\":\"colored\",\"color\":\"red\"}": {
+      "kind": "exact",
+      "value": [
+        "colored"
+      ]
+    },
+    "06_tellraw @s [\"a\",{\"text\":\"b\"},\"c\"]": {
+      "kind": "exact",
+      "value": [
+        "abc"
+      ]
+    },
+    "07_tellraw @s {\"translate\":\"item.minecraft.stick\"}": {
+      "kind": "exact",
+      "value": [
+        "item.minecraft.stick"
+      ]
+    },
+    "08_say hello": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "4fc87a0412b767d47eddbafcf4e4816ebc5e4698bc914e13fdcfca03423c6e55",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T07:02:12.119128+00:00",
+  "scenario_id": "cmd_output_messages",
+  "scenario_sha256": "084db00ecf1e7d0f1d87e2c88a1731a968e21656f1cf439d77caf06cf51c7b56",
+  "schema_version": 1
+}

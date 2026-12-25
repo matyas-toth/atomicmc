@@ -151,6 +151,34 @@ impl Registry {
         f
     }
 
+    /// `BiomeGenerationSettings.getFlowerFeatures`: what the patches of flowers in a biome place.
+    pub fn flowers(&self, biome: u8) -> Vec<Arc<Placed>> {
+        let mut out = Vec::new();
+        let steps = &data::require(&format!("worldgen/biome/{}", super::biome::biome_name(biome)))["features"];
+        for f in steps.as_array().into_iter().flatten().flat_map(|s| s.as_array().into_iter().flatten()) {
+            self.collect_flowers(f, &mut out);
+        }
+        out
+    }
+
+    fn collect_flowers(&self, placed: &'static Value, out: &mut Vec<Arc<Placed>>) {
+        let get = |kind: &str, v: &'static Value| match v.as_str() {
+            Some(s) => data::get(&format!("worldgen/{kind}/{}", strip(s))).unwrap_or(v),
+            None => v,
+        };
+        let c = get("configured_feature", &get("placed_feature", placed)["feature"]);
+        let config = &c["config"];
+        match strip(c["type"].as_str().unwrap_or("")) {
+            "flower" => out.push(self.placed_ref(&config["feature"])),
+            "random_selector" => {
+                config["features"].as_array().into_iter().flatten().for_each(|f| self.collect_flowers(&f["feature"], out));
+                self.collect_flowers(&config["default"], out);
+            }
+            "simple_random_selector" => config["features"].as_array().into_iter().flatten().for_each(|f| self.collect_flowers(f, out)),
+            _ => {}
+        }
+    }
+
     fn placed_ref(&self, v: &'static Value) -> Arc<Placed> {
         match v.as_str() {
             Some(s) => self.placed(strip(s)),

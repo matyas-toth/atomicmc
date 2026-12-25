@@ -6,12 +6,15 @@ from harness.dsl import Scenario
 
 from .blocks import get_scenarios as get_blocks
 from .combat import get_scenarios as get_combat
+from .command_output import get_scenarios as get_command_output
 from .commands import get_scenarios as get_commands
 from .crafting import get_scenarios as get_crafting
 from .entities_physics import get_scenarios as get_entities_physics
 from .fluids import get_scenarios as get_fluids
 from .inventory import get_scenarios as get_inventory
+from .loot import get_scenarios as get_loot
 from .mob_behavior import get_scenarios as get_mob_behavior
+from .mob_physics import get_scenarios as get_mob_physics
 from .persistence import get_scenarios as get_persistence
 from .redstone import get_scenarios as get_redstone
 from .vitals import get_scenarios as get_vitals
@@ -32,4 +35,7 @@ def get_handwritten_scenarios() -> list[Scenario]:
     out.extend(get_worldgen())
     out.extend(get_persistence())
     out.extend(get_commands())
+    out.extend(get_command_output())
+    out.extend(get_loot())
+    out.extend(get_mob_physics())
     return out

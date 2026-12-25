@@ -230,7 +230,7 @@ impl TenantRuntime {
         }
         let hostile = matches!(dead.def().category, MobCategory::Monster);
         if loot && (!dead.is_baby || hostile) {
-            for d in dead.roll_death_drops(by_player, looting, seed).0 {
+            for d in self.mob_loot(g, &dead, attacker, by_player, dead.last_damage.map_or(18, |d| d.0)) {
                 self.spawn_dropped_item_locked(g, dim, d, at[0], at[1], at[2]);
             }
         }

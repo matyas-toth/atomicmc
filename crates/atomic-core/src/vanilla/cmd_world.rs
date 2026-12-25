@@ -27,7 +27,7 @@ pub fn default_block_entity(state: u16) -> Option<BlockEntityState> {
         "hopper" => BlockEntityState::Hopper(HopperState::default()),
         "dispenser" | "dropper" => BlockEntityState::Dispenser(DispenserState::default()),
         "beacon" => BlockEntityState::Beacon(BeaconState { level: 0, primary_effect: -1, secondary_effect: -1 }),
-        n if n.ends_with("_sign") => BlockEntityState::Generic,
+        _ if atomic_data::state_props::has_block_entity(state) => BlockEntityState::Generic,
         _ => return None,
     })
 }
@@ -51,16 +51,6 @@ pub fn default_block_entity_extra(state: u16) -> Option<super::nbt::Compound> {
         return Some(c);
     }
     None
-}
-
-/// NBT keys a block entity keeps when reloaded from merged NBT (others are dropped, as in vanilla).
-pub fn block_entity_extra_keys(state: u16) -> &'static [&'static str] {
-    let name = atomic_data::block_def_for_state(state).name;
-    if name.ends_with("_sign") {
-        &["front_text", "back_text", "is_waxed"]
-    } else {
-        &["CustomName", "lock"]
-    }
 }
 
 /// Vanilla `BlockPredicateArgument`: block (+ only the listed properties) or `#tag`.
@@ -115,6 +105,12 @@ fn explicit_properties(arg: &str) -> Vec<String> {
     let Some(open) = arg.find('[') else { return Vec::new() };
     let body = arg[open + 1..].trim_end_matches(|c| c != ']').trim_end_matches(']');
     body.split(',').filter_map(|kv| kv.split('=').next()).map(|k| k.trim().to_string()).filter(|k| !k.is_empty()).collect()
+}
+
+/// Split the data tag off a block argument (`chest[facing=west]{Items:[]}`).
+fn split_data(s: &str) -> Result<(&str, Option<super::nbt::Compound>), Text> {
+    let Some(i) = s.find('{') else { return Ok((s, None)) };
+    super::nbt::parse_snbt_compound(&s[i..]).map(|c| (&s[..i], Some(c))).map_err(|e| Text::lit(e))
 }
 
 fn parse_state(s: &str) -> Result<u16, Text> {
@@ -213,7 +209,7 @@ impl TenantRuntime {
             self.cmd_failure(g, src_eid, syntax_error(Text::tr("argument.pos3d.incomplete", vec![]), line, line.len()));
             return;
         };
-        let state = match parse_state(a[3]) {
+        let (state, data) = match split_data(a[3]).and_then(|(s, d)| Ok((parse_state(s)?, d))) {
             Ok(s) => s,
             Err(e) => {
                 self.cmd_failure(g, src_eid, syntax_error(e, line, line.len()));
@@ -233,6 +229,7 @@ impl TenantRuntime {
             return;
         }
         let current = g.world_for_mut(dim).get_block(pos);
+        let mut cleared = false;
         match mode {
             "keep" if !atomic_world::blocks::is_air(current) => {
                 self.cmd_failure(g, src_eid, Text::tr("commands.setblock.failed", vec![]));
@@ -240,12 +237,8 @@ impl TenantRuntime {
             }
             "destroy" => {
                 // destroyBlock(pos, true): break with drops (+ particles), then place.
-                if !atomic_world::blocks::is_air(current) {
-                    let air = atomic_world::blocks::AIR;
-                    if let Some(old) = self.place_block_raw_locked(g, dim, pos, air, None, interner) {
-                        self.finish_block_change_locked(g, dim, pos, old, air, tick, interner);
-                    }
-                }
+                self.destroy_block(g, dim, pos, true, interner);
+                cleared = atomic_world::blocks::is_air(state) && atomic_world::blocks::is_air(g.world_for_mut(dim).get_block(pos));
             }
             "replace" | "keep" | "strict" => {}
             _ => {
@@ -265,6 +258,10 @@ impl TenantRuntime {
                 } else {
                     g.broadcast_dim(dim, atomic_protocol::packets::encode_block_update(pos, placed as i32, self.compression));
                 }
+                if let Some(d) = &data {
+                    self.set_block_entity(g, dim, pos, d);
+                    self.block_entity_changed_locked(g, dim, pos, interner);
+                }
                 self.cmd_success(
                     g,
                     src_eid,
@@ -274,6 +271,10 @@ impl TenantRuntime {
                     ),
                     true,
                 );
+            }
+            None if cleared => {
+                let at = [x, y, z].map(|v| Text::lit(v.to_string())).to_vec();
+                self.cmd_success(g, src_eid, Text::tr("commands.setblock.success", at), true);
             }
             None => self.cmd_failure(g, src_eid, Text::tr("commands.setblock.failed", vec![])),
         }
@@ -289,7 +290,7 @@ impl TenantRuntime {
             self.cmd_failure(g, src_eid, syntax_error(Text::tr("argument.pos3d.incomplete", vec![]), line, line.len()));
             return;
         };
-        let state = match parse_state(a[6]) {
+        let (state, data) = match split_data(a[6]).and_then(|(s, d)| Ok((parse_state(s)?, d))) {
             Ok(s) => s,
             Err(e) => {
                 self.cmd_failure(g, src_eid, syntax_error(e, line, line.len()));
@@ -343,11 +344,8 @@ impl TenantRuntime {
                     }
                     let edge = bx == lx || bx == hx || by == ly || by == hy || bz == lz || bz == hz;
                     let mut affected = false;
-                    if mode == "destroy" && !atomic_world::blocks::is_air(cur) {
-                        if let Some(old) = self.place_block_raw_locked(g, dim, pos, air, None, interner) {
-                            self.finish_block_change_locked(g, dim, pos, old, air, tick, interner);
-                        }
-                        affected = true;
+                    if mode == "destroy" {
+                        affected = self.destroy_block(g, dim, pos, true, interner);
                     }
                     let target = match mode {
                         "keep" => (atomic_world::blocks::is_air(cur)).then_some(state),
@@ -368,6 +366,9 @@ impl TenantRuntime {
                                 if !strict {
                                     let ev = g.world_for_mut(dim).after_command_place(pos, old, t, tick, interner);
                                     self.broadcast_world_events_locked(g, dim, ev);
+                                }
+                                if let Some(d) = data.as_ref().filter(|_| t != air) {
+                                    self.set_block_entity(g, dim, pos, d);
                                 }
                                 changed.push((pos, old, t));
                                 count += 1;

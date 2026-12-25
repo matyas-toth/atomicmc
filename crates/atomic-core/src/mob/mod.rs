@@ -144,6 +144,8 @@ pub struct MobAi {
     pub jumping: bool,
     pub no_jump_delay: u8,
     pub no_physics: bool,
+    /// `hasImpulse`: tell clients right away.
+    pub impulse: bool,
     /// Last position (`xo`, `zo`).
     pub old: [f64; 3],
     /// Attack animation time left (`swinging`).

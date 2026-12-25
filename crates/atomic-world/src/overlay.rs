@@ -132,8 +132,7 @@ impl WorldMutationEvents {
         self.brushable_resets.extend(o.brushable_resets);
         self.entity_checks.extend(o.entity_checks);
         self.spawns.extend(o.spawns);
-        self.grow_trees.extend(o.grow_trees);
-        self.features.extend(o.features);
+        self.placed.extend(o.placed);
         self.items.extend(o.items);
         self.fluids_ns += o.fluids_ns;
         self.redstone_ns += o.redstone_ns;
@@ -173,10 +172,8 @@ pub struct WorldMutationEvents {
     pub entity_checks: Vec<BlockPos>,
     /// Entities created by blocks (hatching, portals): (type, pos, facing).
     pub spawns: Vec<(&'static str, BlockPos, crate::vredstone::Dir)>,
-    /// Saplings ready to grow into a tree: (pos, sapling state).
-    pub grow_trees: Vec<(BlockPos, u16)>,
-    /// Configured features to place on the live world (bone meal): (id, pos).
-    pub features: Vec<(&'static str, BlockPos)>,
+    /// Block entities and entities that came with grown trees and features.
+    pub placed: Vec<crate::live::Extra>,
     /// `Block.popResource`: (pos, item path, count).
     pub items: Vec<(BlockPos, &'static str, u8)>,
     pub fluids_ns: u64,
@@ -207,6 +204,8 @@ pub struct TenantWorld {
     /// Sections (bit per section) ever modified in each chunk; only these receive random ticks.
     pub touched_sections: FxHashMap<ChunkPos, u32>,
     pub env: LevelEnv,
+    /// Random sequences loot tables draw from, shared by the dimensions of a tenant.
+    pub loot: Arc<crate::loot::Sequences>,
     rng: u64,
 }
 
@@ -240,8 +239,15 @@ impl TenantWorld {
             daylight_detectors: FxHashSet::default(),
             touched_sections: FxHashMap::default(),
             env: LevelEnv::default(),
+            loot: Arc::new(crate::loot::Sequences::new(seed as i64, &[])),
             rng: seed ^ 0x9E37_79B9_7F4A_7C15 ^ ((dimension as u64) << 56),
         }
+    }
+
+    /// Draw loot from the sequences of another dimension of the same tenant.
+    pub fn with_loot(mut self, loot: Arc<crate::loot::Sequences>) -> Self {
+        self.loot = loot;
+        self
     }
 
     /// `level.random` (a SplitMix stream; vanilla seeds this source from the clock).

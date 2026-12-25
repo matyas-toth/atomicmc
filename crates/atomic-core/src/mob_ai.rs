@@ -90,8 +90,10 @@ pub struct WorldMob {
     /// Ticks until a chicken lays its next egg.
     pub egg_time: i32,
     pub player_created: bool,
-    /// Sheep wool colour.
+    /// Sheep wool colour, collar of wolves and cats.
     pub color: u8,
+    /// Index into [`variants`] of the kind.
+    pub variant: u8,
     /// Owner of a tamed animal, also while offline.
     pub owner_uuid: Option<Uuid>,
     /// `restrictTo(pos, radius)`
@@ -124,6 +126,22 @@ pub struct VehicleEntity {
     /// Lazy 27-slot mobile container for ChestMinecart & HopperMinecart (0 heap bytes for Boat/Minecart!).
     pub container: Option<Box<[ItemStack; 27]>>,
     pub phys: crate::vanilla::vehicle::VehiclePhys,
+}
+
+/// Variants of a kind of animal, the default first.
+pub fn variants(kind: &str) -> &'static [&'static str] {
+    match kind {
+        "cow" | "pig" | "chicken" | "frog" => &["temperate", "warm", "cold"],
+        "mooshroom" => &["red", "brown"],
+        "wolf" => &["pale", "ashen", "black", "chestnut", "rusty", "snowy", "spotted", "striped", "woods"],
+        "cat" => &["black", "tabby", "red", "siamese", "british_shorthair", "calico", "persian", "ragdoll", "white", "jellie", "all_black"],
+        "fox" => &["red", "snow"],
+        "axolotl" => &["lucy", "wild", "gold", "cyan", "blue"],
+        "parrot" => &["red_blue", "blue", "green", "yellow_blue", "gray"],
+        "rabbit" => &["brown", "white", "black", "white_splotched", "gold", "salt", "evil"],
+        "llama" | "trader_llama" => &["creamy", "white", "brown", "gray"],
+        _ => &[],
+    }
 }
 
 impl WorldMob {
@@ -191,6 +209,7 @@ impl WorldMob {
             egg_time: 6000,
             player_created: false,
             color: 0,
+            variant: 0,
             owner_uuid: None,
             home: None,
         }
@@ -290,30 +309,8 @@ impl WorldMob {
         }
     }
 
-    /// Evaluate compiled vanilla entity loot table + XP reward.
-    pub fn roll_death_drops(
-        &self,
-        killed_by_player: bool,
-        looting_level: u8,
-        rng_seed: u64,
-    ) -> (Vec<ItemStack>, i32) {
-        let raw = atomic_data::roll_entity_loot(
-            self.entity_type_id,
-            killed_by_player,
-            self.fire_ticks > 0,
-            looting_level,
-            rng_seed,
-        );
-        let drops = raw
-            .into_iter()
-            .map(|(id, cnt)| ItemStack::new(id as i32, cnt))
-            .collect();
-        let xp = if killed_by_player {
-            self.def().xp_reward as i32
-        } else {
-            0
-        };
-        (drops, xp)
+    pub fn variant_name(&self) -> &'static str {
+        variants(self.def().name).get(self.variant as usize).copied().unwrap_or("")
     }
 
     /// Whether a given held item tempts / feeds this mob (2-instruction `ITEM_TAGS` lookup!).

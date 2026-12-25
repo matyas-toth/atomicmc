@@ -93,6 +93,11 @@ pub fn apply_mob_nbt(mob: &mut WorldMob, nbt: &Compound) {
     if let Some(v) = num("EggLayTime") {
         mob.egg_time = v as i32;
     }
+    if let Some(v) = nbt.get("variant").or_else(|| nbt.get("Type")).and_then(Tag::as_str) {
+        let v = v.trim_start_matches("minecraft:");
+        let i = crate::mob_ai::variants(mob.def().name).iter().position(|x| *x == v);
+        mob.variant = i.unwrap_or(mob.variant as usize) as u8;
+    }
     mob.sitting |= on("Sitting");
     mob.charged |= on("powered");
     mob.player_created |= on("PlayerCreated");
@@ -383,7 +388,7 @@ impl TenantRuntime {
                 // keys). Containers and beacons are `Nameable` and lockable.
                 let mut extra = g.block_entity_extra.remove(&(src.dim, pos)).unwrap_or_default();
                 let state = g.world_for_mut(src.dim).get_block(pos);
-                for &key in super::cmd_world::block_entity_extra_keys(state) {
+                for key in super::be_nbt::kept_keys(state) {
                     match nc.get(key) {
                         Some(v) => {
                             extra.put(key, v.clone());

@@ -1,0 +1,190 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_bossbar list": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.list.bars.none"
+      ]
+    },
+    "01_bossbar add foo \"Foo Bar\"": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.create.success(chat.square_brackets(Foo Bar))"
+      ]
+    },
+    "02_bossbar add foo \"Foo Bar\"": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.create.failed(minecraft:foo)"
+      ]
+    },
+    "03_bossbar add test:bar {\"text\":\"T\"}": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.create.success(chat.square_brackets(T))"
+      ]
+    },
+    "04_bossbar add zz \"Z\"": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.create.success(chat.square_brackets(Z))"
+      ]
+    },
+    "05_bossbar list": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.list.bars.some(3, chat.square_brackets(T), chat.square_brackets(Z), chat.square_brackets(Foo Bar))"
+      ]
+    },
+    "06_bossbar get foo max": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.get.max(chat.square_brackets(Foo Bar), 100)"
+      ]
+    },
+    "07_bossbar get foo value": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.get.value(chat.square_brackets(Foo Bar), 0)"
+      ]
+    },
+    "08_bossbar get foo visible": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.get.visible.visible(chat.square_brackets(Foo Bar))"
+      ]
+    },
+    "09_bossbar get foo players": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.get.players.none(chat.square_brackets(Foo Bar))"
+      ]
+    },
+    "10_bossbar set foo value 50": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.set.value.success(chat.square_brackets(Foo Bar), 50)"
+      ]
+    },
+    "11_bossbar set foo value 50": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.set.value.unchanged"
+      ]
+    },
+    "12_bossbar set foo max 200": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.set.max.success(chat.square_brackets(Foo Bar), 200)"
+      ]
+    },
+    "13_bossbar set foo color red": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.set.color.success(chat.square_brackets(Foo Bar))"
+      ]
+    },
+    "14_bossbar set foo color red": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.set.color.unchanged"
+      ]
+    },
+    "15_bossbar set foo style notched_10": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.set.style.success(chat.square_brackets(Foo Bar))"
+      ]
+    },
+    "16_bossbar set foo name \"New\"": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.set.name.success(chat.square_brackets(New))"
+      ]
+    },
+    "17_bossbar set foo visible false": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.set.visible.success.hidden(chat.square_brackets(New))"
+      ]
+    },
+    "18_bossbar set foo visible false": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.set.visibility.unchanged.hidden"
+      ]
+    },
+    "19_bossbar set foo visible true": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.set.visible.success.visible(chat.square_brackets(New))"
+      ]
+    },
+    "20_bossbar set foo players @s": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.set.players.success.some(chat.square_brackets(New), 1, OracleA)"
+      ]
+    },
+    "21_bossbar set foo players @s": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.set.players.unchanged"
+      ]
+    },
+    "22_bossbar get foo players": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.get.players.some(chat.square_brackets(New), 1, OracleA)"
+      ]
+    },
+    "23_bossbar set foo players": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.set.players.success.none(chat.square_brackets(New))"
+      ]
+    },
+    "24_bossbar remove foo": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.remove.success(chat.square_brackets(New))"
+      ]
+    },
+    "25_bossbar remove foo": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.unknown(minecraft:foo)"
+      ]
+    },
+    "26_bossbar remove test:bar": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.remove.success(chat.square_brackets(T))"
+      ]
+    },
+    "27_bossbar remove zz": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.remove.success(chat.square_brackets(Z))"
+      ]
+    },
+    "28_bossbar set": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\n...ossbar setcommand.context.here"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "1198d8bd8afd204e5f2a3203e6fa02cca7355050a382b5dd55483b45c4631f0c",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T07:02:12.122137+00:00",
+  "scenario_id": "cmd_output_bossbar",
+  "scenario_sha256": "96f4bf4a91817d3eb2ad4da7c81fceee70ef012b5d69dbcc54c63755c6c02fd1",
+  "schema_version": 1
+}

@@ -1,0 +1,95 @@
+{
+  "category": "mob_physics",
+  "checks": {
+    "health": {
+      "kind": "exact",
+      "value": "20.0f)"
+    },
+    "path": {
+      "kind": "exact",
+      "value": [
+        [
+          -2.5,
+          0.0,
+          0.5
+        ],
+        [
+          -2.5,
+          0.0,
+          0.5
+        ],
+        [
+          -2.5,
+          0.0,
+          0.5
+        ],
+        [
+          -2.5,
+          0.0,
+          0.5
+        ],
+        [
+          -2.5,
+          0.0,
+          0.5
+        ],
+        [
+          -2.5,
+          0.0,
+          0.5
+        ],
+        [
+          -2.5,
+          0.0,
+          0.5
+        ],
+        [
+          -2.5,
+          0.0,
+          0.5
+        ],
+        [
+          -2.5,
+          0.0,
+          0.5
+        ],
+        [
+          -2.5,
+          0.0,
+          0.5
+        ],
+        [
+          -2.5,
+          0.0,
+          0.5
+        ],
+        [
+          -2.5,
+          0.0,
+          0.5
+        ],
+        [
+          -2.5,
+          0.0,
+          0.5
+        ],
+        [
+          -2.5,
+          0.0,
+          0.5
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "418adace5a42822eb52687134ec125a69b71c4bd5b07cb3ef296540a207322a4",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T06:59:54.613348+00:00",
+  "scenario_id": "mob_physics_water_current",
+  "scenario_sha256": "5bc6fc1d4ace5e0e0f10349778bb882d4c2a547a271bf1562077dd2d9d4800c9",
+  "schema_version": 1
+}

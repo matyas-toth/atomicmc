@@ -471,6 +471,25 @@ pub fn encode_disguised_chat(
     })
 }
 
+/// [`encode_disguised_chat`] with a target name (`/msg`, `/teammsg`).
+pub fn encode_disguised_chat_to(
+    message: &crate::text::Text,
+    chat_type_id: i32,
+    sender_name: &crate::text::Text,
+    target: Option<&crate::text::Text>,
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_cb::DISGUISED_CHAT, compression, |w| {
+        message.write_nbt(w);
+        w.write_varint(chat_type_id + 1);
+        sender_name.write_nbt(w);
+        w.write_bool(target.is_some());
+        if let Some(t) = target {
+            t.write_nbt(w);
+        }
+    })
+}
+
 /// `ClientboundSetPlayerInventoryPacket(slot, contents)` (vanilla `Inventory` slot numbering).
 pub fn encode_set_player_inventory(slot: i32, item: ItemStack, compression: Option<usize>) -> Bytes {
     build_packet(play_cb::SET_PLAYER_INVENTORY, compression, |w| {

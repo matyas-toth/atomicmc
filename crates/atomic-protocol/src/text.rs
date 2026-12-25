@@ -11,6 +11,8 @@ pub enum Text {
     Translate { key: String, args: Vec<Text> },
     /// `{"text": "", "extra": [...]}` — concatenation of child components.
     Concat(Vec<Text>),
+    /// Any other component: the NBT fields of its compound, without the end tag.
+    Raw { body: Vec<u8>, plain: String },
 }
 
 impl Text {
@@ -34,6 +36,7 @@ impl Text {
                 format!("{key}({})", a.join(", "))
             }
             Text::Concat(parts) => parts.iter().map(Text::to_plain).collect(),
+            Text::Raw { plain, .. } => plain.clone(),
         }
     }
 
@@ -48,6 +51,7 @@ impl Text {
             Text::Literal(s) => {
                 write_string_tag(w, "text", s);
             }
+            Text::Raw { body, .. } => w.write_bytes(body),
             Text::Translate { key, args } => {
                 write_string_tag(w, "translate", key);
                 if !args.is_empty() {

@@ -180,7 +180,7 @@ impl TenantRuntime {
         true
     }
 
-    fn sync_player_inventory(&self, g: &mut TenantInner, eid: i32) {
+    pub(crate) fn sync_player_inventory(&self, g: &mut TenantInner, eid: i32) {
         let comp = self.compression;
         if let Some(p) = g.players.get_mut(&eid) {
             let sid = p.inventory.next_state_id();

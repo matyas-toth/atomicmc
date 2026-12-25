@@ -189,6 +189,19 @@ impl PacketWriter {
     }
 
     #[inline]
+    pub fn write_varlong(&mut self, v: i64) {
+        let mut v = v as u64;
+        while v >= 0x80 {
+            self.write_u8(v as u8 | 0x80);
+            v >>= 7;
+        }
+        self.write_u8(v as u8);
+    }
+
+    pub fn into_bytes(self) -> Vec<u8> {
+        self.buf.to_vec()
+    }
+
     pub fn write_str(&mut self, s: &str) {
         self.write_varint(s.len() as i32);
         self.buf.put_slice(s.as_bytes());

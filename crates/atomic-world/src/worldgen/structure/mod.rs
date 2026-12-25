@@ -679,9 +679,18 @@ fn ring_slots(seed: i64, distance: i32, mut spread: i32, count: i32) -> Vec<Ring
 
 /// `Structure.generate`.
 fn generate(g: &Generator, d: &'static Def, cx: i32, cz: i32) -> Option<Arc<Start>> {
+    generate_if(g, d, cx, cz, false)
+}
+
+/// [`generate`] in any biome (`/place structure`).
+pub fn generate_anywhere(g: &Generator, d: &'static Def, cx: i32, cz: i32) -> Option<Arc<Start>> {
+    generate_if(g, d, cx, cz, true)
+}
+
+fn generate_if(g: &Generator, d: &'static Def, cx: i32, cz: i32, anywhere: bool) -> Option<Arc<Start>> {
     let mut c = Ctx::new(g, cx, cz);
     let (p, build) = d.shape.find(&mut c)?;
-    if d.biomes >> c.biome(p) & 1 == 0 {
+    if !anywhere && d.biomes >> c.biome(p) & 1 == 0 {
         return None;
     }
     let pieces = build(&mut c);

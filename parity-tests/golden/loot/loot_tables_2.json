@@ -1,0 +1,483 @@
+{
+  "category": "loot",
+  "checks": {
+    "archaeology/desert_pyramid": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "archer_pottery_sherd",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "prize_pottery_sherd",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "prize_pottery_sherd",
+            1,
+            []
+          ]
+        ]
+      ]
+    },
+    "archaeology/trail_ruins_common": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "beetroot_seeds",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "pink_stained_glass_pane",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "clay",
+            1,
+            []
+          ]
+        ]
+      ]
+    },
+    "dispensers/trial_chambers/chamber": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "splash_potion",
+            1,
+            []
+          ],
+          [
+            "splash_potion",
+            1,
+            []
+          ],
+          [
+            "splash_potion",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "water_bucket",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "water_bucket",
+            1,
+            []
+          ]
+        ]
+      ]
+    },
+    "equipment/trial_chamber": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "chainmail_helmet",
+            1,
+            [
+              [
+                "fire_protection",
+                "4"
+              ],
+              [
+                "projectile_protection",
+                "4"
+              ],
+              [
+                "protection",
+                "4"
+              ]
+            ]
+          ]
+        ],
+        [
+          [
+            "chainmail_chestplate",
+            1,
+            [
+              [
+                "fire_protection",
+                "4"
+              ],
+              [
+                "projectile_protection",
+                "4"
+              ],
+              [
+                "protection",
+                "4"
+              ]
+            ]
+          ],
+          [
+            "chainmail_helmet",
+            1,
+            [
+              [
+                "fire_protection",
+                "4"
+              ],
+              [
+                "projectile_protection",
+                "4"
+              ],
+              [
+                "protection",
+                "4"
+              ]
+            ]
+          ]
+        ],
+        [
+          [
+            "iron_helmet",
+            1,
+            [
+              [
+                "fire_protection",
+                "4"
+              ],
+              [
+                "projectile_protection",
+                "4"
+              ],
+              [
+                "protection",
+                "4"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    "equipment/trial_chamber_melee": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "chainmail_helmet",
+            1,
+            [
+              [
+                "fire_protection",
+                "4"
+              ],
+              [
+                "projectile_protection",
+                "4"
+              ],
+              [
+                "protection",
+                "4"
+              ]
+            ]
+          ],
+          [
+            "iron_sword",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "chainmail_helmet",
+            1,
+            [
+              [
+                "fire_protection",
+                "4"
+              ],
+              [
+                "projectile_protection",
+                "4"
+              ],
+              [
+                "protection",
+                "4"
+              ]
+            ]
+          ],
+          [
+            "diamond_sword",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "chainmail_chestplate",
+            1,
+            [
+              [
+                "fire_protection",
+                "4"
+              ],
+              [
+                "projectile_protection",
+                "4"
+              ],
+              [
+                "protection",
+                "4"
+              ]
+            ]
+          ],
+          [
+            "iron_sword",
+            1,
+            [
+              [
+                "sharpness",
+                "1"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    "gameplay/cat_morning_gift": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "string",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "string",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "string",
+            1,
+            []
+          ]
+        ]
+      ]
+    },
+    "gameplay/fishing/treasure": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "nautilus_shell",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "name_tag",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "bow",
+            1,
+            [
+              [
+                "damage",
+                "343"
+              ],
+              [
+                "power",
+                "4"
+              ],
+              [
+                "unbreaking",
+                "3"
+              ]
+            ]
+          ]
+        ]
+      ]
+    },
+    "gameplay/hero_of_the_village/farmer_gift": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "pumpkin_pie",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "pumpkin_pie",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "bread",
+            1,
+            []
+          ]
+        ]
+      ]
+    },
+    "gameplay/panda_sneeze": {
+      "kind": "exact",
+      "value": [
+        [],
+        [],
+        []
+      ]
+    },
+    "gameplay/piglin_bartering": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "spectral_arrow",
+            8,
+            []
+          ]
+        ],
+        [
+          [
+            "nether_brick",
+            3,
+            []
+          ]
+        ],
+        [
+          [
+            "soul_sand",
+            5,
+            []
+          ]
+        ]
+      ]
+    },
+    "gameplay/sniffer_digging": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "torchflower_seeds",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "torchflower_seeds",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "pitcher_pod",
+            1,
+            []
+          ]
+        ]
+      ]
+    },
+    "pots/trial_chambers/corridor": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "iron_ingot",
+            2,
+            []
+          ]
+        ],
+        [
+          [
+            "arrow",
+            6,
+            []
+          ]
+        ],
+        [
+          [
+            "arrow",
+            7,
+            []
+          ]
+        ]
+      ]
+    },
+    "shearing/sheep": {
+      "kind": "exact",
+      "value": [
+        [],
+        [],
+        []
+      ]
+    },
+    "spawners/trial_chamber/consumables": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "baked_potato",
+            2,
+            []
+          ]
+        ],
+        [
+          [
+            "cooked_chicken",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "bread",
+            2,
+            []
+          ]
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "b2c2364f68044f058807c50fb423b81b695bf2d0606def152615a3caf82dcc6a",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T06:59:54.585481+00:00",
+  "scenario_id": "loot_tables_2",
+  "scenario_sha256": "51848090dc3dad3c3aa8834d065ce7c906a832c700571ba4a7e4d8ae92fe4493",
+  "schema_version": 1
+}

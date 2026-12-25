@@ -13,6 +13,7 @@ use atomic_world::section::SectionInterner;
 use atomic_world::vredstone::{self as eng, rel, Dir, UPDATE_ALL, UPDATE_LIMIT};
 use atomic_world::Dimension;
 
+use super::drops::Drop;
 use super::gamerules::rule;
 use crate::tenant::{TenantInner, TenantRuntime};
 
@@ -249,17 +250,11 @@ impl TenantRuntime {
                 continue;
             }
             let tnt = block_class(st) == C::TntBlock;
+            let (be, extra) = self.take_block_entity(g, dim, p);
             if !tnt && drops_on {
-                let seed = g.world_for_mut(dim).rand_u64();
-                for mut s in blocks::roll_block_drops_any_tool(st, seed) {
-                    if decay {
-                        // explosion_decay: each item survives with probability 1 / radius
-                        let w = g.world_for_mut(dim);
-                        s.count = (0..s.count).filter(|_| w.rand_f32() <= 1.0 / radius).count() as u8;
-                    }
-                    if s.count > 0 {
-                        merge_stack(&mut stacks, p, s);
-                    }
+                let d = Drop { be: be.as_ref(), extra: extra.as_ref(), explosion: decay.then_some(radius), ..Drop::plain(st) };
+                for s in self.block_drops(g, dim, p, &d) {
+                    merge_stack(&mut stacks, p, s);
                 }
             }
             self.set_state(g, dim, interner, p, blocks::AIR, 3);

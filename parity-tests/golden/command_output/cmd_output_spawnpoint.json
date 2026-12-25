@@ -1,0 +1,58 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_spawnpoint": {
+      "kind": "exact",
+      "value": [
+        "commands.spawnpoint.success.single(160, 120, 0, 0.0, minecraft:overworld, OracleA)"
+      ]
+    },
+    "01_spawnpoint @s 10 70 10": {
+      "kind": "exact",
+      "value": [
+        "commands.spawnpoint.success.single(10, 70, 10, 0.0, minecraft:overworld, OracleA)"
+      ]
+    },
+    "02_spawnpoint @s 10 70 10 90": {
+      "kind": "exact",
+      "value": [
+        "commands.spawnpoint.success.single(10, 70, 10, 90.0, minecraft:overworld, OracleA)"
+      ]
+    },
+    "03_spawnpoint @s ~ ~ ~ ~": {
+      "kind": "exact",
+      "value": [
+        "commands.spawnpoint.success.single(160, 120, 0, 0.0, minecraft:overworld, OracleA)"
+      ]
+    },
+    "04_spawnpoint @s 1.5 70 10": {
+      "kind": "exact",
+      "value": [
+        "parsing.int.invalid(1.5)\n...npoint @s 1.5 70 10command.context.here"
+      ]
+    },
+    "05_seed": {
+      "kind": "exact",
+      "value": [
+        "commands.seed.success(chat.square_brackets(42424242))"
+      ]
+    },
+    "06_list": {
+      "kind": "exact",
+      "value": [
+        "commands.list.players(1, 20, OracleA)"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "f224b21b5e4dfa490d7b0dae13cc0582fd5f7b2ee2b3194c511d5057b92d4cfc",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T07:02:12.118566+00:00",
+  "scenario_id": "cmd_output_spawnpoint",
+  "scenario_sha256": "670be2cecbb45a51010c256d46d3295f25deb12f14a45497a6a18c04a8928041",
+  "schema_version": 1
+}

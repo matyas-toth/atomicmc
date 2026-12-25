@@ -169,10 +169,21 @@ fn put(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, flags: u32) {
     set_block(w, cx, pos, st, flags, UPDATE_LIMIT);
 }
 
+/// `TreeGrower.growTree`
+pub fn grow(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
+    let (_, extra) = crate::live::grow(w, cx, pos, st);
+    cx.out.placed.push(extra);
+}
+
+fn feature(w: &mut TenantWorld, cx: &mut Cx, name: &'static str, pos: BlockPos) {
+    let (_, extra) = crate::live::place_feature(w, cx, name, pos);
+    cx.out.placed.push(extra);
+}
+
 /// `performBonemeal`.
 fn perform(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
     match block_class(st) {
-        C::AzaleaBlock => cx.out.grow_trees.push((pos, st)),
+        C::AzaleaBlock => grow(w, cx, pos, st),
         C::BambooSaplingBlock => put(w, cx, up(pos, 1), set(dflt("bamboo"), "leaves", "small"), UPDATE_ALL),
         C::BambooStalkBlock => {
             let mut a = bamboo_height_above(w, pos);
@@ -202,7 +213,7 @@ fn perform(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
             }
         }
         C::BonemealableFeaturePlacerBlock => {
-            cx.out.features.push((if is(st, "pale_moss_block") { "pale_moss_patch_bonemeal" } else { "moss_patch_bonemeal" }, up(pos, 1)));
+            feature(w, cx, if is(st, "pale_moss_block") { "pale_moss_patch_bonemeal" } else { "moss_patch_bonemeal" }, up(pos, 1));
         }
         C::BushBlock | C::FireflyBushBlock => {
             if let Some(p) = spreadable(w, pos, st) {
@@ -226,7 +237,7 @@ fn perform(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
             }
         }
         C::FungusBlock => {
-            cx.out.features.push((if is(st, "warped_fungus") { "warped_fungus_planted" } else { "crimson_fungus_planted" }, pos));
+            feature(w, cx, if is(st, "warped_fungus") { "warped_fungus_planted" } else { "crimson_fungus_planted" }, pos);
         }
         C::GlowLichenBlock => crate::multiface::spread_from_random_face(w, cx, pos, st),
         C::GrassBlock => grass(w, cx, pos),
@@ -260,7 +271,7 @@ fn perform(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
                 put(w, cx, up(pos, 1), t, UPDATE_ALL);
             }
         }
-        C::MushroomBlock => cx.out.features.push((if is(st, "red_mushroom") { "huge_red_mushroom" } else { "huge_brown_mushroom" }, pos)),
+        C::MushroomBlock => grow(w, cx, pos, st),
         C::NetherrackBlock => {
             let (mut warped, mut crimson) = (false, false);
             for x in -1..=1 {
@@ -289,12 +300,12 @@ fn perform(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
         C::NyliumBlock => {
             let p = up(pos, 1);
             if is(st, "crimson_nylium") {
-                cx.out.features.push(("crimson_forest_vegetation_bonemeal", p));
+                feature(w, cx, "crimson_forest_vegetation_bonemeal", p);
             } else {
-                cx.out.features.push(("warped_forest_vegetation_bonemeal", p));
-                cx.out.features.push(("nether_sprouts_bonemeal", p));
+                feature(w, cx, "warped_forest_vegetation_bonemeal", p);
+                feature(w, cx, "nether_sprouts_bonemeal", p);
                 if w.rand_int(8) == 0 {
-                    cx.out.features.push(("twisting_vines_bonemeal", p));
+                    feature(w, cx, "twisting_vines_bonemeal", p);
                 }
             }
         }
@@ -414,7 +425,7 @@ fn grass(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos) {
         }
         if blocks::is_air(w.get_block(p)) {
             if w.rand_int(8) == 0 {
-                cx.out.features.push(("flower_bonemeal", p));
+                crate::live::place_flower(w, cx, p);
             } else if can_survive(w, p, short) {
                 // placed feature grass_bonemeal: a single short grass
                 put(w, cx, p, short, UPDATE_CLIENTS);

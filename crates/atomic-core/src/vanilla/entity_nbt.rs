@@ -75,6 +75,29 @@ pub fn item_nbt(stack: &ItemStack) -> Compound {
     if let Some(rgb) = stack.dyed_color() {
         comps.put("minecraft:dyed_color", Tag::Int(rgb as i32));
     }
+    if let Some(x) = stack.extra() {
+        if !x.stew_effects.is_empty() {
+            let list = x.stew_effects.iter().map(|(e, t)| {
+                let mut o = Compound::new();
+                let name = atomic_data::STATUS_EFFECTS.iter().find(|d| d.id == *e).map_or("", |d| d.name);
+                o.put("id", Tag::String(format!("minecraft:{name}")));
+                o.put("duration", Tag::Int(*t));
+                Tag::Compound(o)
+            });
+            comps.put("minecraft:suspicious_stew_effects", Tag::List(list.collect()));
+        }
+        for (k, v) in &x.components {
+            let v = match super::nbt::parse_snbt_compound(v) {
+                Ok(c) => Tag::Compound(c),
+                Err(_) => match v.parse::<i32>() {
+                    Ok(n) => Tag::Int(n),
+                    Err(_) if v.starts_with('"') => Tag::String(v.trim_matches('"').to_string()),
+                    Err(_) => Tag::String(format!("minecraft:{v}")),
+                },
+            };
+            comps.put(format!("minecraft:{k}"), v);
+        }
+    }
     if !comps.is_empty() {
         c.put("components", Tag::Compound(comps));
     }
@@ -307,13 +330,28 @@ fn inventory_nbt(slots: &[ItemStack]) -> Tag {
 
 /// Full block-entity NBT at a position (simulated state + stored extras), if one exists.
 pub fn be_nbt(g: &TenantInner, dim: atomic_world::Dimension, pos: atomic_protocol::types::BlockPos) -> Option<Compound> {
-    let be = g.block_entities.get(&(dim, pos))?;
-    let mut c = block_entity_nbt(be);
+    let st = g.world_for(dim)?.get_block(pos);
+    let ty = atomic_world::wire::block_entity_type(st)?;
+    let mut c = match g.block_entities.get(&(dim, pos)) {
+        Some(be) => block_entity_nbt(be),
+        None => {
+            // Generated block entities nobody has touched yet.
+            let base = g.world_for(dim)?.base(atomic_world::ChunkPos::from_block(pos.x, pos.z));
+            base.block_entity(pos).and_then(|b| super::nbt::parse_snbt_compound(&b.nbt).ok()).unwrap_or_default()
+        }
+    };
     if let Some(extra) = g.block_entity_extra.get(&(dim, pos)) {
         for (k, v) in &extra.0 {
             c.put(k.clone(), v.clone());
         }
     }
+    // BlockEntity.saveWithFullMetadata
+    let name = atomic_data::generated::block_entities::BLOCK_ENTITY_TYPES.get(ty as usize).copied().unwrap_or("");
+    c.put("components", Tag::Compound(Compound::new()));
+    c.put("id", Tag::String(format!("minecraft:{name}")));
+    c.put("x", Tag::Int(pos.x));
+    c.put("y", Tag::Int(pos.y));
+    c.put("z", Tag::Int(pos.z));
     Some(c)
 }
 

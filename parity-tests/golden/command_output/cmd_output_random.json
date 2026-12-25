@@ -1,0 +1,94 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_random reset * 5": {
+      "kind": "exact",
+      "value": [
+        "commands.random.reset.all.success(n)"
+      ]
+    },
+    "01_random value 1..100 minecraft:test": {
+      "kind": "exact",
+      "value": [
+        "commands.random.sample.success(62)"
+      ]
+    },
+    "02_random value 1..100 minecraft:test": {
+      "kind": "exact",
+      "value": [
+        "commands.random.sample.success(91)"
+      ]
+    },
+    "03_random roll 1..100 minecraft:foo": {
+      "kind": "exact",
+      "value": [
+        "commands.random.roll(OracleA, 100, 1, 100)"
+      ]
+    },
+    "04_random reset minecraft:test": {
+      "kind": "exact",
+      "value": [
+        "commands.random.reset.success(minecraft:test)"
+      ]
+    },
+    "05_random value 1..100 minecraft:test": {
+      "kind": "exact",
+      "value": [
+        "commands.random.sample.success(62)"
+      ]
+    },
+    "06_random reset minecraft:test 7 false true": {
+      "kind": "exact",
+      "value": [
+        "commands.random.reset.success(minecraft:test)"
+      ]
+    },
+    "07_random value 1..1000000 minecraft:test": {
+      "kind": "exact",
+      "value": [
+        "commands.random.sample.success(731068)"
+      ]
+    },
+    "08_random value 5..5": {
+      "kind": "exact",
+      "value": [
+        "commands.random.error.range_too_small"
+      ]
+    },
+    "09_random reset * 9 true false": {
+      "kind": "exact",
+      "value": [
+        "commands.random.reset.all.success(n)"
+      ]
+    },
+    "10_random value 1..1000 minecraft:q": {
+      "kind": "exact",
+      "value": [
+        "commands.random.sample.success(281)"
+      ]
+    },
+    "11_random reset * 0 true true": {
+      "kind": "exact",
+      "value": [
+        "commands.random.reset.all.success(n)"
+      ]
+    },
+    "12_random value": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\n...ndom valuecommand.context.here"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "54eacbb468e6ed838be943b29f60af86e4b47c732021952eaf9ebc3b776217df",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T07:02:12.116996+00:00",
+  "scenario_id": "cmd_output_random",
+  "scenario_sha256": "130554def30ea34960302c9a98d36a6667031eae38986f8f4270b573333ea29c",
+  "schema_version": 1
+}

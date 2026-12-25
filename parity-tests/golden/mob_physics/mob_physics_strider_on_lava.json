@@ -1,0 +1,95 @@
+{
+  "category": "mob_physics",
+  "checks": {
+    "health": {
+      "kind": "exact",
+      "value": "20.0f)"
+    },
+    "path": {
+      "kind": "exact",
+      "value": [
+        [
+          0.5,
+          3.0,
+          0.5
+        ],
+        [
+          0.5,
+          3.0,
+          0.5
+        ],
+        [
+          0.5,
+          3.0,
+          0.5
+        ],
+        [
+          0.5,
+          3.0,
+          0.5
+        ],
+        [
+          0.5,
+          3.0,
+          0.5
+        ],
+        [
+          0.5,
+          3.0,
+          0.5
+        ],
+        [
+          0.5,
+          3.0,
+          0.5
+        ],
+        [
+          0.5,
+          3.0,
+          0.5
+        ],
+        [
+          0.5,
+          3.0,
+          0.5
+        ],
+        [
+          0.5,
+          3.0,
+          0.5
+        ],
+        [
+          0.5,
+          3.0,
+          0.5
+        ],
+        [
+          0.5,
+          3.0,
+          0.5
+        ],
+        [
+          0.5,
+          3.0,
+          0.5
+        ],
+        [
+          0.5,
+          3.0,
+          0.5
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "f3cc22b952ab636cc86b1d28e3b64ede931ed8264d9983c493f5d36e8906d628",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T06:59:54.609349+00:00",
+  "scenario_id": "mob_physics_strider_on_lava",
+  "scenario_sha256": "dbc1faef166634593a156dd19230ad10b2661b92c9f6138a650fd9b0d36d78c3",
+  "schema_version": 1
+}

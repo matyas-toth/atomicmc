@@ -214,6 +214,9 @@ pub struct ItemExtra {
     /// `minecraft:suspicious_stew_effects` as `(mob_effect registry id, duration ticks)`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub stew_effects: Vec<(u8, i32)>,
+    /// Other components as `(name, JSON value)`, sorted by name.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub components: Vec<(String, String)>,
     /// `minecraft:charged_projectiles` as `(item id, potion id)`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub charged: Vec<(i32, u8)>,
@@ -241,6 +244,7 @@ impl ItemExtra {
             && self.firework_flight.is_none()
             && self.book_pages.is_empty()
             && self.stew_effects.is_empty()
+            && self.components.is_empty()
     }
 
     pub fn can_inline(&self) -> bool {
@@ -256,6 +260,7 @@ impl ItemExtra {
             && self.firework_flight.is_none()
             && self.book_pages.is_empty()
             && self.stew_effects.is_empty()
+            && self.components.is_empty()
     }
 }
 
@@ -527,6 +532,19 @@ impl ItemStack {
 
     pub fn set_custom_name(&mut self, name: Option<String>) {
         self.modify_extra(|ex| ex.custom_name = name);
+    }
+
+    /// A component kept as JSON (see [`ItemExtra::components`]).
+    pub fn component(&self, name: &str) -> Option<String> {
+        self.extra()?.components.iter().find(|c| c.0 == name).map(|c| c.1.clone())
+    }
+
+    pub fn set_component(&mut self, name: &str, value: &str) {
+        self.modify_extra(|e| {
+            e.components.retain(|c| c.0 != name);
+            e.components.push((name.to_string(), value.to_string()));
+            e.components.sort();
+        });
     }
 
     pub fn repair_cost(&self) -> u32 {

@@ -169,11 +169,12 @@ impl TenantRuntime {
         interner: &atomic_world::section::SectionInterner,
     ) -> bool {
         let toks = tokenize(line);
-        let Some(root) = toks.first().map(String::as_str) else {
+        let Some(root) = toks.first().map(|r| r.strip_prefix("minecraft:").unwrap_or(r)) else {
             return false;
         };
         let args: Vec<&str> = toks.iter().skip(1).map(String::as_str).collect();
         match root {
+            "loot" => self.cmd_loot(g, src, line, &args, interner),
             "tick" => self.cmd_tick(g, src, line, &args),
             "time" => self.cmd_time(g, src, line, &args),
             "gamerule" => self.cmd_gamerule(g, src, line, &args),
@@ -184,6 +185,8 @@ impl TenantRuntime {
             "give" | "item" | "enchant" => return self.vanilla_item_command(g, src, line, root, &args, interner),
             "execute" | "say" => return self.vanilla_execute_command(g, src, line, root, &args, interner),
             "attribute" | "damage" | "scoreboard" => return self.vanilla_misc_command(g, src, line, root, &args, interner),
+            _ if self.admin_command(g, src, line, root, &args, interner) => {}
+            _ if self.place_command(g, src, line, root, &args, interner) => {}
             _ => return self.vanilla_entity_command(g, src, line, root, &args, interner),
         }
         true

@@ -129,6 +129,16 @@ class ScenarioContext:
         new_lines = b.chat_log[start_idx:]
         return new_lines
 
+    def ask(self, command: str) -> list[str]:
+        """Chat lines a command caused. Commands run in order, so a command with a known answer sent
+        right after marks the end of the replies however busy the server is."""
+        end = "commands.random.error.range_too_large"
+        start = len(self.bot.chat_log)
+        self.bot.send_command(command)
+        self.bot.send_command("random value ..0")
+        self.bot.drain_until(lambda c: any(end in x for x in c.chat_log[start:]), timeout=20.0)
+        return [x for x in self.bot.chat_log[start:] if end not in x]
+
     def cmd_expect_chat(
         self, command: str, bot: ProtocolClient | None = None, timeout: float = 1.0
     ) -> list[str]:

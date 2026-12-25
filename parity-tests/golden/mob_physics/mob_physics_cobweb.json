@@ -1,0 +1,85 @@
+{
+  "category": "mob_physics",
+  "checks": {
+    "health": {
+      "kind": "exact",
+      "value": "10.0f)"
+    },
+    "path": {
+      "kind": "exact",
+      "value": [
+        [
+          0.5,
+          2.99608,
+          0.5
+        ],
+        [
+          0.5,
+          2.99216,
+          0.5
+        ],
+        [
+          0.5,
+          2.98824,
+          0.5
+        ],
+        [
+          0.5,
+          2.98432,
+          0.5
+        ],
+        [
+          0.5,
+          2.9804,
+          0.5
+        ],
+        [
+          0.5,
+          2.97648,
+          0.5
+        ],
+        [
+          0.5,
+          2.97256,
+          0.5
+        ],
+        [
+          0.5,
+          2.96864,
+          0.5
+        ],
+        [
+          0.5,
+          2.96472,
+          0.5
+        ],
+        [
+          0.5,
+          2.9608,
+          0.5
+        ],
+        [
+          0.5,
+          2.95688,
+          0.5
+        ],
+        [
+          0.5,
+          2.95296,
+          0.5
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "ace675dfa3935274e08e9647c39195709a851304994adf93ad088260974e08e0",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T06:59:54.602316+00:00",
+  "scenario_id": "mob_physics_cobweb",
+  "scenario_sha256": "fcac8c09336aab67b62ffcac923e0d7fe7e51fb036e16e17a82db645e46a562f",
+  "schema_version": 1
+}

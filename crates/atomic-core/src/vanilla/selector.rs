@@ -46,11 +46,22 @@ pub struct EntityView {
     /// Translation key used for the display name when there is no custom/player name
     /// (item entities use their item's description id).
     pub display_key: Option<String>,
+    /// Prefix and suffix of the entity's team.
+    pub affix: Option<Box<(Text, Text)>>,
 }
 
 impl EntityView {
     /// Vanilla `getDisplayName()` flattened: player name, custom name, else `entity.minecraft.<type>`.
     pub fn display_name(&self) -> Text {
+        let plain = self.plain_name();
+        match self.affix.as_deref() {
+            // PlayerTeam.formatNameForTeam
+            Some((p, s)) => Text::Concat(vec![p.clone(), plain, s.clone()]),
+            None => plain,
+        }
+    }
+
+    fn plain_name(&self) -> Text {
         match &self.name {
             Some(n) => Text::lit(n.clone()),
             None => match &self.display_key {
@@ -107,6 +118,7 @@ impl TenantInner {
         for eid in pids {
             let p = &self.players[&eid];
             out.push(EntityView {
+                affix: None,
                 kind: EntityKind::Player,
                 eid,
                 uuid: p.uuid,
@@ -119,7 +131,7 @@ impl TenantInner {
                 gamemode: Some(p.gamemode),
                 xp_level: Some(p.vitals.xp_level),
                 alive: p.vitals.health > 0.0,
-                tags: Vec::new(),
+                tags: p.tags.clone(),
                 display_key: None,
             });
         }
@@ -140,6 +152,7 @@ impl TenantInner {
                 alive: m.health > 0.0,
                 tags: m.tags().to_vec(),
                 display_key: None,
+                affix: None,
             });
         }
         for v in &self.vehicles {
@@ -151,6 +164,7 @@ impl TenantInner {
             });
             let (w, h) = entity_dims(tn);
             out.push(EntityView {
+                affix: None,
                 kind: EntityKind::Vehicle,
                 eid: v.entity_id,
                 uuid: v.uuid,
@@ -183,10 +197,12 @@ impl TenantInner {
                 alive: true,
                 tags: Vec::new(),
                 display_key: Some(item_description_id(it.item.item_id)),
+                affix: None,
             });
         }
         for t in &self.primed_tnts {
             out.push(EntityView {
+                affix: None,
                 kind: EntityKind::Tnt,
                 eid: t.entity_id,
                 uuid: t.uuid,
@@ -219,10 +235,12 @@ impl TenantInner {
                 alive: true,
                 tags: Vec::new(),
                 display_key: None,
+                affix: None,
             });
         }
         for o in &self.xp_orbs {
             out.push(EntityView {
+                affix: None,
                 kind: EntityKind::XpOrb,
                 eid: o.entity_id,
                 uuid: o.uuid,
@@ -257,12 +275,14 @@ impl TenantInner {
                 alive: true,
                 tags: Vec::new(),
                 display_key: None,
+                affix: None,
             });
         }
         for ge in &self.generic_entities {
             let tn = atomic_data::entity_def(ge.entity_type_id).map(|d| d.name).unwrap_or("marker");
             let (w, h) = entity_dims(tn);
             out.push(EntityView {
+                affix: None,
                 kind: EntityKind::Generic,
                 eid: ge.entity_id,
                 uuid: ge.uuid,
@@ -300,7 +320,14 @@ impl TenantInner {
                 alive: true,
                 tags: Vec::new(),
                 display_key: None,
+                affix: None,
             });
+        }
+        if !self.state.teams.is_empty() {
+            for e in &mut out {
+                let id = if e.kind == EntityKind::Player { e.name.clone().unwrap_or_default() } else { e.uuid.to_string() };
+                e.affix = self.state.team_of(&id).map(|t| Box::new((t.prefix.text(), t.suffix.text())));
+            }
         }
         out
     }

@@ -1,0 +1,82 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_tag @s list": {
+      "kind": "exact",
+      "value": [
+        "commands.tag.list.single.empty(OracleA)"
+      ]
+    },
+    "01_tag @s add foo": {
+      "kind": "exact",
+      "value": [
+        "commands.tag.add.success.single(foo, OracleA)"
+      ]
+    },
+    "02_tag @s add foo": {
+      "kind": "exact",
+      "value": [
+        "commands.tag.add.failed"
+      ]
+    },
+    "03_tag @s add bar": {
+      "kind": "exact",
+      "value": [
+        "commands.tag.add.success.single(bar, OracleA)"
+      ]
+    },
+    "04_tag @s list": {
+      "kind": "exact",
+      "value": [
+        "commands.tag.list.single.success(OracleA, 2, bar, foo)"
+      ]
+    },
+    "05_tag @e[tag=foo] list": {
+      "kind": "exact",
+      "value": [
+        "commands.tag.list.single.success(OracleA, 2, bar, foo)"
+      ]
+    },
+    "06_tag @s remove foo": {
+      "kind": "exact",
+      "value": [
+        "commands.tag.remove.success.single(foo, OracleA)"
+      ]
+    },
+    "07_tag @s remove foo": {
+      "kind": "exact",
+      "value": [
+        "commands.tag.remove.failed"
+      ]
+    },
+    "08_tag @s remove bar": {
+      "kind": "exact",
+      "value": [
+        "commands.tag.remove.success.single(bar, OracleA)"
+      ]
+    },
+    "09_tag @s list": {
+      "kind": "exact",
+      "value": [
+        "commands.tag.list.single.empty(OracleA)"
+      ]
+    },
+    "10_tag": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\ntagcommand.context.here"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "82a23a82ace7fdc007d85c7eb30b07396621e827ceba6fcc1a25b4135e2ef685",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T07:02:12.118041+00:00",
+  "scenario_id": "cmd_output_tag",
+  "scenario_sha256": "b2b1aab5c97ec1878b3e1c78c6cbe72e18534678d21b0b18ea443454165adfe0",
+  "schema_version": 1
+}

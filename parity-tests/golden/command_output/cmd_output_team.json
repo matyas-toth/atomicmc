@@ -1,0 +1,248 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_team list": {
+      "kind": "exact",
+      "value": [
+        "commands.team.list.teams.empty"
+      ]
+    },
+    "01_team add red": {
+      "kind": "exact",
+      "value": [
+        "commands.team.add.success(chat.square_brackets(red))"
+      ]
+    },
+    "02_team add red": {
+      "kind": "exact",
+      "value": [
+        "commands.team.add.duplicate"
+      ]
+    },
+    "03_team add blue \"Blue Team\"": {
+      "kind": "exact",
+      "value": [
+        "commands.team.add.success(chat.square_brackets(Blue Team))"
+      ]
+    },
+    "04_team add green {\"text\":\"Green\",\"color\":\"green\"}": {
+      "kind": "exact",
+      "value": [
+        "commands.team.add.success(chat.square_brackets(Green))"
+      ]
+    },
+    "05_team list": {
+      "kind": "exact",
+      "value": [
+        "commands.team.list.teams.success(3, chat.square_brackets(Blue Team), chat.square_brackets(Green), chat.square_brackets(red))"
+      ]
+    },
+    "06_team join red": {
+      "kind": "exact",
+      "value": [
+        "commands.team.join.success.single(OracleA, chat.square_brackets(red))"
+      ]
+    },
+    "07_team join blue OracleA": {
+      "kind": "exact",
+      "value": [
+        "commands.team.join.success.single(OracleA, chat.square_brackets(Blue Team))"
+      ]
+    },
+    "08_team list blue": {
+      "kind": "exact",
+      "value": [
+        "commands.team.list.members.success(chat.square_brackets(Blue Team), 1, OracleA)"
+      ]
+    },
+    "09_team list red": {
+      "kind": "exact",
+      "value": [
+        "commands.team.list.members.empty(chat.square_brackets(red))"
+      ]
+    },
+    "10_team modify blue color blue": {
+      "kind": "exact",
+      "value": [
+        "commands.team.option.color.success(chat.square_brackets(Blue Team), blue)"
+      ]
+    },
+    "11_team modify blue color blue": {
+      "kind": "exact",
+      "value": [
+        "commands.team.option.color.unchanged"
+      ]
+    },
+    "12_team modify blue color foo": {
+      "kind": "exact",
+      "value": [
+        "argument.color.invalid(foo)\n... color foocommand.context.here"
+      ]
+    },
+    "13_team modify blue friendlyFire false": {
+      "kind": "exact",
+      "value": [
+        "commands.team.option.friendlyfire.disabled(chat.square_brackets(Blue Team))"
+      ]
+    },
+    "14_team modify blue friendlyFire false": {
+      "kind": "exact",
+      "value": [
+        "commands.team.option.friendlyfire.alreadyDisabled"
+      ]
+    },
+    "15_team modify blue seeFriendlyInvisibles true": {
+      "kind": "exact",
+      "value": [
+        "commands.team.option.seeFriendlyInvisibles.alreadyEnabled"
+      ]
+    },
+    "16_team modify blue seeFriendlyInvisibles false": {
+      "kind": "exact",
+      "value": [
+        "commands.team.option.seeFriendlyInvisibles.disabled(chat.square_brackets(Blue Team))"
+      ]
+    },
+    "17_team modify blue nametagVisibility never": {
+      "kind": "exact",
+      "value": [
+        "commands.team.option.nametagVisibility.success(chat.square_brackets(Blue Team), team.visibility.never)"
+      ]
+    },
+    "18_team modify blue nametagVisibility never": {
+      "kind": "exact",
+      "value": [
+        "commands.team.option.nametagVisibility.unchanged"
+      ]
+    },
+    "19_team modify blue deathMessageVisibility hideForOtherTeams": {
+      "kind": "exact",
+      "value": [
+        "commands.team.option.deathMessageVisibility.success(chat.square_brackets(Blue Team), team.visibility.hideForOtherTeams)"
+      ]
+    },
+    "20_team modify blue collisionRule pushOwnTeam": {
+      "kind": "exact",
+      "value": [
+        "commands.team.option.collisionRule.success(chat.square_brackets(Blue Team), team.collision.pushOwnTeam)"
+      ]
+    },
+    "21_team modify blue prefix \"[B] \"": {
+      "kind": "exact",
+      "value": [
+        "commands.team.option.prefix.success([B] )"
+      ]
+    },
+    "22_team modify blue suffix \"!\"": {
+      "kind": "exact",
+      "value": [
+        "commands.team.option.suffix.success(!)"
+      ]
+    },
+    "23_team modify blue displayName \"BB\"": {
+      "kind": "exact",
+      "value": [
+        "commands.team.option.name.success(chat.square_brackets(BB))"
+      ]
+    },
+    "24_team modify blue displayName \"BB\"": {
+      "kind": "exact",
+      "value": [
+        "commands.team.option.name.unchanged"
+      ]
+    },
+    "25_team join blue": {
+      "kind": "exact",
+      "value": [
+        "commands.team.join.success.single([B] OracleA!, chat.square_brackets(BB))"
+      ]
+    },
+    "26_tag @s add x": {
+      "kind": "exact",
+      "value": [
+        "commands.tag.add.success.single(x, [B] OracleA!)"
+      ]
+    },
+    "27_tag @s remove x": {
+      "kind": "exact",
+      "value": [
+        "commands.tag.remove.success.single(x, [B] OracleA!)"
+      ]
+    },
+    "28_teammsg hello team": {
+      "kind": "exact",
+      "value": []
+    },
+    "29_team leave OracleA": {
+      "kind": "exact",
+      "value": [
+        "commands.team.leave.success.single(OracleA)"
+      ]
+    },
+    "30_team empty blue": {
+      "kind": "exact",
+      "value": [
+        "commands.team.empty.unchanged"
+      ]
+    },
+    "31_team join blue": {
+      "kind": "exact",
+      "value": [
+        "commands.team.join.success.single([B] OracleA!, chat.square_brackets(BB))"
+      ]
+    },
+    "32_team empty blue": {
+      "kind": "exact",
+      "value": [
+        "commands.team.empty.success(1, chat.square_brackets(BB))"
+      ]
+    },
+    "33_team remove red": {
+      "kind": "exact",
+      "value": [
+        "commands.team.remove.success(chat.square_brackets(red))"
+      ]
+    },
+    "34_team remove nope": {
+      "kind": "exact",
+      "value": [
+        "team.notFound(nope)"
+      ]
+    },
+    "35_team remove blue": {
+      "kind": "exact",
+      "value": [
+        "commands.team.remove.success(chat.square_brackets(BB))"
+      ]
+    },
+    "36_team remove green": {
+      "kind": "exact",
+      "value": [
+        "commands.team.remove.success(chat.square_brackets(Green))"
+      ]
+    },
+    "37_team list": {
+      "kind": "exact",
+      "value": [
+        "commands.team.list.teams.empty"
+      ]
+    },
+    "38_team": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\nteamcommand.context.here"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "1025ebc2cd1ef7b7d242fb919fe5943eb0d32d607dc3f1bcdb2d247bff03b2a8",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T07:02:12.120134+00:00",
+  "scenario_id": "cmd_output_team",
+  "scenario_sha256": "c5c41219cf4bd212f37773f9faf907c94b66d783a48acefc23b550620aa2c7b9",
+  "schema_version": 1
+}

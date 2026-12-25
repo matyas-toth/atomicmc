@@ -1,0 +1,46 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_rotate @s 90 0": {
+      "kind": "exact",
+      "value": [
+        "commands.rotate.success(OracleA)"
+      ]
+    },
+    "01_rotate @s ~10 ~": {
+      "kind": "exact",
+      "value": [
+        "commands.rotate.success(OracleA)"
+      ]
+    },
+    "02_rotate @s facing 0 64 0": {
+      "kind": "exact",
+      "value": [
+        "commands.rotate.success(OracleA)"
+      ]
+    },
+    "03_rotate @s facing entity @s": {
+      "kind": "exact",
+      "value": [
+        "commands.rotate.success(OracleA)"
+      ]
+    },
+    "04_ride @s dismount": {
+      "kind": "exact",
+      "value": [
+        "commands.ride.not_riding(OracleA)"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "ab4783415e52d4669ad4ee1a3aeeb210ee967c90829d4b615abf17f0c624fa43",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T07:02:12.126134+00:00",
+  "scenario_id": "cmd_output_rotate_and_ride",
+  "scenario_sha256": "05ebf5428fcf479a8505b23e6f8e61da6006591aea5e441847f186bdbd13609c",
+  "schema_version": 1
+}

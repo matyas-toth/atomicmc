@@ -15,7 +15,7 @@ pub mod data;
 pub mod density;
 pub mod feature;
 pub mod level;
-mod md5;
+pub(crate) mod md5;
 pub mod noise;
 pub mod noise_chunk;
 pub mod pipeline;

@@ -20,6 +20,8 @@ pub struct Scoreboard {
     /// `(name, criteria, display name)`
     pub objectives: Vec<(String, String, String)>,
     pub scores: FxHashMap<(String, String), i32>,
+    /// Holders allowed to use `/trigger` on an objective.
+    pub enabled: rustc_hash::FxHashSet<(String, String)>,
 }
 
 fn dnum(v: f64) -> Text {
@@ -346,7 +348,7 @@ impl TenantRuntime {
                 }
                 None => self.cmd_failure(g, src_eid, Text::tr("arguments.objective.notFound", vec![Text::lit(*name)])),
             },
-            ["players", op @ ("set" | "add" | "remove" | "get" | "reset"), holder, rest @ ..] => {
+            ["players", op @ ("set" | "add" | "remove" | "get" | "reset" | "enable"), holder, rest @ ..] => {
                 let holders: Vec<(String, Text)> = if holder.starts_with('@') {
                     match self.resolve_targets(g, src_eid, src, holder, Want::Entities, line) {
                         Some(v) => v
@@ -384,6 +386,26 @@ impl TenantRuntime {
                             }
                             None => self.cmd_failure(g, src_eid, Text::tr("commands.scoreboard.players.get.null", vec![Text::lit(obj.0.clone()), ht.clone()])),
                         }
+                    }
+                    "enable" => {
+                        if obj.1 != "trigger" {
+                            self.cmd_failure(g, src_eid, Text::tr("commands.scoreboard.players.enable.invalid", vec![]));
+                            return;
+                        }
+                        let mut any = false;
+                        for (h, _) in &holders {
+                            g.scoreboard.scores.entry((h.clone(), obj.0.clone())).or_insert(0);
+                            any |= g.scoreboard.enabled.insert((h.clone(), obj.0.clone()));
+                        }
+                        if !any {
+                            self.cmd_failure(g, src_eid, Text::tr("commands.scoreboard.players.enable.failed", vec![]));
+                            return;
+                        }
+                        let msg = match &holders[..] {
+                            [(_, one)] => Text::tr("commands.scoreboard.players.enable.success.single", vec![ot, one.clone()]),
+                            l => Text::tr("commands.scoreboard.players.enable.success.multiple", vec![ot, Text::lit(l.len().to_string())]),
+                        };
+                        self.cmd_success(g, src_eid, msg, true);
                     }
                     "reset" => {
                         for (h, _) in &holders {

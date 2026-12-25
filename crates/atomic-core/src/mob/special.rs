@@ -817,16 +817,18 @@ pub fn start(c: &mut Cx, g: &mut SpecialGoal, _every: bool) {
             let near = *near;
             let p = c.pos();
             let mut to = p;
+            let mut good = false;
             for _ in 0..64 {
                 let r = c.rng();
                 let mut f = || (r.f32() * 2.0 - 1.0) as f64 * 16.0;
                 to = [p[0] + f(), p[1] + f(), p[2] + f()];
-                if near <= 0 || close_to_blocks(c, to, near) {
+                good = near <= 0 || close_to_blocks(c, to, near);
+                if good {
                     break;
                 }
             }
             let (x, z) = (to[0].floor() as i32, to[2].floor() as i32);
-            if c.w().is_ready(atomic_world::ChunkPos::from_block(x, z)) {
+            if !good && c.w().is_ready(atomic_world::ChunkPos::from_block(x, z)) {
                 let h = c.w().height(HeightmapKind::MotionBlocking, x, z);
                 if h < to[1].floor() as i32 && h > c.dim.min_y() {
                     to[1] = p[1] - (p[1] - to[1]).abs();
@@ -1963,11 +1965,7 @@ pub fn after_tick(c: &mut Cx) -> bool {
                 c.sound("entity.creeper.primed", 1.0, 0.5);
             }
             let swell = (swell + dir).max(0);
-            let was = matches!(c.ai().special, Special::Creeper { .. }) && c.ai().sent.vel[1] == f64::MAX;
-            let _ = was;
             c.aim().special = Special::Creeper { swell, dir, ignited };
-            if swell == 1 && dir > 0 || swell == 0 && dir < 0 && c.ai().tick_count % 20 == 0 {
-            }
             if swell >= 30 {
                 let (id, dim, p, powered) = (c.id, c.dim, c.pos(), c.m().charged);
                 c.g.broadcast_dim(dim, encode_remove_entities(&[id], c.rt.compression()));
@@ -2060,6 +2058,35 @@ pub fn after_tick(c: &mut Cx) -> bool {
             }
         }
     }
+    if name == "ravager" {
+        // Ravager.aiStep: gathers speed while it has a target, breaks through leaves
+        let to = if c.ai().target.is_some() { 0.35 } else { 0.3 };
+        let base = c.m().ext.as_ref().and_then(|e| crate::vanilla::attributes::get(&e.attributes, attr::MOVEMENT_SPEED)).and_then(|a| a.base).unwrap_or(0.3);
+        let next = base + 0.1 * (to - base);
+        if (next - base).abs() > 1.0e-9 {
+            crate::vanilla::attributes::get_mut(&mut c.mm().ext_mut().attributes, attr::MOVEMENT_SPEED).base = Some(next);
+        }
+        if c.ai().h_collision && c.mob_griefing() {
+            let b = c.bb().inflate(0.2);
+            let (lo, hi) = (b.min.map(|v| v.floor() as i32), b.max.map(|v| v.floor() as i32));
+            let mut broke = false;
+            for x in lo[0]..=hi[0] {
+                for y in lo[1]..=hi[1] {
+                    for z in lo[2]..=hi[2] {
+                        let q = BlockPos::new(x, y, z);
+                        let st = c.state(q);
+                        if atomic_data::is_instance(st, atomic_data::BlockClass::LeavesBlock) {
+                            c.rt.destroy_block(c.g, c.dim, q, true, c.interner);
+                            broke = true;
+                        }
+                    }
+                }
+            }
+            if !broke && c.ai().on_ground {
+                super::living::jump_from_ground(c);
+            }
+        }
+    }
     if name == "chicken" && !c.m().is_baby {
         c.mm().egg_time -= 1;
         if c.m().egg_time <= 0 {
@@ -2084,6 +2111,18 @@ pub fn on_hurt(m: &mut WorldMob, by_someone: bool) {
             if *friends == 0 {
                 *friends = half(20);
             }
+        }
+    }
+}
+
+/// `PiglinAi.angerNearbyPiglins`: piglins mind their gold.
+pub fn anger_piglins(g: &mut crate::tenant::TenantInner, dim: atomic_world::Dimension, eid: i32) {
+    let Some(p) = g.players.get(&eid).filter(|p| p.gamemode != 1 && p.gamemode != 3) else { return };
+    let at = (p.x, p.y, p.z);
+    for m in g.mobs.iter_mut().filter(|m| m.dimension == dim && m.def().name == "piglin") {
+        if (m.x - at.0).abs() < 16.0 && (m.y - at.1).abs() < 16.0 && (m.z - at.2).abs() < 16.0 {
+            m.anger_ticks = 600;
+            m.anger_target = Some(eid);
         }
     }
 }

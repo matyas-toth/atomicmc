@@ -355,6 +355,7 @@ pub fn jump_from_ground(c: &mut Cx) {
     if pow <= 1.0e-5 {
         return;
     }
+    c.aim().impulse = true;
     let slime = matches!(c.m().extra, MobExtra::Slime { .. });
     let magma = c.name() == "magma_cube";
     let size = if let MobExtra::Slime { size } = c.m().extra { size as f32 } else { 0.0 };
@@ -923,30 +924,68 @@ fn push_entities(c: &mut Cx) {
         if name == "iron_golem" && !e.player {
             super::special::golem_bump(c, &e);
         }
-        let (mut dx, mut dz) = (c.m().x - e.x, c.m().z - e.z);
-        let max = dx.abs().max(dz.abs());
-        if max >= 0.01f32 as f64 {
-            let d = max.sqrt();
-            dx /= d;
-            dz /= d;
-            let k = (1.0 / d).min(1.0) * 0.05f32 as f64;
-            dx *= k;
-            dz *= k;
+        if let Some((x, z)) = push_apart((c.m().x, c.m().z), (e.x, e.z)) {
             // entity.push(this): the other one moves away, this one back
             if !e.player {
                 if let Some(i) = super::index_of(c.g, e.id) {
-                    c.g.mobs[i].vx -= dx;
-                    c.g.mobs[i].vz -= dz;
+                    let m = &mut c.g.mobs[i];
+                    m.vx += x;
+                    m.vz += z;
+                    if let Some(a) = &mut m.ai {
+                        a.impulse = true;
+                    }
                 }
             }
             let m = c.mm();
-            m.vx += dx;
-            m.vz += dz;
+            m.vx -= x;
+            m.vz -= z;
+            c.aim().impulse = true;
         }
         if e.player {
             super::special::touch_player(c, &e);
             if !c.sync() {
                 return;
+            }
+        }
+    }
+}
+
+/// `Entity.push(Entity)`: how far `a` moves `b` away; `a` gets the opposite.
+fn push_apart(a: (f64, f64), b: (f64, f64)) -> Option<(f64, f64)> {
+    let (dx, dz) = (b.0 - a.0, b.1 - a.1);
+    let max = dx.abs().max(dz.abs());
+    if max < 0.01f32 as f64 {
+        return None;
+    }
+    let d = max.sqrt();
+    let k = (1.0 / d).min(1.0) * 0.05f32 as f64;
+    Some((dx / d * k, dz / d * k))
+}
+
+impl crate::tenant::TenantRuntime {
+    /// `LivingEntity.pushEntities` of a player.
+    pub(crate) fn player_push(&self, g: &mut crate::tenant::TenantInner, eid: i32) {
+        let Some(p) = g.players.get(&eid).filter(|p| p.gamemode != 3 && !p.vitals.is_dead && p.sleep.bed.is_none()) else { return };
+        if g.mobs.is_empty() {
+            return;
+        }
+        let me = super::player_ent(p);
+        let (dim, bb) = (p.dimension, me.bb());
+        let mut left = 8;
+        for m in g.mobs.iter_mut().filter(|m| m.dimension == dim && m.health > 0.0 && (m.x - me.x).abs() < 16.0 && (m.z - me.z).abs() < 16.0) {
+            if left == 0 {
+                break;
+            }
+            if m.def().name == "bat" || !super::mob_ent(m).bb().intersects(&bb) {
+                continue;
+            }
+            left -= 1;
+            if let Some((x, z)) = push_apart((me.x, me.z), (m.x, m.z)) {
+                m.vx += x;
+                m.vz += z;
+                if let Some(a) = &mut m.ai {
+                    a.impulse = true;
+                }
             }
         }
     }

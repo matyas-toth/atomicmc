@@ -1154,6 +1154,18 @@ pub fn item_has_tag(tag_id: u16, item_id: u16) -> bool {
     w < bits.len() && ((bits[w] >> (item_id & 63)) & 1) != 0
 }
 
+/// Item tag id by path (e.g. `"planks"`).
+pub fn item_tag_id_by_name(name: &str) -> Option<u16> {
+    let clean = name.strip_prefix("minecraft:").unwrap_or(name);
+    generated::tags::ITEM_TAG_NAMES.iter().find(|(n, _)| *n == clean).map(|&(_, id)| id)
+}
+
+/// Result of smelting an item in a furnace.
+pub fn smelt_result(item: u16) -> Option<u16> {
+    let i = generated::recipes::COOKING_INDEX[0].get(item as usize).copied().filter(|i| *i != u16::MAX)?;
+    Some(generated::recipes::COOKING_RECIPES[i as usize].output_id)
+}
+
 /// Entity-type tag id by path (e.g. `"skeletons"`).
 pub fn entity_tag_id_by_name(name: &str) -> Option<u16> {
     let clean = name.strip_prefix("minecraft:").unwrap_or(name);

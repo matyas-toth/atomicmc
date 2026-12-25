@@ -4,9 +4,9 @@
 
 use atomic_data::{
     block_def, block_def_for_state, block_flags, default_state_by_name, item_def,
-    roll_block_loot, state_flags, state_to_block_id,
+    state_flags, state_to_block_id,
 };
-use atomic_protocol::items::{self, ItemStack};
+use atomic_protocol::items::ItemStack;
 
 // Core terrain & ores
 pub const AIR: u16 = 0;
@@ -792,34 +792,6 @@ pub fn is_solid_conductor(state: u16) -> bool {
 #[inline]
 pub fn is_solid_collision(state: u16) -> bool {
     (state_flags(state) & block_flags::SOLID) != 0 && !is_fluid(state) && !is_portal(state)
-}
-
-/// Evaluate ALL 1,023 official MC 1.21.8 block loot tables respecting tool tier, Silk Touch, and Fortune!
-pub fn roll_block_survival_drops(state: u16, held: ItemStack, rng_seed: u64) -> Vec<ItemStack> {
-    let silk = held.enchant_level_by_name("silk_touch") > 0;
-    let fortune = held.enchant_level_by_name("fortune");
-    roll_block_loot(state, held.item_id.max(0) as u16, silk, fortune, rng_seed)
-        .into_iter()
-        .map(|(id, cnt)| ItemStack::new(id as i32, cnt))
-        .collect()
-}
-
-/// Drops without a tool check (`Block.getDrops` with an empty tool).
-pub fn roll_block_drops_any_tool(state: u16, rng_seed: u64) -> Vec<ItemStack> {
-    atomic_data::roll_block_loot_table(state, false, 0, rng_seed).into_iter().map(|(id, cnt)| ItemStack::new(id as i32, cnt)).collect()
-}
-
-/// Backwards-compatible wrapper for legacy callers.
-pub fn block_survival_drop(state: u16, pickaxe_tier: u8) -> Option<(i32, u8)> {
-    let tool = match pickaxe_tier {
-        1 => items::WOODEN_PICKAXE,
-        2 => items::STONE_PICKAXE,
-        3 => items::IRON_PICKAXE,
-        4.. => items::DIAMOND_PICKAXE,
-        _ => 0,
-    };
-    let drops = roll_block_loot(state, tool as u16, false, 0, state as u64);
-    drops.first().map(|&(id, cnt)| (id as i32, cnt))
 }
 
 /// Convert ANY of the 1,416 MC 1.21.8 held item IDs to its placed block state (`atomic_data`).

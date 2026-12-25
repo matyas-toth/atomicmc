@@ -499,13 +499,16 @@ pub async fn handle_connection(mut stream: TcpStream, hv: Arc<Hypervisor>) {
                     disconnect_player(&hv, &tenant, entity_id);
                     return;
                 }
-                while let Some(more) = rx.try_recv() {
+                // An empty message asks to close the connection after what came before it.
+                let mut closing = first.is_empty();
+                while let Some(more) = rx.try_recv().filter(|_| !closing) {
+                    closing = more.is_empty();
                     write_batch.extend_from_slice(&more);
                     if write_batch.len() >= 32_768 {
                         break;
                     }
                 }
-                if write_encrypted(&mut stream, &mut cipher, &write_batch).await.is_err() {
+                if write_encrypted(&mut stream, &mut cipher, &write_batch).await.is_err() || closing {
                     disconnect_player(&hv, &tenant, entity_id);
                     return;
                 }

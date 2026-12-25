@@ -1,0 +1,118 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_scoreboard objectives add tr trigger": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.add.success(chat.square_brackets(tr))"
+      ]
+    },
+    "01_trigger tr": {
+      "kind": "exact",
+      "value": [
+        "commands.trigger.failed.unprimed"
+      ]
+    },
+    "02_scoreboard players enable @s tr": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.enable.success.single(chat.square_brackets(tr), OracleA)"
+      ]
+    },
+    "03_scoreboard players enable @s tr": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.enable.failed"
+      ]
+    },
+    "04_trigger tr": {
+      "kind": "exact",
+      "value": [
+        "commands.trigger.simple.success(chat.square_brackets(tr))"
+      ]
+    },
+    "05_trigger tr add 5": {
+      "kind": "exact",
+      "value": [
+        "commands.trigger.failed.unprimed"
+      ]
+    },
+    "06_scoreboard players enable @s tr": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.enable.success.single(chat.square_brackets(tr), OracleA)"
+      ]
+    },
+    "07_trigger tr add 5": {
+      "kind": "exact",
+      "value": [
+        "commands.trigger.add.success(chat.square_brackets(tr), 5)"
+      ]
+    },
+    "08_scoreboard players enable @s tr": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.enable.success.single(chat.square_brackets(tr), OracleA)"
+      ]
+    },
+    "09_trigger tr set 42": {
+      "kind": "exact",
+      "value": [
+        "commands.trigger.set.success(chat.square_brackets(tr), 42)"
+      ]
+    },
+    "10_scoreboard players get @s tr": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(OracleA, 42, chat.square_brackets(tr))"
+      ]
+    },
+    "11_scoreboard players enable @s nope": {
+      "kind": "exact",
+      "value": [
+        "arguments.objective.notFound(nope)"
+      ]
+    },
+    "12_scoreboard objectives add du dummy": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.add.success(chat.square_brackets(du))"
+      ]
+    },
+    "13_trigger du": {
+      "kind": "exact",
+      "value": [
+        "commands.trigger.failed.invalid"
+      ]
+    },
+    "14_scoreboard players enable @s du": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.enable.invalid"
+      ]
+    },
+    "15_scoreboard objectives remove tr": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.remove.success(chat.square_brackets(tr))"
+      ]
+    },
+    "16_scoreboard objectives remove du": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.remove.success(chat.square_brackets(du))"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "ec73213b8303dac7e38c208e460792593c503b982afc7e1cd8410cc2c117cff7",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T07:02:12.127135+00:00",
+  "scenario_id": "cmd_output_trigger",
+  "scenario_sha256": "49a3daf382e1a960b42a1d33ada0cb5654241a632c8e0f7b5d7fb5016dc03405",
+  "schema_version": 1
+}

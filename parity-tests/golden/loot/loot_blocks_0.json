@@ -1,0 +1,413 @@
+{
+  "category": "loot",
+  "checks": {
+    "beetroots[age=3]": {
+      "kind": "exact",
+      "value": {
+        "diamond_pickaxe": [
+          [
+            "beetroot",
+            1,
+            []
+          ],
+          [
+            "beetroot_seeds",
+            2,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={fortune:3}]": [
+          [
+            "beetroot",
+            1,
+            []
+          ],
+          [
+            "beetroot_seeds",
+            4,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={silk_touch:1}]": [
+          [
+            "beetroot",
+            1,
+            []
+          ],
+          [
+            "beetroot_seeds",
+            1,
+            []
+          ]
+        ],
+        "hand": [
+          [
+            "beetroot",
+            1,
+            []
+          ],
+          [
+            "beetroot_seeds",
+            2,
+            []
+          ]
+        ],
+        "shears": [
+          [
+            "beetroot",
+            1,
+            []
+          ],
+          [
+            "beetroot_seeds",
+            3,
+            []
+          ]
+        ]
+      }
+    },
+    "diamond_ore": {
+      "kind": "exact",
+      "value": {
+        "diamond_pickaxe": [
+          [
+            "diamond",
+            1,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={fortune:3}]": [
+          [
+            "diamond",
+            3,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={silk_touch:1}]": [
+          [
+            "diamond_ore",
+            1,
+            []
+          ]
+        ],
+        "hand": [
+          [
+            "diamond",
+            1,
+            []
+          ]
+        ],
+        "shears": [
+          [
+            "diamond",
+            1,
+            []
+          ]
+        ]
+      }
+    },
+    "glowstone": {
+      "kind": "exact",
+      "value": {
+        "diamond_pickaxe": [
+          [
+            "glowstone_dust",
+            3,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={fortune:3}]": [
+          [
+            "glowstone_dust",
+            4,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={silk_touch:1}]": [
+          [
+            "glowstone",
+            1,
+            []
+          ]
+        ],
+        "hand": [
+          [
+            "glowstone_dust",
+            2,
+            []
+          ]
+        ],
+        "shears": [
+          [
+            "glowstone_dust",
+            2,
+            []
+          ]
+        ]
+      }
+    },
+    "grass_block": {
+      "kind": "exact",
+      "value": {
+        "diamond_pickaxe": [
+          [
+            "dirt",
+            1,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={fortune:3}]": [
+          [
+            "dirt",
+            1,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={silk_touch:1}]": [
+          [
+            "grass_block",
+            1,
+            []
+          ]
+        ],
+        "hand": [
+          [
+            "dirt",
+            1,
+            []
+          ]
+        ],
+        "shears": [
+          [
+            "dirt",
+            1,
+            []
+          ]
+        ]
+      }
+    },
+    "lapis_ore": {
+      "kind": "exact",
+      "value": {
+        "diamond_pickaxe": [
+          [
+            "lapis_lazuli",
+            6,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={fortune:3}]": [
+          [
+            "lapis_lazuli",
+            4,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={silk_touch:1}]": [
+          [
+            "lapis_ore",
+            1,
+            []
+          ]
+        ],
+        "hand": [
+          [
+            "lapis_lazuli",
+            6,
+            []
+          ]
+        ],
+        "shears": [
+          [
+            "lapis_lazuli",
+            5,
+            []
+          ]
+        ]
+      }
+    },
+    "oak_leaves": {
+      "kind": "exact",
+      "value": {
+        "diamond_pickaxe": [],
+        "diamond_pickaxe[enchantments={fortune:3}]": [],
+        "diamond_pickaxe[enchantments={silk_touch:1}]": [
+          [
+            "oak_leaves",
+            1,
+            []
+          ]
+        ],
+        "hand": [],
+        "shears": [
+          [
+            "oak_leaves",
+            1,
+            []
+          ]
+        ]
+      }
+    },
+    "potatoes[age=7]": {
+      "kind": "exact",
+      "value": {
+        "diamond_pickaxe": [
+          [
+            "potato",
+            1,
+            []
+          ],
+          [
+            "potato",
+            3,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={fortune:3}]": [
+          [
+            "potato",
+            1,
+            []
+          ],
+          [
+            "potato",
+            6,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={silk_touch:1}]": [
+          [
+            "potato",
+            1,
+            []
+          ],
+          [
+            "potato",
+            2,
+            []
+          ]
+        ],
+        "hand": [
+          [
+            "potato",
+            1,
+            []
+          ],
+          [
+            "potato",
+            2,
+            []
+          ]
+        ],
+        "shears": [
+          [
+            "poisonous_potato",
+            1,
+            []
+          ],
+          [
+            "potato",
+            1,
+            []
+          ],
+          [
+            "potato",
+            3,
+            []
+          ]
+        ]
+      }
+    },
+    "snow[layers=3]": {
+      "kind": "exact",
+      "value": {
+        "diamond_pickaxe": [
+          [
+            "snowball",
+            3,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={fortune:3}]": [
+          [
+            "snowball",
+            3,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={silk_touch:1}]": [
+          [
+            "snow",
+            3,
+            []
+          ]
+        ],
+        "hand": [
+          [
+            "snowball",
+            3,
+            []
+          ]
+        ],
+        "shears": [
+          [
+            "snowball",
+            3,
+            []
+          ]
+        ]
+      }
+    },
+    "stone": {
+      "kind": "exact",
+      "value": {
+        "diamond_pickaxe": [
+          [
+            "cobblestone",
+            1,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={fortune:3}]": [
+          [
+            "cobblestone",
+            1,
+            []
+          ]
+        ],
+        "diamond_pickaxe[enchantments={silk_touch:1}]": [
+          [
+            "stone",
+            1,
+            []
+          ]
+        ],
+        "hand": [
+          [
+            "cobblestone",
+            1,
+            []
+          ]
+        ],
+        "shears": [
+          [
+            "cobblestone",
+            1,
+            []
+          ]
+        ]
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "fd9a0fee46571c2964e3edeb48f2485f8365d606c4995acdbed486316e4fac5d",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T06:59:54.586986+00:00",
+  "scenario_id": "loot_blocks_0",
+  "scenario_sha256": "ad49d53805a18086dea984673cb71f025964b96bdf5d1e8ad755e814e93018d2",
+  "schema_version": 1
+}

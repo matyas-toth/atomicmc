@@ -810,7 +810,7 @@ pub fn advance_tree(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
     if int(st, "stage") == 0 {
         set_block(w, cx, pos, seti(st, "stage", 1), 260, UPDATE_LIMIT);
     } else {
-        cx.out.grow_trees.push((pos, st));
+        crate::bonemeal::grow(w, cx, pos, st);
     }
 }
 

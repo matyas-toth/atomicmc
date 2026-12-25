@@ -1,0 +1,70 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_locate structure minecraft:nope": {
+      "kind": "exact",
+      "value": [
+        "commands.locate.structure.invalid(minecraft:nope)"
+      ]
+    },
+    "01_locate biome plains": {
+      "kind": "exact",
+      "value": [
+        "commands.locate.biome.success(minecraft:plains, chat.square_brackets(chat.coordinates(160, 120, 0)), 0)"
+      ]
+    },
+    "02_locate biome desert": {
+      "kind": "exact",
+      "value": [
+        "commands.locate.biome.not_found(minecraft:desert)"
+      ]
+    },
+    "03_locate biome #minecraft:is_forest": {
+      "kind": "exact",
+      "value": [
+        "commands.locate.biome.not_found(#minecraft:is_forest)"
+      ]
+    },
+    "04_locate biome nope": {
+      "kind": "exact",
+      "value": [
+        "argument.resource.not_found(minecraft:nope, minecraft:worldgen/biome)\n...biome nopecommand.context.here"
+      ]
+    },
+    "05_place feature oak ~3 ~ ~3": {
+      "kind": "exact",
+      "value": [
+        "commands.place.feature.success(minecraft:oak, 163, 120, 3)"
+      ]
+    },
+    "06_place feature nope ~ ~ ~": {
+      "kind": "exact",
+      "value": [
+        "commands.place.feature.invalid(minecraft:nope)"
+      ]
+    },
+    "07_place template nope": {
+      "kind": "exact",
+      "value": [
+        "commands.place.template.invalid(minecraft:nope)"
+      ]
+    },
+    "08_place template minecraft:igloo/top ~3 ~2 ~-6": {
+      "kind": "exact",
+      "value": [
+        "commands.place.template.success(minecraft:igloo/top, 163, 122, -6)"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "5f657b9591e7f44b12b3fe206e0c13cd32b5ff78a2dddebb871c4fd875cf0d48",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T07:02:12.129186+00:00",
+  "scenario_id": "cmd_output_locate_and_place",
+  "scenario_sha256": "3ee33319e6e60fafba6760598784271891234d8b1277f5ccaddf4a1caf8cbcc7",
+  "schema_version": 1
+}

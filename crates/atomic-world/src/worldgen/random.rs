@@ -198,6 +198,10 @@ impl Xoroshiro {
         Xoroshiro { lo, hi, gaussian: Gaussian::default() }
     }
 
+    pub fn parts(&self) -> (u64, u64) {
+        (self.lo, self.hi)
+    }
+
     #[inline]
     pub fn next_u64(&mut self) -> u64 {
         let l = self.lo;

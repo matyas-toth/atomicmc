@@ -494,7 +494,8 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
             special = Special::IronGolem { player_created: m.player_created };
             b.g(1, melee(1.0, true, MeleeKind::Plain))
                 .g(2, Goal::ToTarget { speed: 0.9, within: 32.0, target: 0, to: [0.0; 3] })
-                .g(4, random_stroll(0.6, 240))
+                .g(2, Goal::Stroll { speed: 0.6, interval: 10, land: None, check_idle: false, to: [0.0; 3] })
+                .g(4, Goal::Stroll { speed: 0.6, interval: 240, land: Some(0.0), check_idle: false, to: [0.0; 3] })
                 .g(7, look_at(Class::Player, 6.0))
                 .g(8, look_around())
                 .t(1, Goal::DefendVillage { found: 0 })
@@ -554,10 +555,10 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
                 .t(3, reset_anger(true));
         }
         "skeleton" | "stray" => {
-            b.skeleton(equipped("bow") || m.equipment.is_none(), 40);
+            b.skeleton(equipped("bow"), 40);
         }
         "bogged" => {
-            b.skeleton(equipped("bow") || m.equipment.is_none(), 70);
+            b.skeleton(equipped("bow"), 70);
         }
         "wither_skeleton" => {
             cost(PathType::Lava, 8.0);
@@ -859,6 +860,7 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
         speed: 0.0,
         jumping: false,
         no_jump_delay: 0,
+        impulse: false,
         no_physics: false,
         old: [m.x, m.y, m.z],
         swing: 0,

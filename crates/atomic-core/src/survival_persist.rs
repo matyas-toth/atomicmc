@@ -44,6 +44,8 @@ pub struct SavedPlayerSurvival {
     pub attributes: Vec<crate::vanilla::attributes::AttrOverride>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub respawn: Option<crate::vanilla::respawn::RespawnConfig>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -137,6 +139,12 @@ pub struct TenantSurvivalSave {
     /// Chunks that got their first mobs: 32x32 bit maps.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub populated: Vec<(u8, i32, i32, Vec<u32>)>,
+    /// Random sequences of loot tables: name and state.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sequences: Vec<(String, u64, u64)>,
+    /// Teams, boss bars, world border, force loaded chunks, scoreboard.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<Box<crate::vanilla::server_state::ServerState>>,
 }
 
 pub fn load_survival_state(data_dir: &Path, host: &str) -> Option<TenantSurvivalSave> {
@@ -457,6 +465,7 @@ pub fn build_player_survival_record(
     inv: &PlayerInventory,
     attributes: &[crate::vanilla::attributes::AttrOverride],
     respawn: Option<crate::vanilla::respawn::RespawnConfig>,
+    tags: &[String],
 ) -> SavedPlayerSurvival {
     let ender_chest = inv
         .ender_chest
@@ -485,5 +494,6 @@ pub fn build_player_survival_record(
             .collect(),
         attributes: attributes.to_vec(),
         respawn,
+        tags: tags.to_vec(),
     }
 }

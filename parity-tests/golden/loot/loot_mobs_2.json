@@ -1,0 +1,402 @@
+{
+  "category": "loot",
+  "checks": {
+    "blaze": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "blaze_rod",
+            1,
+            []
+          ]
+        ],
+        [],
+        [
+          [
+            "blaze_rod",
+            1,
+            []
+          ]
+        ]
+      ]
+    },
+    "bogged": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "arrow",
+            1,
+            []
+          ],
+          [
+            "bone",
+            2,
+            []
+          ],
+          [
+            "tipped_arrow",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "arrow",
+            3,
+            []
+          ],
+          [
+            "tipped_arrow",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "arrow",
+            4,
+            []
+          ],
+          [
+            "bone",
+            1,
+            []
+          ],
+          [
+            "tipped_arrow",
+            1,
+            []
+          ]
+        ]
+      ]
+    },
+    "glow_squid": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "glow_ink_sac",
+            5,
+            []
+          ]
+        ],
+        [
+          [
+            "glow_ink_sac",
+            5,
+            []
+          ]
+        ],
+        [
+          [
+            "glow_ink_sac",
+            2,
+            []
+          ]
+        ]
+      ]
+    },
+    "hoglin": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "leather",
+            3,
+            []
+          ],
+          [
+            "porkchop",
+            6,
+            []
+          ]
+        ],
+        [
+          [
+            "leather",
+            1,
+            []
+          ],
+          [
+            "porkchop",
+            6,
+            []
+          ]
+        ],
+        [
+          [
+            "leather",
+            3,
+            []
+          ],
+          [
+            "porkchop",
+            4,
+            []
+          ]
+        ]
+      ]
+    },
+    "husk": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "rotten_flesh",
+            2,
+            []
+          ]
+        ],
+        [
+          [
+            "rotten_flesh",
+            2,
+            []
+          ]
+        ],
+        [
+          [
+            "rotten_flesh",
+            2,
+            []
+          ]
+        ]
+      ]
+    },
+    "parrot": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "feather",
+            2,
+            []
+          ]
+        ],
+        [
+          [
+            "feather",
+            4,
+            []
+          ]
+        ],
+        [
+          [
+            "feather",
+            2,
+            []
+          ]
+        ]
+      ]
+    },
+    "polar_bear": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "cod",
+            3,
+            []
+          ]
+        ],
+        [
+          [
+            "salmon",
+            3,
+            []
+          ]
+        ],
+        [
+          [
+            "cod",
+            5,
+            []
+          ]
+        ]
+      ]
+    },
+    "ravager": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "saddle",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "saddle",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "saddle",
+            1,
+            []
+          ]
+        ]
+      ]
+    },
+    "salmon": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "salmon",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "salmon",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "salmon",
+            1,
+            []
+          ]
+        ]
+      ]
+    },
+    "squid": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "ink_sac",
+            5,
+            []
+          ]
+        ],
+        [
+          [
+            "ink_sac",
+            3,
+            []
+          ]
+        ],
+        [
+          [
+            "ink_sac",
+            5,
+            []
+          ]
+        ]
+      ]
+    },
+    "stray": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "arrow",
+            3,
+            []
+          ],
+          [
+            "bone",
+            4,
+            []
+          ],
+          [
+            "tipped_arrow",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "arrow",
+            2,
+            []
+          ],
+          [
+            "bone",
+            1,
+            []
+          ],
+          [
+            "tipped_arrow",
+            1,
+            []
+          ]
+        ],
+        [
+          [
+            "arrow",
+            1,
+            []
+          ],
+          [
+            "bone",
+            2,
+            []
+          ],
+          [
+            "tipped_arrow",
+            1,
+            []
+          ]
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "zombie_villager": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "iron_ingot",
+            1,
+            []
+          ],
+          [
+            "rotten_flesh",
+            4,
+            []
+          ]
+        ],
+        [
+          [
+            "rotten_flesh",
+            3,
+            []
+          ]
+        ],
+        [
+          [
+            "potato",
+            1,
+            []
+          ],
+          [
+            "rotten_flesh",
+            1,
+            []
+          ]
+        ]
+      ]
+    }
+  },
+  "content_sha256": "c6541ebfbce24a5524dbcb17b9084f84fe4f1aa9cf81f41bf028d21dc88287fe",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T06:59:54.596998+00:00",
+  "scenario_id": "loot_mobs_2",
+  "scenario_sha256": "55b1583d39ef9d3e101278fe619d4f531e9c82cbb61af347fd7bbb906e80d7dd",
+  "schema_version": 1
+}
