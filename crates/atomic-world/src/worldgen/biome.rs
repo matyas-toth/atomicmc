@@ -351,6 +351,19 @@ fn sha256(msg: &[u8]) -> [u8; 32] {
     out
 }
 
+/// Lower corner of the 2x2x2 quart cells [`zoom`] chooses from.
+#[inline]
+pub fn zoom_cell(p: BlockPos) -> (i32, i32, i32) {
+    ((p.x - 2) >> 2, (p.y - 2) >> 2, (p.z - 2) >> 2)
+}
+
+/// Biome shared by all eight candidates of [`zoom`], if they agree. Most of a chunk does.
+#[inline]
+pub fn uniform_cell(c: (i32, i32, i32), mut at: impl FnMut(i32, i32, i32) -> u8) -> Option<u8> {
+    let first = at(c.0, c.1, c.2);
+    (1..8).all(|i| at(c.0 + (i >> 2 & 1), c.1 + (i >> 1 & 1), c.2 + (i & 1)) == first).then_some(first)
+}
+
 /// `BiomeManager.getBiome`: the quart cell whose jittered centre is nearest to a block.
 pub fn zoom(zoom_seed: i64, p: BlockPos) -> (i32, i32, i32) {
     let next = |s: i64, v: i64| {

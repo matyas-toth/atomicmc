@@ -45,6 +45,8 @@ pub struct Region<'a> {
     pub out: Decoration,
     random: Rng,
     biomes: FxHashMap<(i32, i32), Arc<[u8]>>,
+    /// Last zoom cell and its biome if uniform.
+    last_cell: Option<((i32, i32, i32), Option<u8>)>,
     /// Every write with the feature that made it (diagnostics only).
     pub trace: Option<Vec<(BlockPos, u16, &'static str)>>,
     pub current: &'static str,
@@ -69,6 +71,7 @@ impl<'a> Region<'a> {
             out: Decoration::default(),
             random,
             biomes: FxHashMap::default(),
+            last_cell: None,
             trace: None,
             current: "",
         }
@@ -83,6 +86,15 @@ impl<'a> Region<'a> {
     #[inline]
     fn index(&self, p: BlockPos) -> usize {
         (((p.y - self.min_y) << 8) | ((p.z & 15) << 4) | (p.x & 15)) as usize
+    }
+
+    /// Stored quart biome.
+    fn quart(&mut self, x: i32, y: i32, z: i32) -> u8 {
+        let q = (y - (self.min_y >> 2)).clamp(0, (self.height >> 2) - 1);
+        let key = (x >> 2, z >> 2);
+        let source = self.source;
+        let c = self.biomes.entry(key).or_insert_with(|| source.biomes(key.0, key.1));
+        c[((q << 4) | ((z & 3) << 2) | (x & 3)) as usize]
     }
 
     pub fn into_decoration(self) -> Decoration {
@@ -222,12 +234,20 @@ impl WorldGenLevel for Region<'_> {
     }
 
     fn biome(&mut self, p: BlockPos) -> u8 {
+        let cell = biome::zoom_cell(p);
+        let uniform = match self.last_cell {
+            Some((c, u)) if c == cell => u,
+            _ => {
+                let u = biome::uniform_cell(cell, |x, y, z| self.quart(x, y, z));
+                self.last_cell = Some((cell, u));
+                u
+            }
+        };
+        if let Some(b) = uniform {
+            return b;
+        }
         let (x, y, z) = biome::zoom(self.source.noise.zoom_seed, p);
-        let q = (y - (self.min_y >> 2)).clamp(0, (self.height >> 2) - 1);
-        let key = (x >> 2, z >> 2);
-        let source = self.source;
-        let c = self.biomes.entry(key).or_insert_with(|| source.biomes(key.0, key.1));
-        c[((q << 4) | ((z & 3) << 2) | (x & 3)) as usize]
+        self.quart(x, y, z)
     }
 
     fn mark_post_process(&mut self, p: BlockPos) {

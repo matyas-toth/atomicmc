@@ -73,7 +73,8 @@ struct Ctx {
     secondary: Option<f64>,
     min_surface: Option<i32>,
     steep: Option<bool>,
-    noise: Vec<u8>,
+    /// Per column noise values, NaN until needed.
+    noise: Vec<f64>,
     water: i32,
     above: i32,
     below: i32,
@@ -208,7 +209,7 @@ impl SurfaceSystem {
             secondary: None,
             min_surface: None,
             steep: None,
-            noise: vec![0; self.noises.len()],
+            noise: vec![f64::NAN; self.noises.len()],
             water: i32::MIN,
             above: 0,
             below: 0,
@@ -239,10 +240,11 @@ impl SurfaceSystem {
                 m >> b & 1 != 0
             }
             Cond::Noise { noise, min, max } => {
-                // One threshold test per column; the raw value is cheap enough to recompute only
-                // when several thresholds share a noise.
-                let _ = &c.noise;
-                let v = self.noises[*noise].get(c.x as f64, 0.0, c.z as f64);
+                let at = &mut c.noise[*noise];
+                if at.is_nan() {
+                    *at = self.noises[*noise].get(c.x as f64, 0.0, c.z as f64);
+                }
+                let v = *at;
                 v >= *min && v <= *max
             }
             Cond::Gradient { random, below, above } => {

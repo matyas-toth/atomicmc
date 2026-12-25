@@ -22,6 +22,8 @@ pub struct Generator {
     pub noise: NoiseState,
     carvers: FxHashMap<&'static str, Carver>,
     biome_cache: Mutex<FxHashMap<(i32, i32), Arc<[u8]>>>,
+    /// Biome of the lowest corner of a chunk, which decides the carvers starting there.
+    corner_biomes: Mutex<FxHashMap<(i32, i32), u8>>,
     terrain_cache: Mutex<FxHashMap<(i32, i32), Arc<Proto>>>,
     decoration_cache: Mutex<FxHashMap<(i32, i32), Arc<Decoration>>>,
     /// Placed features per step in global index order.
@@ -38,6 +40,8 @@ pub type TraceEntry = (BlockPos, u16, &'static str);
 struct BiomeRegion<'a> {
     source: &'a Generator,
     chunks: FxHashMap<(i32, i32), Arc<[u8]>>,
+    /// Last zoom cell and its biome if uniform.
+    last: Option<((i32, i32, i32), Option<u8>)>,
 }
 
 impl BiomeRegion<'_> {
@@ -50,6 +54,18 @@ impl BiomeRegion<'_> {
     }
 
     fn block(&mut self, p: BlockPos) -> u8 {
+        let cell = biome::zoom_cell(p);
+        let uniform = match self.last {
+            Some((c, u)) if c == cell => u,
+            _ => {
+                let u = biome::uniform_cell(cell, |x, y, z| self.quart(x, y, z));
+                self.last = Some((cell, u));
+                u
+            }
+        };
+        if let Some(b) = uniform {
+            return b;
+        }
         let (x, y, z) = biome::zoom(self.source.noise.zoom_seed, p);
         self.quart(x, y, z)
     }
@@ -60,6 +76,7 @@ const BIOME_CACHE: usize = 2048;
 /// Bound of the carved chunk cache (200 KB per overworld chunk); a streaming player needs the
 /// two rows ahead of the frontier.
 const TERRAIN_CACHE: usize = 128;
+const CORNER_CACHE: usize = 32_768;
 const DECORATION_CACHE: usize = 1024;
 
 fn cached<T: Clone>(m: &Mutex<FxHashMap<(i32, i32), T>>, key: (i32, i32), max: usize, make: impl FnOnce() -> T) -> T {
@@ -98,6 +115,7 @@ impl Generator {
             noise,
             carvers,
             biome_cache: Mutex::default(),
+            corner_biomes: Mutex::default(),
             terrain_cache: Mutex::default(),
             decoration_cache: Mutex::default(),
             steps,
@@ -130,7 +148,7 @@ impl Generator {
         if stage == Stage::Noise {
             return chunk;
         }
-        let mut region = BiomeRegion { source: self, chunks: FxHashMap::default() };
+        let mut region = BiomeRegion { source: self, chunks: FxHashMap::default(), last: None };
         st.surface.build(&mut nc, &mut chunk, &mut |p| region.block(p));
         if stage == Stage::Surface {
             return chunk;
@@ -269,11 +287,21 @@ impl Generator {
     fn carve(&self, chunk: &mut Proto, nc: &mut NoiseChunk, region: &mut BiomeRegion) {
         let st = &self.noise;
         let (cx, cz) = (chunk.cx, chunk.cz);
+        if st.dim == Dimension::TheEnd {
+            return;
+        }
         let mut starts = Vec::new();
-        for i in -8..=8 {
-            for k in -8..=8 {
-                let (x, z) = (cx + i, cz + k);
-                starts.push((x, z, biome::info(st.biome_at_quart(x * 4, 0, z * 4))));
+        {
+            let mut known = self.corner_biomes.lock();
+            if known.len() > CORNER_CACHE {
+                known.retain(|k, _| (k.0 - cx).abs() <= 32 && (k.1 - cz).abs() <= 32);
+            }
+            for i in -8..=8 {
+                for k in -8..=8 {
+                    let (x, z) = (cx + i, cz + k);
+                    let b = *known.entry((x, z)).or_insert_with(|| st.biome_at_quart(x * 4, 0, z * 4));
+                    starts.push((x, z, biome::info(b)));
+                }
             }
         }
         let mut f = |p: BlockPos| region.block(p);
