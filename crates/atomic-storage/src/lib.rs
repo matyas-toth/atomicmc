@@ -44,6 +44,8 @@ pub struct PersistedTenantMeta {
     pub world_age: i64,
     pub time_of_day: i64,
     pub motd: String,
+    /// `level-type` (0 normal, 1 flat).
+    pub level_type: u8,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -530,6 +532,7 @@ fn encode_meta(buf: &mut Vec<u8>, meta: &PersistedTenantMeta) {
     buf.extend_from_slice(&meta.world_age.to_le_bytes());
     buf.extend_from_slice(&meta.time_of_day.to_le_bytes());
     write_str(buf, &meta.motd);
+    buf.push(meta.level_type);
 }
 
 fn write_str(buf: &mut Vec<u8>, s: &str) {
@@ -578,6 +581,8 @@ fn decode_meta(data: &[u8]) -> Option<PersistedTenantMeta> {
         world_age,
         time_of_day,
         motd,
+        // Records written before the field existed end here.
+        level_type: data.get(pos).copied().unwrap_or(0),
     })
 }
 
@@ -646,6 +651,7 @@ mod tests {
                         world_age: 1200,
                         time_of_day: 6000,
                         motd: "Alice's World".into(),
+                        level_type: 0,
                     },
                 )
                 .unwrap();

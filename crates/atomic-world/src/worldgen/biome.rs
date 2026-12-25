@@ -9,11 +9,11 @@ use std::sync::OnceLock;
 
 /// Network registry id of a biome path.
 pub fn biome_id(name: &str) -> u8 {
-    crate::generated_worldgen::BIOME_NAMES.iter().position(|n| *n == name).unwrap_or(0) as u8
+    super::biome_names::BIOME_NAMES.iter().position(|n| *n == name).unwrap_or(0) as u8
 }
 
 pub fn biome_name(id: u8) -> &'static str {
-    crate::generated_worldgen::BIOME_NAMES[id as usize]
+    super::biome_names::BIOME_NAMES[id as usize]
 }
 
 pub const BIOME_COUNT: usize = 65;
@@ -225,7 +225,7 @@ pub struct BiomeInfo {
 pub fn info(id: u8) -> &'static BiomeInfo {
     static B: OnceLock<Vec<BiomeInfo>> = OnceLock::new();
     &B.get_or_init(|| {
-        crate::generated_worldgen::BIOME_NAMES
+        super::biome_names::BIOME_NAMES
             .iter()
             .map(|name| {
                 let v = data::require(&format!("worldgen/biome/{name}"));

@@ -400,6 +400,10 @@ impl Structures {
         Structures { seed: st.seed, sets, rings: Mutex::new(rings), starts: Mutex::default() }
     }
 
+    pub fn trim(&self) {
+        self.starts.lock().clear();
+    }
+
     pub fn enabled(&self) -> bool {
         !self.sets.is_empty()
     }

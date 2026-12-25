@@ -255,6 +255,8 @@ class ManagedServer:
                 self.run_dir,
                 "--shared-seed",
                 str(self.seed & 0xFFFFFFFFFFFFFFFF),
+                "--level-type",
+                self.level_type,
                 "--view-distance",
                 "4",
                 "--gamemode",

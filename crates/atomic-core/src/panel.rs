@@ -199,6 +199,8 @@ pub struct BackupPayload {
     pub world_age: i64,
     pub time_of_day: i64,
     pub motd: String,
+    #[serde(default)]
+    pub level_type: u8,
     pub settings: TenantSettings,
     pub block_deltas: Vec<(i32, i32, i32, u16)>,
     pub players: Vec<BackupPlayerRecord>,
@@ -249,6 +251,7 @@ pub fn create_cow_backup(
         world_age: meta.world_age,
         time_of_day: meta.time_of_day,
         motd: meta.motd.clone(),
+        level_type: meta.level_type,
         settings: settings.clone(),
         block_deltas: deltas.iter().map(|(p, s)| (p.x, p.y, p.z, *s)).collect(),
         players: players

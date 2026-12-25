@@ -15,17 +15,17 @@ use crate::Dimension;
 use atomic_protocol::types::BlockPos;
 use parking_lot::Mutex;
 use rustc_hash::FxHashMap;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 /// Immutable generator of one (dimension, seed), shared by every tenant using that seed.
 pub struct Generator {
     pub noise: NoiseState,
     carvers: FxHashMap<&'static str, Carver>,
-    biome_cache: Mutex<FxHashMap<(i32, i32), Arc<[u8]>>>,
+    biome_cache: Shared<Arc<[u8]>>,
     /// Biome of the lowest corner of a chunk, which decides the carvers starting there.
     corner_biomes: Mutex<FxHashMap<(i32, i32), u8>>,
-    terrain_cache: Mutex<FxHashMap<(i32, i32), Arc<Proto>>>,
-    decoration_cache: Mutex<FxHashMap<(i32, i32), Arc<Decoration>>>,
+    terrain_cache: Shared<Arc<Proto>>,
+    decoration_cache: Shared<Arc<Decoration>>,
     /// Placed features per step in global index order.
     steps: Vec<Vec<&'static str>>,
     /// `worldgen_region_random`
@@ -75,25 +75,37 @@ impl BiomeRegion<'_> {
 const BIOME_CACHE: usize = 2048;
 /// Bound of the carved chunk cache (200 KB per overworld chunk); a streaming player needs the
 /// two rows ahead of the frontier.
-const TERRAIN_CACHE: usize = 128;
+const TERRAIN_CACHE: usize = 192;
 const CORNER_CACHE: usize = 32_768;
 const DECORATION_CACHE: usize = 1024;
 
-fn cached<T: Clone>(m: &Mutex<FxHashMap<(i32, i32), T>>, key: (i32, i32), max: usize, make: impl FnOnce() -> T) -> T {
-    if let Some(v) = m.lock().get(&key) {
-        return v.clone();
+/// Cache of values several threads may ask for at the same time: the first one computes, the
+/// others wait for it.
+struct Shared<T> {
+    map: Mutex<FxHashMap<(i32, i32), Arc<OnceLock<T>>>>,
+    max: usize,
+}
+
+impl<T: Clone> Shared<T> {
+    fn new(max: usize) -> Self {
+        Shared { map: Mutex::default(), max }
     }
-    let v = make();
-    let mut c = m.lock();
-    if c.len() >= max {
-        // Keep the neighbourhood that is being generated right now.
-        c.retain(|k, _| (k.0 - key.0).abs() <= 4 && (k.1 - key.1).abs() <= 4);
-        if c.len() >= max {
-            c.clear();
-        }
+
+    fn get(&self, key: (i32, i32), make: impl FnOnce() -> T) -> T {
+        let cell = {
+            let mut m = self.map.lock();
+            if m.len() >= self.max && !m.contains_key(&key) {
+                // Keep the neighbourhood that is being generated right now.
+                m.retain(|k, _| (k.0 - key.0).abs() <= 4 && (k.1 - key.1).abs() <= 4);
+            }
+            m.entry(key).or_default().clone()
+        };
+        cell.get_or_init(make).clone()
     }
-    c.insert(key, v.clone());
-    v
+
+    fn clear(&self) {
+        self.map.lock().clear();
+    }
 }
 
 impl Generator {
@@ -114,10 +126,10 @@ impl Generator {
         Generator {
             noise,
             carvers,
-            biome_cache: Mutex::default(),
+            biome_cache: Shared::new(BIOME_CACHE),
             corner_biomes: Mutex::default(),
-            terrain_cache: Mutex::default(),
-            decoration_cache: Mutex::default(),
+            terrain_cache: Shared::new(TERRAIN_CACHE),
+            decoration_cache: Shared::new(DECORATION_CACHE),
             steps,
             region_random,
             structures,
@@ -126,16 +138,18 @@ impl Generator {
 
     /// Quart biomes of a chunk (`[y][z][x]`), cached.
     pub fn biomes(&self, cx: i32, cz: i32) -> Arc<[u8]> {
-        if let Some(b) = self.biome_cache.lock().get(&(cx, cz)) {
-            return b.clone();
-        }
-        let b: Arc<[u8]> = with_lanes(&self.noise.graph, |l| self.noise.fill_biomes(l, cx, cz)).into();
-        let mut c = self.biome_cache.lock();
-        if c.len() >= BIOME_CACHE {
-            c.clear();
-        }
-        c.insert((cx, cz), b.clone());
-        b
+        self.biome_cache
+            .get((cx, cz), || with_lanes(&self.noise.graph, |l| self.noise.fill_biomes(l, cx, cz)).into())
+    }
+
+    /// Drop all working caches.
+    pub fn trim(&self) {
+        self.biome_cache.clear();
+        self.terrain_cache.clear();
+        self.decoration_cache.clear();
+        self.corner_biomes.lock().clear();
+        self.noise.trim();
+        self.structures.trim();
     }
 
     /// Everything before features: biomes, noise, surface and carvers.
@@ -159,7 +173,7 @@ impl Generator {
 
     /// Carved chunk with all heightmaps primed, cached.
     pub fn carved(&self, cx: i32, cz: i32) -> Arc<Proto> {
-        cached(&self.terrain_cache, (cx, cz), TERRAIN_CACHE, || {
+        self.terrain_cache.get((cx, cz), || {
             let beard = Beardifier::new(&self.references(cx, cz), cx, cz);
             let mut c = self.terrain(cx, cz, Some(&beard), Stage::Carvers);
             c.prime_final_heightmaps();
@@ -175,7 +189,7 @@ impl Generator {
 
     /// `ChunkGenerator.applyBiomeDecoration` of one chunk against its carved neighbourhood.
     pub fn decoration(&self, cx: i32, cz: i32) -> Arc<Decoration> {
-        cached(&self.decoration_cache, (cx, cz), DECORATION_CACHE, || {
+        self.decoration_cache.get((cx, cz), || {
             let chunks = (-1..=1).flat_map(|x| (-1..=1).map(move |z| (x, z))).map(|(x, z)| self.carved(cx + x, cz + z));
             let mut region = Region::new(self, cx, cz, chunks.collect());
             self.decorate(&mut region, cx, cz);

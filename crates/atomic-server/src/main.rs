@@ -64,6 +64,14 @@ struct Args {
     #[arg(long)]
     shared_seed: Option<u64>,
 
+    /// `level-type` of newly created worlds: normal or flat
+    #[arg(long, default_value = "normal")]
+    level_type: String,
+
+    /// Finished chunks kept in memory for all worlds together (about 25 KB each)
+    #[arg(long, default_value_t = 8192)]
+    chunk_cache: usize,
+
     /// Disable ambient mobs per tenant
     #[arg(long, default_value_t = false)]
     no_mobs: bool,
@@ -130,8 +138,13 @@ fn main() {
             online_mode: args.online_mode,
             session_server_url: args.session_server.clone(),
             shared_template_seed: args.shared_seed,
+            level_type: atomic_world::source::LevelType::from_name(&args.level_type).unwrap_or_else(|| {
+                eprintln!("unknown level type {:?}, use normal or flat", args.level_type);
+                std::process::exit(2);
+            }),
         };
 
+        atomic_world::source::set_chunk_cache_size(args.chunk_cache);
         let hv = Hypervisor::new(cfg).expect("failed to initialize AtomicMC hypervisor");
 
         if args.provision_tenants > 0 {

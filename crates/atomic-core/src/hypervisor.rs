@@ -22,6 +22,7 @@ use rayon::prelude::*;
 use rustc_hash::FxBuildHasher;
 use serde::Serialize;
 use std::path::PathBuf;
+use atomic_world::source::LevelType;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::Instant;
@@ -48,6 +49,8 @@ pub struct HypervisorConfig {
     /// (demonstrating maximal cross-tenant template CoW deduplication); if `None`, each tenant gets
     /// a unique deterministic seed derived from its hostname!
     pub shared_template_seed: Option<u64>,
+    /// `level-type` of newly created tenants.
+    pub level_type: LevelType,
 }
 
 impl Default for HypervisorConfig {
@@ -68,6 +71,7 @@ impl Default for HypervisorConfig {
             online_mode: false,
             session_server_url: "https://sessionserver.mojang.com".into(),
             shared_template_seed: None,
+            level_type: LevelType::Normal,
         }
     }
 }
@@ -310,6 +314,7 @@ impl Hypervisor {
                     world_age: 0,
                     time_of_day: 1000,
                     motd: format!("AtomicMC Tenant [{host}]"),
+                    level_type: self.config.level_type as u8,
                 };
                 (m, true)
             }
@@ -374,6 +379,7 @@ impl Hypervisor {
                 world_age: 0,
                 time_of_day: 1000,
                 motd: format!("AtomicMC #{i}"),
+                level_type: self.config.level_type as u8,
             };
             batch.push((h, meta));
             if batch.len() >= 10_000 {
@@ -611,6 +617,7 @@ impl Hypervisor {
             world_age: 0,
             time_of_day: 1000,
             motd: motd.unwrap_or_else(|| format!("AtomicMC [{host}]")),
+            level_type: self.config.level_type as u8,
         };
         self.store.save_tenant_meta(h, &meta)?;
         self.store.flush_all()?;
@@ -960,6 +967,7 @@ impl Hypervisor {
                 world_age: 0,
                 time_of_day: 1000,
                 motd: format!("AtomicMC #{n}"),
+                level_type: self.config.level_type as u8,
             };
             batch.push((h, meta));
             if batch.len() >= 10_000 {
@@ -1218,6 +1226,7 @@ impl Hypervisor {
             world_age: bp.world_age,
             time_of_day: bp.time_of_day,
             motd: bp.motd,
+            level_type: bp.level_type,
         };
         self.store.save_tenant_meta(h, &meta).map_err(|e| e.to_string())?;
         let deltas: Vec<(BlockPos, u16)> = bp

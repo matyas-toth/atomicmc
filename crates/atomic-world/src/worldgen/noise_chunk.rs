@@ -180,6 +180,10 @@ impl NoiseState {
         }
     }
 
+    pub fn trim(&self) {
+        *self.columns.lock() = Columns::default();
+    }
+
     /// Global fluid picker of `NoiseBasedChunkGenerator`.
     #[inline]
     fn global_fluid(&self, y: i32) -> Fluid {

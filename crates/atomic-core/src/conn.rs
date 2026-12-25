@@ -12,9 +12,7 @@ use atomic_protocol::crypto::{mojang_server_hash, Aes128Cfb8Pair};
 use atomic_protocol::ids::*;
 use atomic_protocol::packets::*;
 use atomic_protocol::types::{try_decode_frame, PacketReader};
-use atomic_world::overlay::encode_chunk_from_snapshot_dim_with_router;
-use atomic_world::vanilla_noise::overworld_router;
-use atomic_world::Dimension;
+use atomic_world::overlay::encode_chunk_from_snapshot;
 use bytes::{Bytes, BytesMut};
 use rand::RngCore;
 use serde::Deserialize;
@@ -106,7 +104,6 @@ pub async fn handle_connection(mut stream: TcpStream, hv: Arc<Hypervisor>) {
     let mut pending_verify_token: Option<[u8; 4]> = None;
 
     let mut tenant_opt: Option<Arc<TenantRuntime>> = None;
-    let mut stream_router_opt: Option<Arc<atomic_world::vanilla_noise::VanillaOverworldRouter>> = None;
     let mut phase1_guard: Option<Phase1Guard> = None;
 
     // Step 1: Pre-Play phases (Handshake -> Status | Login [Offline or Online RSA+AES] -> Configuration)
@@ -275,28 +272,20 @@ pub async fn handle_connection(mut stream: TcpStream, hv: Arc<Hypervisor>) {
                     login_sb::LOGIN_ACKNOWLEDGED => {
                         state = ConnState::Configuration;
                         phase1_guard = Some(Phase1Guard::enter(&hv));
-                        // Offload tenant wake (storage hydration + ambient mob spawn terrain lookup + Overworld router)
+                        // Offload tenant wake (storage hydration + terrain around the player)
                         // onto `chunk_pool` in a single hop so Tokio I/O threads stay 100% non-blocking at 2,000+ worlds!
                         let (ttx, trx) = oneshot::channel();
                         let hv_c = Arc::clone(&hv);
                         let host_c = target_host.clone();
                         hv.chunk_pool.spawn(move || {
                             let tenant = hv_c.wake_or_get_tenant(&host_c);
-                            let seed = tenant.inner.lock().world.seed;
-                            let router = overworld_router(seed);
-                            let _ = atomic_world::vanilla_noise::overworld_chunk_grid_for_stream_with_router(
-                                seed,
-                                0,
-                                0,
-                                Some(&router),
-                            );
-                            let _ = ttx.send((tenant, router));
+                            tenant.prepare_join(player_uuid);
+                            let _ = ttx.send(tenant);
                         });
-                        let Ok((tenant, router)) = trx.await else {
+                        let Ok(tenant) = trx.await else {
                             return;
                         };
                         tenant_opt = Some(tenant);
-                        stream_router_opt = Some(router);
 
                         if write_encrypted(&mut stream, &mut cipher, &hv.protocol_assets.known_packs)
                             .await
@@ -415,36 +404,19 @@ pub async fn handle_connection(mut stream: TcpStream, hv: Arc<Hypervisor>) {
         }
     };
     let entity_id = plan.entity_id;
-    let seed = plan.seed;
-    let dim = plan.dimension;
+    let source = plan.source;
     let active_comp = if compression_enabled { comp_cfg } else { None };
-    let stream_router = if dim == Dimension::Overworld {
-        stream_router_opt
-    } else {
-        None
-    };
-
     // Phase 1 (Fast-Path Playable Core): encode ONLY center 3x3 = 9 chunks off-lock on `chunk_pool`!
     let core_chunks = plan.core_chunks;
     let (core_tx, core_rx) = oneshot::channel::<Vec<Bytes>>();
     {
         let interner = Arc::clone(&hv.interner);
         let wire_cache = Arc::clone(&hv.wire_cache);
-        let router_p1 = stream_router.clone();
         hv.chunk_pool.spawn(move || {
             let mut pkts = Vec::with_capacity(core_chunks.len() + 2);
             pkts.push(encode_chunk_batch_start(active_comp));
             for (cpos, snap) in &core_chunks {
-                pkts.push(encode_chunk_from_snapshot_dim_with_router(
-                    dim,
-                    seed,
-                    *cpos,
-                    snap,
-                    active_comp,
-                    &interner,
-                    &wire_cache,
-                    router_p1.as_deref(),
-                ));
+                pkts.push(encode_chunk_from_snapshot(&source, *cpos, snap, active_comp, &interner, &wire_cache));
             }
             pkts.push(encode_chunk_batch_finished(core_chunks.len() as i32, active_comp));
             let _ = core_tx.send(pkts);

@@ -1,18 +1,15 @@
 //! Two-tier Sparse-to-CoW Chunk Overlay + Multi-Dimension Wire Cache + Fluids/Redstone/Explosions/Portals.
 //!
-//! Tier 0 (Unmodified chunk): 0 bytes per tenant!
+//! Tier 0 (Unmodified chunk): 0 bytes per tenant, read from the shared `WorldSource`.
 //! Tier 1 (Sparse, 1..=128 block mutations): compact FxHashMap<u32, u16>.
 //! Tier 2 (Materialized, >128 block mutations): CoW Vec<Arc<ChunkSection>> with SectionInterner.
 
 use crate::blocks;
-use crate::generator::{
-    encode_procedural_chunk_direct_dim_with_router, generate_chunk_dim,
-    generate_chunk_dim_with_router, procedural_block_at_dim, GeneratedChunk,
-};
 use crate::section::{ChunkSection, SectionInterner};
-use crate::vanilla_noise::VanillaOverworldRouter;
+use crate::source::{BaseChunk, Heightmaps, LevelType, WorldSource};
+use crate::wire::{self, ChunkView};
 use crate::{ChunkPos, Dimension};
-use atomic_protocol::types::{BlockPos, PacketWriter};
+use atomic_protocol::types::BlockPos;
 use bytes::Bytes;
 use dashmap::DashMap;
 use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
@@ -190,6 +187,10 @@ pub struct WorldMutationEvents {
 pub struct TenantWorld {
     pub dimension: Dimension,
     pub seed: u64,
+    /// Generated terrain shared with every tenant of the same seed.
+    pub source: Arc<WorldSource>,
+    /// Base chunks players of this tenant see, so reads near them never wait for the generator.
+    pub pinned: FxHashMap<ChunkPos, Arc<BaseChunk>>,
     pub chunks: FxHashMap<ChunkPos, ChunkOverlay>,
     pub dirty_deltas: Vec<(BlockPos, u16)>,
     pub total_mutations: u64,
@@ -214,10 +215,22 @@ impl TenantWorld {
         Self::new_in_dimension(Dimension::Overworld, seed)
     }
 
+    /// Superflat overworld (tests and `level-type=flat`).
+    pub fn flat(seed: u64) -> Self {
+        Self::with_source(WorldSource::get(Dimension::Overworld, seed, LevelType::Flat))
+    }
+
     pub fn new_in_dimension(dimension: Dimension, seed: u64) -> Self {
+        Self::with_source(WorldSource::get(dimension, seed, LevelType::Normal))
+    }
+
+    pub fn with_source(source: Arc<WorldSource>) -> Self {
+        let (dimension, seed) = (source.dim, source.seed);
         Self {
             dimension,
             seed,
+            source,
+            pinned: FxHashMap::default(),
             chunks: FxHashMap::default(),
             dirty_deltas: Vec::new(),
             total_mutations: 0,
@@ -364,7 +377,42 @@ impl TenantWorld {
                 }
             }
         }
-        procedural_block_at_dim(self.dimension, self.seed, pos.x, pos.y, pos.z)
+        let (lx, ly, lz) = ((pos.x & 15) as usize, (pos.y - min_y) as usize, (pos.z & 15) as usize);
+        match self.pinned.get(&cpos) {
+            Some(b) => b.get(lx, ly, lz),
+            None => self.source.chunk(cpos).get(lx, ly, lz),
+        }
+    }
+
+    /// Generated chunk under the changes of this tenant.
+    pub fn base(&self, pos: ChunkPos) -> Arc<BaseChunk> {
+        match self.pinned.get(&pos) {
+            Some(b) => b.clone(),
+            None => self.source.chunk(pos),
+        }
+    }
+
+    /// Whether reading the chunk is instant.
+    pub fn is_ready(&self, pos: ChunkPos) -> bool {
+        self.pinned.contains_key(&pos)
+            || matches!(self.chunks.get(&pos), Some(ChunkOverlay::Materialized { .. }))
+            || self.source.cached(pos).is_some()
+    }
+
+    /// Current first free y (`getHeight(kind, x, z)`), player changes included.
+    pub fn height(&self, kind: crate::worldgen::level::HeightmapKind, x: i32, z: i32) -> i32 {
+        let cpos = ChunkPos::from_block(x, z);
+        let base = self.base(cpos);
+        let c = ((z & 15) << 4 | (x & 15)) as usize;
+        let h = base.heights.get(kind)[c] as i32;
+        if !self.chunks.contains_key(&cpos) {
+            return h;
+        }
+        let min_y = self.dimension.min_y();
+        (min_y..=self.dimension.max_y())
+            .rev()
+            .find(|y| crate::worldgen::proto::is_opaque(kind as usize, self.get_block(BlockPos::new(x, *y, z))))
+            .map_or(min_y, |y| y + 1)
     }
 
     /// Low-level CoW block mutation without re-triggering fluid/redstone cascades.
@@ -428,12 +476,12 @@ impl TenantWorld {
 
         if needs_promote {
             if let Some(ChunkOverlay::Sparse(deltas)) = self.chunks.remove(&cpos) {
-                let mut chunk_gen = generate_chunk_dim(self.dimension, self.seed, cpos, interner);
+                let mut sections = self.base(cpos).sections.to_vec();
                 for (&k, &st) in &deltas {
                     let (dlx, dy, dlz) = unpack_local_pos(k, min_y);
                     let sec_idx = ((dy - min_y) / 16) as usize;
                     let ly = ((dy - min_y) % 16) as usize;
-                    if let Some(sec_arc) = chunk_gen.sections.get_mut(sec_idx) {
+                    if let Some(sec_arc) = sections.get_mut(sec_idx) {
                         let mut sec = (**sec_arc).clone();
                         sec.set(dlx, ly, dlz, st);
                         *sec_arc = interner.intern(sec);
@@ -441,10 +489,7 @@ impl TenantWorld {
                 }
                 self.chunks.insert(
                     cpos,
-                    ChunkOverlay::Materialized {
-                        sections: chunk_gen.sections,
-                        deltas,
-                    },
+                    ChunkOverlay::Materialized { sections, deltas },
                 );
             }
         }
@@ -635,6 +680,8 @@ impl TenantWorld {
             + self.chunks.capacity() * 48
             + chunk_bytes
             + self.dirty_deltas.capacity() * 16
+            + self.pinned.capacity() * 24
+            + self.pinned.values().map(|b| b.heap_bytes() / Arc::strong_count(b).max(1)).sum::<usize>()
             + self.touched_sections.capacity() * 16
     }
 
@@ -646,30 +693,10 @@ impl TenantWorld {
         wire_cache: &SharedChunkWireCache,
     ) -> Bytes {
         let snap = self.snapshot_chunk_overlay(pos);
-        encode_chunk_from_snapshot_dim(self.dimension, self.seed, pos, &snap, compression, interner, wire_cache)
+        encode_chunk_from_snapshot(&self.source, pos, &snap, compression, interner, wire_cache)
     }
 }
 
-
-pub fn encode_generated_chunk_packet(
-    pos: ChunkPos,
-    chunk: &GeneratedChunk,
-    compression: Option<usize>,
-) -> Bytes {
-    let mut sec_writer = PacketWriter::with_capacity(10_000);
-    for sec in &chunk.sections {
-        sec.encode_wire(&mut sec_writer);
-    }
-    let light = crate::lighting::compute_chunk_light(chunk.dimension, &chunk.sections);
-    crate::generator::finish_chunk_packet_with_light(
-        chunk.dimension,
-        pos,
-        &chunk.surface_heights,
-        &sec_writer.buf,
-        &light,
-        compression,
-    )
-}
 
 pub enum ChunkOverlaySnapshot {
     Unmodified,
@@ -691,100 +718,62 @@ impl TenantWorld {
     }
 }
 
-pub fn encode_chunk_from_snapshot(
-    seed: u64,
-    pos: ChunkPos,
-    snap: &ChunkOverlaySnapshot,
-    compression: Option<usize>,
-    interner: &SectionInterner,
-    wire_cache: &SharedChunkWireCache,
-) -> Bytes {
-    encode_chunk_from_snapshot_dim(
-        Dimension::Overworld,
-        seed,
-        pos,
-        snap,
-        compression,
-        interner,
-        wire_cache,
-    )
-}
-
-pub fn encode_chunk_from_snapshot_dim(
-    dim: Dimension,
-    seed: u64,
-    pos: ChunkPos,
-    snap: &ChunkOverlaySnapshot,
-    compression: Option<usize>,
-    interner: &SectionInterner,
-    wire_cache: &SharedChunkWireCache,
-) -> Bytes {
-    encode_chunk_from_snapshot_dim_with_router(
-        dim,
-        seed,
-        pos,
-        snap,
-        compression,
-        interner,
-        wire_cache,
-        None,
-    )
-}
-
-#[allow(clippy::too_many_arguments)]
-pub fn encode_chunk_from_snapshot_dim_with_router(
-    dim: Dimension,
-    seed: u64,
-    pos: ChunkPos,
-    snap: &ChunkOverlaySnapshot,
-    compression: Option<usize>,
-    interner: &SectionInterner,
-    wire_cache: &SharedChunkWireCache,
-    router: Option<&VanillaOverworldRouter>,
-) -> Bytes {
-    let min_y = dim.min_y();
+/// Sections of a chunk with the tenant's changes applied.
+pub fn snapshot_sections(source: &WorldSource, pos: ChunkPos, snap: &ChunkOverlaySnapshot) -> Vec<Arc<ChunkSection>> {
     match snap {
-        ChunkOverlaySnapshot::Unmodified => wire_cache.get_or_encode_unmodified_dim_with_router(
-            dim,
-            seed,
-            pos,
-            compression,
-            interner,
-            router,
-        ),
+        ChunkOverlaySnapshot::Unmodified => source.chunk(pos).sections.to_vec(),
+        ChunkOverlaySnapshot::Materialized(sections) => sections.clone(),
         ChunkOverlaySnapshot::Sparse(deltas) => {
-            let mut chunk_gen = generate_chunk_dim_with_router(dim, seed, pos, interner, router);
+            let mut sections = source.chunk(pos).sections.to_vec();
+            let min_y = source.dim.min_y();
+            // Apply all changes of a section at once.
+            let mut by_section: Vec<Vec<(u32, u16)>> = vec![Vec::new(); sections.len()];
             for &(k, st) in deltas {
-                let (dlx, dy, dlz) = unpack_local_pos(k, min_y);
-                let sec_idx = ((dy - min_y) / 16) as usize;
-                let ly = ((dy - min_y) % 16) as usize;
-                if let Some(sec_arc) = chunk_gen.sections.get_mut(sec_idx) {
-                    let mut sec = (**sec_arc).clone();
-                    sec.set(dlx, ly, dlz, st);
-                    *sec_arc = Arc::new(sec);
-                }
-                let h_idx = (dlz << 4) | dlx;
-                if !blocks::is_air(st) && (dy as i16) > chunk_gen.surface_heights[h_idx] {
-                    chunk_gen.surface_heights[h_idx] = dy as i16;
+                if let Some(v) = by_section.get_mut((k >> 12) as usize) {
+                    v.push((k & 0xFFF, st));
                 }
             }
-            encode_generated_chunk_packet(pos, &chunk_gen, compression)
-        }
-        ChunkOverlaySnapshot::Materialized(sections) => {
-            let chunk_gen = GeneratedChunk {
-                dimension: dim,
-                sections: sections.clone(),
-                surface_heights: [72; 256],
-            };
-            encode_generated_chunk_packet(pos, &chunk_gen, compression)
+            debug_assert_eq!(min_y & 15, 0);
+            for (s, d) in sections.iter_mut().zip(by_section) {
+                if d.is_empty() {
+                    continue;
+                }
+                let mut dense = s.to_dense();
+                for (i, st) in d {
+                    dense[i as usize] = st;
+                }
+                *s = Arc::new(ChunkSection::from_dense(&dense, s.biomes.clone()));
+            }
+            sections
         }
     }
 }
 
-/// Bounded global cache of pre-encoded unmodified chunk wire packets keyed by `(dim, seed, cx, cz)`.
+pub fn encode_chunk_from_snapshot(
+    source: &WorldSource,
+    pos: ChunkPos,
+    snap: &ChunkOverlaySnapshot,
+    compression: Option<usize>,
+    _interner: &SectionInterner,
+    wire_cache: &SharedChunkWireCache,
+) -> Bytes {
+    if let ChunkOverlaySnapshot::Unmodified = snap {
+        return wire_cache.get_or_encode_unmodified(source, pos, compression);
+    }
+    let sections = snapshot_sections(source, pos, snap);
+    let heights = Heightmaps::compute(&sections, source.dim.min_y());
+    let base = source.chunk(pos);
+    let light = crate::lighting::compute_chunk_light(source.dim, &sections);
+    let view = ChunkView { dim: source.dim, pos, sections: &sections, heights: &heights, base: Some(&base), light: &light };
+    wire::encode_chunk(&view, compression)
+}
+
+type WireKey = (Dimension, u64, LevelType, i32, i32);
+
+/// Bounded global cache of pre-encoded unmodified chunk packets.
 pub struct SharedChunkWireCache {
     max_entries: usize,
-    map: DashMap<(Dimension, u64, i32, i32), Bytes, FxBuildHasher>,
+    map: DashMap<WireKey, Bytes, FxBuildHasher>,
     pub hits: AtomicU64,
     pub misses: AtomicU64,
 }
@@ -799,43 +788,24 @@ impl SharedChunkWireCache {
         }
     }
 
-    pub fn get_or_encode_unmodified(
-        &self,
-        seed: u64,
-        pos: ChunkPos,
-        compression: Option<usize>,
-        interner: &SectionInterner,
-    ) -> Bytes {
-        self.get_or_encode_unmodified_dim(Dimension::Overworld, seed, pos, compression, interner)
-    }
-
-    pub fn get_or_encode_unmodified_dim(
-        &self,
-        dim: Dimension,
-        seed: u64,
-        pos: ChunkPos,
-        compression: Option<usize>,
-        interner: &SectionInterner,
-    ) -> Bytes {
-        self.get_or_encode_unmodified_dim_with_router(dim, seed, pos, compression, interner, None)
-    }
-
-    pub fn get_or_encode_unmodified_dim_with_router(
-        &self,
-        dim: Dimension,
-        seed: u64,
-        pos: ChunkPos,
-        compression: Option<usize>,
-        _interner: &SectionInterner,
-        router: Option<&VanillaOverworldRouter>,
-    ) -> Bytes {
-        let key = (dim, seed, pos.x, pos.z);
+    pub fn get_or_encode_unmodified(&self, source: &WorldSource, pos: ChunkPos, compression: Option<usize>) -> Bytes {
+        let key = (source.dim, source.seed, source.level, pos.x, pos.z);
         if let Some(hit) = self.map.get(&key) {
             self.hits.fetch_add(1, Ordering::Relaxed);
             return hit.value().clone();
         }
         self.misses.fetch_add(1, Ordering::Relaxed);
-        let pkt = encode_procedural_chunk_direct_dim_with_router(dim, seed, pos, compression, router);
+        let base = source.chunk(pos);
+        let light = crate::lighting::compute_chunk_light(source.dim, &base.sections);
+        let view = ChunkView {
+            dim: source.dim,
+            pos,
+            sections: &base.sections,
+            heights: &base.heights,
+            base: Some(&base),
+            light: &light,
+        };
+        let pkt = wire::encode_chunk(&view, compression);
         if self.max_entries > 0 {
             if self.map.len() >= self.max_entries {
                 let mut to_remove = Vec::with_capacity(64);
@@ -867,7 +837,7 @@ mod tests {
     #[test]
     fn sparse_to_materialized_cow_and_gravity() {
         let interner = SectionInterner::new();
-        let mut world = TenantWorld::new(12345);
+        let mut world = TenantWorld::flat(12345);
         let p = BlockPos::new(5, 100, 5);
         assert_eq!(world.get_block(p), blocks::AIR);
 
@@ -904,7 +874,7 @@ mod tests {
     #[test]
     fn water_flow_and_lava_obsidian_cobblestone_mixing() {
         let interner = SectionInterner::new();
-        let mut world = TenantWorld::new(42);
+        let mut world = TenantWorld::flat(42);
         // Wide flat stone floor at y=110 (so shortest-path-to-drop ties in all 4 directions, like vanilla)
         for x in -5..=7 {
             for z in -5..=5 {
@@ -933,7 +903,7 @@ mod tests {
     #[test]
     fn redstone_wire_lever_lamp_piston_and_portal() {
         let interner = SectionInterner::new();
-        let mut world = TenantWorld::new(99);
+        let mut world = TenantWorld::flat(99);
         for x in 0..=8 {
             world.set_block_raw(BlockPos::new(x, 120, 0), blocks::STONE, &interner);
         }
@@ -1024,7 +994,7 @@ mod tests {
     #[test]
     fn bubble_columns_waterlogging_and_random_ticks() {
         let interner = SectionInterner::new();
-        let mut world = TenantWorld::new(77);
+        let mut world = TenantWorld::flat(77);
         // 1. Soul Sand beneath water column -> BUBBLE_COLUMN_UP; break Soul Sand -> reverts to WATER!
         let base = BlockPos::new(2, 110, 2);
         world.set_block_raw(BlockPos::new(2, 111, 2), blocks::WATER, &interner);
@@ -1088,7 +1058,7 @@ mod tests {
     #[test]
     fn slime_honey_sticky_pistons_and_comparator_container_readout() {
         let interner = SectionInterner::new();
-        let mut world = TenantWorld::new(88);
+        let mut world = TenantWorld::flat(88);
 
         // 1. Sticky Piston facing East (dir=1) at (1,130,0) pushes a Slime Block at (2,130,0)
         //    with an attached Gold Block ABOVE it at (2,131,0) AND a non-sticking Honey Block at (2,129,0)!
@@ -1136,7 +1106,7 @@ mod tests {
     #[test]
     fn fence_wall_connections_copper_and_amethyst() {
         let interner = SectionInterner::new();
-        let mut world = TenantWorld::new(42);
+        let mut world = TenantWorld::flat(42);
         let fence_def = atomic_data::default_state_by_name("oak_fence").unwrap();
         let wall_def = atomic_data::default_state_by_name("cobblestone_wall").unwrap();
 

@@ -483,7 +483,7 @@ mod tests {
         assert_eq!(get_nibble(blk_arr, 8, 7, 8), 0); // blocked above solid stone roof!
 
         // Verify TenantWorld local roof-shadow + torch sample_light_at
-        let mut world = TenantWorld::new(42);
+        let mut world = TenantWorld::flat(42);
         for z in -2..=2 {
             for x in -2..=2 {
                 world.set_block_raw(BlockPos::new(x, 100, z), blocks::STONE, &interner);
@@ -501,7 +501,7 @@ mod tests {
         assert_eq!(blk_lit, 12); // 14 - 2 blocks distance = 12!
 
         // Cross-chunk border light bleed: Torch at (16, 105, 8) in chunk (1,0) bleeds level 13 into (15, 105, 8) of chunk (0,0)!
-        let mut world2 = TenantWorld::new(42);
+        let mut world2 = TenantWorld::flat(42);
         world2.set_block_raw(BlockPos::new(16, 105, 8), torch_st, &interner);
         let empty_secs: Vec<Arc<ChunkSection>> = (0..24)
             .map(|_| Arc::new(ChunkSection::new_uniform(blocks::AIR, 1)))

@@ -41,11 +41,12 @@ use atomic_protocol::types::BlockPos;
 use atomic_protocol::{ARROW_ENTITY_TYPE_ID, ITEM_ENTITY_TYPE_ID, PRIMED_TNT_ENTITY_TYPE_ID};
 use atomic_storage::{PersistedPlayerState, PersistedTenantMeta};
 use atomic_world::blocks;
-use atomic_world::generator::{spawn_y, spawn_y_dim, surface_height};
+use atomic_world::source::{LevelType, WorldSource};
+use atomic_world::worldgen::level::HeightmapKind;
 use crate::vanilla::blast::{Blast, Interaction};
 use atomic_world::overlay::{
-    encode_chunk_from_snapshot_dim, ChunkOverlaySnapshot, SharedChunkWireCache,
-    TenantWorld, WorldMutationEvents,
+    encode_chunk_from_snapshot, snapshot_sections, ChunkOverlaySnapshot, SharedChunkWireCache, TenantWorld,
+    WorldMutationEvents,
 };
 use atomic_world::section::SectionInterner;
 use atomic_world::{ChunkPos, Dimension};
@@ -144,6 +145,8 @@ pub fn lag_compensation_tick() -> i64 {
 /// sized by the client's acknowledged rate, so gameplay packets are never stuck behind a
 /// whole view-distance ring of chunk data.
 pub struct ChunkSender {
+    /// Chunks in view whose terrain is still being generated.
+    pub waiting: Vec<ChunkPos>,
     pub pending: Vec<ChunkPos>,
     pub desired_per_tick: f32,
     pub quota: f32,
@@ -153,11 +156,57 @@ pub struct ChunkSender {
 
 impl Default for ChunkSender {
     fn default() -> Self {
-        ChunkSender { pending: Vec::new(), desired_per_tick: 9.0, quota: 0.0, unacked: 0, max_unacked: 1 }
+        ChunkSender { waiting: Vec::new(), pending: Vec::new(), desired_per_tick: 9.0, quota: 0.0, unacked: 0, max_unacked: 1 }
     }
 }
 
+/// Chunks one player may have queued on the generation pool at once.
+const MAX_GENERATING: usize = 48;
+
 impl ChunkSender {
+    /// Move finished chunks from `waiting` to `pending`, requesting the nearest missing ones.
+    pub fn poll_generation(&mut self, center: ChunkPos, w: &mut TenantWorld) {
+        if self.waiting.is_empty() {
+            return;
+        }
+        let d2 = |c: &ChunkPos| {
+            let (dx, dz) = ((c.x - center.x) as i64, (c.z - center.z) as i64);
+            dx * dx + dz * dz
+        };
+        self.waiting.sort_unstable_by_key(d2);
+        let mut busy = 0;
+        let mut i = 0;
+        while i < self.waiting.len() && busy < MAX_GENERATING {
+            let c = self.waiting[i];
+            let ready = w.pinned.contains_key(&c)
+                || match w.source.request(c) {
+                    Some(base) => {
+                        w.pinned.insert(c, base);
+                        true
+                    }
+                    None => false,
+                };
+            if ready {
+                self.pending.push(c);
+                self.waiting.remove(i);
+            } else {
+                busy += 1;
+                i += 1;
+            }
+        }
+    }
+
+    /// Stop sending a chunk; false when the client already has it.
+    pub fn drop_chunk(&mut self, c: ChunkPos) -> bool {
+        for list in [&mut self.waiting, &mut self.pending] {
+            if let Some(i) = list.iter().position(|x| *x == c) {
+                list.swap_remove(i);
+                return true;
+            }
+        }
+        false
+    }
+
     /// `sendNextChunks`: the chunks to send this tick (nearest first), if any.
     pub fn next_batch(&mut self, center: ChunkPos) -> Option<Vec<ChunkPos>> {
         if self.unacked >= self.max_unacked {
@@ -192,6 +241,17 @@ impl ChunkSender {
         }
         self.max_unacked = 10;
     }
+}
+
+/// Lowest walkable spot of a column above the lava sea (portal arrival).
+fn safe_floor(w: &TenantWorld, x: i32, z: i32) -> i32 {
+    if w.dimension != Dimension::TheNether {
+        return if w.dimension == Dimension::TheEnd { 64 } else { w.height(HeightmapKind::MotionBlockingNoLeaves, x, z) };
+    }
+    let at = |y: i32| w.get_block(BlockPos::new(x, y, z));
+    (33..90)
+        .find(|y| blocks::is_solid_collision(at(y - 1)) && blocks::is_air(at(*y)) && blocks::is_air(at(y + 1)))
+        .unwrap_or(64)
 }
 
 pub struct TenantInner {
@@ -231,6 +291,8 @@ pub struct TenantInner {
     pub exec_source: Option<crate::vanilla::args::Source>,
     /// Cross-dimension player teleports requested by commands; applied after the lock is released.
     pub pending_dim_teleports: Vec<(i32, Dimension, (f64, f64, f64), (f32, f32))>,
+    /// Ambient animals still to be placed around spawn when the first player joins.
+    pub ambient_pending: bool,
     /// Vanilla scoreboard (empty = no heap).
     pub scoreboard: crate::vanilla::cmd_misc::Scoreboard,
     /// Vanilla block-entity NBT AtomicMC has no dedicated field for (custom names, locks).
@@ -261,16 +323,37 @@ impl TenantInner {
         }
     }
 
+    /// The shared generated world of a dimension.
+    pub fn source_for(&self, dim: Dimension) -> Arc<WorldSource> {
+        match self.world_for(dim) {
+            Some(w) => w.source.clone(),
+            None => WorldSource::get(dim, self.meta.seed, LevelType::from_u8(self.meta.level_type)),
+        }
+    }
+
+    /// Unpin chunks no player of a dimension sees any more.
+    pub fn unpin_unseen(&mut self) {
+        let TenantInner { players, world, nether_world, end_world, .. } = self;
+        for w in [Some(world), nether_world.as_deref_mut(), end_world.as_deref_mut()].into_iter().flatten() {
+            let dim = w.dimension;
+            w.pinned.retain(|c, _| players.values().any(|p| p.dimension == dim && p.loaded_chunks.contains(c)));
+            if w.pinned.is_empty() {
+                w.pinned.shrink_to_fit();
+            }
+        }
+    }
+
     pub fn world_for_mut(&mut self, dim: Dimension) -> &mut TenantWorld {
         let seed = self.meta.seed;
+        let level = LevelType::from_u8(self.meta.level_type);
         match dim {
             Dimension::Overworld => &mut self.world,
             Dimension::TheNether => self
                 .nether_world
-                .get_or_insert_with(|| Box::new(TenantWorld::new_in_dimension(Dimension::TheNether, seed))),
+                .get_or_insert_with(|| Box::new(TenantWorld::with_source(WorldSource::get(Dimension::TheNether, seed, level)))),
             Dimension::TheEnd => self
                 .end_world
-                .get_or_insert_with(|| Box::new(TenantWorld::new_in_dimension(Dimension::TheEnd, seed))),
+                .get_or_insert_with(|| Box::new(TenantWorld::with_source(WorldSource::get(Dimension::TheEnd, seed, level)))),
         }
     }
 
@@ -436,7 +519,7 @@ pub struct TenantDetail {
 
 pub struct PlayerJoinPlan {
     pub entity_id: i32,
-    pub seed: u64,
+    pub source: Arc<WorldSource>,
     pub dimension: Dimension,
     pub header_packets: Vec<Bytes>,
     pub spawn_sync_packet: Bytes,
@@ -458,7 +541,8 @@ impl TenantRuntime {
         spawn_ambient_mobs: bool,
         interner: Arc<SectionInterner>,
     ) -> Arc<Self> {
-        let mut world = TenantWorld::new(meta.seed);
+        let level = LevelType::from_u8(meta.level_type);
+        let mut world = TenantWorld::with_source(WorldSource::get(Dimension::Overworld, meta.seed, level));
         world.load_deltas(deltas);
         let (saved_entities, saved_be_extra, saved_rules) = survival_save
             .as_ref()
@@ -478,7 +562,7 @@ impl TenantRuntime {
                 }
             }
             if !sv.nether_deltas.is_empty() {
-                let mut nw = TenantWorld::new_in_dimension(Dimension::TheNether, meta.seed);
+                let mut nw = TenantWorld::with_source(WorldSource::get(Dimension::TheNether, meta.seed, level));
                 let ds: Vec<(BlockPos, u16)> = sv
                     .nether_deltas
                     .iter()
@@ -488,7 +572,7 @@ impl TenantRuntime {
                 nether_world = Some(Box::new(nw));
             }
             if !sv.end_deltas.is_empty() {
-                let mut ew = TenantWorld::new_in_dimension(Dimension::TheEnd, meta.seed);
+                let mut ew = TenantWorld::with_source(WorldSource::get(Dimension::TheEnd, meta.seed, level));
                 let ds: Vec<(BlockPos, u16)> = sv
                     .end_deltas
                     .iter()
@@ -499,28 +583,11 @@ impl TenantRuntime {
             }
         }
 
-        let mut mobs = Vec::new();
-        if spawn_ambient_mobs && settings.ambient_mobs && settings.spawn_animals && saved_entities.is_empty() {
-            let pig_id = atomic_data::entity_id_by_name("pig").unwrap_or(95);
-            let cow_id = atomic_data::entity_id_by_name("cow").unwrap_or(28);
-            let kinds = [pig_id, cow_id];
-            for (i, &etype) in kinds.iter().enumerate() {
-                let mx = (i as i32 * 6 - 3) as f64 + 0.5;
-                let mz = 4.5;
-                let my = (surface_height(meta.seed, mx as i32, mz as i32) + 1) as f64;
-                let mut mob = WorldMob::new(
-                    1 + i as i32,
-                    Uuid::new_v3(&Uuid::NAMESPACE_OID, format!("{tenant_hash}:mob:{i}").as_bytes()),
-                    etype,
-                    Dimension::Overworld,
-                    mx,
-                    my,
-                    mz,
-                );
-                mob.move_timer = (20 + i * 17) as u16;
-                mobs.push(mob);
-            }
-        }
+        let ambient_pending = spawn_ambient_mobs
+            && settings.ambient_mobs
+            && settings.spawn_animals
+            && saved_entities.is_empty();
+        let mobs = Vec::new();
 
         let host = meta.host.clone();
         let mut console_logs = VecDeque::with_capacity(64);
@@ -580,6 +647,7 @@ impl TenantRuntime {
                 block_entity_extra: FxHashMap::default(),
                 campfires: FxHashSet::default(),
                 generic_entities: Vec::new(),
+                ambient_pending,
             }),
         });
         if !saved_entities.is_empty() || !saved_be_extra.is_empty() || !saved_rules.is_empty() {
@@ -596,6 +664,46 @@ impl TenantRuntime {
 
     pub(crate) fn alloc_entity_id(&self) -> i32 {
         self.next_entity_id.fetch_add(1, Ordering::Relaxed)
+    }
+
+    /// Generate the terrain a joining player lands on. Runs without the tenant lock, so nobody
+    /// already playing waits for it.
+    pub fn prepare_join(&self, uuid: Uuid) {
+        let (source, saved) = {
+            let guard = self.inner.lock();
+            let dim = guard.offline_survival.get(&uuid).map_or(Dimension::Overworld, |s| Dimension::from_u8(s.dimension));
+            (guard.source_for(dim), guard.offline_players.get(&uuid).copied())
+        };
+        let overworld = { self.inner.lock().source_for(Dimension::Overworld) };
+        let spawn = overworld.spawn();
+        let (x, z) = saved.map_or((spawn.x, spawn.z), |p| (p.x.floor() as i32, p.z.floor() as i32));
+        let center = ChunkPos::from_block(x, z);
+        let core: Vec<ChunkPos> =
+            (-1..=1).flat_map(|dx| (-1..=1).map(move |dz| ChunkPos::new(center.x + dx, center.z + dz))).collect();
+        let bases = source.chunks(&core);
+        let mut guard = self.inner.lock();
+        let w = guard.world_for_mut(source.dim);
+        for (c, b) in core.into_iter().zip(bases) {
+            w.pinned.insert(c, b);
+        }
+        if std::mem::take(&mut guard.ambient_pending) {
+            for (i, name) in ["pig", "cow"].into_iter().enumerate() {
+                let (x, z) = (spawn.x + i as i32 * 6 - 3, spawn.z + 4);
+                let y = guard.world.height(HeightmapKind::MotionBlockingNoLeaves, x, z);
+                let key = format!("{}:mob:{i}", self.tenant_hash);
+                let mut mob = WorldMob::new(
+                    self.alloc_entity_id(),
+                    Uuid::new_v3(&Uuid::NAMESPACE_OID, key.as_bytes()),
+                    atomic_data::entity_id_by_name(name).unwrap_or(95),
+                    Dimension::Overworld,
+                    x as f64 + 0.5,
+                    y as f64,
+                    z as f64 + 0.5,
+                );
+                mob.move_timer = (20 + i * 17) as u16;
+                guard.mobs.push(mob);
+            }
+        }
     }
 
     /// Add a newly configured player into this isolated tenant (< 40us lock hold; ZERO chunk encoding under lock!).
@@ -641,6 +749,8 @@ impl TenantRuntime {
         let eff_max_vd = max_vd.min(guard.settings.view_distance.max(2));
         let vd = requested_vd.clamp(2, eff_max_vd);
         let seed = guard.meta.seed;
+        // Known since `prepare_join`.
+        let spawn = guard.world.source.spawn();
 
         let mut dimension = Dimension::Overworld;
         let mut inventory = PlayerInventory::new_empty();
@@ -685,8 +795,8 @@ impl TenantRuntime {
                     saved.gamemode,
                 )
             } else {
-                let sy = spawn_y_dim(dimension, seed, 0, 0) as f64;
-                (0.5, sy, 0.5, 0.0, 0.0, 0, guard.meta.gamemode)
+                let p = spawn;
+                (p.x as f64 + 0.5, p.y as f64, p.z as f64 + 0.5, 0.0, 0.0, 0, guard.meta.gamemode)
             };
 
         let center = ChunkPos::from_block(x.floor() as i32, z.floor() as i32);
@@ -725,7 +835,7 @@ impl TenantRuntime {
             comp,
         ));
         header_packets.push(encode_default_spawn_position(
-            BlockPos::new(0, spawn_y(seed, 0, 0), 0),
+            spawn,
             0.0,
             comp,
         ));
@@ -889,7 +999,7 @@ impl TenantRuntime {
                 attributes: restored_attributes,
                 menu_remote: Default::default(),
                 // The phase-1 core batch is the first unacknowledged batch.
-                chunk_sender: ChunkSender { pending: outer_pending, unacked: 1, ..Default::default() },
+                chunk_sender: ChunkSender { waiting: outer_pending, unacked: 1, ..Default::default() },
                 tx,
             },
         );
@@ -900,7 +1010,7 @@ impl TenantRuntime {
 
         Ok(PlayerJoinPlan {
             entity_id,
-            seed,
+            source: guard.source_for(dimension),
             dimension,
             header_packets,
             spawn_sync_packet,
@@ -915,6 +1025,7 @@ impl TenantRuntime {
     ) -> Option<(PersistedPlayerState, Option<TenantSurvivalSave>)> {
         let mut guard = self.inner.lock();
         let removed = guard.players.remove(&entity_id)?;
+        guard.unpin_unseen();
         let saved = PersistedPlayerState {
             uuid: removed.uuid,
             x: removed.x,
@@ -1057,39 +1168,11 @@ impl TenantRuntime {
             guard.broadcast_dim(dim, encode_block_update(pos, st as i32, comp));
         }
         if let Some(cpos) = light_dirty_chunk {
-            // Recompute & broadcast real MC 1.21.8 LIGHT_UPDATE (0x2A) for light-emitting block changes!
-            let interner = SectionInterner::new();
-            let seed = guard.meta.seed;
-            let snap = guard.world_for(dim).map(|w| w.snapshot_chunk_overlay(cpos));
-            if let Some(snap) = snap {
-                let mut cg = atomic_world::generator::generate_chunk_dim(dim, seed, cpos, &interner);
-                match snap {
-                    ChunkOverlaySnapshot::Sparse(deltas) => {
-                        let min_y = dim.min_y();
-                        for (k, st) in deltas {
-                            let (lx, y, lz) = atomic_world::overlay::unpack_local_pos(k, min_y);
-                            let sec_idx = ((y - min_y) / 16) as usize;
-                            let ly = ((y - min_y) % 16) as usize;
-                            if let Some(sec_arc) = cg.sections.get_mut(sec_idx) {
-                                let mut s = (**sec_arc).clone();
-                                s.set(lx, ly, lz, st);
-                                *sec_arc = Arc::new(s);
-                            }
-                        }
-                    }
-                    ChunkOverlaySnapshot::Materialized(secs) => {
-                        cg.sections = secs;
-                    }
-                    ChunkOverlaySnapshot::Unmodified => {}
-                }
-                let light = guard
-                    .world_for(dim)
-                    .map(|w| atomic_world::lighting::compute_chunk_light_for_world(w, cpos, &cg.sections))
-                    .unwrap_or_else(|| atomic_world::lighting::compute_chunk_light(dim, &cg.sections));
-                guard.broadcast_dim(
-                    dim,
-                    atomic_world::generator::encode_light_update_packet(cpos, &light, comp),
-                );
+            if let Some(w) = guard.world_for(dim) {
+                let snap = w.snapshot_chunk_overlay(cpos);
+                let sections = snapshot_sections(&w.source, cpos, &snap);
+                let light = atomic_world::lighting::compute_chunk_light_for_world(w, cpos, &sections);
+                guard.broadcast_dim(dim, atomic_world::wire::encode_light_update(cpos, &light, comp));
             }
         }
         for tnt_pos in ev.ignited_tnt {
@@ -1609,15 +1692,16 @@ impl TenantRuntime {
             for c in &to_unload {
                 p.loaded_chunks.remove(c);
                 // PlayerChunkSender.dropChunk: a chunk never sent needs no forget packet
-                if let Some(i) = p.chunk_sender.pending.iter().position(|x| x == c) {
-                    p.chunk_sender.pending.swap_remove(i);
-                } else {
+                if !p.chunk_sender.drop_chunk(*c) {
                     let _ = tx_opt.try_send(encode_unload_chunk(c.x, c.z, comp));
                 }
             }
             for c in to_load {
                 p.loaded_chunks.insert(c);
-                p.chunk_sender.pending.push(c);
+                p.chunk_sender.waiting.push(c);
+            }
+            if !to_unload.is_empty() {
+                guard.unpin_unseen();
             }
         }
         drop(guard);
@@ -1670,10 +1754,17 @@ impl TenantRuntime {
                 (_, Dimension::TheEnd) => (0.5, 0.5),
                 _ => (0.5, 0.5),
             };
-            let ny = spawn_y_dim(target_dim, seed, nx.floor() as i32, nz.floor() as i32) as f64;
             let (nx, ny, nz, rot) = match explicit {
                 Some(((x, y, z), r)) => (x, y, z, r),
-                None => (nx, ny, nz, (0.0, 0.0)),
+                None => {
+                    // Portal travel waits until the terrain on the other side exists.
+                    let source = guard.source_for(target_dim);
+                    if source.request(ChunkPos::from_block(nx.floor() as i32, nz.floor() as i32)).is_none() {
+                        return;
+                    }
+                    let (x, z) = (nx.floor() as i32, nz.floor() as i32);
+                    (nx, safe_floor(guard.world_for_mut(target_dim), x, z) as f64, nz, (0.0, 0.0))
+                }
             };
 
             // Ensure safe obsidian platform in Nether/End (portal travel only)
@@ -1712,7 +1803,8 @@ impl TenantRuntime {
 
             if let Some(p) = guard.players.get_mut(&entity_id) {
                 // The new dimension's chunks stream through the paced sender.
-                p.chunk_sender.pending = coords;
+                p.chunk_sender.pending.clear();
+                p.chunk_sender.waiting = coords;
                 p.dimension = target_dim;
                 p.x = nx;
                 p.y = ny;
@@ -1723,6 +1815,7 @@ impl TenantRuntime {
                 p.vitals.fall_distance = 0.0;
             }
             guard.survival_dirty = true;
+            guard.unpin_unseen();
 
             let _ = tx.try_send(encode_respawn(
                 target_dim.dimension_type_id(),
@@ -4816,7 +4909,7 @@ impl TenantRuntime {
         let mut guard = self.inner.lock();
         let comp = self.compression;
         let seed = guard.meta.seed;
-        let sy = spawn_y(seed, 0, 0) as f64;
+        let spawn = guard.world.source.spawn();
         let keep_inventory = guard.gamerules.get_bool(crate::vanilla::gamerules::rule::KEEP_INVENTORY);
         if let Some(p) = guard.players.get_mut(&entity_id) {
             if !p.vitals.is_dead {
@@ -4834,7 +4927,7 @@ impl TenantRuntime {
             let (rx, ry, rz) = p
                 .bed_spawn
                 .map(|(bx, by, bz)| (bx as f64 + 0.5, by as f64, bz as f64 + 0.5))
-                .unwrap_or((0.5, sy, 0.5));
+                .unwrap_or((spawn.x as f64 + 0.5, spawn.y as f64, spawn.z as f64 + 0.5));
             p.x = rx;
             p.y = ry;
             p.z = rz;
@@ -6298,7 +6391,7 @@ impl TenantRuntime {
         wire_cache: &SharedChunkWireCache,
     ) -> TenantTickResult {
         let mut guard = self.inner.lock();
-        let mut chunk_jobs: Vec<(crate::net::PacketTx, Dimension, Vec<(ChunkPos, ChunkOverlaySnapshot)>)> = Vec::new();
+        let mut chunk_jobs: Vec<(crate::net::PacketTx, Arc<WorldSource>, Vec<(ChunkPos, ChunkOverlaySnapshot)>)> = Vec::new();
         self.last_active_tick.store(global_tick, Ordering::Relaxed);
         let mut timings = SubsystemTimings::default();
 
@@ -6360,10 +6453,9 @@ impl TenantRuntime {
         {
             let TenantInner { players, world, nether_world, end_world, .. } = &mut *guard;
             for p in players.values_mut() {
-                if p.chunk_sender.pending.is_empty() {
+                if p.chunk_sender.pending.is_empty() && p.chunk_sender.waiting.is_empty() {
                     continue;
                 }
-                let Some(batch) = p.chunk_sender.next_batch(p.center_chunk) else { continue };
                 let w: &mut TenantWorld = match p.dimension {
                     Dimension::Overworld => world,
                     Dimension::TheNether => match nether_world.as_deref_mut() {
@@ -6375,8 +6467,10 @@ impl TenantRuntime {
                         None => continue,
                     },
                 };
+                p.chunk_sender.poll_generation(p.center_chunk, w);
+                let Some(batch) = p.chunk_sender.next_batch(p.center_chunk) else { continue };
                 let snaps = batch.into_iter().map(|c| (c, w.snapshot_chunk_overlay(c))).collect();
-                chunk_jobs.push((p.tx.clone(), p.dimension, snaps));
+                chunk_jobs.push((p.tx.clone(), w.source.clone(), snaps));
             }
         }
         let daylight = guard
@@ -6853,13 +6947,14 @@ impl TenantRuntime {
                         let angle = ((h >> 8) & 0xFF) as f64 / 256.0 * std::f64::consts::TAU;
                         let mx = px + angle.cos() * 14.0;
                         let mz = pz + angle.sin() * 14.0;
-                        let my = (surface_height(guard.meta.seed, mx.floor() as i32, mz.floor() as i32) + 1) as f64;
+                        let (bx, bz) = (mx.floor() as i32, mz.floor() as i32);
+                        let my = guard.world.height(HeightmapKind::MotionBlockingNoLeaves, bx, bz) as f64;
                         let spawn_bp = BlockPos::new(mx.floor() as i32, my.floor() as i32, mz.floor() as i32);
                         let blk_light = guard
                             .world_for(dim)
                             .map(|w| atomic_world::lighting::sample_light_at(w, spawn_bp).1)
                             .unwrap_or(0);
-                        if blk_light == 0 {
+                        if blk_light == 0 && my > dim.min_y() as f64 {
                             let eid = self.alloc_entity_id();
                             let uuid = Uuid::new_v4();
                             let mob = WorldMob::new(eid, uuid, etype_id, dim, mx, my, mz);
@@ -7057,7 +7152,9 @@ impl TenantRuntime {
                         } else {
                             let rx = mx + step_vx;
                             let rz = mz + step_vz;
-                            let gy = (surface_height(seed, rx.floor() as i32, rz.floor() as i32) + 1) as f64;
+                            let gy = guard
+                                .world_for(dim)
+                                .map_or(my, |w| w.height(HeightmapKind::MotionBlockingNoLeaves, rx.floor() as i32, rz.floor() as i32) as f64);
                             (rx, gy, rz)
                         };
                         let mob = &mut guard.mobs[idx];
@@ -7611,7 +7708,6 @@ impl TenantRuntime {
             }
             guard.last_flush_tick = global_tick;
         }
-        let seed = guard.meta.seed;
         let player_breaks = std::mem::take(&mut guard.pending_player_breaks);
         drop(guard);
         for (eid, pos) in player_breaks {
@@ -7619,11 +7715,11 @@ impl TenantRuntime {
             self.handle_dig(eid, &act, self.game_time.load(Ordering::Relaxed), interner);
         }
         // Chunk encoding happens off the tenant lock.
-        for (tx, dim, snaps) in chunk_jobs {
+        for (tx, source, snaps) in chunk_jobs {
             let _ = tx.try_send(encode_chunk_batch_start(comp));
             let count = snaps.len() as i32;
             for (cpos, snap) in &snaps {
-                let _ = tx.try_send(encode_chunk_from_snapshot_dim(dim, seed, *cpos, snap, comp, interner, wire_cache));
+                let _ = tx.try_send(encode_chunk_from_snapshot(&source, *cpos, snap, comp, interner, wire_cache));
             }
             let _ = tx.try_send(encode_chunk_batch_finished(count, comp));
         }

@@ -4,7 +4,7 @@
 //! (`(float)l * 1.110223E-16F`, verified against the bytecode), so doubles carry only 24
 //! significant bits.
 
-use crate::vanilla_noise::md5_bytes;
+use super::md5::md5_bytes;
 
 const GOLDEN_RATIO_64: u64 = 0x9E37_79B9_7F4A_7C15;
 const SILVER_RATIO_64: u64 = 0x6A09_E667_F3BC_C909;

@@ -8,6 +8,7 @@ license.workspace = true
 atomic-core = { path = "../atomic-core" }
 atomic-protocol = { path = "../atomic-protocol" }
 atomic-storage = { path = "../atomic-storage" }
+atomic-world = { path = "../atomic-world" }
 clap.workspace = true
 serde.workspace = true
 serde_json.workspace = true

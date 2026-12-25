@@ -22,10 +22,69 @@ pub enum SectionStorage {
     Direct(Box<[u16; SECTION_VOLUME]>),
 }
 
+/// Quart biomes (4x4x4 network ids, `[y][z][x]`) of one section.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SectionBiomes {
+    Uniform(u8),
+    Mixed(Box<[u8; 64]>),
+}
+
+impl SectionBiomes {
+    pub fn from_quarts(q: &[u8; 64]) -> Self {
+        if q.iter().all(|b| *b == q[0]) { Self::Uniform(q[0]) } else { Self::Mixed(Box::new(*q)) }
+    }
+
+    #[inline]
+    pub fn get(&self, qx: usize, qy: usize, qz: usize) -> u8 {
+        match self {
+            Self::Uniform(b) => *b,
+            Self::Mixed(q) => q[qy << 4 | qz << 2 | qx],
+        }
+    }
+
+    /// Biome `PalettedContainer`: indirect up to 3 bits, then 7 bit global ids.
+    fn encode_wire(&self, w: &mut PacketWriter) {
+        let q = match self {
+            Self::Uniform(b) => {
+                w.write_u8(0);
+                w.write_varint(*b as i32);
+                return;
+            }
+            Self::Mixed(q) => q,
+        };
+        let mut palette: Vec<u8> = Vec::with_capacity(8);
+        for b in q.iter() {
+            if !palette.contains(b) {
+                palette.push(*b);
+            }
+        }
+        let bits = match palette.len() {
+            0..=2 => 1usize,
+            3..=4 => 2,
+            5..=8 => 3,
+            _ => 7,
+        };
+        w.write_u8(bits as u8);
+        if bits < 7 {
+            w.write_varint(palette.len() as i32);
+            for b in &palette {
+                w.write_varint(*b as i32);
+            }
+        }
+        for chunk in q.chunks(64 / bits) {
+            let word = chunk.iter().enumerate().fold(0u64, |a, (i, b)| {
+                let v = if bits < 7 { palette.iter().position(|p| p == b).unwrap() as u64 } else { *b as u64 };
+                a | v << (i * bits)
+            });
+            w.write_u64(word);
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChunkSection {
     pub non_air_count: u16,
-    pub biome_id: u8,
+    pub biomes: SectionBiomes,
     pub storage: SectionStorage,
 }
 
@@ -35,20 +94,20 @@ impl ChunkSection {
         (ly << 8) | (lz << 4) | lx
     }
 
-    pub fn new_uniform(block: u16, biome_id: u8) -> Self {
+    pub fn new_uniform(block: u16, biome: u8) -> Self {
         Self {
             non_air_count: if blocks::is_air(block) {
                 0
             } else {
                 SECTION_VOLUME as u16
             },
-            biome_id,
+            biomes: SectionBiomes::Uniform(biome),
             storage: SectionStorage::Uniform(block),
         }
     }
 
     /// Build the most compact `ChunkSection` from a flat 4096-block array.
-    pub fn from_dense(blocks_arr: &[u16; SECTION_VOLUME], biome_id: u8) -> Self {
+    pub fn from_dense(blocks_arr: &[u16; SECTION_VOLUME], biomes: SectionBiomes) -> Self {
         let first = blocks_arr[0];
         let mut all_same = true;
         let mut non_air: u16 = 0;
@@ -65,7 +124,7 @@ impl ChunkSection {
         if all_same {
             return Self {
                 non_air_count: non_air,
-                biome_id,
+                biomes,
                 storage: SectionStorage::Uniform(first),
             };
         }
@@ -91,7 +150,7 @@ impl ChunkSection {
         if overflow {
             return Self {
                 non_air_count: non_air,
-                biome_id,
+                biomes,
                 storage: SectionStorage::Direct(Box::new(*blocks_arr)),
             };
         }
@@ -116,7 +175,7 @@ impl ChunkSection {
 
         Self {
             non_air_count: non_air,
-            biome_id,
+            biomes,
             storage: SectionStorage::Paletted {
                 bits,
                 palette: palette.into_boxed_slice(),
@@ -151,7 +210,8 @@ impl ChunkSection {
         // Unpack to stack buffer, apply mutation, re-pack cleanly (keeps representation minimal!)
         let mut dense = self.to_dense();
         dense[Self::block_index(lx, ly, lz)] = new_block;
-        *self = Self::from_dense(&dense, self.biome_id);
+        let biomes = std::mem::replace(&mut self.biomes, SectionBiomes::Uniform(0));
+        *self = Self::from_dense(&dense, biomes);
         old
     }
 
@@ -174,20 +234,32 @@ impl ChunkSection {
         }
     }
 
-    pub fn heap_bytes(&self) -> usize {
+    /// Whether any state that may occur in the section matches (checks the palette only).
+    pub fn any_state(&self, mut f: impl FnMut(u16) -> bool) -> bool {
         match &self.storage {
-            SectionStorage::Uniform(_) => 0,
-            SectionStorage::Paletted { palette, data, .. } => {
-                palette.len() * 2 + data.len() * 8
-            }
-            SectionStorage::Direct(_) => SECTION_VOLUME * 2,
+            SectionStorage::Uniform(b) => f(*b),
+            SectionStorage::Paletted { palette, .. } => palette.iter().any(|b| f(*b)),
+            SectionStorage::Direct(a) => a.iter().any(|b| f(*b)),
         }
+    }
+
+    pub fn heap_bytes(&self) -> usize {
+        let biomes = if matches!(self.biomes, SectionBiomes::Mixed(_)) { 64 } else { 0 };
+        biomes
+            + match &self.storage {
+                SectionStorage::Uniform(_) => 0,
+                SectionStorage::Paletted { palette, data, .. } => palette.len() * 2 + data.len() * 8,
+                SectionStorage::Direct(_) => SECTION_VOLUME * 2,
+            }
     }
 
     pub fn content_hash(&self) -> u64 {
         let mut buf = Vec::with_capacity(64);
         buf.extend_from_slice(&self.non_air_count.to_le_bytes());
-        buf.push(self.biome_id);
+        match &self.biomes {
+            SectionBiomes::Uniform(b) => buf.push(*b),
+            SectionBiomes::Mixed(q) => buf.extend_from_slice(&q[..]),
+        }
         match &self.storage {
             SectionStorage::Uniform(b) => {
                 buf.push(0);
@@ -273,9 +345,7 @@ impl ChunkSection {
             }
         }
 
-        // Biomes PalettedContainer (SingleValued: bits = 0, value = biome_id)
-        w.write_u8(0);
-        w.write_varint(self.biome_id as i32);
+        self.biomes.encode_wire(w);
     }
 }
 
@@ -329,7 +399,7 @@ impl SectionInterner {
 
     pub fn intern(&self, section: ChunkSection) -> Arc<ChunkSection> {
         if let SectionStorage::Uniform(b) = section.storage {
-            if section.biome_id == 0 {
+            if section.biomes == SectionBiomes::Uniform(0) {
                 if b == blocks::AIR {
                     return self.air();
                 } else if b == blocks::STONE {
