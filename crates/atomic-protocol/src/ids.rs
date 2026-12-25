@@ -81,6 +81,8 @@ pub mod play_sb {
 
 pub mod play_cb {
     pub const ADD_ENTITY: i32 = 0x01;
+    pub const ANIMATE: i32 = 0x02;
+    pub const PLAYER_COMBAT_KILL: i32 = 0x3D;
     pub const BLOCK_CHANGED_ACK: i32 = 0x04;
     pub const BLOCK_DESTRUCTION: i32 = 0x05;
     pub const BLOCK_ENTITY_DATA: i32 = 0x06;

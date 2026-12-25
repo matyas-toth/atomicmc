@@ -42,6 +42,8 @@ pub struct SavedPlayerSurvival {
     pub effects: Vec<(u8, u8, i32)>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub attributes: Vec<crate::vanilla::attributes::AttrOverride>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub respawn: Option<crate::vanilla::respawn::RespawnConfig>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -130,6 +132,8 @@ pub struct TenantSurvivalSave {
     /// Non-default game rules.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub gamerules: Vec<(String, i32)>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub world_spawn: Option<(i32, i32, i32, f32)>,
 }
 
 pub fn load_survival_state(data_dir: &Path, host: &str) -> Option<TenantSurvivalSave> {
@@ -449,6 +453,7 @@ pub fn build_player_survival_record(
     vitals: &PlayerVitals,
     inv: &PlayerInventory,
     attributes: &[crate::vanilla::attributes::AttrOverride],
+    respawn: Option<crate::vanilla::respawn::RespawnConfig>,
 ) -> SavedPlayerSurvival {
     let ender_chest = inv
         .ender_chest
@@ -476,5 +481,6 @@ pub fn build_player_survival_record(
             .map(|e| (e.effect_id, e.amplifier, e.duration_ticks))
             .collect(),
         attributes: attributes.to_vec(),
+        respawn,
     }
 }

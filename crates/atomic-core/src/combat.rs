@@ -154,7 +154,8 @@ pub struct PlayerVitals {
     pub is_sneaking: bool,
     pub is_blocking: bool,
     pub is_dead: bool,
-    pub dirty_health: bool,
+    /// Health, food and "no saturation" as last sent by the player tick (`lastSentHealth`, ...).
+    pub sent_health: (f32, i32, bool),
     pub dirty_xp: bool,
     pub effects: ActiveEffects,
     /// Entity `tickCount` (periodic regen, infinite-effect timing).
@@ -184,7 +185,7 @@ impl Default for PlayerVitals {
             is_sneaking: false,
             is_blocking: false,
             is_dead: false,
-            dirty_health: true,
+            sent_health: (-1.0e8, -1, false),
             dirty_xp: false,
             effects: ActiveEffects::default(),
             tick_count: 0,
@@ -290,14 +291,14 @@ impl PlayerVitals {
         self.saturation = 5.0;
         self.exhaustion = 0.0;
         self.regen_timer = 0;
-        self.invulnerable_ticks = 20;
+        self.invulnerable_ticks = 0;
         self.last_hurt_damage = 0.0;
         self.fall_distance = 0.0;
         self.air_ticks = 300;
         self.fire_ticks = 0;
         self.is_blocking = false;
         self.is_dead = false;
-        self.dirty_health = true;
+        self.sent_health = (-1.0e8, -1, false);
         self.effects.clear();
     }
 
@@ -321,7 +322,6 @@ impl PlayerVitals {
             effect_id::INSTANT_HEALTH => {
                 let heal = (4 << amplifier.min(4)) as f32;
                 self.health = (self.health + heal).min(20.0);
-                self.dirty_health = true;
             }
             effect_id::INSTANT_DAMAGE => {
                 let dmg = (6 << amplifier.min(4)) as f32;
@@ -329,7 +329,6 @@ impl PlayerVitals {
                 if self.health <= 0.0 {
                     self.is_dead = true;
                 }
-                self.dirty_health = true;
             }
             effect_id::ABSORPTION => {
                 let amt = 4.0 * (amplifier.saturating_add(1) as f32);
@@ -508,7 +507,6 @@ impl PlayerVitals {
             .map(|d| d.exhaustion)
             .unwrap_or(0.1);
         self.add_exhaustion(exh);
-        self.dirty_health = true;
 
         let died = self.health <= 0.0;
         if died {
@@ -531,7 +529,13 @@ impl PlayerVitals {
         self.apply_status_effect(effect_id::REGENERATION, 1, 900);
         self.apply_status_effect(effect_id::ABSORPTION, 1, 100);
         self.apply_status_effect(effect_id::FIRE_RESISTANCE, 0, 800);
-        self.dirty_health = true;
+    }
+
+    /// `ServerPlayer.doTick`: whether the client needs a health packet. Saturation alone is not
+    /// sent, only whether there is any.
+    pub fn health_changed(&mut self) -> bool {
+        let now = (self.health, self.food, self.saturation == 0.0);
+        std::mem::replace(&mut self.sent_health, now) != now
     }
 
     pub fn add_exhaustion(&mut self, amount: f32) {
@@ -570,7 +574,6 @@ impl PlayerVitals {
                 self.apply_status_effect(eff.effect_id, eff.amplifier, eff.duration_ticks as i32);
             }
         }
-        self.dirty_health = true;
         true
     }
 
@@ -638,184 +641,6 @@ impl PlayerVitals {
     pub fn set_experience_levels(&mut self, level: i32) {
         self.xp_level = level;
         self.dirty_xp = true;
-    }
-
-    /// Per-tick (20 TPS) survival vitals + active status effects ticking.
-    pub fn tick(
-        &mut self,
-        difficulty: u8,
-        in_water_head: bool,
-        in_lava: bool,
-        is_creative: bool,
-    ) -> Option<(f32, i32)> {
-        if self.invulnerable_ticks > 0 {
-            self.invulnerable_ticks -= 1;
-        }
-        if self.is_dead {
-            return None;
-        }
-
-        // Tick active status effects (even in creative, durations expire cleanly)
-        let mut effect_damage: Option<(f32, i32)> = None;
-        if !self.effects.list.is_empty() {
-            let mut expired = Vec::new();
-            let mut heal_delta = 0.0f32;
-            let mut extra_exh = 0.0f32;
-            let mut sat_lvl = 0u8;
-
-            for e in &mut self.effects.list {
-                if e.duration_ticks != -1 {
-                    e.duration_ticks -= 1;
-                }
-                if !is_creative {
-                    match e.effect_id {
-                        effect_id::REGENERATION => {
-                            let period = (50i32 >> e.amplifier.min(4)).max(1);
-                            if e.duration_ticks % period == 0 {
-                                heal_delta += 1.0;
-                            }
-                        }
-                        effect_id::POISON => {
-                            let period = (25i32 >> e.amplifier.min(4)).max(1);
-                            if e.duration_ticks % period == 0 && self.health > 1.0 {
-                                effect_damage = Some((1.0, damage_type_id::MAGIC));
-                            }
-                        }
-                        effect_id::WITHER => {
-                            let period = (40i32 >> e.amplifier.min(4)).max(1);
-                            if e.duration_ticks % period == 0 {
-                                effect_damage = Some((1.0, damage_type_id::WITHER));
-                            }
-                        }
-                        effect_id::HUNGER => {
-                            extra_exh += 0.005 * (e.amplifier as f32 + 1.0);
-                        }
-                        effect_id::SATURATION => {
-                            sat_lvl = sat_lvl.max(e.amplifier + 1);
-                        }
-                        _ => {}
-                    }
-                }
-                if e.duration_ticks == 0 {
-                    expired.push(e.effect_id);
-                }
-            }
-
-            if heal_delta > 0.0 && self.health < 20.0 {
-                self.health = (self.health + heal_delta).min(20.0);
-                self.dirty_health = true;
-            }
-            if extra_exh > 0.0 {
-                self.add_exhaustion(extra_exh);
-            }
-            if sat_lvl > 0 {
-                self.food = (self.food + sat_lvl as i32).min(20);
-                self.saturation = (self.saturation + (sat_lvl as f32) * 2.0).min(self.food as f32);
-                self.dirty_health = true;
-            }
-            for eid in expired {
-                if eid == effect_id::ABSORPTION {
-                    self.absorption = 0.0;
-                }
-                self.effects.remove(eid);
-            }
-        }
-
-        if is_creative {
-            return None;
-        }
-        if let Some(ed) = effect_damage {
-            return Some(ed);
-        }
-
-        // Exhaustion -> Saturation -> Food
-        while self.exhaustion >= 4.0 {
-            self.exhaustion -= 4.0;
-            if self.saturation > 0.0 {
-                self.saturation = (self.saturation - 1.0).max(0.0);
-                self.dirty_health = true;
-            } else if difficulty > 0 && self.food > 0 {
-                self.food -= 1;
-                self.dirty_health = true;
-            }
-        }
-
-        // Peaceful instant regen
-        if difficulty == 0 {
-            if self.food < 20 {
-                self.food = 20;
-                self.dirty_health = true;
-            }
-            if self.health < 20.0 {
-                self.regen_timer += 1;
-                if self.regen_timer >= 20 {
-                    self.regen_timer = 0;
-                    self.health = (self.health + 1.0).min(20.0);
-                    self.dirty_health = true;
-                }
-            }
-        } else if self.food == 20 && self.saturation > 0.0 && self.health < 20.0 {
-            self.regen_timer += 1;
-            if self.regen_timer >= 10 {
-                self.regen_timer = 0;
-                let heal = (self.saturation / 6.0).min(1.0).min(20.0 - self.health);
-                self.health += heal;
-                self.add_exhaustion(heal * 6.0);
-                self.dirty_health = true;
-            }
-        } else if self.food >= 18 && self.health < 20.0 {
-            self.regen_timer += 1;
-            if self.regen_timer >= 80 {
-                self.regen_timer = 0;
-                self.health = (self.health + 1.0).min(20.0);
-                self.add_exhaustion(6.0);
-                self.dirty_health = true;
-            }
-        } else if self.food == 0 {
-            self.regen_timer += 1;
-            if self.regen_timer >= 80 {
-                self.regen_timer = 0;
-                let min_hp = match difficulty {
-                    1 => 10.0,
-                    2 => 1.0,
-                    _ => 0.0,
-                };
-                if self.health > min_hp {
-                    return Some((1.0, damage_type_id::STARVE));
-                }
-            }
-        } else {
-            self.regen_timer = 0;
-        }
-
-        // Lava / Fire damage (respects Fire Resistance!)
-        if in_lava {
-            if !self.effects.has(effect_id::FIRE_RESISTANCE) {
-                self.fire_ticks = 300;
-                return Some((4.0, damage_type_id::LAVA));
-            }
-        }
-        if self.fire_ticks > 0 {
-            self.fire_ticks -= 1;
-            if in_water_head || self.effects.has(effect_id::FIRE_RESISTANCE) {
-                self.fire_ticks = 0;
-            } else if self.fire_ticks % 20 == 0 {
-                return Some((1.0, damage_type_id::ON_FIRE));
-            }
-        }
-
-        // Drowning (respects Water Breathing!)
-        if in_water_head && !self.effects.has(effect_id::WATER_BREATHING) {
-            self.air_ticks -= 1;
-            if self.air_ticks <= -20 {
-                self.air_ticks = 0;
-                return Some((2.0, damage_type_id::DROWN));
-            }
-        } else if self.air_ticks < 300 {
-            self.air_ticks = (self.air_ticks + 4).min(300);
-        }
-
-        None
     }
 }
 
@@ -886,7 +711,7 @@ mod tests {
         assert!(o3.applied && !o3.full_hit && (v.health - 13.0).abs() < 1e-4);
 
         for _ in 0..10 {
-            v.tick(2, false, false, false);
+            v.invulnerable_ticks -= 1;
         }
         let o4 = v.apply_damage(4.0, damage_type_id::PLAYER_ATTACK, 0.0, 0.0, false);
         assert!(o4.applied && o4.full_hit && (v.health - 9.0).abs() < 1e-4);

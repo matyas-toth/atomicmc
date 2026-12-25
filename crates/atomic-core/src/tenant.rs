@@ -99,7 +99,10 @@ pub struct ConnectedPlayer {
     pub open_window: Option<OpenWindow>,
     pub next_window_id: i32,
     pub portal_cooldown: u16,
-    pub bed_spawn: Option<(i32, i32, i32)>,
+    pub respawn: Option<crate::vanilla::respawn::RespawnConfig>,
+    pub sleep: crate::vanilla::respawn::Sleep,
+    /// Ticks left until a silent client counts as loaded (`clientLoadedTimeoutTimer`, 0 = loaded).
+    pub client_wait: u8,
     pub last_attack_tick: u64,
     /// `ServerPlayerGameMode` digging state (Paper lag-compensated ticks).
     pub dig: DigState,
@@ -273,6 +276,9 @@ pub struct TenantInner {
     pub falling_blocks: Vec<crate::mob_ai::FallingBlockEntity>,
     /// Weather (`rainLevel`/`thunderLevel` targets set by `/weather`).
     pub raining: bool,
+    /// `/setworldspawn`; the generated spawn otherwise.
+    pub world_spawn: Option<(i32, i32, i32, f32)>,
+    pub sleep_status: crate::vanilla::respawn::SleepStatus,
     pub thundering: bool,
     /// Delayed destroys completed during the tick, broken once the lock is released.
     pub pending_player_breaks: Vec<(i32, BlockPos)>,
@@ -332,6 +338,15 @@ impl TenantInner {
     }
 
     /// Unpin chunks no player of a dimension sees any more.
+    /// `Level.getSharedSpawnPos`.
+    pub fn spawn_point(&self) -> BlockPos {
+        self.world_spawn.map_or_else(|| self.world.source.spawn(), |s| BlockPos::new(s.0, s.1, s.2))
+    }
+
+    pub fn spawn_angle(&self) -> f32 {
+        self.world_spawn.map_or(0.0, |s| s.3)
+    }
+
     pub fn unpin_unseen(&mut self) {
         let TenantInner { players, world, nether_world, end_world, .. } = self;
         for w in [Some(world), nether_world.as_deref_mut(), end_world.as_deref_mut()].into_iter().flatten() {
@@ -408,7 +423,7 @@ impl TenantInner {
         for p in self.players.values() {
             players_map.insert(
                 p.uuid,
-                build_player_survival_record(p.uuid, p.dimension, &p.vitals, &p.inventory, &p.attributes),
+                build_player_survival_record(p.uuid, p.dimension, &p.vitals, &p.inventory, &p.attributes, p.respawn),
             );
         }
         let mut nether_deltas = Vec::new();
@@ -459,6 +474,7 @@ impl TenantInner {
                 })
                 .collect(),
             gamerules: self.gamerules.non_default(),
+            world_spawn: self.world_spawn,
         }
     }
 }
@@ -553,6 +569,7 @@ impl TenantRuntime {
         let mut end_world = None;
         let mut block_entities = FxHashMap::default();
         let mut offline_survival = FxHashMap::default();
+        let world_spawn = survival_save.as_ref().and_then(|s| s.world_spawn);
 
         if let Some(sv) = survival_save {
             block_entities = hydrate_block_entities(&sv.block_entities);
@@ -630,6 +647,8 @@ impl TenantRuntime {
                 xp_orbs: Vec::new(),
                 falling_blocks: Vec::new(),
                 raining: false,
+                world_spawn,
+                sleep_status: Default::default(),
                 thundering: false,
                 pending_player_breaks: Vec::new(),
                 arrows: Vec::new(),
@@ -750,12 +769,13 @@ impl TenantRuntime {
         let vd = requested_vd.clamp(2, eff_max_vd);
         let seed = guard.meta.seed;
         // Known since `prepare_join`.
-        let spawn = guard.world.source.spawn();
+        let spawn = guard.spawn_point();
 
         let mut dimension = Dimension::Overworld;
         let mut inventory = PlayerInventory::new_empty();
         let mut vitals = PlayerVitals::default();
         let mut restored_attributes = Vec::new();
+        let mut restored_respawn = None;
 
         if let Some(sv) = guard.offline_survival.get(&uuid).cloned() {
             dimension = Dimension::from_u8(sv.dimension);
@@ -781,6 +801,7 @@ impl TenantRuntime {
                 vitals.effects.add(id, amp, dur);
             }
             restored_attributes = sv.attributes.clone();
+            restored_respawn = sv.respawn;
         }
 
         let (x, y, z, yaw, pitch, held_slot, gamemode) =
@@ -795,7 +816,9 @@ impl TenantRuntime {
                     saved.gamemode,
                 )
             } else {
-                let p = spawn;
+                let radius = guard.gamerules.get_int(crate::vanilla::gamerules::rule::SPAWN_RADIUS);
+                let adventure = guard.meta.gamemode == 2;
+                let p = crate::vanilla::respawn::adjust_spawn(&mut guard.world, spawn, radius, adventure);
                 (p.x as f64 + 0.5, p.y as f64, p.z as f64 + 0.5, 0.0, 0.0, 0, guard.meta.gamemode)
             };
 
@@ -985,7 +1008,9 @@ impl TenantRuntime {
                 open_window: None,
                 next_window_id: 1,
                 portal_cooldown: 40,
-                bed_spawn: None,
+                respawn: restored_respawn,
+                sleep: Default::default(),
+                client_wait: crate::vanilla::respawn::CLIENT_LOAD_TIMEOUT,
                 last_attack_tick: 0,
                 dig: DigState::default(),
                 riding_vehicle: None,
@@ -1024,7 +1049,10 @@ impl TenantRuntime {
         current_tick: u64,
     ) -> Option<(PersistedPlayerState, Option<TenantSurvivalSave>)> {
         let mut guard = self.inner.lock();
+        let interner = self.interner.clone();
+        self.wake_up(&mut guard, entity_id, true, false, &interner);
         let removed = guard.players.remove(&entity_id)?;
+        self.update_sleeping_players(&mut guard);
         guard.unpin_unseen();
         let saved = PersistedPlayerState {
             uuid: removed.uuid,
@@ -1047,6 +1075,7 @@ impl TenantRuntime {
                 &removed.vitals,
                 &removed.inventory,
                 &removed.attributes,
+                removed.respawn,
             ),
         );
         guard.survival_dirty = true;
@@ -1813,6 +1842,7 @@ impl TenantRuntime {
                 p.loaded_chunks = loaded;
                 p.portal_cooldown = 80;
                 p.vitals.fall_distance = 0.0;
+                p.client_wait = crate::vanilla::respawn::CLIENT_LOAD_TIMEOUT;
             }
             guard.survival_dirty = true;
             guard.unpin_unseen();
@@ -2721,25 +2751,6 @@ impl TenantRuntime {
             return true;
         }
 
-        // Bed: set respawn point + skip night in Overworld
-        if blocks::is_bed(clicked) && dim == Dimension::Overworld {
-            if let Some(p) = guard.players.get_mut(&entity_id) {
-                p.bed_spawn = Some((pos.x, pos.y + 1, pos.z));
-            }
-            let _ = tx.try_send(encode_system_chat("Respawn point set", false, comp));
-            let tod = guard.meta.time_of_day.rem_euclid(24_000);
-            if (12_542..=23_458).contains(&tod) {
-                // Vanilla wakeUpAllPlayers: advance to the start of the next day.
-                let next = guard.meta.time_of_day + 24_000;
-                guard.meta.time_of_day = next - next.rem_euclid(24_000);
-                let daylight = guard.gamerules.get_bool(crate::vanilla::gamerules::rule::DO_DAYLIGHT_CYCLE);
-                let tpkt = encode_update_time(guard.meta.world_age, guard.meta.time_of_day, daylight, comp);
-                for pl in guard.players.values() {
-                    let _ = pl.tx.try_send(tpkt.clone());
-                }
-            }
-            return true;
-        }
         false
     }
 
@@ -3950,6 +3961,10 @@ impl TenantRuntime {
         knockback: Option<(f64, f64, f64)>,
     ) -> bool {
         let comp = self.compression;
+        // ServerPlayer.isInvulnerableTo: nothing hurts a player whose client is still loading.
+        if guard.players.get(&target_eid).is_some_and(|p| p.client_wait > 0) {
+            return false;
+        }
         let dflags = atomic_data::damage_type_def(damage_type)
             .map(|d| d.tag_mask)
             .unwrap_or(0);
@@ -4063,6 +4078,10 @@ impl TenantRuntime {
         if !outcome.applied {
             return false;
         }
+        if guard.players.get(&target_eid).is_some_and(|p| p.sleep.bed.is_some()) {
+            let interner = self.interner.clone();
+            self.wake_up(guard, target_eid, true, true, &interner);
+        }
 
         // Totem of Undying check (`item_flags::DEATH_PROTECTION`) on fatal non-void damage!
         let mut saved_by_totem = false;
@@ -4143,7 +4162,6 @@ impl TenantRuntime {
                 p.vitals.saturation,
                 comp,
             ));
-            p.vitals.dirty_health = false;
         }
 
         if outcome.full_hit {
@@ -4907,44 +4925,8 @@ impl TenantRuntime {
             return;
         }
         let mut guard = self.inner.lock();
-        let comp = self.compression;
-        let seed = guard.meta.seed;
-        let spawn = guard.world.source.spawn();
-        let keep_inventory = guard.gamerules.get_bool(crate::vanilla::gamerules::rule::KEEP_INVENTORY);
-        if let Some(p) = guard.players.get_mut(&entity_id) {
-            if !p.vitals.is_dead {
-                return;
-            }
-            p.vitals.reset_for_respawn();
-            // ServerPlayer.restoreFrom: experience survives death only with keepInventory
-            if !keep_inventory {
-                p.vitals.xp_level = 0;
-                p.vitals.xp_progress = 0.0;
-                p.vitals.xp_total = 0;
-                p.vitals.dirty_xp = true;
-            }
-            p.dimension = Dimension::Overworld;
-            let (rx, ry, rz) = p
-                .bed_spawn
-                .map(|(bx, by, bz)| (bx as f64 + 0.5, by as f64, bz as f64 + 0.5))
-                .unwrap_or((spawn.x as f64 + 0.5, spawn.y as f64, spawn.z as f64 + 0.5));
-            p.x = rx;
-            p.y = ry;
-            p.z = rz;
-            let _ = p.tx.try_send(encode_respawn(
-                Dimension::Overworld.dimension_type_id(),
-                Dimension::Overworld.registry_name(),
-                seed as i64,
-                p.gamemode,
-                p.gamemode as i8,
-                63,
-                0x00,
-                comp,
-            ));
-            let _ = p.tx.try_send(encode_set_health(20.0, 20, 5.0, comp));
-            let _ = p.tx.try_send(encode_sync_player_position(4, rx, ry, rz, 0.0, 0.0, comp));
-            p.vitals.dirty_health = false;
-        }
+        let interner = self.interner.clone();
+        self.respawn_player(&mut guard, entity_id, &interner);
     }
 
     pub fn handle_container_button_click(&self, entity_id: i32, window_id: i32, button_id: i32) {
@@ -5743,16 +5725,22 @@ impl TenantRuntime {
         let mut horse_jump: Option<(i32, Dimension, f64)> = None;
         if let Some(p) = guard.players.get_mut(&entity_id) {
             match action {
+                // STOP_SLEEPING
+                0 => {
+                    let interner = self.interner.clone();
+                    self.wake_up(&mut guard, entity_id, false, true, &interner);
+                    return;
+                }
                 1 => p.vitals.is_sprinting = true,
                 2 => p.vitals.is_sprinting = false,
-                5 => {
+                3 => {
                     // START_RIDING_JUMP (Horse jump-charge bar 0..=100 -> upward jump impulse!)
                     if let Some(mid) = p.riding_vehicle {
                         let power = (jump_boost.clamp(0, 100) as f64) / 100.0;
                         horse_jump = Some((mid, p.dimension, 0.4 + 0.6 * power));
                     }
                 }
-                8 => {
+                6 => {
                     // START_FALL_FLYING (Elytra glide when wearing elytra in chest slot 6!)
                     if !p.on_ground && (atomic_data::item_def(p.inventory.slots[6].item_id.max(0) as u16).flags & item_flags::GLIDER) != 0 {
                         p.is_gliding = true;
@@ -5780,6 +5768,9 @@ impl TenantRuntime {
     /// (`STANDING=0`, `FALL_FLYING=1`, `SWIMMING=3` including 1-block crawl under solid ceiling, `CROUCHING=5`).
     fn sync_player_pose_locked(&self, guard: &mut TenantInner, entity_id: i32) {
         let comp = self.compression;
+        if guard.players.get(&entity_id).is_some_and(|p| p.sleep.bed.is_some()) {
+            return;
+        }
         let Some((dim, px, py, pz, gliding, sneaking, sprinting, prev_pose)) = guard
             .players
             .get(&entity_id)
@@ -6160,14 +6151,13 @@ impl TenantRuntime {
                                             ));
                                         }
                                     }
-                                    if p.vitals.dirty_health {
+                                    {
                                         let _ = tx.try_send(encode_set_health(
                                             p.vitals.health,
                                             p.vitals.food,
                                             p.vitals.saturation,
                                             comp,
                                         ));
-                                        p.vitals.dirty_health = false;
                                     }
                                 }
                                 let _ = tx.try_send(encode_system_chat(
@@ -6355,7 +6345,8 @@ impl TenantRuntime {
             }
             "spawnpoint" => {
                 if let Some(p) = guard.players.get_mut(&entity_id) {
-                    p.bed_spawn = Some((p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32));
+                    let at = BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32);
+                    p.respawn = Some(crate::vanilla::respawn::RespawnConfig::new(p.dimension, at, 0.0, true));
                 }
                 let _ = tx.try_send(encode_system_chat("Set spawn point", false, comp));
             }
@@ -6473,6 +6464,7 @@ impl TenantRuntime {
                 chunk_jobs.push((p.tx.clone(), w.source.clone(), snaps));
             }
         }
+        self.tick_night_skip(&mut guard, interner);
         let daylight = guard
             .gamerules
             .get_bool(crate::vanilla::gamerules::rule::DO_DAYLIGHT_CYCLE);
@@ -6489,6 +6481,7 @@ impl TenantRuntime {
                 let _ = p.tx.try_send(tpkt.clone());
             }
         }
+        self.tick_sleepers(&mut guard, interner);
         // World clock for everything below: vanilla game time (frozen while the world is frozen).
         let global_tick: u64 = guard.meta.world_age.max(0) as u64;
 
@@ -6708,6 +6701,7 @@ impl TenantRuntime {
                     } else if on_magma && gm != 1 && !p.vitals.is_sneaking && server_tick % 10 == 0 {
                         env_hits.push((eid, 1.0, damage_type_id::IN_FIRE));
                     }
+                    p.client_wait = p.client_wait.saturating_sub(1);
                     // Vanilla player tick (ServerPlayer.tick / baseTick / tickEffects / FoodData).
                     let max_health = crate::vanilla::living::player_max_health(p);
                     let env = crate::vanilla::living::TickEnv {
@@ -6755,14 +6749,13 @@ impl TenantRuntime {
                         p.vitals.dirty_xp = false;
                         let _ = p.tx.try_send(encode_set_experience(p.vitals.xp_progress, p.vitals.xp_level, p.vitals.xp_total, comp));
                     }
-                    if p.vitals.dirty_health {
+                    if p.vitals.health_changed() {
                         let _ = p.tx.try_send(encode_set_health(
                             p.vitals.health,
                             p.vitals.food,
                             p.vitals.saturation,
                             comp,
                         ));
-                        p.vitals.dirty_health = false;
                     }
                 }
             }

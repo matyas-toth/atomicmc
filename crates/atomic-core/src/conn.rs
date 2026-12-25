@@ -534,6 +534,21 @@ fn dispatch_play_packet(
     pkt_id: i32,
     payload: &[u8],
 ) {
+    // Packets of players whose client is still loading, who sleep or are dead have no effect.
+    let acts = matches!(
+        pkt_id,
+        play_sb::MOVE_PLAYER_POS
+            | play_sb::MOVE_PLAYER_POS_ROT
+            | play_sb::MOVE_PLAYER_ROT
+            | play_sb::PLAYER_ACTION
+            | play_sb::USE_ITEM
+            | play_sb::USE_ITEM_ON
+            | play_sb::INTERACT
+            | play_sb::MOVE_VEHICLE
+    );
+    if acts && !tenant.can_act(entity_id) {
+        return;
+    }
     match pkt_id {
         play_sb::MOVE_PLAYER_POS => {
             let mut r = PacketReader::new(payload);
@@ -726,11 +741,11 @@ fn dispatch_play_packet(
                 tenant.handle_command(entity_id, &cmd, tick, &hv.interner, &hv.wire_cache);
             }
         }
+        play_sb::PLAYER_LOADED => tenant.handle_player_loaded(entity_id),
         play_sb::ACCEPT_TELEPORTATION
         | play_sb::KEEP_ALIVE
         | play_sb::SWING
         | play_sb::MOVE_PLAYER_STATUS_ONLY
-        | play_sb::PLAYER_LOADED
         | play_sb::CLIENT_TICK_END => {}
         _ => {}
     }

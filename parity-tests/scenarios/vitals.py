@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import time
 from harness.dsl import Scenario, ScenarioContext
 
 
@@ -62,18 +63,22 @@ def _sc_exhaustion_actions(ctx: ScenarioContext) -> None:
 
 
 def _sc_natural_fast_regen(ctx: ScenarioContext) -> None:
-    # Full food (20) & saturation -> damage 6 HP -> heals 1 HP every 10 ticks
-    ctx.cmd(f"damage {ctx.bot.username} 6 minecraft:generic")
-    ctx.step_ticks(1)
-    hp_t0 = round(ctx.bot.health, 4)
-    ctx.step_ticks(10)
-    hp_t10 = round(ctx.bot.health, 4)
-    ctx.step_ticks(20)
-    hp_t30 = round(ctx.bot.health, 4)
-    ctx.record_check("hp_t0", hp_t0, kind="tolerance", eps=0.05)
-    # Vanilla `foodTickTimer` modulo-10 phase can cross 1 or 2 boundaries in 10 ticks (+1 or +2 HP)
-    ctx.record_check("hp_t10", hp_t10, kind="tolerance", eps=1.0)
-    ctx.record_check("hp_t30", hp_t30, kind="tolerance", eps=0.5)
+    # Full food (20) & saturation -> damage 6 HP -> heals 1 HP every 10 ticks. Players tick in real
+    # time even while the world is frozen, so read the health packets instead of polling.
+    seen = len(ctx.bot.events)
+    t0 = time.monotonic()
+    ctx.cmd(f"damage {ctx.bot.username} 6 minecraft:generic", wait=0.0)
+    ctx.bot.drain_until(lambda c: any(e["type"] == "set_health" and e["health"] < 20.0 for e in c.events[seen:]), timeout=2.0)
+    ctx.bot.drain_until(lambda c: c.health >= 20.0, timeout=5.0)
+    took = time.monotonic() - t0
+    hp = [round(e["health"], 4) for e in ctx.bot.events[seen:] if e["type"] == "set_health"]
+    hp = [h for i, h in enumerate(hp) if i == 0 or h != hp[i - 1]]
+    while hp and hp[0] == 20.0:
+        hp.pop(0)
+    ctx.record_check("hp_sequence", hp, kind="exact")
+    # 6 heals of 10 ticks each, at 200 ticks per second
+    ctx.record_check("regen_not_faster_than_cadence", took >= 0.2, kind="exact")
+    ctx.record_check("regen_not_much_slower_than_cadence", took <= 1.5, kind="exact")
 
 
 def _sc_starvation_timing(ctx: ScenarioContext) -> None:

@@ -785,20 +785,8 @@ impl TenantRuntime {
                 self.world_act(g, dim, interner, |w, cx| behavior::ring_bell(w, cx, pos, st, c.face));
                 Use::Success
             }
-            C::RespawnAnchorBlock => {
-                if int(st, "charges") == 0 {
-                    return Use::Pass;
-                }
-                if dim != Dimension::TheNether {
-                    self.set_state(g, dim, interner, pos, blocks::AIR, 3);
-                    let at = (pos.x as f64 + 0.5, pos.y as f64 + 0.5, pos.z as f64 + 0.5);
-                    let blast = super::blast::Blast { fire: true, ..super::blast::Blast::new(5.0, super::blast::Interaction::Block) };
-                    self.explode(g, dim, at, blast, interner);
-                    return Use::Success;
-                }
-                self.block_sound(g, dim, pos, "block.respawn_anchor.set_spawn", 1.0, 1.0, None);
-                Use::Success
-            }
+            C::RespawnAnchorBlock => self.use_respawn_anchor(g, c, st, interner),
+            _ if is_instance(st, C::BedBlock) => self.use_bed(g, c, interner),
             _ if is_instance(st, C::DoorBlock) => {
                 if name == "iron_door" {
                     return Use::Pass;

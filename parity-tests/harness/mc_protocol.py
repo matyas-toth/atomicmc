@@ -94,6 +94,7 @@ SB_CHAT_COMMAND = 0x06
 SB_CHAT = 0x08
 SB_CHUNK_BATCH_RECEIVED = 0x0A
 SB_CLIENT_COMMAND = 0x0B
+SB_PLAYER_LOADED = 0x2B
 SB_CLIENT_TICK_END = 0x0C
 SB_CONTAINER_BUTTON_CLICK = 0x10
 SB_CONTAINER_CLICK = 0x11
@@ -620,6 +621,7 @@ class ProtocolClient:
         self.attributes: dict[str, dict[str, Any]] = {}
 
         # Ordered event log (cleared at scenario start / phase boundaries)
+        self._announce_loaded = False
         self.events: list[dict[str, Any]] = []
         self.chat_log: list[str] = []
         self._seq: int = 1
@@ -877,12 +879,14 @@ class ProtocolClient:
                 self.dimension = r.read_str()
                 self._update_dim_bounds()
                 self._emit("login", dimension=self.dimension)
+                self._announce_loaded = True
             elif pid == CB_RESPAWN:
                 r = PacketReader(payload)
                 _dim_type = r.read_varint()
                 self.dimension = r.read_str()
                 self._update_dim_bounds()
                 self._emit("respawn", dimension=self.dimension)
+                self._announce_loaded = True
             elif pid == CB_PLAYER_POSITION:
                 r = PacketReader(payload)
                 tp_id = r.read_varint()
@@ -901,6 +905,11 @@ class ProtocolClient:
                 self.yaw = self.yaw + yaw if (flags & 0x08) else yaw
                 self.pitch = self.pitch + pitch if (flags & 0x10) else pitch
                 self._send_packet(SB_ACCEPT_TELEPORTATION, pack_varint(tp_id))
+                if self._announce_loaded:
+                    # A vanilla client reports its level as ready; until then the server ignores
+                    # the player's actions and protects it from damage.
+                    self._announce_loaded = False
+                    self._send_packet(SB_PLAYER_LOADED, b"")
                 self._emit(
                     "player_position",
                     x=round(self.x, 6),

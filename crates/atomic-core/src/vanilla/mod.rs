@@ -22,6 +22,7 @@ pub mod menu;
 pub mod nbt;
 pub mod persist;
 pub mod projectile;
+pub mod respawn;
 pub mod selector;
 pub mod tick_rate;
 pub mod use_item;

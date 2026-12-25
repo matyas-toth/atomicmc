@@ -1,31 +1,36 @@
 {
   "category": "vitals",
   "checks": {
-    "hp_t0": {
-      "eps": 0.05,
-      "kind": "tolerance",
-      "value": 17.0
+    "hp_sequence": {
+      "kind": "exact",
+      "value": [
+        14.0,
+        15.0,
+        16.0,
+        17.0,
+        18.0,
+        19.0,
+        20.0
+      ]
     },
-    "hp_t10": {
-      "eps": 1.0,
-      "kind": "tolerance",
-      "value": 20.0
+    "regen_not_faster_than_cadence": {
+      "kind": "exact",
+      "value": true
     },
-    "hp_t30": {
-      "eps": 0.5,
-      "kind": "tolerance",
-      "value": 20.0
+    "regen_not_much_slower_than_cadence": {
+      "kind": "exact",
+      "value": true
     },
     "tick_freeze_supported": {
       "kind": "exact",
       "value": true
     }
   },
-  "content_sha256": "312372270499b0a2d21e37d50db81929c056dbc4d0bbad9ccff2b346513dce29",
+  "content_sha256": "c08af4c6d2399c15b4927e162ae9b817942f832a5718585d736b39fa4c9720cc",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-07T22:45:23.648769+00:00",
+  "recorded_at": "2026-12-25T04:36:27.239203+00:00",
   "scenario_id": "vitals_natural_fast_regen",
-  "scenario_sha256": "7c7fa7f3eb4ed6be44f03b3dea6b19ff99c5c9c7fc07be99d3a28abad104e749",
+  "scenario_sha256": "bd57222353aa4d5b0d27e2f3f1162afb28f7ad07d1a110e8711eefd1199897fe",
   "schema_version": 1
 }

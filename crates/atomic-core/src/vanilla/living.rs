@@ -46,14 +46,12 @@ pub(crate) fn should_apply(effect: u8, t: i32, amp: u8) -> bool {
 pub fn food_add(v: &mut PlayerVitals, food: i32, sat: f32) {
     v.food = (food + v.food).clamp(0, 20);
     v.saturation = (sat + v.saturation).clamp(0.0, v.food as f32);
-    v.dirty_health = true;
 }
 
 /// `LivingEntity.heal`
 pub fn heal(v: &mut PlayerVitals, amount: f32, max_health: f32) {
     if v.health > 0.0 {
         v.health = (v.health + amount).clamp(0.0, max_health);
-        v.dirty_health = true;
     }
 }
 
@@ -133,6 +131,8 @@ pub fn tick_player(v: &mut PlayerVitals, env: &TickEnv) -> Vec<DamageRequest> {
                 effect_id::SATURATION => {
                     let n = amp as i32 + 1;
                     food_add(v, n, n as f32 * 1.0 * 2.0);
+                    // Paper sends the new values right away.
+                    v.sent_health.1 = -1;
                 }
                 effect_id::INSTANT_HEALTH => heal(v, (4i32 << amp.min(30)).max(0) as f32, env.max_health),
                 effect_id::INSTANT_DAMAGE => out.push(((6i32 << amp.min(30)) as f32, damage_id("magic"))),
@@ -142,7 +142,6 @@ pub fn tick_player(v: &mut PlayerVitals, env: &TickEnv) -> Vec<DamageRequest> {
         for id in expired {
             if id == effect_id::ABSORPTION {
                 v.absorption = 0.0;
-                v.dirty_health = true;
             }
             v.effects.remove(id);
         }
@@ -151,7 +150,6 @@ pub fn tick_player(v: &mut PlayerVitals, env: &TickEnv) -> Vec<DamageRequest> {
     // onAttributeUpdated(MAX_HEALTH): clamp health when max health dropped (e.g. health boost ended).
     if v.health > env.max_health {
         v.health = env.max_health;
-        v.dirty_health = true;
     }
 
     // ServerPlayer.tickRegeneration (peaceful)
@@ -162,12 +160,10 @@ pub fn tick_player(v: &mut PlayerVitals, env: &TickEnv) -> Vec<DamageRequest> {
             }
             if v.saturation < 20.0 {
                 v.saturation += 1.0;
-                v.dirty_health = true;
             }
         }
         if tc % 10 == 0 && v.food < 20 {
             v.food += 1;
-            v.dirty_health = true;
         }
     }
 
@@ -176,10 +172,8 @@ pub fn tick_player(v: &mut PlayerVitals, env: &TickEnv) -> Vec<DamageRequest> {
         v.exhaustion -= 4.0;
         if v.saturation > 0.0 {
             v.saturation = (v.saturation - 1.0).max(0.0);
-            v.dirty_health = true;
         } else if env.difficulty != 0 {
             v.food = (v.food - 1).max(0);
-            v.dirty_health = true;
         }
     }
     let hurt = v.health > 0.0 && v.health < env.max_health;
@@ -328,7 +322,6 @@ pub fn hurt_player(v: &mut PlayerVitals, amount: f32, dtype: i32, ctx: &HurtCtx)
         v.health -= d;
         res.health_lost = d;
     }
-    v.dirty_health = true;
     if v.health <= 0.0 {
         v.health = 0.0;
         v.is_dead = true;

@@ -131,8 +131,8 @@
   "content_sha256": "150b0438717db85e538fbc801dce4c143ac3f615280a15bf8dc9cde98db524bc",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-08T08:33:15.727525+00:00",
+  "recorded_at": "2026-12-25T04:36:27.241204+00:00",
   "scenario_id": "gen_foods_batch_01",
-  "scenario_sha256": "800d53e236f428d9a7a50c7b1dbb2849acd092b5bb09953acc0a1628fb796d52",
+  "scenario_sha256": "bcf30ffbce51995ff22a4844e152451d8b11f7dc5c88d0b4864d412a262bb97a",
   "schema_version": 1
 }

@@ -306,7 +306,9 @@ class ScenarioContext:
         self.cmd("weather clear", wait=0.02)
 
         # Teleport player(s) to fresh arena cell and wait for chunk to load BEFORE filling floor!
-        self.respawn_if_dead(self.bot)
+        self.fresh_player(self.bot)
+        if self.bot2 is not None:
+            self.fresh_player(self.bot2)
         self.bot.blocks_seen.clear()
         self.cmd(f"tp {self.bot.username} {self.ox + 0.5} {self.oy} {self.oz + 0.5} 0 0", wait=0.12)
         self.bot.send_move(self.ox + 0.5, float(self.oy), self.oz + 0.5, 0.0, 0.0, True)
@@ -341,6 +343,18 @@ class ScenarioContext:
             b.send_client_command(0)  # PERFORM_RESPAWN
             b.drain_until(lambda c: c.health > 0.0, timeout=2.0)
             b.drain(0.08)
+
+    def fresh_player(self, bot: ProtocolClient) -> None:
+        """Kill and respawn the player. No command resets exhaustion, saturation, the food timer
+        or the total experience, so without this a scenario would see what earlier ones left."""
+        self.respawn_if_dead(bot)
+        self.cmd(f"gamemode survival {bot.username}", wait=0.02)
+        self.cmd(f"clear {bot.username}", wait=0.02)
+        self.cmd(f"xp set {bot.username} 0 levels", wait=0.02)
+        self.cmd(f"xp set {bot.username} 0 points", wait=0.02)
+        self.cmd(f"kill {bot.username}", wait=0.0)
+        bot.drain_until(lambda c: c.health <= 0.0, timeout=2.0)
+        self.respawn_if_dead(bot)
 
     def reset_player(self, bot: ProtocolClient, x: float, y: float, z: float) -> None:
         self.respawn_if_dead(bot)

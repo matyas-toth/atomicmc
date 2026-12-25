@@ -582,7 +582,6 @@ impl TenantRuntime {
                 let _ = p.tx.try_send(pkt);
             }
             let _ = p.tx.try_send(encode_set_health(p.vitals.health, p.vitals.food, p.vitals.saturation, comp));
-            p.vitals.dirty_health = false;
         }
         if !is_drink(n) {
             let r = g.world_for_mut(dim).rand_f32();

@@ -141,7 +141,7 @@ pub(crate) fn bname(st: u16) -> &'static str {
 
 /// `state.is(BlockTags.X)` by tag path.
 #[inline]
-pub(crate) fn tagged(st: u16, tag: &str) -> bool {
+pub fn tagged(st: u16, tag: &str) -> bool {
     block_tag_has(tag, st)
 }
 

@@ -25,7 +25,7 @@
       "value": {
         "food_delta": 1,
         "precondition_ok": true,
-        "sat_delta": 0.0
+        "sat_delta": 0.2
       }
     },
     "food_pumpkin_pie": {
@@ -52,7 +52,7 @@
       "value": {
         "food_delta": 10,
         "precondition_ok": true,
-        "sat_delta": 9.0
+        "sat_delta": 12.0
       }
     },
     "food_rotten_flesh": {
@@ -110,11 +110,11 @@
       }
     }
   },
-  "content_sha256": "c956d1b8cb61bffc8b0f90d7535118b4a11999607bcd5023b55e78516ebbcfaf",
+  "content_sha256": "f209de7822eabe88ec01075a7726c354f231db0e0218cdcc628a4b6cabbafdc7",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-08T08:33:15.728526+00:00",
+  "recorded_at": "2026-12-25T04:36:27.242205+00:00",
   "scenario_id": "gen_foods_batch_02",
-  "scenario_sha256": "ee5e40a33688d49fa69d592acc522b9712758776e3baad2f6d7a076b1ad5e06f",
+  "scenario_sha256": "a4d7dde1b8d037a539f435344e98d2c573f9d45941a7bbf0622d3a27824fb6a1",
   "schema_version": 1
 }

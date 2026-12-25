@@ -696,10 +696,6 @@ impl TenantRuntime {
                                 let _ = p.tx.try_send(encode_update_mob_effect(t.eid, effect_id, amplifier, duration_ticks, flags, comp));
                             }
                         }
-                        if p.vitals.dirty_health {
-                            let _ = p.tx.try_send(encode_set_health(p.vitals.health, p.vitals.food, p.vitals.saturation, comp));
-                            p.vitals.dirty_health = false;
-                        }
                     } else if let Some(m) = g.mobs.iter_mut().find(|m| m.entity_id == t.eid) {
                         // Mobs: only instant health/damage are modelled for now.
                         match en {

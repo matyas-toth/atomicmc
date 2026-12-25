@@ -591,6 +591,8 @@ def _gen_food_scenarios(cat: RegistryCatalog) -> list[Scenario]:
                             ctx.cmd(f"effect give {ctx.bot.username} hunger 60 30 true", wait=0.02)
                         ctx.step_ticks(12 if ctx.bot.saturation > 2.0 or ctx.bot.food > target_food + 2 else 4)
                     ctx.cmd(f"effect clear {ctx.bot.username}", wait=0.02)
+                    # Earlier foods can poison: a hurt player spends the new saturation on healing.
+                    ctx.cmd(f"effect give {ctx.bot.username} instant_health 1 10 true", wait=0.02)
                     ctx.step_ticks(2)
                     food_before = ctx.bot.food
                     sat_before = ctx.bot.saturation
