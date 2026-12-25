@@ -3,14 +3,17 @@
 use super::biome::{self, BiomeSource, ParameterList};
 use super::data::{self, block_state, i32_of, strip};
 use super::density::{cell_lerp_xyz, cell_lerp_yxz, Builder, FlatCaches, Graph, Lanes, NodeId, LANES};
-use super::noise::{clamped_map, map};
+use super::noise::{clamped_map, lerp, lerp2, map};
 use super::proto::Proto;
 use super::random::{LegacyRandom, PositionalRandom, RandomSource, Xoroshiro};
 use super::surface::SurfaceSystem;
 use crate::Dimension;
 use atomic_protocol::types::BlockPos;
+use parking_lot::Mutex;
 use rustc_hash::FxHashMap;
 use serde_json::Value;
+use std::collections::VecDeque;
+use std::sync::Arc;
 
 pub const AIR: u16 = 0;
 
@@ -51,6 +54,34 @@ pub struct NoiseState {
     vein: Veins,
     lava_state: u16,
     water_state: u16,
+    columns: Mutex<Columns>,
+}
+
+/// Recently computed cell corner columns on chunk borders. Each is needed by two or four chunks.
+#[derive(Default)]
+struct Columns {
+    map: FxHashMap<(i32, i32), Arc<Vec<f64>>>,
+    order: VecDeque<(i32, i32)>,
+}
+
+/// About 4 KB per overworld column.
+const COLUMN_CACHE: usize = 2048;
+
+impl Columns {
+    fn take(&self, x: i32, z: i32) -> Option<Arc<Vec<f64>>> {
+        self.map.get(&(x, z)).cloned()
+    }
+
+    fn put(&mut self, x: i32, z: i32, c: Arc<Vec<f64>>) {
+        if self.map.insert((x, z), c).is_none() {
+            self.order.push_back((x, z));
+            if self.order.len() > COLUMN_CACHE
+                && let Some(old) = self.order.pop_front()
+            {
+                self.map.remove(&old);
+            }
+        }
+    }
 }
 
 struct Veins {
@@ -145,6 +176,7 @@ impl NoiseState {
             graph: b.graph,
             lava_state: st("lava"),
             water_state: st("water"),
+            columns: Mutex::default(),
         }
     }
 
@@ -334,6 +366,8 @@ const SAMPLING_OFFSETS: [(i32, i32); 13] = [
 pub trait Beard {
     fn is_empty(&self) -> bool;
     fn density(&self, x: i32, y: i32, z: i32) -> f64;
+    /// Heights outside of which the density is zero (inclusive).
+    fn heights(&self) -> (i32, i32);
 }
 
 /// `NoiseChunk`: evaluation state of one chunk.
@@ -348,6 +382,8 @@ pub struct NoiseChunk<'a> {
     grid_size: (i32, i32, i32),
     centers: Vec<Option<BlockPos>>,
     fluids: Vec<Option<Fluid>>,
+    /// [`NoiseChunk::uniform_fluid`] per aquifer layer.
+    uniform: Vec<Option<Option<Fluid>>>,
     pub schedule_fluid: bool,
     /// Interpolated inputs per cell corner column, for [`NoiseChunk::column`].
     corner_columns: FxHashMap<(i32, i32), Vec<Vec<f64>>>,
@@ -376,6 +412,7 @@ impl<'a> NoiseChunk<'a> {
             grid_size,
             centers: vec![None; n],
             fluids: vec![None; n],
+            uniform: vec![None; grid_size.1 as usize],
             schedule_fluid: false,
             corner_columns: FxHashMap::default(),
         }
@@ -413,6 +450,15 @@ impl<'a> NoiseChunk<'a> {
         ((j * self.grid_size.2 + k) * self.grid_size.0 + i) as usize
     }
 
+    /// Random centre of an aquifer cell.
+    fn center(&mut self, cx: i32, cy: i32, cz: i32) -> BlockPos {
+        let idx = self.grid_index(cx, cy, cz);
+        *self.centers[idx].get_or_insert_with(|| {
+            let mut r = self.st.aquifer_random.at(cx, cy, cz);
+            BlockPos::new(cx * 16 + r.next_int(10), cy * 12 + r.next_int(9), cz * 16 + r.next_int(10))
+        })
+    }
+
     /// `Aquifer.computeSubstance`: `None` means solid.
     pub fn substance(&mut self, x: i32, y: i32, z: i32, density: f64) -> Option<u16> {
         self.schedule_fluid = false;
@@ -438,16 +484,7 @@ impl<'a> NoiseChunk<'a> {
                     let idx = self.grid_index(cx, cy, cz);
                     let c = match self.centers[idx] {
                         Some(c) => c,
-                        None => {
-                            let mut r = self.st.aquifer_random.at(cx, cy, cz);
-                            let c = BlockPos::new(
-                                cx * 16 + r.next_int(10),
-                                cy * 12 + r.next_int(9),
-                                cz * 16 + r.next_int(10),
-                            );
-                            self.centers[idx] = Some(c);
-                            c
-                        }
+                        None => self.center(cx, cy, cz),
                     };
                     let (a, b, e) = (c.x - x, c.y - y, c.z - z);
                     let d = a * a + b * b + e * e;
@@ -604,17 +641,61 @@ impl<'a> NoiseChunk<'a> {
         }
     }
 
+    /// The fluid every aquifer cell around a height shares, if there is just one. Then no barrier
+    /// can form there and the nearest-centre search is pointless.
+    fn uniform_fluid(&mut self, y: i32) -> Option<Fluid> {
+        if !self.st.aquifers {
+            return None;
+        }
+        let gy = (y + 1).div_euclid(12) - self.grid_min.1;
+        if let Some(u) = self.uniform[gy as usize] {
+            return u;
+        }
+        let u = self.shared_fluid(gy);
+        self.uniform[gy as usize] = Some(u);
+        u
+    }
+
+    fn shared_fluid(&mut self, gy: i32) -> Option<Fluid> {
+        if gy < 1 || gy + 1 >= self.grid_size.1 {
+            return None;
+        }
+        let mut found: Option<Fluid> = None;
+        for j in -1..=1 {
+            for k in 0..3 {
+                for i in 0..3 {
+                    let c = self.center(self.grid_min.0 + i, self.grid_min.1 + gy + j, self.grid_min.2 + k);
+                    let f = self.aquifer_status(c);
+                    if *found.get_or_insert(f) != f {
+                        return None;
+                    }
+                }
+            }
+        }
+        found
+    }
+
+    /// Interpolated inputs of one cell corner column, bottom up, per interpolated function.
+    fn corner_column(&mut self, x: i32, z: i32, inputs: &[NodeId]) -> Vec<f64> {
+        let st = self.st;
+        let ny = (st.height / st.cell_h) as usize;
+        self.lanes.set_column(x, z, (0..=ny as i32).map(|j| st.min_y + j * st.cell_h));
+        let all = self.lanes.all();
+        let mut v = Vec::with_capacity(inputs.len() * (ny + 1));
+        for input in inputs {
+            self.lanes.eval(&st.graph, *input, all);
+            v.extend_from_slice(self.lanes.values(*input));
+        }
+        v
+    }
+
     /// `NoiseBasedChunkGenerator.doFill`.
     pub fn fill(&mut self, chunk: &mut Proto, beard: Option<&dyn Beard>) {
         let st = self.st;
         let g = &st.graph;
         let (cw, ch) = (st.cell_w, st.cell_h);
         let (nxz, ny) = ((16 / cw) as usize, (st.height / ch) as usize);
-        let stride_y = ny + 1;
-        let stride_x = (nxz + 1) * stride_y;
         let (x0, z0) = (self.cx * 16, self.cz * 16);
-        // Cell corner values of every interpolated function.
-        let mut corners: Vec<Vec<f64>> = vec![vec![0.0; (nxz + 1) * stride_x]; g.interpolated.len()];
         let inputs: Vec<NodeId> = g
             .interpolated
             .iter()
@@ -623,60 +704,131 @@ impl<'a> NoiseChunk<'a> {
                 _ => unreachable!(),
             })
             .collect();
+        // Cell corner values of every interpolated function. Border columns are shared with the
+        // neighbouring chunks.
+        let mut corners: Vec<Arc<Vec<f64>>> = Vec::with_capacity((nxz + 1) * (nxz + 1));
         for i in 0..=nxz {
             for k in 0..=nxz {
-                let at = i * stride_x + k * stride_y;
-                self.lanes.set_column(
-                    x0 + i as i32 * cw,
-                    z0 + k as i32 * cw,
-                    (0..=ny as i32).map(|j| st.min_y + j * ch),
-                );
-                let all = self.lanes.all();
-                for (slot, input) in inputs.iter().enumerate() {
-                    self.lanes.eval(g, *input, all);
-                    corners[slot][at..at + stride_y].copy_from_slice(self.lanes.values(*input));
-                }
+                let (x, z) = (x0 + i as i32 * cw, z0 + k as i32 * cw);
+                let border = i == 0 || k == 0 || i == nxz || k == nxz;
+                let hit = if border { st.columns.lock().take(x, z) } else { None };
+                corners.push(match hit {
+                    Some(c) => c,
+                    None => {
+                        let c = Arc::new(self.corner_column(x, z, &inputs));
+                        if border {
+                            st.columns.lock().put(x, z, c.clone());
+                        }
+                        c
+                    }
+                });
             }
         }
+        let stride = ny + 1;
         let vein_slots = self.reachable_slots(&[st.vein_toggle, st.vein_ridged]);
         let final_slots = self.reachable_slots(&[st.final_density]);
         let layers = (LANES as i32 / (cw * cw)).min(ch);
         let beard = beard.filter(|b| !b.is_empty());
+        let beard_y = beard.map(|b| b.heights());
+        let lava_top = (-54).min(st.sea_level);
         let mut density = [0.0f64; LANES];
+        let mut ranges = vec![(0.0f64, 0.0f64); inputs.len()];
+        // Rounding slack for the interval tests.
+        const EPS: f64 = 1.0e-9;
         for i in 0..nxz {
             for k in 0..nxz {
+                let c4 = [
+                    &corners[i * (nxz + 1) + k],
+                    &corners[(i + 1) * (nxz + 1) + k],
+                    &corners[i * (nxz + 1) + k + 1],
+                    &corners[(i + 1) * (nxz + 1) + k + 1],
+                ];
                 for j in (0..ny).rev() {
                     let corner = |slot: usize| -> [f64; 8] {
-                        let c = &corners[slot];
-                        let a = i * stride_x + k * stride_y + j;
-                        let (dx, dz) = (stride_x, stride_y);
-                        [c[a], c[a + dx], c[a + 1], c[a + dx + 1], c[a + dz], c[a + dx + dz], c[a + dz + 1], c[a + dx + dz + 1]]
+                        let a = slot * stride + j;
+                        [
+                            c4[0][a],
+                            c4[1][a],
+                            c4[0][a + 1],
+                            c4[1][a + 1],
+                            c4[2][a],
+                            c4[3][a],
+                            c4[2][a + 1],
+                            c4[3][a + 1],
+                        ]
                     };
                     let (bx, by, bz) = (x0 + i as i32 * cw, st.min_y + j as i32 * ch, z0 + k as i32 * cw);
+                    let top = by + ch - 1;
+                    let mut range = |slot: usize| {
+                        let c = corner(slot);
+                        ranges[slot] = c.iter().fold((c[0], c[0]), |r, v| (r.0.min(*v), r.1.max(*v)));
+                    };
+                    final_slots.iter().for_each(|s| range(*s));
+                    let in_veins = st.ore_veins && top >= -60 && by <= 50;
+                    if in_veins {
+                        vein_slots.iter().for_each(|s| range(*s));
+                    }
+                    let shaped = beard_y.is_some_and(|(lo, hi)| top >= lo && by <= hi);
+                    // Without a strong enough toggle no block of the cell is part of a vein.
+                    let veins = in_veins && {
+                        let (lo, hi) = g.bounds(st.vein_toggle, &ranges, (by, top));
+                        lo.abs().max(hi.abs()) >= 0.4f32 as f64 - EPS
+                    };
+                    if !shaped {
+                        let (lo, hi) = g.bounds(st.final_density, &ranges, (by, top));
+                        if lo > EPS && !veins {
+                            chunk.fill_cell(bx, by, bz, cw, ch, |_| st.default_block);
+                            continue;
+                        }
+                        // Open cell: a single fluid level all around means no aquifer barrier.
+                        // The layers next to the lava sea have their own rules.
+                        if hi < -EPS {
+                            let fluid = if !st.aquifers {
+                                (by >= lava_top || top < lava_top).then(|| st.global_fluid(by))
+                            } else if by > lava_top + 1 {
+                                self.uniform_fluid(by).filter(|f| self.uniform_fluid(top) == Some(*f))
+                            } else {
+                                None
+                            };
+                            if let Some(f) = fluid {
+                                chunk.fill_cell(bx, by, bz, cw, ch, |y| f.at(y));
+                                continue;
+                            }
+                        }
+                    }
                     let mut hi = ch;
                     while hi > 0 {
                         let lo = hi - layers;
                         let positions = move || {
-                            (lo..hi).rev().flat_map(move |dy| (0..cw).flat_map(move |dx| (0..cw).map(move |dz| (dx, dy, dz))))
+                            (lo..hi)
+                                .rev()
+                                .flat_map(move |dy| (0..cw).flat_map(move |dx| (0..cw).map(move |dz| (dx, dy, dz))))
                         };
                         self.lanes.set_cell(positions().map(|(dx, dy, dz)| (bx + dx, by + dy, bz + dz)));
                         for slot in &final_slots {
+                            // `cell_lerp_xyz` with the x and y steps shared along z.
                             let c = corner(*slot);
                             let out = self.lanes.preset(g.interpolated[*slot]);
-                            for (l, (dx, dy, dz)) in positions().enumerate() {
-                                out[l] = cell_lerp_xyz(
-                                    &c,
-                                    dx as f64 / cw as f64,
-                                    dy as f64 / ch as f64,
-                                    dz as f64 / cw as f64,
-                                );
+                            let mut l = 0;
+                            for dy in (lo..hi).rev() {
+                                let ty = dy as f64 / ch as f64;
+                                for dx in 0..cw {
+                                    let tx = dx as f64 / cw as f64;
+                                    let a = lerp2(tx, ty, c[0], c[1], c[2], c[3]);
+                                    let b = lerp2(tx, ty, c[4], c[5], c[6], c[7]);
+                                    for dz in 0..cw {
+                                        out[l] = lerp(dz as f64 / cw as f64, a, b);
+                                        l += 1;
+                                    }
+                                }
                             }
                         }
                         let all = self.lanes.all();
                         self.lanes.eval(g, st.final_density, all);
                         let n = self.lanes.values(st.final_density).len();
                         density[..n].copy_from_slice(self.lanes.values(st.final_density));
-                        let veins = st.ore_veins && by + hi > -60 && by + lo <= 50;
+                        let mut toggle = [0.0; LANES];
+                        let mut ridged = [0.0; LANES];
                         if veins {
                             for slot in &vein_slots {
                                 let c = corner(*slot);
@@ -692,17 +844,13 @@ impl<'a> NoiseChunk<'a> {
                             }
                             self.lanes.eval(g, st.vein_toggle, all);
                             self.lanes.eval(g, st.vein_ridged, all);
-                        }
-                        let mut toggle = [0.0; LANES];
-                        let mut ridged = [0.0; LANES];
-                        if veins {
                             toggle[..n].copy_from_slice(self.lanes.values(st.vein_toggle));
                             ridged[..n].copy_from_slice(self.lanes.values(st.vein_ridged));
                         }
                         for (l, (dx, dy, dz)) in positions().enumerate() {
                             let (x, y, z) = (bx + dx, by + dy, bz + dz);
                             let mut d = density[l];
-                            if let Some(b) = beard {
+                            if shaped && let Some(b) = beard {
                                 d += b.density(x, y, z);
                             }
                             let state = match self.substance(x, y, z, d) {

@@ -65,6 +65,10 @@ impl Beard for Beardifier {
         self.rigids.is_empty() && self.junctions.is_empty()
     }
 
+    fn heights(&self) -> (i32, i32) {
+        self.y
+    }
+
     fn density(&self, x: i32, y: i32, z: i32) -> f64 {
         if y < self.y.0 || y > self.y.1 {
             return 0.0;

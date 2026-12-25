@@ -862,6 +862,75 @@ impl Graph {
     }
 }
 
+impl Graph {
+    /// Value range of a node over one cell, given the ranges of the interpolated functions and
+    /// the block heights of the cell. Conservative up to rounding.
+    pub fn bounds(&self, node: NodeId, slots: &[(f64, f64)], y: (i32, i32)) -> (f64, f64) {
+        let b = |n: &NodeId| self.bounds(*n, slots, y);
+        match &self.nodes[node as usize] {
+            Node::Const(c) => (*c, *c),
+            Node::Interpolated { slot, .. } => slots[*slot],
+            Node::Clamp { input, min, max } => {
+                let (lo, hi) = b(input);
+                (lo.clamp(*min, *max), hi.clamp(*min, *max))
+            }
+            Node::Map { kind, input } => {
+                let (lo, hi) = b(input);
+                let (p, q) = (map_value(*kind, lo), map_value(*kind, hi));
+                match kind {
+                    MapKind::Abs | MapKind::Square if lo < 0.0 && hi > 0.0 => (0.0, p.max(q)),
+                    _ => (p.min(q), p.max(q)),
+                }
+            }
+            Node::AddConst { input, c } => {
+                let (lo, hi) = b(input);
+                (lo + c, hi + c)
+            }
+            Node::MulConst { input, c } => {
+                let (lo, hi) = b(input);
+                ((lo * c).min(hi * c), (lo * c).max(hi * c))
+            }
+            Node::Add(p, q) => {
+                let (p, q) = (b(p), b(q));
+                (p.0 + q.0, p.1 + q.1)
+            }
+            Node::Mul(p, q) => {
+                let (p, q) = (b(p), b(q));
+                let c = [p.0 * q.0, p.0 * q.1, p.1 * q.0, p.1 * q.1];
+                if c.iter().any(|v| v.is_nan()) {
+                    return (f64::NEG_INFINITY, f64::INFINITY);
+                }
+                (c.iter().copied().fold(f64::INFINITY, f64::min), c.iter().copied().fold(f64::NEG_INFINITY, f64::max))
+            }
+            Node::Min(p, q) => {
+                let (p, q) = (b(p), b(q));
+                (p.0.min(q.0), p.1.min(q.1))
+            }
+            Node::Max(p, q) => {
+                let (p, q) = (b(p), b(q));
+                (p.0.max(q.0), p.1.max(q.1))
+            }
+            Node::RangeChoice { input, min, max, inside, outside } => {
+                let (lo, hi) = b(input);
+                if lo >= *min && hi < *max {
+                    return b(inside);
+                }
+                if hi < *min || lo >= *max {
+                    return b(outside);
+                }
+                let (p, q) = (b(inside), b(outside));
+                (p.0.min(q.0), p.1.max(q.1))
+            }
+            Node::YGradient { from, to, a, b } => {
+                let v = |y: i32| clamped_map(y as f64, *from as f64, *to as f64, *a, *b);
+                let (p, q) = (v(y.0), v(y.1));
+                (p.min(q), p.max(q))
+            }
+            _ => self.range[node as usize],
+        }
+    }
+}
+
 /// Interpolated values of a cell, x then y then z (`Mth.lerp3`, used while filling cells).
 #[inline]
 pub fn cell_lerp_xyz(c: &[f64; 8], tx: f64, ty: f64, tz: f64) -> f64 {

@@ -108,6 +108,21 @@ impl Proto {
         self.blocks[i] = st;
     }
 
+    /// Fill a noise cell with one state per layer, without heightmap updates.
+    #[allow(clippy::too_many_arguments)]
+    pub fn fill_cell(&mut self, x: i32, y: i32, z: i32, w: i32, h: i32, state: impl Fn(i32) -> u16) {
+        for yy in y..y + h {
+            let s = state(yy);
+            if s == 0 {
+                continue;
+            }
+            for zz in z..z + w {
+                let i = self.index(x, yy, zz);
+                self.blocks[i..i + w as usize].fill(s);
+            }
+        }
+    }
+
     /// `ProtoChunk.setBlockState`.
     pub fn set(&mut self, x: i32, y: i32, z: i32, st: u16) -> Option<u16> {
         if !self.in_height(y) {
