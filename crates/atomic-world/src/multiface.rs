@@ -6,16 +6,28 @@ use crate::behavior::{is, multiface_can_attach};
 use crate::blocks;
 use crate::fluids::{self, Fluid};
 use crate::overlay::TenantWorld;
-use crate::vredstone::{bid, flag, rel, set_block, setb, Cx, Dir, UPDATE_CLIENTS, UPDATE_LIMIT};
+use crate::vredstone::{Cx, Dir, UPDATE_CLIENTS, UPDATE_LIMIT, bid, flag, rel, set_block, setb};
 
 /// `getSpreadFromFaceTowardDirection`: where the face `from` spreads when moving `toward`.
-fn spread_pos(w: &TenantWorld, pos: BlockPos, st: u16, from: Dir, toward: Dir) -> Option<(BlockPos, Dir)> {
+fn spread_pos(
+    w: &TenantWorld,
+    pos: BlockPos,
+    st: u16,
+    from: Dir,
+    toward: Dir,
+) -> Option<(BlockPos, Dir)> {
     if toward.axis() == from.axis() || !flag(st, from.name()) || flag(st, toward.name()) {
         return None;
     }
     // SAME_POSITION, SAME_PLANE, WRAP_AROUND
     let side = rel(pos, toward);
-    [(pos, toward), (side, from), (rel(side, from), toward.opposite())].into_iter().find(|&(p, face)| can_spread_into(w, p, face, st))
+    [
+        (pos, toward),
+        (side, from),
+        (rel(side, from), toward.opposite()),
+    ]
+    .into_iter()
+    .find(|&(p, face)| can_spread_into(w, p, face, st))
 }
 
 fn can_spread_into(w: &TenantWorld, p: BlockPos, face: Dir, block: u16) -> bool {
@@ -27,7 +39,9 @@ fn can_spread_into(w: &TenantWorld, p: BlockPos, face: Dir, block: u16) -> bool 
 
 /// `canSpreadInAnyDirection(state, level, pos, face)`.
 pub fn can_spread_in_any_direction(w: &TenantWorld, pos: BlockPos, st: u16, from: Dir) -> bool {
-    Dir::ALL.iter().any(|&d| spread_pos(w, pos, st, from, d).is_some())
+    Dir::ALL
+        .iter()
+        .any(|&d| spread_pos(w, pos, st, from, d).is_some())
 }
 
 fn shuffled(w: &mut TenantWorld) -> [Dir; 6] {
@@ -52,9 +66,20 @@ pub fn spread_from_random_face(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, 
                     s
                 } else {
                     let f = Fluid::of(s);
-                    setb(atomic_data::block_def(bid(st)).default_state, "waterlogged", f.kind == fluids::WATER && f.source)
+                    setb(
+                        atomic_data::block_def(bid(st)).default_state,
+                        "waterlogged",
+                        f.kind == fluids::WATER && f.source,
+                    )
                 };
-                set_block(w, cx, p, setb(base, face.name(), true), UPDATE_CLIENTS, UPDATE_LIMIT);
+                set_block(
+                    w,
+                    cx,
+                    p,
+                    setb(base, face.name(), true),
+                    UPDATE_CLIENTS,
+                    UPDATE_LIMIT,
+                );
                 return;
             }
         }

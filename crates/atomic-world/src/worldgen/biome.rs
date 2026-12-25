@@ -9,7 +9,10 @@ use std::sync::OnceLock;
 
 /// Network registry id of a biome path.
 pub fn biome_id(name: &str) -> u8 {
-    crate::generated_worldgen::BIOME_NAMES.iter().position(|n| *n == name).unwrap_or(0) as u8
+    crate::generated_worldgen::BIOME_NAMES
+        .iter()
+        .position(|n| *n == name)
+        .unwrap_or(0) as u8
 }
 
 pub fn biome_name(id: u8) -> &'static str {
@@ -88,7 +91,10 @@ fn build_tree(mut nodes: Vec<RNode>) -> RNode {
     for axis in 0..7 {
         sort_nodes(&mut nodes, axis, false);
         let buckets = bucketize(nodes.clone());
-        let cost: i64 = buckets.iter().map(|b| b.space().iter().map(|p| (p.1 - p.0).abs()).sum::<i64>()).sum();
+        let cost: i64 = buckets
+            .iter()
+            .map(|b| b.space().iter().map(|p| (p.1 - p.0).abs()).sum::<i64>())
+            .sum();
         if best.as_ref().is_none_or(|b| b.0 > cost) {
             best = Some((cost, axis, buckets));
         }
@@ -121,7 +127,10 @@ pub struct ParameterList {
 
 impl ParameterList {
     fn flatten(root: RNode) -> Self {
-        let mut out = ParameterList { spaces: vec![*root.space()], links: vec![(0, 0)] };
+        let mut out = ParameterList {
+            spaces: vec![*root.space()],
+            links: vec![(0, 0)],
+        };
         let mut queue = std::collections::VecDeque::from([(0usize, root)]);
         while let Some((at, n)) = queue.pop_front() {
             match n {
@@ -178,7 +187,9 @@ impl ParameterList {
     }
 
     fn load(name: &str) -> Self {
-        let rows = data::require(&format!("biome_parameters/{name}")).as_array().unwrap();
+        let rows = data::require(&format!("biome_parameters/{name}"))
+            .as_array()
+            .unwrap();
         let leaves = rows
             .iter()
             .map(|r| {
@@ -242,8 +253,13 @@ pub fn info(id: u8) -> &'static BiomeInfo {
                     frozen_modifier: v["temperature_modifier"] == "frozen",
                     has_precipitation: v["has_precipitation"].as_bool().unwrap_or(false),
                     carvers: list(&v["carvers"]),
-                    features: v["features"].as_array().map(|a| a.iter().map(list).collect()).unwrap_or_default(),
-                    spawn_probability: v["creature_spawn_probability"].as_f64().unwrap_or(0.1f32 as f64) as f32,
+                    features: v["features"]
+                        .as_array()
+                        .map(|a| a.iter().map(list).collect())
+                        .unwrap_or_default(),
+                    spawn_probability: v["creature_spawn_probability"]
+                        .as_f64()
+                        .unwrap_or(0.1f32 as f64) as f32,
                 }
             })
             .collect()
@@ -284,7 +300,10 @@ pub fn temperature(biome: u8, p: BlockPos, sea_level: i32) -> f32 {
     }
     let i = sea_level + 17;
     if p.y > i {
-        let f = (n.temperature.get((p.x as f32 / 8.0) as f64, (p.z as f32 / 8.0) as f64, false) * 8.0) as f32;
+        let f = (n
+            .temperature
+            .get((p.x as f32 / 8.0) as f64, (p.z as f32 / 8.0) as f64, false)
+            * 8.0) as f32;
         t - (f + p.y as f32 - i as f32) * 0.05 / 40.0
     } else {
         t
@@ -313,7 +332,10 @@ fn sha256(msg: &[u8]) -> [u8; 32] {
     }
     // Cube/square root fractions; doubles carry enough bits for the leading 32.
     let k: Vec<u32> = primes.iter().map(|p| frac((*p as f64).cbrt())).collect();
-    let mut h: Vec<u32> = primes[..8].iter().map(|p| frac((*p as f64).sqrt())).collect();
+    let mut h: Vec<u32> = primes[..8]
+        .iter()
+        .map(|p| frac((*p as f64).sqrt()))
+        .collect();
     let mut m = msg.to_vec();
     m.push(0x80);
     while m.len() % 64 != 56 {
@@ -328,17 +350,33 @@ fn sha256(msg: &[u8]) -> [u8; 32] {
         for i in 16..64 {
             let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
             let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
-            w[i] = w[i - 16].wrapping_add(s0).wrapping_add(w[i - 7]).wrapping_add(s1);
+            w[i] = w[i - 16]
+                .wrapping_add(s0)
+                .wrapping_add(w[i - 7])
+                .wrapping_add(s1);
         }
         let mut v: [u32; 8] = h.clone().try_into().unwrap();
         for i in 0..64 {
             let s1 = v[4].rotate_right(6) ^ v[4].rotate_right(11) ^ v[4].rotate_right(25);
             let ch = (v[4] & v[5]) ^ (!v[4] & v[6]);
-            let t1 = v[7].wrapping_add(s1).wrapping_add(ch).wrapping_add(k[i]).wrapping_add(w[i]);
+            let t1 = v[7]
+                .wrapping_add(s1)
+                .wrapping_add(ch)
+                .wrapping_add(k[i])
+                .wrapping_add(w[i]);
             let s0 = v[0].rotate_right(2) ^ v[0].rotate_right(13) ^ v[0].rotate_right(22);
             let maj = (v[0] & v[1]) ^ (v[0] & v[2]) ^ (v[1] & v[2]);
             let t2 = s0.wrapping_add(maj);
-            v = [t1.wrapping_add(t2), v[0], v[1], v[2], v[3].wrapping_add(t1), v[4], v[5], v[6]];
+            v = [
+                t1.wrapping_add(t2),
+                v[0],
+                v[1],
+                v[2],
+                v[3].wrapping_add(t1),
+                v[4],
+                v[5],
+                v[6],
+            ];
         }
         for (a, b) in h.iter_mut().zip(v) {
             *a = a.wrapping_add(b);
@@ -354,12 +392,20 @@ fn sha256(msg: &[u8]) -> [u8; 32] {
 /// `BiomeManager.getBiome`: the quart cell whose jittered centre is nearest to a block.
 pub fn zoom(zoom_seed: i64, p: BlockPos) -> (i32, i32, i32) {
     let next = |s: i64, v: i64| {
-        s.wrapping_mul(s.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407)).wrapping_add(v)
+        s.wrapping_mul(
+            s.wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407),
+        )
+        .wrapping_add(v)
     };
     let fiddle = |s: i64| (((s >> 24) & 1023) - 512) as f64 * 8.789_062_5E-4;
     let (i, j, k) = (p.x - 2, p.y - 2, p.z - 2);
     let (qx, qy, qz) = (i >> 2, j >> 2, k >> 2);
-    let (d, d1, d2) = ((i & 3) as f64 / 4.0, (j & 3) as f64 / 4.0, (k & 3) as f64 / 4.0);
+    let (d, d1, d2) = (
+        (i & 3) as f64 / 4.0,
+        (j & 3) as f64 / 4.0,
+        (k & 3) as f64 / 4.0,
+    );
     let mut best = (0, f64::INFINITY);
     for c in 0..8 {
         let (a, b, e) = (c >> 2 & 1, c >> 1 & 1, c & 1);
@@ -394,13 +440,22 @@ impl BiomeSource {
     /// Every biome the source can produce, in vanilla order (used for the feature ordering).
     pub fn possible(&self, name: &str) -> Vec<u8> {
         match self {
-            BiomeSource::End => {
-                ["the_end", "end_highlands", "end_midlands", "small_end_islands", "end_barrens"].map(biome_id).to_vec()
-            }
+            BiomeSource::End => [
+                "the_end",
+                "end_highlands",
+                "end_midlands",
+                "small_end_islands",
+                "end_barrens",
+            ]
+            .map(biome_id)
+            .to_vec(),
             BiomeSource::Fixed(b) => vec![*b],
             BiomeSource::MultiNoise(_) => {
                 let mut out = Vec::new();
-                for r in data::require(&format!("biome_parameters/{name}")).as_array().unwrap() {
+                for r in data::require(&format!("biome_parameters/{name}"))
+                    .as_array()
+                    .unwrap()
+                {
                     let b = biome_id(strip(r[13].as_str().unwrap()));
                     if !out.contains(&b) {
                         out.push(b);

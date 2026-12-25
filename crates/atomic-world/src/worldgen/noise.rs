@@ -38,7 +38,19 @@ pub fn lerp2(tx: f64, ty: f64, a: f64, b: f64, c: f64, d: f64) -> f64 {
 
 #[inline(always)]
 #[allow(clippy::too_many_arguments)]
-pub fn lerp3(tx: f64, ty: f64, tz: f64, a: f64, b: f64, c: f64, d: f64, e: f64, f: f64, g: f64, h: f64) -> f64 {
+pub fn lerp3(
+    tx: f64,
+    ty: f64,
+    tz: f64,
+    a: f64,
+    b: f64,
+    c: f64,
+    d: f64,
+    e: f64,
+    f: f64,
+    g: f64,
+    h: f64,
+) -> f64 {
     lerp(tz, lerp2(tx, ty, a, b, c, d), lerp2(tx, ty, e, f, g, h))
 }
 
@@ -120,7 +132,11 @@ impl ImprovedNoise {
         let (fx, fy, fz) = (x.floor(), y.floor(), z.floor());
         let (dx, dy, dz) = (x - fx, y - fy, z - fz);
         let shift = if y_scale != 0.0 {
-            let d = if y_max >= 0.0 && y_max < dy { y_max } else { dy };
+            let d = if y_max >= 0.0 && y_max < dy {
+                y_max
+            } else {
+                dy
+            };
             (d / y_scale + 1.0E-7f32 as f64).floor() * y_scale
         } else {
             0.0
@@ -146,7 +162,19 @@ impl ImprovedNoise {
         let d5 = grad(h(i4 + gz + 1), dx - 1.0, wy, dz - 1.0);
         let d6 = grad(h(i3 + gz + 1), dx, wy - 1.0, dz - 1.0);
         let d7 = grad(h(i5 + gz + 1), dx - 1.0, wy - 1.0, dz - 1.0);
-        lerp3(smoothstep(dx), smoothstep(dy), smoothstep(dz), d0, d1, d2, d3, d4, d5, d6, d7)
+        lerp3(
+            smoothstep(dx),
+            smoothstep(dy),
+            smoothstep(dz),
+            d0,
+            d1,
+            d2,
+            d3,
+            d4,
+            d5,
+            d6,
+            d7,
+        )
     }
 }
 
@@ -167,7 +195,11 @@ impl PerlinNoise {
             .iter()
             .enumerate()
             .map(|(i, &a)| {
-                (a != 0.0).then(|| ImprovedNoise::new(&mut f.from_hash_of(&format!("octave_{}", first_octave + i as i32))))
+                (a != 0.0).then(|| {
+                    ImprovedNoise::new(
+                        &mut f.from_hash_of(&format!("octave_{}", first_octave + i as i32)),
+                    )
+                })
             })
             .collect();
         Self::finish(levels, first_octave, amplitudes)
@@ -274,7 +306,12 @@ impl NormalNoise {
         let dev = 0.1 * (1.0 + 1.0 / (span + 1) as f64);
         let factor = 0.166_666_666_666_666_66 / dev;
         let max_value = (first.max_value() + second.max_value()) * factor;
-        NormalNoise { first, second, factor, max_value }
+        NormalNoise {
+            first,
+            second,
+            factor,
+            max_value,
+        }
     }
 
     #[inline]
@@ -299,13 +336,30 @@ pub struct BlendedNoise {
 }
 
 impl BlendedNoise {
-    pub fn new(r: &mut impl RandomSource, xz_scale: f64, y_scale: f64, xz_factor: f64, y_factor: f64, smear: f64) -> Self {
+    pub fn new(
+        r: &mut impl RandomSource,
+        xz_scale: f64,
+        y_scale: f64,
+        xz_factor: f64,
+        y_factor: f64,
+        smear: f64,
+    ) -> Self {
         let min_limit = PerlinNoise::new_legacy(r, -15, &[1.0; 16]);
         let max_limit = PerlinNoise::new_legacy(r, -15, &[1.0; 16]);
         let main = PerlinNoise::new_legacy(r, -7, &[1.0; 8]);
         let y_mul = 684.412 * y_scale;
         let max_value = min_limit.edge_value(y_mul + 2.0);
-        BlendedNoise { min_limit, max_limit, main, xz_mul: 684.412 * xz_scale, y_mul, xz_factor, y_factor, smear, max_value }
+        BlendedNoise {
+            min_limit,
+            max_limit,
+            main,
+            xz_mul: 684.412 * xz_scale,
+            y_mul,
+            xz_factor,
+            y_factor,
+            smear,
+            max_value,
+        }
     }
 
     pub fn get(&self, x: i32, y: i32, z: i32) -> f64 {
@@ -319,7 +373,8 @@ impl BlendedNoise {
         let mut f = 1.0;
         for i in 0..8 {
             if let Some(n) = self.main.octave(i) {
-                main += n.noise_smeared(wrap(d3 * f), wrap(d4 * f), wrap(d5 * f), d7 * f, d4 * f) / f;
+                main +=
+                    n.noise_smeared(wrap(d3 * f), wrap(d4 * f), wrap(d5 * f), d7 * f, d4 * f) / f;
             }
             f /= 2.0;
         }
@@ -354,7 +409,12 @@ pub struct SimplexNoise {
 impl SimplexNoise {
     pub fn new(r: &mut impl RandomSource) -> Self {
         let n = ImprovedNoise::new(r);
-        SimplexNoise { p: n.p, xo: n.xo, yo: n.yo, zo: n.zo }
+        SimplexNoise {
+            p: n.p,
+            xo: n.xo,
+            yo: n.yo,
+            zo: n.zo,
+        }
     }
 
     #[inline(always)]
@@ -388,7 +448,9 @@ impl SimplexNoise {
         let h0 = self.p(a + self.p(b)) % 12;
         let h1 = self.p(a + i + self.p(b + i1)) % 12;
         let h2 = self.p(a + 1 + self.p(b + 1)) % 12;
-        70.0 * (Self::corner(h0, d4, d5, 0.0, 0.5) + Self::corner(h1, d6, d7, 0.0, 0.5) + Self::corner(h2, d8, d9, 0.0, 0.5))
+        70.0 * (Self::corner(h0, d4, d5, 0.0, 0.5)
+            + Self::corner(h1, d6, d7, 0.0, 0.5)
+            + Self::corner(h2, d8, d9, 0.0, 0.5))
     }
 
     pub fn get3(&self, x: f64, y: f64, z: f64) -> f64 {
@@ -397,7 +459,11 @@ impl SimplexNoise {
         let d1 = (x + y + z) * F3;
         let (a, b, c) = (floor(x + d1), floor(y + d1), floor(z + d1));
         let d3 = (a + b + c) as f64 * G3;
-        let (d7, d8, d9) = (x - (a as f64 - d3), y - (b as f64 - d3), z - (c as f64 - d3));
+        let (d7, d8, d9) = (
+            x - (a as f64 - d3),
+            y - (b as f64 - d3),
+            z - (c as f64 - d3),
+        );
         let (i, i1, i2, i3, i4, i5) = if d7 >= d8 {
             if d8 >= d9 {
                 (1, 0, 0, 1, 1, 0)
@@ -463,7 +529,11 @@ impl PerlinSimplexNoise {
                 }
             }
         }
-        PerlinSimplexNoise { levels, input_factor: 2f64.powi(hi), value_factor: 1.0 / (2f64.powi(n) - 1.0) }
+        PerlinSimplexNoise {
+            levels,
+            input_factor: 2f64.powi(hi),
+            value_factor: 1.0 / (2f64.powi(n) - 1.0),
+        }
     }
 
     pub fn get(&self, x: f64, y: f64, offsets: bool) -> f64 {

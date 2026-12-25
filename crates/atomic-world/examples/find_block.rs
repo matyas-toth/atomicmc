@@ -1,11 +1,15 @@
 //! List positions of a block in a reference dump and in generated chunks.
 //! Usage: find_block <dump> <block name> [max]
-use atomic_world::worldgen::pipeline::Generator;
 use atomic_world::Dimension;
+use atomic_world::worldgen::pipeline::Generator;
 
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
-    let stem = std::path::Path::new(&a[0]).file_stem().unwrap().to_string_lossy().into_owned();
+    let stem = std::path::Path::new(&a[0])
+        .file_stem()
+        .unwrap()
+        .to_string_lossy()
+        .into_owned();
     let p: Vec<&str> = stem.split('_').collect();
     let dim = match p[0] {
         "overworld" => Dimension::Overworld,
@@ -25,7 +29,11 @@ fn main() {
         at += 8;
         let c = g.chunk(cx, cz);
         for k in 0..vol {
-            let p = (cx * 16 + (k & 15) as i32, (k >> 8) as i32 + dim.min_y(), cz * 16 + (k >> 4 & 15) as i32);
+            let p = (
+                cx * 16 + (k & 15) as i32,
+                (k >> 8) as i32 + dim.min_y(),
+                cz * 16 + (k >> 4 & 15) as i32,
+            );
             if is(u16::from_le_bytes([data[at + k * 2], data[at + k * 2 + 1]])) {
                 want.push(p);
             }
@@ -40,6 +48,18 @@ fn main() {
     }
     let max = a.get(2).map_or(40, |v| v.parse().unwrap());
     println!("reference {} generated {}", want.len(), got.len());
-    println!("only reference: {:?}", want.iter().filter(|p| !got.contains(p)).take(max).collect::<Vec<_>>());
-    println!("only generated: {:?}", got.iter().filter(|p| !want.contains(p)).take(max).collect::<Vec<_>>());
+    println!(
+        "only reference: {:?}",
+        want.iter()
+            .filter(|p| !got.contains(p))
+            .take(max)
+            .collect::<Vec<_>>()
+    );
+    println!(
+        "only generated: {:?}",
+        got.iter()
+            .filter(|p| !want.contains(p))
+            .take(max)
+            .collect::<Vec<_>>()
+    );
 }

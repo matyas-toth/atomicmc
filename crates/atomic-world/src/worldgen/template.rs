@@ -2,12 +2,12 @@
 
 use super::data::{self, f32_of, i32_of, strip};
 use super::feature::config::{BlockSet, RuleTest};
-use super::feature::tree::{update_shape_at_edge, Shape};
-use super::level::{manhattan, off, shuffle, HeightmapKind, Rand, WorldGenLevel};
+use super::feature::tree::{Shape, update_shape_at_edge};
+use super::level::{HeightmapKind, Rand, WorldGenLevel, manhattan, off, shuffle};
 use super::providers::IntP;
-use super::random::{position_seed, LegacyRandom, RandomSource};
+use super::random::{LegacyRandom, RandomSource, position_seed};
 use crate::blocks;
-use crate::vredstone::{bid, bname, prop, rel, set, setb, tagged, Dir};
+use crate::vredstone::{Dir, bid, bname, prop, rel, set, setb, tagged};
 use atomic_data::state_bits;
 use atomic_protocol::types::BlockPos;
 use parking_lot::RwLock;
@@ -37,7 +37,12 @@ pub enum Mirror {
 }
 
 impl Rotation {
-    pub const ALL: [Rotation; 4] = [Rotation::None, Rotation::Cw90, Rotation::Cw180, Rotation::Ccw90];
+    pub const ALL: [Rotation; 4] = [
+        Rotation::None,
+        Rotation::Cw90,
+        Rotation::Cw180,
+        Rotation::Ccw90,
+    ];
 
     pub fn random(r: Rand) -> Self {
         Self::ALL[r.next_int(4) as usize]
@@ -101,7 +106,11 @@ impl Mirror {
 
     /// `Mirror.getRotation(facing)`.
     pub fn rotation(self, d: Dir) -> Rotation {
-        if self.dir(d) == d { Rotation::None } else { Rotation::Cw180 }
+        if self.dir(d) == d {
+            Rotation::None
+        } else {
+            Rotation::Cw180
+        }
     }
 
     fn yaw(self, yaw: f32) -> f32 {
@@ -118,7 +127,10 @@ impl Mirror {
 fn transform_state(kind: usize, s: u16) -> u16 {
     static T: OnceLock<Vec<i16>> = OnceLock::new();
     let t = T.get_or_init(|| {
-        data::inflate(TRANSFORMS).chunks_exact(2).map(|c| i16::from_le_bytes([c[0], c[1]])).collect()
+        data::inflate(TRANSFORMS)
+            .chunks_exact(2)
+            .map(|c| i16::from_le_bytes([c[0], c[1]]))
+            .collect()
     });
     let n = t.len() / 3;
     s.wrapping_add_signed(t[kind * n + s as usize])
@@ -133,11 +145,21 @@ pub struct BoundingBox {
 
 impl BoundingBox {
     pub fn new(x0: i32, y0: i32, z0: i32, x1: i32, y1: i32, z1: i32) -> Self {
-        BoundingBox { min: BlockPos::new(x0, y0, z0), max: BlockPos::new(x1, y1, z1) }
+        BoundingBox {
+            min: BlockPos::new(x0, y0, z0),
+            max: BlockPos::new(x1, y1, z1),
+        }
     }
 
     pub fn from_corners(a: BlockPos, b: BlockPos) -> Self {
-        Self::new(a.x.min(b.x), a.y.min(b.y), a.z.min(b.z), a.x.max(b.x), a.y.max(b.y), a.z.max(b.z))
+        Self::new(
+            a.x.min(b.x),
+            a.y.min(b.y),
+            a.z.min(b.z),
+            a.x.max(b.x),
+            a.y.max(b.y),
+            a.z.max(b.z),
+        )
     }
 
     pub fn contains(&self, p: BlockPos) -> bool {
@@ -160,7 +182,10 @@ impl BoundingBox {
     }
 
     pub fn moved(&self, x: i32, y: i32, z: i32) -> Self {
-        BoundingBox { min: off(self.min, x, y, z), max: off(self.max, x, y, z) }
+        BoundingBox {
+            min: off(self.min, x, y, z),
+            max: off(self.max, x, y, z),
+        }
     }
 
     pub fn encapsulate(&self, o: &BoundingBox) -> Self {
@@ -179,16 +204,25 @@ impl BoundingBox {
     }
 
     pub fn inflated(&self, x: i32, y: i32, z: i32) -> Self {
-        BoundingBox { min: off(self.min, -x, -y, -z), max: off(self.max, x, y, z) }
+        BoundingBox {
+            min: off(self.min, -x, -y, -z),
+            max: off(self.max, x, y, z),
+        }
     }
 
     /// Union of several boxes.
     pub fn union<'a>(it: impl IntoIterator<Item = &'a BoundingBox>) -> Option<BoundingBox> {
-        it.into_iter().fold(None, |a, b| Some(a.map_or(*b, |a: BoundingBox| a.encapsulate(b))))
+        it.into_iter().fold(None, |a, b| {
+            Some(a.map_or(*b, |a: BoundingBox| a.encapsulate(b)))
+        })
     }
 
     pub fn span(&self) -> [i32; 3] {
-        [self.max.x - self.min.x + 1, self.max.y - self.min.y + 1, self.max.z - self.min.z + 1]
+        [
+            self.max.x - self.min.x + 1,
+            self.max.y - self.min.y + 1,
+            self.max.z - self.min.z + 1,
+        ]
     }
 
     /// `getCenter`.
@@ -255,7 +289,11 @@ impl Jigsaw {
             name: f[0].into(),
             pool: f[1].into(),
             target: f[2].into(),
-            rollable: if f[3].is_empty() { front.axis() == 1 } else { f[3] == "rollable" },
+            rollable: if f[3].is_empty() {
+                front.axis() == 1
+            } else {
+                f[3] == "rollable"
+            },
             placement: f[5].parse().unwrap_or(0),
             selection: f[6].parse().unwrap_or(0),
         })
@@ -271,14 +309,21 @@ impl Jigsaw {
 
     /// `JigsawBlock.canAttach(this, other)`.
     pub fn can_attach(&self, o: &Jigsaw) -> bool {
-        self.front() == o.front().opposite() && (self.rollable || self.top() == o.top()) && self.target == o.name
+        self.front() == o.front().opposite()
+            && (self.rollable || self.top() == o.top())
+            && self.target == o.name
     }
 }
 
 /// `FrontAndTop` of a jigsaw state.
 fn orientation(s: u16) -> (Dir, Dir) {
-    let (a, b) = prop(s, "orientation").and_then(|o| o.split_once('_')).unwrap_or(("north", "up"));
-    (Dir::from_name(a).unwrap_or(Dir::North), Dir::from_name(b).unwrap_or(Dir::Up))
+    let (a, b) = prop(s, "orientation")
+        .and_then(|o| o.split_once('_'))
+        .unwrap_or(("north", "up"));
+    (
+        Dir::from_name(a).unwrap_or(Dir::North),
+        Dir::from_name(b).unwrap_or(Dir::Up),
+    )
 }
 
 /// `"name[key=value,..]"`.
@@ -310,7 +355,11 @@ pub struct Settings {
 
 impl Settings {
     pub fn new(rotation: Rotation, mirror: Mirror) -> Self {
-        Settings { rotation, mirror, ..Default::default() }
+        Settings {
+            rotation,
+            mirror,
+            ..Default::default()
+        }
     }
 
     pub fn transform(&self, p: BlockPos) -> BlockPos {
@@ -332,8 +381,16 @@ pub fn transform(p: BlockPos, m: Mirror, r: Rotation, pivot: BlockPos) -> BlockP
 }
 
 fn transform_f(p: [f64; 3], m: Mirror, r: Rotation, pivot: BlockPos) -> [f64; 3] {
-    let x = if m == Mirror::FrontBack { 1.0 - p[0] } else { p[0] };
-    let z = if m == Mirror::LeftRight { 1.0 - p[2] } else { p[2] };
+    let x = if m == Mirror::FrontBack {
+        1.0 - p[0]
+    } else {
+        p[0]
+    };
+    let z = if m == Mirror::LeftRight {
+        1.0 - p[2]
+    } else {
+        p[2]
+    };
     let (px, pz) = (pivot.x as f64, pivot.z as f64);
     match r {
         Rotation::None => [x, p[1], z],
@@ -346,7 +403,11 @@ fn transform_f(p: [f64; 3], m: Mirror, r: Rotation, pivot: BlockPos) -> [f64; 3]
 /// Append a field to an SNBT compound (later duplicates win).
 pub fn nbt_put(body: &str, field: &str) -> String {
     let b = body.trim_end().trim_end_matches('}');
-    let sep = if b.trim_end().ends_with('{') || b.is_empty() { "" } else { "," };
+    let sep = if b.trim_end().ends_with('{') || b.is_empty() {
+        ""
+    } else {
+        ","
+    };
     let open = if b.is_empty() { "{" } else { "" };
     format!("{open}{b}{sep}{field}}}")
 }
@@ -355,7 +416,15 @@ pub fn nbt_put(body: &str, field: &str) -> String {
 fn randomizable(id: &str) -> bool {
     matches!(
         strip(id),
-        "chest" | "trapped_chest" | "barrel" | "dispenser" | "dropper" | "hopper" | "shulker_box" | "crafter" | "decorated_pot"
+        "chest"
+            | "trapped_chest"
+            | "barrel"
+            | "dispenser"
+            | "dropper"
+            | "hopper"
+            | "shulker_box"
+            | "crafter"
+            | "decorated_pot"
     )
 }
 
@@ -399,7 +468,11 @@ pub fn template(name: &str) -> Arc<Template> {
     let index = INDEX.get_or_init(|| data::unpack(TEMPLATES).into_iter().collect());
     let t = Arc::new(match index.get(name) {
         Some(b) => Template::load(&data::inflate(b)),
-        None => Template { size: [0; 3], palettes: Vec::new(), entities: Vec::new() },
+        None => Template {
+            size: [0; 3],
+            palettes: Vec::new(),
+            entities: Vec::new(),
+        },
     });
     cache.write().insert(name.to_string(), t.clone());
     t
@@ -410,8 +483,9 @@ impl Template {
         let mut r = Reader(raw);
         let size = [r.u16() as i32, r.u16() as i32, r.u16() as i32];
         let (np, ns) = (r.u16() as usize, r.u16() as usize);
-        let palettes: Vec<Vec<u16>> =
-            (0..np).map(|_| (0..ns).map(|_| state_from_str(&r.str())).collect()).collect();
+        let palettes: Vec<Vec<u16>> = (0..np)
+            .map(|_| (0..ns).map(|_| state_from_str(&r.str())).collect())
+            .collect();
         let n = r.u32() as usize;
         let (xs, ys, zs) = (r.take(n), r.take(n), r.take(n));
         let states: Vec<usize> = (0..n).map(|_| r.u16() as usize).collect();
@@ -426,7 +500,12 @@ impl Template {
                 let pos = [r.f64(), r.f64(), r.f64()];
                 let block = BlockPos::new(r.u32() as i32, r.u32() as i32, r.u32() as i32);
                 let id = r.str();
-                EntityInfo { pos, block, id, nbt: r.str() }
+                EntityInfo {
+                    pos,
+                    block,
+                    id,
+                    nbt: r.str(),
+                }
             })
             .collect();
         let palettes = palettes
@@ -439,19 +518,32 @@ impl Template {
                         // buildInfoList: full blocks, special shapes, then blocks with data
                         let group = if nbt.is_some() {
                             2
-                        } else if !dynamic_shape(state) && atomic_data::state_props::full_block(state) {
+                        } else if !dynamic_shape(state)
+                            && atomic_data::state_props::full_block(state)
+                        {
                             0
                         } else {
                             1
                         };
-                        (group, BlockInfo { pos: BlockPos::new(xs[i] as i32, ys[i] as i32, zs[i] as i32), state, nbt })
+                        (
+                            group,
+                            BlockInfo {
+                                pos: BlockPos::new(xs[i] as i32, ys[i] as i32, zs[i] as i32),
+                                state,
+                                nbt,
+                            },
+                        )
                     })
                     .collect();
                 v.sort_by_key(|(g, b)| (*g, b.pos.y, b.pos.x, b.pos.z));
                 v.into_iter().map(|e| e.1).collect()
             })
             .collect();
-        Template { size, palettes, entities }
+        Template {
+            size,
+            palettes,
+            entities,
+        }
     }
 
     pub fn is_empty(&self) -> bool {
@@ -468,7 +560,11 @@ impl Template {
 
     fn palette(&self, s: &Settings, p: BlockPos, r: Rand) -> &[BlockInfo] {
         let n = self.palettes.len() as i32;
-        let i = if s.shared_random { r.next_int(n) } else { LegacyRandom::new(position_seed(p.x, p.y, p.z)).next_int(n) };
+        let i = if s.shared_random {
+            r.next_int(n)
+        } else {
+            LegacyRandom::new(position_seed(p.x, p.y, p.z)).next_int(n)
+        };
         &self.palettes[i as usize]
     }
 
@@ -495,7 +591,9 @@ impl Template {
 
     /// `filterBlocks(pos, settings, block)` for structure block markers: `(pos, metadata)`.
     pub fn markers(&self, p: BlockPos, s: &Settings) -> Vec<(BlockPos, String)> {
-        let Some(first) = self.palettes.first() else { return Vec::new() };
+        let Some(first) = self.palettes.first() else {
+            return Vec::new();
+        };
         first
             .iter()
             .filter(|b| bname(b.state) == "structure_block")
@@ -503,7 +601,9 @@ impl Template {
                 let q = s.transform(b.pos);
                 let q = off(q, p.x, p.y, p.z);
                 let meta = b.nbt.as_ref()?.body.clone();
-                s.bounds.is_none_or(|bb| bb.contains(q)).then_some((q, meta))
+                s.bounds
+                    .is_none_or(|bb| bb.contains(q))
+                    .then_some((q, meta))
             })
             .collect()
     }
@@ -523,18 +623,37 @@ impl Template {
 
     pub fn bounding_box(&self, s: &Settings, p: BlockPos) -> BoundingBox {
         let a = s.transform(BlockPos::new(0, 0, 0));
-        let b = s.transform(BlockPos::new(self.size[0] - 1, self.size[1] - 1, self.size[2] - 1));
+        let b = s.transform(BlockPos::new(
+            self.size[0] - 1,
+            self.size[1] - 1,
+            self.size[2] - 1,
+        ));
         BoundingBox::from_corners(a, b).moved(p.x, p.y, p.z)
     }
 
     /// `processBlockInfos`.
-    fn process(&self, l: &dyn WorldGenLevel, at: BlockPos, pivot: BlockPos, s: &Settings, list: &[BlockInfo], r: Rand) -> Vec<BlockInfo> {
+    fn process(
+        &self,
+        l: &dyn WorldGenLevel,
+        at: BlockPos,
+        pivot: BlockPos,
+        s: &Settings,
+        list: &[BlockInfo],
+        r: Rand,
+    ) -> Vec<BlockInfo> {
         let mut out = Vec::with_capacity(list.len());
         let mut original = Vec::new();
-        let capped = s.processors.iter().any(|p| matches!(**p, Processor::Capped { .. }));
+        let capped = s
+            .processors
+            .iter()
+            .any(|p| matches!(**p, Processor::Capped { .. }));
         for b in list {
             let q = s.transform(b.pos);
-            let mut cur = Some(BlockInfo { pos: off(q, at.x, at.y, at.z), state: b.state, nbt: b.nbt.clone() });
+            let mut cur = Some(BlockInfo {
+                pos: off(q, at.x, at.y, at.z),
+                state: b.state,
+                nbt: b.nbt.clone(),
+            });
             for p in &s.processors {
                 let Some(c) = cur.take() else { break };
                 cur = p.process(l, pivot, b, c, s, r);
@@ -551,7 +670,9 @@ impl Template {
                 if limit.max() == 0 || out.is_empty() {
                     continue;
                 }
-                let mut rr = LegacyRandom::new(l.seed()).fork_positional().at(at.x, at.y, at.z);
+                let mut rr = LegacyRandom::new(l.seed())
+                    .fork_positional()
+                    .at(at.x, at.y, at.z);
                 let n = limit.sample(&mut rr).min(out.len() as i32);
                 if n < 1 {
                     continue;
@@ -576,12 +697,22 @@ impl Template {
     }
 
     /// `placeInWorld(level, offset, pos, settings, random, flags)`.
-    pub fn place(&self, l: &mut dyn WorldGenLevel, at: BlockPos, pivot: BlockPos, s: &Settings, r: Rand, flags: u32) -> bool {
+    pub fn place(
+        &self,
+        l: &mut dyn WorldGenLevel,
+        at: BlockPos,
+        pivot: BlockPos,
+        s: &Settings,
+        r: Rand,
+        flags: u32,
+    ) -> bool {
         if self.palettes.is_empty() {
             return false;
         }
         let list = self.palette(s, at, r);
-        if list.is_empty() && (s.ignore_entities || self.entities.is_empty()) || self.size.iter().any(|v| *v < 1) {
+        if list.is_empty() && (s.ignore_entities || self.entities.is_empty())
+            || self.size.iter().any(|v| *v < 1)
+        {
             return false;
         }
         let list = self.process(l, at, pivot, s, list, r);
@@ -681,7 +812,11 @@ impl Template {
                 let (yaw, pitch) = entity_rotation(&e.nbt);
                 let y = s.rotation.yaw(yaw) + s.mirror.yaw(yaw) - yaw;
                 let nbt = nbt_put(&e.nbt, &format!("Rotation:[{y:?}f,{pitch:?}f]"));
-                l.add_entity(&e.id, [v[0] + at.x as f64, v[1] + at.y as f64, v[2] + at.z as f64], nbt);
+                l.add_entity(
+                    &e.id,
+                    [v[0] + at.x as f64, v[1] + at.y as f64, v[2] + at.z as f64],
+                    nbt,
+                );
             }
         }
         true
@@ -698,7 +833,10 @@ fn entity_rotation(nbt: &str) -> (f32, f32) {
     let parse = || {
         let i = nbt.find("Rotation:[")? + 10;
         let (a, b) = nbt[i..].split_once(']')?.0.split_once(',')?;
-        Some((a.trim_end_matches('f').parse().ok()?, b.trim_end_matches('f').parse().ok()?))
+        Some((
+            a.trim_end_matches('f').parse().ok()?,
+            b.trim_end_matches('f').parse().ok()?,
+        ))
     };
     parse().unwrap_or((0.0, 0.0))
 }
@@ -710,14 +848,22 @@ fn has_block_entity(s: u16) -> bool {
 /// `BlockState.hasDynamicShape`.
 fn dynamic_shape(s: u16) -> bool {
     let n = bname(s);
-    matches!(n, "moving_piston" | "bamboo" | "scaffolding" | "powder_snow" | "pointed_dripstone") || n.ends_with("shulker_box")
+    matches!(
+        n,
+        "moving_piston" | "bamboo" | "scaffolding" | "powder_snow" | "pointed_dripstone"
+    ) || n.ends_with("shulker_box")
 }
 
 /// `LiquidBlockContainer.placeLiquid` with the fluid that was there before.
 fn place_liquid(l: &mut dyn WorldGenLevel, p: BlockPos, s: u16, fluid: u16) {
-    if state_bits::fluid_kind(fluid) == 1 && state_bits::fluid_source(fluid) && prop(s, "waterlogged") == Some("false") {
+    if state_bits::fluid_kind(fluid) == 1
+        && state_bits::fluid_source(fluid)
+        && prop(s, "waterlogged") == Some("false")
+    {
         let mut n = setb(s, "waterlogged", true);
-        if prop(n, "lit").is_some() && (bname(n).contains("campfire") || bname(n).contains("candle")) {
+        if prop(n, "lit").is_some()
+            && (bname(n).contains("campfire") || bname(n).contains("candle"))
+        {
             n = setb(n, "lit", false);
         }
         l.set_block(p, n, 3);
@@ -746,8 +892,19 @@ struct Rule {
 
 enum PosTest {
     True,
-    Linear { min: f32, max: f32, near: i32, far: i32 },
-    Axis { min: f32, max: f32, near: i32, far: i32, axis: u8 },
+    Linear {
+        min: f32,
+        max: f32,
+        near: i32,
+        far: i32,
+    },
+    Axis {
+        min: f32,
+        max: f32,
+        near: i32,
+        far: i32,
+        axis: u8,
+    },
 }
 
 enum Modifier {
@@ -759,11 +916,20 @@ enum Modifier {
 /// `StructureProcessor`.
 pub enum Processor {
     IgnoreBlocks(BlockSet),
-    Rot { integrity: f32, blocks: Option<BlockSet> },
+    Rot {
+        integrity: f32,
+        blocks: Option<BlockSet>,
+    },
     Rules(Vec<Rule_>),
     Protected(BlockSet),
-    Capped { delegate: Box<Processor>, limit: IntP },
-    Gravity { map: HeightmapKind, offset: i32 },
+    Capped {
+        delegate: Box<Processor>,
+        limit: IntP,
+    },
+    Gravity {
+        map: HeightmapKind,
+        offset: i32,
+    },
     JigsawReplacement,
     BlockAge(f32),
     BlackstoneReplace,
@@ -787,10 +953,24 @@ fn chance(r: &mut LegacyRandom, d: i32, min: f32, max: f32, near: i32, far: i32)
 }
 
 impl Processor {
+    /// `BlockIgnoreProcessor.STRUCTURE_BLOCK`.
+    pub fn ignore_structure_blocks() -> Self {
+        Processor::IgnoreBlocks(BlockSet::from_names(["structure_block"]))
+    }
+
+    /// `BlockIgnoreProcessor.STRUCTURE_AND_AIR`.
+    pub fn ignore_structure_and_air() -> Self {
+        Processor::IgnoreBlocks(BlockSet::from_names(["air", "structure_block"]))
+    }
+
     pub fn parse(v: &'static Value) -> Self {
         match strip(v["processor_type"].as_str().unwrap()) {
             "block_ignore" => Processor::IgnoreBlocks(BlockSet::from_names(
-                v["blocks"].as_array().unwrap().iter().map(|b| strip(b["Name"].as_str().unwrap())),
+                v["blocks"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|b| strip(b["Name"].as_str().unwrap())),
             )),
             "block_rot" => Processor::Rot {
                 integrity: f32_of(&v["integrity"]),
@@ -805,31 +985,33 @@ impl Processor {
                         let p = &r["position_predicate"];
                         let f = |k: &str| f32_of(&p[k]);
                         let i = |k: &str| i32_of(&p[k]);
-                        let position = match strip(p["predicate_type"].as_str().unwrap_or("always_true")) {
-                            "linear_pos" => PosTest::Linear {
-                                min: f("min_chance"),
-                                max: f("max_chance"),
-                                near: i("min_dist"),
-                                far: i("max_dist"),
-                            },
-                            "axis_aligned_linear_pos" => PosTest::Axis {
-                                min: f("min_chance"),
-                                max: f("max_chance"),
-                                near: i("min_dist"),
-                                far: i("max_dist"),
-                                axis: match p["axis"].as_str() {
-                                    Some("x") => 0,
-                                    Some("z") => 2,
-                                    _ => 1,
+                        let position =
+                            match strip(p["predicate_type"].as_str().unwrap_or("always_true")) {
+                                "linear_pos" => PosTest::Linear {
+                                    min: f("min_chance"),
+                                    max: f("max_chance"),
+                                    near: i("min_dist"),
+                                    far: i("max_dist"),
                                 },
-                            },
-                            _ => PosTest::True,
-                        };
+                                "axis_aligned_linear_pos" => PosTest::Axis {
+                                    min: f("min_chance"),
+                                    max: f("max_chance"),
+                                    near: i("min_dist"),
+                                    far: i("max_dist"),
+                                    axis: match p["axis"].as_str() {
+                                        Some("x") => 0,
+                                        Some("z") => 2,
+                                        _ => 1,
+                                    },
+                                },
+                                _ => PosTest::True,
+                            };
                         let m = &r["block_entity_modifier"];
                         let modifier = match strip(m["type"].as_str().unwrap_or("passthrough")) {
-                            "append_loot" => {
-                                Modifier::AppendLoot(format!("minecraft:{}", strip(m["loot_table"].as_str().unwrap())))
-                            }
+                            "append_loot" => Modifier::AppendLoot(format!(
+                                "minecraft:{}",
+                                strip(m["loot_table"].as_str().unwrap())
+                            )),
                             "clear" => Modifier::Clear,
                             _ => Modifier::Keep,
                         };
@@ -843,7 +1025,9 @@ impl Processor {
                     })
                     .collect(),
             ),
-            "protected_blocks" => Processor::Protected(BlockSet::tag(v["value"].as_str().unwrap().trim_start_matches('#'))),
+            "protected_blocks" => Processor::Protected(BlockSet::tag(
+                v["value"].as_str().unwrap().trim_start_matches('#'),
+            )),
             "capped" => Processor::Capped {
                 delegate: Box::new(Processor::parse(&v["delegate"])),
                 limit: IntP::parse(&v["limit"]),
@@ -860,7 +1044,15 @@ impl Processor {
         }
     }
 
-    fn process(&self, l: &dyn WorldGenLevel, pivot: BlockPos, orig: &BlockInfo, b: BlockInfo, s: &Settings, r: Rand) -> Option<BlockInfo> {
+    fn process(
+        &self,
+        l: &dyn WorldGenLevel,
+        pivot: BlockPos,
+        orig: &BlockInfo,
+        b: BlockInfo,
+        s: &Settings,
+        r: Rand,
+    ) -> Option<BlockInfo> {
         let p = b.pos;
         match self {
             Processor::IgnoreBlocks(set) => (!set.has(b.state)).then_some(b),
@@ -884,23 +1076,48 @@ impl Processor {
                     }
                     let ok = match rule.position {
                         PosTest::True => true,
-                        PosTest::Linear { min, max, near, far } => chance(&mut rr, manhattan(p, pivot), min, max, near, far),
-                        PosTest::Axis { min, max, near, far, axis } => {
-                            let d = [p.x - pivot.x, p.y - pivot.y, p.z - pivot.z][axis as usize].abs();
+                        PosTest::Linear {
+                            min,
+                            max,
+                            near,
+                            far,
+                        } => chance(&mut rr, manhattan(p, pivot), min, max, near, far),
+                        PosTest::Axis {
+                            min,
+                            max,
+                            near,
+                            far,
+                            axis,
+                        } => {
+                            let d =
+                                [p.x - pivot.x, p.y - pivot.y, p.z - pivot.z][axis as usize].abs();
                             chance(&mut rr, d, min, max, near, far)
                         }
                     };
                     if ok {
                         let nbt = match &rule.modifier {
                             Modifier::Keep => b.nbt,
-                            Modifier::Clear => Some(Arc::new(BlockNbt { id: block_entity_id(rule.output), body: "{}".into() })),
+                            Modifier::Clear => Some(Arc::new(BlockNbt {
+                                id: block_entity_id(rule.output),
+                                body: "{}".into(),
+                            })),
                             Modifier::AppendLoot(t) => {
                                 let body = b.nbt.as_ref().map_or("{}", |n| n.body.as_str());
-                                let body = nbt_put(body, &format!("LootTable:\"{t}\",LootTableSeed:{}L", rr.next_i64()));
-                                Some(Arc::new(BlockNbt { id: block_entity_id(rule.output), body }))
+                                let body = nbt_put(
+                                    body,
+                                    &format!("LootTable:\"{t}\",LootTableSeed:{}L", rr.next_i64()),
+                                );
+                                Some(Arc::new(BlockNbt {
+                                    id: block_entity_id(rule.output),
+                                    body,
+                                }))
                             }
                         };
-                        return Some(BlockInfo { pos: p, state: rule.output, nbt });
+                        return Some(BlockInfo {
+                            pos: p,
+                            state: rule.output,
+                            nbt,
+                        });
                     }
                 }
                 Some(b)
@@ -910,7 +1127,10 @@ impl Processor {
             Processor::Capped { .. } => Some(b),
             Processor::Gravity { map, offset } => {
                 let y = l.height(*map, p.x, p.z) + offset + orig.pos.y;
-                Some(BlockInfo { pos: BlockPos::new(p.x, y, p.z), ..b })
+                Some(BlockInfo {
+                    pos: BlockPos::new(p.x, y, p.z),
+                    ..b
+                })
             }
             Processor::JigsawReplacement => {
                 if bname(b.state) != "jigsaw" {
@@ -918,7 +1138,11 @@ impl Processor {
                 }
                 let Some(n) = &b.nbt else { return Some(b) };
                 let st = state_from_str(n.body.split('\0').nth(4).unwrap_or("air"));
-                (bname(st) != "structure_void").then_some(BlockInfo { pos: p, state: st, nbt: None })
+                (bname(st) != "structure_void").then_some(BlockInfo {
+                    pos: p,
+                    state: st,
+                    nbt: None,
+                })
             }
             Processor::BlockAge(moss) => {
                 let mut own = LegacyRandom::new(position_seed(p.x, p.y, p.z));
@@ -946,7 +1170,10 @@ impl Processor {
                     o.len() == 1 && o[0] == [0.0, 0.0, 0.0, 1.0, 1.0, 1.0]
                 };
                 if bname(l.get_block(p)) == "lava" && !full {
-                    Some(BlockInfo { state: atomic_data::default_state_by_name("lava").unwrap(), ..b })
+                    Some(BlockInfo {
+                        state: atomic_data::default_state_by_name("lava").unwrap(),
+                        ..b
+                    })
                 } else {
                     Some(b)
                 }
@@ -983,7 +1210,10 @@ fn age_block(s: u16, moss: f32, r: Rand) -> Option<u16> {
                 return None;
             }
             let a = [d("cracked_stone_bricks"), stairs(r, "stone_brick_stairs")];
-            let b = [d("mossy_stone_bricks"), stairs(r, "mossy_stone_brick_stairs")];
+            let b = [
+                d("mossy_stone_bricks"),
+                stairs(r, "mossy_stone_brick_stairs"),
+            ];
             Some(pick(r, a, b))
         }
         "obsidian" => (r.next_f32() < 0.15).then(|| d("crying_obsidian")),
@@ -995,7 +1225,11 @@ fn age_block(s: u16, moss: f32, r: Rand) -> Option<u16> {
             for k in ["facing", "half"] {
                 m = set(m, k, prop(s, k).unwrap_or(""));
             }
-            Some(pick(r, [d("stone_slab"), d("stone_brick_slab")], [m, d("mossy_stone_brick_slab")]))
+            Some(pick(
+                r,
+                [d("stone_slab"), d("stone_brick_slab")],
+                [m, d("mossy_stone_brick_slab")],
+            ))
         }
         _ if tagged(s, "slabs") => (r.next_f32() < moss).then(|| d("mossy_stone_brick_slab")),
         _ if tagged(s, "walls") => (r.next_f32() < moss).then(|| d("mossy_stone_brick_wall")),
@@ -1039,7 +1273,9 @@ pub fn processors(name: &'static str) -> Vec<Arc<Processor>> {
 /// An inline processor list or `{processors: [..]}`.
 pub fn processors_of(v: &'static Value) -> Vec<Arc<Processor>> {
     let list = v.get("processors").unwrap_or(v);
-    list.as_array().map(|a| a.iter().map(|p| Arc::new(Processor::parse(p))).collect()).unwrap_or_default()
+    list.as_array()
+        .map(|a| a.iter().map(|p| Arc::new(Processor::parse(p))).collect())
+        .unwrap_or_default()
 }
 
 /// Whether two states are the same block (exported for piece code).

@@ -3,8 +3,8 @@
 //! Verified against official MC 1.21.8 extracted block registry.
 
 use atomic_data::{
-    block_def, block_def_for_state, block_flags, default_state_by_name, item_def,
-    roll_block_loot, state_flags, state_to_block_id,
+    block_def, block_def_for_state, block_flags, default_state_by_name, item_def, roll_block_loot,
+    state_flags, state_to_block_id,
 };
 use atomic_protocol::items::{self, ItemStack};
 
@@ -86,7 +86,7 @@ pub const WHITE_WOOL: u16 = 2093;
 pub const HAY_BLOCK: u16 = 11615;
 pub const MAGMA_BLOCK: u16 = 13566;
 pub const BUBBLE_COLUMN_DOWN: u16 = 14015; // drag=true (Magma Block)
-pub const BUBBLE_COLUMN_UP: u16 = 14016;   // drag=false (Soul Sand)
+pub const BUBBLE_COLUMN_UP: u16 = 14016; // drag=false (Soul Sand)
 pub const ICE: u16 = 5958;
 pub const FIRE: u16 = 2437;
 pub const CACTUS: u16 = 5960;
@@ -423,11 +423,7 @@ pub const fn set_button_powered(state: u16, powered: bool) -> u16 {
         return state;
     }
     let base = state - ((state - STONE_BUTTON_MIN) % 2);
-    if powered {
-        base
-    } else {
-        base + 1
-    }
+    if powered { base } else { base + 1 }
 }
 
 #[inline]
@@ -451,7 +447,13 @@ pub const fn repeater_decode(state: u16) -> Option<(u8, u8, bool, bool)> {
 
 #[inline]
 pub const fn repeater_encode(delay: u8, facing: u8, locked: bool, powered: bool) -> u16 {
-    let d = (if delay < 1 { 1 } else if delay > 4 { 4 } else { delay } - 1) as u16;
+    let d = (if delay < 1 {
+        1
+    } else if delay > 4 {
+        4
+    } else {
+        delay
+    } - 1) as u16;
     let f = (facing % 4) as u16;
     let l = if locked { 0u16 } else { 1u16 };
     let p = if powered { 0u16 } else { 1u16 };
@@ -603,7 +605,11 @@ pub const fn dispenser_decode(state: u16) -> Option<(bool, u8, bool)> {
 
 #[inline]
 pub const fn dispenser_encode(is_dropper: bool, dir: u8, triggered: bool) -> u16 {
-    let base = if is_dropper { DROPPER_MIN } else { DISPENSER_MIN };
+    let base = if is_dropper {
+        DROPPER_MIN
+    } else {
+        DISPENSER_MIN
+    };
     base + ((dir % 6) as u16) * 2 + if triggered { 0 } else { 1 }
 }
 
@@ -643,7 +649,11 @@ pub const fn pressure_plate_power(state: u16) -> u8 {
 pub const fn set_pressure_plate_power(state: u16, power: u8) -> u16 {
     let p = if power > 15 { 15 } else { power };
     if state == STONE_PLATE_ON || state == STONE_PLATE_OFF {
-        if p > 0 { STONE_PLATE_ON } else { STONE_PLATE_OFF }
+        if p > 0 {
+            STONE_PLATE_ON
+        } else {
+            STONE_PLATE_OFF
+        }
     } else if state == OAK_PLATE_ON || state == OAK_PLATE_OFF {
         if p > 0 { OAK_PLATE_ON } else { OAK_PLATE_OFF }
     } else if state >= LIGHT_PLATE_MIN && state <= LIGHT_PLATE_MAX {
@@ -806,7 +816,10 @@ pub fn roll_block_survival_drops(state: u16, held: ItemStack, rng_seed: u64) -> 
 
 /// Drops without a tool check (`Block.getDrops` with an empty tool).
 pub fn roll_block_drops_any_tool(state: u16, rng_seed: u64) -> Vec<ItemStack> {
-    atomic_data::roll_block_loot_table(state, false, 0, rng_seed).into_iter().map(|(id, cnt)| ItemStack::new(id as i32, cnt)).collect()
+    atomic_data::roll_block_loot_table(state, false, 0, rng_seed)
+        .into_iter()
+        .map(|(id, cnt)| ItemStack::new(id as i32, cnt))
+        .collect()
 }
 
 /// Backwards-compatible wrapper for legacy callers.

@@ -6,8 +6,9 @@ use atomic_protocol::types::BlockPos;
 
 use crate::overlay::TenantWorld;
 use crate::vredstone::{
-    bid, bname, flag, handle_neighbor_changed, has_neighbor_signal, prop, rel, schedule_tick, set, set_block, setb,
-    update_neighbors_at, update_neighbour_for_output_signal, Cx, Dir, prio, UPDATE_ALL, UPDATE_LIMIT,
+    Cx, Dir, UPDATE_ALL, UPDATE_LIMIT, bid, bname, flag, handle_neighbor_changed,
+    has_neighbor_signal, prio, prop, rel, schedule_tick, set, set_block, setb, update_neighbors_at,
+    update_neighbour_for_output_signal,
 };
 
 pub fn is_rail(st: u16) -> bool {
@@ -36,7 +37,11 @@ struct RailState {
 
 impl RailState {
     fn new(pos: BlockPos, state: u16) -> Self {
-        let mut r = RailState { pos, state, connections: Vec::new() };
+        let mut r = RailState {
+            pos,
+            state,
+            connections: Vec::new(),
+        };
         r.update_connections(shape(state));
         r
     }
@@ -47,7 +52,12 @@ impl RailState {
 
     fn update_connections(&mut self, s: &str) {
         let p = self.pos;
-        let (n, so, we, e) = (rel(p, Dir::North), rel(p, Dir::South), rel(p, Dir::West), rel(p, Dir::East));
+        let (n, so, we, e) = (
+            rel(p, Dir::North),
+            rel(p, Dir::South),
+            rel(p, Dir::West),
+            rel(p, Dir::East),
+        );
         let up = |b| rel(b, Dir::Up);
         self.connections = match s {
             "north_south" => vec![n, so],
@@ -78,7 +88,11 @@ impl RailState {
         self.connections = self
             .connections
             .iter()
-            .filter_map(|&c| Self::get_rail(w, c).filter(|r| r.has_connection(me)).map(|r| r.pos))
+            .filter_map(|&c| {
+                Self::get_rail(w, c)
+                    .filter(|r| r.has_connection(me))
+                    .map(|r| r.pos)
+            })
             .collect();
     }
 
@@ -91,7 +105,9 @@ impl RailState {
     }
 
     fn has_neighbor_rail(&self, w: &TenantWorld, p: BlockPos) -> bool {
-        let Some(mut r) = Self::get_rail(w, p) else { return false };
+        let Some(mut r) = Self::get_rail(w, p) else {
+            return false;
+        };
         r.remove_soft_connections(w);
         r.can_connect_to(self.pos)
     }
@@ -154,7 +170,14 @@ impl RailState {
         set_block(w, cx, self.pos, self.state, UPDATE_ALL, UPDATE_LIMIT);
     }
 
-    fn place(&mut self, w: &mut TenantWorld, cx: &mut Cx, powered: bool, always: bool, current: &'static str) {
+    fn place(
+        &mut self,
+        w: &mut TenantWorld,
+        cx: &mut Cx,
+        powered: bool,
+        always: bool,
+        current: &'static str,
+    ) {
         let r = |d: Dir| self.has_neighbor_rail(w, rel(self.pos, d));
         let (n, s, we, e) = (r(Dir::North), r(Dir::South), r(Dir::West), r(Dir::East));
         let (ns, ew) = (n || s, we || e);
@@ -191,9 +214,19 @@ impl RailState {
             }
             if !straight {
                 let order: [(bool, &'static str); 4] = if powered {
-                    [(se, "south_east"), (sw, "south_west"), (ne, "north_east"), (nw, "north_west")]
+                    [
+                        (se, "south_east"),
+                        (sw, "south_west"),
+                        (ne, "north_east"),
+                        (nw, "north_west"),
+                    ]
                 } else {
-                    [(nw, "north_west"), (ne, "north_east"), (sw, "south_west"), (se, "south_east")]
+                    [
+                        (nw, "north_west"),
+                        (ne, "north_east"),
+                        (sw, "south_west"),
+                        (se, "south_east"),
+                    ]
                 };
                 for (c, name) in order {
                     if c {
@@ -226,7 +259,9 @@ impl RailState {
             .iter()
             .filter(|&&d| {
                 let p = rel(self.pos, d);
-                [p, rel(p, Dir::Up), rel(p, Dir::Down)].iter().any(|&q| is_rail(w.get_block(q)))
+                [p, rel(p, Dir::Up), rel(p, Dir::Down)]
+                    .iter()
+                    .any(|&q| is_rail(w.get_block(q)))
             })
             .count()
     }
@@ -252,7 +287,9 @@ pub fn update_state(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, fr
     match bname(st) {
         "rail" => {
             let from_state = atomic_data::block_def(from).default_state;
-            if crate::vredstone::is_signal_source(cx, from_state) && RailState::new(pos, st).potential_connections(w) == 3 {
+            if crate::vredstone::is_signal_source(cx, from_state)
+                && RailState::new(pos, st).potential_connections(w) == 3
+            {
                 update_dir(w, cx, pos, st, false);
             }
         }
@@ -261,7 +298,14 @@ pub fn update_state(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, fr
                 || find_powered(w, cx, pos, st, true, 0)
                 || find_powered(w, cx, pos, st, false, 0);
             if on != flag(st, "powered") {
-                set_block(w, cx, pos, setb(st, "powered", on), UPDATE_ALL, UPDATE_LIMIT);
+                set_block(
+                    w,
+                    cx,
+                    pos,
+                    setb(st, "powered", on),
+                    UPDATE_ALL,
+                    UPDATE_LIMIT,
+                );
                 update_neighbors_at(w, cx, rel(pos, Dir::Down), bid(st));
                 if is_slope(shape(st)) {
                     update_neighbors_at(w, cx, rel(pos, Dir::Up), bid(st));
@@ -273,7 +317,14 @@ pub fn update_state(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, fr
 }
 
 /// `PoweredRailBlock.findPoweredRailSignal`.
-fn find_powered(w: &TenantWorld, cx: &Cx, pos: BlockPos, st: u16, forward: bool, depth: i32) -> bool {
+fn find_powered(
+    w: &TenantWorld,
+    cx: &Cx,
+    pos: BlockPos,
+    st: u16,
+    forward: bool,
+    depth: i32,
+) -> bool {
     if depth >= 8 {
         return false;
     }
@@ -326,10 +377,27 @@ fn find_powered(w: &TenantWorld, cx: &Cx, pos: BlockPos, st: u16, forward: bool,
         _ => {}
     }
     same_rail_powered(w, cx, BlockPos::new(x, y, z), bid(st), forward, depth, s)
-        || (check_below && same_rail_powered(w, cx, BlockPos::new(x, y - 1, z), bid(st), forward, depth, s))
+        || (check_below
+            && same_rail_powered(
+                w,
+                cx,
+                BlockPos::new(x, y - 1, z),
+                bid(st),
+                forward,
+                depth,
+                s,
+            ))
 }
 
-fn same_rail_powered(w: &TenantWorld, cx: &Cx, pos: BlockPos, block: u16, forward: bool, depth: i32, from: &str) -> bool {
+fn same_rail_powered(
+    w: &TenantWorld,
+    cx: &Cx,
+    pos: BlockPos,
+    block: u16,
+    forward: bool,
+    depth: i32,
+    from: &str,
+) -> bool {
     let st = w.get_block(pos);
     if bid(st) != block {
         return false;
@@ -340,7 +408,8 @@ fn same_rail_powered(w: &TenantWorld, cx: &Cx, pos: BlockPos, block: u16, forwar
     if (from == "east_west" && ns) || (from == "north_south" && ew) {
         return false;
     }
-    flag(st, "powered") && (has_neighbor_signal(w, cx, pos) || find_powered(w, cx, pos, st, forward, depth + 1))
+    flag(st, "powered")
+        && (has_neighbor_signal(w, cx, pos) || find_powered(w, cx, pos, st, forward, depth + 1))
 }
 
 /// `BaseRailBlock.affectNeighborsAfterRemoval`.

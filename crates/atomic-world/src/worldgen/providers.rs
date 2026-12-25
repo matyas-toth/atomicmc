@@ -23,7 +23,13 @@ impl<T> Weighted<T> {
     }
 
     pub fn parse(v: &'static Value, mut f: impl FnMut(&'static Value) -> T) -> Self {
-        Self::new(v.as_array().unwrap().iter().map(|e| (f(&e["data"]), e["weight"].as_i64().unwrap_or(1) as i32)).collect())
+        Self::new(
+            v.as_array()
+                .unwrap()
+                .iter()
+                .map(|e| (f(&e["data"]), e["weight"].as_i64().unwrap_or(1) as i32))
+                .collect(),
+        )
     }
 
     pub fn pick<R: RandomSource + ?Sized>(&self, r: &mut R) -> Option<&T> {
@@ -44,7 +50,12 @@ pub enum IntP {
     Uniform(i32, i32),
     Biased(i32, i32),
     Clamped(Box<IntP>, i32, i32),
-    ClampedNormal { mean: f32, dev: f32, min: i32, max: i32 },
+    ClampedNormal {
+        mean: f32,
+        dev: f32,
+        min: i32,
+        max: i32,
+    },
     Weighted(Weighted<IntP>),
 }
 
@@ -59,7 +70,12 @@ impl IntP {
             "uniform" => IntP::Uniform(lo, hi),
             "biased_to_bottom" => IntP::Biased(lo, hi),
             "clamped" => IntP::Clamped(Box::new(IntP::parse(&v["source"])), lo, hi),
-            "clamped_normal" => IntP::ClampedNormal { mean: f32_of(&v["mean"]), dev: f32_of(&v["deviation"]), min: lo, max: hi },
+            "clamped_normal" => IntP::ClampedNormal {
+                mean: f32_of(&v["mean"]),
+                dev: f32_of(&v["deviation"]),
+                min: lo,
+                max: hi,
+            },
             "weighted_list" => IntP::Weighted(Weighted::parse(&v["distribution"], IntP::parse)),
             t => panic!("unknown int provider {t}"),
         }
@@ -74,9 +90,12 @@ impl IntP {
                 a + r.next_int(n + 1)
             }
             IntP::Clamped(s, a, b) => s.sample(r).clamp(*a, *b),
-            IntP::ClampedNormal { mean, dev, min, max } => {
-                (mean + r.next_gaussian() as f32 * dev).clamp(*min as f32, *max as f32) as i32
-            }
+            IntP::ClampedNormal {
+                mean,
+                dev,
+                min,
+                max,
+            } => (mean + r.next_gaussian() as f32 * dev).clamp(*min as f32, *max as f32) as i32,
             IntP::Weighted(w) => w.pick(r).map_or(0, |p| p.sample(r)),
         }
     }
@@ -96,8 +115,17 @@ impl IntP {
 pub enum FloatP {
     Const(f32),
     Uniform(f32, f32),
-    Trapezoid { min: f32, max: f32, plateau: f32 },
-    ClampedNormal { mean: f32, dev: f32, min: f32, max: f32 },
+    Trapezoid {
+        min: f32,
+        max: f32,
+        plateau: f32,
+    },
+    ClampedNormal {
+        mean: f32,
+        dev: f32,
+        min: f32,
+        max: f32,
+    },
 }
 
 impl FloatP {
@@ -108,9 +136,11 @@ impl FloatP {
         match strip(v["type"].as_str().unwrap_or("")) {
             "constant" => FloatP::Const(f32_of(&v["value"])),
             "uniform" => FloatP::Uniform(f32_of(&v["min_inclusive"]), f32_of(&v["max_exclusive"])),
-            "trapezoid" => {
-                FloatP::Trapezoid { min: f32_of(&v["min"]), max: f32_of(&v["max"]), plateau: f32_of(&v["plateau"]) }
-            }
+            "trapezoid" => FloatP::Trapezoid {
+                min: f32_of(&v["min"]),
+                max: f32_of(&v["max"]),
+                plateau: f32_of(&v["plateau"]),
+            },
             "clamped_normal" => FloatP::ClampedNormal {
                 mean: f32_of(&v["mean"]),
                 dev: f32_of(&v["deviation"]),
@@ -132,7 +162,12 @@ impl FloatP {
                 let a = r.next_f32();
                 min + a * f2 + r.next_f32() * f1
             }
-            FloatP::ClampedNormal { mean, dev, min, max } => (mean + r.next_gaussian() as f32 * dev).clamp(*min, *max),
+            FloatP::ClampedNormal {
+                mean,
+                dev,
+                min,
+                max,
+            } => (mean + r.next_gaussian() as f32 * dev).clamp(*min, *max),
         }
     }
 }
@@ -162,8 +197,14 @@ impl HeightP {
             "uniform" => HeightP::Uniform(min, max),
             "biased_to_bottom" => HeightP::Biased { min, max, inner },
             "very_biased_to_bottom" => HeightP::VeryBiased { min, max, inner },
-            "trapezoid" => HeightP::Trapezoid { min, max, plateau: v.get("plateau").map_or(0, i32_of) },
-            "weighted_list" => HeightP::Weighted(Weighted::parse(&v["distribution"], |v| HeightP::parse(v, min_y, height))),
+            "trapezoid" => HeightP::Trapezoid {
+                min,
+                max,
+                plateau: v.get("plateau").map_or(0, i32_of),
+            },
+            "weighted_list" => HeightP::Weighted(Weighted::parse(&v["distribution"], |v| {
+                HeightP::parse(v, min_y, height)
+            })),
             t => panic!("unknown height provider {t}"),
         }
     }
@@ -172,7 +213,11 @@ impl HeightP {
         match *self {
             HeightP::Const(c) => c,
             HeightP::Uniform(a, b) => {
-                if a > b { a } else { r.next_int(b - a + 1) + a }
+                if a > b {
+                    a
+                } else {
+                    r.next_int(b - a + 1) + a
+                }
             }
             HeightP::Biased { min, max, inner } => {
                 if max - min - inner + 1 <= 0 {

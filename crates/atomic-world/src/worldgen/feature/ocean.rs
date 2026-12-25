@@ -1,14 +1,16 @@
 //! Ocean and ice features.
 
 use super::super::data;
-use super::super::level::{between, manhattan, off, shuffle, up, HeightmapKind, Rand, WorldGenLevel};
+use super::super::level::{
+    HeightmapKind, Rand, WorldGenLevel, between, manhattan, off, shuffle, up,
+};
 use super::super::providers::IntP;
 use super::ground::floor_f;
 use super::tree::{is_dirt, random_horizontal};
 use super::{is_water, st};
 use crate::behavior::can_survive;
 use crate::blocks;
-use crate::vredstone::{bname, prop, rel, set, seti, Dir};
+use crate::vredstone::{Dir, bname, prop, rel, set, seti};
 use atomic_protocol::types::BlockPos;
 use std::f64::consts::PI;
 
@@ -98,7 +100,11 @@ pub enum CoralKind {
 
 fn random_of_tag(r: Rand, tag: &str) -> Option<&'static str> {
     let v = data::tag_entries("block", tag);
-    if v.is_empty() { None } else { Some(v[r.next_int(v.len() as i32) as usize]) }
+    if v.is_empty() {
+        None
+    } else {
+        Some(v[r.next_int(v.len() as i32) as usize])
+    }
 }
 
 fn coral_block(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos, s: u16) -> bool {
@@ -135,7 +141,9 @@ fn coral_block(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos, s: u16) -> bool 
 
 /// `CoralFeature`s.
 pub fn coral(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos, kind: CoralKind) -> bool {
-    let Some(n) = random_of_tag(r, "coral_blocks") else { return false };
+    let Some(n) = random_of_tag(r, "coral_blocks") else {
+        return false;
+    };
     let s = st(n);
     match kind {
         CoralKind::Tree => {
@@ -213,7 +221,12 @@ pub fn coral(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos, kind: CoralKind) -
                     for z in 0..=d {
                         let q = off(p, x, y - sink, z);
                         let (ex, ey, ez) = (x == 0 || x == w, y == 0 || y == h, z == 0 || z == d);
-                        if !(ex && ey) && !(ez && ey) && !(ex && ez) && (ex || ey || ez) && r.next_f32() >= 0.1 {
+                        if !(ex && ey)
+                            && !(ez && ey)
+                            && !(ex && ez)
+                            && (ex || ey || ez)
+                            && r.next_f32() >= 0.1
+                        {
                             coral_block(l, r, q, s);
                         }
                     }
@@ -225,7 +238,14 @@ pub fn coral(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos, kind: CoralKind) -
 }
 
 /// `UnderwaterMagmaFeature`.
-pub fn underwater_magma(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos, range: i32, radius: i32, chance: f32) -> bool {
+pub fn underwater_magma(
+    l: &mut dyn WorldGenLevel,
+    r: Rand,
+    p: BlockPos,
+    range: i32,
+    radius: i32,
+    chance: f32,
+) -> bool {
     if !is_water(l.get_block(p)) {
         return false;
     }
@@ -243,7 +263,10 @@ pub fn underwater_magma(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos, range: 
         is_water(s) || blocks::is_air(s)
     };
     let mut any = false;
-    for c in between(off(q, -radius, -radius, -radius), off(q, radius, radius, radius)) {
+    for c in between(
+        off(q, -radius, -radius, -radius),
+        off(q, radius, radius, radius),
+    ) {
         if r.next_f32() < chance
             && !open(l, c)
             && !open(l, up(c, -1))
@@ -261,7 +284,10 @@ pub fn blue_ice(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos) -> bool {
     if p.y > l.sea_level() - 1 || (!is_water(l.get_block(p)) && !is_water(l.get_block(up(p, -1)))) {
         return false;
     }
-    if !Dir::ALL.iter().any(|d| *d != Dir::Down && is(l.get_block(rel(p, *d)), "packed_ice")) {
+    if !Dir::ALL
+        .iter()
+        .any(|d| *d != Dir::Down && is(l.get_block(rel(p, *d)), "packed_ice"))
+    {
         return false;
     }
     let ice = st("blue_ice");
@@ -277,7 +303,9 @@ pub fn blue_ice(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos) -> bool {
             let q = off(p, x, y, r.next_int(w) - r.next_int(w));
             let s = l.get_block(q);
             if (blocks::is_air(s) || matches!(bname(s), "water" | "packed_ice" | "ice"))
-                && Dir::ALL.iter().any(|d| is(l.get_block(rel(q, *d)), "blue_ice"))
+                && Dir::ALL
+                    .iter()
+                    .any(|d| is(l.get_block(rel(q, *d)), "blue_ice"))
             {
                 l.set_block(q, ice, 2);
             }
@@ -391,14 +419,23 @@ pub fn iceberg(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos, state: u16) -> b
     let ellipse_radius = 11 - r.next_int(5);
     let minor = 3 + r.next_int(3);
     let elliptical = r.next_f64() > 0.7;
-    let mut height = if elliptical { r.next_int(6) + 6 } else { r.next_int(15) + 3 };
+    let mut height = if elliptical {
+        r.next_int(6) + 6
+    } else {
+        r.next_int(15) + 3
+    };
     if !elliptical && r.next_f64() > 0.9 {
         height += r.next_int(19) + 7;
     }
     let depth = (height + r.next_int(11)).min(18);
     let major = (height + r.next_int(7) - r.next_int(5)).min(11);
     let w = if elliptical { ellipse_radius } else { 11 };
-    let block = |l: &mut dyn WorldGenLevel, r: Rand, h: i32, (x, y, z): (i32, i32, i32), radius: i32, maj: i32| {
+    let block = |l: &mut dyn WorldGenLevel,
+                 r: Rand,
+                 h: i32,
+                 (x, y, z): (i32, i32, i32),
+                 radius: i32,
+                 maj: i32| {
         let d = if elliptical {
             let mut c = minor;
             if y > 0 && h - y <= 3 {
@@ -412,7 +449,11 @@ pub fn iceberg(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos, state: u16) -> b
         if d >= 0.0 {
             return;
         }
-        let d1 = if elliptical { -0.5 } else { (-6 - r.next_int(3)) as f64 };
+        let d1 = if elliptical {
+            -0.5
+        } else {
+            (-6 - r.next_int(3)) as f64
+        };
         if d > d1 && r.next_f64() > 0.9 {
             return;
         }
@@ -437,7 +478,11 @@ pub fn iceberg(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos, state: u16) -> b
     for x in -w..w {
         for z in -w..w {
             for y in 0..height {
-                let rad = if elliptical { radius_ellipse(y, height, major) } else { radius_round(r, y, height, major) };
+                let rad = if elliptical {
+                    radius_ellipse(y, height, major)
+                } else {
+                    radius_round(r, y, height, major)
+                };
                 if elliptical || x < rad {
                     block(l, r, height, (x, y, z), rad, w);
                 }
@@ -449,7 +494,8 @@ pub fn iceberg(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos, state: u16) -> b
         for z in -w..w {
             for y in (-depth + 1..=-1).rev() {
                 let maj = if elliptical {
-                    (w as f32 * (1.0 - (y as f64).powi(2) as f32 / (depth as f32 * 8.0))).ceil() as i32
+                    (w as f32 * (1.0 - (y as f64).powi(2) as f32 / (depth as f32 * 8.0))).ceil()
+                        as i32
                 } else {
                     w
                 };
@@ -460,15 +506,39 @@ pub fn iceberg(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos, state: u16) -> b
             }
         }
     }
-    let cut = if elliptical { r.next_f64() > 0.1 } else { r.next_f64() > 0.7 };
+    let cut = if elliptical {
+        r.next_f64() > 0.1
+    } else {
+        r.next_f64() > 0.7
+    };
     if cut {
-        cut_out(l, r, major, height, p, elliptical, ellipse_radius, angle, minor);
+        cut_out(
+            l,
+            r,
+            major,
+            height,
+            p,
+            elliptical,
+            ellipse_radius,
+            angle,
+            minor,
+        );
     }
     true
 }
 
 #[allow(clippy::too_many_arguments)]
-fn cut_out(l: &mut dyn WorldGenLevel, r: Rand, major: i32, h: i32, p: BlockPos, elliptical: bool, er: i32, angle: f64, minor: i32) {
+fn cut_out(
+    l: &mut dyn WorldGenLevel,
+    r: Rand,
+    major: i32,
+    h: i32,
+    p: BlockPos,
+    elliptical: bool,
+    er: i32,
+    angle: f64,
+    minor: i32,
+) {
     let sx = if r.next_bool() { -1 } else { 1 };
     let sz = if r.next_bool() { -1 } else { 1 };
     let side = |r: Rand| {
@@ -485,7 +555,11 @@ fn cut_out(l: &mut dyn WorldGenLevel, r: Rand, major: i32, h: i32, p: BlockPos, 
         b = a;
     }
     let c = (sx * a, sz * b);
-    let d = if elliptical { angle + PI / 2.0 } else { r.next_f64() * 2.0 * PI };
+    let d = if elliptical {
+        angle + PI / 2.0
+    } else {
+        r.next_f64() * 2.0 * PI
+    };
     for y in 0..h - 3 {
         let rad = radius_round(r, y, h, major);
         carve(l, rad, y, p, false, d, c, er, minor);
@@ -499,7 +573,17 @@ fn cut_out(l: &mut dyn WorldGenLevel, r: Rand, major: i32, h: i32, p: BlockPos, 
 }
 
 #[allow(clippy::too_many_arguments)]
-fn carve(l: &mut dyn WorldGenLevel, rad: i32, y: i32, p: BlockPos, water: bool, d: f64, c: (i32, i32), major: i32, minor: i32) {
+fn carve(
+    l: &mut dyn WorldGenLevel,
+    rad: i32,
+    y: i32,
+    p: BlockPos,
+    water: bool,
+    d: f64,
+    c: (i32, i32),
+    major: i32,
+    minor: i32,
+) {
     let i = rad + 1 + major / 3;
     let i1 = (rad - 3).min(3) + minor / 2 - 1;
     for x in -i..i {
@@ -521,7 +605,14 @@ fn carve(l: &mut dyn WorldGenLevel, rad: i32, y: i32, p: BlockPos, water: bool, 
     }
 }
 
-fn smooth(l: &mut dyn WorldGenLevel, p: BlockPos, major: i32, h: i32, elliptical: bool, minor: i32) {
+fn smooth(
+    l: &mut dyn WorldGenLevel,
+    p: BlockPos,
+    major: i32,
+    h: i32,
+    elliptical: bool,
+    minor: i32,
+) {
     let i = if elliptical { minor } else { major / 2 };
     for x in -i..=i {
         for z in -i..=i {
@@ -533,8 +624,10 @@ fn smooth(l: &mut dyn WorldGenLevel, p: BlockPos, major: i32, h: i32, elliptical
                         l.set_block(q, 0, 3);
                         l.set_block(up(q, 1), 0, 3);
                     } else if iceberg_state(s) {
-                        let open =
-                            Dir::HORIZONTAL.iter().filter(|d| !iceberg_state(l.get_block(rel(q, **d)))).count();
+                        let open = Dir::HORIZONTAL
+                            .iter()
+                            .filter(|d| !iceberg_state(l.get_block(rel(q, **d))))
+                            .count();
                         if open >= 3 {
                             l.set_block(q, 0, 3);
                         }

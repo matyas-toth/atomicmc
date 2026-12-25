@@ -1,20 +1,25 @@
 //! Nether features.
 
 use super::super::data::block_state;
-use super::super::level::{empty, manhattan, off, up, within_manhattan, Rand, WorldGenLevel};
-use super::super::providers::{next_int_inclusive, IntP};
+use super::super::level::{Rand, WorldGenLevel, empty, manhattan, off, up, within_manhattan};
+use super::super::providers::{IntP, next_int_inclusive};
 use super::config::{Predicate, StateP};
 use super::st;
 use crate::behavior::can_survive;
 use crate::blocks;
-use crate::vredstone::{bid, bname, rel, seti, tagged, Dir};
+use crate::vredstone::{Dir, bid, bname, rel, seti, tagged};
 use atomic_data::state_bits;
 use atomic_protocol::types::BlockPos;
 use serde_json::Value;
 
 /// `GlowstoneFeature`.
 pub fn glowstone(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos) -> bool {
-    if !empty(l, p) || !matches!(bname(l.get_block(up(p, 1))), "netherrack" | "basalt" | "blackstone") {
+    if !empty(l, p)
+        || !matches!(
+            bname(l.get_block(up(p, 1))),
+            "netherrack" | "basalt" | "blackstone"
+        )
+    {
         return false;
     }
     let g = st("glowstone");
@@ -23,7 +28,13 @@ pub fn glowstone(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos) -> bool {
         let x = r.next_int(8) - r.next_int(8);
         let y = -r.next_int(12);
         let q = off(p, x, y, r.next_int(8) - r.next_int(8));
-        if empty(l, q) && Dir::ALL.iter().filter(|d| l.get_block(rel(q, **d)) == g).count() == 1 {
+        if empty(l, q)
+            && Dir::ALL
+                .iter()
+                .filter(|d| l.get_block(rel(q, **d)) == g)
+                .count()
+                == 1
+        {
             l.set_block(q, g, 2);
         }
     }
@@ -60,7 +71,13 @@ fn basalt_at(l: &dyn WorldGenLevel, p: BlockPos) -> bool {
 }
 
 /// `BasaltColumnsFeature`.
-pub fn basalt_columns(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos, reach: &IntP, height: &IntP) -> bool {
+pub fn basalt_columns(
+    l: &mut dyn WorldGenLevel,
+    r: Rand,
+    p: BlockPos,
+    reach: &IntP,
+    height: &IntP,
+) -> bool {
     if !basalt_at(l, p) {
         return false;
     }
@@ -185,7 +202,15 @@ pub fn basalt_pillar(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos) -> bool {
 }
 
 /// `DeltaFeature`.
-pub fn delta(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos, contents: u16, rim: u16, size: &IntP, rim_size: &IntP) -> bool {
+pub fn delta(
+    l: &mut dyn WorldGenLevel,
+    r: Rand,
+    p: BlockPos,
+    contents: u16,
+    rim: u16,
+    size: &IntP,
+    rim_size: &IntP,
+) -> bool {
     let has_rim = r.next_f64() < 0.9;
     let a = if has_rim { rim_size.sample(r) } else { 0 };
     let b = if has_rim { rim_size.sample(r) } else { 0 };
@@ -197,12 +222,20 @@ pub fn delta(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos, contents: u16, rim
         if bid(s) == bid(contents)
             || matches!(
                 bname(s),
-                "bedrock" | "nether_bricks" | "nether_brick_fence" | "nether_brick_stairs" | "nether_wart" | "chest" | "spawner"
+                "bedrock"
+                    | "nether_bricks"
+                    | "nether_brick_fence"
+                    | "nether_brick_stairs"
+                    | "nether_wart"
+                    | "chest"
+                    | "spawner"
             )
         {
             return false;
         }
-        Dir::ALL.iter().all(|d| empty(l, rel(q, *d)) == (*d == Dir::Up))
+        Dir::ALL
+            .iter()
+            .all(|d| empty(l, rel(q, *d)) == (*d == Dir::Up))
     };
     let mut any = false;
     for q in within_manhattan(p, sx, 0, sz) {
@@ -225,7 +258,14 @@ pub fn delta(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos, contents: u16, rim
 }
 
 /// `ReplaceBlobsFeature`.
-pub fn replace_blobs(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos, target: u16, state: u16, radius: &IntP) -> bool {
+pub fn replace_blobs(
+    l: &mut dyn WorldGenLevel,
+    r: Rand,
+    p: BlockPos,
+    target: u16,
+    state: u16,
+    radius: &IntP,
+) -> bool {
     let t = bid(target);
     let mut q = BlockPos::new(p.x, p.y.clamp(l.min_y() + 1, l.max_y()), p.z);
     loop {
@@ -253,7 +293,14 @@ pub fn replace_blobs(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos, target: u1
 }
 
 /// `NetherForestVegetationFeature`.
-pub fn vegetation(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos, state: &StateP, w: i32, h: i32) -> bool {
+pub fn vegetation(
+    l: &mut dyn WorldGenLevel,
+    r: Rand,
+    p: BlockPos,
+    state: &StateP,
+    w: i32,
+    h: i32,
+) -> bool {
     if !tagged(l.get_block(up(p, -1)), "nylium") || p.y < l.min_y() + 1 || p.y + 1 > l.max_y() {
         return false;
     }
@@ -431,7 +478,13 @@ pub fn weeping_vines(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos) -> bool {
         let x = r.next_int(6) - r.next_int(6);
         let y = r.next_int(2) - r.next_int(5);
         let q = off(p, x, y, r.next_int(6) - r.next_int(6));
-        if empty(l, q) && Dir::ALL.iter().filter(|d| wart_support(l.get_block(rel(q, **d)))).count() == 1 {
+        if empty(l, q)
+            && Dir::ALL
+                .iter()
+                .filter(|d| wart_support(l.get_block(rel(q, **d))))
+                .count()
+                == 1
+        {
             l.set_block(q, wart, 2);
         }
     }
@@ -454,11 +507,22 @@ pub fn weeping_vines(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos) -> bool {
 }
 
 fn bad_twisting_spot(l: &dyn WorldGenLevel, p: BlockPos) -> bool {
-    !empty(l, p) || !matches!(bname(l.get_block(up(p, -1))), "netherrack" | "warped_nylium" | "warped_wart_block")
+    !empty(l, p)
+        || !matches!(
+            bname(l.get_block(up(p, -1))),
+            "netherrack" | "warped_nylium" | "warped_wart_block"
+        )
 }
 
 /// `TwistingVinesFeature`.
-pub fn twisting_vines(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos, w: i32, h: i32, max: i32) -> bool {
+pub fn twisting_vines(
+    l: &mut dyn WorldGenLevel,
+    r: Rand,
+    p: BlockPos,
+    w: i32,
+    h: i32,
+    max: i32,
+) -> bool {
     if bad_twisting_spot(l, p) {
         return false;
     }

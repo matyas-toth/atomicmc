@@ -1,12 +1,12 @@
 //! `OreFeature` and `ScatteredOreFeature`.
 
 use super::super::data::{block_state, f32_of, i32_of};
-use super::super::level::{off, HeightmapKind, Rand, WorldGenLevel};
+use super::super::level::{HeightmapKind, Rand, WorldGenLevel, off};
 use super::super::noise::{floor, lerp};
 use super::config::RuleTest;
 use crate::blocks;
 use crate::placement::mth_sin;
-use crate::vredstone::{rel, Dir};
+use crate::vredstone::{Dir, rel};
 use atomic_protocol::types::BlockPos;
 use serde_json::Value;
 
@@ -35,8 +35,13 @@ impl Ore {
         let s = l.get_block(p);
         for (t, new) in &self.targets {
             if t.test(s, r) {
-                let skip_air_check = self.discard <= 0.0 || (self.discard < 1.0 && r.next_f32() >= self.discard);
-                if skip_air_check || !Dir::ALL.iter().any(|d| blocks::is_air(l.get_block(rel(p, *d)))) {
+                let skip_air_check =
+                    self.discard <= 0.0 || (self.discard < 1.0 && r.next_f32() >= self.discard);
+                if skip_air_check
+                    || !Dir::ALL
+                        .iter()
+                        .any(|d| blocks::is_air(l.get_block(rel(p, *d))))
+                {
                     l.set_block(p, *new, 2);
                     return true;
                 }
@@ -69,7 +74,15 @@ impl Ore {
         false
     }
 
-    fn fill(&self, l: &mut dyn WorldGenLevel, r: Rand, e: [f64; 6], b: (i32, i32, i32), w: i32, h: i32) -> bool {
+    fn fill(
+        &self,
+        l: &mut dyn WorldGenLevel,
+        r: Rand,
+        e: [f64; 6],
+        b: (i32, i32, i32),
+        w: i32,
+        h: i32,
+    ) -> bool {
         let n = self.size as usize;
         let mut seen = vec![0u64; ((w * h * w) as usize >> 6) + 1];
         let mut balls: Vec<[f64; 4]> = Vec::with_capacity(n);
@@ -78,7 +91,12 @@ impl Ore {
             let t = f as f64;
             let d3 = r.next_f64() * n as f64 / 16.0;
             let rad = ((mth_sin(std::f32::consts::PI * f) + 1.0) as f64 * d3 + 1.0) / 2.0;
-            balls.push([lerp(t, e[0], e[1]), lerp(t, e[4], e[5]), lerp(t, e[2], e[3]), rad]);
+            balls.push([
+                lerp(t, e[0], e[1]),
+                lerp(t, e[4], e[5]),
+                lerp(t, e[2], e[3]),
+                rad,
+            ]);
         }
         for i in 0..n.saturating_sub(1) {
             if balls[i][3] <= 0.0 {

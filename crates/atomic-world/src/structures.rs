@@ -42,7 +42,14 @@ pub enum StructureKind {
 /// Find the deterministic structure center `(cx_block, cz_block)` inside a spacing grid cell
 /// (vanilla `RandomSpreadStructurePlacement` salt + spacing/separation).
 #[inline]
-pub fn grid_structure_chunk(seed: u64, salt: u64, spacing: i32, separation: i32, cx: i32, cz: i32) -> (i32, i32) {
+pub fn grid_structure_chunk(
+    seed: u64,
+    salt: u64,
+    spacing: i32,
+    separation: i32,
+    cx: i32,
+    cz: i32,
+) -> (i32, i32) {
     let rx = cx.div_euclid(spacing);
     let rz = cz.div_euclid(spacing);
     let h = region_hash(seed, salt, rx, rz);
@@ -55,10 +62,12 @@ pub fn grid_structure_chunk(seed: u64, salt: u64, spacing: i32, separation: i32,
 /// Return the nearest Stronghold chunk if `(cx, cz)` is inside a Stronghold 1st-ring center.
 pub fn stronghold_center_for_chunk(seed: u64, cx: i32, cz: i32) -> Option<(i32, i32)> {
     // Vanilla 1st ring: 3 strongholds at radius 1280..2816 blocks (chunks 80..176)
-    let base_angle = ((splitmix64(seed ^ 0x570A_601D) & 0xFFFF) as f64 / 65536.0) * std::f64::consts::TAU;
+    let base_angle =
+        ((splitmix64(seed ^ 0x570A_601D) & 0xFFFF) as f64 / 65536.0) * std::f64::consts::TAU;
     for i in 0..3 {
         let angle = base_angle + (i as f64) * (std::f64::consts::TAU / 3.0);
-        let r = 1408.0 + ((splitmix64(seed ^ (0x570A_601D + i as u64)) & 0xFF) as f64 / 256.0) * 1024.0;
+        let r =
+            1408.0 + ((splitmix64(seed ^ (0x570A_601D + i as u64)) & 0xFF) as f64 / 256.0) * 1024.0;
         let sx = (angle.cos() * r).round() as i32;
         let sz = (angle.sin() * r).round() as i32;
         if (cx * 16 + 8 - sx).abs() <= 16 && (cz * 16 + 8 - sz).abs() <= 16 {
@@ -107,14 +116,37 @@ pub fn stamp_overworld_structures_section(
     if vcx == cx && vcz == cz && surf_center >= 63 && surf_center <= 110 {
         let is_village_biome = matches!(
             bname,
-            "plains" | "sunflower_plains" | "meadow" | "desert" | "savanna" | "taiga" | "snowy_plains" | "snowy_taiga"
+            "plains"
+                | "sunflower_plains"
+                | "meadow"
+                | "desert"
+                | "savanna"
+                | "taiga"
+                | "snowy_plains"
+                | "snowy_taiga"
         );
         if is_village_biome && sec_max_y >= surf_center - 2 && sec_min_y <= surf_center + 10 {
             let is_desert = bname == "desert";
-            let wall = if is_desert { blk("sandstone", blocks::SAND) } else { blocks::OAK_PLANKS };
-            let pillar = if is_desert { blk("cut_sandstone", blocks::SAND) } else { blocks::OAK_LOG };
-            let floor = if is_desert { blk("smooth_sandstone", blocks::SAND) } else { blocks::COBBLESTONE };
-            let roof = if is_desert { blk("sandstone", blocks::SAND) } else { blocks::OAK_PLANKS };
+            let wall = if is_desert {
+                blk("sandstone", blocks::SAND)
+            } else {
+                blocks::OAK_PLANKS
+            };
+            let pillar = if is_desert {
+                blk("cut_sandstone", blocks::SAND)
+            } else {
+                blocks::OAK_LOG
+            };
+            let floor = if is_desert {
+                blk("smooth_sandstone", blocks::SAND)
+            } else {
+                blocks::COBBLESTONE
+            };
+            let roof = if is_desert {
+                blk("sandstone", blocks::SAND)
+            } else {
+                blocks::OAK_PLANKS
+            };
             let sy = surf_center;
 
             // House footprint: (bx0+2..=bx0+8, bz0+2..=bz0+8), height 5
@@ -152,7 +184,17 @@ pub fn stamp_overworld_structures_section(
             for wx in (bx0 + 11)..=(bx0 + 14) {
                 for wz in (bz0 + 10)..=(bz0 + 13) {
                     let edge = wx == bx0 + 11 || wx == bx0 + 14 || wz == bz0 + 10 || wz == bz0 + 13;
-                    set(dense, wx, sy, wz, if edge { blocks::COBBLESTONE } else { blocks::WATER });
+                    set(
+                        dense,
+                        wx,
+                        sy,
+                        wz,
+                        if edge {
+                            blocks::COBBLESTONE
+                        } else {
+                            blocks::WATER
+                        },
+                    );
                     if edge {
                         set(dense, wx, sy + 1, wz, blocks::COBBLESTONE);
                     } else {
@@ -195,7 +237,11 @@ pub fn stamp_overworld_structures_section(
                         let edge = dx.abs() == r || dz.abs() == r || layer == 0 || layer == 6;
                         let st = if layer == 0 && dx == 0 && dz == 0 {
                             blue
-                        } else if layer == 0 && (dx.abs() == 2 || dz.abs() == 2) && dx.abs() <= 2 && dz.abs() <= 2 {
+                        } else if layer == 0
+                            && (dx.abs() == 2 || dz.abs() == 2)
+                            && dx.abs() <= 2
+                            && dz.abs() <= 2
+                        {
                             orange
                         } else if edge {
                             ss
@@ -217,7 +263,9 @@ pub fn stamp_overworld_structures_section(
                             blocks::TNT
                         } else if dy == 8 && dx == 0 && dz == 0 {
                             blocks::OAK_PRESSURE_PLATE
-                        } else if dy == 8 && ((dx.abs() == 1 && dz == 0) || (dz.abs() == 1 && dx == 0)) {
+                        } else if dy == 8
+                            && ((dx.abs() == 1 && dz == 0) || (dz.abs() == 1 && dx == 0))
+                        {
                             blocks::CHEST
                         } else if edge {
                             ss
@@ -243,7 +291,11 @@ pub fn stamp_overworld_structures_section(
                     let edge = wx == bx0 + 4 || wx == bx0 + 10 || wz == bz0 + 4 || wz == bz0 + 10;
                     for dy in 0..=4 {
                         let st = if dy == 0 {
-                            if ((wx + wz) & 1) == 0 { mossy } else { blocks::COBBLESTONE }
+                            if ((wx + wz) & 1) == 0 {
+                                mossy
+                            } else {
+                                blocks::COBBLESTONE
+                            }
                         } else if edge || dy == 4 {
                             blocks::COBBLESTONE
                         } else {

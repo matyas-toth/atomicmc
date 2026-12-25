@@ -1,11 +1,11 @@
 //! End features and the void start platform.
 
-use super::super::level::{between, empty, off, shuffle, up, Rand, WorldGenLevel};
+use super::super::level::{Rand, WorldGenLevel, between, empty, off, shuffle, up};
 use super::super::noise::floor;
 use super::super::random::{LegacyRandom, RandomSource};
 use super::st;
 use super::tree::random_horizontal;
-use crate::vredstone::{bname, rel, setb, seti, Dir};
+use crate::vredstone::{Dir, bname, rel, setb, seti};
 use atomic_protocol::types::BlockPos;
 use std::f64::consts::PI;
 
@@ -53,7 +53,10 @@ pub fn spikes(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos, invulnerable: boo
 pub fn place_spike(l: &mut dyn WorldGenLevel, r: Rand, s: EndSpike, invulnerable: bool) {
     let obsidian = st("obsidian");
     let n = s.radius;
-    for q in between(BlockPos::new(s.x - n, l.min_y(), s.z - n), BlockPos::new(s.x + n, s.height + 10, s.z + n)) {
+    for q in between(
+        BlockPos::new(s.x - n, l.min_y(), s.z - n),
+        BlockPos::new(s.x + n, s.height + 10, s.z + n),
+    ) {
         let (dx, dz) = (q.x - s.x, q.z - s.z);
         if dx * dx + dz * dz <= n * n + 1 && q.y < s.height {
             l.set_block(q, obsidian, 3);
@@ -87,7 +90,10 @@ pub fn place_spike(l: &mut dyn WorldGenLevel, r: Rand, s: EndSpike, invulnerable
     l.add_entity(
         "minecraft:end_crystal",
         [s.x as f64 + 0.5, (s.height + 1) as f64, s.z as f64 + 0.5],
-        format!("{{Invulnerable:{}b,Rotation:[{yaw}f,0.0f],ShowBottom:1b}}", invulnerable as u8),
+        format!(
+            "{{Invulnerable:{}b,Rotation:[{yaw}f,0.0f],ShowBottom:1b}}",
+            invulnerable as u8
+        ),
     );
     let c = BlockPos::new(s.x, s.height + 1, s.z);
     l.set_block(up(c, -1), st("bedrock"), 3);
@@ -133,7 +139,12 @@ pub fn platform(l: &mut dyn WorldGenLevel, p: BlockPos) -> bool {
 }
 
 /// `EndGatewayFeature`.
-pub fn gateway(l: &mut dyn WorldGenLevel, p: BlockPos, exit: Option<BlockPos>, exact: bool) -> bool {
+pub fn gateway(
+    l: &mut dyn WorldGenLevel,
+    p: BlockPos,
+    exit: Option<BlockPos>,
+    exact: bool,
+) -> bool {
     let bedrock = st("bedrock");
     for q in between(off(p, -1, -2, -1), off(p, 1, 2, 1)) {
         let (x, y, z) = (q.x == p.x, q.y == p.y, q.z == p.z);
@@ -144,7 +155,10 @@ pub fn gateway(l: &mut dyn WorldGenLevel, p: BlockPos, exit: Option<BlockPos>, e
                 l.set_block_entity(
                     q,
                     "minecraft:end_gateway",
-                    format!("{{Age:0L,ExactTeleport:{}b,exit_portal:[I;{},{},{}]}}", exact as u8, e.x, e.y, e.z),
+                    format!(
+                        "{{Age:0L,ExactTeleport:{}b,exit_portal:[I;{},{},{}]}}",
+                        exact as u8, e.x, e.y, e.z
+                    ),
                 );
             }
         } else if y {
@@ -162,13 +176,19 @@ fn chorus_state(l: &dyn WorldGenLevel, p: BlockPos) -> u16 {
     let mut s = st("chorus_plant");
     for d in Dir::ALL {
         let n = bname(l.get_block(rel(p, d)));
-        s = setb(s, d.name(), matches!(n, "chorus_plant" | "chorus_flower") || d == Dir::Down && n == "end_stone");
+        s = setb(
+            s,
+            d.name(),
+            matches!(n, "chorus_plant" | "chorus_flower") || d == Dir::Down && n == "end_stone",
+        );
     }
     s
 }
 
 fn chorus_free(l: &dyn WorldGenLevel, p: BlockPos, except: Option<Dir>) -> bool {
-    Dir::HORIZONTAL.iter().all(|d| Some(*d) == except || empty(l, rel(p, *d)))
+    Dir::HORIZONTAL
+        .iter()
+        .all(|d| Some(*d) == except || empty(l, rel(p, *d)))
 }
 
 /// `ChorusPlantFeature` (`ChorusFlowerBlock.generatePlant`).
@@ -237,7 +257,11 @@ pub fn void_start_platform(l: &mut dyn WorldGenLevel, p: BlockPos) -> bool {
     for z in cz * 16..cz * 16 + 16 {
         for x in cx * 16..cx * 16 + 16 {
             if (x - 8).abs().max((z - 8).abs()) <= 16 {
-                let s = if x == 8 && z == 8 { "cobblestone" } else { "stone" };
+                let s = if x == 8 && z == 8 {
+                    "cobblestone"
+                } else {
+                    "stone"
+                };
                 l.set_block(BlockPos::new(x, y, z), st(s), 2);
             }
         }

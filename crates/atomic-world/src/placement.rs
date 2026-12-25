@@ -2,7 +2,7 @@
 //! block class, `BlockItem.place` (including standing/wall and two-block items) and
 //! `setPlacedBy`.
 
-use atomic_data::{block_class, is_instance, state_bits, BlockClass as C};
+use atomic_data::{BlockClass as C, block_class, is_instance, state_bits};
 use atomic_protocol::types::BlockPos;
 
 use crate::behavior::{self, can_survive, is};
@@ -11,8 +11,8 @@ use crate::fluids::{self, Fluid};
 use crate::overlay::TenantWorld;
 use crate::shapes;
 use crate::vredstone::{
-    self as eng, bid, bname, face_sturdy, facing, flag, has_neighbor_signal, int, prop, rel, schedule_tick, set, set_block, setb, seti,
-    tagged, Cx, Dir, prio, UPDATE_ALL, UPDATE_LIMIT,
+    self as eng, Cx, Dir, UPDATE_ALL, UPDATE_LIMIT, bid, bname, face_sturdy, facing, flag,
+    has_neighbor_signal, int, prio, prop, rel, schedule_tick, set, set_block, setb, seti, tagged,
 };
 
 /// `Mth.sin` (65536-entry table).
@@ -117,7 +117,17 @@ impl PlaceCtx {
         sneaking: bool,
         item: &'static str,
     ) -> Self {
-        let mut c = PlaceCtx { pos: clicked, face, click, inside, replacing_clicked: true, yaw, pitch, sneaking, item };
+        let mut c = PlaceCtx {
+            pos: clicked,
+            face,
+            click,
+            inside,
+            replacing_clicked: true,
+            yaw,
+            pitch,
+            sneaking,
+            item,
+        };
         c.replacing_clicked = can_be_replaced(w.get_block(clicked), &c);
         if !c.replacing_clicked {
             c.pos = rel(clicked, face);
@@ -128,8 +138,22 @@ impl PlaceCtx {
     /// `BlockPlaceContext.at(context, pos, direction)`.
     fn at(&self, w: &TenantWorld, pos: BlockPos, d: Dir) -> Self {
         let (dx, dy, dz) = d.offset();
-        let click = [pos.x as f64 + 0.5 + dx as f64 * 0.5, pos.y as f64 + 0.5 + dy as f64 * 0.5, pos.z as f64 + 0.5 + dz as f64 * 0.5];
-        PlaceCtx::new(w, pos, d, click, false, self.yaw, self.pitch, self.sneaking, self.item)
+        let click = [
+            pos.x as f64 + 0.5 + dx as f64 * 0.5,
+            pos.y as f64 + 0.5 + dy as f64 * 0.5,
+            pos.z as f64 + 0.5 + dz as f64 * 0.5,
+        ];
+        PlaceCtx::new(
+            w,
+            pos,
+            d,
+            click,
+            false,
+            self.yaw,
+            self.pitch,
+            self.sneaking,
+            self.item,
+        )
     }
 
     pub fn can_place(&self, w: &TenantWorld) -> bool {
@@ -176,9 +200,10 @@ pub fn can_be_replaced(st: u16, c: &PlaceCtx) -> bool {
         C::LeafLitterBlock => stack("segment_amount") || base,
         C::SeaPickleBlock => stack("pickles") || base,
         C::TurtleEggBlock => stack("eggs") || base,
-        C::MultifaceBlock | C::GlowLichenBlock | C::SculkVeinBlock | C::MultifaceSpreadeableBlock => {
-            !same || Dir::ALL.iter().any(|d| !flag(st, d.name()))
-        }
+        C::MultifaceBlock
+        | C::GlowLichenBlock
+        | C::SculkVeinBlock
+        | C::MultifaceSpreadeableBlock => !same || Dir::ALL.iter().any(|d| !flag(st, d.name())),
         C::PitcherCropBlock => false,
         C::ScaffoldingBlock => same,
         C::SnowLayerBlock => {
@@ -189,7 +214,9 @@ pub fn can_be_replaced(st: u16, c: &PlaceCtx) -> bool {
                 l == 1
             }
         }
-        C::VineBlock => ["up", "north", "east", "south", "west"].iter().any(|n| !flag(st, n)),
+        C::VineBlock => ["up", "north", "east", "south", "west"]
+            .iter()
+            .any(|n| !flag(st, n)),
         _ if is_instance(st, C::GrowingPlantBodyBlock) => {
             let head = bname(st).trim_end_matches("_plant");
             base && !(c.item == head || (head == "cave_vines" && c.item == "glow_berries"))
@@ -234,14 +261,20 @@ fn door_hinge(w: &TenantWorld, c: &PlaceCtx) -> &'static str {
     let (l, r) = (d.ccw(), d.cw());
     let full = |p: BlockPos| atomic_data::state_props::full_block(w.get_block(p));
     let (ls, rs) = (w.get_block(rel(pos, l)), w.get_block(rel(pos, r)));
-    let i = -(full(rel(pos, l)) as i32) - full(rel(above, l)) as i32 + full(rel(pos, r)) as i32 + full(rel(above, r)) as i32;
+    let i = -(full(rel(pos, l)) as i32) - full(rel(above, l)) as i32
+        + full(rel(pos, r)) as i32
+        + full(rel(above, r)) as i32;
     let door = |s: u16| is_instance(s, C::DoorBlock) && prop(s, "half") == Some("lower");
     let (ld, rd) = (door(ls), door(rs));
     if (!ld || rd) && i <= 0 {
         if (!rd || ld) && i >= 0 {
             let (sx, _, sz) = d.offset();
             let (dx, dz) = (c.click[0] - pos.x as f64, c.click[2] - pos.z as f64);
-            if (sx < 0 && dz < 0.5) || (sx > 0 && dz > 0.5) || (sz < 0 && dx > 0.5) || (sz > 0 && dx < 0.5) {
+            if (sx < 0 && dz < 0.5)
+                || (sx > 0 && dz > 0.5)
+                || (sz < 0 && dx > 0.5)
+                || (sz > 0 && dx < 0.5)
+            {
                 "right"
             } else {
                 "left"
@@ -257,7 +290,11 @@ fn door_hinge(w: &TenantWorld, c: &PlaceCtx) -> &'static str {
 fn connections(w: &TenantWorld, pos: BlockPos, st: u16) -> u16 {
     let mut s = st;
     for d in Dir::HORIZONTAL {
-        s = setb(s, d.name(), behavior::connects_to(st, w.get_block(rel(pos, d)), d));
+        s = setb(
+            s,
+            d.name(),
+            behavior::connects_to(st, w.get_block(rel(pos, d)), d),
+        );
     }
     s
 }
@@ -275,7 +312,11 @@ pub fn state_for_placement(w: &mut TenantWorld, cx: &Cx, c: &PlaceCtx, d: u16) -
     let same_here = bid(here) == bid(d);
     // first horizontal looking direction whose opposite-facing state survives
     let wall = |w: &TenantWorld| {
-        c.nearest().into_iter().filter(|n| n.axis() != 1).map(|n| f(d, n.opposite())).find(|&s| can_survive(w, pos, s))
+        c.nearest()
+            .into_iter()
+            .filter(|n| n.axis() != 1)
+            .map(|n| f(d, n.opposite()))
+            .find(|&s| can_survive(w, pos, s))
     };
     let class = block_class(d);
     Some(match class {
@@ -299,29 +340,57 @@ pub fn state_for_placement(w: &mut TenantWorld, cx: &Cx, c: &PlaceCtx, d: u16) -
         }
         C::AnvilBlock => f(d, hd.cw()),
         C::DecoratedPotBlock | C::CalibratedSculkSensorBlock => wl(f(d, hd)),
-        C::CampfireBlock => setb(setb(wl(f(d, hd)), "signal_fire", is(below, "hay_block")), "lit", !water),
-        C::BarrelBlock | C::CommandBlock | C::DispenserBlock | C::DropperBlock | C::PistonBaseBlock => f(d, c.nearest_one().opposite()),
+        C::CampfireBlock => setb(
+            setb(wl(f(d, hd)), "signal_fire", is(below, "hay_block")),
+            "lit",
+            !water,
+        ),
+        C::BarrelBlock
+        | C::CommandBlock
+        | C::DispenserBlock
+        | C::DropperBlock
+        | C::PistonBaseBlock => f(d, c.nearest_one().opposite()),
         C::ObserverBlock => f(d, c.nearest_one()),
         C::AmethystClusterBlock | C::LightningRodBlock => wl(f(d, c.face)),
         C::ShulkerBoxBlock => f(d, c.face),
         C::EndRodBlock => {
             let b = w.get_block(rel(pos, c.face.opposite()));
-            f(d, if bid(b) == bid(d) && facing(b) == c.face { c.face.opposite() } else { c.face })
+            f(
+                d,
+                if bid(b) == bid(d) && facing(b) == c.face {
+                    c.face.opposite()
+                } else {
+                    c.face
+                },
+            )
         }
         C::HopperBlock => {
             let o = c.face.opposite();
-            setb(f(d, if o.axis() == 1 { Dir::Down } else { o }), "enabled", true)
+            setb(
+                f(d, if o.axis() == 1 { Dir::Down } else { o }),
+                "enabled",
+                true,
+            )
         }
-        C::RotatedPillarBlock | C::HayBlock | C::InfestedRotatedPillarBlock => set(d, "axis", axis_name),
+        C::RotatedPillarBlock | C::HayBlock | C::InfestedRotatedPillarBlock => {
+            set(d, "axis", axis_name)
+        }
         C::ChainBlock => wl(set(d, "axis", axis_name)),
         C::CreakingHeartBlock => set(d, "axis", axis_name),
         C::SkullBlock | C::PlayerHeadBlock | C::WitherSkullBlock => {
             let s = setb(d, "powered", has_neighbor_signal(w, cx, pos));
             seti(s, "rotation", rotation_segment(c.yaw))
         }
-        C::WallSkullBlock | C::PlayerWallHeadBlock | C::WitherWallSkullBlock | C::PiglinWallSkullBlock => {
+        C::WallSkullBlock
+        | C::PlayerWallHeadBlock
+        | C::WitherWallSkullBlock
+        | C::PiglinWallSkullBlock => {
             let s = setb(d, "powered", has_neighbor_signal(w, cx, pos));
-            let n = c.nearest().into_iter().filter(|n| n.axis() != 1).find(|&n| !can_be_replaced(w.get_block(rel(pos, n)), c))?;
+            let n = c
+                .nearest()
+                .into_iter()
+                .filter(|n| n.axis() != 1)
+                .find(|&n| !can_be_replaced(w.get_block(rel(pos, n)), c))?;
             f(s, n.opposite())
         }
         C::BambooStalkBlock => {
@@ -349,11 +418,19 @@ pub fn state_for_placement(w: &mut TenantWorld, cx: &Cx, c: &PlaceCtx, d: u16) -
         | C::CoralPlantBlock
         | C::CoralFanBlock
         | C::ConduitBlock => setb(d, "waterlogged", full_water(w, pos)),
-        C::BaseCoralWallFanBlock | C::CoralWallFanBlock => setb(wall(w)?, "waterlogged", full_water(w, pos)),
-        C::FireBlock | C::SoulFireBlock => behavior::fire_state(w, pos),
-        C::RailBlock | C::PoweredRailBlock | C::DetectorRailBlock => {
-            wl(set(d, "shape", if hd.axis() == 0 { "east_west" } else { "north_south" }))
+        C::BaseCoralWallFanBlock | C::CoralWallFanBlock => {
+            setb(wall(w)?, "waterlogged", full_water(w, pos))
         }
+        C::FireBlock | C::SoulFireBlock => behavior::fire_state(w, pos),
+        C::RailBlock | C::PoweredRailBlock | C::DetectorRailBlock => wl(set(
+            d,
+            "shape",
+            if hd.axis() == 0 {
+                "east_west"
+            } else {
+                "north_south"
+            },
+        )),
         C::BedBlock => {
             if !can_be_replaced(w.get_block(rel(pos, hd)), c) {
                 return None;
@@ -363,16 +440,35 @@ pub fn state_for_placement(w: &mut TenantWorld, cx: &Cx, c: &PlaceCtx, d: u16) -
         C::BellBlock => {
             let cf = c.face;
             if cf.axis() == 1 {
-                let s = f(set(d, "attachment", if cf == Dir::Down { "ceiling" } else { "floor" }), hd);
+                let s = f(
+                    set(
+                        d,
+                        "attachment",
+                        if cf == Dir::Down { "ceiling" } else { "floor" },
+                    ),
+                    hd,
+                );
                 return can_survive(w, pos, s).then_some(s);
             }
             let sturdy = |s: Dir| face_sturdy(w.get_block(rel(pos, s)), s.opposite());
             let double = sturdy(cf) && sturdy(cf.opposite());
-            let s = set(f(d, cf.opposite()), "attachment", if double { "double_wall" } else { "single_wall" });
+            let s = set(
+                f(d, cf.opposite()),
+                "attachment",
+                if double { "double_wall" } else { "single_wall" },
+            );
             if can_survive(w, pos, s) {
                 return Some(s);
             }
-            let s = set(s, "attachment", if face_sturdy(below, Dir::Up) { "floor" } else { "ceiling" });
+            let s = set(
+                s,
+                "attachment",
+                if face_sturdy(below, Dir::Up) {
+                    "floor"
+                } else {
+                    "ceiling"
+                },
+            );
             return can_survive(w, pos, s).then_some(s);
         }
         C::BigDripleafBlock => {
@@ -407,7 +503,11 @@ pub fn state_for_placement(w: &mut TenantWorld, cx: &Cx, c: &PlaceCtx, d: u16) -
                     }
                 }
             }
-            let r = if attached { rotation_segment(c.yaw + 180.0) } else { segment_of_dir(looking.opposite()) };
+            let r = if attached {
+                rotation_segment(c.yaw + 180.0)
+            } else {
+                segment_of_dir(looking.opposite())
+            };
             wl(seti(setb(d, "attached", attached), "rotation", r))
         }
         C::ChestBlock | C::TrappedChestBlock => {
@@ -421,7 +521,11 @@ pub fn state_for_placement(w: &mut TenantWorld, cx: &Cx, c: &PlaceCtx, d: u16) -
                 if let Some(p) = partner(c.face.opposite()) {
                     if p.axis() != c.face.axis() {
                         o = p;
-                        t = if p.ccw() == c.face.opposite() { "right" } else { "left" };
+                        t = if p.ccw() == c.face.opposite() {
+                            "right"
+                        } else {
+                            "left"
+                        };
                     }
                 }
             }
@@ -435,7 +539,12 @@ pub fn state_for_placement(w: &mut TenantWorld, cx: &Cx, c: &PlaceCtx, d: u16) -
             wl(set(f(d, o), "type", t))
         }
         C::ChorusPlantBlock => crate::random_tick::chorus_plant_state(w, pos),
-        C::CocoaBlock => c.nearest().into_iter().filter(|n| n.axis() != 1).map(|n| f(d, n)).find(|&s| can_survive(w, pos, s))?,
+        C::CocoaBlock => c
+            .nearest()
+            .into_iter()
+            .filter(|n| n.axis() != 1)
+            .map(|n| f(d, n))
+            .find(|&s| can_survive(w, pos, s))?,
         C::ConcretePowderBlock => {
             // shouldSolidify: the replaced block is water, or water touches the position
             if fluid(w, pos).kind == fluids::WATER || behavior::concrete_touches_liquid(w, pos) {
@@ -445,7 +554,10 @@ pub fn state_for_placement(w: &mut TenantWorld, cx: &Cx, c: &PlaceCtx, d: u16) -
             }
         }
         C::CoralBlock => {
-            if !Dir::ALL.iter().any(|&n| fluid(w, rel(pos, n)).kind == fluids::WATER) {
+            if !Dir::ALL
+                .iter()
+                .any(|&n| fluid(w, rel(pos, n)).kind == fluids::WATER)
+            {
                 let t = 60 + w.rand_int(40) as u64;
                 schedule_tick(w, cx, pos, bid(d), t, prio::NORMAL);
             }
@@ -458,7 +570,11 @@ pub fn state_for_placement(w: &mut TenantWorld, cx: &Cx, c: &PlaceCtx, d: u16) -
                 Dir::Up => hd,
                 _ => Dir::Up,
             };
-            let s = set(d, "orientation", &format!("{}_{}", front.name(), top.name()));
+            let s = set(
+                d,
+                "orientation",
+                &format!("{}_{}", front.name(), top.name()),
+            );
             setb(s, "triggered", has_neighbor_signal(w, cx, pos))
         }
         C::DirtPathBlock => {
@@ -491,7 +607,11 @@ pub fn state_for_placement(w: &mut TenantWorld, cx: &Cx, c: &PlaceCtx, d: u16) -
                 return None;
             }
             match class {
-                C::SmallDripleafBlock => setb(f(d, hd.opposite()), "waterlogged", fluid(w, pos).kind == fluids::WATER),
+                C::SmallDripleafBlock => setb(
+                    f(d, hd.opposite()),
+                    "waterlogged",
+                    fluid(w, pos).kind == fluids::WATER,
+                ),
                 C::TallSeagrassBlock => {
                     if !full_water(w, above) {
                         return None;
@@ -505,7 +625,10 @@ pub fn state_for_placement(w: &mut TenantWorld, cx: &Cx, c: &PlaceCtx, d: u16) -
             let mut found = None;
             for n in c.nearest() {
                 let s = if n.axis() == 1 {
-                    f(set(d, "face", if n == Dir::Up { "ceiling" } else { "floor" }), hd)
+                    f(
+                        set(d, "face", if n == Dir::Up { "ceiling" } else { "floor" }),
+                        hd,
+                    )
                 } else {
                     f(set(d, "face", "wall"), n.opposite())
                 };
@@ -520,12 +643,26 @@ pub fn state_for_placement(w: &mut TenantWorld, cx: &Cx, c: &PlaceCtx, d: u16) -
         C::WallBlock => behavior::wall_placement(w, pos, wl(d)),
         C::FenceGateBlock => {
             let p = has_neighbor_signal(w, cx, pos);
-            let sides = if hd.axis() == 2 { [Dir::West, Dir::East] } else { [Dir::North, Dir::South] };
-            let in_wall = sides.iter().any(|&s| tagged(w.get_block(rel(pos, s)), "walls"));
-            setb(setb(setb(f(d, hd), "open", p), "powered", p), "in_wall", in_wall)
+            let sides = if hd.axis() == 2 {
+                [Dir::West, Dir::East]
+            } else {
+                [Dir::North, Dir::South]
+            };
+            let in_wall = sides
+                .iter()
+                .any(|&s| tagged(w.get_block(rel(pos, s)), "walls"));
+            setb(
+                setb(setb(f(d, hd), "open", p), "powered", p),
+                "in_wall",
+                in_wall,
+            )
         }
         C::FlowerBedBlock | C::LeafLitterBlock => {
-            let amount = if class == C::FlowerBedBlock { "flower_amount" } else { "segment_amount" };
+            let amount = if class == C::FlowerBedBlock {
+                "flower_amount"
+            } else {
+                "segment_amount"
+            };
             if same_here {
                 seti(here, amount, (int(here, amount) + 1).min(4))
             } else {
@@ -536,7 +673,11 @@ pub fn state_for_placement(w: &mut TenantWorld, cx: &Cx, c: &PlaceCtx, d: u16) -
             if class == C::KelpBlock && !full_water(w, pos) {
                 return None;
             }
-            let growth = if class == C::TwistingVinesBlock || class == C::KelpBlock { Dir::Up } else { Dir::Down };
+            let growth = if class == C::TwistingVinesBlock || class == C::KelpBlock {
+                Dir::Up
+            } else {
+                Dir::Down
+            };
             let n = bname(w.get_block(rel(pos, growth)));
             let body = format!("{}_plant", bname(d));
             if n == bname(d) || n == body {
@@ -563,8 +704,16 @@ pub fn state_for_placement(w: &mut TenantWorld, cx: &Cx, c: &PlaceCtx, d: u16) -
             s
         }
         C::JigsawBlock => {
-            let top = if c.face.axis() == 1 { hd.opposite() } else { Dir::Up };
-            set(d, "orientation", &format!("{}_{}", c.face.name(), top.name()))
+            let top = if c.face.axis() == 1 {
+                hd.opposite()
+            } else {
+                Dir::Up
+            };
+            set(
+                d,
+                "orientation",
+                &format!("{}_{}", c.face.name(), top.name()),
+            )
         }
         C::LadderBlock => {
             if !c.replacing_clicked {
@@ -590,9 +739,14 @@ pub fn state_for_placement(w: &mut TenantWorld, cx: &Cx, c: &PlaceCtx, d: u16) -
         }
         C::MangrovePropaguleBlock => seti(wl(d), "age", 4),
         C::MossyCarpetBlock => behavior::moss_carpet_updated(w, pos, d, true),
-        C::MultifaceBlock | C::GlowLichenBlock | C::SculkVeinBlock | C::MultifaceSpreadeableBlock => {
+        C::MultifaceBlock
+        | C::GlowLichenBlock
+        | C::SculkVeinBlock
+        | C::MultifaceSpreadeableBlock => {
             let base = if same_here { here } else { wl(d) };
-            let n = c.nearest().into_iter().find(|&n| !(same_here && flag(here, n.name())) && behavior::multiface_can_attach(w, pos, n))?;
+            let n = c.nearest().into_iter().find(|&n| {
+                !(same_here && flag(here, n.name())) && behavior::multiface_can_attach(w, pos, n)
+            })?;
             setb(base, n.name(), true)
         }
         C::NoteBlock => eng::note_block_instrument(w, pos, d),
@@ -606,13 +760,21 @@ pub fn state_for_placement(w: &mut TenantWorld, cx: &Cx, c: &PlaceCtx, d: u16) -
                 return None;
             };
             let th = behavior::dripstone_thickness(w, pos, dir, !c.sneaking);
-            wl(set(set(d, "vertical_direction", dir.name()), "thickness", th))
+            wl(set(
+                set(d, "vertical_direction", dir.name()),
+                "thickness",
+                th,
+            ))
         }
         C::RedStoneWireBlock => eng::wire_connection_state(w, pos, eng::wire_cross(d)),
         C::RedstoneLampBlock => setb(d, "lit", has_neighbor_signal(w, cx, pos)),
         C::ScaffoldingBlock => {
             let dist = eng::scaffolding_distance(w, pos);
-            setb(seti(wl(d), "distance", dist), "bottom", dist > 0 && !is(below, "scaffolding"))
+            setb(
+                seti(wl(d), "distance", dist),
+                "bottom",
+                dist > 0 && !is(below, "scaffolding"),
+            )
         }
         C::SeaPickleBlock => {
             if same_here {
@@ -634,16 +796,29 @@ pub fn state_for_placement(w: &mut TenantWorld, cx: &Cx, c: &PlaceCtx, d: u16) -
                 d
             }
         }
-        C::SnowyDirtBlock | C::GrassBlock | C::MyceliumBlock => setb(d, "snowy", tagged(w.get_block(rel(pos, Dir::Up)), "snow")),
+        C::SnowyDirtBlock | C::GrassBlock | C::MyceliumBlock => {
+            setb(d, "snowy", tagged(w.get_block(rel(pos, Dir::Up)), "snow"))
+        }
         C::TripWireBlock => {
             let mut s = d;
             for n in Dir::HORIZONTAL {
                 let ns = w.get_block(rel(pos, n));
-                s = setb(s, n.name(), if is(ns, "tripwire_hook") { facing(ns) == n.opposite() } else { is(ns, "tripwire") });
+                s = setb(
+                    s,
+                    n.name(),
+                    if is(ns, "tripwire_hook") {
+                        facing(ns) == n.opposite()
+                    } else {
+                        is(ns, "tripwire")
+                    },
+                );
             }
             s
         }
-        C::TripWireHookBlock | C::WallBannerBlock | C::WallTorchBlock | C::RedstoneWallTorchBlock => wall(w)?,
+        C::TripWireHookBlock
+        | C::WallBannerBlock
+        | C::WallTorchBlock
+        | C::RedstoneWallTorchBlock => wall(w)?,
         C::WallSignBlock => wl(wall(w)?),
         C::TurtleEggBlock => {
             if same_here {
@@ -655,7 +830,10 @@ pub fn state_for_placement(w: &mut TenantWorld, cx: &Cx, c: &PlaceCtx, d: u16) -
         C::VineBlock => {
             let base = if same_here { here } else { d };
             for n in c.nearest() {
-                if n != Dir::Down && !(same_here && flag(here, n.name())) && behavior::vine_can_support(w, pos, n) {
+                if n != Dir::Down
+                    && !(same_here && flag(here, n.name()))
+                    && behavior::vine_can_support(w, pos, n)
+                {
                     return Some(setb(base, n.name(), true));
                 }
             }
@@ -689,9 +867,17 @@ pub fn state_for_placement(w: &mut TenantWorld, cx: &Cx, c: &PlaceCtx, d: u16) -
         }
         _ if is_instance(d, C::TrapDoorBlock) => {
             let mut s = if !c.replacing_clicked && c.face.axis() != 1 {
-                set(f(d, c.face), "half", if c.click_y() > 0.5 { "top" } else { "bottom" })
+                set(
+                    f(d, c.face),
+                    "half",
+                    if c.click_y() > 0.5 { "top" } else { "bottom" },
+                )
             } else {
-                set(f(d, hd.opposite()), "half", if c.face == Dir::Up { "bottom" } else { "top" })
+                set(
+                    f(d, hd.opposite()),
+                    "half",
+                    if c.face == Dir::Up { "bottom" } else { "top" },
+                )
             };
             if has_neighbor_signal(w, cx, pos) {
                 s = setb(setb(s, "open", true), "powered", true);
@@ -752,11 +938,7 @@ fn scaffolding_context(w: &TenantWorld, c: &PlaceCtx) -> Option<PlaceCtx> {
         return (eng::scaffolding_distance(w, c.pos) != 7).then_some(*c);
     }
     let d = if c.sneaking {
-        if c.inside {
-            c.face.opposite()
-        } else {
-            c.face
-        }
+        if c.inside { c.face.opposite() } else { c.face }
     } else if c.face == Dir::Up {
         c.horizontal()
     } else {
@@ -793,21 +975,33 @@ pub fn place(
     if !ctx.can_place(w) {
         return None;
     }
-    let c = if is(default, "scaffolding") { scaffolding_context(w, ctx)? } else { *ctx };
+    let c = if is(default, "scaffolding") {
+        scaffolding_context(w, ctx)?
+    } else {
+        *ctx
+    };
     let pos = c.pos;
     if pos.y < w.dimension.min_y() || pos.y > w.dimension.max_y() {
         return None;
     }
     let st = if let Some((wall, attach)) = wall_variant(c.item) {
-        let wall_state = atomic_data::default_state_by_name(&wall).and_then(|d| state_for_placement(w, cx, &c, d));
+        let wall_state = atomic_data::default_state_by_name(&wall)
+            .and_then(|d| state_for_placement(w, cx, &c, d));
         let mut found = None;
         for n in c.nearest() {
             if n == attach.opposite() {
                 continue;
             }
-            let s = if n == attach { state_for_placement(w, cx, &c, default) } else { wall_state };
+            let s = if n == attach {
+                state_for_placement(w, cx, &c, default)
+            } else {
+                wall_state
+            };
             if let Some(s) = s {
-                if can_survive(w, pos, s) && (block_class(s) != C::WallHangingSignBlock || wall_hanging_can_place(w, pos, s)) {
+                if can_survive(w, pos, s)
+                    && (block_class(s) != C::WallHangingSignBlock
+                        || wall_hanging_can_place(w, pos, s))
+                {
                     found = Some(s);
                     break;
                 }
@@ -826,10 +1020,17 @@ pub fn place(
     }
     let class = block_class(st);
     let double = is_instance(st, C::DoorBlock)
-        || matches!(class, C::DoublePlantBlock | C::TallFlowerBlock | C::SmallDripleafBlock);
+        || matches!(
+            class,
+            C::DoublePlantBlock | C::TallFlowerBlock | C::SmallDripleafBlock
+        );
     if double {
         let above = rel(pos, Dir::Up);
-        let b = if fluid(w, above).kind == fluids::WATER { blocks::WATER } else { blocks::AIR };
+        let b = if fluid(w, above).kind == fluids::WATER {
+            blocks::WATER
+        } else {
+            blocks::AIR
+        };
         set_block(w, cx, above, b, 27, UPDATE_LIMIT);
     }
     let flags = if class == C::BedBlock { 26 } else { 11 };
@@ -849,7 +1050,14 @@ fn placed_by(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
     match block_class(st) {
         C::BedBlock => {
             let head = rel(pos, facing(st));
-            set_block(w, cx, head, set(st, "part", "head"), UPDATE_ALL, UPDATE_LIMIT);
+            set_block(
+                w,
+                cx,
+                head,
+                set(st, "part", "head"),
+                UPDATE_ALL,
+                UPDATE_LIMIT,
+            );
             eng::update_neighbors_at(w, cx, pos, bid(blocks::AIR));
             eng::update_neighbour_shapes(w, cx, pos, st, 3, UPDATE_LIMIT);
         }
@@ -859,15 +1067,40 @@ fn placed_by(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
             }
         }
         C::DoorBlock | C::WeatheringCopperDoorBlock => {
-            set_block(w, cx, above, set(st, "half", "upper"), UPDATE_ALL, UPDATE_LIMIT);
+            set_block(
+                w,
+                cx,
+                above,
+                set(st, "half", "upper"),
+                UPDATE_ALL,
+                UPDATE_LIMIT,
+            );
         }
         C::DoublePlantBlock | C::TallFlowerBlock | C::TallSeagrassBlock => {
-            set_block(w, cx, above, set(atomic_data::block_def(bid(st)).default_state, "half", "upper"), UPDATE_ALL, UPDATE_LIMIT);
+            set_block(
+                w,
+                cx,
+                above,
+                set(
+                    atomic_data::block_def(bid(st)).default_state,
+                    "half",
+                    "upper",
+                ),
+                UPDATE_ALL,
+                UPDATE_LIMIT,
+            );
         }
         C::SmallDripleafBlock => {
             let s = set(set(st, "half", "upper"), "facing", facing(st).name());
             let water = fluid(w, above).kind == fluids::WATER;
-            set_block(w, cx, above, setb(s, "waterlogged", water), UPDATE_ALL, UPDATE_LIMIT);
+            set_block(
+                w,
+                cx,
+                above,
+                setb(s, "waterlogged", water),
+                UPDATE_ALL,
+                UPDATE_LIMIT,
+            );
         }
         C::CrafterBlock => {
             if flag(st, "triggered") {
@@ -875,7 +1108,11 @@ fn placed_by(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
             }
         }
         C::DriedGhastBlock => {
-            let s = if flag(st, "waterlogged") { "block.dried_ghast.place_in_water" } else { "block.dried_ghast.place" };
+            let s = if flag(st, "waterlogged") {
+                "block.dried_ghast.place_in_water"
+            } else {
+                "block.dried_ghast.place"
+            };
             cx.out.sound(s, pos, 1.0, 1.0);
         }
         C::MossyCarpetBlock => {
@@ -889,7 +1126,9 @@ fn placed_by(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
                 set_block(w, cx, above, t, UPDATE_ALL, UPDATE_LIMIT);
             }
         }
-        C::TripWireHookBlock => behavior::tripwire_calculate(w, cx, pos, st, false, false, -1, None),
+        C::TripWireHookBlock => {
+            behavior::tripwire_calculate(w, cx, pos, st, false, false, -1, None)
+        }
         C::WitherSkullBlock | C::WitherWallSkullBlock => cx.out.golem_checks.push(pos),
         _ => {}
     }

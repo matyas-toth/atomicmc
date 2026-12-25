@@ -9,14 +9,14 @@
 //! per chunk instead of 1,225 times.
 
 use crate::generated_worldgen::{
-    BinOp, DfNode, LinearOp, SplineNode, UnaryOp, WrapKind, BIOME_ID_END_BARRENS,
-    BIOME_ID_END_HIGHLANDS, BIOME_ID_END_MIDLANDS, BIOME_ID_SMALL_END_ISLANDS, BIOME_ID_THE_END,
-    BIOME_NAMES, BIOME_TREE_BYTES, BIOME_TREE_NODE_COUNT, DF_CONTINENTS, DF_DEPTH,
-    DF_END_FINAL_DENSITY, DF_EROSION, DF_FINAL_DENSITY, DF_FLUID_LEVEL_FLOODEDNESS_NOISE,
-    DF_FLUID_LEVEL_SPREAD_NOISE, DF_INITIAL_DENSITY_WITHOUT_JAGGEDNESS, DF_LAVA_NOISE,
-    DF_NETHER_FINAL_DENSITY, DF_NETHER_TEMPERATURE, DF_NETHER_VEGETATION, DF_NODES, DF_RIDGES,
-    DF_TEMPERATURE, DF_VEGETATION, NETHER_BIOME_POINTS, NOISE_PARAMS, NUM_DF_NODES, NUM_NOISES,
-    SPLINE_NODES, SPLINE_POINTS,
+    BIOME_ID_END_BARRENS, BIOME_ID_END_HIGHLANDS, BIOME_ID_END_MIDLANDS,
+    BIOME_ID_SMALL_END_ISLANDS, BIOME_ID_THE_END, BIOME_NAMES, BIOME_TREE_BYTES,
+    BIOME_TREE_NODE_COUNT, BinOp, DF_CONTINENTS, DF_DEPTH, DF_END_FINAL_DENSITY, DF_EROSION,
+    DF_FINAL_DENSITY, DF_FLUID_LEVEL_FLOODEDNESS_NOISE, DF_FLUID_LEVEL_SPREAD_NOISE,
+    DF_INITIAL_DENSITY_WITHOUT_JAGGEDNESS, DF_LAVA_NOISE, DF_NETHER_FINAL_DENSITY,
+    DF_NETHER_TEMPERATURE, DF_NETHER_VEGETATION, DF_NODES, DF_RIDGES, DF_TEMPERATURE,
+    DF_VEGETATION, DfNode, LinearOp, NETHER_BIOME_POINTS, NOISE_PARAMS, NUM_DF_NODES, NUM_NOISES,
+    SPLINE_NODES, SPLINE_POINTS, SplineNode, UnaryOp, WrapKind,
 };
 use dashmap::DashMap;
 use std::sync::{Arc, OnceLock};
@@ -199,9 +199,8 @@ impl XoroshiroSplitter {
     }
 
     pub fn at_pos(&self, x: i32, y: i32, z: i32) -> Xoroshiro128PlusPlus {
-        let mut i = (x as i64).wrapping_mul(3_129_871)
-            ^ (z as i64).wrapping_mul(116_129_781)
-            ^ (y as i64);
+        let mut i =
+            (x as i64).wrapping_mul(3_129_871) ^ (z as i64).wrapping_mul(116_129_781) ^ (y as i64);
         i = i
             .wrapping_mul(i)
             .wrapping_mul(42_317_861)
@@ -300,7 +299,11 @@ impl ImprovedNoise {
         let fy = dy - iy as f64;
         let fz = dz - iz as f64;
         let shift_y = if y_scale != 0.0 {
-            let t = if y_max >= 0.0 && y_max < fy { y_max } else { fy };
+            let t = if y_max >= 0.0 && y_max < fy {
+                y_max
+            } else {
+                fy
+            };
             (t / y_scale + 1.0e-7).floor() * y_scale
         } else {
             0.0
@@ -334,7 +337,12 @@ impl ImprovedNoise {
         let d001 = grad_dot(self.perm(aa + iz + 1) as u8, fx, fy_shifted, fz - 1.0);
         let d101 = grad_dot(self.perm(ba + iz + 1) as u8, fx - 1.0, fy_shifted, fz - 1.0);
         let d011 = grad_dot(self.perm(ab + iz + 1) as u8, fx, fy_shifted - 1.0, fz - 1.0);
-        let d111 = grad_dot(self.perm(bb + iz + 1) as u8, fx - 1.0, fy_shifted - 1.0, fz - 1.0);
+        let d111 = grad_dot(
+            self.perm(bb + iz + 1) as u8,
+            fx - 1.0,
+            fy_shifted - 1.0,
+            fz - 1.0,
+        );
 
         let u = smoothstep(fx);
         let v = smoothstep(fy_fade);
@@ -360,7 +368,11 @@ pub struct PerlinNoise {
 
 impl PerlinNoise {
     /// Modern MC 1.21.8 Xoroshiro PerlinNoise (`useNewInitialization = true`).
-    pub fn new_modern(rng: &mut Xoroshiro128PlusPlus, first_octave: i32, amplitudes: &[f64]) -> Self {
+    pub fn new_modern(
+        rng: &mut Xoroshiro128PlusPlus,
+        first_octave: i32,
+        amplitudes: &[f64],
+    ) -> Self {
         let n = amplitudes.len();
         let splitter = rng.fork_positional();
         let mut octaves = Vec::with_capacity(n);
@@ -467,8 +479,7 @@ impl NormalNoise {
     #[inline]
     pub fn get_value(&self, x: f64, y: f64, z: f64) -> f64 {
         const SCALE2: f64 = 337.0 / 331.0;
-        (self.first.get_value(x, y, z)
-            + self.second.get_value(x * SCALE2, y * SCALE2, z * SCALE2))
+        (self.first.get_value(x, y, z) + self.second.get_value(x * SCALE2, y * SCALE2, z * SCALE2))
             * self.value_factor
     }
 }
@@ -696,7 +707,11 @@ impl VanillaOverworldRouter {
             if used[i] {
                 let def = &NOISE_PARAMS[i];
                 let mut nrng = splitter.from_hash_of(&format!("minecraft:{}", def.name));
-                noises[i] = Some(NormalNoise::new(&mut nrng, def.first_octave, def.amplitudes));
+                noises[i] = Some(NormalNoise::new(
+                    &mut nrng,
+                    def.first_octave,
+                    def.amplitudes,
+                ));
             }
         }
 
@@ -807,18 +822,83 @@ impl VanillaOverworldRouter {
                 // Sample 4x4 biome column RIGHT HERE while `col_cache_2d` is hot in L1 cache!
                 if gx < 4 && gz < 4 {
                     let mut point_memo = [f64::NAN; NUM_DF_NODES];
-                    let t = self.eval_df_rec(DF_TEMPERATURE, wx, 0, wz, &mut point_memo, Some(&mut col_cache_2d), 0);
-                    let h = self.eval_df_rec(DF_VEGETATION, wx, 0, wz, &mut point_memo, Some(&mut col_cache_2d), 0);
-                    let c = self.eval_df_rec(DF_CONTINENTS, wx, 0, wz, &mut point_memo, Some(&mut col_cache_2d), 0);
-                    let e = self.eval_df_rec(DF_EROSION, wx, 0, wz, &mut point_memo, Some(&mut col_cache_2d), 0);
-                    let d = self.eval_df_rec(DF_DEPTH, wx, 64, wz, &mut point_memo, Some(&mut col_cache_2d), 0);
-                    let w = self.eval_df_rec(DF_RIDGES, wx, 0, wz, &mut point_memo, Some(&mut col_cache_2d), 0);
+                    let t = self.eval_df_rec(
+                        DF_TEMPERATURE,
+                        wx,
+                        0,
+                        wz,
+                        &mut point_memo,
+                        Some(&mut col_cache_2d),
+                        0,
+                    );
+                    let h = self.eval_df_rec(
+                        DF_VEGETATION,
+                        wx,
+                        0,
+                        wz,
+                        &mut point_memo,
+                        Some(&mut col_cache_2d),
+                        0,
+                    );
+                    let c = self.eval_df_rec(
+                        DF_CONTINENTS,
+                        wx,
+                        0,
+                        wz,
+                        &mut point_memo,
+                        Some(&mut col_cache_2d),
+                        0,
+                    );
+                    let e = self.eval_df_rec(
+                        DF_EROSION,
+                        wx,
+                        0,
+                        wz,
+                        &mut point_memo,
+                        Some(&mut col_cache_2d),
+                        0,
+                    );
+                    let d = self.eval_df_rec(
+                        DF_DEPTH,
+                        wx,
+                        64,
+                        wz,
+                        &mut point_memo,
+                        Some(&mut col_cache_2d),
+                        0,
+                    );
+                    let w = self.eval_df_rec(
+                        DF_RIDGES,
+                        wx,
+                        0,
+                        wz,
+                        &mut point_memo,
+                        Some(&mut col_cache_2d),
+                        0,
+                    );
                     biomes[gz * 4 + gx] = lookup_overworld_biome(t, h, c, e, d, w);
 
                     // 3D Aquifer solver: evaluate official floodedness, spread & lava noise ONCE per 4x4 column!
-                    let flood = self.eval_df_rec(DF_FLUID_LEVEL_FLOODEDNESS_NOISE, wx, 0, wz, &mut point_memo, None, 0);
-                    let spread = self.eval_df_rec(DF_FLUID_LEVEL_SPREAD_NOISE, wx, 0, wz, &mut point_memo, None, 0);
-                    let lava_n = self.eval_df_rec(DF_LAVA_NOISE, wx, -32, wz, &mut point_memo, None, 0);
+                    let flood = self.eval_df_rec(
+                        DF_FLUID_LEVEL_FLOODEDNESS_NOISE,
+                        wx,
+                        0,
+                        wz,
+                        &mut point_memo,
+                        None,
+                        0,
+                    );
+                    let spread = self.eval_df_rec(
+                        DF_FLUID_LEVEL_SPREAD_NOISE,
+                        wx,
+                        0,
+                        wz,
+                        &mut point_memo,
+                        None,
+                        0,
+                    );
+                    let lava_n =
+                        self.eval_df_rec(DF_LAVA_NOISE, wx, -32, wz, &mut point_memo, None, 0);
                     let aq_idx = gz * 4 + gx;
                     if flood > 0.35 {
                         // Flooded local water aquifer between y=-32..56
@@ -922,15 +1002,57 @@ impl VanillaOverworldRouter {
             DfNode::BlendDensity(inp) => {
                 self.eval_df_rec(inp, x, y, z, point_memo, cache_2d.as_deref_mut(), col_idx)
             }
-            DfNode::Noise { noise, xz_scale, y_scale } => {
-                self.sample_noise(noise, x as f64 * xz_scale, y as f64 * y_scale, z as f64 * xz_scale)
+            DfNode::Noise {
+                noise,
+                xz_scale,
+                y_scale,
+            } => self.sample_noise(
+                noise,
+                x as f64 * xz_scale,
+                y as f64 * y_scale,
+                z as f64 * xz_scale,
+            ),
+            DfNode::ShiftA(noise) => {
+                self.sample_noise(noise, x as f64 * 0.25, 0.0, z as f64 * 0.25) * 4.0
             }
-            DfNode::ShiftA(noise) => self.sample_noise(noise, x as f64 * 0.25, 0.0, z as f64 * 0.25) * 4.0,
-            DfNode::ShiftB(noise) => self.sample_noise(noise, z as f64 * 0.25, x as f64 * 0.25, 0.0) * 4.0,
-            DfNode::ShiftedNoise { shift_x, shift_y, shift_z, xz_scale, y_scale, noise } => {
-                let sx = self.eval_df_rec(shift_x, x, y, z, point_memo, cache_2d.as_deref_mut(), col_idx);
-                let sy = self.eval_df_rec(shift_y, x, y, z, point_memo, cache_2d.as_deref_mut(), col_idx);
-                let sz = self.eval_df_rec(shift_z, x, y, z, point_memo, cache_2d.as_deref_mut(), col_idx);
+            DfNode::ShiftB(noise) => {
+                self.sample_noise(noise, z as f64 * 0.25, x as f64 * 0.25, 0.0) * 4.0
+            }
+            DfNode::ShiftedNoise {
+                shift_x,
+                shift_y,
+                shift_z,
+                xz_scale,
+                y_scale,
+                noise,
+            } => {
+                let sx = self.eval_df_rec(
+                    shift_x,
+                    x,
+                    y,
+                    z,
+                    point_memo,
+                    cache_2d.as_deref_mut(),
+                    col_idx,
+                );
+                let sy = self.eval_df_rec(
+                    shift_y,
+                    x,
+                    y,
+                    z,
+                    point_memo,
+                    cache_2d.as_deref_mut(),
+                    col_idx,
+                );
+                let sz = self.eval_df_rec(
+                    shift_z,
+                    x,
+                    y,
+                    z,
+                    point_memo,
+                    cache_2d.as_deref_mut(),
+                    col_idx,
+                );
                 self.sample_noise(
                     noise,
                     x as f64 * xz_scale + sx,
@@ -939,7 +1061,12 @@ impl VanillaOverworldRouter {
                 )
             }
             DfNode::BlendedNoise { .. } => self.blended.compute(x, y, z),
-            DfNode::YClampedGradient { from_y, to_y, from_val, to_val } => {
+            DfNode::YClampedGradient {
+                from_y,
+                to_y,
+                from_val,
+                to_val,
+            } => {
                 if y <= from_y {
                     from_val
                 } else if y >= to_y {
@@ -949,12 +1076,18 @@ impl VanillaOverworldRouter {
                     lerp(t, from_val, to_val)
                 }
             }
-            DfNode::Clamp { input, min_val, max_val } => {
-                let v = self.eval_df_rec(input, x, y, z, point_memo, cache_2d.as_deref_mut(), col_idx);
+            DfNode::Clamp {
+                input,
+                min_val,
+                max_val,
+            } => {
+                let v =
+                    self.eval_df_rec(input, x, y, z, point_memo, cache_2d.as_deref_mut(), col_idx);
                 v.clamp(min_val, max_val)
             }
             DfNode::Linear { op, input, arg } => {
-                let v = self.eval_df_rec(input, x, y, z, point_memo, cache_2d.as_deref_mut(), col_idx);
+                let v =
+                    self.eval_df_rec(input, x, y, z, point_memo, cache_2d.as_deref_mut(), col_idx);
                 match op {
                     LinearOp::Add => v + arg,
                     LinearOp::Mul => v * arg,
@@ -971,29 +1104,70 @@ impl VanillaOverworldRouter {
                 }
             }
             DfNode::Unary { op, input } => {
-                let v = self.eval_df_rec(input, x, y, z, point_memo, cache_2d.as_deref_mut(), col_idx);
+                let v =
+                    self.eval_df_rec(input, x, y, z, point_memo, cache_2d.as_deref_mut(), col_idx);
                 match op {
                     UnaryOp::Abs => v.abs(),
                     UnaryOp::Square => v * v,
                     UnaryOp::Cube => v * v * v,
-                    UnaryOp::HalfNegative => if v > 0.0 { v } else { v * 0.5 },
-                    UnaryOp::QuarterNegative => if v > 0.0 { v } else { v * 0.25 },
+                    UnaryOp::HalfNegative => {
+                        if v > 0.0 {
+                            v
+                        } else {
+                            v * 0.5
+                        }
+                    }
+                    UnaryOp::QuarterNegative => {
+                        if v > 0.0 {
+                            v
+                        } else {
+                            v * 0.25
+                        }
+                    }
                     UnaryOp::Squeeze => {
                         let c = v.clamp(-1.0, 1.0);
                         c * 0.5 - c * c * c / 24.0
                     }
                 }
             }
-            DfNode::RangeChoice { input, min_inc, max_exc, when_in, when_out } => {
-                let v = self.eval_df_rec(input, x, y, z, point_memo, cache_2d.as_deref_mut(), col_idx);
+            DfNode::RangeChoice {
+                input,
+                min_inc,
+                max_exc,
+                when_in,
+                when_out,
+            } => {
+                let v =
+                    self.eval_df_rec(input, x, y, z, point_memo, cache_2d.as_deref_mut(), col_idx);
                 if v >= min_inc && v < max_exc {
-                    self.eval_df_rec(when_in, x, y, z, point_memo, cache_2d.as_deref_mut(), col_idx)
+                    self.eval_df_rec(
+                        when_in,
+                        x,
+                        y,
+                        z,
+                        point_memo,
+                        cache_2d.as_deref_mut(),
+                        col_idx,
+                    )
                 } else {
-                    self.eval_df_rec(when_out, x, y, z, point_memo, cache_2d.as_deref_mut(), col_idx)
+                    self.eval_df_rec(
+                        when_out,
+                        x,
+                        y,
+                        z,
+                        point_memo,
+                        cache_2d.as_deref_mut(),
+                        col_idx,
+                    )
                 }
             }
-            DfNode::WeirdScaled { input, noise, is_type2 } => {
-                let v = self.eval_df_rec(input, x, y, z, point_memo, cache_2d.as_deref_mut(), col_idx);
+            DfNode::WeirdScaled {
+                input,
+                noise,
+                is_type2,
+            } => {
+                let v =
+                    self.eval_df_rec(input, x, y, z, point_memo, cache_2d.as_deref_mut(), col_idx);
                 let s = if is_type2 {
                     if v < -0.75 {
                         0.5
@@ -1015,7 +1189,9 @@ impl VanillaOverworldRouter {
                 } else {
                     2.0
                 };
-                self.sample_noise(noise, x as f64 / s, y as f64 / s, z as f64 / s).abs() * s
+                self.sample_noise(noise, x as f64 / s, y as f64 / s, z as f64 / s)
+                    .abs()
+                    * s
             }
             DfNode::Wrap { kind, inner } => match kind {
                 WrapKind::FlatCache | WrapKind::Cache2D => {
@@ -1039,7 +1215,8 @@ impl VanillaOverworldRouter {
                 }
             },
             DfNode::Spline(sp_id) => {
-                self.eval_spline(sp_id, x, y, z, point_memo, cache_2d.as_deref_mut(), col_idx) as f64
+                self.eval_spline(sp_id, x, y, z, point_memo, cache_2d.as_deref_mut(), col_idx)
+                    as f64
             }
             DfNode::EndIslands => 0.0,
         };
@@ -1061,20 +1238,48 @@ impl VanillaOverworldRouter {
     ) -> f32 {
         match SPLINE_NODES[sp_id as usize] {
             SplineNode::Fixed(v) => v,
-            SplineNode::Curve { coord_df, pt_start, pt_len } => {
-                let c = self.eval_df_rec(coord_df, x, y, z, point_memo, cache_2d.as_deref_mut(), col_idx) as f32;
+            SplineNode::Curve {
+                coord_df,
+                pt_start,
+                pt_len,
+            } => {
+                let c = self.eval_df_rec(
+                    coord_df,
+                    x,
+                    y,
+                    z,
+                    point_memo,
+                    cache_2d.as_deref_mut(),
+                    col_idx,
+                ) as f32;
                 let pts = &SPLINE_POINTS[pt_start as usize..(pt_start as usize + pt_len as usize)];
                 let n = pts.len();
                 if n == 0 {
                     return 0.0;
                 }
                 if c < pts[0].location {
-                    let v0 = self.eval_spline(pts[0].value_node, x, y, z, point_memo, cache_2d.as_deref_mut(), col_idx);
+                    let v0 = self.eval_spline(
+                        pts[0].value_node,
+                        x,
+                        y,
+                        z,
+                        point_memo,
+                        cache_2d.as_deref_mut(),
+                        col_idx,
+                    );
                     return v0 + pts[0].derivative * (c - pts[0].location);
                 }
                 let last = n - 1;
                 if c >= pts[last].location {
-                    let vn = self.eval_spline(pts[last].value_node, x, y, z, point_memo, cache_2d.as_deref_mut(), col_idx);
+                    let vn = self.eval_spline(
+                        pts[last].value_node,
+                        x,
+                        y,
+                        z,
+                        point_memo,
+                        cache_2d.as_deref_mut(),
+                        col_idx,
+                    );
                     return vn + pts[last].derivative * (c - pts[last].location);
                 }
                 // Binary search segment i where pts[i].location <= c < pts[i+1].location
@@ -1092,8 +1297,24 @@ impl VanillaOverworldRouter {
                 let p1 = pts[lo + 1];
                 let dt = p1.location - p0.location;
                 let t = (c - p0.location) / dt;
-                let v0 = self.eval_spline(p0.value_node, x, y, z, point_memo, cache_2d.as_deref_mut(), col_idx);
-                let v1 = self.eval_spline(p1.value_node, x, y, z, point_memo, cache_2d.as_deref_mut(), col_idx);
+                let v0 = self.eval_spline(
+                    p0.value_node,
+                    x,
+                    y,
+                    z,
+                    point_memo,
+                    cache_2d.as_deref_mut(),
+                    col_idx,
+                );
+                let v1 = self.eval_spline(
+                    p1.value_node,
+                    x,
+                    y,
+                    z,
+                    point_memo,
+                    cache_2d.as_deref_mut(),
+                    col_idx,
+                );
                 let dv = v1 - v0;
                 let p = p0.derivative * dt - dv;
                 let q = -p1.derivative * dt + dv;
@@ -1179,7 +1400,8 @@ impl ChunkDensityGrid {
 static ROUTER_CACHE: OnceLock<DashMap<u64, Arc<VanillaOverworldRouter>>> = OnceLock::new();
 /// Global bounded `(seed, cx, cz)` -> compact 1.7 KB `ChunkDensityGrid` cache (capped at 16,384 hot gameplay chunks -> <=27 MB total, 0 B/dormant!).
 /// Outer view-only chunks do NOT pollute this cache, guaranteeing ~100% hit rate across 4,000+ active survival worlds!
-static CHUNK_GRID_CACHE: OnceLock<DashMap<(u64, i32, i32), Arc<ChunkDensityGrid>>> = OnceLock::new();
+static CHUNK_GRID_CACHE: OnceLock<DashMap<(u64, i32, i32), Arc<ChunkDensityGrid>>> =
+    OnceLock::new();
 
 thread_local! {
     /// Zero-lock L1 thread-local ring of the 8 most-recently-accessed `ChunkDensityGrid`s.
@@ -1306,7 +1528,10 @@ pub fn overworld_router(seed: u64) -> Arc<VanillaOverworldRouter> {
 /// Name of an official MC 1.21.8 biome registry ID (`0..65`).
 #[inline]
 pub fn biome_name(biome_id: u8) -> &'static str {
-    BIOME_NAMES.get(biome_id as usize).copied().unwrap_or("plains")
+    BIOME_NAMES
+        .get(biome_id as usize)
+        .copied()
+        .unwrap_or("plains")
 }
 
 // ============================================================================
@@ -1357,10 +1582,14 @@ impl NetherChunkGrid {
         let i01 = ((gz + 1) * 5 + gx) * 17 + gy;
         let i11 = ((gz + 1) * 5 + gx + 1) * 17 + gy;
 
-        let y00 = self.density[i00] as f32 + fy * (self.density[i00 + 1] as f32 - self.density[i00] as f32);
-        let y10 = self.density[i10] as f32 + fy * (self.density[i10 + 1] as f32 - self.density[i10] as f32);
-        let y01 = self.density[i01] as f32 + fy * (self.density[i01 + 1] as f32 - self.density[i01] as f32);
-        let y11 = self.density[i11] as f32 + fy * (self.density[i11 + 1] as f32 - self.density[i11] as f32);
+        let y00 = self.density[i00] as f32
+            + fy * (self.density[i00 + 1] as f32 - self.density[i00] as f32);
+        let y10 = self.density[i10] as f32
+            + fy * (self.density[i10 + 1] as f32 - self.density[i10] as f32);
+        let y01 = self.density[i01] as f32
+            + fy * (self.density[i01 + 1] as f32 - self.density[i01] as f32);
+        let y11 = self.density[i11] as f32
+            + fy * (self.density[i11 + 1] as f32 - self.density[i11] as f32);
         let x0 = y00 + fx * (y10 - y00);
         let x1 = y01 + fx * (y11 - y01);
         x0 + fz * (x1 - x0)
@@ -1387,12 +1616,20 @@ impl VanillaNetherRouter {
         for (i, def) in NOISE_PARAMS.iter().enumerate() {
             if matches!(def.name, "temperature" | "vegetation" | "offset") {
                 let mut nrng = splitter.from_hash_of(&format!("minecraft:{}", def.name));
-                noises[i] = Some(NormalNoise::new(&mut nrng, def.first_octave, def.amplitudes));
+                noises[i] = Some(NormalNoise::new(
+                    &mut nrng,
+                    def.first_octave,
+                    def.amplitudes,
+                ));
             }
         }
         let mut terrain_rng = splitter.from_hash_of("minecraft:terrain");
         let blended = BlendedNoise::new(&mut terrain_rng, 0.25, 0.375, 80.0, 60.0, 8.0);
-        Self { seed, noises, blended }
+        Self {
+            seed,
+            noises,
+            blended,
+        }
     }
 
     #[inline]
@@ -1413,25 +1650,57 @@ impl VanillaNetherRouter {
             DfNode::BlendAlpha => 1.0,
             DfNode::BlendOffset | DfNode::EndIslands => 0.0,
             DfNode::BlendDensity(i) => self.eval_df(i, x, y, z, memo),
-            DfNode::Noise { noise, xz_scale, y_scale } => {
-                self.sample_noise(noise, x as f64 * xz_scale, y as f64 * y_scale, z as f64 * xz_scale)
+            DfNode::Noise {
+                noise,
+                xz_scale,
+                y_scale,
+            } => self.sample_noise(
+                noise,
+                x as f64 * xz_scale,
+                y as f64 * y_scale,
+                z as f64 * xz_scale,
+            ),
+            DfNode::ShiftA(noise) => {
+                self.sample_noise(noise, x as f64 * 0.25, 0.0, z as f64 * 0.25) * 4.0
             }
-            DfNode::ShiftA(noise) => self.sample_noise(noise, x as f64 * 0.25, 0.0, z as f64 * 0.25) * 4.0,
-            DfNode::ShiftB(noise) => self.sample_noise(noise, z as f64 * 0.25, x as f64 * 0.25, 0.0) * 4.0,
-            DfNode::ShiftedNoise { shift_x, shift_y, shift_z, xz_scale, y_scale, noise } => {
+            DfNode::ShiftB(noise) => {
+                self.sample_noise(noise, z as f64 * 0.25, x as f64 * 0.25, 0.0) * 4.0
+            }
+            DfNode::ShiftedNoise {
+                shift_x,
+                shift_y,
+                shift_z,
+                xz_scale,
+                y_scale,
+                noise,
+            } => {
                 let sx = self.eval_df(shift_x, x, y, z, memo);
                 let sy = self.eval_df(shift_y, x, y, z, memo);
                 let sz = self.eval_df(shift_z, x, y, z, memo);
-                self.sample_noise(noise, x as f64 * xz_scale + sx, y as f64 * y_scale + sy, z as f64 * xz_scale + sz)
+                self.sample_noise(
+                    noise,
+                    x as f64 * xz_scale + sx,
+                    y as f64 * y_scale + sy,
+                    z as f64 * xz_scale + sz,
+                )
             }
             DfNode::BlendedNoise { .. } => self.blended.compute(x, y, z),
-            DfNode::YClampedGradient { from_y, to_y, from_val, to_val } => {
+            DfNode::YClampedGradient {
+                from_y,
+                to_y,
+                from_val,
+                to_val,
+            } => {
                 if y <= from_y {
                     from_val
                 } else if y >= to_y {
                     to_val
                 } else {
-                    lerp((y - from_y) as f64 / (to_y - from_y) as f64, from_val, to_val)
+                    lerp(
+                        (y - from_y) as f64 / (to_y - from_y) as f64,
+                        from_val,
+                        to_val,
+                    )
                 }
             }
             DfNode::Linear { op, input, arg } => {
@@ -1457,8 +1726,20 @@ impl VanillaNetherRouter {
                     UnaryOp::Abs => v.abs(),
                     UnaryOp::Square => v * v,
                     UnaryOp::Cube => v * v * v,
-                    UnaryOp::HalfNegative => if v > 0.0 { v } else { v * 0.5 },
-                    UnaryOp::QuarterNegative => if v > 0.0 { v } else { v * 0.25 },
+                    UnaryOp::HalfNegative => {
+                        if v > 0.0 {
+                            v
+                        } else {
+                            v * 0.5
+                        }
+                    }
+                    UnaryOp::QuarterNegative => {
+                        if v > 0.0 {
+                            v
+                        } else {
+                            v * 0.25
+                        }
+                    }
                     UnaryOp::Squeeze => {
                         let c = v.clamp(-1.0, 1.0);
                         c * 0.5 - c * c * c / 24.0
@@ -1616,7 +1897,11 @@ impl VanillaEndRouter {
         let island_noise = SimplexNoise2D::new(&mut island_rng);
         let mut terrain_rng = splitter.from_hash_of("minecraft:terrain");
         let blended = BlendedNoise::new(&mut terrain_rng, 0.25, 0.25, 80.0, 160.0, 4.0);
-        Self { seed, island_noise, blended }
+        Self {
+            seed,
+            island_noise,
+            blended,
+        }
     }
 
     pub fn end_biome_at(&self, wx: i32, wz: i32) -> u8 {
@@ -1653,13 +1938,22 @@ impl VanillaEndRouter {
             DfNode::BlendDensity(i) => self.eval_df(i, x, y, z, memo),
             DfNode::EndIslands => self.island_noise.end_island_height(x, z),
             DfNode::BlendedNoise { .. } => self.blended.compute(x, y, z),
-            DfNode::YClampedGradient { from_y, to_y, from_val, to_val } => {
+            DfNode::YClampedGradient {
+                from_y,
+                to_y,
+                from_val,
+                to_val,
+            } => {
                 if y <= from_y {
                     from_val
                 } else if y >= to_y {
                     to_val
                 } else {
-                    lerp((y - from_y) as f64 / (to_y - from_y) as f64, from_val, to_val)
+                    lerp(
+                        (y - from_y) as f64 / (to_y - from_y) as f64,
+                        from_val,
+                        to_val,
+                    )
                 }
             }
             DfNode::Linear { op, input, arg } => {
@@ -1689,8 +1983,20 @@ impl VanillaEndRouter {
                     UnaryOp::Abs => v.abs(),
                     UnaryOp::Square => v * v,
                     UnaryOp::Cube => v * v * v,
-                    UnaryOp::HalfNegative => if v > 0.0 { v } else { v * 0.5 },
-                    UnaryOp::QuarterNegative => if v > 0.0 { v } else { v * 0.25 },
+                    UnaryOp::HalfNegative => {
+                        if v > 0.0 {
+                            v
+                        } else {
+                            v * 0.5
+                        }
+                    }
+                    UnaryOp::QuarterNegative => {
+                        if v > 0.0 {
+                            v
+                        } else {
+                            v * 0.25
+                        }
+                    }
                 }
             }
             DfNode::Wrap { inner, .. } => self.eval_df(inner, x, y, z, memo),
@@ -1702,7 +2008,8 @@ impl VanillaEndRouter {
 }
 
 static NETHER_ROUTER_CACHE: OnceLock<DashMap<u64, Arc<VanillaNetherRouter>>> = OnceLock::new();
-static NETHER_GRID_CACHE: OnceLock<DashMap<(u64, i32, i32), Arc<NetherChunkGrid>>> = OnceLock::new();
+static NETHER_GRID_CACHE: OnceLock<DashMap<(u64, i32, i32), Arc<NetherChunkGrid>>> =
+    OnceLock::new();
 static END_ROUTER_CACHE: OnceLock<DashMap<u64, Arc<VanillaEndRouter>>> = OnceLock::new();
 
 pub fn nether_router(seed: u64) -> Arc<VanillaNetherRouter> {

@@ -14,9 +14,9 @@ use crate::overlay::TenantWorld;
 use crate::section::SectionInterner;
 use crate::{ChunkPos, SECTION_VOLUME};
 use atomic_protocol::types::BlockPos;
+use flate2::Compression;
 use flate2::read::{GzDecoder, ZlibDecoder};
 use flate2::write::ZlibEncoder;
-use flate2::Compression;
 use std::collections::HashMap;
 use std::io::{Read, Write};
 
@@ -89,7 +89,11 @@ pub fn encode_chunk_anvil_nbt(world: &TenantWorld, cpos: ChunkPos) -> Vec<u8> {
 
 /// Like [`encode_chunk_anvil_nbt`], inserting `extra_root_fields` (pre-encoded named NBT tags,
 /// e.g. a `block_entities` list) into the root compound before its end tag.
-pub fn encode_chunk_anvil_nbt_with_extra(world: &TenantWorld, cpos: ChunkPos, extra_root_fields: &[u8]) -> Vec<u8> {
+pub fn encode_chunk_anvil_nbt_with_extra(
+    world: &TenantWorld,
+    cpos: ChunkPos,
+    extra_root_fields: &[u8],
+) -> Vec<u8> {
     let min_y = world.dimension.min_y();
     let num_sections = world.dimension.num_sections();
     let min_sec_y = min_y / 16;
@@ -588,11 +592,13 @@ pub fn import_mca_region_into_world(
         match compression {
             1 => {
                 let mut dec = GzDecoder::new(payload);
-                dec.read_to_end(&mut raw).map_err(|e| format!("gzip error: {e}"))?;
+                dec.read_to_end(&mut raw)
+                    .map_err(|e| format!("gzip error: {e}"))?;
             }
             2 => {
                 let mut dec = ZlibDecoder::new(payload);
-                dec.read_to_end(&mut raw).map_err(|e| format!("zlib error: {e}"))?;
+                dec.read_to_end(&mut raw)
+                    .map_err(|e| format!("zlib error: {e}"))?;
             }
             3 => raw.extend_from_slice(payload),
             other => return Err(format!("unsupported MCA compression type {other}")),

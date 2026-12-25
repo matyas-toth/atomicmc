@@ -9,7 +9,7 @@ use rustc_hash::FxHashMap;
 use crate::blocks;
 use crate::fluids::Fluid;
 use crate::overlay::TenantWorld;
-use crate::physics::{clip_blocks, Aabb};
+use crate::physics::{Aabb, clip_blocks};
 
 /// Ray increments (0.3 long) through the shell of a 16³ grid.
 fn rays() -> &'static [[f64; 3]] {
@@ -49,13 +49,30 @@ fn resistance(st: u16) -> Option<f32> {
 fn destroyable(st: u16) -> bool {
     !matches!(
         atomic_data::block_def_for_state(st).name,
-        "barrier" | "bedrock" | "end_portal_frame" | "end_portal" | "end_gateway" | "command_block" | "repeating_command_block" | "chain_command_block" | "structure_block" | "jigsaw" | "moving_piston" | "piston_head"
+        "barrier"
+            | "bedrock"
+            | "end_portal_frame"
+            | "end_portal"
+            | "end_gateway"
+            | "command_block"
+            | "repeating_command_block"
+            | "chain_command_block"
+            | "structure_block"
+            | "jigsaw"
+            | "moving_piston"
+            | "piston_head"
     ) || atomic_data::block_def_for_state(st).name == "piston_head"
 }
 
 /// `calculateExplodedPositions`; `cap` limits the resistance seen by dangerous wither skulls
 /// (`WitherSkull.getBlockExplosionResistance`).
-pub fn exploded_positions(w: &mut TenantWorld, center: [f64; 3], radius: f32, fire: bool, cap: Option<f32>) -> Vec<BlockPos> {
+pub fn exploded_positions(
+    w: &mut TenantWorld,
+    center: [f64; 3],
+    radius: f32,
+    fire: bool,
+    cap: Option<f32>,
+) -> Vec<BlockPos> {
     struct Cell {
         resistance: f32,
         out: bool,
@@ -70,14 +87,24 @@ pub fn exploded_positions(w: &mut TenantWorld, center: [f64; 3], radius: f32, fi
         let mut p = center;
         let mut power = radius * (0.7 + w.rand_f32() * 0.6);
         loop {
-            let k = (p[0].floor() as i32, p[1].floor() as i32, p[2].floor() as i32);
+            let k = (
+                p[0].floor() as i32,
+                p[1].floor() as i32,
+                p[2].floor() as i32,
+            );
             let c = cache.entry(k).or_insert_with(|| {
                 let st = w.get_block(BlockPos::new(k.0, k.1, k.2));
                 let mut r = resistance(st).unwrap_or(-0.3);
                 if let (Some(cap), true) = (cap, r > 0.0) {
                     r = r.min(cap);
                 }
-                Cell { resistance: (r + 0.3) * 0.3, out: k.1 < min_y || k.1 > max_y, air: blocks::is_air(st), explode: None, state: st }
+                Cell {
+                    resistance: (r + 0.3) * 0.3,
+                    out: k.1 < min_y || k.1 > max_y,
+                    air: blocks::is_air(st),
+                    explode: None,
+                    state: st,
+                }
             });
             if c.out {
                 break;
@@ -104,8 +131,16 @@ pub fn exploded_positions(w: &mut TenantWorld, center: [f64; 3], radius: f32, fi
 
 /// `getSeenFraction`: share of the target's box visible from the explosion center.
 pub fn seen_fraction(w: &TenantWorld, center: [f64; 3], bb: &Aabb) -> f32 {
-    let d = [bb.max[0] - bb.min[0], bb.max[1] - bb.min[1], bb.max[2] - bb.min[2]];
-    let inc = [1.0 / (d[0] * 2.0 + 1.0), 1.0 / (d[1] * 2.0 + 1.0), 1.0 / (d[2] * 2.0 + 1.0)];
+    let d = [
+        bb.max[0] - bb.min[0],
+        bb.max[1] - bb.min[1],
+        bb.max[2] - bb.min[2],
+    ];
+    let inc = [
+        1.0 / (d[0] * 2.0 + 1.0),
+        1.0 / (d[1] * 2.0 + 1.0),
+        1.0 / (d[2] * 2.0 + 1.0),
+    ];
     let ox = (1.0 - (1.0 / inc[0]).floor() * inc[0]) * 0.5 + bb.min[0];
     let oz = (1.0 - (1.0 / inc[2]).floor() * inc[2]) * 0.5 + bb.min[2];
     let (mut total, mut missed) = (0, 0);

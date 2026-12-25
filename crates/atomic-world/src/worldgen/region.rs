@@ -3,11 +3,11 @@
 use super::biome;
 use super::level::{HeightmapKind, Rand, WorldGenLevel};
 use super::pipeline::Generator;
-use super::proto::{is_opaque, Proto, ProtoBlockEntity, ProtoEntity};
+use super::proto::{Proto, ProtoBlockEntity, ProtoEntity, is_opaque};
 use super::random::Rng;
+use crate::Dimension;
 use crate::view::{BlockView, ShapeLevel};
 use crate::vredstone::bname;
-use crate::Dimension;
 use atomic_protocol::types::BlockPos;
 use rustc_hash::FxHashMap;
 use std::sync::Arc;
@@ -55,7 +55,14 @@ impl<'a> Region<'a> {
     pub fn new(source: &'a Generator, cx: i32, cz: i32, chunks: Vec<Arc<Proto>>) -> Self {
         let dim = source.noise.dim;
         let random = source.region_random.at(cx * 16, 0, cz * 16);
-        let columns = chunks.into_iter().map(|base| Column { heights: base.heights, base, blocks: None }).collect();
+        let columns = chunks
+            .into_iter()
+            .map(|base| Column {
+                heights: base.heights,
+                base,
+                blocks: None,
+            })
+            .collect();
         Region {
             source,
             cx,
@@ -77,7 +84,11 @@ impl<'a> Region<'a> {
     #[inline]
     fn column(&self, x: i32, z: i32) -> Option<usize> {
         let (dx, dz) = ((x >> 4) - self.cx + 1, (z >> 4) - self.cz + 1);
-        if (0..3).contains(&dx) && (0..3).contains(&dz) { Some((dx * 3 + dz) as usize) } else { None }
+        if (0..3).contains(&dx) && (0..3).contains(&dz) {
+            Some((dx * 3 + dz) as usize)
+        } else {
+            None
+        }
     }
 
     #[inline]
@@ -100,7 +111,10 @@ impl<'a> Region<'a> {
         }
         let mut be: Vec<_> = self.block_entities.into_iter().collect();
         be.sort_by_key(|(p, _)| (p.y, p.z, p.x));
-        out.block_entities = be.into_iter().map(|(pos, (id, nbt))| ProtoBlockEntity { pos, id, nbt }).collect();
+        out.block_entities = be
+            .into_iter()
+            .map(|(pos, (id, nbt))| ProtoBlockEntity { pos, id, nbt })
+            .collect();
         out
     }
 }
@@ -111,7 +125,9 @@ impl BlockView for Region<'_> {
         if p.y < self.min_y || p.y >= self.min_y + self.height {
             return 0;
         }
-        let Some(c) = self.column(p.x, p.z) else { return 0 };
+        let Some(c) = self.column(p.x, p.z) else {
+            return 0;
+        };
         let i = self.index(p);
         let c = &self.columns[c];
         match &c.blocks {
@@ -126,7 +142,11 @@ impl BlockView for Region<'_> {
 
     /// Chunks are not lit yet: full sky light, no block light.
     fn raw_brightness(&self, _pos: BlockPos) -> u8 {
-        if self.source.noise.dim == Dimension::TheNether { 0 } else { 15 }
+        if self.source.noise.dim == Dimension::TheNether {
+            0
+        } else {
+            15
+        }
     }
 }
 
@@ -138,7 +158,10 @@ impl ShapeLevel for Region<'_> {
         self.out.fluid_ticks.push((pos, fluid));
     }
     fn has_scheduled(&self, pos: BlockPos, block: u16) -> bool {
-        self.out.block_ticks.iter().any(|t| t.0 == pos && t.1 == block)
+        self.out
+            .block_ticks
+            .iter()
+            .any(|t| t.0 == pos && t.1 == block)
     }
     fn random_int(&mut self, bound: i32) -> i32 {
         use super::random::RandomSource;
@@ -168,7 +191,9 @@ impl WorldGenLevel for Region<'_> {
     }
 
     fn set_block(&mut self, p: BlockPos, st: u16, flags: u32) -> bool {
-        let Some(ci) = self.column(p.x, p.z) else { return false };
+        let Some(ci) = self.column(p.x, p.z) else {
+            return false;
+        };
         if p.y < self.min_y || p.y >= self.min_y + self.height {
             return true;
         }
@@ -196,7 +221,9 @@ impl WorldGenLevel for Region<'_> {
                     c.heights[k][col] = ry as u16 + 1;
                 }
             } else if first - 1 == ry {
-                let h = (0..ry).rev().find(|y| is_opaque(k, blocks[((*y as usize) << 8) | col]));
+                let h = (0..ry)
+                    .rev()
+                    .find(|y| is_opaque(k, blocks[((*y as usize) << 8) | col]));
                 c.heights[k][col] = h.map_or(0, |y| y as u16 + 1);
             }
         }
@@ -207,7 +234,8 @@ impl WorldGenLevel for Region<'_> {
                 self.block_entities.remove(&p);
             }
         }
-        if flags & 16 == 0 && matches!(bname(st), "brown_mushroom" | "red_mushroom" | "magma_block") {
+        if flags & 16 == 0 && matches!(bname(st), "brown_mushroom" | "red_mushroom" | "magma_block")
+        {
             self.mark_post_process(p);
         }
         true
@@ -216,7 +244,10 @@ impl WorldGenLevel for Region<'_> {
     #[inline]
     fn height(&self, kind: HeightmapKind, x: i32, z: i32) -> i32 {
         match self.column(x, z) {
-            Some(c) => self.columns[c].heights[kind as usize][(((z & 15) << 4) | (x & 15)) as usize] as i32 + self.min_y,
+            Some(c) => {
+                self.columns[c].heights[kind as usize][(((z & 15) << 4) | (x & 15)) as usize] as i32
+                    + self.min_y
+            }
             None => self.min_y,
         }
     }
@@ -226,7 +257,10 @@ impl WorldGenLevel for Region<'_> {
         let q = (y - (self.min_y >> 2)).clamp(0, (self.height >> 2) - 1);
         let key = (x >> 2, z >> 2);
         let source = self.source;
-        let c = self.biomes.entry(key).or_insert_with(|| source.biomes(key.0, key.1));
+        let c = self
+            .biomes
+            .entry(key)
+            .or_insert_with(|| source.biomes(key.0, key.1));
         c[((q << 4) | ((z & 3) << 2) | (x & 3)) as usize]
     }
 
@@ -243,7 +277,11 @@ impl WorldGenLevel for Region<'_> {
     }
 
     fn add_entity(&mut self, id: &str, pos: [f64; 3], snbt: String) {
-        self.out.entities.push(ProtoEntity { id: id.to_string(), pos, nbt: snbt });
+        self.out.entities.push(ProtoEntity {
+            id: id.to_string(),
+            pos,
+            nbt: snbt,
+        });
     }
 
     fn level_random(&mut self) -> Rand<'_> {

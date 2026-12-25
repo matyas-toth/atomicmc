@@ -2,9 +2,9 @@
 //! Usage: chunk_check [--n CHUNKS] [--at x,y,z] <dump files dim_seed_cx_cz_sN.bin>
 
 use atomic_data::state_bits;
+use atomic_world::Dimension;
 use atomic_world::worldgen::biome::biome_name;
 use atomic_world::worldgen::pipeline::Generator;
-use atomic_world::Dimension;
 use std::collections::HashMap;
 use std::time::Instant;
 
@@ -29,7 +29,11 @@ fn main() {
         }
     }
     for path in files {
-        let stem = std::path::Path::new(&path).file_stem().unwrap().to_string_lossy().into_owned();
+        let stem = std::path::Path::new(&path)
+            .file_stem()
+            .unwrap()
+            .to_string_lossy()
+            .into_owned();
         let parts: Vec<&str> = stem.split('_').collect();
         let dim = match parts[0] {
             "overworld" => Dimension::Overworld,
@@ -46,7 +50,8 @@ fn main() {
         let vol = dim.height() as usize * 256;
         let quarts = dim.height() as usize * 4;
         let mut at = 0;
-        let (mut n, mut wrong, mut fluid_wrong, mut biome_wrong, mut exact) = (0usize, 0usize, 0usize, 0usize, 0usize);
+        let (mut n, mut wrong, mut fluid_wrong, mut biome_wrong, mut exact) =
+            (0usize, 0usize, 0usize, 0usize, 0usize);
         let mut kinds: HashMap<(String, String), (usize, (i32, i32, i32))> = HashMap::new();
         let mut spent = std::time::Duration::ZERO;
         while at < data.len() && n < limit {
@@ -64,8 +69,13 @@ fn main() {
                 if want == got {
                     continue;
                 }
-                let p = (cx * 16 + (k & 15) as i32, (k >> 8) as i32 + c.min_y, cz * 16 + (k >> 4 & 15) as i32);
-                let open = |s: u16| atomic_world::blocks::is_air(s) || state_bits::fluid_kind(s) != 0;
+                let p = (
+                    cx * 16 + (k & 15) as i32,
+                    (k >> 8) as i32 + c.min_y,
+                    cz * 16 + (k >> 4 & 15) as i32,
+                );
+                let open =
+                    |s: u16| atomic_world::blocks::is_air(s) || state_bits::fluid_kind(s) != 0;
                 if open(want) && open(got) {
                     fluid_wrong += 1;
                 } else {
@@ -83,7 +93,8 @@ fn main() {
             at += vol * 2;
             for k in 0..quarts {
                 let len = u16::from_be_bytes([data[at], data[at + 1]]) as usize;
-                biome_wrong += (&data[at + 2..at + 2 + len] != biome_name(c.biomes[k]).as_bytes()) as usize;
+                biome_wrong +=
+                    (&data[at + 2..at + 2 + len] != biome_name(c.biomes[k]).as_bytes()) as usize;
                 at += 2 + len;
             }
         }
@@ -93,7 +104,7 @@ fn main() {
             spent / n.max(1) as u32
         );
         let mut k: Vec<_> = kinds.into_iter().collect();
-        k.sort_by_key(|e| std::cmp::Reverse(e.1 .0));
+        k.sort_by_key(|e| std::cmp::Reverse(e.1.0));
         for ((w, g), (n, p)) in k.into_iter().take(verbose) {
             println!("    want {w} got {g} x{n} first {p:?}");
         }
@@ -115,7 +126,10 @@ fn trace_features(g: &Generator, dim: Dimension, data: &[u8], limit: usize, only
     }
     let mut keys: Vec<_> = world.keys().copied().collect();
     keys.sort();
-    let mut stats: std::collections::BTreeMap<&str, (usize, usize, Option<(i32, i32, i32, u16, u16)>)> = Default::default();
+    let mut stats: std::collections::BTreeMap<
+        &str,
+        (usize, usize, Option<(i32, i32, i32, u16, u16)>),
+    > = Default::default();
     for (cx, cz) in keys.into_iter().take(limit) {
         let mut last: HashMap<(i32, i32, i32), (u16, &str)> = HashMap::new();
         for (p, s, f) in g.trace(cx, cz) {
@@ -126,12 +140,22 @@ fn trace_features(g: &Generator, dim: Dimension, data: &[u8], limit: usize, only
                 let k = (((p.y - dim.min_y()) << 8) | ((p.z & 15) << 4) | (p.x & 15)) as usize;
                 let want = u16::from_le_bytes([data[o + k * 2], data[o + k * 2 + 1]]);
                 let n = atomic_data::block_state::state_to_string;
-                println!("{} ({},{},{}) {} | {}", if want == s { " " } else { "*" }, p.x, p.y, p.z, n(s), if want == s { String::new() } else { n(want) });
+                println!(
+                    "{} ({},{},{}) {} | {}",
+                    if want == s { " " } else { "*" },
+                    p.x,
+                    p.y,
+                    p.z,
+                    n(s),
+                    if want == s { String::new() } else { n(want) }
+                );
             }
             last.insert((p.x, p.y, p.z), (s, f));
         }
         for ((x, y, z), (s, f)) in last {
-            let Some(o) = world.get(&(x >> 4, z >> 4)) else { continue };
+            let Some(o) = world.get(&(x >> 4, z >> 4)) else {
+                continue;
+            };
             let k = (((y - dim.min_y()) << 8) | ((z & 15) << 4) | (x & 15)) as usize;
             let want = u16::from_le_bytes([data[o + k * 2], data[o + k * 2 + 1]]);
             let e = stats.entry(f).or_default();
@@ -140,7 +164,11 @@ fn trace_features(g: &Generator, dim: Dimension, data: &[u8], limit: usize, only
                 e.1 += 1;
                 if only == Some(f) {
                     let n = atomic_data::block_state::state_to_string;
-                    println!("chunk {cx},{cz} ({x},{y},{z}) want {} got {}", n(want), n(s));
+                    println!(
+                        "chunk {cx},{cz} ({x},{y},{z}) want {} got {}",
+                        n(want),
+                        n(s)
+                    );
                 }
                 if e.2.is_none_or(|v| (x, z, y) < (v.0, v.2, v.1)) {
                     e.2 = Some((x, y, z, want, s));
@@ -149,7 +177,15 @@ fn trace_features(g: &Generator, dim: Dimension, data: &[u8], limit: usize, only
         }
     }
     for (f, (n, bad, ex)) in stats {
-        let ex = ex.map(|(x, y, z, w, s)| format!("({x},{y},{z}) want {} got {}", atomic_data::block_state::state_to_string(w), atomic_data::block_state::state_to_string(s))).unwrap_or_default();
+        let ex = ex
+            .map(|(x, y, z, w, s)| {
+                format!(
+                    "({x},{y},{z}) want {} got {}",
+                    atomic_data::block_state::state_to_string(w),
+                    atomic_data::block_state::state_to_string(s)
+                )
+            })
+            .unwrap_or_default();
         println!("  {f:36} {n:7} writes {bad:6} wrong {ex}");
     }
 }

@@ -2,16 +2,18 @@
 //! and monster rooms.
 
 use super::super::data::{block_state, f32_of, f64_of, i32_of, strip};
-use super::super::level::{between, empty, off, shuffle, up, HeightmapKind, PosSet, Rand, WorldGenLevel};
-use super::super::noise::{clamped_map, floor, NormalNoise};
+use super::super::level::{
+    HeightmapKind, PosSet, Rand, WorldGenLevel, between, empty, off, shuffle, up,
+};
+use super::super::noise::{NormalNoise, clamped_map, floor};
 use super::super::providers::{FloatP, IntP};
 use super::super::random::WorldgenRandom;
 use super::config::{BlockSet, Predicate, StateP};
-use super::{is_water, solid, st, Placed};
+use super::{Placed, is_water, solid, st};
 use crate::behavior::{self, can_survive};
 use crate::blocks;
 use crate::placement::{mth_cos, mth_sin};
-use crate::vredstone::{bname, face_sturdy, flag, prop, rel, set, setb, Dir};
+use crate::vredstone::{Dir, bname, face_sturdy, flag, prop, rel, set, setb};
 use atomic_data::state_bits;
 use atomic_protocol::types::BlockPos;
 use serde_json::Value;
@@ -58,7 +60,9 @@ impl VegetationPatch {
             let ex = x.abs() == rx;
             for z in -rz..=rz {
                 let ez = z.abs() == rz;
-                if ex && ez || (ex || ez) && (self.extra_edge == 0.0 || r.next_f32() > self.extra_edge) {
+                if ex && ez
+                    || (ex || ez) && (self.extra_edge == 0.0 || r.next_f32() > self.extra_edge)
+                {
                     continue;
                 }
                 let mut q = off(p, x, 0, z);
@@ -100,7 +104,11 @@ impl VegetationPatch {
         for q in set.iter_order() {
             if self.chance > 0.0 && r.next_f32() < self.chance {
                 // The waterlogged variant passes `pos.below()`, i.e. plants grow in the water block.
-                let at = if self.waterlogged { q } else { rel(q, dir.opposite()) };
+                let at = if self.waterlogged {
+                    q
+                } else {
+                    rel(q, dir.opposite())
+                };
                 if self.feature.place(l, r, at, None) && self.waterlogged {
                     let s = l.get_block(q);
                     if prop(s, "waterlogged") == Some("false") {
@@ -112,7 +120,14 @@ impl VegetationPatch {
         !set.is_empty()
     }
 
-    fn place_ground(&self, l: &mut dyn WorldGenLevel, r: Rand, mut p: BlockPos, depth: i32, dir: Dir) -> bool {
+    fn place_ground(
+        &self,
+        l: &mut dyn WorldGenLevel,
+        r: Rand,
+        mut p: BlockPos,
+        depth: i32,
+        dir: Dir,
+    ) -> bool {
         for i in 0..depth {
             let s = self.ground.state(r, p);
             let c = l.get_block(p);
@@ -165,10 +180,16 @@ impl Geode {
             alternate: p("alternate_inner_layer_provider"),
             middle: p("middle_layer_provider"),
             outer: p("outer_layer_provider"),
-            placements: b["inner_placements"].as_array().unwrap().iter().map(block_state).collect(),
+            placements: b["inner_placements"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(block_state)
+                .collect(),
             cannot_replace: BlockSet::parse(&b["cannot_replace"]),
             invalid: BlockSet::parse(&b["invalid_blocks"]),
-            layers: ["filling", "inner_layer", "middle_layer", "outer_layer"].map(|n| f64_of(&c["layers"][n])),
+            layers: ["filling", "inner_layer", "middle_layer", "outer_layer"]
+                .map(|n| f64_of(&c["layers"][n])),
             crack_chance: f64_of(&k["generate_crack_chance"]),
             crack_size: f64_of(&k["base_crack_size"]),
             crack_offset: i32_of(&k["crack_point_offset"]),
@@ -199,7 +220,11 @@ impl Geode {
         let mut points = Vec::new();
         let mut bad = 0;
         for _ in 0..n {
-            let (a, b, c) = (self.wall.sample(r), self.wall.sample(r), self.wall.sample(r));
+            let (a, b, c) = (
+                self.wall.sample(r),
+                self.wall.sample(r),
+                self.wall.sample(r),
+            );
             let q = off(p, a, b, c);
             let s = l.get_block(q);
             if blocks::is_air(s) || self.invalid.has(s) {
@@ -229,7 +254,10 @@ impl Geode {
             x * x + y * y + z * z
         };
         let mut spots = Vec::new();
-        for q in between(off(p, self.min, self.min, self.min), off(p, self.max, self.max, self.max)) {
+        for q in between(
+            off(p, self.min, self.min, self.min),
+            off(p, self.max, self.max, self.max),
+        ) {
             let v = noise.get(q.x as f64, q.y as f64, q.z as f64) * self.noise;
             let mut shell = 0.0;
             for (c, o) in &points {
@@ -256,7 +284,11 @@ impl Geode {
                 self.safe_set(l, q, s);
             } else if shell >= inner {
                 let alt = (r.next_f32() as f64) < self.alternate_chance;
-                let s = if alt { self.alternate.state(r, q) } else { self.inner.state(r, q) };
+                let s = if alt {
+                    self.alternate.state(r, q)
+                } else {
+                    self.inner.state(r, q)
+                };
                 self.safe_set(l, q, s);
                 if (!self.require_alternate || alt) && (r.next_f32() as f64) < self.potential {
                     spots.push(q);
@@ -350,7 +382,11 @@ fn grow(l: &mut dyn WorldGenLevel, p: BlockPos, d: Dir, h: i32, merge: bool) {
     }
     let mut q = p;
     for t in parts {
-        let s = set(set(st("pointed_dripstone"), "vertical_direction", d.name()), "thickness", t);
+        let s = set(
+            set(st("pointed_dripstone"), "vertical_direction", d.name()),
+            "thickness",
+            t,
+        );
         let wet = state_bits::fluid_kind(l.get_block(q)) == 1;
         l.set_block(q, setb(s, "waterlogged", wet), 2);
         q = rel(q, d);
@@ -450,8 +486,22 @@ impl DripstoneCluster {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn column(&self, l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos, x: i32, z: i32, wet: f32, chance: f64, h: i32, density: f32) {
-        let Some((mut fl, ceil)) = scan(l, p, self.range, open_or_water, |s| !open_or_water(s)) else { return };
+    fn column(
+        &self,
+        l: &mut dyn WorldGenLevel,
+        r: Rand,
+        p: BlockPos,
+        x: i32,
+        z: i32,
+        wet: f32,
+        chance: f64,
+        h: i32,
+        density: f32,
+    ) {
+        let Some((mut fl, ceil)) = scan(l, p, self.range, open_or_water, |s| !open_or_water(s))
+        else {
+            return;
+        };
         if fl.is_none() && ceil.is_none() {
             return;
         }
@@ -512,8 +562,10 @@ impl DripstoneCluster {
     }
 
     fn can_pool(&self, l: &dyn WorldGenLevel, p: BlockPos) -> bool {
-        if matches!(bname(l.get_block(p)), "water" | "dripstone_block" | "pointed_dripstone")
-            || state_bits::fluid_kind(l.get_block(up(p, 1))) == 1
+        if matches!(
+            bname(l.get_block(p)),
+            "water" | "dripstone_block" | "pointed_dripstone"
+        ) || state_bits::fluid_kind(l.get_block(up(p, 1))) == 1
         {
             return false;
         }
@@ -652,7 +704,11 @@ impl Spike {
                 }
                 let mut q = off(self.root, x, 0, z);
                 let mut open = false;
-                let top = if self.up { l.height(HeightmapKind::WorldSurfaceWg, q.x, q.z) } else { i32::MAX };
+                let top = if self.up {
+                    l.height(HeightmapKind::WorldSurfaceWg, q.x, q.z)
+                } else {
+                    i32::MAX
+                };
                 let mut i = 0;
                 while i < h && q.y < top {
                     let c = windy(w, q);
@@ -682,7 +738,12 @@ fn embedded(l: &dyn WorldGenLevel, p: BlockPos, radius: i32) -> bool {
     let step = 6.0 / radius as f32;
     let mut f = 0.0f32;
     while f < std::f32::consts::PI * 2.0 {
-        if open(off(p, (mth_cos(f) * radius as f32) as i32, 0, (mth_sin(f) * radius as f32) as i32)) {
+        if open(off(
+            p,
+            (mth_cos(f) * radius as f32) as i32,
+            0,
+            (mth_sin(f) * radius as f32) as i32,
+        )) {
             return false;
         }
         f += step;
@@ -707,7 +768,9 @@ impl LargeDripstone {
     }
 
     pub fn place(&self, l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos) -> bool {
-        let Some((Some(fl), Some(ceil))) = scan(l, p, self.range, open_or_water, |s| drip_base(s) || is_lava(s)) else {
+        let Some((Some(fl), Some(ceil))) = scan(l, p, self.range, open_or_water, |s| {
+            drip_base(s) || is_lava(s)
+        }) else {
             return false;
         };
         let height = ceil - fl - 1;
@@ -718,11 +781,18 @@ impl LargeDripstone {
         let radius = r.next_between(self.radius.0, max);
         let mut make = |y: i32, up: bool, blunt: &FloatP| {
             let b = blunt.sample(r) as f64;
-            Spike { root: BlockPos::new(p.x, y, p.z), up, radius, blunt: b, scale: self.scale.sample(r) as f64 }
+            Spike {
+                root: BlockPos::new(p.x, y, p.z),
+                up,
+                radius,
+                blunt: b,
+                scale: self.scale.sample(r) as f64,
+            }
         };
         let mut down = make(ceil - 1, false, &self.down_blunt);
         let mut upward = make(fl + 1, true, &self.up_blunt);
-        let ok = |s: &Spike| s.radius >= self.min_wind_radius && s.blunt >= self.min_wind_blunt as f64;
+        let ok =
+            |s: &Spike| s.radius >= self.min_wind_radius && s.blunt >= self.min_wind_blunt as f64;
         let wind = if ok(&down) && ok(&upward) {
             let f = self.wind.sample(r);
             let a = r.next_f32() * (std::f32::consts::PI - 0.0) + 0.0;
@@ -842,7 +912,13 @@ pub struct MultifaceGrowth {
 }
 
 /// `MultifaceBlock.getStateForPlacement(current, level, pos, face)`.
-pub(crate) fn multiface_state(l: &dyn WorldGenLevel, block: &str, cur: u16, p: BlockPos, d: Dir) -> Option<u16> {
+pub(crate) fn multiface_state(
+    l: &dyn WorldGenLevel,
+    block: &str,
+    cur: u16,
+    p: BlockPos,
+    d: Dir,
+) -> Option<u16> {
     let same = bname(cur) == block;
     if same && flag(cur, d.name()) || !behavior::multiface_can_attach(l, p, d) {
         return None;
@@ -870,7 +946,9 @@ impl MultifaceGrowth {
             dirs.extend(Dir::HORIZONTAL);
         }
         MultifaceGrowth {
-            block: c.get("block").map_or("glow_lichen", |v| strip(v.as_str().unwrap())),
+            block: c
+                .get("block")
+                .map_or("glow_lichen", |v| strip(v.as_str().unwrap())),
             range: c["search_range"].as_i64().unwrap_or(10) as i32,
             dirs,
             spread: c["chance_of_spreading"].as_f64().unwrap_or(0.5) as f32,
@@ -889,7 +967,12 @@ impl MultifaceGrowth {
             return true;
         }
         for d in dirs {
-            let mut rest: Vec<Dir> = self.dirs.iter().copied().filter(|e| *e != d.opposite()).collect();
+            let mut rest: Vec<Dir> = self
+                .dirs
+                .iter()
+                .copied()
+                .filter(|e| *e != d.opposite())
+                .collect();
             shuffle(&mut rest, r);
             // `setWithOffset(origin, direction)` never moves further than one block.
             let q = rel(p, d);
@@ -909,7 +992,9 @@ impl MultifaceGrowth {
     fn grow(&self, l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos, s: u16, dirs: &[Dir]) -> bool {
         for d in dirs {
             if self.on.has(l.get_block(rel(p, *d))) {
-                let Some(n) = multiface_state(l, self.block, s, p, *d) else { return false };
+                let Some(n) = multiface_state(l, self.block, s, p, *d) else {
+                    return false;
+                };
                 l.set_block(p, n, 3);
                 l.mark_post_process(p);
                 if r.next_f32() < self.spread {
@@ -928,13 +1013,26 @@ impl MultifaceGrowth {
     }
 
     /// `MultifaceSpreader.spreadFromFaceTowardDirection` with the default configuration.
-    fn spread_toward(&self, l: &mut dyn WorldGenLevel, p: BlockPos, s: u16, from: Dir, face: Dir) -> bool {
+    fn spread_toward(
+        &self,
+        l: &mut dyn WorldGenLevel,
+        p: BlockPos,
+        s: u16,
+        from: Dir,
+        face: Dir,
+    ) -> bool {
         if face.axis() == from.axis() || !flag(s, from.name()) || flag(s, face.name()) {
             return false;
         }
-        for (q, f) in [(p, face), (rel(p, face), from), (rel(rel(p, face), from), face.opposite())] {
+        for (q, f) in [
+            (p, face),
+            (rel(p, face), from),
+            (rel(rel(p, face), from), face.opposite()),
+        ] {
             let c = l.get_block(q);
-            let ok = blocks::is_air(c) || bname(c) == self.block || is_water(c) && state_bits::fluid_source(c);
+            let ok = blocks::is_air(c)
+                || bname(c) == self.block
+                || is_water(c) && state_bits::fluid_source(c);
             if ok && let Some(n) = multiface_state(l, self.block, c, q, f) {
                 l.mark_post_process(q);
                 l.set_block(q, n, 2);
@@ -1018,7 +1116,15 @@ pub fn monster_room(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos) -> bool {
                         l.set_block(q, air, 2);
                     } else if solid(s) && bname(s) != "chest" {
                         let mossy = y == -1 && r.next_int(4) != 0;
-                        safe(l, q, st(if mossy { "mossy_cobblestone" } else { "cobblestone" }));
+                        safe(
+                            l,
+                            q,
+                            st(if mossy {
+                                "mossy_cobblestone"
+                            } else {
+                                "cobblestone"
+                            }),
+                        );
                     }
                 } else if !matches!(bname(s), "chest" | "spawner") {
                     safe(l, q, air);
@@ -1031,14 +1137,22 @@ pub fn monster_room(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos) -> bool {
             let x = p.x + r.next_int(rx * 2 + 1) - rx;
             let z = p.z + r.next_int(rz * 2 + 1) - rz;
             let q = BlockPos::new(x, p.y, z);
-            if empty(l, q) && Dir::HORIZONTAL.iter().filter(|d| solid(l.get_block(rel(q, **d)))).count() == 1 {
+            if empty(l, q)
+                && Dir::HORIZONTAL
+                    .iter()
+                    .filter(|d| solid(l.get_block(rel(q, **d))))
+                    .count()
+                    == 1
+            {
                 let s = reorient(l, q, st("chest"));
                 safe(l, q, s);
                 let seed = r.next_i64();
                 l.set_block_entity(
                     q,
                     "minecraft:chest",
-                    format!("{{LootTable:\"minecraft:chests/simple_dungeon\",LootTableSeed:{seed}L}}"),
+                    format!(
+                        "{{LootTable:\"minecraft:chests/simple_dungeon\",LootTableSeed:{seed}L}}"
+                    ),
                 );
                 break;
             }

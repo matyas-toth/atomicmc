@@ -1,5 +1,5 @@
 //! Feature ordering must match `FeatureSorter.buildFeaturesPerStep` of the reference server.
-use atomic_world::worldgen::biome::{biome_name, BiomeSource, ParameterList};
+use atomic_world::worldgen::biome::{BiomeSource, ParameterList, biome_name};
 use atomic_world::worldgen::feature::features_per_step;
 
 #[test]
@@ -18,7 +18,11 @@ fn feature_order_matches_reference() {
             let got: Vec<&str> = biomes.iter().map(|b| biome_name(*b)).collect();
             assert_eq!(got, want, "{dim} biomes");
         } else {
-            assert_eq!(features_per_step(&biomes)[step.parse::<usize>().unwrap()], want, "{dim} step {step}");
+            assert_eq!(
+                features_per_step(&biomes)[step.parse::<usize>().unwrap()],
+                want,
+                "{dim} step {step}"
+            );
         }
     }
 }

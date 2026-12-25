@@ -19,14 +19,25 @@ pub fn face_rects(boxes: &[[f64; 6]], d: Dir) -> Vec<Rect> {
     let positive = matches!(d, Dir::Up | Dir::South | Dir::East);
     boxes
         .iter()
-        .filter(|bx| if positive { bx[axis] <= 1.0 - EPS && bx[axis + 3] > 1.0 - EPS } else { bx[axis] <= EPS && bx[axis + 3] > EPS })
+        .filter(|bx| {
+            if positive {
+                bx[axis] <= 1.0 - EPS && bx[axis + 3] > 1.0 - EPS
+            } else {
+                bx[axis] <= EPS && bx[axis + 3] > EPS
+            }
+        })
         .map(|bx| [bx[a], bx[b], bx[a + 3], bx[b + 3]])
         .collect()
 }
 
 /// Whether the union of `rects` covers `target` completely.
 pub fn covers(rects: &[Rect], target: Rect) -> bool {
-    if rects.iter().any(|r| r[0] <= target[0] + EPS && r[1] <= target[1] + EPS && r[2] >= target[2] - EPS && r[3] >= target[3] - EPS) {
+    if rects.iter().any(|r| {
+        r[0] <= target[0] + EPS
+            && r[1] <= target[1] + EPS
+            && r[2] >= target[2] - EPS
+            && r[3] >= target[3] - EPS
+    }) {
         return true;
     }
     if rects.len() < 2 {
@@ -35,8 +46,18 @@ pub fn covers(rects: &[Rect], target: Rect) -> bool {
     let mut us = vec![target[0], target[2]];
     let mut vs = vec![target[1], target[3]];
     for r in rects {
-        us.extend([r[0], r[2]].iter().copied().filter(|&x| x > target[0] && x < target[2]));
-        vs.extend([r[1], r[3]].iter().copied().filter(|&x| x > target[1] && x < target[3]));
+        us.extend(
+            [r[0], r[2]]
+                .iter()
+                .copied()
+                .filter(|&x| x > target[0] && x < target[2]),
+        );
+        vs.extend(
+            [r[1], r[3]]
+                .iter()
+                .copied()
+                .filter(|&x| x > target[1] && x < target[3]),
+        );
     }
     us.sort_by(f64::total_cmp);
     vs.sort_by(f64::total_cmp);
@@ -50,7 +71,10 @@ pub fn covers(rects: &[Rect], target: Rect) -> bool {
                 continue;
             }
             let vm = (vw[0] + vw[1]) * 0.5;
-            if !rects.iter().any(|r| r[0] <= um && um <= r[2] && r[1] <= vm && vm <= r[3]) {
+            if !rects
+                .iter()
+                .any(|r| r[0] <= um && um <= r[2] && r[1] <= vm && vm <= r[3])
+            {
                 return false;
             }
         }
@@ -85,9 +109,9 @@ pub fn merged_face_occludes(from: u16, to: u16, d: Dir) -> bool {
 
 /// The collision shape intersects the column `[lo, hi]²` over the full height (used for drips).
 pub fn column_blocked(state: u16, lo: f64, hi: f64) -> bool {
-    atomic_data::collision_boxes(state)
-        .iter()
-        .any(|b| b[0] < hi - EPS && b[3] > lo + EPS && b[2] < hi - EPS && b[5] > lo + EPS && b[4] > b[1])
+    atomic_data::collision_boxes(state).iter().any(|b| {
+        b[0] < hi - EPS && b[3] > lo + EPS && b[2] < hi - EPS && b[5] > lo + EPS && b[4] > b[1]
+    })
 }
 
 #[cfg(test)]
@@ -99,10 +123,24 @@ mod tests {
         let st = |s: &str| atomic_data::block_state::parse_block_state(s).unwrap();
         assert!(collision_face_full(st("oak_slab[type=bottom]"), Dir::Down));
         assert!(!collision_face_full(st("oak_slab[type=bottom]"), Dir::Up));
-        assert!(!collision_face_full(st("oak_slab[type=bottom]"), Dir::North));
-        assert!(collision_face_full(st("oak_stairs[facing=north,half=bottom,shape=straight]"), Dir::North));
-        assert!(merged_face_occludes(st("oak_slab[type=bottom]"), st("oak_slab[type=top]"), Dir::North));
-        assert!(!merged_face_occludes(st("oak_slab[type=bottom]"), blocks_air(), Dir::North));
+        assert!(!collision_face_full(
+            st("oak_slab[type=bottom]"),
+            Dir::North
+        ));
+        assert!(collision_face_full(
+            st("oak_stairs[facing=north,half=bottom,shape=straight]"),
+            Dir::North
+        ));
+        assert!(merged_face_occludes(
+            st("oak_slab[type=bottom]"),
+            st("oak_slab[type=top]"),
+            Dir::North
+        ));
+        assert!(!merged_face_occludes(
+            st("oak_slab[type=bottom]"),
+            blocks_air(),
+            Dir::North
+        ));
     }
 
     fn blocks_air() -> u16 {

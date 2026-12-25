@@ -1,7 +1,7 @@
 //! `TreeFeature`, `FallenTreeFeature`, trunk, foliage and root placers.
 
 use super::super::data::{f32_of, i32_of, strip};
-use super::super::level::{manhattan, off, up, PosSet, Rand, WorldGenLevel};
+use super::super::level::{PosSet, Rand, WorldGenLevel, manhattan, off, up};
 use super::super::noise::floor;
 use super::super::providers::IntP;
 use super::config::{BlockSet, StateP};
@@ -9,7 +9,7 @@ use super::decorator::{Context, Decorator};
 use super::mark_above;
 use crate::blocks;
 use crate::placement::{mth_cos, mth_sin};
-use crate::vredstone::{face_sturdy, flag, prop, rel, set, setb, seti, Dir};
+use crate::vredstone::{Dir, face_sturdy, flag, prop, rel, set, setb, seti};
 use atomic_data::state_bits;
 use atomic_protocol::types::BlockPos;
 use serde_json::Value;
@@ -61,7 +61,11 @@ fn axis_name(d: Dir) -> &'static str {
 }
 
 fn with_axis(s: u16, axis: &str) -> u16 {
-    if prop(s, "axis").is_some() { set(s, "axis", axis) } else { s }
+    if prop(s, "axis").is_some() {
+        set(s, "axis", axis)
+    } else {
+        s
+    }
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -72,7 +76,11 @@ struct Attachment {
 }
 
 fn attach(pos: BlockPos, radius: i32, double: bool) -> Attachment {
-    Attachment { pos, radius, double }
+    Attachment {
+        pos,
+        radius,
+        double,
+    }
 }
 
 enum TrunkKind {
@@ -82,9 +90,22 @@ enum TrunkKind {
     MegaJungle,
     DarkOak,
     Fancy,
-    Bending { min_leaves: i32, bend: IntP },
-    Upwards { steps: IntP, chance: f32, length: IntP, through: BlockSet },
-    Cherry { count: IntP, length: IntP, start: (i32, i32), end: IntP },
+    Bending {
+        min_leaves: i32,
+        bend: IntP,
+    },
+    Upwards {
+        steps: IntP,
+        chance: f32,
+        length: IntP,
+        through: BlockSet,
+    },
+    Cherry {
+        count: IntP,
+        length: IntP,
+        start: (i32, i32),
+        end: IntP,
+    },
 }
 
 struct Trunk {
@@ -104,8 +125,17 @@ enum FoliageKind {
     MegaPine(IntP),
     Pine(IntP),
     Spruce(IntP),
-    RandomSpread { height: IntP, attempts: i32 },
-    Cherry { height: IntP, wide: f32, corner: f32, hanging: f32, extension: f32 },
+    RandomSpread {
+        height: IntP,
+        attempts: i32,
+    },
+    Cherry {
+        height: IntP,
+        wide: f32,
+        corner: f32,
+        hanging: f32,
+        extension: f32,
+    },
 }
 
 struct Foliage {
@@ -115,8 +145,18 @@ struct Foliage {
 }
 
 enum Size {
-    Two { limit: i32, lower: i32, upper: i32 },
-    Three { limit: i32, upper_limit: i32, lower: i32, middle: i32, upper: i32 },
+    Two {
+        limit: i32,
+        lower: i32,
+        upper: i32,
+    },
+    Three {
+        limit: i32,
+        upper_limit: i32,
+        lower: i32,
+        middle: i32,
+        upper: i32,
+    },
 }
 
 struct Roots {
@@ -171,7 +211,11 @@ impl Build<'_> {
 
 fn waterlog(l: &dyn WorldGenLevel, p: BlockPos, s: u16) -> u16 {
     if prop(s, "waterlogged").is_some() {
-        setb(s, "waterlogged", state_bits::fluid_kind(l.get_block(p)) == 1)
+        setb(
+            s,
+            "waterlogged",
+            state_bits::fluid_kind(l.get_block(p)) == 1,
+        )
     } else {
         s
     }
@@ -206,8 +250,12 @@ impl Tree {
             },
             k => panic!("unknown trunk placer {k}"),
         };
-        let trunk =
-            Trunk { base: i32_of(&t["base_height"]), a: i32_of(&t["height_rand_a"]), b: i32_of(&t["height_rand_b"]), kind };
+        let trunk = Trunk {
+            base: i32_of(&t["base_height"]),
+            a: i32_of(&t["height_rand_a"]),
+            b: i32_of(&t["height_rand_b"]),
+            kind,
+        };
         let f = &c["foliage_placer"];
         let h = || i32_of(&f["height"]);
         let kind = match strip(f["type"].as_str().unwrap()) {
@@ -233,11 +281,19 @@ impl Tree {
             },
             k => panic!("unknown foliage placer {k}"),
         };
-        let foliage = Foliage { radius: IntP::parse(&f["radius"]), offset: IntP::parse(&f["offset"]), kind };
+        let foliage = Foliage {
+            radius: IntP::parse(&f["radius"]),
+            offset: IntP::parse(&f["offset"]),
+            kind,
+        };
         let s = &c["minimum_size"];
         let n = |k: &str, d: i32| s[k].as_i64().map_or(d, |v| v as i32);
         let size = if strip(s["type"].as_str().unwrap()) == "two_layers_feature_size" {
-            Size::Two { limit: n("limit", 1), lower: n("lower_size", 0), upper: n("upper_size", 1) }
+            Size::Two {
+                limit: n("limit", 1),
+                lower: n("lower_size", 0),
+                upper: n("upper_size", 1),
+            }
         } else {
             Size::Three {
                 limit: n("limit", 1),
@@ -252,9 +308,12 @@ impl Tree {
             Roots {
                 offset: IntP::parse(&v["trunk_offset_y"]),
                 provider: StateP::parse(&v["root_provider"]),
-                above: v
-                    .get("above_root_placement")
-                    .map(|a| (StateP::parse(&a["above_root_provider"]), f32_of(&a["above_root_placement_chance"]))),
+                above: v.get("above_root_placement").map(|a| {
+                    (
+                        StateP::parse(&a["above_root_provider"]),
+                        f32_of(&a["above_root_placement_chance"]),
+                    )
+                }),
                 through: BlockSet::parse(&m["can_grow_through"]),
                 muddy_in: BlockSet::parse(&m["muddy_roots_in"]),
                 muddy: StateP::parse(&m["muddy_roots_provider"]),
@@ -272,7 +331,12 @@ impl Tree {
             size,
             min_clipped: s["min_clipped_height"].as_i64().map(|v| v as i32),
             roots,
-            decorators: c["decorators"].as_array().unwrap().iter().map(Decorator::parse).collect(),
+            decorators: c["decorators"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(Decorator::parse)
+                .collect(),
             ignore_vines: c["ignore_vines"] == true,
             force_dirt: c["force_dirt"] == true,
         }
@@ -280,14 +344,24 @@ impl Tree {
 
     fn size_at(&self, height: i32, y: i32) -> i32 {
         match self.size {
-            Size::Two { limit, lower, upper } => {
+            Size::Two {
+                limit,
+                lower,
+                upper,
+            } => {
                 if y < limit {
                     lower
                 } else {
                     upper
                 }
             }
-            Size::Three { limit, upper_limit, lower, middle, upper } => {
+            Size::Three {
+                limit,
+                upper_limit,
+                lower,
+                middle,
+                upper,
+            } => {
                 if y < limit {
                     lower
                 } else if y >= height - upper_limit {
@@ -301,7 +375,8 @@ impl Tree {
 
     /// Trunk placer `validTreePos`.
     fn valid(&self, l: &dyn WorldGenLevel, p: BlockPos) -> bool {
-        valid_tree_pos(l, p) || matches!(&self.trunk.kind, TrunkKind::Upwards { through, .. } if through.has(l.get_block(p)))
+        valid_tree_pos(l, p)
+            || matches!(&self.trunk.kind, TrunkKind::Upwards { through, .. } if through.has(l.get_block(p)))
     }
 
     fn free(&self, l: &dyn WorldGenLevel, p: BlockPos) -> bool {
@@ -324,11 +399,21 @@ impl Tree {
     }
 
     pub fn place(&self, l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos) -> bool {
-        let mut b = Build { l, logs: PosSet::default(), leaves: PosSet::default(), roots: PosSet::default() };
+        let mut b = Build {
+            l,
+            logs: PosSet::default(),
+            leaves: PosSet::default(),
+            roots: PosSet::default(),
+        };
         if !self.build(&mut b, r, p) || (b.logs.is_empty() && b.leaves.is_empty()) {
             return false;
         }
-        let Build { l, logs, leaves, roots } = b;
+        let Build {
+            l,
+            logs,
+            leaves,
+            roots,
+        } = b;
         let mut decorations = Vec::new();
         if !self.decorators.is_empty() {
             let mut c = Context::new(l, r, &logs, &leaves, &roots);
@@ -337,8 +422,16 @@ impl Tree {
             }
             decorations = c.placed;
         }
-        let all = || roots.iter().chain(logs.iter()).chain(leaves.iter()).chain(decorations.iter());
-        let Some(first) = all().next() else { return false };
+        let all = || {
+            roots
+                .iter()
+                .chain(logs.iter())
+                .chain(leaves.iter())
+                .chain(decorations.iter())
+        };
+        let Some(first) = all().next() else {
+            return false;
+        };
         let (mut lo, mut hi) = (*first, *first);
         for q in all() {
             lo = BlockPos::new(lo.x.min(q.x), lo.y.min(q.y), lo.z.min(q.z));
@@ -354,7 +447,11 @@ impl Tree {
         let fh = self.foliage_height(r, height);
         let radius = {
             let v = self.foliage.radius.sample(r);
-            if matches!(self.foliage.kind, FoliageKind::Pine(_)) { v + r.next_int((height - fh + 1).max(1)) } else { v }
+            if matches!(self.foliage.kind, FoliageKind::Pine(_)) {
+                v + r.next_int((height - fh + 1).max(1))
+            } else {
+                v
+            }
         };
         let origin = match &self.roots {
             Some(rt) => up(p, rt.offset.sample(r)),
@@ -564,7 +661,12 @@ impl Tree {
                     q = rel(q, d);
                 }
             }
-            TrunkKind::Upwards { steps, chance, length, .. } => {
+            TrunkKind::Upwards {
+                steps,
+                chance,
+                length,
+                ..
+            } => {
                 for i in 0..h {
                     let y = p.y + i;
                     let q = BlockPos::new(p.x, y, p.z);
@@ -604,7 +706,12 @@ impl Tree {
                     }
                 }
             }
-            TrunkKind::Cherry { count, length, start, end } => {
+            TrunkKind::Cherry {
+                count,
+                length,
+                start,
+                end,
+            } => {
                 self.set_dirt(b, r, below);
                 let a = (h - 1 + r.next_between(start.0, start.1)).max(0);
                 let mut a1 = (h - 1 + r.next_between(start.0, start.1 - 1)).max(0);
@@ -662,7 +769,14 @@ impl Tree {
         out
     }
 
-    fn fancy_trunk(&self, b: &mut Build, r: Rand, free: i32, p: BlockPos, out: &mut Vec<Attachment>) {
+    fn fancy_trunk(
+        &self,
+        b: &mut Build,
+        r: Rand,
+        free: i32,
+        p: BlockPos,
+        out: &mut Vec<Attachment>,
+    ) {
         let h = free + 2;
         let trunk = floor(h as f64 * 0.618);
         self.set_dirt(b, r, up(p, -1));
@@ -676,11 +790,20 @@ impl Tree {
                 for _ in 0..clusters {
                     let d2 = f as f64 * (r.next_f32() as f64 + 0.328);
                     let d3 = (r.next_f32() * 2.0) as f64 * PI;
-                    let q = off(p, floor(d2 * d3.sin() + 0.5), y - 1, floor(d2 * d3.cos() + 0.5));
+                    let q = off(
+                        p,
+                        floor(d2 * d3.sin() + 0.5),
+                        y - 1,
+                        floor(d2 * d3.cos() + 0.5),
+                    );
                     if self.limb(b, r, q, up(q, 5), false) {
                         let (dx, dz) = (p.x - q.x, p.z - q.z);
                         let d6 = q.y as f64 - ((dx * dx + dz * dz) as f64).sqrt() * 0.381;
-                        let base = if d6 > trunk_top as f64 { trunk_top } else { d6 as i32 };
+                        let base = if d6 > trunk_top as f64 {
+                            trunk_top
+                        } else {
+                            d6 as i32
+                        };
                         if self.limb(b, r, BlockPos::new(p.x, base, p.z), q, false) {
                             coords.push((q, base));
                         }
@@ -710,7 +833,11 @@ impl Tree {
         }
         let (dx, dy, dz) = (to.x - from.x, to.y - from.y, to.z - from.z);
         let steps = dx.abs().max(dy.abs()).max(dz.abs());
-        let (fx, fy, fz) = (dx as f32 / steps as f32, dy as f32 / steps as f32, dz as f32 / steps as f32);
+        let (fx, fy, fz) = (
+            dx as f32 / steps as f32,
+            dy as f32 / steps as f32,
+            dz as f32 / steps as f32,
+        );
         for i in 0..=steps {
             let c = |f: f32| (0.5 + i as f32 * f).floor() as i32;
             let q = off(from, c(fx), c(fy), c(fz));
@@ -736,12 +863,17 @@ impl Tree {
 
     fn foliage_height(&self, r: Rand, height: i32) -> i32 {
         match &self.foliage.kind {
-            FoliageKind::Blob(h) | FoliageKind::Bush(h) | FoliageKind::Fancy(h) | FoliageKind::MegaJungle(h) => *h,
+            FoliageKind::Blob(h)
+            | FoliageKind::Bush(h)
+            | FoliageKind::Fancy(h)
+            | FoliageKind::MegaJungle(h) => *h,
             FoliageKind::Acacia => 0,
             FoliageKind::DarkOak => 4,
             FoliageKind::MegaPine(h) | FoliageKind::Pine(h) => h.sample(r),
             FoliageKind::Spruce(h) => (height - h.sample(r)).max(4),
-            FoliageKind::RandomSpread { height, .. } | FoliageKind::Cherry { height, .. } => height.sample(r),
+            FoliageKind::RandomSpread { height, .. } | FoliageKind::Cherry { height, .. } => {
+                height.sample(r)
+            }
         }
     }
 
@@ -752,7 +884,11 @@ impl Tree {
         let mut s = self.foliage_provider.state(r, p);
         if prop(s, "waterlogged").is_some() {
             let c = b.l.get_block(p);
-            s = setb(s, "waterlogged", state_bits::fluid_kind(c) == 1 && state_bits::fluid_source(c));
+            s = setb(
+                s,
+                "waterlogged",
+                state_bits::fluid_kind(c) == 1 && state_bits::fluid_source(c),
+            );
         }
         b.leaf(p, s);
         true
@@ -768,7 +904,9 @@ impl Tree {
                 let q = |v: i32| (v as f32 + 0.5) * (v as f32 + 0.5);
                 q(x) + q(z) > (range * range) as f32
             }
-            FoliageKind::MegaJungle(_) | FoliageKind::MegaPine(_) => x + z >= 7 || x * x + z * z > range * range,
+            FoliageKind::MegaJungle(_) | FoliageKind::MegaPine(_) => {
+                x + z >= 7 || x * x + z * z > range * range
+            }
             FoliageKind::Acacia => {
                 if y == 0 {
                     (x > 1 || z > 1) && x != 0 && z != 0
@@ -785,7 +923,9 @@ impl Tree {
             }
             FoliageKind::Pine(_) | FoliageKind::Spruce(_) => corner && range > 0,
             FoliageKind::RandomSpread { .. } => false,
-            FoliageKind::Cherry { wide, corner: hole, .. } => {
+            FoliageKind::Cherry {
+                wide, corner: hole, ..
+            } => {
                 if y == -1 && (x == range || z == range) && r.next_f32() < *wide {
                     return true;
                 }
@@ -810,8 +950,11 @@ impl Tree {
                 {
                     true
                 } else {
-                    let (ax, az) =
-                        if large { (x.abs().min((x - 1).abs()), z.abs().min((z - 1).abs())) } else { (x.abs(), z.abs()) };
+                    let (ax, az) = if large {
+                        (x.abs().min((x - 1).abs()), z.abs().min((z - 1).abs()))
+                    } else {
+                        (x.abs(), z.abs())
+                    };
                     self.skip(r, ax, y, az, range, large)
                 };
                 if !skip {
@@ -822,7 +965,17 @@ impl Tree {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn hanging_row(&self, b: &mut Build, r: Rand, p: BlockPos, range: i32, y: i32, large: bool, chance: f32, extension: f32) {
+    fn hanging_row(
+        &self,
+        b: &mut Build,
+        r: Rand,
+        p: BlockPos,
+        range: i32,
+        y: i32,
+        large: bool,
+        chance: f32,
+        extension: f32,
+    ) {
         self.row(b, r, p, range, y, large);
         let e = large as i32;
         let log = up(p, -1);
@@ -848,7 +1001,15 @@ impl Tree {
         manhattan(p, log) < 7 && r.next_f32() <= chance && self.try_leaf(b, r, p)
     }
 
-    fn create_foliage(&self, b: &mut Build, r: Rand, a: Attachment, fh: i32, radius: i32, offset: i32) {
+    fn create_foliage(
+        &self,
+        b: &mut Build,
+        r: Rand,
+        a: Attachment,
+        fh: i32,
+        radius: i32,
+        offset: i32,
+    ) {
         let p = a.pos;
         let d = a.double;
         match &self.foliage.kind {
@@ -864,7 +1025,14 @@ impl Tree {
             }
             FoliageKind::Fancy(_) => {
                 for y in (offset - fh..=offset).rev() {
-                    self.row(b, r, p, radius + (y != offset && y != offset - fh) as i32, y, d);
+                    self.row(
+                        b,
+                        r,
+                        p,
+                        radius + (y != offset && y != offset - fh) as i32,
+                        y,
+                        d,
+                    );
                 }
             }
             FoliageKind::MegaJungle(_) => {
@@ -898,7 +1066,11 @@ impl Tree {
                 for y in p.y - fh + offset..=p.y + offset {
                     let n = p.y - y;
                     let w = radius + a.radius + (n as f32 / fh as f32 * 3.5).floor() as i32;
-                    let w1 = if n > 0 && w == last && (y & 1) == 0 { w + 1 } else { w };
+                    let w1 = if n > 0 && w == last && (y & 1) == 0 {
+                        w + 1
+                    } else {
+                        w
+                    };
                     self.row(b, r, BlockPos::new(p.x, y, p.z), w1, 0, d);
                     last = w;
                 }
@@ -936,7 +1108,9 @@ impl Tree {
                     self.try_leaf(b, r, off(p, x, y, z));
                 }
             }
-            FoliageKind::Cherry { hanging, extension, .. } => {
+            FoliageKind::Cherry {
+                hanging, extension, ..
+            } => {
                 let q = up(p, offset);
                 let w = radius + a.radius - 1;
                 self.row(b, r, q, w - 2, fh - 3, d);
@@ -956,7 +1130,14 @@ impl Tree {
         valid_tree_pos(l, p) || rt.through.has(l.get_block(p))
     }
 
-    fn place_roots(&self, b: &mut Build, r: Rand, p: BlockPos, origin: BlockPos, rt: &Roots) -> bool {
+    fn place_roots(
+        &self,
+        b: &mut Build,
+        r: Rand,
+        p: BlockPos,
+        origin: BlockPos,
+        rt: &Roots,
+    ) -> bool {
         let mut q = p;
         while q.y < origin.y {
             if !self.can_root(b.l, rt, q) {
@@ -1016,7 +1197,11 @@ impl Tree {
         let dist = manhattan(p, origin);
         let w = rt.max_width;
         let next: Vec<BlockPos> = if dist > w - 3 && dist <= w {
-            if r.next_f32() < rt.skew { vec![below, up(side, -1)] } else { vec![below] }
+            if r.next_f32() < rt.skew {
+                vec![below, up(side, -1)]
+            } else {
+                vec![below]
+            }
         } else if dist > w || r.next_f32() < rt.skew {
             vec![below]
         } else if r.next_bool() {
@@ -1052,8 +1237,17 @@ fn tree_shape(h: i32, y: i32) -> f32 {
 }
 
 /// `TreeFeature.updateLeaves` + `StructureTemplate.updateShapeAtEdge`.
-fn update_leaves(l: &mut dyn WorldGenLevel, lo: BlockPos, hi: BlockPos, logs: &PosSet, deco: &[BlockPos], roots: &PosSet) {
-    let inside = |p: &BlockPos| (lo.x..=hi.x).contains(&p.x) && (lo.y..=hi.y).contains(&p.y) && (lo.z..=hi.z).contains(&p.z);
+fn update_leaves(
+    l: &mut dyn WorldGenLevel,
+    lo: BlockPos,
+    hi: BlockPos,
+    logs: &PosSet,
+    deco: &[BlockPos],
+    roots: &PosSet,
+) {
+    let inside = |p: &BlockPos| {
+        (lo.x..=hi.x).contains(&p.x) && (lo.y..=hi.y).contains(&p.y) && (lo.z..=hi.z).contains(&p.z)
+    };
     let mut shape = Shape::new(lo, hi);
     for p in deco.iter().chain(roots.iter()) {
         shape.fill(*p);
@@ -1110,7 +1304,11 @@ pub struct Shape {
 impl Shape {
     pub fn new(lo: BlockPos, hi: BlockPos) -> Self {
         let size = [hi.x - lo.x + 1, hi.y - lo.y + 1, hi.z - lo.z + 1];
-        Shape { lo, size, bits: vec![false; (size[0] * size[1] * size[2]) as usize] }
+        Shape {
+            lo,
+            size,
+            bits: vec![false; (size[0] * size[1] * size[2]) as usize],
+        }
     }
 
     fn at(&self, x: i32, y: i32, z: i32) -> usize {
@@ -1119,7 +1317,10 @@ impl Shape {
 
     pub fn fill(&mut self, p: BlockPos) {
         let (x, y, z) = (p.x - self.lo.x, p.y - self.lo.y, p.z - self.lo.z);
-        if (0..self.size[0]).contains(&x) && (0..self.size[1]).contains(&y) && (0..self.size[2]).contains(&z) {
+        if (0..self.size[0]).contains(&x)
+            && (0..self.size[1]).contains(&y)
+            && (0..self.size[2]).contains(&z)
+        {
             let i = self.at(x, y, z);
             self.bits[i] = true;
         }
@@ -1194,7 +1395,13 @@ pub struct FallenTree {
 
 impl FallenTree {
     pub fn parse(c: &'static Value) -> Self {
-        let d = |k: &str| c[k].as_array().unwrap().iter().map(Decorator::parse).collect();
+        let d = |k: &str| {
+            c[k].as_array()
+                .unwrap()
+                .iter()
+                .map(Decorator::parse)
+                .collect()
+        };
         FallenTree {
             trunk: StateP::parse(&c["trunk_provider"]),
             length: IntP::parse(&c["log_length"]),
@@ -1229,7 +1436,8 @@ impl FallenTree {
         let (dx, _, dz) = d.offset();
         let n = 2 + r.next_int(2);
         let mut q = off(p, dx * n, 1, dz * n);
-        let ground = |l: &dyn WorldGenLevel, q: BlockPos| face_sturdy(l.get_block(up(q, -1)), Dir::Up);
+        let ground =
+            |l: &dyn WorldGenLevel, q: BlockPos| face_sturdy(l.get_block(up(q, -1)), Dir::Up);
         for _ in 0..6 {
             if valid_tree_pos(l, q) && ground(l, q) {
                 break;

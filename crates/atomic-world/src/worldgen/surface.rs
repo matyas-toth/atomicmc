@@ -3,11 +3,11 @@
 use super::biome::{self, biome_id};
 use super::data::{block_state, f64_of, i32_of, strip};
 use super::density::make_noise;
-use super::noise::{lerp2, map, NormalNoise};
+use super::noise::{NormalNoise, lerp2, map};
 use super::noise_chunk::NoiseChunk;
 use super::proto::Proto;
 use super::random::{PositionalRandom, RandomSource, Rng};
-use crate::{blocks, Dimension};
+use crate::{Dimension, blocks};
 use atomic_data::state_bits;
 use atomic_protocol::types::BlockPos;
 use rustc_hash::FxHashMap;
@@ -15,11 +15,32 @@ use serde_json::Value;
 
 enum Cond {
     Biome(u128),
-    Noise { noise: usize, min: f64, max: f64 },
-    Gradient { random: PositionalRandom, below: i32, above: i32 },
-    Y { y: i32, depth_mul: i32, add_stone: bool },
-    Water { offset: i32, depth_mul: i32, add_stone: bool },
-    StoneDepth { offset: i32, add_surface: bool, secondary: i32, ceiling: bool },
+    Noise {
+        noise: usize,
+        min: f64,
+        max: f64,
+    },
+    Gradient {
+        random: PositionalRandom,
+        below: i32,
+        above: i32,
+    },
+    Y {
+        y: i32,
+        depth_mul: i32,
+        add_stone: bool,
+    },
+    Water {
+        offset: i32,
+        depth_mul: i32,
+        add_stone: bool,
+    },
+    StoneDepth {
+        offset: i32,
+        add_surface: bool,
+        secondary: i32,
+        ceiling: bool,
+    },
     Not(Box<Cond>),
     Temperature,
     Steep,
@@ -91,8 +112,18 @@ struct Parser<'a> {
 impl Parser<'_> {
     fn rule(&mut self, v: &Value) -> Rule {
         match strip(v["type"].as_str().unwrap_or("")) {
-            "sequence" => Rule::Sequence(v["sequence"].as_array().unwrap().iter().map(|r| self.rule(r)).collect()),
-            "condition" => Rule::If(self.cond(&v["if_true"]), Box::new(self.rule(&v["then_run"]))),
+            "sequence" => Rule::Sequence(
+                v["sequence"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|r| self.rule(r))
+                    .collect(),
+            ),
+            "condition" => Rule::If(
+                self.cond(&v["if_true"]),
+                Box::new(self.rule(&v["then_run"])),
+            ),
             "block" => Rule::Block(block_state(&v["result_state"])),
             "bandlands" => Rule::Bandlands,
             t => panic!("unknown surface rule {t}"),
@@ -119,12 +150,19 @@ impl Parser<'_> {
                         self.noises.len() - 1
                     }
                 };
-                Cond::Noise { noise, min: f64_of(&v["min_threshold"]), max: f64_of(&v["max_threshold"]) }
+                Cond::Noise {
+                    noise,
+                    min: f64_of(&v["min_threshold"]),
+                    max: f64_of(&v["max_threshold"]),
+                }
             }
             "vertical_gradient" | "paper:optionally_flat_bedrock_condition_source" => {
                 let name = v["random_name"].as_str().unwrap();
                 Cond::Gradient {
-                    random: self.random.from_hash_of(&format!("minecraft:{}", strip(name))).fork_positional(),
+                    random: self
+                        .random
+                        .from_hash_of(&format!("minecraft:{}", strip(name)))
+                        .fork_positional(),
                     below: anchor(&v["true_at_and_below"], self.min_y, self.height),
                     above: anchor(&v["false_at_and_above"], self.min_y, self.height),
                 }
@@ -159,10 +197,26 @@ impl Parser<'_> {
 pub type BiomeAt<'a> = dyn FnMut(BlockPos) -> u8 + 'a;
 
 impl SurfaceSystem {
-    pub fn new(random: &PositionalRandom, rule: &Value, default_block: u16, sea_level: i32, dim: Dimension) -> Self {
+    pub fn new(
+        random: &PositionalRandom,
+        rule: &Value,
+        default_block: u16,
+        sea_level: i32,
+        dim: Dimension,
+    ) -> Self {
         // `WorldGenerationContext`: the level range intersected with the generator range.
-        let height = if dim == Dimension::Overworld { 384 } else { 128 };
-        let mut p = Parser { random, noises: Vec::new(), ids: FxHashMap::default(), min_y: dim.min_y(), height };
+        let height = if dim == Dimension::Overworld {
+            384
+        } else {
+            128
+        };
+        let mut p = Parser {
+            random,
+            noises: Vec::new(),
+            ids: FxHashMap::default(),
+            min_y: dim.min_y(),
+            height,
+        };
         let rule = p.rule(rule);
         let noises = p.noises;
         let n = |s: &str| make_noise(random, s);
@@ -177,8 +231,16 @@ impl SurfaceSystem {
             offset_noise: n("clay_bands_offset"),
             surface: n("surface"),
             secondary: n("surface_secondary"),
-            badlands: [n("badlands_surface"), n("badlands_pillar"), n("badlands_pillar_roof")],
-            iceberg: [n("iceberg_surface"), n("iceberg_pillar"), n("iceberg_pillar_roof")],
+            badlands: [
+                n("badlands_surface"),
+                n("badlands_pillar"),
+                n("badlands_pillar_roof"),
+            ],
+            iceberg: [
+                n("iceberg_surface"),
+                n("iceberg_pillar"),
+                n("iceberg_pillar_roof"),
+            ],
             eroded_badlands: biome_id("eroded_badlands"),
             frozen: [biome_id("frozen_ocean"), biome_id("deep_frozen_ocean")],
             snow: st("snow_block"),
@@ -227,15 +289,26 @@ impl SurfaceSystem {
         let e = nc.preliminary_surface_level(i + 16, k + 16) as f64;
         let tx = ((c.x & 15) as f32 / 16.0) as f64;
         let tz = ((c.z & 15) as f32 / 16.0) as f64;
-        let v = (lerp2(tx, tz, a, b, d, e).floor() as i32).wrapping_add(c.surface_depth).wrapping_sub(8);
+        let v = (lerp2(tx, tz, a, b, d, e).floor() as i32)
+            .wrapping_add(c.surface_depth)
+            .wrapping_sub(8);
         c.min_surface = Some(v);
         v
     }
 
-    fn test(&self, cond: &Cond, c: &mut Ctx, nc: &mut NoiseChunk, chunk: &Proto, biomes: &mut BiomeAt) -> bool {
+    fn test(
+        &self,
+        cond: &Cond,
+        c: &mut Ctx,
+        nc: &mut NoiseChunk,
+        chunk: &Proto,
+        biomes: &mut BiomeAt,
+    ) -> bool {
         match cond {
             Cond::Biome(m) => {
-                let b = *c.biome.get_or_insert_with(|| biomes(BlockPos::new(c.x, c.y, c.z)));
+                let b = *c
+                    .biome
+                    .get_or_insert_with(|| biomes(BlockPos::new(c.x, c.y, c.z)));
                 m >> b & 1 != 0
             }
             Cond::Noise { noise, min, max } => {
@@ -245,7 +318,11 @@ impl SurfaceSystem {
                 let v = self.noises[*noise].get(c.x as f64, 0.0, c.z as f64);
                 v >= *min && v <= *max
             }
-            Cond::Gradient { random, below, above } => {
+            Cond::Gradient {
+                random,
+                below,
+                above,
+            } => {
                 if c.y <= *below {
                     true
                 } else if c.y >= *above {
@@ -255,20 +332,34 @@ impl SurfaceSystem {
                     (random.at(c.x, c.y, c.z).next_f32() as f64) < d
                 }
             }
-            Cond::Y { y, depth_mul, add_stone } => {
-                c.y + if *add_stone { c.above } else { 0 } >= y + c.surface_depth * depth_mul
-            }
-            Cond::Water { offset, depth_mul, add_stone } => {
+            Cond::Y {
+                y,
+                depth_mul,
+                add_stone,
+            } => c.y + if *add_stone { c.above } else { 0 } >= y + c.surface_depth * depth_mul,
+            Cond::Water {
+                offset,
+                depth_mul,
+                add_stone,
+            } => {
                 c.water == i32::MIN
-                    || c.y + if *add_stone { c.above } else { 0 } >= c.water + offset + c.surface_depth * depth_mul
+                    || c.y + if *add_stone { c.above } else { 0 }
+                        >= c.water + offset + c.surface_depth * depth_mul
             }
-            Cond::StoneDepth { offset, add_surface, secondary, ceiling } => {
+            Cond::StoneDepth {
+                offset,
+                add_surface,
+                secondary,
+                ceiling,
+            } => {
                 let i = if *ceiling { c.below } else { c.above };
                 let i1 = if *add_surface { c.surface_depth } else { 0 };
                 let i2 = if *secondary == 0 {
                     0
                 } else {
-                    let s = *c.secondary.get_or_insert_with(|| self.secondary.get(c.x as f64, 0.0, c.z as f64));
+                    let s = *c
+                        .secondary
+                        .get_or_insert_with(|| self.secondary.get(c.x as f64, 0.0, c.z as f64));
                     map(s, -1.0, 1.0, 0.0, *secondary as f64) as i32
                 };
                 i <= 1 + offset + i1 + i2
@@ -282,14 +373,22 @@ impl SurfaceSystem {
             Cond::Steep => *c.steep.get_or_insert_with(|| {
                 let (i, k) = (c.x & 15, c.z & 15);
                 let h = |x: i32, z: i32| chunk.heights[0][((z << 4) | x) as usize] as i32;
-                h(i, (k + 1).min(15)) >= h(i, (k - 1).max(0)) + 4 || h((i - 1).max(0), k) >= h((i + 1).min(15), k) + 4
+                h(i, (k + 1).min(15)) >= h(i, (k - 1).max(0)) + 4
+                    || h((i - 1).max(0), k) >= h((i + 1).min(15), k) + 4
             }),
             Cond::Hole => c.surface_depth <= 0,
             Cond::AbovePreliminary => c.y >= self.min_surface_level(c, nc),
         }
     }
 
-    fn apply(&self, r: &Rule, c: &mut Ctx, nc: &mut NoiseChunk, chunk: &Proto, biomes: &mut BiomeAt) -> Option<u16> {
+    fn apply(
+        &self,
+        r: &Rule,
+        c: &mut Ctx,
+        nc: &mut NoiseChunk,
+        chunk: &Proto,
+        biomes: &mut BiomeAt,
+    ) -> Option<u16> {
         match r {
             Rule::Sequence(s) => s.iter().find_map(|r| self.apply(r, c, nc, chunk, biomes)),
             Rule::If(cond, r) => {
@@ -305,7 +404,14 @@ impl SurfaceSystem {
     }
 
     /// `SurfaceSystem.topMaterial` (carvers uncovering dirt).
-    pub fn top_material(&self, nc: &mut NoiseChunk, chunk: &Proto, p: BlockPos, fluid: bool, biomes: &mut BiomeAt) -> Option<u16> {
+    pub fn top_material(
+        &self,
+        nc: &mut NoiseChunk,
+        chunk: &Proto,
+        p: BlockPos,
+        fluid: bool,
+        biomes: &mut BiomeAt,
+    ) -> Option<u16> {
         let mut c = self.ctx(p.x, p.z);
         c.y = p.y;
         c.above = 1;
@@ -384,7 +490,9 @@ impl SurfaceSystem {
 
     fn eroded_badlands_extension(&self, chunk: &mut Proto, x: i32, z: i32, height: i32) {
         let (fx, fz) = (x as f64, z as f64);
-        let min = (self.badlands[0].get(fx, 0.0, fz) * 8.25).abs().min(self.badlands[1].get(fx * 0.2, 0.0, fz * 0.2) * 15.0);
+        let min = (self.badlands[0].get(fx, 0.0, fz) * 8.25)
+            .abs()
+            .min(self.badlands[1].get(fx * 0.2, 0.0, fz * 0.2) * 15.0);
         if min <= 0.0 {
             return;
         }
@@ -411,9 +519,19 @@ impl SurfaceSystem {
         }
     }
 
-    fn frozen_ocean_extension(&self, chunk: &mut Proto, min_level: i32, biome: u8, x: i32, z: i32, height: i32) {
+    fn frozen_ocean_extension(
+        &self,
+        chunk: &mut Proto,
+        min_level: i32,
+        biome: u8,
+        x: i32,
+        z: i32,
+        height: i32,
+    ) {
         let (fx, fz) = (x as f64, z as f64);
-        let min = (self.iceberg[0].get(fx, 0.0, fz) * 8.25).abs().min(self.iceberg[1].get(fx * 1.28, 0.0, fz * 1.28) * 15.0);
+        let min = (self.iceberg[0].get(fx, 0.0, fz) * 8.25)
+            .abs()
+            .min(self.iceberg[1].get(fx * 1.28, 0.0, fz * 1.28) * 15.0);
         if min <= 1.8 {
             return;
         }
@@ -468,7 +586,11 @@ fn generate_bands(r: &mut Rng) -> Vec<u16> {
         }
         i += 1;
     }
-    for (min, block) in [(1, "yellow_terracotta"), (2, "brown_terracotta"), (1, "red_terracotta")] {
+    for (min, block) in [
+        (1, "yellow_terracotta"),
+        (2, "brown_terracotta"),
+        (1, "red_terracotta"),
+    ] {
         let count = r.next_between(6, 15);
         for _ in 0..count {
             let len = (min + r.next_int(3)) as usize;

@@ -145,7 +145,10 @@ const LCG_MUL: u64 = 25_214_903_917;
 
 impl LegacyRandom {
     pub fn new(seed: i64) -> Self {
-        LegacyRandom { seed: (seed as u64 ^ LCG_MUL) & LCG_MASK, gaussian: Gaussian::default() }
+        LegacyRandom {
+            seed: (seed as u64 ^ LCG_MUL) & LCG_MASK,
+            gaussian: Gaussian::default(),
+        }
     }
 
     #[inline]
@@ -193,9 +196,17 @@ impl Xoroshiro {
 
     pub fn from_parts(lo: u64, hi: u64) -> Self {
         if lo | hi == 0 {
-            return Xoroshiro { lo: GOLDEN_RATIO_64, hi: SILVER_RATIO_64, gaussian: Gaussian::default() };
+            return Xoroshiro {
+                lo: GOLDEN_RATIO_64,
+                hi: SILVER_RATIO_64,
+                gaussian: Gaussian::default(),
+            };
         }
-        Xoroshiro { lo, hi, gaussian: Gaussian::default() }
+        Xoroshiro {
+            lo,
+            hi,
+            gaussian: Gaussian::default(),
+        }
     }
 
     #[inline]
@@ -313,12 +324,16 @@ impl RandomSource for Rng {
 /// `Mth.getSeed(x, y, z)` (the x product wraps in 32 bits).
 pub fn position_seed(x: i32, y: i32, z: i32) -> i64 {
     let l = x.wrapping_mul(3_129_871) as i64 ^ (z as i64).wrapping_mul(116_129_781) ^ y as i64;
-    l.wrapping_mul(l).wrapping_mul(42_317_861).wrapping_add(l.wrapping_mul(11)) >> 16
+    l.wrapping_mul(l)
+        .wrapping_mul(42_317_861)
+        .wrapping_add(l.wrapping_mul(11))
+        >> 16
 }
 
 /// Java `String.hashCode()`.
 pub fn java_string_hash(s: &str) -> i32 {
-    s.encode_utf16().fold(0i32, |h, c| h.wrapping_mul(31).wrapping_add(c as i32))
+    s.encode_utf16()
+        .fold(0i32, |h, c| h.wrapping_mul(31).wrapping_add(c as i32))
 }
 
 /// `PositionalRandomFactory`.
@@ -333,14 +348,18 @@ impl PositionalRandom {
         let s = position_seed(x, y, z);
         match *self {
             PositionalRandom::Legacy(seed) => Rng::Legacy(LegacyRandom::new(s ^ seed)),
-            PositionalRandom::Xoroshiro { lo, hi } => Rng::Xoroshiro(Xoroshiro::from_parts(s as u64 ^ lo, hi)),
+            PositionalRandom::Xoroshiro { lo, hi } => {
+                Rng::Xoroshiro(Xoroshiro::from_parts(s as u64 ^ lo, hi))
+            }
         }
     }
 
     /// `fromHashOf(name)` (use the full id, e.g. `"minecraft:offset"`).
     pub fn from_hash_of(&self, name: &str) -> Rng {
         match *self {
-            PositionalRandom::Legacy(seed) => Rng::Legacy(LegacyRandom::new(java_string_hash(name) as i64 ^ seed)),
+            PositionalRandom::Legacy(seed) => {
+                Rng::Legacy(LegacyRandom::new(java_string_hash(name) as i64 ^ seed))
+            }
             PositionalRandom::Xoroshiro { lo, hi } => {
                 let d = md5_bytes(name.as_bytes());
                 let a = u64::from_be_bytes(d[0..8].try_into().unwrap());
@@ -362,12 +381,18 @@ pub struct WorldgenRandom {
 impl WorldgenRandom {
     /// `new WorldgenRandom(new LegacyRandomSource(seed))` (structures, carvers).
     pub fn legacy(seed: i64) -> Self {
-        WorldgenRandom { inner: Rng::Legacy(LegacyRandom::new(seed)), gaussian: Gaussian::default() }
+        WorldgenRandom {
+            inner: Rng::Legacy(LegacyRandom::new(seed)),
+            gaussian: Gaussian::default(),
+        }
     }
 
     /// `new WorldgenRandom(new XoroshiroRandomSource(seed))` (chunk decoration).
     pub fn xoroshiro(seed: i64) -> Self {
-        WorldgenRandom { inner: Rng::Xoroshiro(Xoroshiro::new(seed)), gaussian: Gaussian::default() }
+        WorldgenRandom {
+            inner: Rng::Xoroshiro(Xoroshiro::new(seed)),
+            gaussian: Gaussian::default(),
+        }
     }
 
     #[inline]
@@ -378,27 +403,47 @@ impl WorldgenRandom {
         }
     }
 
-    pub fn set_decoration_seed(&mut self, level_seed: i64, min_block_x: i32, min_block_z: i32) -> i64 {
+    pub fn set_decoration_seed(
+        &mut self,
+        level_seed: i64,
+        min_block_x: i32,
+        min_block_z: i32,
+    ) -> i64 {
         self.set_seed(level_seed);
         let a = self.next_i64() | 1;
         let b = self.next_i64() | 1;
-        let s = (min_block_x as i64).wrapping_mul(a).wrapping_add((min_block_z as i64).wrapping_mul(b)) ^ level_seed;
+        let s = (min_block_x as i64)
+            .wrapping_mul(a)
+            .wrapping_add((min_block_z as i64).wrapping_mul(b))
+            ^ level_seed;
         self.set_seed(s);
         s
     }
 
     pub fn set_feature_seed(&mut self, decoration_seed: i64, index: i32, step: i32) {
-        self.set_seed(decoration_seed.wrapping_add(index as i64).wrapping_add(10_000i32.wrapping_mul(step) as i64));
+        self.set_seed(
+            decoration_seed
+                .wrapping_add(index as i64)
+                .wrapping_add(10_000i32.wrapping_mul(step) as i64),
+        );
     }
 
     pub fn set_large_feature_seed(&mut self, base_seed: i64, chunk_x: i32, chunk_z: i32) {
         self.set_seed(base_seed);
         let a = self.next_i64();
         let b = self.next_i64();
-        self.set_seed((chunk_x as i64).wrapping_mul(a) ^ (chunk_z as i64).wrapping_mul(b) ^ base_seed);
+        self.set_seed(
+            (chunk_x as i64).wrapping_mul(a) ^ (chunk_z as i64).wrapping_mul(b) ^ base_seed,
+        );
     }
 
-    pub fn set_large_feature_with_salt(&mut self, level_seed: i64, region_x: i32, region_z: i32, salt: i32) {
+    pub fn set_large_feature_with_salt(
+        &mut self,
+        level_seed: i64,
+        region_x: i32,
+        region_z: i32,
+        salt: i32,
+    ) {
         self.set_seed(
             (region_x as i64)
                 .wrapping_mul(341_873_128_712)
@@ -444,17 +489,38 @@ mod tests {
     fn matches_the_reference_runtime() {
         let mut out = String::new();
         for k in 0..2 {
-            let mut r = if k == 0 { WorldgenRandom::legacy(5) } else { WorldgenRandom::xoroshiro(5) };
+            let mut r = if k == 0 {
+                WorldgenRandom::legacy(5)
+            } else {
+                WorldgenRandom::xoroshiro(5)
+            };
             let d = r.set_decoration_seed(-123456789, -160, 32);
             out += &format!("{d}|");
             r.set_feature_seed(d, 7, 3);
             out += &format!("{} {} {} ", r.next_int(17), r.next_int(16), r.next_i64());
-            out += &format!("{:?} {:?} {:?} {}|", r.next_f64(), r.next_f32(), r.next_gaussian(), r.next_bool());
+            out += &format!(
+                "{:?} {:?} {:?} {}|",
+                r.next_f64(),
+                r.next_f32(),
+                r.next_gaussian(),
+                r.next_bool()
+            );
         }
         let mut x = Xoroshiro::new(99);
-        out += &format!("{} {:?} {:?} {:?} ", x.next_int(1000), x.next_f64(), x.next_f32(), x.next_gaussian());
+        out += &format!(
+            "{} {:?} {:?} {:?} ",
+            x.next_int(1000),
+            x.next_f64(),
+            x.next_f32(),
+            x.next_gaussian()
+        );
         out += &format!("{} ", x.fork_positional().at(900, -5, -7000).next_i64());
-        out += &format!("{}", x.fork_positional().from_hash_of("minecraft:offset").next_i64());
+        out += &format!(
+            "{}",
+            x.fork_positional()
+                .from_hash_of("minecraft:offset")
+                .next_i64()
+        );
         assert_eq!(out, REFERENCE);
     }
 

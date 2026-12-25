@@ -18,7 +18,10 @@ impl Aabb {
     /// Entity box from feet position and dimensions (`EntityDimensions.makeBoundingBox`).
     pub fn of_entity(x: f64, y: f64, z: f64, width: f64, height: f64) -> Self {
         let hw = width / 2.0;
-        Aabb { min: [x - hw, y, z - hw], max: [x + hw, y + height, z + hw] }
+        Aabb {
+            min: [x - hw, y, z - hw],
+            max: [x + hw, y + height, z + hw],
+        }
     }
 
     pub fn moved(&self, d: [f64; 3]) -> Self {
@@ -127,21 +130,44 @@ fn clip_shape(boxes: &[[f64; 6]], pos: BlockPos, from: [f64; 3], to: [f64; 3]) -
         return None;
     }
     let world_box = |b: &[f64; 6]| Aabb {
-        min: [pos.x as f64 + b[0], pos.y as f64 + b[1], pos.z as f64 + b[2]],
-        max: [pos.x as f64 + b[3], pos.y as f64 + b[4], pos.z as f64 + b[5]],
+        min: [
+            pos.x as f64 + b[0],
+            pos.y as f64 + b[1],
+            pos.z as f64 + b[2],
+        ],
+        max: [
+            pos.x as f64 + b[3],
+            pos.y as f64 + b[4],
+            pos.z as f64 + b[5],
+        ],
     };
-    let probe = [from[0] + d[0] * 0.001, from[1] + d[1] * 0.001, from[2] + d[2] * 0.001];
+    let probe = [
+        from[0] + d[0] * 0.001,
+        from[1] + d[1] * 0.001,
+        from[2] + d[2] * 0.001,
+    ];
     if boxes.iter().any(|b| world_box(b).contains(probe)) {
         // Direction.getApproximateNearest(d).getOpposite()
         let (mut best, mut face) = (f64::NEG_INFINITY, 0u8);
-        for (f, n) in [(0u8, [0.0, -1.0, 0.0]), (1, [0.0, 1.0, 0.0]), (2, [0.0, 0.0, -1.0]), (3, [0.0, 0.0, 1.0]), (4, [-1.0, 0.0, 0.0]), (5, [1.0, 0.0, 0.0])] {
+        for (f, n) in [
+            (0u8, [0.0, -1.0, 0.0]),
+            (1, [0.0, 1.0, 0.0]),
+            (2, [0.0, 0.0, -1.0]),
+            (3, [0.0, 0.0, 1.0]),
+            (4, [-1.0, 0.0, 0.0]),
+            (5, [1.0, 0.0, 0.0]),
+        ] {
             let dot = d[0] * n[0] + d[1] * n[1] + d[2] * n[2];
             if dot > best {
                 best = dot;
                 face = f;
             }
         }
-        return Some(BlockHit { pos, loc: probe, face: face ^ 1 });
+        return Some(BlockHit {
+            pos,
+            loc: probe,
+            face: face ^ 1,
+        });
     }
     let mut t = 1.0;
     let mut face = None;
@@ -150,16 +176,32 @@ fn clip_shape(boxes: &[[f64; 6]], pos: BlockPos, from: [f64; 3], to: [f64; 3]) -
             face = Some(f);
         }
     }
-    face.map(|f| BlockHit { pos, loc: [from[0] + t * d[0], from[1] + t * d[1], from[2] + t * d[2]], face: f })
+    face.map(|f| BlockHit {
+        pos,
+        loc: [from[0] + t * d[0], from[1] + t * d[1], from[2] + t * d[2]],
+        face: f,
+    })
 }
 
 /// `Level.clip` with `ClipContext.Block.COLLIDER` and `Fluid.NONE`.
 pub fn clip_blocks(world: &TenantWorld, from: [f64; 3], to: [f64; 3]) -> Option<BlockHit> {
-    traverse_blocks(from, to, |p| clip_shape(atomic_data::collision_boxes(world.get_block(p)), p, from, to))
+    traverse_blocks(from, to, |p| {
+        clip_shape(
+            atomic_data::collision_boxes(world.get_block(p)),
+            p,
+            from,
+            to,
+        )
+    })
 }
 
 /// `Level.clip` with `ClipContext.Block.OUTLINE` and the given fluid mode (player picking).
-pub fn clip_outline(world: &TenantWorld, from: [f64; 3], to: [f64; 3], fluid: ClipFluid) -> Option<BlockHit> {
+pub fn clip_outline(
+    world: &TenantWorld,
+    from: [f64; 3],
+    to: [f64; 3],
+    fluid: ClipFluid,
+) -> Option<BlockHit> {
     traverse_blocks(from, to, |p| {
         let st = world.get_block(p);
         if blocks::is_air(st) {
@@ -176,9 +218,17 @@ pub fn clip_outline(world: &TenantWorld, from: [f64; 3], to: [f64; 3], fluid: Cl
             return block;
         }
         let above = crate::fluids::Fluid::of(world.get_block(BlockPos::new(p.x, p.y + 1, p.z)));
-        let h = if above.kind == f.kind { 1.0 } else { f.own_height() as f64 };
+        let h = if above.kind == f.kind {
+            1.0
+        } else {
+            f.own_height() as f64
+        };
         let liquid = clip_shape(&[[0.0, 0.0, 0.0, 1.0, h, 1.0]], p, from, to);
-        let d2 = |h: &Option<BlockHit>| h.map_or(f64::MAX, |h| (0..3).map(|i| (h.loc[i] - from[i]).powi(2)).sum::<f64>());
+        let d2 = |h: &Option<BlockHit>| {
+            h.map_or(f64::MAX, |h| {
+                (0..3).map(|i| (h.loc[i] - from[i]).powi(2)).sum::<f64>()
+            })
+        };
         if d2(&block) <= d2(&liquid) {
             block
         } else {
@@ -188,14 +238,28 @@ pub fn clip_outline(world: &TenantWorld, from: [f64; 3], to: [f64; 3], fluid: Cl
 }
 
 /// `BlockGetter.traverseBlocks`.
-fn traverse_blocks(from: [f64; 3], to: [f64; 3], test: impl Fn(BlockPos) -> Option<BlockHit>) -> Option<BlockHit> {
+fn traverse_blocks(
+    from: [f64; 3],
+    to: [f64; 3],
+    test: impl Fn(BlockPos) -> Option<BlockHit>,
+) -> Option<BlockHit> {
     if from == to {
         return None;
     }
-    let lerp = |t: f64, a: [f64; 3], b: [f64; 3]| [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2])];
+    let lerp = |t: f64, a: [f64; 3], b: [f64; 3]| {
+        [
+            a[0] + t * (b[0] - a[0]),
+            a[1] + t * (b[1] - a[1]),
+            a[2] + t * (b[2] - a[2]),
+        ]
+    };
     let end = lerp(-1.0e-7, to, from);
     let start = lerp(-1.0e-7, from, to);
-    let mut c = [start[0].floor() as i32, start[1].floor() as i32, start[2].floor() as i32];
+    let mut c = [
+        start[0].floor() as i32,
+        start[1].floor() as i32,
+        start[2].floor() as i32,
+    ];
     let check = |c: [i32; 3]| test(BlockPos::new(c[0], c[1], c[2]));
     if let Some(h) = check(c) {
         return Some(h);
@@ -205,7 +269,13 @@ fn traverse_blocks(from: [f64; 3], to: [f64; 3], test: impl Fn(BlockPos) -> Opti
     let mut delta = [f64::MAX; 3];
     let mut next = [f64::MAX; 3];
     for a in 0..3 {
-        step[a] = if d[a] > 0.0 { 1 } else if d[a] < 0.0 { -1 } else { 0 };
+        step[a] = if d[a] > 0.0 {
+            1
+        } else if d[a] < 0.0 {
+            -1
+        } else {
+            0
+        };
         if step[a] != 0 {
             delta[a] = step[a] as f64 / d[a];
             let frac = start[a] - start[a].floor();
@@ -298,7 +368,11 @@ pub fn collide_with_shapes(movement: [f64; 3], bb: &Aabb, shapes: &[Aabb]) -> [f
     if shapes.is_empty() {
         return movement;
     }
-    let order: [usize; 3] = if movement[0].abs() < movement[2].abs() { [1, 2, 0] } else { [1, 0, 2] };
+    let order: [usize; 3] = if movement[0].abs() < movement[2].abs() {
+        [1, 2, 0]
+    } else {
+        [1, 0, 2]
+    };
     let mut out = [0.0f64; 3];
     for &a in &order {
         let d = movement[a];
@@ -320,15 +394,29 @@ pub fn collide(world: &TenantWorld, bb: &Aabb, movement: [f64; 3]) -> [f64; 3] {
 }
 
 /// `Entity.collide` with step-up (`maxUpStep`) for living entities.
-pub fn collide_with_step(world: &TenantWorld, bb: &Aabb, movement: [f64; 3], on_ground: bool, step: f64) -> [f64; 3] {
+pub fn collide_with_step(
+    world: &TenantWorld,
+    bb: &Aabb,
+    movement: [f64; 3],
+    on_ground: bool,
+    step: f64,
+) -> [f64; 3] {
     let shapes = block_collisions(world, &bb.expand_towards(movement));
-    let v = if movement == [0.0, 0.0, 0.0] { movement } else { collide_with_shapes(movement, bb, &shapes) };
+    let v = if movement == [0.0, 0.0, 0.0] {
+        movement
+    } else {
+        collide_with_shapes(movement, bb, &shapes)
+    };
     let hx = movement[0] != v[0];
     let vy = movement[1] != v[1];
     let hz = movement[2] != v[2];
     let landed = vy && movement[1] < 0.0;
     if step > 0.0 && (landed || on_ground) && (hx || hz) {
-        let base = if landed { bb.moved([0.0, v[1], 0.0]) } else { *bb };
+        let base = if landed {
+            bb.moved([0.0, v[1], 0.0])
+        } else {
+            *bb
+        };
         let mut sbb = base.expand_towards([movement[0], step, movement[2]]);
         if !landed {
             sbb = sbb.expand_towards([0.0, -EPS, 0.0]);
@@ -362,7 +450,11 @@ pub fn collide_with_step(world: &TenantWorld, bb: &Aabb, movement: [f64; 3], on_
 fn fluid_amount(st: u16, water: bool) -> u8 {
     let lvl = if water {
         // waterlogged blocks and bubble columns carry a water source fluid state
-        if atomic_data::is_waterlogged(st) || blocks::is_bubble_column(st) { Some(0) } else { blocks::water_level(st) }
+        if atomic_data::is_waterlogged(st) || blocks::is_bubble_column(st) {
+            Some(0)
+        } else {
+            blocks::water_level(st)
+        }
     } else {
         blocks::lava_level(st)
     };
@@ -375,7 +467,11 @@ fn fluid_amount(st: u16, water: bool) -> u8 {
 }
 
 fn is_falling(st: u16, water: bool) -> bool {
-    let lvl = if water { blocks::water_level(st) } else { blocks::lava_level(st) };
+    let lvl = if water {
+        blocks::water_level(st)
+    } else {
+        blocks::lava_level(st)
+    };
     matches!(lvl, Some(l) if l >= 8)
 }
 
@@ -391,7 +487,11 @@ fn fluid_height(world: &TenantWorld, pos: BlockPos, water: bool) -> f32 {
         return 0.0;
     }
     let above = world.get_block(BlockPos::new(pos.x, pos.y + 1, pos.z));
-    if fluid_amount(above, water) > 0 { 1.0 } else { own_height(st, water) }
+    if fluid_amount(above, water) > 0 {
+        1.0
+    } else {
+        own_height(st, water)
+    }
 }
 
 fn blocks_motion(st: u16) -> bool {
@@ -408,7 +508,9 @@ pub fn fluid_flow(world: &TenantWorld, pos: BlockPos, water: bool) -> [f64; 3] {
     for (dx, dz) in [(0, -1), (1, 0), (0, 1), (-1, 0)] {
         let p2 = BlockPos::new(pos.x + dx, pos.y, pos.z + dz);
         let n = world.get_block(p2);
-        let affects = fluid_amount(n, water) > 0 || (fluid_amount(n, !water) == 0 && !blocks::is_fluid(n)) || blocks::is_air(n);
+        let affects = fluid_amount(n, water) > 0
+            || (fluid_amount(n, !water) == 0 && !blocks::is_fluid(n))
+            || blocks::is_air(n);
         if !affects {
             continue;
         }
@@ -450,7 +552,11 @@ pub fn fluid_flow(world: &TenantWorld, pos: BlockPos, water: bool) -> [f64; 3] {
 
 pub fn normalize(v: [f64; 3]) -> [f64; 3] {
     let l = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
-    if l < 1.0e-5 { [0.0, 0.0, 0.0] } else { [v[0] / l, v[1] / l, v[2] / l] }
+    if l < 1.0e-5 {
+        [0.0, 0.0, 0.0]
+    } else {
+        [v[0] / l, v[1] / l, v[2] / l]
+    }
 }
 
 /// Result of `updateFluidHeightAndDoFluidPushing` for one fluid.
@@ -462,7 +568,15 @@ pub struct FluidContact {
 
 /// `Entity.updateFluidHeightAndDoFluidPushing(fluid, scale)`: returns contact and adds the push
 /// to `vel` (entities that are not players get a normalised flow).
-pub fn fluid_push(world: &TenantWorld, bb: &Aabb, vel: &mut [f64; 3], water: bool, scale: f64, pushed: bool, is_player: bool) -> FluidContact {
+pub fn fluid_push(
+    world: &TenantWorld,
+    bb: &Aabb,
+    vel: &mut [f64; 3],
+    water: bool,
+    scale: f64,
+    pushed: bool,
+    is_player: bool,
+) -> FluidContact {
     let b = bb.deflate(0.001);
     let (x0, x1) = (b.min[0].floor() as i32, b.max[0].ceil() as i32);
     let (y0, y1) = (b.min[1].floor() as i32, b.max[1].ceil() as i32);
@@ -513,13 +627,20 @@ pub fn fluid_push(world: &TenantWorld, bb: &Aabb, vel: &mut [f64; 3], water: boo
         vel[1] += push[1];
         vel[2] += push[2];
     }
-    FluidContact { touching, height: d }
+    FluidContact {
+        touching,
+        height: d,
+    }
 }
 
 /// `Block.getFriction()` (slipperiness) of the block under an entity.
 pub fn friction_below(world: &TenantWorld, x: f64, y: f64, z: f64) -> f32 {
     // getBlockPosBelowThatAffectsMyMovement: floor(y - 0.5000001)
-    let st = world.get_block(BlockPos::new(x.floor() as i32, (y - 0.500_000_1).floor() as i32, z.floor() as i32));
+    let st = world.get_block(BlockPos::new(
+        x.floor() as i32,
+        (y - 0.500_000_1).floor() as i32,
+        z.floor() as i32,
+    ));
     atomic_data::block_def_for_state(st).slipperiness
 }
 
@@ -529,7 +650,10 @@ mod tests {
 
     #[test]
     fn axis_order_and_floor() {
-        let shapes = [Aabb { min: [0.0, 0.0, 0.0], max: [1.0, 1.0, 1.0] }];
+        let shapes = [Aabb {
+            min: [0.0, 0.0, 0.0],
+            max: [1.0, 1.0, 1.0],
+        }];
         let bb = Aabb::of_entity(0.5, 1.5, 0.5, 0.25, 0.25);
         let r = collide_with_shapes([0.0, -1.0, 0.0], &bb, &shapes);
         assert!((r[1] + 0.5).abs() < 1e-9);

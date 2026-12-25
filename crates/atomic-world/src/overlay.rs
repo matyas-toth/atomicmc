@@ -6,8 +6,8 @@
 
 use crate::blocks;
 use crate::generator::{
-    encode_procedural_chunk_direct_dim_with_router, generate_chunk_dim,
-    generate_chunk_dim_with_router, procedural_block_at_dim, GeneratedChunk,
+    GeneratedChunk, encode_procedural_chunk_direct_dim_with_router, generate_chunk_dim,
+    generate_chunk_dim_with_router, procedural_block_at_dim,
 };
 use crate::section::{ChunkSection, SectionInterner};
 use crate::vanilla_noise::VanillaOverworldRouter;
@@ -16,8 +16,8 @@ use atomic_protocol::types::{BlockPos, PacketWriter};
 use bytes::Bytes;
 use dashmap::DashMap;
 use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
-use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Instant;
 
 /// Promote a sparse chunk to materialized CoW sections only after heavy terraforming (>4096 deltas).
@@ -290,7 +290,9 @@ impl TenantWorld {
 
     #[inline]
     pub fn scheduled_tick_count(&self) -> usize {
-        self.vr.as_ref().map_or(0, |v| v.ticks.len() + v.fluid_ticks.len() + v.block_events.len() + v.moving.len())
+        self.vr.as_ref().map_or(0, |v| {
+            v.ticks.len() + v.fluid_ticks.len() + v.block_events.len() + v.moving.len()
+        })
     }
 
     /// Run a redstone engine action (lever pull, button press, plate press) and collect its
@@ -464,7 +466,10 @@ impl TenantWorld {
         interner: &SectionInterner,
     ) -> Option<(u16, WorldMutationEvents)> {
         let old = self.set_block_raw(pos, new_state, interner)?;
-        Some((old, self.after_block_change(pos, old, new_state, current_tick, interner)))
+        Some((
+            old,
+            self.after_block_change(pos, old, new_state, current_tick, interner),
+        ))
     }
 
     /// Run the block-change mechanics for a change that was already written with
@@ -482,7 +487,9 @@ impl TenantWorld {
             crate::vredstone::notify_block_set(w, cx, pos, old, new_state);
         });
         if !self.sculk_sensors.is_empty() && blocks::sculk_sensor_decode(new_state).is_none() {
-            let ev = self.redstone_action(current_tick, interner, |w, cx| crate::sculk::vibration(w, cx, pos));
+            let ev = self.redstone_action(current_tick, interner, |w, cx| {
+                crate::sculk::vibration(w, cx, pos)
+            });
             events.absorb(ev);
         }
         events.redstone_ns += t0.elapsed().as_nanos() as u64;
@@ -501,7 +508,9 @@ impl TenantWorld {
         current_tick: u64,
         interner: &SectionInterner,
     ) -> WorldMutationEvents {
-        self.redstone_action(current_tick, interner, |w, cx| crate::vredstone::after_command_place(w, cx, pos, old, new_state))
+        self.redstone_action(current_tick, interner, |w, cx| {
+            crate::vredstone::after_command_place(w, cx, pos, old, new_state)
+        })
     }
 
     /// `ServerLevel.updateNeighboursOnBlockSet` after command placement.
@@ -519,13 +528,24 @@ impl TenantWorld {
 
     /// `BlockInput.place` shaping: `Block.updateFromNeighbourShapes`, falling back to the
     /// parsed state if that yields air, with the command's explicit properties re-applied.
-    pub fn command_shape(&mut self, pos: BlockPos, state: u16, explicit: &[String], current_tick: u64, interner: &SectionInterner) -> u16 {
+    pub fn command_shape(
+        &mut self,
+        pos: BlockPos,
+        state: u16,
+        explicit: &[String],
+        current_tick: u64,
+        interner: &SectionInterner,
+    ) -> u16 {
         let mut scratch = WorldMutationEvents::default();
         let shaped = {
             let mut cx = crate::vredstone::Cx::new(interner, current_tick, &mut scratch);
             crate::vredstone::update_from_neighbour_shapes(self, &mut cx, pos, state)
         };
-        let mut s = if blocks::is_air(shaped) { state } else { shaped };
+        let mut s = if blocks::is_air(shaped) {
+            state
+        } else {
+            shaped
+        };
         for name in explicit {
             if let Some(v) = atomic_data::block_state::get_property(state, name) {
                 s = atomic_data::block_state::with_property(s, name, v).unwrap_or(s);
@@ -543,7 +563,9 @@ impl TenantWorld {
     ) -> WorldMutationEvents {
         use crate::vredstone as eng;
         let mut events = WorldMutationEvents::default();
-        let Some(v) = self.vr.as_ref() else { return events };
+        let Some(v) = self.vr.as_ref() else {
+            return events;
+        };
         let due = |t: &eng::LevelTicks| t.next_due().is_some_and(|d| d <= current_tick);
         let (blocks_due, fluids_due) = (due(&v.ticks), due(&v.fluid_ticks));
         if blocks_due {
@@ -614,7 +636,9 @@ impl TenantWorld {
                     if blocks::is_air(st) || blocks::is_blast_proof(st) {
                         continue;
                     }
-                    if let Some((_, ev)) = self.set_block_with_events(p, blocks::AIR, current_tick, interner) {
+                    if let Some((_, ev)) =
+                        self.set_block_with_events(p, blocks::AIR, current_tick, interner)
+                    {
                         destroyed.push((p, st));
                         events.absorb(ev);
                     }
@@ -623,7 +647,6 @@ impl TenantWorld {
         }
         (destroyed, events)
     }
-
 
     pub fn take_dirty_deltas(&mut self) -> Vec<(BlockPos, u16)> {
         std::mem::take(&mut self.dirty_deltas)
@@ -646,10 +669,17 @@ impl TenantWorld {
         wire_cache: &SharedChunkWireCache,
     ) -> Bytes {
         let snap = self.snapshot_chunk_overlay(pos);
-        encode_chunk_from_snapshot_dim(self.dimension, self.seed, pos, &snap, compression, interner, wire_cache)
+        encode_chunk_from_snapshot_dim(
+            self.dimension,
+            self.seed,
+            pos,
+            &snap,
+            compression,
+            interner,
+            wire_cache,
+        )
     }
 }
-
 
 pub fn encode_generated_chunk_packet(
     pos: ChunkPos,
@@ -835,7 +865,8 @@ impl SharedChunkWireCache {
             return hit.value().clone();
         }
         self.misses.fetch_add(1, Ordering::Relaxed);
-        let pkt = encode_procedural_chunk_direct_dim_with_router(dim, seed, pos, compression, router);
+        let pkt =
+            encode_procedural_chunk_direct_dim_with_router(dim, seed, pos, compression, router);
         if self.max_entries > 0 {
             if self.map.len() >= self.max_entries {
                 let mut to_remove = Vec::with_capacity(64);
@@ -898,7 +929,10 @@ mod tests {
             world.chunks.get(&cpos),
             Some(ChunkOverlay::Materialized { .. })
         ));
-        assert_eq!(world.get_block(BlockPos::new(0, 80, 0)), blocks::DIAMOND_BLOCK);
+        assert_eq!(
+            world.get_block(BlockPos::new(0, 80, 0)),
+            blocks::DIAMOND_BLOCK
+        );
     }
 
     #[test]
@@ -914,9 +948,15 @@ mod tests {
         // Place water source at (0, 111, 0) -> spreads horizontally every 5 ticks
         world.set_block_with_events(BlockPos::new(0, 111, 0), blocks::WATER, 0, &interner);
         world.process_scheduled_ticks_full(5, &interner);
-        assert_eq!(world.get_block(BlockPos::new(1, 111, 0)), blocks::water_state(1));
+        assert_eq!(
+            world.get_block(BlockPos::new(1, 111, 0)),
+            blocks::water_state(1)
+        );
         world.process_scheduled_ticks_full(10, &interner);
-        assert_eq!(world.get_block(BlockPos::new(2, 111, 0)), blocks::water_state(2));
+        assert_eq!(
+            world.get_block(BlockPos::new(2, 111, 0)),
+            blocks::water_state(2)
+        );
 
         // Lava source placed adjacent to water -> Obsidian!
         let (_, ev) = world
@@ -926,8 +966,16 @@ mod tests {
         assert!(ev.level_events.iter().any(|e| e.0 == 1501));
 
         // Flowing lava (level=2) touching water -> Cobblestone!
-        world.set_block_with_events(BlockPos::new(2, 111, 1), blocks::lava_state(2), 14, &interner);
-        assert_eq!(world.get_block(BlockPos::new(2, 111, 1)), blocks::COBBLESTONE);
+        world.set_block_with_events(
+            BlockPos::new(2, 111, 1),
+            blocks::lava_state(2),
+            14,
+            &interner,
+        );
+        assert_eq!(
+            world.get_block(BlockPos::new(2, 111, 1)),
+            blocks::COBBLESTONE
+        );
     }
 
     #[test]
@@ -938,24 +986,66 @@ mod tests {
             world.set_block_raw(BlockPos::new(x, 120, 0), blocks::STONE, &interner);
         }
         // Lever -> 3 wires -> Redstone Lamp
-        world.set_block_with_events(BlockPos::new(0, 121, 0), blocks::LEVER_FLOOR_UNPOWERED, 1, &interner);
-        world.set_block_with_events(BlockPos::new(1, 121, 0), blocks::REDSTONE_WIRE_DEFAULT, 1, &interner);
-        world.set_block_with_events(BlockPos::new(2, 121, 0), blocks::REDSTONE_WIRE_DEFAULT, 1, &interner);
-        world.set_block_with_events(BlockPos::new(3, 121, 0), blocks::REDSTONE_LAMP_UNLIT, 1, &interner);
-        assert_eq!(world.get_block(BlockPos::new(3, 121, 0)), blocks::REDSTONE_LAMP_UNLIT);
+        world.set_block_with_events(
+            BlockPos::new(0, 121, 0),
+            blocks::LEVER_FLOOR_UNPOWERED,
+            1,
+            &interner,
+        );
+        world.set_block_with_events(
+            BlockPos::new(1, 121, 0),
+            blocks::REDSTONE_WIRE_DEFAULT,
+            1,
+            &interner,
+        );
+        world.set_block_with_events(
+            BlockPos::new(2, 121, 0),
+            blocks::REDSTONE_WIRE_DEFAULT,
+            1,
+            &interner,
+        );
+        world.set_block_with_events(
+            BlockPos::new(3, 121, 0),
+            blocks::REDSTONE_LAMP_UNLIT,
+            1,
+            &interner,
+        );
+        assert_eq!(
+            world.get_block(BlockPos::new(3, 121, 0)),
+            blocks::REDSTONE_LAMP_UNLIT
+        );
 
         // Flip lever ON -> wires decay 15 -> 14 and Lamp lights up!
-        world.set_block_with_events(BlockPos::new(0, 121, 0), blocks::LEVER_FLOOR_POWERED, 2, &interner);
-        assert_eq!(blocks::redstone_wire_power(world.get_block(BlockPos::new(1, 121, 0))), Some(15));
-        assert_eq!(blocks::redstone_wire_power(world.get_block(BlockPos::new(2, 121, 0))), Some(14));
-        assert_eq!(world.get_block(BlockPos::new(3, 121, 0)), blocks::REDSTONE_LAMP_LIT);
+        world.set_block_with_events(
+            BlockPos::new(0, 121, 0),
+            blocks::LEVER_FLOOR_POWERED,
+            2,
+            &interner,
+        );
+        assert_eq!(
+            blocks::redstone_wire_power(world.get_block(BlockPos::new(1, 121, 0))),
+            Some(15)
+        );
+        assert_eq!(
+            blocks::redstone_wire_power(world.get_block(BlockPos::new(2, 121, 0))),
+            Some(14)
+        );
+        assert_eq!(
+            world.get_block(BlockPos::new(3, 121, 0)),
+            blocks::REDSTONE_LAMP_LIT
+        );
 
         // Sticky Piston facing East (dir=1): pushes Stone at x=2 -> x=3, then retracts it back to x=2!
         let sp_pos = BlockPos::new(1, 125, 0);
         world.set_block_raw(sp_pos, blocks::STICKY_PISTON_UNEXTENDED_MIN + 1, &interner);
         world.set_block_raw(BlockPos::new(2, 125, 0), blocks::STONE, &interner);
         // Block event at the next world tick, then the moving block lands two ticks later.
-        world.set_block_with_events(BlockPos::new(0, 125, 0), blocks::REDSTONE_BLOCK, 5, &interner);
+        world.set_block_with_events(
+            BlockPos::new(0, 125, 0),
+            blocks::REDSTONE_BLOCK,
+            5,
+            &interner,
+        );
         for t in 5..=8 {
             world.process_scheduled_ticks_full(t, &interner);
         }
@@ -968,14 +1058,27 @@ mod tests {
         assert_eq!(world.get_block(BlockPos::new(3, 125, 0)), blocks::AIR);
 
         // Observer facing East (dir=1) at (5,125,0): placing Stone at (6,125,0) triggers 2-tick pulse!
-        world.set_block_raw(BlockPos::new(5, 125, 0), blocks::observer_encode(1, false), &interner);
+        world.set_block_raw(
+            BlockPos::new(5, 125, 0),
+            blocks::observer_encode(1, false),
+            &interner,
+        );
         world.set_block_with_events(BlockPos::new(6, 125, 0), blocks::STONE, 10, &interner);
         // ObserverBlock.updateShape schedules a 2-tick pulse: on at t+2, off at t+4
-        assert_eq!(blocks::observer_decode(world.get_block(BlockPos::new(5, 125, 0))), Some((1, false)));
+        assert_eq!(
+            blocks::observer_decode(world.get_block(BlockPos::new(5, 125, 0))),
+            Some((1, false))
+        );
         world.process_scheduled_ticks_full(12, &interner);
-        assert_eq!(blocks::observer_decode(world.get_block(BlockPos::new(5, 125, 0))), Some((1, true)));
+        assert_eq!(
+            blocks::observer_decode(world.get_block(BlockPos::new(5, 125, 0))),
+            Some((1, true))
+        );
         world.process_scheduled_ticks_full(14, &interner);
-        assert_eq!(blocks::observer_decode(world.get_block(BlockPos::new(5, 125, 0))), Some((1, false)));
+        assert_eq!(
+            blocks::observer_decode(world.get_block(BlockPos::new(5, 125, 0))),
+            Some((1, false))
+        );
 
         // Nether portal 4x5 obsidian frame -> ignites 2x3 interior!
         for x in 10..=13 {
@@ -988,27 +1091,58 @@ mod tests {
         }
         // BaseFireBlock.onPlace turns the fire into the portal
         world.set_block_with_events(BlockPos::new(11, 131, 0), blocks::FIRE, 15, &interner);
-        assert_eq!(world.get_block(BlockPos::new(11, 131, 0)), blocks::NETHER_PORTAL_X);
+        assert_eq!(
+            world.get_block(BlockPos::new(11, 131, 0)),
+            blocks::NETHER_PORTAL_X
+        );
 
         // Dispenser rising-edge + Trapdoor + Fence Gate + Pressure Plate + Comparator fullness!
         let disp_pos = BlockPos::new(0, 140, 0);
-        world.set_block_raw(disp_pos, blocks::dispenser_encode(false, 1, false), &interner);
-        world.set_block_with_events(BlockPos::new(0, 141, 0), blocks::REDSTONE_BLOCK, 20, &interner);
+        world.set_block_raw(
+            disp_pos,
+            blocks::dispenser_encode(false, 1, false),
+            &interner,
+        );
+        world.set_block_with_events(
+            BlockPos::new(0, 141, 0),
+            blocks::REDSTONE_BLOCK,
+            20,
+            &interner,
+        );
         // DispenserBlock.neighborChanged schedules the dispense 4 ticks later
         let ev = world.process_scheduled_ticks_full(24, &interner);
-        assert!(ev.triggered_dispensers.contains(&disp_pos), "Dispenser should trigger on power");
+        assert!(
+            ev.triggered_dispensers.contains(&disp_pos),
+            "Dispenser should trigger on power"
+        );
 
         let td_pos = BlockPos::new(4, 140, 0);
         world.set_block_raw(td_pos, 6155, &interner); // closed oak trapdoor
         assert!(!blocks::trapdoor_open(world.get_block(td_pos)));
-        world.set_block_with_events(BlockPos::new(3, 140, 0), blocks::REDSTONE_BLOCK, 21, &interner);
-        assert!(blocks::trapdoor_open(world.get_block(td_pos)), "Trapdoor should open on power");
+        world.set_block_with_events(
+            BlockPos::new(3, 140, 0),
+            blocks::REDSTONE_BLOCK,
+            21,
+            &interner,
+        );
+        assert!(
+            blocks::trapdoor_open(world.get_block(td_pos)),
+            "Trapdoor should open on power"
+        );
 
         let fg_pos = BlockPos::new(7, 140, 0);
         world.set_block_raw(fg_pos, 7375, &interner); // closed oak fence gate
         assert!(!blocks::fence_gate_open(world.get_block(fg_pos)));
-        world.set_block_with_events(BlockPos::new(6, 140, 0), blocks::REDSTONE_BLOCK, 22, &interner);
-        assert!(blocks::fence_gate_open(world.get_block(fg_pos)), "Fence gate should open on power");
+        world.set_block_with_events(
+            BlockPos::new(6, 140, 0),
+            blocks::REDSTONE_BLOCK,
+            22,
+            &interner,
+        );
+        assert!(
+            blocks::fence_gate_open(world.get_block(fg_pos)),
+            "Fence gate should open on power"
+        );
 
         // Exact vanilla Comparator container signal formula: empty=0, 1/27 full=1, 27/27 full=15
         let mut chest_slots = [atomic_protocol::items::ItemStack::EMPTY; 27];
@@ -1034,16 +1168,28 @@ mod tests {
         for t in 1..=21 {
             world.process_scheduled_ticks_full(t, &interner);
         }
-        assert_eq!(world.get_block(BlockPos::new(2, 111, 2)), blocks::BUBBLE_COLUMN_UP);
-        assert_eq!(world.get_block(BlockPos::new(2, 112, 2)), blocks::BUBBLE_COLUMN_UP);
+        assert_eq!(
+            world.get_block(BlockPos::new(2, 111, 2)),
+            blocks::BUBBLE_COLUMN_UP
+        );
+        assert_eq!(
+            world.get_block(BlockPos::new(2, 112, 2)),
+            blocks::BUBBLE_COLUMN_UP
+        );
 
         // Swap to Magma Block -> BUBBLE_COLUMN_DOWN
         world.set_block_with_events(base, blocks::MAGMA_BLOCK, 22, &interner);
         for t in 22..=42 {
             world.process_scheduled_ticks_full(t, &interner);
         }
-        assert_eq!(world.get_block(BlockPos::new(2, 111, 2)), blocks::BUBBLE_COLUMN_DOWN);
-        assert_eq!(world.get_block(BlockPos::new(2, 112, 2)), blocks::BUBBLE_COLUMN_DOWN);
+        assert_eq!(
+            world.get_block(BlockPos::new(2, 111, 2)),
+            blocks::BUBBLE_COLUMN_DOWN
+        );
+        assert_eq!(
+            world.get_block(BlockPos::new(2, 112, 2)),
+            blocks::BUBBLE_COLUMN_DOWN
+        );
 
         // Remove base -> reverts cleanly back to WATER
         world.set_block_with_events(base, blocks::STONE, 43, &interner);
@@ -1082,7 +1228,10 @@ mod tests {
             }
         }
         assert!(melted, "Ice near torch should melt via random ticks");
-        assert!(decayed, "Grass under opaque stone should decay to dirt via random ticks");
+        assert!(
+            decayed,
+            "Grass under opaque stone should decay to dirt via random ticks"
+        );
     }
 
     #[test]
@@ -1099,21 +1248,42 @@ mod tests {
         world.set_block_raw(BlockPos::new(2, 129, 0), blocks::HONEY_BLOCK, &interner);
 
         // Power piston -> Slime + Gold move to x=3, Honey stays at x=2!
-        world.set_block_with_events(BlockPos::new(0, 130, 0), blocks::REDSTONE_BLOCK, 1, &interner);
+        world.set_block_with_events(
+            BlockPos::new(0, 130, 0),
+            blocks::REDSTONE_BLOCK,
+            1,
+            &interner,
+        );
         for t in 1..=4 {
             world.process_scheduled_ticks_full(t, &interner);
         }
-        assert_eq!(world.get_block(BlockPos::new(3, 130, 0)), blocks::SLIME_BLOCK);
-        assert_eq!(world.get_block(BlockPos::new(3, 131, 0)), blocks::GOLD_BLOCK);
-        assert_eq!(world.get_block(BlockPos::new(2, 129, 0)), blocks::HONEY_BLOCK, "Slime must NOT stick to Honey");
+        assert_eq!(
+            world.get_block(BlockPos::new(3, 130, 0)),
+            blocks::SLIME_BLOCK
+        );
+        assert_eq!(
+            world.get_block(BlockPos::new(3, 131, 0)),
+            blocks::GOLD_BLOCK
+        );
+        assert_eq!(
+            world.get_block(BlockPos::new(2, 129, 0)),
+            blocks::HONEY_BLOCK,
+            "Slime must NOT stick to Honey"
+        );
 
         // Unpower piston -> Sticky piston pulls BOTH Slime and attached Gold back to x=2!
         world.set_block_with_events(BlockPos::new(0, 130, 0), blocks::AIR, 5, &interner);
         for t in 5..=8 {
             world.process_scheduled_ticks_full(t, &interner);
         }
-        assert_eq!(world.get_block(BlockPos::new(2, 130, 0)), blocks::SLIME_BLOCK);
-        assert_eq!(world.get_block(BlockPos::new(2, 131, 0)), blocks::GOLD_BLOCK);
+        assert_eq!(
+            world.get_block(BlockPos::new(2, 130, 0)),
+            blocks::SLIME_BLOCK
+        );
+        assert_eq!(
+            world.get_block(BlockPos::new(2, 131, 0)),
+            blocks::GOLD_BLOCK
+        );
         assert_eq!(world.get_block(BlockPos::new(3, 131, 0)), blocks::AIR);
 
         // 2. Live Comparator container readout: Chest at (10,130,0) -> Comparator facing West (input=-X, output=+X) at (11,130,0) -> Wire at (12,130,0)
@@ -1123,14 +1293,24 @@ mod tests {
         world.set_block_raw(BlockPos::new(11, 129, 0), blocks::STONE, &interner);
         world.set_block_raw(BlockPos::new(12, 129, 0), blocks::STONE, &interner);
         world.set_block_raw(chest_pos, blocks::CHEST, &interner);
-        world.set_block_raw(cmp_pos, blocks::comparator_encode(2, false, false), &interner); // facing West (2): reads West, outputs East
+        world.set_block_raw(
+            cmp_pos,
+            blocks::comparator_encode(2, false, false),
+            &interner,
+        ); // facing West (2): reads West, outputs East
         world.set_block_raw(wire_pos, blocks::REDSTONE_WIRE_DEFAULT, &interner);
 
         // Update chest signal to 9 -> Comparator powers after 2 ticks and drives wire to exact power 9!
         world.update_container_signal(chest_pos, 9, 10, &interner);
         world.process_scheduled_ticks_full(12, &interner);
-        assert_eq!(blocks::comparator_decode(world.get_block(cmp_pos)), Some((2, false, true)));
-        assert_eq!(blocks::redstone_wire_power(world.get_block(wire_pos)), Some(9));
+        assert_eq!(
+            blocks::comparator_decode(world.get_block(cmp_pos)),
+            Some((2, false, true))
+        );
+        assert_eq!(
+            blocks::redstone_wire_power(world.get_block(wire_pos)),
+            Some(9)
+        );
     }
 
     #[test]
@@ -1147,8 +1327,16 @@ mod tests {
         world.set_block_with_events(f2, fence_def, 2, &interner);
         let s1 = world.get_block(f1);
         let s2 = world.get_block(f2);
-        assert_eq!(s1, atomic_data::resolve_horizontal_connection(fence_def, false, false, true, false, false).unwrap());
-        assert_eq!(s2, atomic_data::resolve_horizontal_connection(fence_def, false, false, false, true, false).unwrap());
+        assert_eq!(
+            s1,
+            atomic_data::resolve_horizontal_connection(fence_def, false, false, true, false, false)
+                .unwrap()
+        );
+        assert_eq!(
+            s2,
+            atomic_data::resolve_horizontal_connection(fence_def, false, false, false, true, false)
+                .unwrap()
+        );
 
         // 2. Place two adjacent cobblestone_walls -> both dynamically connect!
         let w1 = BlockPos::new(5, 130, 8);
@@ -1163,7 +1351,10 @@ mod tests {
         let cu1 = atomic_data::oxidize_copper_state(cu0).unwrap();
         assert_eq!(atomic_data::block_def_for_state(cu1).name, "exposed_copper");
         let wcu1 = atomic_data::wax_copper_state(cu1).unwrap();
-        assert_eq!(atomic_data::block_def_for_state(wcu1).name, "waxed_exposed_copper");
+        assert_eq!(
+            atomic_data::block_def_for_state(wcu1).name,
+            "waxed_exposed_copper"
+        );
         assert_eq!(atomic_data::oxidize_copper_state(wcu1), None);
         assert_eq!(atomic_data::unwax_copper_state(wcu1), Some(cu1));
         assert_eq!(atomic_data::scrape_copper_state(cu1), Some(cu0));
@@ -1192,7 +1383,16 @@ mod tests {
         world.set_block_with_events(BlockPos::new(33, 130, 5), blocks::STONE, 61, &interner);
         let dec = blocks::sculk_sensor_decode(world.get_block(sculk));
         assert_eq!(dec, Some((10, 1, false)));
+        // ACTIVE_TICKS = 30, then COOLDOWN_TICKS = 10
         world.process_scheduled_ticks_full(91, &interner);
-        assert_eq!(blocks::sculk_sensor_decode(world.get_block(sculk)), Some((0, 0, false)));
+        assert_eq!(
+            blocks::sculk_sensor_decode(world.get_block(sculk)),
+            Some((0, 2, false))
+        );
+        world.process_scheduled_ticks_full(101, &interner);
+        assert_eq!(
+            blocks::sculk_sensor_decode(world.get_block(sculk)),
+            Some((0, 0, false))
+        );
     }
 }

@@ -4,10 +4,10 @@
 //! and 4-bit block light (`atomic_data::state_luminance` emission + 6-neighbor BFS decay)
 //! with zero per-tenant dormant RAM overhead.
 
+use crate::Dimension;
 use crate::blocks;
 use crate::overlay::TenantWorld;
 use crate::section::ChunkSection;
-use crate::Dimension;
 use atomic_data::{state_luminance, state_opacity};
 use atomic_protocol::types::{BlockPos, PacketWriter};
 use std::collections::VecDeque;
@@ -361,7 +361,14 @@ fn run_light_bfs(
         let xi = x as i32;
         let yi = y as i32;
         let zi = z as i32;
-        for (dx, dy, dz) in [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)] {
+        for (dx, dy, dz) in [
+            (1, 0, 0),
+            (-1, 0, 0),
+            (0, 1, 0),
+            (0, -1, 0),
+            (0, 0, 1),
+            (0, 0, -1),
+        ] {
             let nx = xi + dx;
             let ny = yi + dy;
             let nz = zi + dz;
@@ -508,7 +515,11 @@ mod tests {
             .collect();
         let bleed = compute_chunk_light_for_world(&world2, crate::ChunkPos::new(0, 0), &empty_secs);
         // Torch at y=105 bleeds level 13 into (15,105,8) and spreads vertically into 3 sections (y=92..118)!
-        assert_eq!(bleed.block_arrays.len(), 3, "Cross-chunk border light must illuminate 3 vertical sections of chunk (0,0)");
+        assert_eq!(
+            bleed.block_arrays.len(),
+            3,
+            "Cross-chunk border light must illuminate 3 vertical sections of chunk (0,0)"
+        );
         let ly = (105 - crate::WORLD_MIN_Y) as usize % 16;
         assert_eq!(get_nibble(&bleed.block_arrays[1], 15, ly, 8), 13);
         assert_eq!(get_nibble(&bleed.block_arrays[1], 14, ly, 8), 12);

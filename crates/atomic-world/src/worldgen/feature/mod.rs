@@ -14,10 +14,10 @@ pub mod tree;
 use self::config::{Predicate, StateP};
 use super::biome;
 use super::data::{self, f32_of, f64_of, i32_of, strip};
-use super::level::{off, HeightmapKind, Rand, WorldGenLevel};
+use super::level::{HeightmapKind, Rand, WorldGenLevel, off};
 use super::providers::{HeightP, IntP};
-use crate::vredstone::{rel, Dir};
-use crate::{blocks, Dimension};
+use crate::vredstone::{Dir, rel};
+use crate::{Dimension, blocks};
 use atomic_data::state_bits;
 use atomic_protocol::types::BlockPos;
 use parking_lot::RwLock;
@@ -28,8 +28,16 @@ use std::sync::{Arc, OnceLock};
 /// `PlacementModifier`.
 enum Modifier {
     Count(IntP),
-    NoiseCount { ratio: i32, factor: f64, offset: f64 },
-    NoiseThreshold { level: f64, below: i32, above: i32 },
+    NoiseCount {
+        ratio: i32,
+        factor: f64,
+        offset: f64,
+    },
+    NoiseThreshold {
+        level: f64,
+        below: i32,
+        above: i32,
+    },
     EveryLayer(IntP),
     InSquare,
     Rarity(i32),
@@ -39,8 +47,17 @@ enum Modifier {
     Biome,
     Predicate(Predicate),
     WaterDepth(i32),
-    SurfaceRelative { map: HeightmapKind, min: i64, max: i64 },
-    Scan { dir: Dir, target: Predicate, allowed: Predicate, steps: i32 },
+    SurfaceRelative {
+        map: HeightmapKind,
+        min: i64,
+        max: i64,
+    },
+    Scan {
+        dir: Dir,
+        target: Predicate,
+        allowed: Predicate,
+        steps: i32,
+    },
     Fixed(Vec<BlockPos>),
 }
 
@@ -59,10 +76,21 @@ pub enum Feature {
     Ore(ore::Ore),
     ScatteredOre(ore::Ore),
     Spring(ground::Spring),
-    Lake { fluid: StateP, barrier: StateP },
+    Lake {
+        fluid: StateP,
+        barrier: StateP,
+    },
     Disk(ground::Disk),
-    RandomPatch { tries: i32, xz: i32, y: i32, feature: Arc<Placed> },
-    SimpleBlock { state: StateP, schedule: bool },
+    RandomPatch {
+        tries: i32,
+        xz: i32,
+        y: i32,
+        feature: Arc<Placed>,
+    },
+    SimpleBlock {
+        state: StateP,
+        schedule: bool,
+    },
     BlockColumn(ground::Column),
     BlockPile(StateP),
     BlockBlob(u16),
@@ -83,27 +111,59 @@ pub enum Feature {
     SeaPickle(IntP),
     Coral(ocean::CoralKind),
     Vines,
-    UnderwaterMagma { range: i32, radius: i32, chance: f32 },
+    UnderwaterMagma {
+        range: i32,
+        radius: i32,
+        chance: f32,
+    },
     RootSystem(Box<cave::RootSystem>),
     Glowstone,
-    BasaltColumns { reach: IntP, height: IntP },
+    BasaltColumns {
+        reach: IntP,
+        height: IntP,
+    },
     BasaltPillar,
-    Delta { contents: u16, rim: u16, size: IntP, rim_size: IntP },
-    ReplaceBlobs { target: u16, state: u16, radius: IntP },
-    NetherVegetation { state: StateP, width: i32, height: i32 },
+    Delta {
+        contents: u16,
+        rim: u16,
+        size: IntP,
+        rim_size: IntP,
+    },
+    ReplaceBlobs {
+        target: u16,
+        state: u16,
+        radius: IntP,
+    },
+    NetherVegetation {
+        state: StateP,
+        width: i32,
+        height: i32,
+    },
     HugeFungus(Box<nether::HugeFungus>),
     WeepingVines,
-    TwistingVines { width: i32, height: i32, max: i32 },
+    TwistingVines {
+        width: i32,
+        height: i32,
+        max: i32,
+    },
     ChorusPlant,
-    EndSpike { invulnerable: bool },
+    EndSpike {
+        invulnerable: bool,
+    },
     EndIsland,
     EndPlatform,
-    EndGateway { exit: Option<BlockPos>, exact: bool },
+    EndGateway {
+        exit: Option<BlockPos>,
+        exact: bool,
+    },
     DesertWell,
     Fossil(Box<ground::Fossil>),
     MultifaceGrowth(Box<cave::MultifaceGrowth>),
     SculkPatch(sculk::SculkPatch),
-    RandomSelector { features: Vec<(f32, Arc<Placed>)>, default: Arc<Placed> },
+    RandomSelector {
+        features: Vec<(f32, Arc<Placed>)>,
+        default: Arc<Placed>,
+    },
     SimpleRandom(Vec<Arc<Placed>>),
     RandomBoolean(Arc<Placed>, Arc<Placed>),
     BonusChest,
@@ -137,7 +197,9 @@ impl Registry {
         if let Some(f) = self.configured.read().get(name) {
             return f.clone();
         }
-        let f = Arc::new(self.parse(data::require(&format!("worldgen/configured_feature/{name}"))));
+        let f = Arc::new(self.parse(data::require(&format!(
+            "worldgen/configured_feature/{name}"
+        ))));
         self.configured.write().insert(name, f.clone());
         f
     }
@@ -146,7 +208,10 @@ impl Registry {
         if let Some(f) = self.placed.read().get(name) {
             return f.clone();
         }
-        let f = Arc::new(self.parse_placed(name, data::require(&format!("worldgen/placed_feature/{name}"))));
+        let f = Arc::new(self.parse_placed(
+            name,
+            data::require(&format!("worldgen/placed_feature/{name}")),
+        ));
         self.placed.write().insert(name, f.clone());
         f
     }
@@ -186,9 +251,13 @@ impl Registry {
                 "count_on_every_layer" => Modifier::EveryLayer(IntP::parse(&m["count"])),
                 "in_square" => Modifier::InSquare,
                 "rarity_filter" => Modifier::Rarity(i32_of(&m["chance"])),
-                "height_range" => Modifier::Height(HeightP::parse(&m["height"], self.min_y, self.height)),
+                "height_range" => {
+                    Modifier::Height(HeightP::parse(&m["height"], self.min_y, self.height))
+                }
                 "heightmap" => Modifier::Heightmap(map(m)),
-                "random_offset" => Modifier::Offset(IntP::parse(&m["xz_spread"]), IntP::parse(&m["y_spread"])),
+                "random_offset" => {
+                    Modifier::Offset(IntP::parse(&m["xz_spread"]), IntP::parse(&m["y_spread"]))
+                }
                 "biome" => Modifier::Biome,
                 "block_predicate_filter" => Modifier::Predicate(Predicate::parse(&m["predicate"])),
                 "surface_water_depth_filter" => Modifier::WaterDepth(i32_of(&m["max_water_depth"])),
@@ -200,7 +269,9 @@ impl Registry {
                 "environment_scan" => Modifier::Scan {
                     dir: Dir::from_name(m["direction_of_search"].as_str().unwrap()).unwrap(),
                     target: Predicate::parse(&m["target_condition"]),
-                    allowed: m.get("allowed_search_condition").map_or(Predicate::True, Predicate::parse),
+                    allowed: m
+                        .get("allowed_search_condition")
+                        .map_or(Predicate::True, Predicate::parse),
                     steps: i32_of(&m["max_steps"]),
                 },
                 "fixed_placement" => Modifier::Fixed(
@@ -214,7 +285,11 @@ impl Registry {
                 t => panic!("unknown placement modifier {t}"),
             })
             .collect();
-        Placed { name, feature: self.feature_ref(&v["feature"]), modifiers }
+        Placed {
+            name,
+            feature: self.feature_ref(&v["feature"]),
+            modifiers,
+        }
     }
 
     fn parse(&self, v: &'static Value) -> Feature {
@@ -227,7 +302,10 @@ impl Registry {
             "ore" => Feature::Ore(ore::Ore::parse(c)),
             "scattered_ore" => Feature::ScatteredOre(ore::Ore::parse(c)),
             "spring_feature" => Feature::Spring(ground::Spring::parse(c)),
-            "lake" => Feature::Lake { fluid: StateP::parse(&c["fluid"]), barrier: StateP::parse(&c["barrier"]) },
+            "lake" => Feature::Lake {
+                fluid: StateP::parse(&c["fluid"]),
+                barrier: StateP::parse(&c["barrier"]),
+            },
             "disk" => Feature::Disk(ground::Disk::parse(c)),
             "random_patch" | "flower" | "no_bonemeal_flower" => Feature::RandomPatch {
                 tries: c["tries"].as_i64().unwrap_or(128) as i32,
@@ -235,9 +313,10 @@ impl Registry {
                 y: c["y_spread"].as_i64().unwrap_or(3) as i32,
                 feature: self.placed_ref(&c["feature"]),
             },
-            "simple_block" => {
-                Feature::SimpleBlock { state: StateP::parse(&c["to_place"]), schedule: c["schedule_tick"] == true }
-            }
+            "simple_block" => Feature::SimpleBlock {
+                state: StateP::parse(&c["to_place"]),
+                schedule: c["schedule_tick"] == true,
+            },
             "block_column" => Feature::BlockColumn(ground::Column::parse(c)),
             "block_pile" => Feature::BlockPile(StateP::parse(&c["state_provider"])),
             "forest_rock" => Feature::BlockBlob(st("state")),
@@ -248,10 +327,16 @@ impl Registry {
             "monster_room" => Feature::MonsterRoom,
             t @ ("vegetation_patch" | "waterlogged_vegetation_patch") => {
                 let f = self.placed_ref(&c["vegetation_feature"]);
-                Feature::VegetationPatch(Box::new(cave::VegetationPatch::parse(c, f, t != "vegetation_patch")))
+                Feature::VegetationPatch(Box::new(cave::VegetationPatch::parse(
+                    c,
+                    f,
+                    t != "vegetation_patch",
+                )))
             }
             "geode" => Feature::Geode(Box::new(cave::Geode::parse(c))),
-            "dripstone_cluster" => Feature::DripstoneCluster(Box::new(cave::DripstoneCluster::parse(c))),
+            "dripstone_cluster" => {
+                Feature::DripstoneCluster(Box::new(cave::DripstoneCluster::parse(c)))
+            }
             "large_dripstone" => Feature::LargeDripstone(Box::new(cave::LargeDripstone::parse(c))),
             "pointed_dripstone" => Feature::PointedDripstone(
                 [
@@ -262,9 +347,9 @@ impl Registry {
                 ]
                 .map(|k| f32_of(&c[k])),
             ),
-            t @ ("huge_red_mushroom" | "huge_brown_mushroom") => {
-                Feature::HugeMushroom(Box::new(ground::HugeMushroom::parse(c, t == "huge_red_mushroom")))
-            }
+            t @ ("huge_red_mushroom" | "huge_brown_mushroom") => Feature::HugeMushroom(Box::new(
+                ground::HugeMushroom::parse(c, t == "huge_red_mushroom"),
+            )),
             "bamboo" => Feature::Bamboo(f32_of(&c["probability"])),
             "kelp" => Feature::Kelp,
             "seagrass" => Feature::Seagrass(f32_of(&c["probability"])),
@@ -278,13 +363,15 @@ impl Registry {
                 radius: i32_of(&c["placement_radius_around_floor"]),
                 chance: f32_of(&c["placement_probability_per_valid_position"]),
             },
-            "root_system" => {
-                Feature::RootSystem(Box::new(cave::RootSystem::parse(c, self.placed_ref(&c["feature"]))))
-            }
+            "root_system" => Feature::RootSystem(Box::new(cave::RootSystem::parse(
+                c,
+                self.placed_ref(&c["feature"]),
+            ))),
             "glowstone_blob" => Feature::Glowstone,
-            "basalt_columns" => {
-                Feature::BasaltColumns { reach: IntP::parse(&c["reach"]), height: IntP::parse(&c["height"]) }
-            }
+            "basalt_columns" => Feature::BasaltColumns {
+                reach: IntP::parse(&c["reach"]),
+                height: IntP::parse(&c["height"]),
+            },
             "basalt_pillar" => Feature::BasaltPillar,
             "delta_feature" => Feature::Delta {
                 contents: st("contents"),
@@ -292,9 +379,11 @@ impl Registry {
                 size: IntP::parse(&c["size"]),
                 rim_size: IntP::parse(&c["rim_size"]),
             },
-            "netherrack_replace_blobs" => {
-                Feature::ReplaceBlobs { target: st("target"), state: st("state"), radius: IntP::parse(&c["radius"]) }
-            }
+            "netherrack_replace_blobs" => Feature::ReplaceBlobs {
+                target: st("target"),
+                state: st("state"),
+                radius: IntP::parse(&c["radius"]),
+            },
             "nether_forest_vegetation" => Feature::NetherVegetation {
                 state: StateP::parse(&c["state_provider"]),
                 width: i32_of(&c["spread_width"]),
@@ -308,16 +397,22 @@ impl Registry {
                 max: i32_of(&c["max_height"]),
             },
             "chorus_plant" => Feature::ChorusPlant,
-            "end_spike" => Feature::EndSpike { invulnerable: c["crystal_invulnerable"] == true },
+            "end_spike" => Feature::EndSpike {
+                invulnerable: c["crystal_invulnerable"] == true,
+            },
             "end_island" => Feature::EndIsland,
             "end_platform" => Feature::EndPlatform,
             "end_gateway" => Feature::EndGateway {
-                exit: c["exit"].as_array().map(|a| BlockPos::new(i32_of(&a[0]), i32_of(&a[1]), i32_of(&a[2]))),
+                exit: c["exit"]
+                    .as_array()
+                    .map(|a| BlockPos::new(i32_of(&a[0]), i32_of(&a[1]), i32_of(&a[2]))),
                 exact: c["exact"] == true,
             },
             "desert_well" => Feature::DesertWell,
             "fossil" => Feature::Fossil(Box::new(ground::Fossil::parse(c))),
-            "multiface_growth" => Feature::MultifaceGrowth(Box::new(cave::MultifaceGrowth::parse(c))),
+            "multiface_growth" => {
+                Feature::MultifaceGrowth(Box::new(cave::MultifaceGrowth::parse(c)))
+            }
             "sculk_patch" => Feature::SculkPatch(sculk::SculkPatch::parse(c)),
             "random_selector" => Feature::RandomSelector {
                 features: c["features"]
@@ -330,11 +425,15 @@ impl Registry {
             },
             "simple_random_selector" => Feature::SimpleRandom(match &c["features"] {
                 Value::Array(a) => a.iter().map(|e| self.placed_ref(e)).collect(),
-                v => data::holder_set("worldgen/placed_feature", v).into_iter().map(|n| self.placed(n)).collect(),
+                v => data::holder_set("worldgen/placed_feature", v)
+                    .into_iter()
+                    .map(|n| self.placed(n))
+                    .collect(),
             }),
-            "random_boolean_selector" => {
-                Feature::RandomBoolean(self.placed_ref(&c["feature_true"]), self.placed_ref(&c["feature_false"]))
-            }
+            "random_boolean_selector" => Feature::RandomBoolean(
+                self.placed_ref(&c["feature_true"]),
+                self.placed_ref(&c["feature_false"]),
+            ),
             "bonus_chest" => Feature::BonusChest,
             "void_start_platform" => Feature::VoidStartPlatform,
             t => panic!("unknown feature {t}"),
@@ -344,13 +443,26 @@ impl Registry {
 
 impl Placed {
     /// `placeWithBiomeCheck` when `check` is the top-level feature name, else `place`.
-    pub fn place(&self, l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos, check: Option<&str>) -> bool {
+    pub fn place(
+        &self,
+        l: &mut dyn WorldGenLevel,
+        r: Rand,
+        p: BlockPos,
+        check: Option<&str>,
+    ) -> bool {
         self.run(l, r, p, 0, check)
     }
 
     /// Streams are lazy: every position runs through all remaining modifiers (and the feature)
     /// before the next one is produced.
-    fn run(&self, l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos, at: usize, check: Option<&str>) -> bool {
+    fn run(
+        &self,
+        l: &mut dyn WorldGenLevel,
+        r: Rand,
+        p: BlockPos,
+        at: usize,
+        check: Option<&str>,
+    ) -> bool {
         let Some(m) = self.modifiers.get(at) else {
             return self.feature.place(l, r, p);
         };
@@ -367,11 +479,19 @@ impl Placed {
                 let n = c.sample(r);
                 return repeat(l, r, n);
             }
-            Modifier::NoiseCount { ratio, factor, offset } => {
+            Modifier::NoiseCount {
+                ratio,
+                factor,
+                offset,
+            } => {
                 let v = biome::biome_info_noise(p.x as f64 / factor, p.z as f64 / factor);
                 return repeat(l, r, ((v + offset) * *ratio as f64).ceil() as i32);
             }
-            Modifier::NoiseThreshold { level, below, above } => {
+            Modifier::NoiseThreshold {
+                level,
+                below,
+                above,
+            } => {
                 let v = biome::biome_info_noise(p.x as f64 / 200.0, p.z as f64 / 200.0);
                 return repeat(l, r, if v < *level { *below } else { *above });
             }
@@ -427,7 +547,8 @@ impl Placed {
             }
             Modifier::Biome => {
                 let b = l.biome(p);
-                let ok = check.is_some_and(|n| biome::info(b).features.iter().any(|s| s.contains(&n)));
+                let ok =
+                    check.is_some_and(|n| biome::info(b).features.iter().any(|s| s.contains(&n)));
                 if !ok {
                     return false;
                 }
@@ -453,7 +574,12 @@ impl Placed {
                 }
                 p
             }
-            Modifier::Scan { dir, target, allowed, steps } => {
+            Modifier::Scan {
+                dir,
+                target,
+                allowed,
+                steps,
+            } => {
                 let mut q = p;
                 if !allowed.test(l, q) {
                     return false;
@@ -524,7 +650,12 @@ impl Feature {
             Feature::Spring(s) => s.place(l, p),
             Feature::Lake { fluid, barrier } => ground::lake(l, r, p, fluid, barrier),
             Feature::Disk(d) => d.place(l, r, p),
-            Feature::RandomPatch { tries, xz, y, feature } => {
+            Feature::RandomPatch {
+                tries,
+                xz,
+                y,
+                feature,
+            } => {
                 let mut n = 0;
                 for _ in 0..*tries {
                     let dx = r.next_int(xz + 1) - r.next_int(xz + 1);
@@ -536,7 +667,9 @@ impl Feature {
                 }
                 n > 0
             }
-            Feature::SimpleBlock { state, schedule } => ground::simple_block(l, r, p, state, *schedule),
+            Feature::SimpleBlock { state, schedule } => {
+                ground::simple_block(l, r, p, state, *schedule)
+            }
             Feature::BlockColumn(c) => c.place(l, r, p),
             Feature::BlockPile(s) => ground::block_pile(l, r, p, s),
             Feature::BlockBlob(s) => ground::block_blob(l, r, p, *s),
@@ -557,17 +690,38 @@ impl Feature {
             Feature::SeaPickle(c) => ocean::sea_pickle(l, r, p, c),
             Feature::Coral(k) => ocean::coral(l, r, p, *k),
             Feature::Vines => ground::vines(l, p),
-            Feature::UnderwaterMagma { range, radius, chance } => ocean::underwater_magma(l, r, p, *range, *radius, *chance),
+            Feature::UnderwaterMagma {
+                range,
+                radius,
+                chance,
+            } => ocean::underwater_magma(l, r, p, *range, *radius, *chance),
             Feature::RootSystem(s) => s.place(l, r, p),
             Feature::Glowstone => nether::glowstone(l, r, p),
-            Feature::BasaltColumns { reach, height } => nether::basalt_columns(l, r, p, reach, height),
+            Feature::BasaltColumns { reach, height } => {
+                nether::basalt_columns(l, r, p, reach, height)
+            }
             Feature::BasaltPillar => nether::basalt_pillar(l, r, p),
-            Feature::Delta { contents, rim, size, rim_size } => nether::delta(l, r, p, *contents, *rim, size, rim_size),
-            Feature::ReplaceBlobs { target, state, radius } => nether::replace_blobs(l, r, p, *target, *state, radius),
-            Feature::NetherVegetation { state, width, height } => nether::vegetation(l, r, p, state, *width, *height),
+            Feature::Delta {
+                contents,
+                rim,
+                size,
+                rim_size,
+            } => nether::delta(l, r, p, *contents, *rim, size, rim_size),
+            Feature::ReplaceBlobs {
+                target,
+                state,
+                radius,
+            } => nether::replace_blobs(l, r, p, *target, *state, radius),
+            Feature::NetherVegetation {
+                state,
+                width,
+                height,
+            } => nether::vegetation(l, r, p, state, *width, *height),
             Feature::HugeFungus(f) => f.place(l, r, p),
             Feature::WeepingVines => nether::weeping_vines(l, r, p),
-            Feature::TwistingVines { width, height, max } => nether::twisting_vines(l, r, p, *width, *height, *max),
+            Feature::TwistingVines { width, height, max } => {
+                nether::twisting_vines(l, r, p, *width, *height, *max)
+            }
             Feature::ChorusPlant => end::chorus_plant(l, r, p),
             Feature::EndSpike { invulnerable } => end::spikes(l, r, p, *invulnerable),
             Feature::EndIsland => end::island(l, r, p),
@@ -668,5 +822,12 @@ pub fn features_per_step(biomes: &[u8]) -> Vec<Vec<&'static str>> {
         dfs(&graph, &mut done, &mut out, *k);
     }
     out.reverse();
-    (0..steps).map(|s| out.iter().filter(|e| e.0 == s).map(|e| names[e.1]).collect()).collect()
+    (0..steps)
+        .map(|s| {
+            out.iter()
+                .filter(|e| e.0 == s)
+                .map(|e| names[e.1])
+                .collect()
+        })
+        .collect()
 }

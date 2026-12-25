@@ -78,13 +78,17 @@ pub fn up(p: BlockPos, n: i32) -> BlockPos {
     off(p, 0, n, 0)
 }
 
+pub use crate::vredstone::rel as rel_dir;
+
 /// `BlockPos.betweenClosed`: x fastest, then y, then z.
 pub fn between(a: BlockPos, b: BlockPos) -> impl Iterator<Item = BlockPos> {
     let (lo, hi) = (
         BlockPos::new(a.x.min(b.x), a.y.min(b.y), a.z.min(b.z)),
         BlockPos::new(a.x.max(b.x), a.y.max(b.y), a.z.max(b.z)),
     );
-    (lo.z..=hi.z).flat_map(move |z| (lo.y..=hi.y).flat_map(move |y| (lo.x..=hi.x).map(move |x| BlockPos::new(x, y, z))))
+    (lo.z..=hi.z).flat_map(move |z| {
+        (lo.y..=hi.y).flat_map(move |y| (lo.x..=hi.x).map(move |x| BlockPos::new(x, y, z)))
+    })
 }
 
 /// `BlockPos.withinManhattan`.
