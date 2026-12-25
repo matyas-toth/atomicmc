@@ -8,9 +8,7 @@ use uuid::Uuid;
 use super::args::{parse_block_pos, parse_vec3, Source};
 use super::cmd_entity::Want;
 use super::commands::syntax_error;
-use super::entity_nbt::entity_nbt;
 use super::nbt::{parse_path, parse_snbt_compound, path_get, pretty, Compound, Tag};
-use crate::mob_ai::{DroppedItemEntity, MobExtra, PrimedTntEntity, WorldMob};
 use crate::tenant::{TenantInner, TenantRuntime};
 
 /// Parse an item stack compound (`{id: "...", count: N}`) into an [`ItemStack`].
@@ -46,151 +44,6 @@ pub fn vehicle_items(kind: &str, nbt: &Compound) -> Option<Box<[ItemStack; 27]>>
         }
     }
     Some(out)
-}
-
-/// Load vanilla mob NBT keys AtomicMC simulates into a mob (`readAdditionalSaveData` subset).
-pub fn apply_mob_nbt(mob: &mut WorldMob, nbt: &Compound) {
-    if let Some(Tag::List(r)) = nbt.get("Rotation") {
-        if let Some(y) = r.first().and_then(Tag::as_f64) {
-            mob.yaw = y as f32;
-        }
-    }
-    if let Some(Tag::List(l)) = nbt.get("Motion") {
-        if l.len() == 3 {
-            mob.vx = l[0].as_f64().unwrap_or(0.0);
-            mob.vy = l[1].as_f64().unwrap_or(0.0);
-            mob.vz = l[2].as_f64().unwrap_or(0.0);
-        }
-    }
-    // Slime / Magma Cube `Size` (stored size - 1): setSize() rescales max health = size^2.
-    if let Some(sz) = nbt.get("Size").and_then(Tag::as_f64) {
-        if let MobExtra::Slime { size } = &mut mob.extra {
-            let s = (sz as i32 + 1).clamp(1, 127) as u8;
-            *size = s;
-            let mh = (s as f64) * (s as f64);
-            let ext = mob.ext_mut();
-            super::attributes::get_mut(&mut ext.attributes, super::attributes::attr::MAX_HEALTH).base = Some(mh);
-            mob.health = mh as f32;
-        }
-    }
-    if let Some(h) = nbt.get("Health").and_then(Tag::as_f64) {
-        mob.health = h as f32;
-    }
-    let num = |k: &str| nbt.get(k).and_then(Tag::as_f64);
-    let on = |k: &str| num(k).is_some_and(|v| v != 0.0);
-    if let Some(age) = num("Age") {
-        mob.age = age as i32;
-        mob.is_baby = age < 0.0;
-    }
-    mob.is_baby |= on("IsBaby");
-    if let Some(v) = num("InLove") {
-        mob.love_ticks = v.clamp(0.0, 65535.0) as u16;
-    }
-    if let (Some(sh), MobExtra::Sheep { sheared }) = (num("Sheared"), &mut mob.extra) {
-        *sheared = sh != 0.0;
-    }
-    if let Some(v) = num("Color") {
-        mob.color = v as u8 & 15;
-    }
-    if let Some(v) = num("Fire") {
-        mob.fire_ticks = v.clamp(0.0, 32767.0) as u16;
-    }
-    if let Some(v) = num("AngerTime") {
-        mob.anger_ticks = v.clamp(0.0, 32767.0) as u16;
-    }
-    if let Some(v) = num("EggLayTime") {
-        mob.egg_time = v as i32;
-    }
-    if let Some(v) = nbt.get("variant").or_else(|| nbt.get("Type")).and_then(Tag::as_str) {
-        let v = v.trim_start_matches("minecraft:");
-        let i = crate::mob_ai::variants(mob.def().name).iter().position(|x| *x == v);
-        mob.variant = i.unwrap_or(mob.variant as usize) as u8;
-    }
-    mob.sitting |= on("Sitting");
-    mob.charged |= on("powered");
-    mob.player_created |= on("PlayerCreated");
-    if let Some(s) = nbt.get("carriedBlockState").and_then(Tag::as_compound).and_then(super::entity_nbt::block_state_from_nbt) {
-        mob.carried = s;
-    }
-    if let Some(Tag::IntArray(a)) = nbt.get("Owner") {
-        if a.len() == 4 {
-            let u = a.iter().fold(0u128, |u, v| u << 32 | *v as u32 as u128);
-            mob.owner_uuid = Some(Uuid::from_u128(u));
-            mob.extra = MobExtra::Tamed { owner_eid: -1 };
-        }
-    }
-    if let Some(Tag::Compound(e)) = nbt.get("equipment") {
-        let mut items = [ItemStack::EMPTY; 8];
-        for (k, slot) in ["mainhand", "offhand", "feet", "legs", "chest", "head", "body", "saddle"].iter().enumerate() {
-            if let Some(s) = e.get(slot).and_then(Tag::as_compound).and_then(item_from_nbt) {
-                items[k] = s;
-            }
-        }
-        mob.equipment = items.iter().any(|i| !i.is_empty()).then(|| Box::new(items));
-    }
-    if let Some(Tag::List(l)) = nbt.get("attributes") {
-        use super::attributes as at;
-        for a in l.iter().filter_map(Tag::as_compound) {
-            let Some(id) = a.get("id").and_then(Tag::as_str).and_then(at::attr_id) else { continue };
-            let o = at::get_mut(&mut mob.ext_mut().attributes, id);
-            o.base = a.get("base").and_then(Tag::as_f64).or(o.base);
-            if let Some(Tag::List(ms)) = a.get("modifiers") {
-                o.modifiers = ms
-                    .iter()
-                    .filter_map(Tag::as_compound)
-                    .filter_map(|m| {
-                        Some(at::Modifier {
-                            id: m.get("id")?.as_str()?.to_string(),
-                            amount: m.get("amount")?.as_f64()?,
-                            op: at::Op::parse(m.get("operation")?.as_str()?)?,
-                        })
-                    })
-                    .collect();
-            }
-        }
-    }
-    if let Some(Tag::List(l)) = nbt.get("active_effects") {
-        for e in l.iter().filter_map(Tag::as_compound) {
-            let Some(name) = e.get("id").and_then(Tag::as_str) else { continue };
-            let name = name.strip_prefix("minecraft:").unwrap_or(name);
-            let Some(def) = atomic_data::STATUS_EFFECTS.iter().find(|d| d.name == name) else { continue };
-            let n = |k: &str, d: f64| e.get(k).and_then(Tag::as_f64).unwrap_or(d);
-            mob.ext_mut().effects.add(def.id, n("amplifier", 0.0) as u8, n("duration", 0.0) as i32);
-        }
-    }
-    super::armor_stand::load(mob, nbt);
-    let flag = |k: &str| nbt.get(k).and_then(Tag::as_f64).map(|v| v != 0.0);
-    let keys = ["NoAI", "PersistenceRequired", "Silent", "NoGravity", "Glowing", "Invulnerable", "CustomNameVisible"];
-    if keys.iter().any(|k| nbt.get(k).is_some()) || nbt.get("CustomName").is_some() || nbt.get("Tags").is_some() {
-        let ext = mob.ext_mut();
-        if let Some(v) = flag("NoAI") {
-            ext.no_ai = v;
-        }
-        if let Some(v) = flag("PersistenceRequired") {
-            ext.persistence_required = v;
-        }
-        if let Some(v) = flag("Silent") {
-            ext.silent = v;
-        }
-        if let Some(v) = flag("NoGravity") {
-            ext.no_gravity = v;
-        }
-        if let Some(v) = flag("Glowing") {
-            ext.glowing = v;
-        }
-        if let Some(v) = flag("Invulnerable") {
-            ext.invulnerable = v;
-        }
-        if let Some(v) = flag("CustomNameVisible") {
-            ext.custom_name_visible = v;
-        }
-        if let Some(n) = nbt.get("CustomName") {
-            ext.custom_name = n.as_str().map(str::to_string);
-        }
-        if let Some(Tag::List(tags)) = nbt.get("Tags") {
-            ext.tags = tags.iter().filter_map(|t| t.as_str().map(str::to_string)).collect();
-        }
-    }
 }
 
 impl TenantRuntime {
@@ -230,7 +83,7 @@ impl TenantRuntime {
                     return;
                 };
                 let e = t[0].clone();
-                let root = Tag::Compound(entity_nbt(g, &e));
+                let root = Tag::Compound(g.entity_nbt(&e, false));
                 let h = vec![e.display_name()];
                 (Acc::Entity(e), root, h, tail)
             }
@@ -379,7 +232,7 @@ impl TenantRuntime {
         match acc {
             Acc::Entity(e) => {
                 if let Some(m) = g.mobs.iter_mut().find(|m| m.entity_id == e.eid) {
-                    apply_mob_nbt(m, &nc);
+                    super::entity_state::load_mob(m, &nc);
                 } else if let Some(it) = g.dropped_items.iter_mut().find(|i| i.entity_id == e.eid) {
                     if let Some(st) = nc.get("Item").and_then(Tag::as_compound).and_then(item_from_nbt) {
                         it.item = st;
@@ -449,200 +302,19 @@ impl TenantRuntime {
 
     /// Create an entity of `tname` at `pos` from NBT and announce it; returns its display name.
     pub(crate) fn summon_entity(&self, g: &mut TenantInner, dim: atomic_world::Dimension, tname: &str, pos: (f64, f64, f64), nbt: &Compound) -> Option<Text> {
-        let etype = atomic_data::entity_id_by_name(tname)?;
-        let eid = self.alloc_entity_id();
-        let uuid = Uuid::new_v4();
-        let motion = match nbt.get("Motion") {
-            Some(Tag::List(l)) if l.len() == 3 => (
-                l[0].as_f64().unwrap_or(0.0),
-                l[1].as_f64().unwrap_or(0.0),
-                l[2].as_f64().unwrap_or(0.0),
-            ),
-            _ => (0.0, 0.0, 0.0),
-        };
-        let rotation = match nbt.get("Rotation") {
-            Some(Tag::List(l)) if l.len() == 2 => (l[0].as_f64().unwrap_or(0.0) as f32, l[1].as_f64().unwrap_or(0.0) as f32),
-            _ => (0.0, 0.0),
-        };
-        let display: Text;
-        match tname {
-            "item" => {
-                let stack = nbt.get("Item").and_then(Tag::as_compound).and_then(item_from_nbt).unwrap_or(ItemStack::EMPTY);
-                if stack.is_empty() {
-                    return None;
-                }
-                let pickup = nbt.get("PickupDelay").and_then(Tag::as_f64).unwrap_or(0.0) as u16;
-                let age = nbt.get("Age").and_then(Tag::as_f64).unwrap_or(0.0) as u16;
-                display = match stack.custom_name() {
-                    Some(n) => Text::lit(n),
-                    None => Text::tr(super::selector::item_name_key(&stack), vec![]),
-                };
-                g.dropped_items.push(DroppedItemEntity {
-                    entity_id: eid,
-                    uuid,
-                    dimension: dim,
-                    item: stack,
-                    x: pos.0,
-                    y: pos.1,
-                    z: pos.2,
-                    pickup_delay: pickup,
-                    age_ticks: age,
-                    vx: motion.0,
-                    vy: motion.1,
-                    vz: motion.2,
-                    on_ground: false,
-                    tick_count: 0,
-                    in_water: false,
-                    water_h: 0.0,
-                    lava_h: 0.0,
-                });
-            }
-            "tnt" => {
-                let fuse = nbt.get("fuse").and_then(Tag::as_f64).unwrap_or(80.0) as u16;
-                g.primed_tnts.push(PrimedTntEntity {
-                    entity_id: eid,
-                    uuid,
-                    dimension: dim,
-                    x: pos.0,
-                    y: pos.1,
-                    z: pos.2,
-                    fuse_ticks: fuse,
-                    vx: motion.0,
-                    vy: motion.1,
-                    vz: motion.2,
-                    on_ground: false,
-                });
-                display = Text::tr("entity.minecraft.tnt", vec![]);
-            }
-            "falling_block" => {
-                let sand = atomic_data::block_state::parse_block_state("sand").unwrap_or(0);
-                let state = nbt
-                    .get("BlockState")
-                    .and_then(Tag::as_compound)
-                    .and_then(super::entity_nbt::block_state_from_nbt)
-                    .filter(|s| !atomic_world::blocks::is_air(*s))
-                    .unwrap_or(sand);
-                let drop_item = nbt.get("DropItem").and_then(Tag::as_f64).is_none_or(|v| v != 0.0);
-                self.spawn_falling_block_locked(g, dim, pos, motion, state, drop_item, Some((eid, uuid)));
-                if let Some(f) = g.falling_blocks.last_mut() {
-                    f.time = nbt.get("Time").and_then(Tag::as_f64).unwrap_or(0.0) as u32;
-                }
-                display = Text::tr("entity.minecraft.falling_block", vec![]);
-            }
-            "experience_orb" => {
-                let geti = |k: &str, d: f64| nbt.get(k).and_then(Tag::as_f64).unwrap_or(d);
-                let value = geti("Value", 0.0) as i32;
-                g.xp_orbs.push(crate::mob_ai::ExperienceOrbEntity {
-                    entity_id: eid,
-                    uuid,
-                    dimension: dim,
-                    x: pos.0,
-                    y: pos.1,
-                    z: pos.2,
-                    vx: motion.0,
-                    vy: motion.1,
-                    vz: motion.2,
-                    value,
-                    count: (geti("Count", 1.0) as i32).max(1),
-                    age: geti("Age", 0.0) as i16,
-                    health: geti("Health", 5.0) as i16,
-                    tick_count: 0,
-                    on_ground: false,
-                    following: None,
-                });
-                display = Text::tr("entity.minecraft.experience_orb", vec![]);
-            }
-            n if crate::mob_ai::ProjectileKind::for_summon(n).is_some() => {
-                let (kind, damage) = crate::mob_ai::ProjectileKind::for_summon(n).unwrap();
-                let damage = nbt.get("damage").and_then(Tag::as_f64).map_or(damage, |d| d as f32);
-                let mut a = crate::mob_ai::ArrowProjectile::new(dim, kind, [pos.0, pos.1, pos.2], [motion.0, motion.1, motion.2], damage);
-                a.entity_id = eid;
-                a.uuid = uuid;
-                a.in_ground = nbt.get("inGround").and_then(Tag::as_f64).is_some_and(|v| v != 0.0);
-                a.life = nbt.get("life").and_then(Tag::as_f64).unwrap_or(0.0) as u16;
-                a.crit = nbt.get("crit").and_then(Tag::as_f64).is_some_and(|v| v != 0.0);
-                a.pickup = nbt.get("pickup").and_then(Tag::as_f64).unwrap_or(0.0) as u8;
-                a.item = nbt.get("Item").or_else(|| nbt.get("item")).and_then(Tag::as_compound).and_then(item_from_nbt).unwrap_or(ItemStack::EMPTY);
-                g.arrows.push(a);
-                display = Text::tr(&format!("entity.minecraft.{n}"), vec![]);
-            }
-            _ => {
-                let def = atomic_data::entity_def(etype);
-                let summonable = def.is_some_and(|d| d.flags & atomic_data::entity_flags::SUMMONABLE != 0);
-                if !summonable {
-                    return None;
-                }
-                let is_mob = def.is_some_and(|d| d.flags & atomic_data::entity_flags::MOB != 0 || d.name == "armor_stand");
-                let is_vehicle = tname.ends_with("_boat")
-                    || tname.ends_with("_raft")
-                    || matches!(tname, "minecart" | "chest_minecart" | "hopper_minecart");
-                if is_vehicle {
-                    use crate::mob_ai::{VehicleEntity, VehicleKind};
-                    let kind = match tname {
-                        "minecart" => VehicleKind::Minecart,
-                        "chest_minecart" => VehicleKind::ChestMinecart,
-                        "hopper_minecart" => VehicleKind::HopperMinecart,
-                        _ => VehicleKind::Boat,
-                    };
-                    let container = vehicle_items(tname, nbt);
-                    g.vehicles.push(VehicleEntity {
-                        entity_id: eid,
-                        uuid,
-                        entity_type_id: etype,
-                        kind,
-                        dimension: dim,
-                        x: pos.0,
-                        y: pos.1,
-                        z: pos.2,
-                        yaw: rotation.0,
-                        pitch: rotation.1,
-                        vx: motion.0,
-                        vy: motion.1,
-                        vz: motion.2,
-                        passenger_eid: None,
-                        enabled: nbt.get("Enabled").and_then(Tag::as_f64) != Some(0.0),
-                        container,
-                        phys: Default::default(),
-                    });
-                    return Some(Text::tr(format!("entity.minecraft.{tname}"), vec![]));
-                }
-                if !is_mob {
-                    let custom = nbt.get("CustomName").and_then(Tag::as_str).map(str::to_string);
-                    g.generic_entities.push(crate::mob_ai::GenericEntity {
-                        entity_id: eid,
-                        uuid,
-                        entity_type_id: etype,
-                        dimension: dim,
-                        x: pos.0,
-                        y: pos.1,
-                        z: pos.2,
-                        yaw: rotation.0,
-                        pitch: rotation.1,
-                        nbt: (!nbt.is_empty()).then(|| Box::new(nbt.clone())),
-                    });
-                    let name = match custom {
-                        Some(n) => Text::lit(n),
-                        None => Text::tr(format!("entity.minecraft.{tname}"), vec![]),
-                    };
-                    return Some(name);
-                }
-                let mut mob = WorldMob::new(eid, uuid, etype, dim, pos.0, pos.1, pos.2);
-                mob.vx = motion.0;
-                mob.vy = motion.1;
-                mob.vz = motion.2;
-                apply_mob_nbt(&mut mob, nbt);
-                // SummonCommand: finalizeSpawn unless there is any NBT
-                if nbt.is_empty() {
-                    let mut r = crate::mob::Rng(uuid.as_u128() as u64);
-                    crate::mob::spawner::finalize(&mut mob, g.settings.difficulty, None, &mut r);
-                }
-                display = match mob.custom_name() {
-                    Some(n) => Text::lit(n.to_string()),
-                    None => Text::tr(format!("entity.minecraft.{tname}"), vec![]),
-                };
-                self.add_mob(g, mob);
+        let def = atomic_data::entity_def(atomic_data::entity_id_by_name(tname)?)?;
+        if def.flags & atomic_data::entity_flags::SUMMONABLE == 0 && !matches!(tname, "item" | "tnt" | "falling_block" | "experience_orb") {
+            return None;
+        }
+        let eid = self.load_entity(g, tname, Uuid::new_v4(), dim, [pos.0, pos.1, pos.2], nbt)?;
+        // SummonCommand: finalizeSpawn unless there is any NBT
+        if nbt.is_empty() {
+            let difficulty = g.settings.difficulty;
+            if let Some(m) = g.mobs.iter_mut().find(|m| m.entity_id == eid && m.def().name != "armor_stand") {
+                let mut r = crate::mob::Rng(m.uuid.as_u128() as u64);
+                crate::mob::spawner::finalize(m, difficulty, None, &mut r);
             }
         }
-        Some(display)
+        Some(self.name_of(g, eid))
     }
 }

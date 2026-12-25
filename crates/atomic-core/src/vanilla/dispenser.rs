@@ -218,7 +218,7 @@ impl TenantRuntime {
                     min: [front.x as f64, front.y as f64, front.z as f64],
                     max: [front.x as f64 + 1.0, front.y as f64 + 1.0, front.z as f64 + 1.0],
                 };
-                !self.living_in(g, dim, &b)
+                self.living_in(g, dim, &b).is_empty()
             };
             if ok {
                 self.set_state(g, dim, &interner, front, with(default_state(n), "facing", face.name()), 11);
@@ -412,13 +412,9 @@ impl TenantRuntime {
             "wind_charge" => (ProjectileKind::WindCharge, 1.0, 0.0, 1051),
             "firework_rocket" => {
                 let at = src.at(0.50001);
-                let mut nbt = Compound::new();
                 let w = g.world_for_mut(src.dim);
-                let v: Vec<Tag> = look.iter().map(|d| Tag::Double((d + triangle(w, 0.0172275)) * 0.5)).collect();
-                nbt.put("Motion", Tag::List(v));
-                nbt.put("ShotAtAngle", Tag::Byte(1));
-                nbt.put("FireworksItem", Tag::Compound(super::entity_nbt::item_nbt(&one(s))));
-                self.summon_entity(g, src.dim, "firework_rocket", (at[0], at[1], at[2]), &nbt);
+                let v = look.map(|d| (d + triangle(w, 0.0172275)) * 0.5);
+                self.launch_firework(g, src.dim, at, s, None, Some(v));
                 return Some(1004);
             }
             _ => return None,
@@ -598,11 +594,6 @@ impl TenantRuntime {
         }
         self.mob_sound(g, &g.mobs[i], crate::mob::sounds::Kind::Ambient);
         Some(g.mobs[i].entity_id)
-    }
-
-    fn living_in(&self, g: &TenantInner, dim: Dimension, b: &Aabb) -> bool {
-        g.players.values().any(|p| p.dimension == dim && p.gamemode != 3 && super::player_move::bb(p).intersects(b))
-            || g.mobs.iter().any(|m| m.dimension == dim && mob_box(m).intersects(b))
     }
 
     // -----------------------------------------------------------------------------------------

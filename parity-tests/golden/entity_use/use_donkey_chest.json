@@ -1,0 +1,98 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "commands.data.entity.query(OracleA, {id: \"minecraft:chest\", count: 1})"
+        ],
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Age=": "0",
+          "AgeLocked=": "0b",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "Bred=": "0b",
+          "CanPickUpLoot=": "0b",
+          "ChestedHorse=": "1b",
+          "DeathTime=": "0s",
+          "EatingHaystack=": "0b",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "ForcedAge=": "0",
+          "Health=": "53.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "InLove=": "0",
+          "Invulnerable=": "0b",
+          "Items=": "[]",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Tags=": "[\"t\"]",
+          "Tame=": "1b",
+          "Temper=": "0",
+          "attributes=": [
+            "{base: 0.17499999701976776d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "T": {
+            "18": "8:01"
+          }
+        },
+        "events": [
+          [
+            "sound",
+            448,
+            6,
+            [
+              160.5,
+              120.0,
+              2.5
+            ],
+            1.0
+          ]
+        ],
+        "slots": {
+          "0": {
+            "36": "01bf020000"
+          }
+        }
+      }
+    }
+  },
+  "content_sha256": "934571a3310277fb74fe9fd43c3300da6c82f95ef1307890a1226889a442b723",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.884752+00:00",
+  "scenario_id": "use_donkey_chest",
+  "scenario_sha256": "73bb6759038fafbed4be8e08b1118fa102465b9064f93154720d8dc35582e2a7",
+  "schema_version": 1
+}

@@ -1,0 +1,182 @@
+{
+  "category": "entities",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "v0_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Air=": "300s",
+          "BlockState=": "{Name: \"minecraft:sand\"}",
+          "CancelDrop=": "0b",
+          "DropItem=": "1b",
+          "FallHurtAmount=": "0.0f",
+          "FallHurtMax=": "40",
+          "Fire=": "0s",
+          "HurtEntities=": "0b",
+          "Invulnerable=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "Time=": "4",
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v0_nbt": {
+      "kind": "exact",
+      "value": {
+        "Air=": "300s",
+        "BlockState=": "{Name: \"minecraft:sand\"}",
+        "CancelDrop=": "0b",
+        "DropItem=": "1b",
+        "FallHurtAmount=": "0.0f",
+        "FallHurtMax=": "40",
+        "Fire=": "0s",
+        "HurtEntities=": "0b",
+        "Invulnerable=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "Time=": "0",
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v0_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type49#1": {
+            "4": "8:01",
+            "5": "8:01"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type49#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            118
+          ]
+        ]
+      }
+    },
+    "v1_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Air=": "300s",
+          "BlockState=": "{Name: \"minecraft:anvil\", Properties: {facing: \"north\"}}",
+          "CancelDrop=": "0b",
+          "DropItem=": "1b",
+          "FallHurtAmount=": "2.0f",
+          "FallHurtMax=": "40",
+          "Fire=": "0s",
+          "HurtEntities=": "1b",
+          "Invulnerable=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "Time=": "5",
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v1_nbt": {
+      "kind": "exact",
+      "value": {
+        "Air=": "300s",
+        "BlockState=": "{Name: \"minecraft:anvil\", Properties: {facing: \"north\"}}",
+        "CancelDrop=": "0b",
+        "DropItem=": "1b",
+        "FallHurtAmount=": "2.0f",
+        "FallHurtMax=": "40",
+        "Fire=": "0s",
+        "HurtEntities=": "1b",
+        "Invulnerable=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "Time=": "1",
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v1_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type49#1": {
+            "4": "8:01",
+            "5": "8:01"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type49#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            9916
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "0cb7ec2f5d8750a272d4db7fa9011e6c10bf6d15aec5e55ec96ffb9ddefcae46",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.709848+00:00",
+  "scenario_id": "entity_falling_block",
+  "scenario_sha256": "b2284eef922d8579215b6609b8668fd431d8bc6f0a978c7365271c90de1c5679",
+  "schema_version": 1
+}

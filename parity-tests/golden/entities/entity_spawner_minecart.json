@@ -1,0 +1,196 @@
+{
+  "category": "entities",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "v0_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Air=": "300s",
+          "Delay=": "16s",
+          "Fire=": "0s",
+          "FlippedRotation=": "0b",
+          "HasTicked=": "0b",
+          "Invulnerable=": "0b",
+          "MaxNearbyEntities=": "6s",
+          "MaxSpawnDelay=": "800s",
+          "MinSpawnDelay=": "200s",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "RequiredPlayerRange=": "16s",
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "SpawnCount=": "4s",
+          "SpawnPotentials=": "[{weight: 1, data: {entity: {}}}]",
+          "SpawnRange=": "4s",
+          "Tags=": "[\"t\"]",
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v0_nbt": {
+      "kind": "exact",
+      "value": {
+        "Air=": "300s",
+        "Delay=": "20s",
+        "Fire=": "0s",
+        "FlippedRotation=": "0b",
+        "HasTicked=": "0b",
+        "Invulnerable=": "0b",
+        "MaxNearbyEntities=": "6s",
+        "MaxSpawnDelay=": "800s",
+        "MinSpawnDelay=": "200s",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "RequiredPlayerRange=": "16s",
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "SpawnCount=": "4s",
+        "SpawnPotentials=": "[{weight: 1, data: {entity: {}}}]",
+        "SpawnRange=": "4s",
+        "Tags=": "[\"t\"]",
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v0_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type117#1": {
+            "4": "8:01",
+            "5": "8:01"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type117#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "v1_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Air=": "300s",
+          "Delay=": "96s",
+          "Fire=": "0s",
+          "FlippedRotation=": "0b",
+          "HasTicked=": "0b",
+          "Invulnerable=": "0b",
+          "MaxNearbyEntities=": "6s",
+          "MaxSpawnDelay=": "800s",
+          "MinSpawnDelay=": "200s",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "RequiredPlayerRange=": "16s",
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "SpawnCount=": "4s",
+          "SpawnData=": "{entity: {id: \"minecraft:pig\"}}",
+          "SpawnPotentials=": "[{weight: 1, data: {entity: {id: \"minecraft:pig\"}}}]",
+          "SpawnRange=": "4s",
+          "Tags=": "[\"t\"]",
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v1_nbt": {
+      "kind": "exact",
+      "value": {
+        "Air=": "300s",
+        "Delay=": "100s",
+        "Fire=": "0s",
+        "FlippedRotation=": "0b",
+        "HasTicked=": "0b",
+        "Invulnerable=": "0b",
+        "MaxNearbyEntities=": "6s",
+        "MaxSpawnDelay=": "800s",
+        "MinSpawnDelay=": "200s",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "RequiredPlayerRange=": "16s",
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "SpawnCount=": "4s",
+        "SpawnData=": "{entity: {id: \"minecraft:pig\"}}",
+        "SpawnPotentials=": "[{weight: 1, data: {entity: {id: \"minecraft:pig\"}}}]",
+        "SpawnRange=": "4s",
+        "Tags=": "[\"t\"]",
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v1_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type117#1": {
+            "4": "8:01",
+            "5": "8:01"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type117#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "570f5278a3a997401bc6229e61c2d42d7e736eaad760090f34791788848e5772",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.789876+00:00",
+  "scenario_id": "entity_spawner_minecart",
+  "scenario_sha256": "7658825cc9913f47f9ffe7a3af3741049bd50ca8249df69a0466608773c03acc",
+  "schema_version": 1
+}

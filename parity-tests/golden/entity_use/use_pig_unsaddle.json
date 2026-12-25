@@ -1,0 +1,122 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "commands.data.entity.query(OracleA, {id: \"minecraft:shears\", count: 1, components: {\"minecraft:damage\": 1}})"
+        ],
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Age=": "0",
+          "AgeLocked=": "0b",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "CanPickUpLoot=": "0b",
+          "DeathTime=": "0s",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "ForcedAge=": "0",
+          "Health=": "10.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "InLove=": "0",
+          "Invulnerable=": "0b",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "1b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Tags=": "[\"t\"]",
+          "attributes=": [
+            "{base: 0.25d, id: \"minecraft:movement_speed\"}"
+          ],
+          "drop_chances=": "{saddle: 2.0f}",
+          "fall_distance=": "0.0d",
+          "variant=": "\"minecraft:temperate\""
+        },
+        "seen": {
+          "events": [
+            [
+              "remove",
+              [
+                "type69#1"
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(item.minecraft.saddle, 1s)",
+        "commands.data.entity.query(item.minecraft.saddle, {id: \"minecraft:saddle\", count: 1})"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type69#1": {
+            "8": "7:01a1060000"
+          }
+        },
+        "equipment": {
+          "T": {
+            "7": "00"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type69#1",
+            160.5,
+            120.869,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "sound",
+            1728,
+            6,
+            [
+              160.5,
+              120.0,
+              2.5
+            ],
+            1.0
+          ]
+        ],
+        "slots": {
+          "0": {
+            "36": "01a40801000301"
+          }
+        }
+      }
+    }
+  },
+  "content_sha256": "7031f5c325283ac731a1e54cff85afbf4ca41b42ca40024cb77d2ad858ee3345",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.857710+00:00",
+  "scenario_id": "use_pig_unsaddle",
+  "scenario_sha256": "97085eb2aab4b7d60cc7f9263f83a47882da9777646daf672a2a05d2c2154d51",
+  "schema_version": 1
+}

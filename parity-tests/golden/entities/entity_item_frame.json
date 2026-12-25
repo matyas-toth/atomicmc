@@ -1,0 +1,289 @@
+{
+  "category": "entities",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "v0_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Air=": "300s",
+          "Facing=": "0b",
+          "Fire=": "0s",
+          "Fixed=": "0b",
+          "Invisible=": "0b",
+          "Invulnerable=": "0b",
+          "ItemDropChance=": "1.0f",
+          "ItemRotation=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.969,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 90.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "block_pos=": [
+            2,
+            1,
+            2
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v0_nbt": {
+      "kind": "exact",
+      "value": {
+        "Air=": "300s",
+        "Facing=": "0b",
+        "Fire=": "0s",
+        "Fixed=": "0b",
+        "Invisible=": "0b",
+        "Invulnerable=": "0b",
+        "ItemDropChance=": "1.0f",
+        "ItemRotation=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.969,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 90.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "block_pos=": [
+          2,
+          1,
+          2
+        ],
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v0_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type71#1": {
+            "4": "8:01",
+            "5": "8:01",
+            "8": "12:00"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type71#1",
+            162.0,
+            121.0,
+            2.0,
+            64,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "v1_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Air=": "300s",
+          "Facing=": "3b",
+          "Fire=": "0s",
+          "Fixed=": "0b",
+          "Invisible=": "0b",
+          "Invulnerable=": "0b",
+          "ItemDropChance=": "1.0f",
+          "ItemRotation=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.5,
+            2.031
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "block_pos=": [
+            2,
+            1,
+            2
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v1_nbt": {
+      "kind": "exact",
+      "value": {
+        "Air=": "300s",
+        "Facing=": "3b",
+        "Fire=": "0s",
+        "Fixed=": "0b",
+        "Invisible=": "0b",
+        "Invulnerable=": "0b",
+        "ItemDropChance=": "1.0f",
+        "ItemRotation=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.5,
+          2.031
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "block_pos=": [
+          2,
+          1,
+          2
+        ],
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v1_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type71#1": {
+            "4": "8:01",
+            "5": "8:01"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type71#1",
+            162.0,
+            121.0,
+            2.0,
+            0,
+            0,
+            0,
+            3
+          ]
+        ]
+      }
+    },
+    "v2_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Air=": "300s",
+          "Facing=": "3b",
+          "Fire=": "0s",
+          "Fixed=": "1b",
+          "Invisible=": "1b",
+          "Invulnerable=": "0b",
+          "Item=": "{id: \"minecraft:clock\", count: 1}",
+          "ItemDropChance=": "1.0f",
+          "ItemRotation=": "3b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.5,
+            2.031
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "block_pos=": [
+            2,
+            1,
+            2
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v2_nbt": {
+      "kind": "exact",
+      "value": {
+        "Air=": "300s",
+        "Facing=": "3b",
+        "Fire=": "0s",
+        "Fixed=": "1b",
+        "Invisible=": "1b",
+        "Invulnerable=": "0b",
+        "Item=": "{id: \"minecraft:clock\", count: 1}",
+        "ItemDropChance=": "1.0f",
+        "ItemRotation=": "3b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.5,
+          2.031
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "block_pos=": [
+          2,
+          1,
+          2
+        ],
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v2_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type71#1": {
+            "0": "0:20",
+            "10": "1:03",
+            "4": "8:01",
+            "5": "8:01",
+            "9": "7:01f1070000"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type71#1",
+            162.0,
+            121.0,
+            2.0,
+            0,
+            0,
+            0,
+            3
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "a6aed1171ef857a2a3197e35ae4496dc36833af71f878d51efacf300a3f11862",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.736071+00:00",
+  "scenario_id": "entity_item_frame",
+  "scenario_sha256": "d2386e2009a8504909ebf1e04b48df9df0349f4b6a9095fcd5cfe6b445928452",
+  "schema_version": 1
+}

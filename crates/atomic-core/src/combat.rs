@@ -33,6 +33,7 @@ pub mod effect_id {
     pub const HEALTH_BOOST: u8 = 20;
     pub const CONDUIT_POWER: u8 = 28;
     pub const DOLPHINS_GRACE: u8 = 29;
+    pub const HERO_OF_THE_VILLAGE: u8 = 31;
     pub const SLOW_FALLING: u8 = 27;
 }
 
@@ -44,6 +45,8 @@ pub mod effect_flag {
     pub const SHOWN: u8 = VISIBLE | ICON;
     /// Only in packets: fade the effect in.
     pub const BLEND: u8 = 8;
+    /// Read from NBT: what it does to attributes was read with them.
+    pub const LOADED: u8 = 16;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -111,6 +114,16 @@ impl ActiveEffects {
         self.add_effect(ActiveEffect { effect_id, amplifier, duration_ticks, flags: effect_flag::SHOWN })
     }
 
+    /// Effects `(id, amplifier)` that add modifiers to attributes.
+    pub fn applied(&self) -> Vec<(u8, u8)> {
+        self.list.iter().filter(|x| x.flags & effect_flag::LOADED == 0).map(|x| (x.effect_id, x.amplifier)).collect()
+    }
+
+    /// An effect as saved.
+    pub fn add_with(&mut self, effect_id: u8, amplifier: u8, duration_ticks: i32, flags: u8) {
+        self.add_effect(ActiveEffect { effect_id, amplifier, duration_ticks, flags });
+    }
+
     /// `LivingEntity.addEffect`: true when anything changed. A duration of -1 is infinite.
     pub fn add_effect(&mut self, new: ActiveEffect) -> bool {
         let id = new.effect_id;
@@ -132,6 +145,7 @@ impl ActiveEffects {
             self.hidden.extend(&chain[1..]);
         }
         if changed {
+            self.list[k].flags &= !effect_flag::LOADED;
             self.pending_sync.push(EffectSyncEvent::Add(chain[0]));
         }
         changed

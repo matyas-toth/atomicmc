@@ -1,0 +1,720 @@
+{
+  "category": "entities",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "v0_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "DeathTime=": "0s",
+          "DisabledSlots=": "0",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "Health=": "20.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "Invisible=": "0b",
+          "Invulnerable=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoBasePlate=": "0b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Pose=": "{}",
+          "Rotation=": "[0.0f, 0.0f]",
+          "ShowArms=": "0b",
+          "Silent=": "1b",
+          "Small=": "0b",
+          "Tags=": "[\"t\"]",
+          "attributes=": [
+            "{base: 0.7d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v0_nbt": {
+      "kind": "exact",
+      "value": {
+        "AbsorptionAmount=": "0.0f",
+        "Air=": "300s",
+        "Brain=": "{memories: {}}",
+        "DeathTime=": "0s",
+        "DisabledSlots=": "0",
+        "FallFlying=": "0b",
+        "Fire=": "0s",
+        "Health=": "20.0f",
+        "HurtByTimestamp=": "0",
+        "HurtTime=": "0s",
+        "Invisible=": "0b",
+        "Invulnerable=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoBasePlate=": "0b",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Pose=": "{}",
+        "Rotation=": "[0.0f, 0.0f]",
+        "ShowArms=": "0b",
+        "Silent=": "1b",
+        "Small=": "0b",
+        "Tags=": "[\"t\"]",
+        "attributes=": [],
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v0_seen": {
+      "kind": "exact",
+      "value": {
+        "attributes": {
+          "type5#1": {
+            "22": [
+              0.7,
+              []
+            ]
+          }
+        },
+        "data": {
+          "type5#1": {
+            "4": "8:01",
+            "5": "8:01",
+            "9": "3:41a00000"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type5#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "v1_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "DeathTime=": "0s",
+          "DisabledSlots=": "0",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "Health=": "20.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "Invisible=": "0b",
+          "Invulnerable=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoBasePlate=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Pose=": "{LeftArm: [0.0f, 0.0f, 0.0f], Head: [10.0f, 20.0f, 30.0f]}",
+          "Rotation=": "[0.0f, 0.0f]",
+          "ShowArms=": "1b",
+          "Silent=": "1b",
+          "Small=": "1b",
+          "Tags=": "[\"t\"]",
+          "attributes=": [
+            "{base: 0.7d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v1_nbt": {
+      "kind": "exact",
+      "value": {
+        "AbsorptionAmount=": "0.0f",
+        "Air=": "300s",
+        "Brain=": "{memories: {}}",
+        "DeathTime=": "0s",
+        "DisabledSlots=": "0",
+        "FallFlying=": "0b",
+        "Fire=": "0s",
+        "Health=": "20.0f",
+        "HurtByTimestamp=": "0",
+        "HurtTime=": "0s",
+        "Invisible=": "0b",
+        "Invulnerable=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoBasePlate=": "1b",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Pose=": "{LeftArm: [0.0f, 0.0f, 0.0f], Head: [10.0f, 20.0f, 30.0f]}",
+        "Rotation=": "[0.0f, 0.0f]",
+        "ShowArms=": "1b",
+        "Silent=": "1b",
+        "Small=": "1b",
+        "Tags=": "[\"t\"]",
+        "attributes=": [],
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v1_seen": {
+      "kind": "exact",
+      "value": {
+        "attributes": {
+          "type5#1": {
+            "22": [
+              0.7,
+              []
+            ]
+          }
+        },
+        "data": {
+          "type5#1": {
+            "15": "0:0d",
+            "16": "9:4120000041a0000041f00000",
+            "18": "9:000000000000000000000000",
+            "4": "8:01",
+            "5": "8:01",
+            "9": "3:41a00000"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type5#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "v2_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "DeathTime=": "0s",
+          "DisabledSlots=": "0",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "Health=": "20.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "Invisible=": "1b",
+          "Invulnerable=": "0b",
+          "Marker=": "1b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoBasePlate=": "0b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Pose=": "{}",
+          "Rotation=": "[0.0f, 0.0f]",
+          "ShowArms=": "0b",
+          "Silent=": "1b",
+          "Small=": "0b",
+          "Tags=": "[\"t\"]",
+          "attributes=": [
+            "{base: 0.7d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v2_nbt": {
+      "kind": "exact",
+      "value": {
+        "AbsorptionAmount=": "0.0f",
+        "Air=": "300s",
+        "Brain=": "{memories: {}}",
+        "DeathTime=": "0s",
+        "DisabledSlots=": "0",
+        "FallFlying=": "0b",
+        "Fire=": "0s",
+        "Health=": "20.0f",
+        "HurtByTimestamp=": "0",
+        "HurtTime=": "0s",
+        "Invisible=": "1b",
+        "Invulnerable=": "0b",
+        "Marker=": "1b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoBasePlate=": "0b",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Pose=": "{}",
+        "Rotation=": "[0.0f, 0.0f]",
+        "ShowArms=": "0b",
+        "Silent=": "1b",
+        "Small=": "0b",
+        "Tags=": "[\"t\"]",
+        "attributes=": [],
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v2_seen": {
+      "kind": "exact",
+      "value": {
+        "attributes": {
+          "type5#1": {
+            "22": [
+              0.7,
+              []
+            ]
+          }
+        },
+        "data": {
+          "type5#1": {
+            "0": "0:20",
+            "15": "0:10",
+            "4": "8:01",
+            "5": "8:01",
+            "9": "3:41a00000"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type5#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "v3_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "DeathTime=": "0s",
+          "DisabledSlots=": "4",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "Health=": "20.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "Invisible=": "0b",
+          "Invulnerable=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoBasePlate=": "0b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Pose=": "{}",
+          "Rotation=": "[0.0f, 0.0f]",
+          "ShowArms=": "0b",
+          "Silent=": "1b",
+          "Small=": "0b",
+          "Tags=": "[\"t\"]",
+          "attributes=": [
+            "{base: 0.7d, id: \"minecraft:movement_speed\"}"
+          ],
+          "equipment=": "{mainhand: {id: \"minecraft:stick\", count: 1}, head: {id: \"minecraft:stone\", count: 1}}",
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v3_nbt": {
+      "kind": "exact",
+      "value": {
+        "AbsorptionAmount=": "0.0f",
+        "Air=": "300s",
+        "Brain=": "{memories: {}}",
+        "DeathTime=": "0s",
+        "DisabledSlots=": "4",
+        "FallFlying=": "0b",
+        "Fire=": "0s",
+        "Health=": "20.0f",
+        "HurtByTimestamp=": "0",
+        "HurtTime=": "0s",
+        "Invisible=": "0b",
+        "Invulnerable=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoBasePlate=": "0b",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Pose=": "{}",
+        "Rotation=": "[0.0f, 0.0f]",
+        "ShowArms=": "0b",
+        "Silent=": "1b",
+        "Small=": "0b",
+        "Tags=": "[\"t\"]",
+        "attributes=": [],
+        "equipment=": "{mainhand: {id: \"minecraft:stick\", count: 1}, head: {id: \"minecraft:stone\", count: 1}}",
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v3_seen": {
+      "kind": "exact",
+      "value": {
+        "attributes": {
+          "?#1": {
+            "22": [
+              0.7,
+              []
+            ]
+          }
+        },
+        "data": {
+          "?#1": {
+            "4": "8:01",
+            "5": "8:01",
+            "9": "3:41a00000"
+          }
+        },
+        "equipment": {
+          "?#1": {
+            "0": "0189070000",
+            "5": "01010000"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "?#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "v4_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Air=": "216s",
+          "Brain=": "{memories: {}}",
+          "CustomName=": "\"Bob\"",
+          "CustomNameVisible=": "1b",
+          "DeathTime=": "0s",
+          "DisabledSlots=": "0",
+          "FallFlying=": "0b",
+          "Fire=": "196s",
+          "Glowing=": "1b",
+          "Health=": "20.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "Invisible=": "0b",
+          "Invulnerable=": "1b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoBasePlate=": "0b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Pose=": "{}",
+          "Rotation=": "[0.0f, 0.0f]",
+          "ShowArms=": "0b",
+          "Silent=": "1b",
+          "Small=": "0b",
+          "Tags=": "[\"u\", \"t\"]",
+          "TicksFrozen=": "42",
+          "attributes=": [
+            "{base: 0.7d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {
+          "data": {
+            "type5#1": {
+              "1": "1:d801",
+              "7": "1:2a"
+            }
+          }
+        }
+      }
+    },
+    "v4_nbt": {
+      "kind": "exact",
+      "value": {
+        "AbsorptionAmount=": "0.0f",
+        "Air=": "200s",
+        "Brain=": "{memories: {}}",
+        "CustomName=": "\"Bob\"",
+        "CustomNameVisible=": "1b",
+        "DeathTime=": "0s",
+        "DisabledSlots=": "0",
+        "FallFlying=": "0b",
+        "Fire=": "200s",
+        "Glowing=": "1b",
+        "Health=": "20.0f",
+        "HurtByTimestamp=": "0",
+        "HurtTime=": "0s",
+        "Invisible=": "0b",
+        "Invulnerable=": "1b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoBasePlate=": "0b",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Pose=": "{}",
+        "Rotation=": "[0.0f, 0.0f]",
+        "ShowArms=": "0b",
+        "Silent=": "1b",
+        "Small=": "0b",
+        "Tags=": "[\"u\", \"t\"]",
+        "TicksFrozen=": "50",
+        "attributes=": [],
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v4_seen": {
+      "kind": "exact",
+      "value": {
+        "attributes": {
+          "type5#1": {
+            "22": [
+              0.7,
+              []
+            ]
+          }
+        },
+        "data": {
+          "type5#1": {
+            "0": "0:41",
+            "1": "1:cc01",
+            "2": "6:01080003426f62",
+            "3": "8:01",
+            "4": "8:01",
+            "5": "8:01",
+            "7": "1:30",
+            "9": "3:41a00000"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type5#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "v5_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "AbsorptionAmount=": "3.0f",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "DeathTime=": "0s",
+          "DisabledSlots=": "0",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "Health=": "5.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "Invisible=": "0b",
+          "Invulnerable=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoBasePlate=": "0b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Pose=": "{}",
+          "Rotation=": "[0.0f, 0.0f]",
+          "ShowArms=": "0b",
+          "Silent=": "1b",
+          "Small=": "0b",
+          "Tags=": "[\"t\"]",
+          "active_effects=": [
+            "{id: \"minecraft:speed\", duration: 396, amplifier: 1b, show_icon: 1b}",
+            "{show_particles: 0b, id: \"minecraft:invisibility\", duration: -1, show_icon: 0b}"
+          ],
+          "attributes=": [
+            "{base: 0.7d, id: \"minecraft:movement_speed\"}",
+            "{base: 2.0d, id: \"minecraft:scale\"}",
+            "{base: 40.0d, id: \"minecraft:max_health\", modifiers: [{operation: \"add_value\", amount: 2.0d, id: \"a:b\"}]}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v5_nbt": {
+      "kind": "exact",
+      "value": {
+        "AbsorptionAmount=": "3.0f",
+        "Air=": "300s",
+        "Brain=": "{memories: {}}",
+        "DeathTime=": "0s",
+        "DisabledSlots=": "0",
+        "FallFlying=": "0b",
+        "Fire=": "0s",
+        "Health=": "5.0f",
+        "HurtByTimestamp=": "0",
+        "HurtTime=": "0s",
+        "Invisible=": "0b",
+        "Invulnerable=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoBasePlate=": "0b",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Pose=": "{}",
+        "Rotation=": "[0.0f, 0.0f]",
+        "ShowArms=": "0b",
+        "Silent=": "1b",
+        "Small=": "0b",
+        "Tags=": "[\"t\"]",
+        "active_effects=": [
+          "{id: \"minecraft:speed\", duration: 400, amplifier: 1b, show_icon: 1b}",
+          "{show_particles: 0b, id: \"minecraft:invisibility\", duration: -1, show_icon: 0b}"
+        ],
+        "attributes=": [
+          "{base: 2.0d, id: \"minecraft:scale\"}",
+          "{base: 40.0d, id: \"minecraft:max_health\", modifiers: [{operation: \"add_value\", amount: 2.0d, id: \"a:b\"}]}"
+        ],
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v5_seen": {
+      "kind": "exact",
+      "value": {
+        "attributes": {
+          "type5#1": {
+            "19": [
+              42.0,
+              []
+            ],
+            "22": [
+              0.7,
+              []
+            ],
+            "25": [
+              2.0,
+              []
+            ]
+          }
+        },
+        "data": {
+          "type5#1": {
+            "4": "8:01",
+            "5": "8:01",
+            "9": "3:40a00000"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type5#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "73c82e8095c7b48ceaf19fc176e00ae30a5f794c7db4e70630940c2799d145b8",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.658736+00:00",
+  "scenario_id": "entity_armor_stand",
+  "scenario_sha256": "42559d2021eeac63b2742a15bef215729968fe38f0c0322e6a5806a1670ed8e4",
+  "schema_version": 1
+}

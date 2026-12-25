@@ -145,7 +145,7 @@ fn pitch(m: &WorldMob, r: &mut Rng) -> f32 {
 
 fn source(m: &WorldMob) -> i32 {
     // Rabbit.getSoundSource: the killer one is hostile
-    if m.is_hostile() || m.def().name == "rabbit" && m.variant == 6 {
+    if m.is_hostile() || m.def().name == "rabbit" && m.variant == 99 {
         5
     } else {
         6

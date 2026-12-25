@@ -1,0 +1,87 @@
+{
+  "category": "entities",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "v0_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Air=": "300s",
+          "Fire=": "0s",
+          "Invulnerable=": "0b",
+          "Items=": "[]",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v0_nbt": {
+      "kind": "exact",
+      "value": {
+        "Air=": "300s",
+        "Fire=": "0s",
+        "Invulnerable=": "0b",
+        "Items=": "[]",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v0_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type1#1": {
+            "4": "8:01",
+            "5": "8:01"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type1#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "a4148b5bff89fc8afc2aef86c40c2f2066ddfba6e44e5fc0d099a6ac0b84a371",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.654204+00:00",
+  "scenario_id": "entity_acacia_chest_boat",
+  "scenario_sha256": "245399663abcab41ad459731fcd7a47fd478e0d3f0db2b48b21cd40444a294c1",
+  "schema_version": 1
+}

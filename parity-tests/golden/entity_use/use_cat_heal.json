@@ -1,0 +1,96 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "commands.data.entity.query(OracleA, {id: \"minecraft:cod\", count: 1})"
+        ],
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Age=": "0",
+          "AgeLocked=": "0b",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "CanPickUpLoot=": "0b",
+          "CollarColor=": "14b",
+          "DeathTime=": "0s",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "ForcedAge=": "0",
+          "Health=": "6.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "InLove=": "0",
+          "Invulnerable=": "0b",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "Owner=": "[I; 258842179, 957691830, -1091354580, -1311974361]",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Sitting=": "0b",
+          "Tags=": "[\"t\"]",
+          "attributes=": [
+            "{base: 0.30000001192092896d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d",
+          "variant=": "\"minecraft:black\""
+        },
+        "seen": {}
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "T": {
+            "9": "3:40c00000"
+          }
+        },
+        "events": [
+          [
+            "sound",
+            258,
+            6,
+            [
+              160.5,
+              120.0,
+              2.5
+            ],
+            1.0
+          ]
+        ],
+        "slots": {
+          "0": {
+            "36": "01f4070000"
+          }
+        }
+      }
+    }
+  },
+  "content_sha256": "f542f09caf10ca21d945339e5dd6d68c545cbc0de2345774a50017cb755a8b9b",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.872231+00:00",
+  "scenario_id": "use_cat_heal",
+  "scenario_sha256": "2a2eb7d5df0645e2dff6c0ee7b1c1ffc3a18c14845cd268af8f87a479e4ecc44",
+  "schema_version": 1
+}

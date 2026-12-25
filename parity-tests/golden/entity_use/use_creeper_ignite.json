@@ -1,0 +1,93 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "commands.data.entity.query(OracleA, {id: \"minecraft:flint_and_steel\", count: 1, components: {\"minecraft:damage\": 1}})"
+        ],
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "CanPickUpLoot=": "0b",
+          "DeathTime=": "0s",
+          "ExplosionRadius=": "3b",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "Fuse=": "30s",
+          "Health=": "20.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "Invulnerable=": "0b",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Tags=": "[\"t\"]",
+          "attributes=": [
+            "{base: 0.25d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d",
+          "ignited=": "1b",
+          "powered=": "0b"
+        },
+        "seen": {}
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "T": {
+            "16": "1:01",
+            "18": "8:01"
+          }
+        },
+        "events": [
+          [
+            "sound",
+            398,
+            5,
+            [
+              160.5,
+              120.0,
+              2.5
+            ],
+            1.0
+          ]
+        ],
+        "slots": {
+          "0": {
+            "36": "01d70601000301"
+          }
+        }
+      }
+    }
+  },
+  "content_sha256": "235c0a83a3a8ad1a697aeecf05f36dc3d620f50bf71a1dd5ccbd31a08dd7680d",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.904794+00:00",
+  "scenario_id": "use_creeper_ignite",
+  "scenario_sha256": "e7de9fc394fc5ab0543d40c4a83a5bf0dd215553847aacaded0ea70ba15428eb",
+  "schema_version": 1
+}

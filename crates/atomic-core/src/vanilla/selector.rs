@@ -133,6 +133,11 @@ fn static_name(name: &str) -> &'static str {
 }
 
 impl TenantInner {
+    /// The view of one entity.
+    pub fn entity_view(&self, eid: i32) -> Option<EntityView> {
+        self.entity_views().into_iter().find(|e| e.eid == eid)
+    }
+
     /// Build transient views of every entity in this tenant (all dimensions).
     pub fn entity_views(&self) -> Vec<EntityView> {
         let mut out = Vec::with_capacity(
@@ -176,7 +181,7 @@ impl TenantInner {
                 xp_level: None,
                 alive: m.health > 0.0,
                 tags: m.tags().to_vec(),
-                display_key: None,
+                display_key: super::villager::villager(m).filter(|_| def.name == "villager").map(|v| v.name_key()),
                 affix: None,
             });
         }
@@ -186,6 +191,7 @@ impl TenantInner {
                 VehicleKind::Minecart => "minecart",
                 VehicleKind::ChestMinecart => "chest_minecart",
                 VehicleKind::HopperMinecart => "hopper_minecart",
+                _ => "minecart",
             });
             let (w, h) = entity_dims(tn);
             out.push(EntityView {
@@ -347,6 +353,16 @@ impl TenantInner {
                 display_key: None,
                 affix: None,
             });
+        }
+        if !self.extras.is_empty() || !self.generic_entities.is_empty() {
+            for e in out.iter_mut().filter(|e| !matches!(e.kind, EntityKind::Player | EntityKind::Mob)) {
+                if let Some(c) = self.extra_nbt(e.eid) {
+                    e.tags = self.tags_of(e.eid);
+                    if let Some(n) = c.get("CustomName") {
+                        e.name = Some(super::server_state::component(n).to_plain());
+                    }
+                }
+            }
         }
         if !self.state.teams.is_empty() {
             for e in &mut out {

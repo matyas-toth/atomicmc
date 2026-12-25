@@ -1,0 +1,85 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "commands.data.entity.query(OracleA, {id: \"minecraft:stone\", count: 1})"
+        ],
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "CanPickUpLoot=": "0b",
+          "DeathTime=": "0s",
+          "DuplicationCooldown=": "0L",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "Health=": "20.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "Inventory=": "[]",
+          "Invulnerable=": "0b",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Tags=": "[\"t\"]",
+          "attributes=": [
+            "{base: 0.10000000149011612d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d",
+          "listener=": "{selector: {tick: -1L}, event_delay: 0}"
+        },
+        "seen": {}
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {
+        "equipment": {
+          "T": {
+            "0": "00"
+          }
+        },
+        "events": [
+          [
+            "animate",
+            "T",
+            "00"
+          ]
+        ],
+        "slots": {
+          "0": {
+            "36": "01010000"
+          }
+        }
+      }
+    }
+  },
+  "content_sha256": "c5bf8997fe389c722e7d958dbac5f53f2eaaf8a741cfa4f9fd5039a5da06702d",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.909314+00:00",
+  "scenario_id": "use_allay_take",
+  "scenario_sha256": "5d970008311fbf8a5bb3e00c5a423c58c932fbb4cdc664b757296ad9f6105324",
+  "schema_version": 1
+}

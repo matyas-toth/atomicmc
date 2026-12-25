@@ -1,0 +1,69 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "commands.data.entity.query(OracleA, {id: \"minecraft:pig_spawn_egg\", count: 2})"
+        ],
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Age=": "0",
+          "AgeLocked=": "0b",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "CanPickUpLoot=": "0b",
+          "DeathTime=": "0s",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "ForcedAge=": "0",
+          "Health=": "10.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "InLove=": "0",
+          "Invulnerable=": "0b",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Tags=": "[\"t\"]",
+          "attributes=": [
+            "{base: 0.20000000298023224d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d",
+          "variant=": "\"minecraft:temperate\""
+        },
+        "seen": {}
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {}
+    }
+  },
+  "content_sha256": "0eb9a9a951772c1ddb3505c99d30b05f20e727555c545f8ff2e7a09e0a752a68",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.841573+00:00",
+  "scenario_id": "use_cow_other_egg",
+  "scenario_sha256": "cc03ea57424a8a821845a32dc025aa5ae3134d58e34809d7c175d00aa3165b64",
+  "schema_version": 1
+}

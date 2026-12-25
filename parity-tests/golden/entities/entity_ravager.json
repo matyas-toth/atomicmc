@@ -1,0 +1,254 @@
+{
+  "category": "entities",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "v0_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Air=": "300s",
+          "AttackTick=": "0",
+          "Brain=": "{memories: {}}",
+          "CanJoinRaid=": "0b",
+          "CanPickUpLoot=": "0b",
+          "DeathTime=": "0s",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "Health=": "100.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "Invulnerable=": "0b",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PatrolLeader=": "0b",
+          "Patrolling=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "RoarTick=": "0",
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "StunTick=": "0",
+          "Tags=": "[\"t\"]",
+          "Wave=": "0",
+          "attributes=": [
+            "{base: 0.3d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v0_nbt": {
+      "kind": "exact",
+      "value": {
+        "AbsorptionAmount=": "0.0f",
+        "Air=": "300s",
+        "AttackTick=": "0",
+        "Brain=": "{memories: {}}",
+        "CanJoinRaid=": "0b",
+        "CanPickUpLoot=": "0b",
+        "DeathTime=": "0s",
+        "FallFlying=": "0b",
+        "Fire=": "0s",
+        "Health=": "100.0f",
+        "HurtByTimestamp=": "0",
+        "HurtTime=": "0s",
+        "Invulnerable=": "0b",
+        "LeftHanded=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoAI=": "1b",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PatrolLeader=": "0b",
+        "Patrolling=": "0b",
+        "PersistenceRequired=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "RoarTick=": "0",
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "StunTick=": "0",
+        "Tags=": "[\"t\"]",
+        "Wave=": "0",
+        "attributes=": [],
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v0_seen": {
+      "kind": "exact",
+      "value": {
+        "attributes": {
+          "type104#1": {
+            "22": [
+              0.3,
+              []
+            ]
+          }
+        },
+        "data": {
+          "type104#1": {
+            "15": "0:01",
+            "4": "8:01",
+            "5": "8:01",
+            "9": "3:42c80000"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type104#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "v1_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Air=": "300s",
+          "AttackTick=": "0",
+          "Brain=": "{memories: {}}",
+          "CanJoinRaid=": "0b",
+          "CanPickUpLoot=": "0b",
+          "DeathTime=": "0s",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "Health=": "100.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "Invulnerable=": "0b",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PatrolLeader=": "0b",
+          "Patrolling=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "RoarTick=": "1",
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "StunTick=": "16",
+          "Tags=": "[\"t\"]",
+          "Wave=": "0",
+          "attributes=": [
+            "{base: 0.0d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v1_nbt": {
+      "kind": "exact",
+      "value": {
+        "AbsorptionAmount=": "0.0f",
+        "Air=": "300s",
+        "AttackTick=": "0",
+        "Brain=": "{memories: {}}",
+        "CanJoinRaid=": "0b",
+        "CanPickUpLoot=": "0b",
+        "DeathTime=": "0s",
+        "FallFlying=": "0b",
+        "Fire=": "0s",
+        "Health=": "100.0f",
+        "HurtByTimestamp=": "0",
+        "HurtTime=": "0s",
+        "Invulnerable=": "0b",
+        "LeftHanded=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoAI=": "1b",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PatrolLeader=": "0b",
+        "Patrolling=": "0b",
+        "PersistenceRequired=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "RoarTick=": "5",
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "StunTick=": "20",
+        "Tags=": "[\"t\"]",
+        "Wave=": "0",
+        "attributes=": [],
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v1_seen": {
+      "kind": "exact",
+      "value": {
+        "attributes": {
+          "type104#1": {
+            "22": [
+              0.0,
+              []
+            ]
+          }
+        },
+        "data": {
+          "type104#1": {
+            "15": "0:01",
+            "4": "8:01",
+            "5": "8:01",
+            "9": "3:42c80000"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type104#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "a2fa70698bc5ec4d7ba787a349d7fff5afb34fcc126cc9649daa2ab0fc528ed3",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.774290+00:00",
+  "scenario_id": "entity_ravager",
+  "scenario_sha256": "e9978aeb02a95fd813cfec99d2740af47ca3412a594abe7cb921f1bffc36ca7f",
+  "schema_version": 1
+}

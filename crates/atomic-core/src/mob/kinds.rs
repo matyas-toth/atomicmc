@@ -864,6 +864,8 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
         jumping: false,
         no_jump_delay: 0,
         impulse: false,
+        sent_gear: None,
+        sent_attributes: Vec::new(),
         no_physics: false,
         old: [m.x, m.y, m.z],
         swing: 0,

@@ -1,0 +1,79 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "commands.data.entity.query(OracleA, {id: \"minecraft:stone\", count: 2})"
+        ],
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Air=": "300s",
+          "Brain=": "{memories: {\"minecraft:liked_player\": {value: [I; 258842179, 957691830, -1091354580, -1311974361]}}}",
+          "CanPickUpLoot=": "1b",
+          "DeathTime=": "0s",
+          "DuplicationCooldown=": "0L",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "Health=": "20.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "Inventory=": "[]",
+          "Invulnerable=": "0b",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Tags=": "[\"t\"]",
+          "attributes=": [
+            "{base: 0.10000000149011612d, id: \"minecraft:movement_speed\"}"
+          ],
+          "equipment=": "{mainhand: {id: \"minecraft:stone\", count: 1}}",
+          "fall_distance=": "0.0d",
+          "listener=": "{selector: {tick: -1L}, event_delay: 0}"
+        },
+        "seen": {}
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {
+        "equipment": {
+          "T": {
+            "0": "01010000"
+          }
+        },
+        "slots": {
+          "0": {
+            "36": "02010000"
+          }
+        }
+      }
+    }
+  },
+  "content_sha256": "029ad6e11ede53cd2f318643d7f8cbd33aa9f795e19a1e16a810eaa4607cec8c",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.909314+00:00",
+  "scenario_id": "use_allay_give",
+  "scenario_sha256": "db8078fa434c339933b620c2e573fa0efa49b4a8cf04d15fca06783c681df140",
+  "schema_version": 1
+}

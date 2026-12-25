@@ -1,0 +1,102 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "commands.data.entity.query(OracleA, {id: \"minecraft:apple\", count: 1})"
+        ],
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Age=": "-7792",
+          "AgeLocked=": "0b",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "Bred=": "0b",
+          "CanPickUpLoot=": "0b",
+          "DeathTime=": "0s",
+          "EatingHaystack=": "0b",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "ForcedAge=": "0",
+          "Health=": "53.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "InLove=": "0",
+          "Invulnerable=": "0b",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Tags=": "[\"t\"]",
+          "Tame=": "0b",
+          "Temper=": "3",
+          "Variant=": "0",
+          "attributes=": [
+            "{base: 0.22499999403953552d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "T": {
+            "17": "0:40"
+          }
+        },
+        "events": [
+          [
+            "animate",
+            "A",
+            "00"
+          ],
+          [
+            "sound",
+            770,
+            6,
+            [
+              160.5,
+              120.0,
+              2.5
+            ],
+            1.0
+          ]
+        ],
+        "slots": {
+          "0": {
+            "36": "01d9060000"
+          }
+        }
+      }
+    }
+  },
+  "content_sha256": "8202111a5a5c4252096b93a4410b423b0a1813109429b466243e88b01ebc8a48",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.879752+00:00",
+  "scenario_id": "use_horse_feed_baby",
+  "scenario_sha256": "89d3a7ec5cf6e014d655702aa499a3521a2398d56bfbc49562c7aa43c225d927",
+  "schema_version": 1
+}

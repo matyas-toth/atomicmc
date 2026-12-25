@@ -1,0 +1,210 @@
+{
+  "category": "entities",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "v0_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Air=": "300s",
+          "Fire=": "0s",
+          "Invulnerable=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "billboard=": "\"fixed\"",
+          "block_state=": "{Name: \"minecraft:air\"}",
+          "fall_distance=": "0.0d",
+          "glow_color_override=": "-1",
+          "height=": "0.0f",
+          "interpolation_duration=": "0",
+          "shadow_radius=": "0.0f",
+          "shadow_strength=": "1.0f",
+          "teleport_duration=": "0",
+          "transformation=": "{translation: [0.0f, 0.0f, 0.0f], right_rotation: [0.0f, 0.0f, 0.0f, 1.0f], scale: [1.0f, 1.0f, 1.0f], left_rotation: [0.0f, 0.0f, 0.0f, 1.0f]}",
+          "view_range=": "1.0f",
+          "width=": "0.0f"
+        },
+        "seen": {}
+      }
+    },
+    "v0_nbt": {
+      "kind": "exact",
+      "value": {
+        "Air=": "300s",
+        "Fire=": "0s",
+        "Invulnerable=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "billboard=": "\"fixed\"",
+        "block_state=": "{Name: \"minecraft:air\"}",
+        "fall_distance=": "0.0d",
+        "glow_color_override=": "-1",
+        "height=": "0.0f",
+        "interpolation_duration=": "0",
+        "shadow_radius=": "0.0f",
+        "shadow_strength=": "1.0f",
+        "teleport_duration=": "0",
+        "transformation=": "{translation: [0.0f, 0.0f, 0.0f], right_rotation: [0.0f, 0.0f, 0.0f, 1.0f], scale: [1.0f, 1.0f, 1.0f], left_rotation: [0.0f, 0.0f, 0.0f, 1.0f]}",
+        "view_range=": "1.0f",
+        "width=": "0.0f"
+      }
+    },
+    "v0_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type15#1": {
+            "4": "8:01",
+            "5": "8:01",
+            "8": "1:00"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type15#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "v1_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Air=": "300s",
+          "Fire=": "0s",
+          "Invulnerable=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "billboard=": "\"center\"",
+          "block_state=": "{Name: \"minecraft:stone\"}",
+          "brightness=": "{block: 4, sky: 3}",
+          "fall_distance=": "0.0d",
+          "glow_color_override=": "255",
+          "height=": "2.0f",
+          "interpolation_duration=": "0",
+          "shadow_radius=": "2.0f",
+          "shadow_strength=": "1.0f",
+          "teleport_duration=": "0",
+          "transformation=": "{translation: [0.0f, 0.0f, 0.0f], right_rotation: [0.0f, 0.0f, 0.0f, 1.0f], scale: [1.0f, 1.0f, 1.0f], left_rotation: [0.0f, 0.0f, 0.0f, 1.0f]}",
+          "view_range=": "3.0f",
+          "width=": "1.0f"
+        },
+        "seen": {}
+      }
+    },
+    "v1_nbt": {
+      "kind": "exact",
+      "value": {
+        "Air=": "300s",
+        "Fire=": "0s",
+        "Invulnerable=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "billboard=": "\"center\"",
+        "block_state=": "{Name: \"minecraft:stone\"}",
+        "brightness=": "{block: 4, sky: 3}",
+        "fall_distance=": "0.0d",
+        "glow_color_override=": "255",
+        "height=": "2.0f",
+        "interpolation_duration=": "0",
+        "shadow_radius=": "2.0f",
+        "shadow_strength=": "1.0f",
+        "teleport_duration=": "0",
+        "transformation=": "{translation: [0.0f, 0.0f, 0.0f], right_rotation: [0.0f, 0.0f, 0.0f, 1.0f], scale: [1.0f, 1.0f, 1.0f], left_rotation: [0.0f, 0.0f, 0.0f, 1.0f]}",
+        "view_range=": "3.0f",
+        "width=": "1.0f"
+      }
+    },
+    "v1_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type15#1": {
+            "15": "0:03",
+            "16": "1:c080c001",
+            "17": "3:40400000",
+            "18": "3:40000000",
+            "20": "3:3f800000",
+            "21": "3:40000000",
+            "22": "1:ff01",
+            "23": "14:01",
+            "4": "8:01",
+            "5": "8:01",
+            "8": "1:00"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type15#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "e3d2415fa4c8c231774540621b67034c29d396e0366aa1f8d45e5de86f9abf31",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.670256+00:00",
+  "scenario_id": "entity_block_display",
+  "scenario_sha256": "9304620971637c782c153e8aa6f8165c4bfb3247a69499b0abe705dbdf9845a2",
+  "schema_version": 1
+}

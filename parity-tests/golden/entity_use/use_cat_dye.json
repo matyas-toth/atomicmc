@@ -1,0 +1,83 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "commands.data.entity.query(OracleA, {id: \"minecraft:lime_dye\", count: 1})"
+        ],
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Age=": "0",
+          "AgeLocked=": "0b",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "CanPickUpLoot=": "0b",
+          "CollarColor=": "5b",
+          "DeathTime=": "0s",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "ForcedAge=": "0",
+          "Health=": "10.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "InLove=": "0",
+          "Invulnerable=": "0b",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "Owner=": "[I; 258842179, 957691830, -1091354580, -1311974361]",
+          "PersistenceRequired=": "1b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Sitting=": "0b",
+          "Tags=": "[\"t\"]",
+          "attributes=": [
+            "{base: 0.30000001192092896d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d",
+          "variant=": "\"minecraft:black\""
+        },
+        "seen": {}
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "T": {
+            "22": "1:05"
+          }
+        },
+        "slots": {
+          "0": {
+            "36": "0182080000"
+          }
+        }
+      }
+    }
+  },
+  "content_sha256": "bd5b2b401bb740157c1655ea7fdc8a42e9f575e91aa4e8da6756574d43e0a91d",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.871231+00:00",
+  "scenario_id": "use_cat_dye",
+  "scenario_sha256": "13fc0e03e94b0676bcbfcc5873913d724572a67791f6ee3a05b132adb5a6b997",
+  "schema_version": 1
+}

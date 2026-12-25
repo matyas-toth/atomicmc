@@ -1,0 +1,686 @@
+{
+  "category": "entities",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "v0_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Age=": "0",
+          "AgeLocked=": "0b",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "CanPickUpLoot=": "0b",
+          "DeathTime=": "0s",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "FoodLevel=": "0b",
+          "ForcedAge=": "0",
+          "Gossips=": "[]",
+          "Health=": "20.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "Inventory=": "[]",
+          "Invulnerable=": "0b",
+          "LastRestock=": "0L",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "RestocksToday=": "0",
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "VillagerData=": "{type: \"minecraft:plains\", profession: \"minecraft:none\", level: 1}",
+          "Xp=": "0",
+          "attributes=": [
+            "{base: 0.5d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v0_nbt": {
+      "kind": "exact",
+      "value": {
+        "AbsorptionAmount=": "0.0f",
+        "Age=": "0",
+        "AgeLocked=": "0b",
+        "Air=": "300s",
+        "Brain=": "{memories: {}}",
+        "CanPickUpLoot=": "0b",
+        "DeathTime=": "0s",
+        "FallFlying=": "0b",
+        "Fire=": "0s",
+        "FoodLevel=": "0b",
+        "ForcedAge=": "0",
+        "Gossips=": "[]",
+        "Health=": "20.0f",
+        "HurtByTimestamp=": "0",
+        "HurtTime=": "0s",
+        "Inventory=": "[]",
+        "Invulnerable=": "0b",
+        "LastRestock=": "0L",
+        "LeftHanded=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoAI=": "1b",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PersistenceRequired=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "RestocksToday=": "0",
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "VillagerData=": "{type: \"minecraft:plains\", profession: \"minecraft:none\", level: 1}",
+        "Xp=": "0",
+        "attributes=": [],
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v0_seen": {
+      "kind": "exact",
+      "value": {
+        "attributes": {
+          "type134#1": {
+            "22": [
+              0.5,
+              []
+            ]
+          }
+        },
+        "data": {
+          "type134#1": {
+            "15": "0:01",
+            "4": "8:01",
+            "5": "8:01",
+            "9": "3:41a00000"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type134#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "v1_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Age=": "0",
+          "AgeLocked=": "0b",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "CanPickUpLoot=": "0b",
+          "DeathTime=": "0s",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "FoodLevel=": "3b",
+          "ForcedAge=": "0",
+          "Gossips=": "[]",
+          "Health=": "20.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "Inventory=": "[]",
+          "Invulnerable=": "0b",
+          "LastRestock=": "0L",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "RestocksToday=": "0",
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "VillagerData=": "{type: \"minecraft:desert\", profession: \"minecraft:farmer\", level: 3}",
+          "Xp=": "80",
+          "attributes=": [
+            "{base: 0.5d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v1_nbt": {
+      "kind": "exact",
+      "value": {
+        "AbsorptionAmount=": "0.0f",
+        "Age=": "0",
+        "AgeLocked=": "0b",
+        "Air=": "300s",
+        "Brain=": "{memories: {}}",
+        "CanPickUpLoot=": "0b",
+        "DeathTime=": "0s",
+        "FallFlying=": "0b",
+        "Fire=": "0s",
+        "FoodLevel=": "3b",
+        "ForcedAge=": "0",
+        "Gossips=": "[]",
+        "Health=": "20.0f",
+        "HurtByTimestamp=": "0",
+        "HurtTime=": "0s",
+        "Inventory=": "[]",
+        "Invulnerable=": "0b",
+        "LastRestock=": "0L",
+        "LeftHanded=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoAI=": "1b",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PersistenceRequired=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "RestocksToday=": "0",
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "VillagerData=": "{type: \"minecraft:desert\", profession: \"minecraft:farmer\", level: 3}",
+        "Xp=": "80",
+        "attributes=": [],
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v1_seen": {
+      "kind": "exact",
+      "value": {
+        "attributes": {
+          "type134#1": {
+            "22": [
+              0.5,
+              []
+            ]
+          }
+        },
+        "data": {
+          "type134#1": {
+            "15": "0:01",
+            "18": "19:000503",
+            "4": "8:01",
+            "5": "8:01",
+            "9": "3:41a00000"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type134#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "v2_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Age=": "-496",
+          "AgeLocked=": "0b",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "CanPickUpLoot=": "0b",
+          "DeathTime=": "0s",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "FoodLevel=": "0b",
+          "ForcedAge=": "0",
+          "Gossips=": "[]",
+          "Health=": "20.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "Inventory=": "[]",
+          "Invulnerable=": "0b",
+          "LastRestock=": "0L",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "RestocksToday=": "0",
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "VillagerData=": "{type: \"minecraft:plains\", profession: \"minecraft:none\", level: 1}",
+          "Xp=": "0",
+          "attributes=": [
+            "{base: 0.5d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v2_nbt": {
+      "kind": "exact",
+      "value": {
+        "AbsorptionAmount=": "0.0f",
+        "Age=": "-500",
+        "AgeLocked=": "0b",
+        "Air=": "300s",
+        "Brain=": "{memories: {}}",
+        "CanPickUpLoot=": "0b",
+        "DeathTime=": "0s",
+        "FallFlying=": "0b",
+        "Fire=": "0s",
+        "FoodLevel=": "0b",
+        "ForcedAge=": "0",
+        "Gossips=": "[]",
+        "Health=": "20.0f",
+        "HurtByTimestamp=": "0",
+        "HurtTime=": "0s",
+        "Inventory=": "[]",
+        "Invulnerable=": "0b",
+        "LastRestock=": "0L",
+        "LeftHanded=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoAI=": "1b",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PersistenceRequired=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "RestocksToday=": "0",
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "VillagerData=": "{type: \"minecraft:plains\", profession: \"minecraft:none\", level: 1}",
+        "Xp=": "0",
+        "attributes=": [],
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v2_seen": {
+      "kind": "exact",
+      "value": {
+        "attributes": {
+          "type134#1": {
+            "22": [
+              0.5,
+              []
+            ]
+          }
+        },
+        "data": {
+          "type134#1": {
+            "15": "0:01",
+            "16": "8:01",
+            "4": "8:01",
+            "5": "8:01",
+            "9": "3:41a00000"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type134#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "v3_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Age=": "0",
+          "AgeLocked=": "0b",
+          "Air=": "216s",
+          "Brain=": "{memories: {}}",
+          "CanPickUpLoot=": "0b",
+          "CustomName=": "\"Bob\"",
+          "CustomNameVisible=": "1b",
+          "DeathTime=": "0s",
+          "FallFlying=": "0b",
+          "Fire=": "196s",
+          "FoodLevel=": "0b",
+          "ForcedAge=": "0",
+          "Glowing=": "1b",
+          "Gossips=": "[]",
+          "Health=": "20.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "Inventory=": "[]",
+          "Invulnerable=": "1b",
+          "LastRestock=": "0L",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "RestocksToday=": "0",
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"u\", \"t\"]",
+          "TicksFrozen=": "42",
+          "VillagerData=": "{type: \"minecraft:plains\", profession: \"minecraft:none\", level: 1}",
+          "Xp=": "0",
+          "attributes=": [
+            "{base: 0.5d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {
+          "data": {
+            "type134#1": {
+              "1": "1:d801",
+              "7": "1:2a"
+            }
+          }
+        }
+      }
+    },
+    "v3_nbt": {
+      "kind": "exact",
+      "value": {
+        "AbsorptionAmount=": "0.0f",
+        "Age=": "0",
+        "AgeLocked=": "0b",
+        "Air=": "200s",
+        "Brain=": "{memories: {}}",
+        "CanPickUpLoot=": "0b",
+        "CustomName=": "\"Bob\"",
+        "CustomNameVisible=": "1b",
+        "DeathTime=": "0s",
+        "FallFlying=": "0b",
+        "Fire=": "200s",
+        "FoodLevel=": "0b",
+        "ForcedAge=": "0",
+        "Glowing=": "1b",
+        "Gossips=": "[]",
+        "Health=": "20.0f",
+        "HurtByTimestamp=": "0",
+        "HurtTime=": "0s",
+        "Inventory=": "[]",
+        "Invulnerable=": "1b",
+        "LastRestock=": "0L",
+        "LeftHanded=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoAI=": "1b",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PersistenceRequired=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "RestocksToday=": "0",
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"u\", \"t\"]",
+        "TicksFrozen=": "50",
+        "VillagerData=": "{type: \"minecraft:plains\", profession: \"minecraft:none\", level: 1}",
+        "Xp=": "0",
+        "attributes=": [],
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v3_seen": {
+      "kind": "exact",
+      "value": {
+        "attributes": {
+          "type134#1": {
+            "22": [
+              0.5,
+              []
+            ]
+          }
+        },
+        "data": {
+          "type134#1": {
+            "0": "0:41",
+            "1": "1:cc01",
+            "15": "0:01",
+            "2": "6:01080003426f62",
+            "3": "8:01",
+            "4": "8:01",
+            "5": "8:01",
+            "7": "1:30",
+            "9": "3:41a00000"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type134#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "v4_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "AbsorptionAmount=": "3.0f",
+          "Age=": "0",
+          "AgeLocked=": "0b",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "CanPickUpLoot=": "0b",
+          "DeathTime=": "0s",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "FoodLevel=": "0b",
+          "ForcedAge=": "0",
+          "Gossips=": "[]",
+          "Health=": "5.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "Inventory=": "[]",
+          "Invulnerable=": "0b",
+          "LastRestock=": "0L",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            0.025,
+            2.5
+          ],
+          "RestocksToday=": "0",
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "VillagerData=": "{type: \"minecraft:plains\", profession: \"minecraft:none\", level: 1}",
+          "Xp=": "0",
+          "active_effects=": [
+            "{id: \"minecraft:speed\", duration: 396, amplifier: 1b, show_icon: 1b}",
+            "{show_particles: 0b, id: \"minecraft:invisibility\", duration: -1, show_icon: 0b}"
+          ],
+          "attributes=": [
+            "{base: 0.5d, id: \"minecraft:movement_speed\"}",
+            "{base: 2.0d, id: \"minecraft:scale\"}",
+            "{base: 40.0d, id: \"minecraft:max_health\", modifiers: [{operation: \"add_value\", amount: 2.0d, id: \"a:b\"}]}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v4_nbt": {
+      "kind": "exact",
+      "value": {
+        "AbsorptionAmount=": "3.0f",
+        "Age=": "0",
+        "AgeLocked=": "0b",
+        "Air=": "300s",
+        "Brain=": "{memories: {}}",
+        "CanPickUpLoot=": "0b",
+        "DeathTime=": "0s",
+        "FallFlying=": "0b",
+        "Fire=": "0s",
+        "FoodLevel=": "0b",
+        "ForcedAge=": "0",
+        "Gossips=": "[]",
+        "Health=": "5.0f",
+        "HurtByTimestamp=": "0",
+        "HurtTime=": "0s",
+        "Inventory=": "[]",
+        "Invulnerable=": "0b",
+        "LastRestock=": "0L",
+        "LeftHanded=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoAI=": "1b",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PersistenceRequired=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "RestocksToday=": "0",
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "VillagerData=": "{type: \"minecraft:plains\", profession: \"minecraft:none\", level: 1}",
+        "Xp=": "0",
+        "active_effects=": [
+          "{id: \"minecraft:speed\", duration: 400, amplifier: 1b, show_icon: 1b}",
+          "{show_particles: 0b, id: \"minecraft:invisibility\", duration: -1, show_icon: 0b}"
+        ],
+        "attributes=": [
+          "{base: 2.0d, id: \"minecraft:scale\"}",
+          "{base: 40.0d, id: \"minecraft:max_health\", modifiers: [{operation: \"add_value\", amount: 2.0d, id: \"a:b\"}]}"
+        ],
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v4_seen": {
+      "kind": "exact",
+      "value": {
+        "attributes": {
+          "type134#1": {
+            "19": [
+              42.0,
+              []
+            ],
+            "22": [
+              0.5,
+              []
+            ],
+            "25": [
+              2.0,
+              []
+            ]
+          }
+        },
+        "data": {
+          "type134#1": {
+            "0": "0:20",
+            "10": "18:[(20, -13374465)]",
+            "15": "0:01",
+            "4": "8:01",
+            "5": "8:01",
+            "9": "3:40a00000"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type134#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "1bc01c8e5d27504c40ef069d14abba57d6f6e0be09dd784500e25f213e03015b",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.809805+00:00",
+  "scenario_id": "entity_villager",
+  "scenario_sha256": "3c3bd12940ec2ddd9b9bcb1b69dc5d93ec311a205cc3d54f9c4f24a5c0a48bd8",
+  "schema_version": 1
+}

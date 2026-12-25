@@ -1,0 +1,169 @@
+{
+  "category": "entities",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "v0_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Air=": "300s",
+          "Fire=": "0s",
+          "HasBeenShot=": "1b",
+          "Invulnerable=": "0b",
+          "LeftOwner=": "1b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "acceleration_power=": "0.1d",
+          "dangerous=": "0b",
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v0_nbt": {
+      "kind": "exact",
+      "value": {
+        "Air=": "300s",
+        "Fire=": "0s",
+        "HasBeenShot=": "0b",
+        "Invulnerable=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "acceleration_power=": "0.1d",
+        "dangerous=": "0b",
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v0_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type142#1": {
+            "4": "8:01",
+            "5": "8:01"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type142#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "v1_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Air=": "300s",
+          "Fire=": "0s",
+          "HasBeenShot=": "1b",
+          "Invulnerable=": "0b",
+          "LeftOwner=": "1b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "acceleration_power=": "0.1d",
+          "dangerous=": "1b",
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v1_nbt": {
+      "kind": "exact",
+      "value": {
+        "Air=": "300s",
+        "Fire=": "0s",
+        "HasBeenShot=": "0b",
+        "Invulnerable=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "acceleration_power=": "0.1d",
+        "dangerous=": "1b",
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v1_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type142#1": {
+            "4": "8:01",
+            "5": "8:01",
+            "8": "8:01"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type142#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "890a627a83374f3626eb78606c7b7b2a75d7f911dd03b34c7f80d7175a2374c4",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.819026+00:00",
+  "scenario_id": "entity_wither_skull",
+  "scenario_sha256": "dbe7f343feeede7c0b81693c63ad2ad63a09ac30c5f9f1cc01deb2f9a3a65d22",
+  "schema_version": 1
+}

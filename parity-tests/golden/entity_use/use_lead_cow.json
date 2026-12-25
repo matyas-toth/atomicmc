@@ -1,0 +1,196 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "commands.data.entity.query(OracleA, {id: \"minecraft:lead\", count: 1})"
+        ],
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Age=": "0",
+          "AgeLocked=": "0b",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "CanPickUpLoot=": "0b",
+          "DeathTime=": "0s",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "ForcedAge=": "0",
+          "Health=": "10.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "InLove=": "0",
+          "Invulnerable=": "0b",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Tags=": "[\"t\"]",
+          "attributes=": [
+            "{base: 0.20000000298023224d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d",
+          "home_pos=": "[I; 160, 120, 0]",
+          "home_radius=": "5",
+          "leash=": "{UUID: [I; 258842179, 957691830, -1091354580, -1311974361]}",
+          "variant=": "\"minecraft:temperate\""
+        },
+        "seen": {}
+      }
+    },
+    "after_1": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "commands.data.entity.query(OracleA, {id: \"minecraft:lead\", count: 1})"
+        ],
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Age=": "0",
+          "AgeLocked=": "0b",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "CanPickUpLoot=": "0b",
+          "DeathTime=": "0s",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "ForcedAge=": "0",
+          "Health=": "10.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "InLove=": "0",
+          "Invulnerable=": "0b",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Tags=": "[\"t\"]",
+          "attributes=": [
+            "{base: 0.20000000298023224d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d",
+          "variant=": "\"minecraft:temperate\""
+        },
+        "seen": {
+          "events": [
+            [
+              "remove",
+              [
+                "type69#1"
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "others_1": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(item.minecraft.lead, 1s)",
+        "commands.data.entity.query(item.minecraft.lead, {id: \"minecraft:lead\", count: 1})"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {
+        "events": [
+          [
+            "set_entity_link",
+            "T",
+            "A"
+          ],
+          [
+            "sound",
+            840,
+            6,
+            [
+              160.5,
+              120.0,
+              2.5
+            ],
+            1.0
+          ]
+        ],
+        "slots": {
+          "0": {
+            "36": "01b9090000"
+          }
+        }
+      }
+    },
+    "use_1": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type69#1": {
+            "8": "7:01b9090000"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type69#1",
+            160.5,
+            120.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "set_entity_link",
+            "T",
+            0
+          ],
+          [
+            "sound",
+            839,
+            6,
+            [
+              160.5,
+              120.0,
+              2.5
+            ],
+            1.0
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "dbed666806d3ac6c2b6fe45a73cad04f2bc95663f1802e1b261db98b0166ca60",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.943900+00:00",
+  "scenario_id": "use_lead_cow",
+  "scenario_sha256": "cbcdbb88ca606dfb55c8911761e3fdcc679dabad5219d10b4b22ee231037b285",
+  "schema_version": 1
+}

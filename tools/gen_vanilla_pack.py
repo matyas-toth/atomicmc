@@ -8,9 +8,10 @@ import json
 import os
 import zlib
 
+import gen_trades
 from gen_worldgen_pack import DATA, files, records
 
-DIRS = ["loot_table", "enchantment", "enchantment_provider", "instrument", "tags/enchantment", "tags/instrument", "tags/item", "tags/banner_pattern", "trial_spawner", "jukebox_song"]
+DIRS = ["loot_table", "enchantment", "enchantment_provider", "instrument", "tags/enchantment", "tags/instrument", "tags/item", "tags/banner_pattern", "trial_spawner", "jukebox_song", "painting_variant"]
 
 
 def strip(v):
@@ -85,6 +86,7 @@ if __name__ == "__main__":
         if c.get("minecraft:rarity", "common") != "common":
             rarity[strip(name)] = c["minecraft:rarity"]
     entries.append(("item_equip", json.dumps(equip, separators=(",", ":")).encode()))
+    entries.append(("villager_trades", json.dumps(gen_trades.trades(), separators=(",", ":")).encode()))
     entries.append(("item_rarity", json.dumps(rarity, separators=(",", ":")).encode()))
     raw = records(entries)
     body = zlib.compress(raw, 9)

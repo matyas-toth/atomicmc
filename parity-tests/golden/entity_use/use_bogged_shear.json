@@ -1,0 +1,133 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "commands.data.entity.query(OracleA, {id: \"minecraft:shears\", count: 1, components: {\"minecraft:damage\": 1}})"
+        ],
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "CanPickUpLoot=": "0b",
+          "DeathTime=": "0s",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "Health=": "16.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "Invulnerable=": "0b",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Tags=": "[\"t\"]",
+          "attributes=": [
+            "{base: 0.25d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d",
+          "sheared=": "1b"
+        },
+        "seen": {
+          "events": [
+            [
+              "remove",
+              [
+                "type69#1"
+              ]
+            ],
+            [
+              "remove",
+              [
+                "type69#2"
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(block.minecraft.red_mushroom, 1s)",
+        "commands.data.entity.query(block.minecraft.red_mushroom, 1s)",
+        "commands.data.entity.query(block.minecraft.red_mushroom, {id: \"minecraft:red_mushroom\", count: 1})",
+        "commands.data.entity.query(block.minecraft.red_mushroom, {id: \"minecraft:red_mushroom\", count: 1})"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "T": {
+            "16": "8:01"
+          },
+          "type69#1": {
+            "8": "7:01f8010000"
+          },
+          "type69#2": {
+            "8": "7:01f8010000"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type69#1",
+            160.5,
+            121.99,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "add",
+            "type69#2",
+            160.5,
+            121.99,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "sound_entity",
+            173,
+            7,
+            "T",
+            1.0
+          ]
+        ],
+        "slots": {
+          "0": {
+            "36": "01a40801000301"
+          }
+        }
+      }
+    }
+  },
+  "content_sha256": "394a23b13c7a12f39b6f0a9ad3c48718abde80ee17b6b41a754a50d2b008d089",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.854184+00:00",
+  "scenario_id": "use_bogged_shear",
+  "scenario_sha256": "d8e6d04affe70746e1f9e66dbc2c83ad702e339fa16721ff2d2b8596bc23eefc",
+  "schema_version": 1
+}

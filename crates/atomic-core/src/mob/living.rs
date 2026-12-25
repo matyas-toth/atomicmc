@@ -88,6 +88,11 @@ pub fn tick(c: &mut Cx, no_ai: bool) {
         let yaw = c.m().yaw;
         let a = c.aim();
         (a.head_yaw, a.body_yaw) = (yaw, yaw);
+    } else if no_ai && c.name() == "creeper" {
+        // Fuses burn without a mind.
+        if !super::special::after_tick(c) {
+            return;
+        }
     } else if !no_ai {
         c.tick_body();
         if !super::special::after_tick(c) {
@@ -986,8 +991,9 @@ fn push_apart(a: (f64, f64), b: (f64, f64)) -> Option<(f64, f64)> {
         return None;
     }
     let d = max.sqrt();
-    let k = (1.0 / d).min(1.0) * 0.05f32 as f64;
-    Some((dx / d * k, dz / d * k))
+    let k = (1.0 / d).min(1.0);
+    let part = |v: f64| v / d * k * 0.05f32 as f64;
+    Some((part(dx), part(dz)))
 }
 
 impl crate::tenant::TenantRuntime {
@@ -1000,11 +1006,12 @@ impl crate::tenant::TenantRuntime {
         let me = super::player_ent(p);
         let (dim, bb) = (p.dimension, me.bb());
         let mut left = 8;
+        let rides = g.vehicle_of(eid).map(|v| g.root_vehicle(v));
         for m in g.mobs.iter_mut().filter(|m| m.dimension == dim && m.health > 0.0 && (m.x - me.x).abs() < 16.0 && (m.z - me.z).abs() < 16.0) {
             if left == 0 {
                 break;
             }
-            if m.def().name == "bat" || !super::mob_ent(m).bb().intersects(&bb) {
+            if m.def().name == "bat" || crate::vanilla::armor_stand::is_stand(m) || rides == Some(m.entity_id) || !super::mob_ent(m).bb().intersects(&bb) {
                 continue;
             }
             left -= 1;

@@ -330,6 +330,8 @@ pub struct TenantInner {
     pub campfires: FxHashSet<(Dimension, BlockPos)>,
     /// Entities of types without a dedicated simulation (see [`crate::mob_ai::GenericEntity`]).
     pub generic_entities: Vec<crate::mob_ai::GenericEntity>,
+    /// NBT of vehicles, items and projectiles that no field of theirs holds.
+    pub extras: FxHashMap<i32, Box<crate::vanilla::nbt::Compound>>,
     /// Chunks whose first animals and structure mobs have been placed.
     pub populated: crate::mob::spawner::Populated,
     pub dying: Vec<crate::mob::life::Dying>,
@@ -446,6 +448,17 @@ impl TenantInner {
             let seed = self.meta.world_age;
             let b = pkt.get_or_insert_with(|| encode_sound(id, source, at, volume, pitch, seed, comp));
             let _ = p.tx.try_send(b.clone());
+        }
+    }
+
+    /// `Level.playSound(null, entity, ...)`: a sound that stays with an entity.
+    pub fn play_sound_of(&self, eid: i32, dim: Dimension, at: (f64, f64, f64), name: &str, source: i32, volume: f32, pitch: f32, comp: Option<usize>) {
+        let Some(id) = atomic_data::sound_event_id(name) else { return };
+        let range = if volume > 1.0 { 16.0 * volume as f64 } else { 16.0 };
+        for p in self.players.values().filter(|p| p.dimension == dim) {
+            if (p.x - at.0).powi(2) + (p.y - at.1).powi(2) + (p.z - at.2).powi(2) < range * range {
+                let _ = p.tx.try_send(encode_sound_entity(id, source, eid, volume, pitch, self.meta.world_age, comp));
+            }
         }
     }
 
@@ -732,6 +745,7 @@ impl TenantRuntime {
                 block_entity_extra: FxHashMap::default(),
                 campfires: FxHashSet::default(),
                 generic_entities: Vec::new(),
+                extras: FxHashMap::default(),
                 populated,
                 dying: Vec::new(),
                 changed: Default::default(),
@@ -743,7 +757,7 @@ impl TenantRuntime {
         });
         if !saved_entities.is_empty() || !saved_be_extra.is_empty() || !saved_rules.is_empty() {
             let mut g = rt.inner.lock();
-            crate::vanilla::persist::restore_entities(&mut g, &saved_entities, || rt.alloc_entity_id());
+            crate::vanilla::persist::restore_entities(&rt, &mut g, &saved_entities);
             crate::vanilla::persist::restore_world_extras(&mut g, &saved_be_extra, &saved_rules);
         }
         rt
@@ -1133,7 +1147,7 @@ impl TenantRuntime {
         }
         let eid = self.alloc_entity_id();
         let uuid = Uuid::new_v4();
-        guard.dropped_items.push(DroppedItemEntity {
+        guard.dropped_items.push(DroppedItemEntity { no_gravity: false,
             entity_id: eid,
             uuid,
             dimension: dim,
@@ -1199,7 +1213,7 @@ impl TenantRuntime {
         // PrimedTnt(level, x, y, z, owner): random horizontal kick + 0.2 up
         let ang = rnd_unit(eid as u64 ^ 0x7A7) * std::f64::consts::TAU;
         let (vx, vy, vz) = (-ang.sin() * 0.02, 0.2, -ang.cos() * 0.02);
-        guard.primed_tnts.push(PrimedTntEntity {
+        guard.primed_tnts.push(PrimedTntEntity { no_gravity: false,
             entity_id: eid,
             uuid,
             dimension: dim,
@@ -2517,7 +2531,7 @@ impl TenantRuntime {
         fixed: Option<(i32, Uuid)>,
     ) -> i32 {
         let (eid, uuid) = fixed.unwrap_or_else(|| (self.alloc_entity_id(), Uuid::new_v4()));
-        guard.falling_blocks.push(crate::mob_ai::FallingBlockEntity {
+        guard.falling_blocks.push(crate::mob_ai::FallingBlockEntity { no_gravity: false,
             entity_id: eid,
             uuid,
             dimension: dim,
@@ -3227,6 +3241,7 @@ impl TenantRuntime {
                     let vdim = guard.vehicles[vi].dimension;
                     let boat = guard.vehicles[vi].kind == VehicleKind::Boat;
                     let mut eject = false;
+                    let mut prime = false;
                     // A boat with a player at the oars is moved by that client (MOVE_VEHICLE).
                     if !boat || guard.driver(id).is_none() {
                         guard.world_for_mut(vdim);
@@ -3240,12 +3255,16 @@ impl TenantRuntime {
                         let v = &mut g.vehicles[vi];
                         let step = if boat { crate::vanilla::vehicle::tick_boat(w, v) } else { crate::vanilla::vehicle::tick_minecart(w, v) };
                         eject = step.eject;
+                        prime = step.prime;
                         if let Some(dp) = step.detector {
                             veh_detectors.push((vdim, dp));
                         }
                     }
                     if eject {
                         self.eject_passengers(&mut guard, id);
+                    }
+                    if prime {
+                        self.prime_minecart(&mut guard, id);
                     }
                     if boat {
                         self.board_boat(&mut guard, id);
@@ -3269,6 +3288,11 @@ impl TenantRuntime {
 
         // 5b. Projectiles
         self.tick_projectiles(&mut guard, interner);
+        self.tick_things(&mut guard, interner);
+        self.tick_minecarts(&mut guard, interner);
+        if global_tick % 600 == 0 {
+            guard.tidy_extras();
+        }
 
         // 5c. AreaEffectClouds (Lingering Potions & Ender Dragon Breath) + Multi-Wave Pillager Raids!
         if !guard.area_clouds.is_empty() {
@@ -3419,7 +3443,7 @@ impl TenantRuntime {
                 let cur_dim = guard.dropped_items[i].dimension;
                 {
                     let (dropped, w) = guard.dropped_items_and_world(cur_dim);
-                    crate::vanilla::entity_tick::tick_item(w, &mut dropped[i], false);
+                    crate::vanilla::entity_tick::tick_item(w, &mut dropped[i]);
                 }
                 let (it_eid, it_dim, it_x, it_y, it_z, it_item) = {
                     let it = &mut guard.dropped_items[i];

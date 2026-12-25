@@ -1,0 +1,246 @@
+{
+  "category": "entities",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "v0_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "CanPickUpLoot=": "0b",
+          "DeathTime=": "0s",
+          "DuplicationCooldown=": "0L",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "Health=": "20.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "Inventory=": "[]",
+          "Invulnerable=": "0b",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "attributes=": [
+            "{base: 0.10000000149011612d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d",
+          "listener=": "{selector: {tick: -1L}, event_delay: 0}"
+        },
+        "seen": {}
+      }
+    },
+    "v0_nbt": {
+      "kind": "exact",
+      "value": {
+        "AbsorptionAmount=": "0.0f",
+        "Air=": "300s",
+        "Brain=": "{memories: {}}",
+        "CanPickUpLoot=": "0b",
+        "DeathTime=": "0s",
+        "DuplicationCooldown=": "0L",
+        "FallFlying=": "0b",
+        "Fire=": "0s",
+        "Health=": "20.0f",
+        "HurtByTimestamp=": "0",
+        "HurtTime=": "0s",
+        "Inventory=": "[]",
+        "Invulnerable=": "0b",
+        "LeftHanded=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoAI=": "1b",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PersistenceRequired=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "attributes=": [],
+        "fall_distance=": "0.0d",
+        "listener=": "{selector: {tick: -1L}, event_delay: 0}"
+      }
+    },
+    "v0_seen": {
+      "kind": "exact",
+      "value": {
+        "attributes": {
+          "type2#1": {
+            "22": [
+              0.1,
+              []
+            ]
+          }
+        },
+        "data": {
+          "type2#1": {
+            "15": "0:01",
+            "4": "8:01",
+            "5": "8:01",
+            "9": "3:41a00000"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type2#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "v1_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "CanPickUpLoot=": "1b",
+          "DeathTime=": "0s",
+          "DuplicationCooldown=": "46L",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "Health=": "20.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "Inventory=": "[]",
+          "Invulnerable=": "0b",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "attributes=": [
+            "{base: 0.10000000149011612d, id: \"minecraft:movement_speed\"}"
+          ],
+          "equipment=": "{mainhand: {id: \"minecraft:stone\", count: 1}}",
+          "fall_distance=": "0.0d",
+          "listener=": "{selector: {tick: -1L}, event_delay: 0}"
+        },
+        "seen": {}
+      }
+    },
+    "v1_nbt": {
+      "kind": "exact",
+      "value": {
+        "AbsorptionAmount=": "0.0f",
+        "Air=": "300s",
+        "Brain=": "{memories: {}}",
+        "CanPickUpLoot=": "1b",
+        "DeathTime=": "0s",
+        "DuplicationCooldown=": "50L",
+        "FallFlying=": "0b",
+        "Fire=": "0s",
+        "Health=": "20.0f",
+        "HurtByTimestamp=": "0",
+        "HurtTime=": "0s",
+        "Inventory=": "[]",
+        "Invulnerable=": "0b",
+        "LeftHanded=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoAI=": "1b",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PersistenceRequired=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "attributes=": [],
+        "equipment=": "{mainhand: {id: \"minecraft:stone\", count: 1}}",
+        "fall_distance=": "0.0d",
+        "listener=": "{selector: {tick: -1L}, event_delay: 0}"
+      }
+    },
+    "v1_seen": {
+      "kind": "exact",
+      "value": {
+        "attributes": {
+          "?#1": {
+            "22": [
+              0.1,
+              []
+            ]
+          }
+        },
+        "data": {
+          "?#1": {
+            "15": "0:01",
+            "17": "8:00",
+            "4": "8:01",
+            "5": "8:01",
+            "9": "3:41a00000"
+          }
+        },
+        "equipment": {
+          "?#1": {
+            "0": "01010000"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "?#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "80d9938ad166463e88d41d968ca01d9c5f7639e0f4c1c24cca7daf1f6a00bdb2",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.655721+00:00",
+  "scenario_id": "entity_allay",
+  "scenario_sha256": "00cff57d0ae1c661ce447945e2c69db21d60ddab9434db2bcb4634742cc9b5ea",
+  "schema_version": 1
+}

@@ -1,0 +1,259 @@
+{
+  "category": "entities",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "v0_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Air=": "300s",
+          "Fire=": "0s",
+          "Invulnerable=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "block_state=": "{Name: \"minecraft:tnt\", Properties: {unstable: \"false\"}}",
+          "fall_distance=": "0.0d",
+          "fuse=": "76s"
+        },
+        "seen": {
+          "data": {
+            "type127#1": {
+              "8": "1:4c"
+            }
+          }
+        }
+      }
+    },
+    "v0_nbt": {
+      "kind": "exact",
+      "value": {
+        "Air=": "300s",
+        "Fire=": "0s",
+        "Invulnerable=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "block_state=": "{Name: \"minecraft:tnt\", Properties: {unstable: \"false\"}}",
+        "fall_distance=": "0.0d",
+        "fuse=": "80s"
+      }
+    },
+    "v0_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type127#1": {
+            "4": "8:01",
+            "5": "8:01",
+            "8": "1:4f"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type127#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "v1_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Air=": "300s",
+          "Fire=": "0s",
+          "Invulnerable=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "block_state=": "{Name: \"minecraft:tnt\", Properties: {unstable: \"false\"}}",
+          "fall_distance=": "0.0d",
+          "fuse=": "56s"
+        },
+        "seen": {
+          "data": {
+            "type127#1": {
+              "8": "1:38"
+            }
+          }
+        }
+      }
+    },
+    "v1_nbt": {
+      "kind": "exact",
+      "value": {
+        "Air=": "300s",
+        "Fire=": "0s",
+        "Invulnerable=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "block_state=": "{Name: \"minecraft:tnt\", Properties: {unstable: \"false\"}}",
+        "fall_distance=": "0.0d",
+        "fuse=": "60s"
+      }
+    },
+    "v1_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type127#1": {
+            "4": "8:01",
+            "5": "8:01",
+            "8": "1:3b"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type127#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "v2_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Air=": "300s",
+          "Fire=": "0s",
+          "Invulnerable=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "block_state=": "{Name: \"minecraft:stone\"}",
+          "explosion_power=": "2.0f",
+          "fall_distance=": "0.0d",
+          "fuse=": "56s"
+        },
+        "seen": {
+          "data": {
+            "type127#1": {
+              "8": "1:38"
+            }
+          }
+        }
+      }
+    },
+    "v2_nbt": {
+      "kind": "exact",
+      "value": {
+        "Air=": "300s",
+        "Fire=": "0s",
+        "Invulnerable=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "block_state=": "{Name: \"minecraft:stone\"}",
+        "explosion_power=": "2.0f",
+        "fall_distance=": "0.0d",
+        "fuse=": "60s"
+      }
+    },
+    "v2_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type127#1": {
+            "4": "8:01",
+            "5": "8:01",
+            "8": "1:3b",
+            "9": "14:01"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type127#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "9b81a756825a95c56f8d438b7f7b61b8ddc5c44b65feca2e3c9c2ba9ccd08091",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.801281+00:00",
+  "scenario_id": "entity_tnt",
+  "scenario_sha256": "983503722e7e997a8bfbf57683dfa3a57f832046dbef103aaab4fe8424ea8a83",
+  "schema_version": 1
+}

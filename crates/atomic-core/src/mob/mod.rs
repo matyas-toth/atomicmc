@@ -18,6 +18,7 @@ pub mod special;
 pub mod wander;
 
 use atomic_data::BlockClass;
+use atomic_protocol::items::ItemStack;
 use atomic_protocol::types::BlockPos;
 use atomic_world::overlay::TenantWorld;
 use atomic_world::physics::{clip_blocks, Aabb};
@@ -169,6 +170,9 @@ pub struct MobAi {
     pub malus: path::Malus,
     pub special: special::Special,
     pub sent: Sent,
+    /// Equipment and attributes clients have been told about.
+    pub sent_gear: Option<Box<[ItemStack; 8]>>,
+    pub sent_attributes: Vec<crate::vanilla::attributes::AttrOverride>,
     /// `ambientSoundTime`
     pub ambient_time: i16,
     /// `moveDist` and `nextStep`
@@ -250,7 +254,7 @@ pub fn dims(m: &WorldMob) -> (f64, f64, f64) {
     if crate::vanilla::armor_stand::stand(m).is_some_and(|s| s.marker()) {
         return (0.0, 0.0, 0.0);
     }
-    let d = m.def();
+    let d = &crate::vanilla::entity_data::VANILLA_ENTITY_TYPES[m.entity_type_id as usize];
     let mut s = attribute(m, attr::SCALE);
     if let MobExtra::Slime { size } = m.extra {
         s *= size as f64;
@@ -511,6 +515,22 @@ pub fn ent(g: &TenantInner, id: i32) -> Option<Ent> {
     index_of(g, id).map(|i| mob_ent(&g.mobs[i]))
 }
 
+impl MobAi {
+    /// Take over what NBT said about things that change while ticking.
+    pub fn adopt(&mut self, n: &mut crate::vanilla::nbt::Compound) {
+        let mut take = |k: &str| n.remove(k).and_then(|v| v.as_f64());
+        if let Some(v) = take("Air") {
+            self.air = v as i16;
+        }
+        if let Some(v) = take("TicksFrozen") {
+            self.frozen_ticks = v as i32;
+        }
+        if let Some(v) = take("fall_distance") {
+            self.fall_distance = v;
+        }
+    }
+}
+
 /// Spigot's activation range: how far from a player mobs of a category keep ticking.
 fn activation_range(m: &WorldMob) -> f64 {
     use atomic_data::MobCategory::*;
@@ -592,6 +612,17 @@ impl TenantRuntime {
             ai.sent.rest_at(&at);
             ai.sent.data = meta::meta(m);
             ai.sent.attributes = meta::attribute_state(m);
+            ai.sent_gear = m.equipment.clone();
+            ai.sent_attributes = meta::synced_attributes(m);
+            if let Some(k) = m.keep.as_mut() {
+                if let Some(n) = k.nbt.as_mut() {
+                    ai.adopt(n);
+                }
+                k.nbt.take_if(|n| n.is_empty());
+                if let special::Special::Creeper { ignited, .. } = &mut ai.special {
+                    *ignited |= k.ignited;
+                }
+            }
             m.ai = Some(Box::new(ai));
         }
         let mut c = Cx { rt: self, g: &mut *g, interner, id, i, dim, now };
@@ -599,6 +630,9 @@ impl TenantRuntime {
         living::tick(&mut c, no_ai);
         if g.mobs.get(i).is_some_and(|m| m.entity_id == id && m.keep.is_some()) {
             self.tick_kept(g, id);
+            if g.mobs.get(i).is_some_and(|m| m.entity_id == id && crate::vanilla::villager::villager(m).is_some()) {
+                self.tick_villager(g, id);
+            }
         }
     }
 }

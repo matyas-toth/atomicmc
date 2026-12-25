@@ -1,0 +1,267 @@
+{
+  "category": "entities",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "v0_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Age=": "0",
+          "AgeLocked=": "0b",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "Bred=": "0b",
+          "CanPickUpLoot=": "0b",
+          "DeathTime=": "0s",
+          "EatingHaystack=": "0b",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "ForcedAge=": "0",
+          "Health=": "15.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "InLove=": "0",
+          "Invulnerable=": "0b",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "SkeletonTrap=": "0b",
+          "SkeletonTrapTime=": "0",
+          "Tags=": "[\"t\"]",
+          "Tame=": "0b",
+          "Temper=": "0",
+          "attributes=": [
+            "{base: 0.20000000298023224d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v0_nbt": {
+      "kind": "exact",
+      "value": {
+        "AbsorptionAmount=": "0.0f",
+        "Age=": "0",
+        "AgeLocked=": "0b",
+        "Air=": "300s",
+        "Brain=": "{memories: {}}",
+        "Bred=": "0b",
+        "CanPickUpLoot=": "0b",
+        "DeathTime=": "0s",
+        "EatingHaystack=": "0b",
+        "FallFlying=": "0b",
+        "Fire=": "0s",
+        "ForcedAge=": "0",
+        "Health=": "15.0f",
+        "HurtByTimestamp=": "0",
+        "HurtTime=": "0s",
+        "InLove=": "0",
+        "Invulnerable=": "0b",
+        "LeftHanded=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoAI=": "1b",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PersistenceRequired=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "SkeletonTrap=": "0b",
+        "SkeletonTrapTime=": "0",
+        "Tags=": "[\"t\"]",
+        "Tame=": "0b",
+        "Temper=": "0",
+        "attributes=": [],
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v0_seen": {
+      "kind": "exact",
+      "value": {
+        "attributes": {
+          "type111#1": {
+            "22": [
+              0.2,
+              []
+            ]
+          }
+        },
+        "data": {
+          "type111#1": {
+            "15": "0:01",
+            "4": "8:01",
+            "5": "8:01",
+            "9": "3:41700000"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type111#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "v1_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Age=": "0",
+          "AgeLocked=": "0b",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "Bred=": "0b",
+          "CanPickUpLoot=": "0b",
+          "DeathTime=": "0s",
+          "EatingHaystack=": "0b",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "ForcedAge=": "0",
+          "Health=": "15.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "InLove=": "0",
+          "Invulnerable=": "0b",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "SkeletonTrap=": "1b",
+          "SkeletonTrapTime=": "44",
+          "Tags=": "[\"t\"]",
+          "Tame=": "1b",
+          "Temper=": "0",
+          "attributes=": [
+            "{base: 0.20000000298023224d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v1_nbt": {
+      "kind": "exact",
+      "value": {
+        "AbsorptionAmount=": "0.0f",
+        "Age=": "0",
+        "AgeLocked=": "0b",
+        "Air=": "300s",
+        "Brain=": "{memories: {}}",
+        "Bred=": "0b",
+        "CanPickUpLoot=": "0b",
+        "DeathTime=": "0s",
+        "EatingHaystack=": "0b",
+        "FallFlying=": "0b",
+        "Fire=": "0s",
+        "ForcedAge=": "0",
+        "Health=": "15.0f",
+        "HurtByTimestamp=": "0",
+        "HurtTime=": "0s",
+        "InLove=": "0",
+        "Invulnerable=": "0b",
+        "LeftHanded=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoAI=": "1b",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PersistenceRequired=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "SkeletonTrap=": "1b",
+        "SkeletonTrapTime=": "40",
+        "Tags=": "[\"t\"]",
+        "Tame=": "1b",
+        "Temper=": "0",
+        "attributes=": [],
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v1_seen": {
+      "kind": "exact",
+      "value": {
+        "attributes": {
+          "type111#1": {
+            "22": [
+              0.2,
+              []
+            ]
+          }
+        },
+        "data": {
+          "type111#1": {
+            "15": "0:01",
+            "17": "0:02",
+            "4": "8:01",
+            "5": "8:01",
+            "9": "3:41700000"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type111#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "02a78a29e4a7ef966ef18d03a78ef58b1ba43f5d215d43389c8b2dcb218aa0a1",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.782860+00:00",
+  "scenario_id": "entity_skeleton_horse",
+  "scenario_sha256": "e6ea19ea23ad18e1282e1744a9bc7df519bc5fa2be166b0793ecc9eaf063acd6",
+  "schema_version": 1
+}

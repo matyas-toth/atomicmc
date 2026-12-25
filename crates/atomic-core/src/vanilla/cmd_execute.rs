@@ -13,7 +13,6 @@ use atomic_world::Dimension;
 use super::args::{parse_block_pos, parse_vec3, Source};
 use super::cmd_world::BlockPredicate;
 use super::commands::syntax_error;
-use super::entity_nbt::entity_nbt;
 use super::nbt::{parse_path, parse_snbt_compound, path_get, Tag};
 use super::selector::{EntityKind, Selector};
 use crate::tenant::{TenantInner, TenantRuntime};
@@ -27,7 +26,7 @@ impl TenantRuntime {
         let seed = g.meta.world_age as u64 ^ 0xA5A5_5A5A;
         let nbt_ok = |e: &super::selector::EntityView, snbt: &str| -> bool {
             match parse_snbt_compound(snbt) {
-                Ok(want) => Tag::Compound(want).matches_partial(&Tag::Compound(entity_nbt(g, e))),
+                Ok(want) => Tag::Compound(want).matches_partial(&Tag::Compound(g.entity_nbt(e, false))),
                 Err(_) => false,
             }
         };
@@ -298,7 +297,7 @@ impl TenantRuntime {
                                 for c in &ctxs {
                                     let ents = self.entities_for(g, c, tok).unwrap_or_default();
                                     r.push(ents.first().is_some_and(|e| {
-                                        !path_get(&Tag::Compound(entity_nbt(g, e)), &path).is_empty()
+                                        !path_get(&Tag::Compound(g.entity_nbt(e, false)), &path).is_empty()
                                     }));
                                 }
                                 (5, r)

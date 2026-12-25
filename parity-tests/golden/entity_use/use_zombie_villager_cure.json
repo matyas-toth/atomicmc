@@ -1,0 +1,94 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "arguments.nbtpath.nothing_found(SelectedItem)"
+        ],
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "CanBreakDoors=": "0b",
+          "CanPickUpLoot=": "0b",
+          "ConversionPlayer=": "[I; 258842179, 957691830, -1091354580, -1311974361]",
+          "DeathTime=": "0s",
+          "DrownedConversionTime=": "-1",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "Health=": "20.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "InWaterTime=": "-1",
+          "Invulnerable=": "0b",
+          "IsBaby=": "0b",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Tags=": "[\"t\"]",
+          "VillagerData=": "{type: \"minecraft:plains\", profession: \"minecraft:none\", level: 1}",
+          "Xp=": "0",
+          "active_effects=": [
+            "{id: \"minecraft:strength\", duration: 5116, show_icon: 1b}"
+          ],
+          "attributes=": [
+            "{base: 0.23000000417232513d, id: \"minecraft:movement_speed\"}",
+            "{base: 3.0d, id: \"minecraft:attack_damage\", modifiers: [{operation: \"add_value\", amount: 3.0d, id: \"minecraft:effect.strength\"}]}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "T": {
+            "10": "18:[(20, -14592)]",
+            "19": "8:01"
+          }
+        },
+        "events": [
+          [
+            "animate",
+            "A",
+            "00"
+          ],
+          [
+            "entity_event",
+            "T",
+            16
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "10f1caa112bb5b1d3ba87f95eb67bef77f5507aef9a4f7330f95b189f85cc1f4",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.907305+00:00",
+  "scenario_id": "use_zombie_villager_cure",
+  "scenario_sha256": "6f0a308404c00f6b30235621e6dafc2130d96e5df355593f8649d258abbc2df1",
+  "schema_version": 1
+}

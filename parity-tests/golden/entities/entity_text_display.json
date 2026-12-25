@@ -1,0 +1,233 @@
+{
+  "category": "entities",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "v0_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Air=": "300s",
+          "Fire=": "0s",
+          "Invulnerable=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "alignment=": "\"center\"",
+          "background=": "1073741824",
+          "billboard=": "\"fixed\"",
+          "default_background=": "0b",
+          "fall_distance=": "0.0d",
+          "glow_color_override=": "-1",
+          "height=": "0.0f",
+          "interpolation_duration=": "0",
+          "line_width=": "200",
+          "see_through=": "0b",
+          "shadow=": "0b",
+          "shadow_radius=": "0.0f",
+          "shadow_strength=": "1.0f",
+          "teleport_duration=": "0",
+          "text=": "\"\"",
+          "text_opacity=": "-1b",
+          "transformation=": "{translation: [0.0f, 0.0f, 0.0f], right_rotation: [0.0f, 0.0f, 0.0f, 1.0f], scale: [1.0f, 1.0f, 1.0f], left_rotation: [0.0f, 0.0f, 0.0f, 1.0f]}",
+          "view_range=": "1.0f",
+          "width=": "0.0f"
+        },
+        "seen": {}
+      }
+    },
+    "v0_nbt": {
+      "kind": "exact",
+      "value": {
+        "Air=": "300s",
+        "Fire=": "0s",
+        "Invulnerable=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "alignment=": "\"center\"",
+        "background=": "1073741824",
+        "billboard=": "\"fixed\"",
+        "default_background=": "0b",
+        "fall_distance=": "0.0d",
+        "glow_color_override=": "-1",
+        "height=": "0.0f",
+        "interpolation_duration=": "0",
+        "line_width=": "200",
+        "see_through=": "0b",
+        "shadow=": "0b",
+        "shadow_radius=": "0.0f",
+        "shadow_strength=": "1.0f",
+        "teleport_duration=": "0",
+        "text=": "\"\"",
+        "text_opacity=": "-1b",
+        "transformation=": "{translation: [0.0f, 0.0f, 0.0f], right_rotation: [0.0f, 0.0f, 0.0f, 1.0f], scale: [1.0f, 1.0f, 1.0f], left_rotation: [0.0f, 0.0f, 0.0f, 1.0f]}",
+        "view_range=": "1.0f",
+        "width=": "0.0f"
+      }
+    },
+    "v0_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type126#1": {
+            "4": "8:01",
+            "5": "8:01",
+            "8": "1:00"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type126#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "v1_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Air=": "300s",
+          "Fire=": "0s",
+          "Invulnerable=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "alignment=": "\"left\"",
+          "background=": "255",
+          "billboard=": "\"fixed\"",
+          "default_background=": "0b",
+          "fall_distance=": "0.0d",
+          "glow_color_override=": "-1",
+          "height=": "0.0f",
+          "interpolation_duration=": "0",
+          "line_width=": "50",
+          "see_through=": "1b",
+          "shadow=": "1b",
+          "shadow_radius=": "0.0f",
+          "shadow_strength=": "1.0f",
+          "teleport_duration=": "0",
+          "text=": "\"hello\"",
+          "text_opacity=": "100b",
+          "transformation=": "{translation: [0.0f, 0.0f, 0.0f], right_rotation: [0.0f, 0.0f, 0.0f, 1.0f], scale: [1.0f, 1.0f, 1.0f], left_rotation: [0.0f, 0.0f, 0.0f, 1.0f]}",
+          "view_range=": "1.0f",
+          "width=": "0.0f"
+        },
+        "seen": {}
+      }
+    },
+    "v1_nbt": {
+      "kind": "exact",
+      "value": {
+        "Air=": "300s",
+        "Fire=": "0s",
+        "Invulnerable=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "alignment=": "\"left\"",
+        "background=": "255",
+        "billboard=": "\"fixed\"",
+        "default_background=": "0b",
+        "fall_distance=": "0.0d",
+        "glow_color_override=": "-1",
+        "height=": "0.0f",
+        "interpolation_duration=": "0",
+        "line_width=": "50",
+        "see_through=": "1b",
+        "shadow=": "1b",
+        "shadow_radius=": "0.0f",
+        "shadow_strength=": "1.0f",
+        "teleport_duration=": "0",
+        "text=": "\"hello\"",
+        "text_opacity=": "100b",
+        "transformation=": "{translation: [0.0f, 0.0f, 0.0f], right_rotation: [0.0f, 0.0f, 0.0f, 1.0f], scale: [1.0f, 1.0f, 1.0f], left_rotation: [0.0f, 0.0f, 0.0f, 1.0f]}",
+        "view_range=": "1.0f",
+        "width=": "0.0f"
+      }
+    },
+    "v1_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type126#1": {
+            "23": "5:08000568656c6c6f",
+            "24": "1:32",
+            "25": "1:ff01",
+            "26": "0:64",
+            "27": "0:0b",
+            "4": "8:01",
+            "5": "8:01",
+            "8": "1:00"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type126#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "809eed6564ffa27e947f086f6ca4d5bd250833f339c31d66d59a89396613f677",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.800281+00:00",
+  "scenario_id": "entity_text_display",
+  "scenario_sha256": "61eb30ab3cf2de8e4e3e7747f48f7c44af879e4f5ee2595e56384fb216c5ecd5",
+  "schema_version": 1
+}

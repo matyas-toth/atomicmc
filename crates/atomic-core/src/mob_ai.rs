@@ -21,7 +21,6 @@ pub enum MobExtra {
     Enderman { tp_cd: u8 },
     Tamed { owner_eid: i32 },
     Dragon { phase: u8, phase_ticks: u16 },
-    Villager { profession: u8, level: u8, xp: u16 },
 }
 
 /// Rarely-set vanilla entity data (custom name, scoreboard tags, NBT flags).
@@ -68,6 +67,16 @@ pub struct Keep {
     pub admiring: i32,
     /// `Dolphin.gotFish`
     pub got_fish: bool,
+    /// Who made it fall in love.
+    pub love_cause: Option<Uuid>,
+    /// Creeper that was lit.
+    pub ignited: bool,
+    /// Ticks an endermite has lived, a trader or its llama has left.
+    pub life: i32,
+    /// Everything else its NBT said (see `vanilla::entity_state`).
+    pub nbt: Option<Box<crate::vanilla::nbt::Compound>>,
+    /// Trades, profession and reputation.
+    pub villager: Option<Box<crate::vanilla::villager::Villager>>,
     /// What makes an armor stand.
     pub stand: Option<Box<crate::vanilla::armor_stand::Stand>>,
 }
@@ -93,8 +102,6 @@ pub struct WorldMob {
     pub love_ticks: u16,
     /// State only some kinds have.
     pub keep: Option<Box<Keep>>,
-    /// `AbstractVillager.offers`
-    pub offers: Option<Box<Vec<atomic_protocol::packets::MerchantOfferWire>>>,
     pub is_baby: bool,
     pub extra: MobExtra,
     pub ext: Option<Box<MobExt>>,
@@ -127,8 +134,8 @@ pub struct WorldMob {
     pub player_created: bool,
     /// Sheep wool colour, collar of wolves and cats.
     pub color: u8,
-    /// Index into [`variants`] of the kind.
-    pub variant: u8,
+    /// Index into [`variants`] of the kind, or the number vanilla uses.
+    pub variant: i32,
     /// Owner of a tamed animal, also while offline.
     pub owner_uuid: Option<Uuid>,
     /// `restrictTo(pos, radius)`
@@ -141,6 +148,10 @@ pub enum VehicleKind {
     Minecart,
     ChestMinecart,
     HopperMinecart,
+    FurnaceMinecart,
+    TntMinecart,
+    SpawnerMinecart,
+    CommandMinecart,
 }
 
 pub struct VehicleEntity {
@@ -165,19 +176,28 @@ pub struct VehicleEntity {
     pub phys: crate::vanilla::vehicle::VehiclePhys,
 }
 
-/// Variants of a kind of animal, the default first.
+/// Variants of a kind of animal in the order clients know them.
 pub fn variants(kind: &str) -> &'static [&'static str] {
     match kind {
-        "cow" | "pig" | "chicken" | "frog" => &["temperate", "warm", "cold"],
+        "cow" | "pig" | "chicken" | "frog" => &["cold", "temperate", "warm"],
         "mooshroom" => &["red", "brown"],
-        "wolf" => &["pale", "ashen", "black", "chestnut", "rusty", "snowy", "spotted", "striped", "woods"],
-        "cat" => &["black", "tabby", "red", "siamese", "british_shorthair", "calico", "persian", "ragdoll", "white", "jellie", "all_black"],
+        "wolf" => &["ashen", "black", "chestnut", "pale", "rusty", "snowy", "spotted", "striped", "woods"],
+        "cat" => &["all_black", "black", "british_shorthair", "calico", "jellie", "persian", "ragdoll", "red", "siamese", "tabby", "white"],
         "fox" => &["red", "snow"],
+        "salmon" => &["small", "medium", "large"],
         "axolotl" => &["lucy", "wild", "gold", "cyan", "blue"],
         "parrot" => &["red_blue", "blue", "green", "yellow_blue", "gray"],
-        "rabbit" => &["brown", "white", "black", "white_splotched", "gold", "salt", "evil"],
+        "rabbit" => &["brown", "white", "black", "white_splotched", "gold", "salt"],
         "llama" | "trader_llama" => &["creamy", "white", "brown", "gray"],
         _ => &[],
+    }
+}
+
+pub fn default_variant(kind: &str) -> i32 {
+    match kind {
+        "cow" | "pig" | "chicken" | "frog" | "cat" | "salmon" => 1,
+        "wolf" => 3,
+        _ => 0,
     }
 }
 
@@ -207,10 +227,13 @@ impl WorldMob {
             SpecialHook::Warden => MobExtra::Warden { sonic_cd: 0 },
             SpecialHook::Enderman => MobExtra::Enderman { tp_cd: 0 },
             SpecialHook::EnderDragon => MobExtra::Dragon { phase: 0, phase_ticks: 160 },
-            SpecialHook::Villager => MobExtra::Villager { profession: 0, level: 1, xp: 0 },
             _ => MobExtra::None,
         };
-        let keep = def.is_some_and(|d| d.name == "armor_stand").then(|| Box::new(Keep { stand: Some(Default::default()), ..Default::default() }));
+        let keep = def.and_then(|d| match d.name {
+            "armor_stand" => Some(Box::new(Keep { stand: Some(Default::default()), ..Default::default() })),
+            n if crate::vanilla::villager::has_trade_data(n) => Some(Box::new(Keep { villager: Some(Default::default()), ..Default::default() })),
+            _ => None,
+        });
         Self {
             entity_id,
             uuid,
@@ -230,7 +253,6 @@ impl WorldMob {
             anger_ticks: 0,
             anger_target: None,
             love_ticks: 0,
-            offers: None,
             keep,
             is_baby: false,
             extra,
@@ -250,8 +272,12 @@ impl WorldMob {
             charged: false,
             egg_time: 6000,
             player_created: false,
-            color: 0,
-            variant: 0,
+            color: def.map_or(0, |d| match d.name {
+                "wolf" | "cat" => 14,
+                "shulker" => 16,
+                _ => 0,
+            }),
+            variant: def.map_or(0, |d| default_variant(d.name)),
             owner_uuid: None,
             home: None,
         }
@@ -323,6 +349,76 @@ impl WorldMob {
             .unwrap_or(&atomic_data::ENTITY_TYPES[0])
     }
 
+    /// `Slime.setSize`: health, speed and damage come with the size.
+    pub fn set_slime_size(&mut self, size: u8) {
+        use crate::vanilla::attributes::{attr, get_mut};
+        self.extra = MobExtra::Slime { size };
+        let n = size as f64;
+        let magma = self.def().name == "magma_cube";
+        let l = &mut self.ext_mut().attributes;
+        get_mut(l, attr::MAX_HEALTH).base = Some(n * n);
+        get_mut(l, attr::MOVEMENT_SPEED).base = Some((0.2f32 + 0.1f32 * size as f32) as f64);
+        get_mut(l, attr::ATTACK_DAMAGE).base = Some(n);
+        if magma {
+            get_mut(l, attr::ARMOR).base = Some(n * 3.0);
+        }
+        self.health = (n * n) as f32;
+    }
+
+    /// `SPEED_MODIFIER_BABY` of zombies and piglins.
+    pub fn baby_speed(&mut self) {
+        use crate::vanilla::attributes::{attr, get_mut, Modifier, Op};
+        let k = match self.def().name {
+            "zombie" | "husk" | "drowned" | "zombie_villager" | "zombified_piglin" => 0.5,
+            "piglin" => 0.2f32 as f64,
+            _ => return,
+        };
+        if !self.is_baby && self.ext.is_none() {
+            return;
+        }
+        let baby = self.is_baby;
+        let a = get_mut(&mut self.ext_mut().attributes, attr::MOVEMENT_SPEED);
+        a.modifiers.retain(|m| m.id != "minecraft:baby");
+        if baby {
+            a.modifiers.push(Modifier { id: "minecraft:baby".into(), amount: k, op: Op::AddMultipliedBase });
+        }
+    }
+
+    /// What values read from NBT do to attributes.
+    pub fn after_load(&mut self) {
+        use crate::vanilla::attributes::{attr, get_mut};
+        let size = self.keep.as_ref().and_then(|k| k.nbt.as_ref()).and_then(|n| n.get("size")).and_then(|v| v.as_f64());
+        let set = match self.def().name {
+            "phantom" => size.map(|s| (attr::ATTACK_DAMAGE, 6.0 + s)),
+            "hoglin" if self.is_baby => Some((attr::ATTACK_DAMAGE, 0.5)),
+            "rabbit" if self.variant == 99 => Some((attr::ARMOR, 8.0)),
+            _ => None,
+        };
+        if let Some((a, v)) = set {
+            get_mut(&mut self.ext_mut().attributes, a).base = Some(v);
+        }
+        self.baby_speed();
+    }
+
+    /// `setGuaranteedDrop`
+    pub fn always_drop(&mut self, slot: usize) {
+        use crate::vanilla::nbt::Tag;
+        let n = self.keep_mut().nbt.get_or_insert_with(Default::default);
+        let mut c = match n.remove("drop_chances") {
+            Some(Tag::Compound(c)) => c,
+            _ => Default::default(),
+        };
+        c.put(crate::vanilla::equipment::SLOT_NAMES[slot], Tag::Float(2.0));
+        n.put("drop_chances", Tag::Compound(c));
+    }
+
+    /// `DropChances.byEquipment`
+    pub fn drop_chance(&self, slot: usize) -> f32 {
+        let c = self.keep.as_ref().and_then(|k| k.nbt.as_ref()).and_then(|n| n.get("drop_chances"));
+        let c = c.and_then(|c| c.as_compound()).and_then(|c| c.get(crate::vanilla::equipment::SLOT_NAMES[slot]));
+        c.and_then(|v| v.as_f64()).map_or(0.085, |v| v as f32)
+    }
+
     pub fn keep_mut(&mut self) -> &mut Keep {
         self.keep.get_or_insert_with(Default::default)
     }
@@ -389,6 +485,7 @@ impl WorldMob {
 }
 
 pub struct DroppedItemEntity {
+    pub no_gravity: bool,
     pub entity_id: i32,
     pub uuid: Uuid,
     pub dimension: Dimension,
@@ -424,6 +521,10 @@ pub struct GenericEntity {
     pub z: f64,
     pub yaw: f32,
     pub pitch: f32,
+    /// Rockets fly and count; everything else rests.
+    pub vel: [f64; 3],
+    pub age: u32,
+    pub collided: bool,
     pub nbt: Option<Box<crate::vanilla::nbt::Compound>>,
 }
 
@@ -450,6 +551,7 @@ pub struct ExperienceOrbEntity {
 
 /// `FallingBlockEntity` (sand, gravel, concrete powder, anvils, ...).
 pub struct FallingBlockEntity {
+    pub no_gravity: bool,
     pub entity_id: i32,
     pub uuid: Uuid,
     pub dimension: Dimension,
@@ -466,6 +568,7 @@ pub struct FallingBlockEntity {
 }
 
 pub struct PrimedTntEntity {
+    pub no_gravity: bool,
     pub entity_id: i32,
     pub uuid: Uuid,
     pub dimension: Dimension,
@@ -556,6 +659,7 @@ impl ProjectileKind {
 }
 
 pub struct ArrowProjectile {
+    pub no_gravity: bool,
     pub entity_id: i32,
     pub uuid: Uuid,
     pub shooter_id: i32,
@@ -609,6 +713,7 @@ impl ArrowProjectile {
 
     pub fn new(dimension: Dimension, kind: ProjectileKind, pos: [f64; 3], vel: [f64; 3], damage: f32) -> Self {
         ArrowProjectile {
+            no_gravity: false,
             entity_id: 0,
             uuid: Uuid::nil(),
             shooter_id: -1,

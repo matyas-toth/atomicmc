@@ -1,0 +1,145 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "arguments.nbtpath.nothing_found(SelectedItem)"
+        ],
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Age=": "0",
+          "AgeLocked=": "0b",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "CanPickUpLoot=": "0b",
+          "DeathTime=": "0s",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "ForcedAge=": "0",
+          "Health=": "6.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "InLove=": "0",
+          "Invulnerable=": "0b",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "1b",
+          "Owner=": "[I; 258842179, 957691830, -1091354580, -1311974361]",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Sitting=": "1b",
+          "Tags=": "[\"t\"]",
+          "Variant=": "0",
+          "attributes=": [
+            "{base: 0.20000000298023224d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "after_1": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "arguments.nbtpath.nothing_found(SelectedItem)"
+        ],
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Age=": "0",
+          "AgeLocked=": "0b",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "CanPickUpLoot=": "0b",
+          "DeathTime=": "0s",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "ForcedAge=": "0",
+          "Health=": "6.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "InLove=": "0",
+          "Invulnerable=": "0b",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "1b",
+          "Owner=": "[I; 258842179, 957691830, -1091354580, -1311974361]",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Sitting=": "0b",
+          "Tags=": "[\"t\"]",
+          "Variant=": "0",
+          "attributes=": [
+            "{base: 0.20000000298023224d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "others_1": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {}
+    },
+    "use_1": {
+      "kind": "exact",
+      "value": {
+        "events": [
+          [
+            "chat",
+            {
+              "color": "red",
+              "extra": [
+                {
+                  "translate": "arguments.nbtpath.nothing_found",
+                  "with": [
+                    "SelectedItem"
+                  ]
+                }
+              ],
+              "text": ""
+            },
+            false
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "f52cb01a9684a903d96b6ef34b7200f157f1f6b8bf511d64d2415ba3797d5c14",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.874235+00:00",
+  "scenario_id": "use_parrot_sit",
+  "scenario_sha256": "c8bd0b4a11af4638dc90af76b48ccad90cfff7f7509c6005ca2b4c63fa97a2fd",
+  "schema_version": 1
+}

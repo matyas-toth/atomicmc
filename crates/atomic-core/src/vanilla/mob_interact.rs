@@ -182,7 +182,7 @@ impl TenantRuntime {
             if mode == 3 && v.container.is_none() {
                 return;
             }
-            self.use_vehicle(g, eid, pkt.entity_id, pkt.sneaking)
+            self.use_vehicle(g, eid, pkt.entity_id, hand, pkt.sneaking)
         } else if let Some(m) = g.mobs.iter().find(|m| m.entity_id == pkt.entity_id && m.dimension == dim && m.health > 0.0) {
             if !near(&super::dispenser::mob_box(m)) || mode == 3 {
                 return;
@@ -222,13 +222,29 @@ impl TenantRuntime {
         }
     }
 
-    fn use_vehicle(&self, g: &mut TenantInner, eid: i32, id: i32, sneaking: bool) -> R {
+    fn use_vehicle(&self, g: &mut TenantInner, eid: i32, id: i32, hand: u8, sneaking: bool) -> R {
         let Some(v) = g.vehicles.iter().find(|v| v.entity_id == id) else { return R::Pass };
         let kind = atomic_data::entity_def(v.entity_type_id).map_or("", |d| d.name);
         let boat = v.kind == VehicleKind::Boat;
         let storage = v.container.is_some();
         // AbstractChestBoat.interact: a seat first, the chest when sneaking or taken
         if boat && !sneaking && self.start_riding(g, eid, id, false) {
+            return R::Success;
+        }
+        if kind == "furnace_minecart" {
+            let held = self.hand_item(g, eid, hand);
+            let Some(p) = g.players.get(&eid).map(|p| [p.x, p.z]) else { return R::Pass };
+            let Some(v) = g.vehicles.iter_mut().find(|v| v.entity_id == id) else { return R::Pass };
+            let fuel = vdata::tag("item", "furnace_minecart_fuel").contains(&name(&held)) && v.phys.fuel + 3600 <= 32000;
+            if fuel {
+                v.phys.fuel += 3600;
+            }
+            if v.phys.fuel > 0 {
+                v.phys.push = [v.x - p[0], v.z - p[1]];
+            }
+            if fuel {
+                self.consume_hand(g, eid, hand);
+            }
             return R::Success;
         }
         if storage {
@@ -268,7 +284,7 @@ impl TenantRuntime {
             return R::Success;
         }
         let r = self.mob_interact(u);
-        if matches!(u.kind(), "cat" | "hoglin") && r.consumes() && u.g.mobs.iter().any(|m| m.entity_id == u.id) {
+        if u.kind() == "hoglin" && r.consumes() {
             u.mm().ext_mut().persistence_required = true;
         }
         r
@@ -320,6 +336,8 @@ impl TenantRuntime {
     /// `Animal.setInLove`
     fn fall_in_love(&self, u: &mut Use) {
         u.mm().love_ticks = 600;
+        let who = u.g.players.get(&u.eid).map(|p| p.uuid);
+        u.mm().keep_mut().love_cause = who;
         self.mob_event(u, 18);
     }
 
@@ -328,8 +346,8 @@ impl TenantRuntime {
         let vary = 0.8 + u.randf() * 0.4;
         match kind {
             "cat" | "fox" | "armadillo" => self.mob_voice(u, &format!("entity.{kind}.eat"), 1.0, 1.0),
-            "frog" => self.mob_voice(u, "entity.frog.eat", 2.0, 1.0),
-            "goat" | "sniffer" => self.mob_voice(u, &format!("entity.{kind}.eat"), 1.0, vary),
+            "frog" => u.g.play_sound_of(u.id, u.dim(), u.at(), "entity.frog.eat", 6, 2.0, 1.0, self.compression()),
+            "goat" | "sniffer" => u.g.play_sound_of(u.id, u.dim(), u.at(), &format!("entity.{kind}.eat"), 6, 1.0, vary, self.compression()),
             _ => {}
         }
     }
@@ -426,8 +444,18 @@ impl TenantRuntime {
         }
         let s = one(&u.s);
         self.dress(u, slot, s);
+        u.mm().always_drop(slot);
         self.use_up(u);
         R::Success
+    }
+
+    /// `setBodyArmorItem`: it comes off again when the animal dies, which stays for good.
+    fn armor(&self, u: &mut Use) {
+        let s = one(&u.s);
+        self.dress(u, 6, s);
+        u.mm().always_drop(6);
+        u.mm().ext_mut().persistence_required = true;
+        self.use_up(u);
     }
 
     /// `setItemSlot` with the sound of putting it on.
@@ -475,6 +503,8 @@ impl TenantRuntime {
             }
             self.wear_down(u, 1);
             u.mm().wear(slot, ItemStack::EMPTY);
+            u.mm().always_drop(slot);
+            u.mm().ext_mut().persistence_required = true;
             let sound = vdata::require("item_equip")[name(&s)][4].as_str().unwrap_or("item.shears.snip");
             self.mob_voice(u, sound, 1.0, 1.0);
             let (at, h) = (u.at(), crate::mob::dims(u.m()).1);
@@ -530,6 +560,14 @@ impl TenantRuntime {
                 self.player_sound(u.g, u.eid, &format!("entity.{kind}.milk"), 7, 1.0, 1.0, true);
                 self.fill(u, item("milk_bucket"));
                 R::Success
+            }
+            "goat" => {
+                let r = self.feed(u);
+                // Goat.mobInteract adds one to that of the animal
+                if r.consumes() {
+                    self.eating_sound(u);
+                }
+                r
             }
             "mooshroom" => self.use_mooshroom(u),
             "sheep" if n == "shears" => {
@@ -739,9 +777,7 @@ impl TenantRuntime {
         }
         let own = u.owned();
         if n == "wolf_armor" && u.m().worn(6).is_empty() && own && !u.m().is_baby {
-            let s = one(&u.s);
-            self.dress(u, 6, s);
-            self.use_up(u);
+            self.armor(u);
             return R::Success;
         }
         let armor = u.m().worn(6);
@@ -798,10 +834,15 @@ impl TenantRuntime {
             } else {
                 self.mob_event(u, 6);
             }
+            u.mm().ext_mut().persistence_required = true;
             self.eating_sound(u);
             return R::Success;
         }
-        self.feed(u)
+        let r = self.feed(u);
+        if r.consumes() {
+            u.mm().ext_mut().persistence_required = true;
+        }
+        r
     }
 
     fn use_parrot(&self, u: &mut Use) -> R {
@@ -850,12 +891,19 @@ impl TenantRuntime {
         let m = u.m();
         let mut c = Compound::new();
         use super::nbt::Tag;
-        if m.no_ai() {
-            c.put("NoAI", Tag::Byte(1));
+        if let Some(e) = &m.ext {
+            for (k, v) in [("NoAI", e.no_ai), ("Silent", e.silent), ("NoGravity", e.no_gravity), ("Glowing", e.glowing), ("Invulnerable", e.invulnerable)] {
+                if v {
+                    c.put(k, Tag::Byte(1));
+                }
+            }
         }
         c.put("Health", Tag::Float(m.health));
         if kind == "axolotl" || kind == "tadpole" {
             c.put("Age", Tag::Int(m.age));
+            if kind == "tadpole" {
+                c.put("AgeLocked", Tag::Byte(0));
+            }
         }
         b.set_component("bucket_entity_data", &super::nbt::to_snbt(&Tag::Compound(c)));
         let sound = match kind {
@@ -971,9 +1019,7 @@ impl TenantRuntime {
                 return r;
             }
             if slot_for(kind, &u.s) == Some(6) && u.m().worn(6).is_empty() {
-                let s = one(&u.s);
-                self.dress(u, 6, s);
-                self.use_up(u);
+                self.armor(u);
                 return R::Success;
             }
         }
@@ -1117,7 +1163,7 @@ impl TenantRuntime {
         let (_, h, eye) = crate::mob::dims(m);
         let pos = BlockPos::new(at.0.floor() as i32, at.1.floor() as i32, at.2.floor() as i32);
         let drops = self.roll_at(g, &format!("shearing/{kind}"), dim, pos, mob_who(m), tool);
-        g.play_sound(dim, at, &format!("entity.{kind}.shear"), source, 1.0, 1.0, None, self.compression());
+        g.play_sound_of(id, dim, at, &format!("entity.{kind}.shear"), source, 1.0, 1.0, self.compression());
         match kind {
             "sheep" => g.mobs[i].extra = MobExtra::Sheep { sheared: true },
             "mooshroom" => {

@@ -662,7 +662,15 @@ impl TenantRuntime {
                 }
             }
             // Clients learn about a mob's effects from its entity data.
-            m.ext_mut().effects.count_down();
+            let loaded = |e: &&crate::combat::ActiveEffect| e.flags & crate::combat::effect_flag::LOADED != 0;
+            let loaded: Vec<u8> = m.ext_mut().effects.list.iter().filter(loaded).map(|e| e.effect_id).collect();
+            for id in m.ext_mut().effects.count_down() {
+                // One that was saved with its modifiers takes them with it.
+                if loaded.contains(&id) {
+                    let gone = |x: &str| super::attributes::EFFECT_MODIFIERS.iter().any(|e| e.0 == id && e.4 == x);
+                    m.ext_mut().attributes.iter_mut().for_each(|a| a.modifiers.retain(|x| !gone(&x.id)));
+                }
+            }
             m.ext_mut().effects.pending_sync.clear();
             for (id, amp) in due {
                 let Some(i) = g.mobs.iter().position(|m| m.entity_id == eid) else { break };

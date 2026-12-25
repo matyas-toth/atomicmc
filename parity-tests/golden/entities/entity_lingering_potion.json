@@ -1,0 +1,166 @@
+{
+  "category": "entities",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "v0_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Air=": "300s",
+          "Fire=": "0s",
+          "HasBeenShot=": "1b",
+          "Invulnerable=": "0b",
+          "Item=": "{id: \"minecraft:lingering_potion\", count: 1}",
+          "LeftOwner=": "1b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v0_nbt": {
+      "kind": "exact",
+      "value": {
+        "Air=": "300s",
+        "Fire=": "0s",
+        "HasBeenShot=": "0b",
+        "Invulnerable=": "0b",
+        "Item=": "{id: \"minecraft:lingering_potion\", count: 1}",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v0_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type101#1": {
+            "4": "8:01",
+            "5": "8:01",
+            "8": "7:01da090000"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type101#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "v1_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Air=": "300s",
+          "Fire=": "0s",
+          "HasBeenShot=": "1b",
+          "Invulnerable=": "0b",
+          "Item=": "{id: \"minecraft:lingering_potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:healing\"}}}",
+          "LeftOwner=": "1b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v1_nbt": {
+      "kind": "exact",
+      "value": {
+        "Air=": "300s",
+        "Fire=": "0s",
+        "HasBeenShot=": "0b",
+        "Invulnerable=": "0b",
+        "Item=": "{id: \"minecraft:lingering_potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:healing\"}}}",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v1_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type101#1": {
+            "4": "8:01",
+            "5": "8:01",
+            "8": "7:01da0901002a0118000000ff"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type101#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "f82059e2b32ca5a5ffa3245f2665dcc5fdc6ff50f1ac21fd80540be4741256e7",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.740084+00:00",
+  "scenario_id": "entity_lingering_potion",
+  "scenario_sha256": "5d7805fb86b762cdbe29c0e52e4f1da0e177cf441e08420edc852d8d6db9715c",
+  "schema_version": 1
+}

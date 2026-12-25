@@ -1,0 +1,105 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "commands.data.entity.query(OracleA, {id: \"minecraft:cod_bucket\", count: 1, components: {\"minecraft:bucket_entity_data\": {NoGravity: 1b, Health: 3.0f, NoAI: 1b}, \"minecraft:custom_name\": \"Bob\"}})"
+        ],
+        "nbt": [
+          "argument.entity.notfound.entity"
+        ],
+        "seen": {}
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {
+        "events": [
+          [
+            "chat",
+            {
+              "translate": "chat.type.advancement.task",
+              "with": [
+                {
+                  "click_event": {
+                    "action": "suggest_command",
+                    "command": "/tell OracleA"
+                  },
+                  "hover_event": {
+                    "action": "show_entity",
+                    "id": "minecraft:player",
+                    "name": "OracleA"
+                  },
+                  "insertion": "OracleA",
+                  "text": "OracleA"
+                },
+                {
+                  "color": "green",
+                  "translate": "chat.square_brackets",
+                  "with": [
+                    {
+                      "hover_event": {
+                        "action": "show_text",
+                        "value": {
+                          "color": "green",
+                          "extra": [
+                            "",
+                            {
+                              "translate": "advancements.husbandry.tactical_fishing.description"
+                            }
+                          ],
+                          "translate": "advancements.husbandry.tactical_fishing.title"
+                        }
+                      },
+                      "translate": "advancements.husbandry.tactical_fishing.title"
+                    }
+                  ]
+                }
+              ]
+            },
+            false
+          ],
+          [
+            "remove",
+            [
+              "T"
+            ]
+          ],
+          [
+            "sound",
+            220,
+            6,
+            [
+              160.5,
+              120.0,
+              2.5
+            ],
+            1.0
+          ]
+        ],
+        "slots": {
+          "0": {
+            "36": "01d007020005080003426f62320a0500064865616c7468404000000100094e6f47726176697479010100044e6f41490100"
+          }
+        }
+      }
+    }
+  },
+  "content_sha256": "a417d23e367c276de43c1a414424d8f5cdeec507fdfd379676fc53a5cff916b3",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.900794+00:00",
+  "scenario_id": "use_cod_bucket",
+  "scenario_sha256": "3461b9d076be59c574cee88d189fc746430b7443ecd45d28c034190404678095",
+  "schema_version": 1
+}

@@ -1,0 +1,85 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "commands.data.entity.query(OracleA, {id: \"minecraft:clock\", count: 1})"
+        ],
+        "nbt": {
+          "Air=": "300s",
+          "Facing=": "3b",
+          "Fire=": "0s",
+          "Fixed=": "0b",
+          "Invisible=": "0b",
+          "Invulnerable=": "0b",
+          "Item=": "{id: \"minecraft:clock\", count: 1}",
+          "ItemDropChance=": "1.0f",
+          "ItemRotation=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.5,
+            2.031
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Tags=": "[\"t\"]",
+          "block_pos=": [
+            0,
+            0,
+            2
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "T": {
+            "9": "7:01f1070000"
+          }
+        },
+        "events": [
+          [
+            "sound",
+            812,
+            6,
+            [
+              160.5,
+              120.5,
+              2.0
+            ],
+            1.0
+          ]
+        ],
+        "slots": {
+          "0": {
+            "36": "01f1070000"
+          }
+        }
+      }
+    }
+  },
+  "content_sha256": "ea2005972c2e3ccf630864d6a4b1999b0834c2fe3eb7f4cda4e50a8fc3011195",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.940901+00:00",
+  "scenario_id": "use_frame_put",
+  "scenario_sha256": "70d98a2cfe37012c9aed8d7e83b613fd81751c2a3f354302c2439ed2a78206cd",
+  "schema_version": 1
+}

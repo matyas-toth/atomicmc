@@ -1,0 +1,289 @@
+{
+  "category": "entities",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "v0_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Air=": "300s",
+          "Fire=": "0s",
+          "HasBeenShot=": "1b",
+          "Invulnerable=": "0b",
+          "LeftOwner=": "1b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PierceLevel=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "SoundEvent=": "\"minecraft:entity.arrow.hit\"",
+          "Tags=": "[\"t\"]",
+          "crit=": "0b",
+          "damage=": "2.0d",
+          "fall_distance=": "0.0d",
+          "inGround=": "0b",
+          "item=": "{id: \"minecraft:arrow\", count: 1}",
+          "life=": "0s",
+          "pickup=": "0b",
+          "shake=": "0b"
+        },
+        "seen": {}
+      }
+    },
+    "v0_nbt": {
+      "kind": "exact",
+      "value": {
+        "Air=": "300s",
+        "Fire=": "0s",
+        "HasBeenShot=": "0b",
+        "Invulnerable=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PierceLevel=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "SoundEvent=": "\"minecraft:entity.arrow.hit\"",
+        "Tags=": "[\"t\"]",
+        "crit=": "0b",
+        "damage=": "2.0d",
+        "fall_distance=": "0.0d",
+        "inGround=": "0b",
+        "item=": "{id: \"minecraft:arrow\", count: 1}",
+        "life=": "0s",
+        "pickup=": "0b",
+        "shake=": "0b"
+      }
+    },
+    "v0_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type6#1": {
+            "4": "8:01",
+            "5": "8:01"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type6#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "v1_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Air=": "300s",
+          "Fire=": "0s",
+          "HasBeenShot=": "1b",
+          "Invulnerable=": "0b",
+          "LeftOwner=": "1b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PierceLevel=": "2b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "SoundEvent=": "\"minecraft:entity.arrow.hit\"",
+          "Tags=": "[\"t\"]",
+          "crit=": "1b",
+          "damage=": "3.0d",
+          "fall_distance=": "0.0d",
+          "inGround=": "0b",
+          "item=": "{id: \"minecraft:arrow\", count: 1}",
+          "life=": "20s",
+          "pickup=": "1b",
+          "shake=": "0b"
+        },
+        "seen": {}
+      }
+    },
+    "v1_nbt": {
+      "kind": "exact",
+      "value": {
+        "Air=": "300s",
+        "Fire=": "0s",
+        "HasBeenShot=": "0b",
+        "Invulnerable=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PierceLevel=": "2b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "SoundEvent=": "\"minecraft:entity.arrow.hit\"",
+        "Tags=": "[\"t\"]",
+        "crit=": "1b",
+        "damage=": "3.0d",
+        "fall_distance=": "0.0d",
+        "inGround=": "0b",
+        "item=": "{id: \"minecraft:arrow\", count: 1}",
+        "life=": "20s",
+        "pickup=": "1b",
+        "shake=": "0b"
+      }
+    },
+    "v1_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type6#1": {
+            "4": "8:01",
+            "5": "8:01",
+            "8": "0:01",
+            "9": "0:02"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type6#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "v2_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Air=": "300s",
+          "Fire=": "0s",
+          "HasBeenShot=": "1b",
+          "Invulnerable=": "0b",
+          "LeftOwner=": "1b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PierceLevel=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "SoundEvent=": "\"minecraft:entity.arrow.hit\"",
+          "Tags=": "[\"t\"]",
+          "crit=": "0b",
+          "damage=": "2.0d",
+          "fall_distance=": "0.0d",
+          "inGround=": "0b",
+          "item=": "{id: \"minecraft:tipped_arrow\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:poison\"}}}",
+          "life=": "0s",
+          "pickup=": "0b",
+          "shake=": "0b"
+        },
+        "seen": {}
+      }
+    },
+    "v2_nbt": {
+      "kind": "exact",
+      "value": {
+        "Air=": "300s",
+        "Fire=": "0s",
+        "HasBeenShot=": "0b",
+        "Invulnerable=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PierceLevel=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "SoundEvent=": "\"minecraft:entity.arrow.hit\"",
+        "Tags=": "[\"t\"]",
+        "crit=": "0b",
+        "damage=": "2.0d",
+        "fall_distance=": "0.0d",
+        "inGround=": "0b",
+        "item=": "{id: \"minecraft:tipped_arrow\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:poison\"}}}",
+        "life=": "0s",
+        "pickup=": "0b",
+        "shake=": "0b"
+      }
+    },
+    "v2_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type6#1": {
+            "11": "1:e3c69efc0f",
+            "4": "8:01",
+            "5": "8:01"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type6#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "5e45a9d1fed8e14a6eb0311ac932ef712cb2194183e82f081cb98f3efb4dc1fe",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.660736+00:00",
+  "scenario_id": "entity_arrow",
+  "scenario_sha256": "11d590093e5e95eded5fa078eb44fc5f61d4408e2460f8aa82df8669b5359344",
+  "schema_version": 1
+}

@@ -57,12 +57,12 @@ fn body(g: &TenantInner, id: i32) -> Option<Body> {
     }
     if let Some(m) = g.mobs.iter().find(|m| m.entity_id == id) {
         let (w, h, _) = crate::mob::dims(m);
-        let d = m.def();
-        let scale = h / d.height as f64;
+        let d = &super::entity_data::VANILLA_ENTITY_TYPES[m.entity_type_id as usize];
+        let scale = if h > 0.0 { h / d.height as f64 } else { 1.0 };
         return Some(Body { dim: m.dimension, pos: [m.x, m.y, m.z], yaw: m.yaw, w, h, kind: d.name, scale, player: false, living: true });
     }
     if let Some(v) = g.vehicles.iter().find(|v| v.entity_id == id) {
-        let d = atomic_data::entity_def(v.entity_type_id)?;
+        let d = &super::entity_data::VANILLA_ENTITY_TYPES[v.entity_type_id as usize];
         let (w, h) = (d.width as f64, d.height as f64);
         return Some(Body { dim: v.dimension, pos: [v.x, v.y, v.z], yaw: v.yaw, w, h, kind: d.name, scale: 1.0, player: false, living: false });
     }

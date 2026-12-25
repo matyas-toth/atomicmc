@@ -89,7 +89,7 @@ impl TenantRuntime {
         let nbt_ok = |e: &EntityView, snbt: &str| -> bool {
             match super::nbt::parse_snbt_compound(snbt) {
                 Ok(want) => super::nbt::Tag::Compound(want)
-                    .matches_partial(&super::nbt::Tag::Compound(super::entity_nbt::entity_nbt(g, e))),
+                    .matches_partial(&super::nbt::Tag::Compound(g.entity_nbt(e, false))),
                 Err(_) => false,
             }
         };

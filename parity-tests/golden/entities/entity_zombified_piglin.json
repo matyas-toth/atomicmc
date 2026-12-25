@@ -1,0 +1,257 @@
+{
+  "category": "entities",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "v0_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Air=": "300s",
+          "AngerTime=": "0",
+          "Brain=": "{memories: {}}",
+          "CanBreakDoors=": "0b",
+          "CanPickUpLoot=": "0b",
+          "DeathTime=": "0s",
+          "DrownedConversionTime=": "-1",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "Health=": "20.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "InWaterTime=": "-1",
+          "Invulnerable=": "0b",
+          "IsBaby=": "0b",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "attributes=": [
+            "{base: 0.23000000417232513d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v0_nbt": {
+      "kind": "exact",
+      "value": {
+        "AbsorptionAmount=": "0.0f",
+        "Air=": "300s",
+        "AngerTime=": "0",
+        "Brain=": "{memories: {}}",
+        "CanBreakDoors=": "0b",
+        "CanPickUpLoot=": "0b",
+        "DeathTime=": "0s",
+        "DrownedConversionTime=": "-1",
+        "FallFlying=": "0b",
+        "Fire=": "0s",
+        "Health=": "20.0f",
+        "HurtByTimestamp=": "0",
+        "HurtTime=": "0s",
+        "InWaterTime=": "-1",
+        "Invulnerable=": "0b",
+        "IsBaby=": "0b",
+        "LeftHanded=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoAI=": "1b",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PersistenceRequired=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "attributes=": [
+          "{base: 0.23000000417232513d, id: \"minecraft:movement_speed\"}"
+        ],
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v0_seen": {
+      "kind": "exact",
+      "value": {
+        "attributes": {
+          "type148#1": {
+            "22": [
+              0.23,
+              []
+            ]
+          }
+        },
+        "data": {
+          "type148#1": {
+            "15": "0:01",
+            "4": "8:01",
+            "5": "8:01",
+            "9": "3:41a00000"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type148#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "v1_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Air=": "300s",
+          "AngerTime=": "200",
+          "Brain=": "{memories: {}}",
+          "CanBreakDoors=": "0b",
+          "CanPickUpLoot=": "0b",
+          "DeathTime=": "0s",
+          "DrownedConversionTime=": "-1",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "Health=": "20.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "InWaterTime=": "-1",
+          "Invulnerable=": "0b",
+          "IsBaby=": "1b",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "attributes=": [
+            "{base: 0.23000000417232513d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v1_nbt": {
+      "kind": "exact",
+      "value": {
+        "AbsorptionAmount=": "0.0f",
+        "Air=": "300s",
+        "AngerTime=": "200",
+        "Brain=": "{memories: {}}",
+        "CanBreakDoors=": "0b",
+        "CanPickUpLoot=": "0b",
+        "DeathTime=": "0s",
+        "DrownedConversionTime=": "-1",
+        "FallFlying=": "0b",
+        "Fire=": "0s",
+        "Health=": "20.0f",
+        "HurtByTimestamp=": "0",
+        "HurtTime=": "0s",
+        "InWaterTime=": "-1",
+        "Invulnerable=": "0b",
+        "IsBaby=": "1b",
+        "LeftHanded=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoAI=": "1b",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PersistenceRequired=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "attributes=": [
+          "{base: 0.23000000417232513d, id: \"minecraft:movement_speed\"}"
+        ],
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v1_seen": {
+      "kind": "exact",
+      "value": {
+        "attributes": {
+          "type148#1": {
+            "22": [
+              0.23,
+              [
+                [
+                  "minecraft:baby",
+                  0.5,
+                  1
+                ]
+              ]
+            ]
+          }
+        },
+        "data": {
+          "type148#1": {
+            "15": "0:01",
+            "16": "8:01",
+            "4": "8:01",
+            "5": "8:01",
+            "9": "3:41a00000"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type148#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "e5b1bac890fe0a53714a906593932d088be08e1f357eb2b2c7d95fc08af1db44",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.828543+00:00",
+  "scenario_id": "entity_zombified_piglin",
+  "scenario_sha256": "6342ea1ae86a61fff0131bf7de7a923b1cd128531eeb09e5be8cd43d916272e6",
+  "schema_version": 1
+}

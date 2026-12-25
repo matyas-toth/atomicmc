@@ -1,0 +1,91 @@
+{
+  "category": "entities",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "v0_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Air=": "300s",
+          "Fire=": "0s",
+          "HasBeenShot=": "1b",
+          "Invulnerable=": "0b",
+          "Item=": "{id: \"minecraft:ender_pearl\", count: 1}",
+          "LeftOwner=": "1b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v0_nbt": {
+      "kind": "exact",
+      "value": {
+        "Air=": "300s",
+        "Fire=": "0s",
+        "HasBeenShot=": "0b",
+        "Invulnerable=": "0b",
+        "Item=": "{id: \"minecraft:ender_pearl\", count: 1}",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v0_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type42#1": {
+            "4": "8:01",
+            "5": "8:01",
+            "8": "7:01ae080000"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type42#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "2882d46b84ee328c7a1a99e5706eee2524af81826796399410052961b781ad2f",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.701748+00:00",
+  "scenario_id": "entity_ender_pearl",
+  "scenario_sha256": "e011504a34efd0549576b6bd387d0c7243b2015e728d6b2c880fa313bf957d74",
+  "schema_version": 1
+}

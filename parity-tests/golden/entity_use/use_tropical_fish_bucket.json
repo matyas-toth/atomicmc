@@ -1,0 +1,116 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "commands.data.entity.query(OracleA, {id: \"minecraft:tropical_fish_bucket\", count: 1, components: {\"minecraft:tropical_fish/pattern_color\": \"yellow\", \"minecraft:bucket_entity_data\": {NoGravity: 1b, Health: 3.0f, NoAI: 1b}, \"minecraft:tropical_fish/base_color\": \"yellow\", \"minecraft:tropical_fish/pattern\": \"stripey\"}})"
+        ],
+        "nbt": [
+          "argument.entity.notfound.entity"
+        ],
+        "seen": {}
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {
+        "events": [
+          [
+            "chat",
+            {
+              "translate": "chat.type.advancement.task",
+              "with": [
+                {
+                  "click_event": {
+                    "action": "suggest_command",
+                    "command": "/tell OracleA"
+                  },
+                  "hover_event": {
+                    "action": "show_entity",
+                    "id": "minecraft:player",
+                    "name": "OracleA"
+                  },
+                  "insertion": "OracleA",
+                  "text": "OracleA"
+                },
+                {
+                  "color": "green",
+                  "translate": "chat.square_brackets",
+                  "with": [
+                    {
+                      "hover_event": {
+                        "action": "show_text",
+                        "value": {
+                          "color": "green",
+                          "extra": [
+                            "",
+                            {
+                              "translate": "advancements.husbandry.tactical_fishing.description"
+                            }
+                          ],
+                          "translate": "advancements.husbandry.tactical_fishing.title"
+                        }
+                      },
+                      "translate": "advancements.husbandry.tactical_fishing.title"
+                    }
+                  ]
+                }
+              ]
+            },
+            false
+          ],
+          [
+            "entity_event",
+            "?#1",
+            60
+          ],
+          [
+            "remove",
+            [
+              "?#1"
+            ]
+          ],
+          [
+            "remove",
+            [
+              "T"
+            ]
+          ],
+          [
+            "sound",
+            220,
+            6,
+            [
+              160.5,
+              120.0,
+              2.5
+            ],
+            1.0
+          ]
+        ],
+        "slots": {
+          "0": {
+            "36": "01d1070400320a0500064865616c7468404000000100094e6f47726176697479010100044e6f414901004f810250045104"
+          }
+        }
+      }
+    }
+  },
+  "content_sha256": "962874feb9cf4794fda9b165fbe6f8b87205d7f316fa2be7322ce4073bf1d722",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.902795+00:00",
+  "scenario_id": "use_tropical_fish_bucket",
+  "scenario_sha256": "ec933e1f82b6cb8b49d52d2b9ad4fc8534a2023a578da8a407d4affaf1127e19",
+  "schema_version": 1
+}

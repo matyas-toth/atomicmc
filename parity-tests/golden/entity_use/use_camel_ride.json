@@ -1,0 +1,87 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "arguments.nbtpath.nothing_found(SelectedItem)"
+        ],
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Age=": "0",
+          "AgeLocked=": "0b",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "Bred=": "0b",
+          "CanPickUpLoot=": "0b",
+          "DeathTime=": "0s",
+          "EatingHaystack=": "0b",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "ForcedAge=": "0",
+          "Health=": "32.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "InLove=": "0",
+          "Invulnerable=": "0b",
+          "LastPoseTick=": "0L",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Tags=": "[\"t\"]",
+          "Tame=": "1b",
+          "Temper=": "0",
+          "attributes=": [
+            "{base: 0.09000000357627869d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {
+        "events": [
+          [
+            "passengers",
+            "T",
+            [
+              "A"
+            ]
+          ],
+          [
+            "player_position",
+            "4064100000000000405e59999999999a4008000000000000000000000000000000000000000000000000000000000000000000000000000000000018"
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "f183b5fb2f61b1a437c0eab2be35606bb79952ac5d659f45aca10a409cfc17cc",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.892273+00:00",
+  "scenario_id": "use_camel_ride",
+  "scenario_sha256": "b2c40da24e24327c800d729f35619563b361b66898e9289318df13ce7b61c711",
+  "schema_version": 1
+}

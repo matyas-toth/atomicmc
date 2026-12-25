@@ -1,0 +1,75 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "commands.data.entity.query(OracleA, {id: \"minecraft:name_tag\", count: 1, components: {\"minecraft:custom_name\": \"Bob\"}})"
+        ],
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "CanBreakDoors=": "0b",
+          "CanPickUpLoot=": "0b",
+          "CustomName=": "\"Bob\"",
+          "DeathTime=": "0s",
+          "DrownedConversionTime=": "-1",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "Health=": "20.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "InWaterTime=": "-1",
+          "Invulnerable=": "0b",
+          "IsBaby=": "0b",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "1b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Tags=": "[\"t\"]",
+          "attributes=": [
+            "{base: 0.23000000417232513d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "T": {
+            "2": "6:01080003426f62"
+          }
+        }
+      }
+    }
+  },
+  "content_sha256": "c94a4d18d8e5d9980a17d4471f15bf1035eb457566a4845e8a7ac25e0a26fa42",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.839572+00:00",
+  "scenario_id": "use_cow_name_dead",
+  "scenario_sha256": "c2cce3370798b575e9421b8e2fd2d095c57a90d4b5e15d438d37409d97e25d72",
+  "schema_version": 1
+}

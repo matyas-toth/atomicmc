@@ -1,0 +1,91 @@
+{
+  "category": "entities",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "v0_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Air=": "300s",
+          "Fire=": "0s",
+          "HasBeenShot=": "1b",
+          "Invulnerable=": "0b",
+          "Item=": "{id: \"minecraft:experience_bottle\", count: 1}",
+          "LeftOwner=": "1b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v0_nbt": {
+      "kind": "exact",
+      "value": {
+        "Air=": "300s",
+        "Fire=": "0s",
+        "HasBeenShot=": "0b",
+        "Invulnerable=": "0b",
+        "Item=": "{id: \"minecraft:experience_bottle\", count: 1}",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v0_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type46#1": {
+            "4": "8:01",
+            "5": "8:01",
+            "8": "7:018f090000"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type46#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "5fab7fc5fe0f4c86fb23903fda1a1b528880332327d8eedcf2cea121cf4ec128",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.706843+00:00",
+  "scenario_id": "entity_experience_bottle",
+  "scenario_sha256": "97763634352f5c74b68605907670ce49f3be5158b0116657cd020c705be284dc",
+  "schema_version": 1
+}

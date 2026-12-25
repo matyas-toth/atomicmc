@@ -1,0 +1,85 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "commands.data.entity.query(OracleA, {id: \"minecraft:stone\", count: 4})"
+        ],
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "DeathTime=": "0s",
+          "DisabledSlots=": "0",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "Health=": "20.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "Invisible=": "0b",
+          "Invulnerable=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoBasePlate=": "0b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.0,
+            2.5
+          ],
+          "Pose=": "{}",
+          "Rotation=": "[0.0f, 0.0f]",
+          "ShowArms=": "1b",
+          "Small=": "0b",
+          "Tags=": "[\"t\"]",
+          "attributes=": [
+            "{base: 0.7d, id: \"minecraft:movement_speed\"}"
+          ],
+          "equipment=": "{mainhand: {id: \"minecraft:stone\", count: 1}}",
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {
+        "equipment": {
+          "T": {
+            "0": "01010000"
+          }
+        },
+        "events": [
+          [
+            "animate",
+            "A",
+            "00"
+          ]
+        ],
+        "slots": {
+          "0": {
+            "36": "04010000"
+          }
+        }
+      }
+    }
+  },
+  "content_sha256": "d0ca059922762383fdfd1fc1add85a97e999b816cd2014a5b959c73ca033d287",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.934380+00:00",
+  "scenario_id": "use_stand_stack",
+  "scenario_sha256": "536a3e5b6f72bacba6184c02690cfacdd7875edaed2e6fad905e792e10052468",
+  "schema_version": 1
+}

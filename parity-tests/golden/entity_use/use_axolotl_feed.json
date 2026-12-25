@@ -1,0 +1,89 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "commands.data.entity.query(OracleA, {id: \"minecraft:water_bucket\", count: 1})"
+        ],
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Age=": "0",
+          "AgeLocked=": "0b",
+          "Air=": "6000s",
+          "Brain=": "{memories: {}}",
+          "CanPickUpLoot=": "0b",
+          "DeathTime=": "0s",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "ForcedAge=": "0",
+          "FromBucket=": "0b",
+          "Health=": "14.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "InLove=": "595",
+          "Invulnerable=": "0b",
+          "LeftHanded=": "0b",
+          "LoveCause=": "[I; 258842179, 957691830, -1091354580, -1311974361]",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Tags=": "[\"t\"]",
+          "Variant=": "0",
+          "attributes=": [
+            "{base: 1.0d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {
+        "events": [
+          [
+            "animate",
+            "A",
+            "00"
+          ],
+          [
+            "entity_event",
+            "T",
+            18
+          ]
+        ],
+        "slots": {
+          "0": {
+            "36": "01c8070000"
+          }
+        }
+      }
+    }
+  },
+  "content_sha256": "a53a6ecba425b9e5cec7d4749c1d43f75753372d934bf13298e19739b2f531a9",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.899793+00:00",
+  "scenario_id": "use_axolotl_feed",
+  "scenario_sha256": "b39cde792b5007fb084cd57d24aaa182d3d89965a9d9d605feb2202071cc9da8",
+  "schema_version": 1
+}

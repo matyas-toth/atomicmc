@@ -233,6 +233,7 @@ pub fn with_effect_modifiers(stored: &[AttrOverride], effects: &[(u8, u8)]) -> V
         for &(e, attr, amount, op, id) in EFFECT_MODIFIERS.iter() {
             if e == eid {
                 let o = get_mut(&mut out, attr);
+                o.modifiers.retain(|m| m.id != id);
                 o.modifiers.push(Modifier { id: id.to_string(), amount: amount * (amp as f64 + 1.0), op });
             }
         }

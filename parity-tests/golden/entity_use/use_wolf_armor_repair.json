@@ -1,0 +1,125 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "commands.data.entity.query(OracleA, {id: \"minecraft:armadillo_scute\", count: 1})"
+        ],
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Age=": "0",
+          "AgeLocked=": "0b",
+          "Air=": "300s",
+          "AngerTime=": "0",
+          "Brain=": "{memories: {}}",
+          "CanPickUpLoot=": "0b",
+          "CollarColor=": "14b",
+          "DeathTime=": "0s",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "ForcedAge=": "0",
+          "Health=": "8.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "InLove=": "0",
+          "Invulnerable=": "0b",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "Owner=": "[I; 258842179, 957691830, -1091354580, -1311974361]",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Sitting=": "1b",
+          "Tags=": "[\"t\"]",
+          "attributes=": [
+            "{base: 0.0d, id: \"minecraft:armor\"}",
+            "{base: 0.0d, id: \"minecraft:armor_toughness\"}",
+            "{base: 0.30000001192092896d, id: \"minecraft:movement_speed\"}"
+          ],
+          "equipment=": "{body: {id: \"minecraft:wolf_armor\", count: 1, components: {\"minecraft:damage\": 22}}}",
+          "fall_distance=": "0.0d",
+          "sound_variant=": "\"minecraft:classic\"",
+          "variant=": "\"minecraft:pale\""
+        },
+        "seen": {}
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {
+        "attributes": {
+          "T": {
+            "0": [
+              0.0,
+              [
+                [
+                  "minecraft:armor.body",
+                  11.0,
+                  0
+                ]
+              ]
+            ],
+            "1": [
+              0.0,
+              [
+                [
+                  "minecraft:armor.body",
+                  0.0,
+                  0
+                ]
+              ]
+            ]
+          }
+        },
+        "equipment": {
+          "T": {
+            "6": "01d60601000316"
+          }
+        },
+        "events": [
+          [
+            "sound",
+            1633,
+            6,
+            [
+              160.5,
+              120.0,
+              2.5
+            ],
+            1.0
+          ]
+        ],
+        "slots": {
+          "0": {
+            "36": "01d5060000"
+          }
+        }
+      }
+    }
+  },
+  "content_sha256": "9ef26e4ee39a61cd49f5a795b3b133e57fb4308dab82fb67742c6fa2b06fd302",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.867225+00:00",
+  "scenario_id": "use_wolf_armor_repair",
+  "scenario_sha256": "48a80c34a398c5832e56b6d25a2741faca0c439675167816dea516ec05e148ff",
+  "schema_version": 1
+}

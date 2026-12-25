@@ -1,0 +1,184 @@
+{
+  "category": "entities",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "v0_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Air=": "300s",
+          "Fire=": "0s",
+          "Invulnerable=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.5,
+            2.031
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "block_pos=": [
+            2,
+            1,
+            2
+          ],
+          "facing=": "0b",
+          "fall_distance=": "0.0d",
+          "variant=": "\"minecraft:alban\""
+        },
+        "seen": {}
+      }
+    },
+    "v0_nbt": {
+      "kind": "exact",
+      "value": {
+        "Air=": "300s",
+        "Fire=": "0s",
+        "Invulnerable=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.5,
+          2.031
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "block_pos=": [
+          2,
+          1,
+          2
+        ],
+        "facing=": "0b",
+        "fall_distance=": "0.0d",
+        "variant=": "\"minecraft:alban\""
+      }
+    },
+    "v0_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type89#1": {
+            "4": "8:01",
+            "5": "8:01"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type89#1",
+            162.0,
+            121.0,
+            2.0,
+            0,
+            0,
+            0,
+            3
+          ]
+        ]
+      }
+    },
+    "v1_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Air=": "300s",
+          "Fire=": "0s",
+          "Invulnerable=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.5,
+            2.969
+          ],
+          "Rotation=": "[180.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "block_pos=": [
+            2,
+            1,
+            2
+          ],
+          "facing=": "2b",
+          "fall_distance=": "0.0d",
+          "variant=": "\"minecraft:kebab\""
+        },
+        "seen": {}
+      }
+    },
+    "v1_nbt": {
+      "kind": "exact",
+      "value": {
+        "Air=": "300s",
+        "Fire=": "0s",
+        "Invulnerable=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.5,
+          2.969
+        ],
+        "Rotation=": "[180.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "block_pos=": [
+          2,
+          1,
+          2
+        ],
+        "facing=": "2b",
+        "fall_distance=": "0.0d",
+        "variant=": "\"minecraft:kebab\""
+      }
+    },
+    "v1_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type89#1": {
+            "4": "8:01",
+            "5": "8:01",
+            "8": "12:02",
+            "9": "30:19"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type89#1",
+            162.0,
+            121.0,
+            2.0,
+            0,
+            0,
+            0,
+            2
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "d062cb76af6f681725a1b880892f95bdb605c5cacf9f5c1caaf0fe9bceb567d2",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.756696+00:00",
+  "scenario_id": "entity_painting",
+  "scenario_sha256": "d8c8cee2e6f45e065a5cd902731b3e8ca6912dbe4f29353caf0ab5af39ddbbf4",
+  "schema_version": 1
+}

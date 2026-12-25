@@ -1,0 +1,60 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "commands.data.entity.query(OracleA, {id: \"minecraft:clock\", count: 2})"
+        ],
+        "nbt": {
+          "Air=": "300s",
+          "Facing=": "3b",
+          "Fire=": "0s",
+          "Fixed=": "1b",
+          "Invisible=": "0b",
+          "Invulnerable=": "0b",
+          "ItemDropChance=": "1.0f",
+          "ItemRotation=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.5,
+            2.031
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Tags=": "[\"t\"]",
+          "block_pos=": [
+            0,
+            0,
+            2
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {}
+    }
+  },
+  "content_sha256": "4035bb9ce4a32976074bef85bc27c857823bb516a938894d308e0db04e17ebca",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.941900+00:00",
+  "scenario_id": "use_frame_fixed",
+  "scenario_sha256": "57eee0a2bc90b990fc1fe64ce22ee205295290b36d6a20a874893234c87453c8",
+  "schema_version": 1
+}

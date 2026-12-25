@@ -1,0 +1,137 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "arguments.nbtpath.nothing_found(SelectedItem)"
+        ],
+        "nbt": {
+          "Air=": "300s",
+          "Fire=": "0s",
+          "Invulnerable=": "0b",
+          "Items=": "[]",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Tags=": "[\"t\"]",
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {
+        "events": [
+          [
+            "open_screen",
+            1,
+            2,
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:oak_chest_boat",
+                "name": {
+                  "translate": "entity.minecraft.oak_chest_boat"
+                }
+              },
+              "insertion": "<UUID>",
+              "translate": "entity.minecraft.oak_chest_boat"
+            }
+          ]
+        ],
+        "slots": {
+          "1": {
+            "0": "00",
+            "1": "00",
+            "10": "00",
+            "11": "00",
+            "12": "00",
+            "13": "00",
+            "14": "00",
+            "15": "00",
+            "16": "00",
+            "17": "00",
+            "18": "00",
+            "19": "00",
+            "2": "00",
+            "20": "00",
+            "21": "00",
+            "22": "00",
+            "23": "00",
+            "24": "00",
+            "25": "00",
+            "26": "00",
+            "27": "00",
+            "28": "00",
+            "29": "00",
+            "3": "00",
+            "30": "00",
+            "31": "00",
+            "32": "00",
+            "33": "00",
+            "34": "00",
+            "35": "00",
+            "36": "00",
+            "37": "00",
+            "38": "00",
+            "39": "00",
+            "4": "00",
+            "40": "00",
+            "41": "00",
+            "42": "00",
+            "43": "00",
+            "44": "00",
+            "45": "00",
+            "46": "00",
+            "47": "00",
+            "48": "00",
+            "49": "00",
+            "5": "00",
+            "50": "00",
+            "51": "00",
+            "52": "00",
+            "53": "00",
+            "54": "00",
+            "55": "00",
+            "56": "00",
+            "57": "00",
+            "58": "00",
+            "59": "00",
+            "6": "00",
+            "60": "00",
+            "61": "00",
+            "62": "00",
+            "7": "00",
+            "8": "00",
+            "9": "00"
+          }
+        }
+      }
+    }
+  },
+  "content_sha256": "6987d673cc392e4b39046d0657e05fab3bc82fee8d51e39339e74ff4e4c550be",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.928352+00:00",
+  "scenario_id": "use_chest_boat_open",
+  "scenario_sha256": "a6c855d8cb60053402314bd7fd4f4865c4409869b5f700486ce0174901937bbf",
+  "schema_version": 1
+}

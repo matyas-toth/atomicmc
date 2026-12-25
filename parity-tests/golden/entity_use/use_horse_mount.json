@@ -1,0 +1,87 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "arguments.nbtpath.nothing_found(SelectedItem)"
+        ],
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Age=": "0",
+          "AgeLocked=": "0b",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "Bred=": "0b",
+          "CanPickUpLoot=": "0b",
+          "DeathTime=": "0s",
+          "EatingHaystack=": "0b",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "ForcedAge=": "0",
+          "Health=": "53.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "InLove=": "0",
+          "Invulnerable=": "0b",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Tags=": "[\"t\"]",
+          "Tame=": "1b",
+          "Temper=": "0",
+          "Variant=": "0",
+          "attributes=": [
+            "{base: 0.22499999403953552d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {
+        "events": [
+          [
+            "passengers",
+            "T",
+            [
+              "A"
+            ]
+          ],
+          [
+            "player_position",
+            "4064100000000000405e36000019999a4004000000000000000000000000000000000000000000000000000000000000000000000000000000000018"
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "0aef6094dbacd3600196416304112a18abdd89ddccd259522c35406b1dc001d3",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.876749+00:00",
+  "scenario_id": "use_horse_mount",
+  "scenario_sha256": "ccba39d5dd799b9e0cad40dcf113a4dbb07aa8b20cdd585012217193d508279c",
+  "schema_version": 1
+}

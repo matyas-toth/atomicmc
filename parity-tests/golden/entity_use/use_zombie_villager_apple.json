@@ -1,0 +1,70 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "commands.data.entity.query(OracleA, {id: \"minecraft:golden_apple\", count: 1})"
+        ],
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "CanBreakDoors=": "0b",
+          "CanPickUpLoot=": "0b",
+          "DeathTime=": "0s",
+          "DrownedConversionTime=": "-1",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "Health=": "20.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "InWaterTime=": "-1",
+          "Invulnerable=": "0b",
+          "IsBaby=": "0b",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Tags=": "[\"t\"]",
+          "VillagerData=": "{type: \"minecraft:plains\", profession: \"minecraft:none\", level: 1}",
+          "Xp=": "0",
+          "attributes=": [
+            "{base: 0.23000000417232513d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {}
+    }
+  },
+  "content_sha256": "b2d4942dacab2a79285a5c1420a3187428e59463d8306b7ed692c3692c960b5b",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.908311+00:00",
+  "scenario_id": "use_zombie_villager_apple",
+  "scenario_sha256": "789f784b9c67b22ccf3441eb572a1f9803a700de48dbe73e2fda92bfc72513ec",
+  "schema_version": 1
+}

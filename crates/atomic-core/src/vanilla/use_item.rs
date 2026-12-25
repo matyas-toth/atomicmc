@@ -8,7 +8,6 @@ use atomic_world::placement::ordered_by_nearest;
 use atomic_world::section::SectionInterner;
 use atomic_world::Dimension;
 
-use super::nbt::Compound;
 use super::projectile::{PICKUP_ALLOWED, PICKUP_CREATIVE};
 use crate::mob_ai::{ArrowProjectile, ProjectileKind};
 use crate::tenant::{shoot_from_rotation, TenantInner, TenantRuntime};
@@ -201,15 +200,9 @@ impl TenantRuntime {
             }
             "firework_rocket" => {
                 if gliding {
-                    // FireworkRocketEntity attached to the glider: the client applies the boost
-                    let pos = g.players.get(&eid).map(|p| (p.x, p.y, p.z)).unwrap_or_default();
-                    self.summon_entity(g, dim, "firework_rocket", pos, &Compound::new());
-                    if let Some(p) = g.players.get(&eid) {
-                        let yaw = (p.yaw as f64).to_radians();
-                        let pitch = (p.pitch as f64).to_radians();
-                        let look = [-yaw.sin() * pitch.cos(), -pitch.sin(), yaw.cos() * pitch.cos()];
-                        let _ = p.tx.try_send(encode_set_entity_motion(eid, look[0] * 1.6, look[1] * 1.6, look[2] * 1.6, self.compression));
-                    }
+                    // The rocket pulls the glider along, which its client works out by itself.
+                    let pos = g.players.get(&eid).map(|p| [p.x, p.y, p.z]).unwrap_or_default();
+                    self.launch_firework(g, dim, pos, &s, Some(eid), None);
                     self.consume_hand(g, eid, hand);
                 }
             }
@@ -387,9 +380,12 @@ impl TenantRuntime {
                 _ => -10.0,
             };
             if name_of(&ammo) == "firework_rocket" {
-                let p = g.players.get(&eid).map(|p| (p.dimension, (p.x, p.y + 1.47, p.z)));
-                if let Some((dim, pos)) = p {
-                    self.summon_entity(g, dim, "firework_rocket", pos, &Compound::new());
+                // CrossbowItem.getShotPitch and createProjectile: straight ahead, 1.6 blocks a tick
+                if let Some(p) = g.players.get(&eid) {
+                    let (yaw, pitch) = (((p.yaw + angle) as f64).to_radians(), (p.pitch as f64).to_radians());
+                    let v = [-yaw.sin() * pitch.cos() * 1.6, -pitch.sin() * 1.6, yaw.cos() * pitch.cos() * 1.6];
+                    let (dim, at) = (p.dimension, [p.x, p.y + super::player_move::dims(p).2 - 0.15f32 as f64, p.z]);
+                    self.launch_firework(g, dim, at, &ammo, None, Some(v));
                 }
             } else {
                 let kind = ProjectileKind::Arrow { punch: 0, flame: false, pierce_left: pierce };

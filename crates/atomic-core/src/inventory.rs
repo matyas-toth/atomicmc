@@ -349,61 +349,6 @@ pub fn smelting_result(input_id: i32) -> Option<(i32, f32)> {
     cooking_result(0, input_id).map(|(id, xp, _)| (id, xp))
 }
 
-/// Generate default vanilla Novice-to-Master Villager trade offers.
-pub fn default_villager_offers() -> Vec<atomic_protocol::packets::MerchantOfferWire> {
-    use atomic_protocol::packets::MerchantOfferWire;
-    vec![
-        MerchantOfferWire {
-            cost_a_id: items::WHEAT,
-            cost_a_count: 20,
-            cost_b: None,
-            result: ItemStack::new(items::EMERALD, 1),
-            uses: 0,
-            max_uses: 16,
-            xp: 2,
-            special_price: 0,
-            price_multiplier: 0.05,
-            demand: 0,
-        },
-        MerchantOfferWire {
-            cost_a_id: items::EMERALD,
-            cost_a_count: 1,
-            cost_b: None,
-            result: ItemStack::new(items::BREAD, 6),
-            uses: 0,
-            max_uses: 16,
-            xp: 1,
-            special_price: 0,
-            price_multiplier: 0.05,
-            demand: 0,
-        },
-        MerchantOfferWire {
-            cost_a_id: items::EMERALD,
-            cost_a_count: 1,
-            cost_b: None,
-            result: ItemStack::new(items::ARROW, 16),
-            uses: 0,
-            max_uses: 12,
-            xp: 2,
-            special_price: 0,
-            price_multiplier: 0.05,
-            demand: 0,
-        },
-        MerchantOfferWire {
-            cost_a_id: items::EMERALD,
-            cost_a_count: 3,
-            cost_b: None,
-            result: ItemStack::new(items::IRON_PICKAXE, 1),
-            uses: 0,
-            max_uses: 12,
-            xp: 5,
-            special_price: 0,
-            price_multiplier: 0.2,
-            demand: 0,
-        },
-    ]
-}
-
 // ======================== PERSISTENT BLOCK ENTITIES ========================
 
 #[derive(Debug, Clone)]

@@ -1,0 +1,85 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "arguments.nbtpath.nothing_found(SelectedItem)"
+        ],
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Age=": "0",
+          "AgeLocked=": "0b",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "CanPickUpLoot=": "0b",
+          "DeathTime=": "0s",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "ForcedAge=": "0",
+          "Health=": "3.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "InLove=": "595",
+          "Invulnerable=": "0b",
+          "LeftHanded=": "0b",
+          "LoveCause=": "[I; 258842179, 957691830, -1091354580, -1311974361]",
+          "MoreCarrotTicks=": "0",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.0,
+            2.5
+          ],
+          "RabbitType=": "0",
+          "Rotation=": "[0.0f, 0.0f]",
+          "Tags=": "[\"t\"]",
+          "attributes=": [
+            "{base: 0.30000001192092896d, id: \"minecraft:movement_speed\"}",
+            "{base: 3.0d, id: \"minecraft:attack_damage\"}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {
+        "events": [
+          [
+            "animate",
+            "A",
+            "00"
+          ],
+          [
+            "entity_event",
+            "T",
+            18
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "c7c6214747db90d28bd39d3bedc9ccb4a0fc79ac9a79d44472725626175d04c3",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.915818+00:00",
+  "scenario_id": "use_rabbit_feed",
+  "scenario_sha256": "24ca44203df197b92e9497080beced0b59c5cca3d9d3a98c5649b1d480026943",
+  "schema_version": 1
+}

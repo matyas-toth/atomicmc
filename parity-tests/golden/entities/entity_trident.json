@@ -1,0 +1,201 @@
+{
+  "category": "entities",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "v0_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Air=": "300s",
+          "DealtDamage=": "0b",
+          "Fire=": "0s",
+          "HasBeenShot=": "1b",
+          "Invulnerable=": "0b",
+          "LeftOwner=": "1b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PierceLevel=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "SoundEvent=": "\"minecraft:item.trident.hit_ground\"",
+          "Tags=": "[\"t\"]",
+          "crit=": "0b",
+          "damage=": "2.0d",
+          "fall_distance=": "0.0d",
+          "inGround=": "0b",
+          "item=": "{id: \"minecraft:trident\", count: 1}",
+          "life=": "0s",
+          "pickup=": "0b",
+          "shake=": "0b"
+        },
+        "seen": {}
+      }
+    },
+    "v0_nbt": {
+      "kind": "exact",
+      "value": {
+        "Air=": "300s",
+        "DealtDamage=": "0b",
+        "Fire=": "0s",
+        "HasBeenShot=": "0b",
+        "Invulnerable=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PierceLevel=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "SoundEvent=": "\"minecraft:item.trident.hit_ground\"",
+        "Tags=": "[\"t\"]",
+        "crit=": "0b",
+        "damage=": "2.0d",
+        "fall_distance=": "0.0d",
+        "inGround=": "0b",
+        "item=": "{id: \"minecraft:trident\", count: 1}",
+        "life=": "0s",
+        "pickup=": "0b",
+        "shake=": "0b"
+      }
+    },
+    "v0_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type130#1": {
+            "4": "8:01",
+            "5": "8:01"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type130#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "v1_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Air=": "300s",
+          "DealtDamage=": "1b",
+          "Fire=": "0s",
+          "HasBeenShot=": "1b",
+          "Invulnerable=": "0b",
+          "LeftOwner=": "1b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PierceLevel=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "SoundEvent=": "\"minecraft:item.trident.hit_ground\"",
+          "Tags=": "[\"t\"]",
+          "crit=": "0b",
+          "damage=": "2.0d",
+          "fall_distance=": "0.0d",
+          "inGround=": "0b",
+          "item=": "{id: \"minecraft:trident\", count: 1, components: {\"minecraft:enchantments\": {\"minecraft:loyalty\": 3}}}",
+          "life=": "0s",
+          "pickup=": "0b",
+          "shake=": "0b"
+        },
+        "seen": {}
+      }
+    },
+    "v1_nbt": {
+      "kind": "exact",
+      "value": {
+        "Air=": "300s",
+        "DealtDamage=": "1b",
+        "Fire=": "0s",
+        "HasBeenShot=": "0b",
+        "Invulnerable=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PierceLevel=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "SoundEvent=": "\"minecraft:item.trident.hit_ground\"",
+        "Tags=": "[\"t\"]",
+        "crit=": "0b",
+        "damage=": "2.0d",
+        "fall_distance=": "0.0d",
+        "inGround=": "0b",
+        "item=": "{id: \"minecraft:trident\", count: 1, components: {\"minecraft:enchantments\": {\"minecraft:loyalty\": 3}}}",
+        "life=": "0s",
+        "pickup=": "0b",
+        "shake=": "0b"
+      }
+    },
+    "v1_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type130#1": {
+            "11": "0:03",
+            "4": "8:01",
+            "5": "8:01"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type130#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "a2f6563c043e90ebcea7a0e207becf7ded0bb89fb1fd2e63f4ed67f6f012edac",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.804282+00:00",
+  "scenario_id": "entity_trident",
+  "scenario_sha256": "64202e45ae096a785dd084fc24c87f27d35d23fcb4f6c767a782975a9263e5fe",
+  "schema_version": 1
+}

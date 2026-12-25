@@ -1,0 +1,142 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "commands.data.entity.query(OracleA, {id: \"minecraft:iron_chestplate\", count: 1})"
+        ],
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "DeathTime=": "0s",
+          "DisabledSlots=": "0",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "Health=": "20.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "Invisible=": "0b",
+          "Invulnerable=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoBasePlate=": "0b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.0,
+            2.5
+          ],
+          "Pose=": "{}",
+          "Rotation=": "[0.0f, 0.0f]",
+          "ShowArms=": "0b",
+          "Small=": "0b",
+          "Tags=": "[\"t\"]",
+          "attributes=": [
+            "{base: 0.0d, id: \"minecraft:armor\"}",
+            "{base: 0.0d, id: \"minecraft:armor_toughness\"}",
+            "{base: 0.7d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {
+        "attributes": {
+          "T": {
+            "0": [
+              0.0,
+              []
+            ],
+            "1": [
+              0.0,
+              []
+            ]
+          }
+        },
+        "equipment": {
+          "T": {
+            "4": "00"
+          }
+        },
+        "events": [
+          [
+            "animate",
+            "A",
+            "00"
+          ],
+          [
+            "chat",
+            {
+              "translate": "chat.type.advancement.task",
+              "with": [
+                {
+                  "click_event": {
+                    "action": "suggest_command",
+                    "command": "/tell OracleA"
+                  },
+                  "hover_event": {
+                    "action": "show_entity",
+                    "id": "minecraft:player",
+                    "name": "OracleA"
+                  },
+                  "insertion": "OracleA",
+                  "text": "OracleA"
+                },
+                {
+                  "color": "green",
+                  "translate": "chat.square_brackets",
+                  "with": [
+                    {
+                      "hover_event": {
+                        "action": "show_text",
+                        "value": {
+                          "color": "green",
+                          "extra": [
+                            "",
+                            {
+                              "translate": "advancements.story.obtain_armor.description"
+                            }
+                          ],
+                          "translate": "advancements.story.obtain_armor.title"
+                        }
+                      },
+                      "translate": "advancements.story.obtain_armor.title"
+                    }
+                  ]
+                }
+              ]
+            },
+            false
+          ]
+        ],
+        "slots": {
+          "0": {
+            "36": "019a070000"
+          }
+        }
+      }
+    }
+  },
+  "content_sha256": "a24d4b28892ea72b1eaace1a275c9ad14b28a070fde450b60f0f2adf4859c128",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.935886+00:00",
+  "scenario_id": "use_stand_take",
+  "scenario_sha256": "9b803576d1540babe3c0a8de10357092f9322f6d0fa5584cd686a8d8d6360000",
+  "schema_version": 1
+}

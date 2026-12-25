@@ -1348,6 +1348,18 @@ pub fn encode_open_sign_editor(pos: BlockPos, front: bool, compression: Option<u
 
 /// `ClientboundSoundPacket` for a registered sound event.
 #[allow(clippy::too_many_arguments)]
+/// `ClientboundSoundEntityPacket`
+pub fn encode_sound_entity(sound: i32, source: i32, eid: i32, volume: f32, pitch: f32, seed: i64, compression: Option<usize>) -> Bytes {
+    build_packet(play_cb::SOUND_ENTITY, compression, |w| {
+        w.write_varint(sound + 1);
+        w.write_varint(source);
+        w.write_varint(eid);
+        w.write_f32(volume);
+        w.write_f32(pitch);
+        w.write_i64(seed);
+    })
+}
+
 pub fn encode_sound(
     sound: i32,
     source: i32,
@@ -1741,6 +1753,10 @@ pub fn encode_horse_screen_open(window: i32, columns: i32, horse: i32, compressi
 pub struct MerchantOfferWire {
     pub cost_a_id: i32,
     pub cost_a_count: i32,
+    /// Only a bottle of water will do.
+    pub water: bool,
+    /// `rewardExp`, not told to clients.
+    pub reward_exp: bool,
     pub cost_b: Option<(i32, i32)>,
     pub result: ItemStack,
     pub uses: i32,
@@ -1767,7 +1783,18 @@ pub fn encode_merchant_offers(
             // ItemCost A
             w.write_varint(o.cost_a_id);
             w.write_varint(o.cost_a_count);
-            w.write_varint(0); // 0 component predicates
+            // DataComponentExactPredicate
+            if o.water {
+                w.write_varint(1);
+                w.write_varint(42);
+                w.write_bool(true);
+                w.write_varint(0);
+                w.write_bool(false);
+                w.write_varint(0);
+                w.write_bool(false);
+            } else {
+                w.write_varint(0);
+            }
             // Result Slot
             write_slot(w, o.result);
             // Optional ItemCost B

@@ -1,0 +1,186 @@
+{
+  "category": "entities",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "v0_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Air=": "300s",
+          "ExplosionPower=": "1b",
+          "Fire=": "20s",
+          "HasBeenShot=": "1b",
+          "Invulnerable=": "0b",
+          "Item=": "{id: \"minecraft:fire_charge\", count: 1}",
+          "LeftOwner=": "1b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "acceleration_power=": "0.1d",
+          "fall_distance=": "0.0d"
+        },
+        "seen": {
+          "data": {
+            "type50#1": {
+              "0": "0:01"
+            }
+          }
+        }
+      }
+    },
+    "v0_nbt": {
+      "kind": "exact",
+      "value": {
+        "Air=": "300s",
+        "ExplosionPower=": "1b",
+        "Fire=": "0s",
+        "HasBeenShot=": "0b",
+        "Invulnerable=": "0b",
+        "Item=": "{id: \"minecraft:fire_charge\", count: 1}",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "acceleration_power=": "0.1d",
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v0_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type50#1": {
+            "4": "8:01",
+            "5": "8:01",
+            "8": "7:0190090000"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type50#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "v1_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Air=": "300s",
+          "ExplosionPower=": "3b",
+          "Fire=": "20s",
+          "HasBeenShot=": "1b",
+          "Invulnerable=": "0b",
+          "Item=": "{id: \"minecraft:fire_charge\", count: 1}",
+          "LeftOwner=": "1b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "acceleration_power=": "0.1d",
+          "fall_distance=": "0.0d"
+        },
+        "seen": {
+          "data": {
+            "type50#1": {
+              "0": "0:01"
+            }
+          }
+        }
+      }
+    },
+    "v1_nbt": {
+      "kind": "exact",
+      "value": {
+        "Air=": "300s",
+        "ExplosionPower=": "3b",
+        "Fire=": "0s",
+        "HasBeenShot=": "0b",
+        "Invulnerable=": "0b",
+        "Item=": "{id: \"minecraft:fire_charge\", count: 1}",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "acceleration_power=": "0.1d",
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v1_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type50#1": {
+            "4": "8:01",
+            "5": "8:01",
+            "8": "7:0190090000"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type50#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "500a562a5563a791e4282282a174df66b52cbb28cb6b2cf7670253093c6e8908",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.710849+00:00",
+  "scenario_id": "entity_fireball",
+  "scenario_sha256": "b390263aee55b00c8ec15ffec82153d337710df2059df68a1f02fd75dfdbcb09",
+  "schema_version": 1
+}

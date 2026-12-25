@@ -1,0 +1,89 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "commands.data.entity.query(OracleA, {id: \"minecraft:cookie\", count: 1})"
+        ],
+        "nbt": [
+          "argument.entity.notfound.entity"
+        ],
+        "seen": {}
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {
+        "attributes": {
+          "T": {
+            "19": [
+              6.0,
+              []
+            ]
+          }
+        },
+        "data": {
+          "T": {
+            "10": "18:[(20, -7888029)]",
+            "6": "21:07",
+            "9": "3:00000000"
+          }
+        },
+        "events": [
+          [
+            "damage_event",
+            "T",
+            "221a1a00"
+          ],
+          [
+            "entity_event",
+            "T",
+            3
+          ],
+          [
+            "sound",
+            1092,
+            6,
+            [
+              160.5,
+              120.0,
+              2.5
+            ],
+            1.0
+          ]
+        ],
+        "motion": {
+          "T": {
+            "last": [
+              0,
+              0,
+              3200
+            ]
+          }
+        },
+        "slots": {
+          "0": {
+            "36": "01a1080000"
+          }
+        }
+      }
+    }
+  },
+  "content_sha256": "f07340414309bf7dbc7e9f8a5a5bcc904d02c71164c557bb9cd16ec4326437d9",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.875742+00:00",
+  "scenario_id": "use_parrot_cookie",
+  "scenario_sha256": "b28af93e07b7232de33d3313e3063df9b32ac91003b20b9894d5654cd8366f55",
+  "schema_version": 1
+}

@@ -1,0 +1,120 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "arguments.nbtpath.nothing_found(SelectedItem)"
+        ],
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Age=": "0",
+          "AgeLocked=": "0b",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "Bred=": "0b",
+          "CanPickUpLoot=": "0b",
+          "DeathTime=": "0s",
+          "EatingHaystack=": "0b",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "ForcedAge=": "0",
+          "Health=": "53.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "InLove=": "0",
+          "Invulnerable=": "0b",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "1b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Tags=": "[\"t\"]",
+          "Tame=": "1b",
+          "Temper=": "0",
+          "Variant=": "0",
+          "attributes=": [
+            "{base: 0.0d, id: \"minecraft:armor\"}",
+            "{base: 0.0d, id: \"minecraft:armor_toughness\"}",
+            "{base: 0.22499999403953552d, id: \"minecraft:movement_speed\"}"
+          ],
+          "drop_chances=": "{body: 2.0f}",
+          "equipment=": "{body: {id: \"minecraft:iron_horse_armor\", count: 1}}",
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {
+        "attributes": {
+          "T": {
+            "0": [
+              0.0,
+              [
+                [
+                  "minecraft:armor.body",
+                  5.0,
+                  0
+                ]
+              ]
+            ],
+            "1": [
+              0.0,
+              [
+                [
+                  "minecraft:armor.body",
+                  0.0,
+                  0
+                ]
+              ]
+            ]
+          }
+        },
+        "equipment": {
+          "T": {
+            "6": "01b5090000"
+          }
+        },
+        "events": [
+          [
+            "sound",
+            766,
+            6,
+            [
+              160.5,
+              120.0,
+              2.5
+            ],
+            1.0
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "09eaa8694106e0388c7e49e0546f3985d62d3093940d08a9897bcef8b36b957f",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.882756+00:00",
+  "scenario_id": "use_horse_armor",
+  "scenario_sha256": "4543deeae8ccbd387cc5aba4a8a9fc99906426913a0cc399c5071a25152415ed",
+  "schema_version": 1
+}

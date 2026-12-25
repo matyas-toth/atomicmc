@@ -1,0 +1,393 @@
+{
+  "category": "entities",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "v0_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "CanBreakDoors=": "0b",
+          "CanPickUpLoot=": "0b",
+          "DeathTime=": "0s",
+          "DrownedConversionTime=": "-1",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "Health=": "20.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "InWaterTime=": "-1",
+          "Invulnerable=": "0b",
+          "IsBaby=": "0b",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "VillagerData=": "{type: \"minecraft:plains\", profession: \"minecraft:none\", level: 1}",
+          "Xp=": "0",
+          "attributes=": [
+            "{base: 0.23000000417232513d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v0_nbt": {
+      "kind": "exact",
+      "value": {
+        "AbsorptionAmount=": "0.0f",
+        "Air=": "300s",
+        "Brain=": "{memories: {}}",
+        "CanBreakDoors=": "0b",
+        "CanPickUpLoot=": "0b",
+        "DeathTime=": "0s",
+        "DrownedConversionTime=": "-1",
+        "FallFlying=": "0b",
+        "Fire=": "0s",
+        "Health=": "20.0f",
+        "HurtByTimestamp=": "0",
+        "HurtTime=": "0s",
+        "InWaterTime=": "-1",
+        "Invulnerable=": "0b",
+        "IsBaby=": "0b",
+        "LeftHanded=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoAI=": "1b",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PersistenceRequired=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "VillagerData=": "{type: \"minecraft:plains\", profession: \"minecraft:none\", level: 1}",
+        "Xp=": "0",
+        "attributes=": [
+          "{base: 0.23000000417232513d, id: \"minecraft:movement_speed\"}"
+        ],
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v0_seen": {
+      "kind": "exact",
+      "value": {
+        "attributes": {
+          "type147#1": {
+            "22": [
+              0.23,
+              []
+            ]
+          }
+        },
+        "data": {
+          "type147#1": {
+            "15": "0:01",
+            "4": "8:01",
+            "5": "8:01",
+            "9": "3:41a00000"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type147#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "v1_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "CanBreakDoors=": "0b",
+          "CanPickUpLoot=": "0b",
+          "ConversionTime=": "196",
+          "DeathTime=": "0s",
+          "DrownedConversionTime=": "-1",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "Health=": "20.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "InWaterTime=": "-1",
+          "Invulnerable=": "0b",
+          "IsBaby=": "0b",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "VillagerData=": "{type: \"minecraft:snow\", profession: \"minecraft:cleric\", level: 2}",
+          "Xp=": "5",
+          "active_effects=": [
+            "{id: \"minecraft:strength\", duration: 196, show_icon: 1b}"
+          ],
+          "attributes=": [
+            "{base: 0.23000000417232513d, id: \"minecraft:movement_speed\"}",
+            "{base: 3.0d, id: \"minecraft:attack_damage\", modifiers: [{operation: \"add_value\", amount: 3.0d, id: \"minecraft:effect.strength\"}]}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v1_nbt": {
+      "kind": "exact",
+      "value": {
+        "AbsorptionAmount=": "0.0f",
+        "Air=": "300s",
+        "Brain=": "{memories: {}}",
+        "CanBreakDoors=": "0b",
+        "CanPickUpLoot=": "0b",
+        "ConversionTime=": "200",
+        "DeathTime=": "0s",
+        "DrownedConversionTime=": "-1",
+        "FallFlying=": "0b",
+        "Fire=": "0s",
+        "Health=": "20.0f",
+        "HurtByTimestamp=": "0",
+        "HurtTime=": "0s",
+        "InWaterTime=": "-1",
+        "Invulnerable=": "0b",
+        "IsBaby=": "0b",
+        "LeftHanded=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoAI=": "1b",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PersistenceRequired=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "VillagerData=": "{type: \"minecraft:snow\", profession: \"minecraft:cleric\", level: 2}",
+        "Xp=": "5",
+        "active_effects=": [
+          "{id: \"minecraft:strength\", duration: 200, show_icon: 1b}"
+        ],
+        "attributes=": [
+          "{base: 0.23000000417232513d, id: \"minecraft:movement_speed\"}",
+          "{base: 3.0d, id: \"minecraft:attack_damage\", modifiers: [{operation: \"add_value\", amount: 3.0d, id: \"minecraft:effect.strength\"}]}"
+        ],
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v1_seen": {
+      "kind": "exact",
+      "value": {
+        "attributes": {
+          "type147#1": {
+            "22": [
+              0.23,
+              []
+            ]
+          }
+        },
+        "data": {
+          "type147#1": {
+            "10": "18:[(20, -14592)]",
+            "15": "0:01",
+            "19": "8:01",
+            "20": "19:040402",
+            "4": "8:01",
+            "5": "8:01",
+            "9": "3:41a00000"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type147#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "v2_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "CanBreakDoors=": "0b",
+          "CanPickUpLoot=": "0b",
+          "DeathTime=": "0s",
+          "DrownedConversionTime=": "-1",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "Health=": "20.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "InWaterTime=": "-1",
+          "Invulnerable=": "0b",
+          "IsBaby=": "1b",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.5,
+            1.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "VillagerData=": "{type: \"minecraft:plains\", profession: \"minecraft:none\", level: 1}",
+          "Xp=": "0",
+          "attributes=": [
+            "{base: 0.23000000417232513d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "v2_nbt": {
+      "kind": "exact",
+      "value": {
+        "AbsorptionAmount=": "0.0f",
+        "Air=": "300s",
+        "Brain=": "{memories: {}}",
+        "CanBreakDoors=": "0b",
+        "CanPickUpLoot=": "0b",
+        "DeathTime=": "0s",
+        "DrownedConversionTime=": "-1",
+        "FallFlying=": "0b",
+        "Fire=": "0s",
+        "Health=": "20.0f",
+        "HurtByTimestamp=": "0",
+        "HurtTime=": "0s",
+        "InWaterTime=": "-1",
+        "Invulnerable=": "0b",
+        "IsBaby=": "1b",
+        "LeftHanded=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoAI=": "1b",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PersistenceRequired=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "VillagerData=": "{type: \"minecraft:plains\", profession: \"minecraft:none\", level: 1}",
+        "Xp=": "0",
+        "attributes=": [
+          "{base: 0.23000000417232513d, id: \"minecraft:movement_speed\"}"
+        ],
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v2_seen": {
+      "kind": "exact",
+      "value": {
+        "attributes": {
+          "type147#1": {
+            "22": [
+              0.23,
+              [
+                [
+                  "minecraft:baby",
+                  0.5,
+                  1
+                ]
+              ]
+            ]
+          }
+        },
+        "data": {
+          "type147#1": {
+            "15": "0:01",
+            "16": "8:01",
+            "4": "8:01",
+            "5": "8:01",
+            "9": "3:41a00000"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type147#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "2f56c7a29469f7fccb9478c397ae1d4d82fc8592c9e538fbeaf090051e8429f8",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.826531+00:00",
+  "scenario_id": "entity_zombie_villager",
+  "scenario_sha256": "06738b7acbd5f70c4af6bfcf1901fab25aa26f3ca7d558098296054b9f9ef0c8",
+  "schema_version": 1
+}

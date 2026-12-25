@@ -137,7 +137,7 @@ fn item_fluids(world: &TenantWorld, dim: Dimension, it: &mut DroppedItemEntity) 
 }
 
 /// Vanilla `ItemEntity.tick` physics. Returns `true` if the item moved this tick.
-pub fn tick_item(world: &TenantWorld, it: &mut DroppedItemEntity, no_gravity: bool) -> bool {
+pub fn tick_item(world: &TenantWorld, it: &mut DroppedItemEntity) -> bool {
     let dim = it.dimension;
     it.tick_count = it.tick_count.wrapping_add(1);
     // Entity.baseTick -> updateInWaterStateAndDoFluidPushing
@@ -153,7 +153,7 @@ pub fn tick_item(world: &TenantWorld, it: &mut DroppedItemEntity, no_gravity: bo
         it.vx *= 0.95;
         it.vy += if it.vy < 0.06 { 5.0e-4 } else { 0.0 };
         it.vz *= 0.95;
-    } else if !no_gravity {
+    } else if !it.no_gravity {
         it.vy -= 0.04;
     }
     let start = (it.x, it.y, it.z);
@@ -371,7 +371,7 @@ pub fn tick_projectile(world: &TenantWorld, a: &mut ArrowProjectile, targets: &[
             v = [v[0] * i, v[1] * i, v[2] * i];
         }
         if !a.in_ground {
-            v[1] -= 0.05;
+            v[1] -= if a.no_gravity { 0.0 } else { 0.05 };
         }
     } else {
         let (gravity, inertia) = match a.kind {
@@ -386,7 +386,7 @@ pub fn tick_projectile(world: &TenantWorld, a: &mut ArrowProjectile, targets: &[
                 (0.03, if in_water { 0.8f32 } else { 0.99f32 } as f64)
             }
         };
-        v[1] -= gravity;
+        v[1] -= if a.no_gravity { 0.0 } else { gravity };
         v = [v[0] * inertia, v[1] * inertia, v[2] * inertia];
         let target = [pos[0] + v[0], pos[1] + v[1], pos[2] + v[2]];
         let block = clip_blocks(world, pos, target);
@@ -412,7 +412,7 @@ pub fn tick_projectile(world: &TenantWorld, a: &mut ArrowProjectile, targets: &[
 /// Vanilla `PrimedTnt.tick` motion. Returns `true` when the fuse ran out (explode now).
 pub fn tick_tnt(world: &TenantWorld, t: &mut PrimedTntEntity) -> bool {
     let mut pos = [t.x, t.y, t.z];
-    let mut vel = [t.vx, t.vy - 0.04, t.vz];
+    let mut vel = [t.vx, t.vy - if t.no_gravity { 0.0 } else { 0.04 }, t.vz];
     let r = entity_move(world, &mut pos, &mut vel, (0.98, 0.98), false);
     apply_block_effects(world, &pos, &mut vel, (0.98, 0.98));
     t.on_ground = r.on_ground;
@@ -535,7 +535,7 @@ pub fn tick_falling_block(world: &TenantWorld, fb: &mut FallingBlockEntity) -> F
     }
     fb.time += 1;
     let mut pos = [fb.x, fb.y, fb.z];
-    let mut v = [fb.vx, fb.vy - 0.04, fb.vz];
+    let mut v = [fb.vx, fb.vy - if fb.no_gravity { 0.0 } else { 0.04 }, fb.vz];
     let r = entity_move(world, &mut pos, &mut v, (0.98, 0.98), false);
     apply_block_effects(world, &pos, &mut v, (0.98, 0.98));
     fb.on_ground = r.on_ground;

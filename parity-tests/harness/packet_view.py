@@ -233,6 +233,19 @@ class View:
             ev.append([name, rest()])
         elif name == "player_combat_kill":
             ev.append([name, self._entity(r.read_varint()), _nbt(r)])
+        elif name == "boss_event":
+            r.read_uuid()
+            op = r.read_varint()
+            title = _nbt(r) if op in (0, 3) else {}
+            title.get("hover_event", {}).pop("uuid", None)
+            ev.append([name, op, title, rest()])
+        elif name == "open_screen":
+            ev.append([name, r.read_varint(), r.read_varint(), _nbt(r)])
+        elif name == "horse_screen_open":
+            ev.append([name, r.read_varint(), r.read_varint(), self._entity(r.read_i32())])
+        elif name == "set_entity_link":
+            who, to = r.read_i32(), r.read_i32()
+            ev.append([name, self._entity(who), self._entity(to) if to else 0])
         elif name in ("respawn", "login"):
             ev.append([name])
         elif name in ENTITY_FIRST:
@@ -266,6 +279,8 @@ def _data(r: PacketReader) -> list[tuple[int, str]]:
     """Entity data entries as (index, serializer and raw value)."""
     out = []
     while True:
+        if r.pos >= len(r.buf):
+            return out  # an item with components took the rest
         i = r.read_u8()
         if i == 0xFF:
             return out
@@ -300,6 +315,9 @@ def _data(r: PacketReader) -> list[tuple[int, str]]:
                 r.read_bytes(16)
         elif kind == 16:
             r.read_nbt()
+        elif kind == 17:
+            if r.read_varint() == ENTITY_EFFECT:
+                r.read_i32()
         elif kind == 18:
             seen = []
             for _ in range(r.read_varint()):

@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import faulthandler
 import fnmatch
 import json
 import os
@@ -32,6 +33,8 @@ from typing import Any
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 if SCRIPT_DIR not in sys.path:
     sys.path.insert(0, SCRIPT_DIR)
+
+ROOT_OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
 
 from harness.comparator import evaluate_check
 from harness.dsl import Scenario, ScenarioContext
@@ -106,6 +109,18 @@ def _run_scenario_on_server(
     }
 
 
+def _watched(worker: str, sc: Scenario, *args: Any) -> dict[str, Any]:
+    """Run a scenario; one that takes minutes leaves behind where it hangs."""
+    with open(os.path.join(ROOT_OUT, f"hang_{worker}.txt"), "w", encoding="utf8") as trace:
+        trace.write(sc.id + chr(10))
+        trace.flush()
+        faulthandler.dump_traceback_later(240, file=trace)
+        try:
+            return _run_scenario_on_server(sc, *args)
+        finally:
+            faulthandler.cancel_dump_traceback_later()
+
+
 def _worker_run_batch(
     worker_id: int,
     target: str,
@@ -153,7 +168,7 @@ def _worker_run_batch(
                 sc_bot2 = ProtocolClient.connect("127.0.0.1", port, username="OracleB", virtual_host=vhost, view_distance=4)
 
             try:
-                res = _run_scenario_on_server(sc, srv, bot, sc_bot2, origin)
+                res = _watched(f"{target}_{worker_id}", sc, srv, bot, sc_bot2, origin)
             finally:
                 if sc_bot2 is not None:
                     sc_bot2.close()

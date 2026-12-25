@@ -1,0 +1,66 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "commands.data.entity.query(OracleA, {id: \"minecraft:iron_helmet\", count: 1})"
+        ],
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "DeathTime=": "0s",
+          "DisabledSlots=": "4144959",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "Health=": "20.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "Invisible=": "0b",
+          "Invulnerable=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoBasePlate=": "0b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.0,
+            2.5
+          ],
+          "Pose=": "{}",
+          "Rotation=": "[0.0f, 0.0f]",
+          "ShowArms=": "0b",
+          "Small=": "0b",
+          "Tags=": "[\"t\"]",
+          "attributes=": [
+            "{base: 0.7d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {}
+    }
+  },
+  "content_sha256": "bae9d8aeb96a69f309f1e2d00aeb5cf1a0dbffc27f4fb0438b2bf26ff36fe2a7",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.937899+00:00",
+  "scenario_id": "use_stand_disabled",
+  "scenario_sha256": "dc3a14c59548c5850f5c6bddb126cdffeabcec7e68d8261e0573ab248b48c27d",
+  "schema_version": 1
+}

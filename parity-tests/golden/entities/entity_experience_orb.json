@@ -1,0 +1,171 @@
+{
+  "category": "entities",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "v0_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Age=": "4s",
+          "Air=": "300s",
+          "Count=": "1",
+          "Fire=": "0s",
+          "Health=": "5s",
+          "Invulnerable=": "0b",
+          "Motion=": "[-0.11656691247824877d, -0.011073856546474765d, -0.11656691247824845d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.205,
+            0.972,
+            2.205
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "Value=": "0",
+          "fall_distance=": "0.02806780976243317d"
+        },
+        "seen": {}
+      }
+    },
+    "v0_nbt": {
+      "kind": "exact",
+      "value": {
+        "Age=": "0s",
+        "Air=": "300s",
+        "Count=": "1",
+        "Fire=": "0s",
+        "Health=": "5s",
+        "Invulnerable=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "Value=": "0",
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v0_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type47#1": {
+            "4": "8:01",
+            "5": "8:01"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type47#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "v1_later": {
+      "kind": "exact",
+      "value": {
+        "nbt": {
+          "Age=": "4s",
+          "Air=": "300s",
+          "Count=": "2",
+          "Fire=": "0s",
+          "Health=": "5s",
+          "Invulnerable=": "0b",
+          "Motion=": "[-0.11656691247824877d, -0.011073856546474765d, -0.11656691247824845d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            2.205,
+            0.972,
+            2.205
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Silent=": "1b",
+          "Tags=": "[\"t\"]",
+          "Value=": "37",
+          "fall_distance=": "0.02806780976243317d"
+        },
+        "seen": {}
+      }
+    },
+    "v1_nbt": {
+      "kind": "exact",
+      "value": {
+        "Age=": "0s",
+        "Air=": "300s",
+        "Count=": "2",
+        "Fire=": "0s",
+        "Health=": "5s",
+        "Invulnerable=": "0b",
+        "Motion=": "[0.0d, 0.0d, 0.0d]",
+        "NoGravity=": "1b",
+        "OnGround=": "0b",
+        "PortalCooldown=": "0",
+        "Pos=": [
+          2.5,
+          1.0,
+          2.5
+        ],
+        "Rotation=": "[0.0f, 0.0f]",
+        "Silent=": "1b",
+        "Tags=": "[\"t\"]",
+        "Value=": "37",
+        "fall_distance=": "0.0d"
+      }
+    },
+    "v1_seen": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type47#1": {
+            "4": "8:01",
+            "5": "8:01",
+            "8": "1:25"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type47#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "991f19be1651adf77fa11fcaa148c870d1f5a5a1c0b73ea67d197d4ee12c9f56",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.707851+00:00",
+  "scenario_id": "entity_experience_orb",
+  "scenario_sha256": "4c0c283cb1de8d048babbcb61cdfb801dcfa4c3481fd5063bb8a44964212c71f",
+  "schema_version": 1
+}

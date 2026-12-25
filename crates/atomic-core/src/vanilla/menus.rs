@@ -7,6 +7,7 @@ use super::attributes;
 use super::living::player_attribute;
 use super::menu::{do_click, move_item_stack_to, place_item_back_in_inventory, ClickHooks, DragState, MenuType};
 use super::nbt::Tag;
+use super::villager::{pays, price};
 use crate::inventory::{consume_craft_slot, match_crafting_recipe, BlockEntityState, FurnaceState, PlayerInventory};
 use crate::tenant::{ConnectedPlayer, TenantInner, TenantRuntime};
 use atomic_protocol::items::{item_name, ItemStack};
@@ -432,23 +433,6 @@ fn cartography_result(map: &ItemStack, with: &ItemStack) -> ItemStack {
         _ => return ItemStack::EMPTY,
     }
     out
-}
-
-/// Whether two stacks pay for an offer.
-fn pays(o: &MerchantOfferWire, a: &ItemStack, b: &ItemStack) -> bool {
-    let price = (o.cost_a_count + o.special_price + ((o.cost_a_count * o.demand) as f32 * o.price_multiplier).floor().max(0.0) as i32)
-        .clamp(1, atomic_data::item_def(o.cost_a_id as u16).max_stack as i32);
-    let first = !a.is_empty() && a.item_id == o.cost_a_id && a.count as i32 >= price;
-    first
-        && match o.cost_b {
-            Some((id, n)) => !b.is_empty() && b.item_id == id && b.count as i32 >= n,
-            None => b.is_empty(),
-        }
-}
-
-fn price(o: &MerchantOfferWire) -> i32 {
-    (o.cost_a_count + o.special_price + ((o.cost_a_count * o.demand) as f32 * o.price_multiplier).floor().max(0.0) as i32)
-        .clamp(1, atomic_data::item_def(o.cost_a_id as u16).max_stack as i32)
 }
 
 /// What a click leads to outside of the menu.
@@ -1015,6 +999,8 @@ impl TenantRuntime {
                     for (i, slot) in [(0, 7), (1, 6)] {
                         if s[i] != old[i] {
                             m.wear(slot, s[i]);
+                            m.always_drop(slot);
+                            m.ext_mut().persistence_required = true;
                         }
                     }
                     if let Some(k) = m.keep.as_mut().filter(|k| k.items.len() == n - 2) {
@@ -1031,6 +1017,11 @@ impl TenantRuntime {
             _ => {
                 let n = m.local.len();
                 m.local.copy_from_slice(&s[..n]);
+                if let Kind::Merchant { eid: mob, .. } = m.kind {
+                    if s[..2] != old[..2] {
+                        self.trade_updated(g, mob, !s[2].is_empty());
+                    }
+                }
                 n
             }
         };
@@ -1238,7 +1229,12 @@ impl TenantRuntime {
                     && d(0).powi(2) + d(1).powi(2) + d(2).powi(2) < r * r
             }),
             Kind::Merchant { eid: mob, .. } => g.mobs.iter().any(|v| {
-                v.entity_id == *mob && v.health > 0.0 && (v.x - p.x).powi(2) + (v.y - p.y).powi(2) + (v.z - p.z).powi(2) < 64.0
+                let r = player_attribute(p, "entity_interaction_range") + 4.0;
+                let customer = super::villager::villager(v).and_then(|v| v.customer);
+                v.entity_id == *mob
+                    && v.health > 0.0
+                    && customer.is_none_or(|c| c == eid)
+                    && (v.x - p.x).powi(2) + (v.y - p.y).powi(2) + (v.z - p.z).powi(2) < r * r
             }),
         }
     }
@@ -1250,6 +1246,10 @@ impl TenantRuntime {
         let Some(p) = g.players.get_mut(&eid) else { return };
         let menu = p.menu.take();
         let dim = p.dimension;
+        if let Some(Kind::Merchant { eid: mob, .. }) = menu.as_ref().map(|m| m.kind.clone()) {
+            self.stop_trading(g, mob);
+        }
+        let Some(p) = g.players.get_mut(&eid) else { return };
         if let Some(m) = menu.as_ref().filter(|_| tell) {
             let _ = p.tx.try_send(encode_container_close_cb(m.id, comp));
         }
@@ -1520,21 +1520,12 @@ impl TenantRuntime {
                 g.level_event(dim, 1042, pos, 0, false, comp);
             }
             Effect::Sound(s) => g.play_sound(dim, centre, s, 4, 1.0, 1.0, None, comp),
-            Effect::Trade(i) => self.traded(g, kind, i),
+            Effect::Trade(i) => {
+                if let Kind::Merchant { eid: mob, offers, .. } = kind {
+                    self.process_trade(g, *mob, eid, i, offers[i].uses);
+                }
+            }
         }
-    }
-
-    /// `AbstractVillager.processTrade` and the experience for the player.
-    fn traded(&self, g: &mut TenantInner, kind: &Kind, offer: usize) {
-        let Kind::Merchant { eid: mob, offers, .. } = kind else { return };
-        let Some(i) = g.mobs.iter().position(|m| m.entity_id == *mob) else { return };
-        let m = &mut g.mobs[i];
-        if let Some(o) = m.offers.as_mut().and_then(|l| l.get_mut(offer)) {
-            o.uses = offers[offer].uses;
-        }
-        let (dim, at) = (m.dimension, (m.x, m.y + 0.5, m.z));
-        let xp = 3 + g.world_for_mut(dim).rand_int(4) as i32;
-        self.award_xp_locked(g, dim, at, xp);
     }
 
     /// `clickMenuButton`

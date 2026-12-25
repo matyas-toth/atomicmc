@@ -239,10 +239,12 @@ impl TenantRuntime {
         }
         // Mob.dropCustomDeathLoot: worn and held items with their 8.5% chance
         if loot {
-            for i in dead.equipment.iter().flat_map(|e| e[..6].iter()).filter(|i| !i.is_empty()) {
-                if by_player && r.f32() - looting as f32 * 0.01 < 0.085 {
+            for (k, i) in dead.equipment.iter().flat_map(|e| e.iter()).enumerate().filter(|(_, i)| !i.is_empty()) {
+                let chance = dead.drop_chance(k);
+                let sure = chance > 1.0;
+                if (by_player || sure) && r.f32() < if sure { chance } else { chance + looting as f32 * 0.01 } {
                     let mut i = *i;
-                    if i.max_damage() > 0 {
+                    if !sure && i.max_damage() > 0 {
                         let max = i.max_damage() as i32;
                         i.damage = (max - r.int(1 + r.clone().int((max - 3).max(1)))).max(0) as u16;
                     }
@@ -253,8 +255,8 @@ impl TenantRuntime {
                 let item = atomic_data::block_def_for_state(dead.carried).item_id;
                 self.spawn_dropped_item_locked(g, dim, ItemStack::new(item as i32, 1), at[0], at[1], at[2]);
             }
-            // What players put on an animal always comes off again.
-            for i in dead.equipment.iter().flat_map(|e| e[6..].iter()).chain(dead.keep.iter().flat_map(|k| k.items.iter())) {
+            // AbstractHorse.dropEquipment
+            for i in dead.keep.iter().flat_map(|k| k.items.iter()) {
                 if !i.is_empty() {
                     self.spawn_dropped_item_locked(g, dim, *i, at[0], at[1], at[2]);
                 }

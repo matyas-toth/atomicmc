@@ -12,7 +12,7 @@ use atomic_protocol::types::BlockPos;
 use atomic_world::mca::{build_region_file, encode_chunk_anvil_nbt_with_extra, MC_1_21_8_DATA_VERSION};
 use atomic_world::{ChunkPos, Dimension};
 
-use super::entity_nbt::{block_entity_nbt, entity_nbt};
+use super::entity_nbt::block_entity_nbt;
 use super::nbt::{encode_root, write_named, Compound, Tag};
 use super::selector::EntityKind;
 use crate::tenant::{TenantInner, TenantRuntime};
@@ -97,7 +97,7 @@ fn export_inner(g: &TenantInner, root: &Path) -> std::io::Result<usize> {
         for e in views.iter().filter(|e| e.dim == dim && e.kind != EntityKind::Player) {
             let mut c = Compound::new();
             c.put("id", Tag::String(format!("minecraft:{}", e.type_name)));
-            for (k, v) in entity_nbt(g, e).0 {
+            for (k, v) in g.entity_nbt(e, false).0 {
                 c.put(k, v);
             }
             let key = ((e.pos.0.floor() as i32).div_euclid(16), (e.pos.2.floor() as i32).div_euclid(16));

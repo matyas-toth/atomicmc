@@ -1424,10 +1424,13 @@ class ProtocolClient:
         self.send_tick_end()
         return seq
 
-    def send_interact(self, target_eid: int, action: int = 0, hand: int = 0, sneaking: bool = False) -> None:
+    def send_interact(self, target_eid: int, action: int = 0, hand: int = 0, sneaking: bool = False,
+                      at: tuple[float, float, float] = (0.0, 0.0, 0.0)) -> None:
         # action: 0 = interact, 1 = attack, 2 = interact_at
         body = pack_varint(target_eid) + pack_varint(action)
-        if action == 0:
+        if action == 2:
+            body += struct.pack(">fff", *at)
+        if action != 1:
             body += pack_varint(hand)
         body += b"\x01" if sneaking else b"\x00"
         self._send_packet(SB_INTERACT, body)

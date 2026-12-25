@@ -11,7 +11,9 @@ use atomic_protocol::items::ItemStack;
 use atomic_protocol::packets::*;
 use atomic_protocol::types::{build_packet, PacketWriter};
 use crate::vanilla::entity_data::VANILLA_ENTITY_TYPES;
+use crate::mob_ai::Keep;
 use crate::vanilla::armor_stand;
+use crate::vanilla::nbt::Tag;
 use crate::vanilla::attributes::{self as at, AttrHolder};
 use super::Sent;
 use bytes::Bytes;
@@ -19,7 +21,21 @@ use bytes::Bytes;
 pub const BYTE: u8 = 0;
 pub const INT: u8 = 1;
 pub const FLOAT: u8 = 3;
+const LONG: u8 = 2;
+const OPT_COMPONENT: u8 = 6;
 const ROTATIONS: u8 = 9;
+const DIRECTION: u8 = 12;
+const OPT_LIVING_REF: u8 = 13;
+const VILLAGER_DATA: u8 = 19;
+const POSE: u8 = 21;
+const CAT_VARIANT: u8 = 22;
+const COW_VARIANT: u8 = 23;
+const WOLF_VARIANT: u8 = 24;
+const WOLF_SOUND: u8 = 25;
+const FROG_VARIANT: u8 = 26;
+const PIG_VARIANT: u8 = 27;
+const CHICKEN_VARIANT: u8 = 28;
+const ARMADILLO_STATE: u8 = 32;
 const PARTICLES: u8 = 18;
 const BOOL: u8 = 8;
 const OPT_STATE: u8 = 15;
@@ -27,7 +43,7 @@ const OPT_STATE: u8 = 15;
 /// `(index, serializer, value)`; the same type of mob always lists the same indices.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Meta {
-    e: [(u8, u8, i32); 20],
+    e: [(u8, u8, i32); 24],
     n: u8,
 }
 
@@ -64,22 +80,34 @@ pub fn meta(m: &WorldMob) -> Meta {
     let mut o = Meta::default();
     let name = m.def().name;
     let ext = m.ext.as_deref();
+    let keep = m.keep.as_deref();
+    let nbt = keep.and_then(|k| k.nbt.as_deref());
+    // Values only NBT knows, `d` when it does not say.
+    let x = |k: &str, d: i32| nbt.and_then(|n| n.get(k)).and_then(Tag::as_f64).map_or(d, |v| v as i32);
+    let word = |k: &str, l: &[&str], d: i32| {
+        let s = nbt.and_then(|n| n.get(k)).and_then(Tag::as_str).unwrap_or("").trim_start_matches("minecraft:");
+        l.iter().position(|x| *x == s).map_or(d, |i| i as i32)
+    };
     let has = |e: u8| ext.is_some_and(|x| x.effects.has(e));
     let glowing = ext.is_some_and(|e| e.glowing) || has(effect_id::GLOWING);
     let stand = armor_stand::stand(m);
-    let hidden = has(effect_id::INVISIBILITY) || stand.is_some_and(|s| s.invisible);
+    let hidden = has(effect_id::INVISIBILITY) && stand.is_none() || stand.is_some_and(|s| s.invisible);
     let shared = (m.fire_ticks > 0) as i32 | (hidden as i32) << 5 | (glowing as i32) << 6;
     let ai = m.ai.as_deref();
     let special = ai.map_or(&Special::None, |a| &a.special);
     o.add(0, BYTE, shared);
     o.add(1, INT, ai.map_or(300, |a| a.air as i32));
+    let hash = |n: &String| n.bytes().fold(7i32, |h, b| h.wrapping_mul(31).wrapping_add(b as i32)) | 1;
+    o.add(2, OPT_COMPONENT, ext.and_then(|e| e.custom_name.as_ref()).map_or(0, hash));
     o.add(3, BOOL, ext.is_some_and(|e| e.custom_name_visible) as i32);
     o.add(4, BOOL, ext.is_some_and(|e| e.silent) as i32);
     o.add(5, BOOL, ext.is_some_and(|e| e.no_gravity) as i32);
+    // Camels sit since a negative time.
+    o.add(6, POSE, if name == "camel" && x("LastPoseTick", 0) < 0 { 10 } else { 0 });
     o.add(7, INT, ai.map_or(0, |a| a.frozen_ticks));
     o.add(8, BYTE, ai.is_some_and(|a| a.using > 0) as i32);
     o.add(9, FLOAT, m.health.max(0.0).to_bits() as i32);
-    match ext {
+    match ext.filter(|_| stand.is_none()) {
         Some(x) => add_effects(&mut o, &x.effects),
         None => add_effects(&mut o, &ActiveEffects::default()),
     }
@@ -91,23 +119,110 @@ pub fn meta(m: &WorldMob) -> Meta {
         }
         return o;
     }
-    o.add(15, BYTE, m.no_ai() as i32 | (ai.is_some_and(|a| a.aggressive) as i32) << 2);
+    o.add(15, BYTE, m.no_ai() as i32 | x("LeftHanded", 0) << 1 | (ai.is_some_and(|a| a.aggressive) as i32) << 2);
     if ageable(name, m) {
         o.add(16, BOOL, m.is_baby as i32);
     }
-    match (name, &m.extra) {
-        ("sheep", MobExtra::Sheep { sheared }) => o.add(17, BYTE, m.color as i32 | (*sheared as i32) << 4),
-        ("wolf" | "cat" | "parrot", e) => {
-            let tame = matches!(e, MobExtra::Tamed { .. });
+    let tame = m.tame();
+    match name {
+        "wolf" | "cat" | "parrot" => {
             o.add(17, BYTE, m.sitting as i32 | (tame as i32) << 2);
-            if name == "wolf" {
-                o.add(21, INT, m.anger_ticks as i32);
+            o.add(18, OPT_LIVING_REF, m.owner_uuid.map_or(0, |u| u.as_u128() as i32 | 1));
+        }
+        "horse" | "donkey" | "mule" | "llama" | "trader_llama" | "skeleton_horse" | "zombie_horse" => {
+            o.add(17, BYTE, (tame as i32) << 1 | x("Bred", 0) << 3 | x("EatingHaystack", 0) << 4);
+        }
+        _ => {}
+    }
+    let kept = |f: fn(&Keep) -> bool| keep.is_some_and(f) as i32;
+    match (name, &m.extra) {
+        ("sheep", MobExtra::Sheep { sheared }) => o.add(17, BYTE, m.color as i32 & 15 | (*sheared as i32) << 4),
+        ("wolf", _) => {
+            o.add(20, INT, m.color as i32);
+            o.add(21, INT, m.anger_ticks as i32);
+            o.add(22, WOLF_VARIANT, m.variant);
+            o.add(23, WOLF_SOUND, word("sound_variant", &["angry", "big", "classic", "cute", "grumpy", "puglin", "sad"], 2));
+        }
+        ("cat", _) => {
+            o.add(19, CAT_VARIANT, m.variant);
+            o.add(22, INT, m.color as i32);
+        }
+        ("parrot", _) => o.add(19, INT, m.variant),
+        ("horse", _) => o.add(18, INT, m.variant),
+        ("donkey" | "mule", _) => o.add(18, BOOL, kept(|k| k.chest)),
+        ("llama" | "trader_llama", _) => {
+            o.add(18, BOOL, kept(|k| k.chest));
+            o.add(19, INT, m.strength() as i32);
+            o.add(20, INT, m.variant);
+        }
+        ("camel", _) => o.add(19, LONG, x("LastPoseTick", 0)),
+        ("cow", _) => o.add(17, COW_VARIANT, m.variant),
+        ("chicken", _) => o.add(17, CHICKEN_VARIANT, m.variant),
+        ("frog", _) => o.add(17, FROG_VARIANT, m.variant),
+        ("pig", _) => o.add(18, PIG_VARIANT, m.variant),
+        ("mooshroom" | "rabbit" | "tropical_fish" | "salmon", _) => o.add(17, INT, m.variant),
+        ("axolotl", _) => {
+            o.add(17, INT, m.variant);
+            o.add(19, BOOL, x("FromBucket", 0));
+        }
+        ("fox", _) => {
+            o.add(17, INT, m.variant);
+            o.add(18, BYTE, m.sitting as i32 | x("Crouching", 0) << 2 | x("Sleeping", 0) << 5);
+            for i in 0..2 {
+                o.add(19 + i, OPT_LIVING_REF, trusted(m, i as usize).map_or(0, |u| u as i32 | 1));
             }
         }
+        ("pufferfish", _) => o.add(17, INT, x("PuffState", 0)),
+        ("ocelot", _) => o.add(17, BOOL, kept(|k| k.trusting)),
+        ("dolphin", _) => {
+            o.add(17, BOOL, kept(|k| k.got_fish));
+            o.add(18, INT, x("Moistness", 2400));
+        }
+        ("glow_squid", _) => o.add(17, INT, x("DarkTicksRemaining", 0)),
+        ("goat", _) => {
+            o.add(17, BOOL, x("IsScreamingGoat", 0));
+            o.add(18, BOOL, x("HasLeftHorn", 1));
+            o.add(19, BOOL, x("HasRightHorn", 1));
+        }
+        ("panda", _) => {
+            const GENES: [&str; 7] = ["normal", "lazy", "worried", "playful", "brown", "weak", "aggressive"];
+            o.add(20, BYTE, word("MainGene", &GENES, 0));
+            o.add(21, BYTE, word("HiddenGene", &GENES, 0));
+        }
+        ("armadillo", _) => o.add(17, ARMADILLO_STATE, word("state", &["idle", "rolling", "scared", "unrolling"], 0)),
+        ("allay", _) => o.add(17, BOOL, (x("DuplicationCooldown", 0) <= 0) as i32),
+        ("villager" | "wandering_trader", _) => {
+            o.add(17, INT, crate::vanilla::villager::villager(m).map_or(0, |v| v.unhappy));
+            if name == "villager" {
+                o.add(18, VILLAGER_DATA, villager_hash(m));
+            }
+        }
+        ("zombie_villager", _) => {
+            o.add(18, BOOL, (x("DrownedConversionTime", -1) >= 0) as i32);
+            o.add(19, BOOL, kept(|k| k.converting > 0));
+            o.add(20, VILLAGER_DATA, villager_hash(m));
+        }
+        ("zombie" | "husk" | "drowned" | "zombified_piglin", _) => o.add(18, BOOL, (x("DrownedConversionTime", -1) >= 0) as i32),
+        ("hoglin", _) => o.add(17, BOOL, x("IsImmuneToZombification", 0)),
+        ("piglin", _) => {
+            o.add(16, BOOL, x("IsImmuneToZombification", 0));
+            o.add(17, BOOL, m.is_baby as i32);
+        }
+        ("piglin_brute", _) => o.add(16, BOOL, x("IsImmuneToZombification", 0)),
+        ("skeleton", _) => o.add(16, BOOL, (x("StrayConversionTime", -1) >= 0) as i32),
+        ("bogged", _) => o.add(16, BOOL, kept(|k| k.sheared)),
+        ("snow_golem", _) => o.add(16, BYTE, if kept(|k| k.sheared) == 1 { 0 } else { 16 }),
+        ("shulker", _) => {
+            o.add(16, DIRECTION, x("AttachFace", 0));
+            o.add(17, BYTE, x("Peek", 0));
+            o.add(18, BYTE, m.color as i32);
+        }
+        ("phantom", _) => o.add(16, INT, x("size", 0)),
+        ("wither", _) => o.add(19, INT, x("Invul", 0)),
         ("slime" | "magma_cube", MobExtra::Slime { size }) => o.add(16, INT, *size as i32),
         ("creeper", _) => {
             let (dir, ignited) = if let Special::Creeper { dir, ignited, .. } = special { (*dir, *ignited) } else { (-1, false) };
-            o.add(16, INT, dir);
+            o.add(16, INT, if ignited { 1 } else { dir });
             o.add(17, BOOL, m.charged as i32);
             o.add(18, BOOL, ignited as i32);
         }
@@ -117,17 +232,17 @@ pub fn meta(m: &WorldMob) -> Meta {
             o.add(18, BOOL, matches!(special, Special::Enderman { stared: true, .. }) as i32);
         }
         ("spider" | "cave_spider", _) => o.add(16, BYTE, ai.is_some_and(|a| a.h_collision) as i32),
-        ("blaze", _) => {}
         ("bat", _) => o.add(16, BYTE, matches!(special, Special::Bat { resting: true, .. }) as i32),
         ("vex", _) => o.add(16, BYTE, matches!(special, Special::Vex { charging: true, .. }) as i32),
         ("iron_golem", _) => o.add(16, BYTE, m.player_created as i32),
         ("bee", _) => {
-            o.add(17, BYTE, (matches!(special, Special::Bee { stung, .. } if *stung > 0) as i32) << 2);
+            let stung = matches!(special, Special::Bee { stung, .. } if *stung > 0) as i32 | x("HasStung", 0);
+            o.add(17, BYTE, stung << 2 | x("HasNectar", 0) << 3);
             o.add(18, INT, m.anger_ticks as i32);
         }
         ("turtle", _) => {
             let (eggs, laying) = if let Special::Turtle { eggs, laying, .. } = special { (*eggs, *laying > 0) } else { (false, false) };
-            o.add(17, BOOL, eggs as i32);
+            o.add(17, BOOL, eggs as i32 | x("has_egg", 0));
             o.add(18, BOOL, laying as i32);
         }
         ("witch", _) => o.add(17, BOOL, matches!(special, Special::Witch { drinking, .. } if *drinking > 0) as i32),
@@ -136,32 +251,84 @@ pub fn meta(m: &WorldMob) -> Meta {
     o
 }
 
+/// `Fox.getTrustedEntities`
+fn trusted(m: &WorldMob, i: usize) -> Option<u128> {
+    let Some(Tag::List(l)) = m.keep.as_ref()?.nbt.as_ref()?.get("Trusted") else { return None };
+    match l.get(i) {
+        Some(Tag::IntArray(a)) if a.len() == 4 => Some(a.iter().fold(0u128, |u, v| u << 32 | *v as u32 as u128)),
+        _ => None,
+    }
+}
+
+pub const VILLAGER_TYPES: [&str; 7] = ["desert", "jungle", "plains", "savanna", "snow", "swamp", "taiga"];
+pub const PROFESSIONS: [&str; 15] = [
+    "none", "armorer", "butcher", "cartographer", "cleric", "farmer", "fisherman", "fletcher", "leatherworker", "librarian", "mason", "nitwit", "shepherd",
+    "toolsmith", "weaponsmith",
+];
+
+/// Type, profession and level of a villager.
+pub fn villager_data(m: &WorldMob) -> (i32, i32, i32) {
+    crate::vanilla::villager::villager(m).map_or((2, 0, 1), |v| (v.kind as i32, v.profession as i32, v.level as i32))
+}
+
+fn villager_hash(m: &WorldMob) -> i32 {
+    let (t, p, l) = villager_data(m);
+    t | p << 8 | l << 16
+}
+
 /// Value the client assumes without being told.
 fn default_of(e: &(u8, u8, i32), name: &str) -> i32 {
-    match e.0 {
-        1 => 300,
-        9 => 1f32.to_bits() as i32,
-        _ if e.1 == ROTATIONS => 0,
-        16 if e.1 == INT => {
-            if name == "creeper" {
-                -1
-            } else {
-                1
-            }
-        }
+    match (e.0, name) {
+        (1, _) => 300,
+        (9, _) => 1f32.to_bits() as i32,
+        (16, "creeper") => -1,
+        (16, "slime" | "magma_cube") => 1,
+        (16, "snow_golem") | (18, "shulker") => 16,
+        (17, "cow" | "chicken" | "frog" | "salmon") | (18, "pig") | (19, "cat") | (22, "wolf") => crate::mob_ai::default_variant(name),
+        (23, "wolf") => 2,
+        (18, "dolphin") => 2400,
+        (18 | 19, "goat") | (17, "allay") => 1,
+        (20, "wolf") | (22, "cat") => 14,
+        _ if e.1 == VILLAGER_DATA => 2 | 1 << 16,
         _ => 0,
     }
 }
 
 /// An entry of a mob; what does not fit into its number is looked up.
 fn write_mob_entry(w: &mut PacketWriter, e: &(u8, u8, i32), m: &WorldMob) {
-    if e.1 == ROTATIONS {
-        w.write_u8(e.0);
-        w.write_varint(ROTATIONS as i32);
-        let r = armor_stand::stand(m).map_or([0.0; 3], |s| s.pose[(e.0 - 16) as usize]);
-        r.iter().for_each(|v| w.write_f32(*v));
-    } else {
-        write_entry(w, e, m.ext.as_deref().map(|x| &x.effects));
+    if !matches!(e.1, ROTATIONS | OPT_COMPONENT | OPT_LIVING_REF | LONG | VILLAGER_DATA) {
+        return write_entry(w, e, m.ext.as_deref().map(|x| &x.effects));
+    }
+    w.write_u8(e.0);
+    w.write_varint(e.1 as i32);
+    match e.1 {
+        ROTATIONS => {
+            let r = armor_stand::stand(m).map_or([0.0; 3], |s| s.pose[(e.0 - 16) as usize]);
+            r.iter().for_each(|v| w.write_f32(*v));
+        }
+        OPT_COMPONENT => {
+            w.write_bool(m.custom_name().is_some());
+            match m.keep.as_ref().and_then(|k| k.nbt.as_ref()).and_then(|n| n.get("CustomName")) {
+                Some(t) => crate::vanilla::server_state::component(t).write_nbt(w),
+                None => {
+                    if let Some(n) = m.custom_name() {
+                        atomic_protocol::text::Text::lit(n.to_string()).write_nbt(w);
+                    }
+                }
+            }
+        }
+        OPT_LIVING_REF => {
+            let u = if m.def().name == "fox" { trusted(m, (e.0 - 19) as usize) } else { m.owner_uuid.map(|u| u.as_u128()) };
+            w.write_bool(u.is_some());
+            if let Some(u) = u {
+                w.write_uuid(uuid::Uuid::from_u128(u));
+            }
+        }
+        LONG => w.write_varlong(e.2 as i64),
+        _ => {
+            let (t, p, l) = villager_data(m);
+            [t, p, l].iter().for_each(|v| w.write_varint(*v));
+        }
     }
 }
 
@@ -205,17 +372,10 @@ impl TenantRuntime {
         let mut out = vec![encode_spawn_entity(m.entity_id, m.uuid, m.entity_type(), x, y, z, m.yaw, pitch, comp)];
         let data = meta(m);
         let name = m.def().name;
-        let custom = m.custom_name();
         let entries = || data.entries().iter().filter(|e| e.2 != default_of(e, name));
-        if custom.is_some() || entries().next().is_some() {
+        if entries().next().is_some() {
             out.push(build_packet(play_cb::SET_ENTITY_DATA, comp, |w| {
                 w.write_varint(m.entity_id);
-                if let Some(n) = custom {
-                    w.write_u8(2);
-                    w.write_varint(6);
-                    w.write_bool(true);
-                    w.write_nbt_text(n);
-                }
                 entries().for_each(|e| write_mob_entry(w, e, m));
                 w.write_u8(0xFF);
             }));
@@ -232,13 +392,16 @@ impl TenantRuntime {
     }
 }
 
-/// Attributes clients are told about: health, speed and everything modified.
+/// Attributes clients are told about: everything the mob has an instance of.
 pub fn synced_attributes(m: &WorldMob) -> Vec<at::AttrOverride> {
     let mut l = crate::vanilla::equipment::mob_attributes(m);
-    l.retain(|o| at::syncable(o.attr));
-    for a in [at::attr::MOVEMENT_SPEED, at::attr::MAX_HEALTH] {
-        at::get_mut(&mut l, a);
+    crate::vanilla::entity_state::mob_instances(m).iter().for_each(|o| {
+        at::get_mut(&mut l, o.attr);
+    });
+    if m.def().name != "ender_dragon" {
+        at::get_mut(&mut l, at::attr::MOVEMENT_SPEED);
     }
+    l.retain(|o| at::syncable(o.attr));
     l
 }
 
@@ -368,10 +531,15 @@ pub fn send_changes(c: &mut Cx) {
             let m = c.m();
             let state = attribute_state(m);
             if state.0 != s.attributes.0 {
-                let mut l = synced_attributes(m);
-                let gone = s.attributes.1 & !state.1;
-                l.extend((0..64).filter(|a| gone >> a & 1 != 0).map(|a| at::AttrOverride { attr: a, base: None, modifiers: Vec::new() }));
-                out.push(at::encode_attributes(id, AttrHolder::Mob(m.entity_type_id), &l, comp));
+                // Only what is different now
+                let now = synced_attributes(m);
+                let old = &c.ai().sent_attributes;
+                let mut l: Vec<at::AttrOverride> = now.iter().filter(|o| at::get(old, o.attr) != Some(o)).cloned().collect();
+                l.extend(old.iter().filter(|o| at::get(&now, o.attr).is_none()).map(|o| at::AttrOverride { attr: o.attr, base: None, modifiers: Vec::new() }));
+                if !l.is_empty() {
+                    out.push(at::encode_attributes(id, AttrHolder::Mob(m.entity_type_id), &l, comp));
+                }
+                c.aim().sent_attributes = now;
                 s.attributes = state;
             }
         }
@@ -389,6 +557,17 @@ pub fn send_changes(c: &mut Cx) {
             }));
             s.data = data;
         }
+    }
+    // LivingEntity.detectEquipmentUpdates
+    if c.m().equipment != c.ai().sent_gear {
+        let slots = |e: &Option<Box<[ItemStack; 8]>>| e.as_deref().copied().unwrap_or([ItemStack::EMPTY; 8]);
+        let (now, old) = (slots(&c.m().equipment), slots(&c.ai().sent_gear));
+        let l: Vec<(u8, ItemStack)> = (0..8).filter(|k| now[*k] != old[*k]).map(|k| (k as u8, now[k])).collect();
+        if !l.is_empty() {
+            out.push(encode_equipment(id, &l, comp));
+        }
+        let gear = c.m().equipment.clone();
+        c.aim().sent_gear = gear;
     }
     c.aim().sent = s;
     c.aim().impulse = false;

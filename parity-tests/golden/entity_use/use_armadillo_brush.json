@@ -1,0 +1,160 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "commands.data.entity.query(OracleA, {id: \"minecraft:brush\", count: 1, components: {\"minecraft:damage\": 16}})"
+        ],
+        "nbt": {
+          "AbsorptionAmount=": "0.0f",
+          "Age=": "0",
+          "AgeLocked=": "0b",
+          "Air=": "300s",
+          "Brain=": "{memories: {}}",
+          "CanPickUpLoot=": "0b",
+          "DeathTime=": "0s",
+          "FallFlying=": "0b",
+          "Fire=": "0s",
+          "ForcedAge=": "0",
+          "Health=": "12.0f",
+          "HurtByTimestamp=": "0",
+          "HurtTime=": "0s",
+          "InLove=": "0",
+          "Invulnerable=": "0b",
+          "LeftHanded=": "0b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoAI=": "1b",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PersistenceRequired=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.0,
+            2.5
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Tags=": "[\"t\"]",
+          "attributes=": [
+            "{base: 0.14d, id: \"minecraft:movement_speed\"}"
+          ],
+          "fall_distance=": "0.0d",
+          "state=": "\"idle\""
+        },
+        "seen": {
+          "events": [
+            [
+              "remove",
+              [
+                "type69#1"
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(item.minecraft.armadillo_scute, 1s)",
+        "commands.data.entity.query(item.minecraft.armadillo_scute, {id: \"minecraft:armadillo_scute\", count: 1})"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "type69#1": {
+            "8": "7:01d5060000"
+          }
+        },
+        "events": [
+          [
+            "add",
+            "type69#1",
+            160.5,
+            120.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            "chat",
+            {
+              "translate": "chat.type.advancement.task",
+              "with": [
+                {
+                  "click_event": {
+                    "action": "suggest_command",
+                    "command": "/tell OracleA"
+                  },
+                  "hover_event": {
+                    "action": "show_entity",
+                    "id": "minecraft:player",
+                    "name": "OracleA"
+                  },
+                  "insertion": "OracleA",
+                  "text": "OracleA"
+                },
+                {
+                  "color": "green",
+                  "translate": "chat.square_brackets",
+                  "with": [
+                    {
+                      "hover_event": {
+                        "action": "show_text",
+                        "value": {
+                          "color": "green",
+                          "extra": [
+                            "",
+                            {
+                              "translate": "advancements.adventure.brush_armadillo.description"
+                            }
+                          ],
+                          "translate": "advancements.adventure.brush_armadillo.title"
+                        }
+                      },
+                      "translate": "advancements.adventure.brush_armadillo.title"
+                    }
+                  ]
+                }
+              ]
+            },
+            false
+          ],
+          [
+            "sound",
+            67,
+            6,
+            [
+              160.5,
+              120.0,
+              2.5
+            ],
+            1.0
+          ]
+        ],
+        "slots": {
+          "0": {
+            "36": "01c80a01000310"
+          }
+        }
+      }
+    }
+  },
+  "content_sha256": "3821a902f2036988000ec5a739236eb163d5bb1b35e79b1450661b721ffb09e0",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.897787+00:00",
+  "scenario_id": "use_armadillo_brush",
+  "scenario_sha256": "00b4e8e5c0103e2dea25fd13a5adb369e86414bd27f20569c368fc04a6912444",
+  "schema_version": 1
+}

@@ -28,14 +28,19 @@ pub enum BoatStatus {
 pub struct VehiclePhys {
     pub on_ground: bool,
     pub in_water: bool,
-    status: BoatStatus,
-    water_level: f64,
-    land_friction: f32,
-    last_yd: f64,
-    out_of_control: u8,
-    bubble_time: u8,
-    bubble_down: bool,
-    flipped: bool,
+    pub status: BoatStatus,
+    pub water_level: f64,
+    pub land_friction: f32,
+    pub last_yd: f64,
+    pub out_of_control: u8,
+    pub bubble_time: u8,
+    pub bubble_down: bool,
+    pub flipped: bool,
+    pub collided: bool,
+    /// `MinecartFurnace`: ticks of fuel left and the way it pushes.
+    pub no_gravity: bool,
+    pub fuel: i32,
+    pub push: [f64; 2],
 }
 
 /// What the server must do after a vehicle tick.
@@ -44,6 +49,8 @@ pub struct VehicleStep {
     pub eject: bool,
     /// A rail under the cart whose state depends on it (detector rail).
     pub detector: Option<BlockPos>,
+    /// A TNT minecart on a powered activator rail.
+    pub prime: bool,
 }
 
 const BOAT: (f64, f64) = (1.375, 0.5625);
@@ -218,7 +225,7 @@ pub fn tick_boat(w: &TenantWorld, v: &mut VehicleEntity) -> VehicleStep {
         }
         status = BoatStatus::InWater;
     } else {
-        let mut dy = -0.04;
+        let mut dy = if v.phys.no_gravity { 0.0 } else { -0.04 };
         let mut lift = 0.0;
         let mut f = 0.05f32;
         match status {
@@ -429,6 +436,24 @@ fn move_along_track(w: &TenantWorld, v: &mut VehicleEntity, pos: &mut [f64; 3], 
     }
     // applyNaturalSlowdown
     let slow = if v.passenger_eid.is_none() { 0.96 } else { 0.997 };
+    if v.kind == VehicleKind::FurnaceMinecart {
+        let [px, pz] = v.phys.push;
+        let len = (px * px + pz * pz).sqrt();
+        if len * len > 1.0e-7 {
+            let h2 = vel[0] * vel[0] + vel[2] * vel[2];
+            if len * len > 1.0e-4 && h2 > 0.001 {
+                // The push turns the way it goes
+                let k = (px * vel[0] + pz * vel[2]) / h2;
+                let (x, z) = (vel[0] * k, vel[2] * k);
+                let l = (x * x + z * z).sqrt();
+                v.phys.push = if l < 1.0e-5 { [0.0; 2] } else { [x / l * len, z / l * len] };
+            }
+            let s = if v.phys.in_water { 0.1 } else { 1.0 };
+            *vel = [(vel[0] * 0.8 + v.phys.push[0]) * s, 0.0, (vel[2] * 0.8 + v.phys.push[1]) * s];
+        } else {
+            *vel = [vel[0] * 0.98, 0.0, vel[2] * 0.98];
+        }
+    }
     *vel = [vel[0] * slow, 0.0, vel[2] * slow];
     if v.phys.in_water {
         let s = 0.95f32 as f64;
@@ -479,8 +504,13 @@ pub fn tick_minecart(w: &TenantWorld, v: &mut VehicleEntity) -> VehicleStep {
     let mut step = VehicleStep::default();
     let mut pos = [v.x, v.y, v.z];
     let mut vel = [v.vx, v.vy, v.vz];
-    vel[1] -= if v.phys.in_water { 0.005 } else { 0.04 };
+    vel[1] -= if v.phys.no_gravity { 0.0 } else if v.phys.in_water { 0.005 } else { 0.04 };
     let max = if v.phys.in_water { 0.2 } else { 0.4 };
+    let furnace = v.kind == VehicleKind::FurnaceMinecart;
+    let max = if furnace { max * if v.phys.in_water { 0.75 } else { 0.5 } } else { max };
+    if furnace {
+        v.phys.fuel = (v.phys.fuel - 1).max(0);
+    }
     let rp = rail_pos(w, pos[0], pos[1], pos[2]);
     let st = w.get_block(rp);
     if is_rail(st) {
@@ -488,6 +518,9 @@ pub fn tick_minecart(w: &TenantWorld, v: &mut VehicleEntity) -> VehicleStep {
         let name = atomic_data::block_def_for_state(st).name;
         if name == "activator_rail" && v.kind == VehicleKind::Minecart {
             step.eject = atomic_data::block_state::get_property(st, "powered") == Some("true");
+        }
+        if name == "activator_rail" && v.kind == VehicleKind::TntMinecart {
+            step.prime = atomic_data::block_state::get_property(st, "powered") == Some("true");
         }
     } else {
         // comeOffTrack
@@ -497,6 +530,7 @@ pub fn tick_minecart(w: &TenantWorld, v: &mut VehicleEntity) -> VehicleStep {
         }
         let r = entity_move(w, &mut pos, &mut vel, CART, false);
         v.phys.on_ground = r.on_ground;
+        v.phys.collided = r.horizontal_collision;
         if !r.on_ground {
             vel = [vel[0] * 0.95, vel[1] * 0.95, vel[2] * 0.95];
         }
@@ -528,6 +562,9 @@ pub fn tick_minecart(w: &TenantWorld, v: &mut VehicleEntity) -> VehicleStep {
     }
     (v.x, v.y, v.z) = (pos[0], pos[1], pos[2]);
     (v.vx, v.vy, v.vz) = (vel[0], vel[1], vel[2]);
+    if furnace && v.phys.fuel <= 0 {
+        v.phys.push = [0.0; 2];
+    }
     step
 }
 

@@ -55,9 +55,8 @@ impl Blast {
 }
 
 fn mob_dims(g: &TenantInner, i: usize) -> (f64, f64) {
-    let m = &g.mobs[i];
-    let s = if m.is_baby { 0.5 } else { 1.0 };
-    (m.def().width as f64 * s, m.def().height as f64 * s)
+    let (w, h, _) = crate::mob::dims(&g.mobs[i]);
+    (w, h)
 }
 
 impl TenantRuntime {

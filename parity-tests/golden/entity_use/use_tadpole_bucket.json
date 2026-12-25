@@ -1,0 +1,105 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "commands.data.entity.query(OracleA, {id: \"minecraft:tadpole_bucket\", count: 1, components: {\"minecraft:bucket_entity_data\": {NoGravity: 1b, Age: 3, Health: 6.0f, NoAI: 1b, AgeLocked: 0b}}})"
+        ],
+        "nbt": [
+          "argument.entity.notfound.entity"
+        ],
+        "seen": {}
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {
+        "events": [
+          [
+            "chat",
+            {
+              "translate": "chat.type.advancement.task",
+              "with": [
+                {
+                  "click_event": {
+                    "action": "suggest_command",
+                    "command": "/tell OracleA"
+                  },
+                  "hover_event": {
+                    "action": "show_entity",
+                    "id": "minecraft:player",
+                    "name": "OracleA"
+                  },
+                  "insertion": "OracleA",
+                  "text": "OracleA"
+                },
+                {
+                  "color": "green",
+                  "translate": "chat.square_brackets",
+                  "with": [
+                    {
+                      "hover_event": {
+                        "action": "show_text",
+                        "value": {
+                          "color": "green",
+                          "extra": [
+                            "",
+                            {
+                              "translate": "advancements.husbandry.tadpole_in_a_bucket.description"
+                            }
+                          ],
+                          "translate": "advancements.husbandry.tadpole_in_a_bucket.title"
+                        }
+                      },
+                      "translate": "advancements.husbandry.tadpole_in_a_bucket.title"
+                    }
+                  ]
+                }
+              ]
+            },
+            false
+          ],
+          [
+            "remove",
+            [
+              "T"
+            ]
+          ],
+          [
+            "sound",
+            223,
+            6,
+            [
+              160.5,
+              120.0,
+              2.5
+            ],
+            1.0
+          ]
+        ],
+        "slots": {
+          "0": {
+            "36": "01d3070100320a0500064865616c746840c000000100094e6f47726176697479010100044e6f414901030003416765000000030100094167654c6f636b65640000"
+          }
+        }
+      }
+    }
+  },
+  "content_sha256": "c66db912b78a62f5816a2d2ad5c9ca02ef5c8a6ba2c89ee13e7da5c349b032e8",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.903793+00:00",
+  "scenario_id": "use_tadpole_bucket",
+  "scenario_sha256": "7fd0816679af038b282ac3de36849d94594fb296be0e3596f23468c5681c47ba",
+  "schema_version": 1
+}

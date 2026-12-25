@@ -1,0 +1,161 @@
+{
+  "category": "entity_use",
+  "checks": {
+    "after_0": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "arguments.nbtpath.nothing_found(SelectedItem)"
+        ],
+        "nbt": {
+          "Air=": "300s",
+          "Facing=": "3b",
+          "Fire=": "0s",
+          "Fixed=": "0b",
+          "Invisible=": "0b",
+          "Invulnerable=": "0b",
+          "Item=": "{id: \"minecraft:clock\", count: 1}",
+          "ItemDropChance=": "1.0f",
+          "ItemRotation=": "1b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.5,
+            2.031
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Tags=": "[\"t\"]",
+          "block_pos=": [
+            0,
+            0,
+            2
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "after_1": {
+      "kind": "exact",
+      "value": {
+        "hand": [
+          "arguments.nbtpath.nothing_found(SelectedItem)"
+        ],
+        "nbt": {
+          "Air=": "300s",
+          "Facing=": "3b",
+          "Fire=": "0s",
+          "Fixed=": "0b",
+          "Invisible=": "0b",
+          "Invulnerable=": "0b",
+          "Item=": "{id: \"minecraft:clock\", count: 1}",
+          "ItemDropChance=": "1.0f",
+          "ItemRotation=": "2b",
+          "Motion=": "[0.0d, 0.0d, 0.0d]",
+          "NoGravity=": "1b",
+          "OnGround=": "0b",
+          "PortalCooldown=": "0",
+          "Pos=": [
+            0.5,
+            0.5,
+            2.031
+          ],
+          "Rotation=": "[0.0f, 0.0f]",
+          "Tags=": "[\"t\"]",
+          "block_pos=": [
+            0,
+            0,
+            2
+          ],
+          "fall_distance=": "0.0d"
+        },
+        "seen": {}
+      }
+    },
+    "others_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "others_1": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "use_0": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "T": {
+            "10": "1:01",
+            "9": "7:01f1070000"
+          }
+        },
+        "events": [
+          [
+            "sound",
+            816,
+            6,
+            [
+              160.5,
+              120.5,
+              2.0
+            ],
+            1.0
+          ]
+        ]
+      }
+    },
+    "use_1": {
+      "kind": "exact",
+      "value": {
+        "data": {
+          "T": {
+            "10": "1:02"
+          }
+        },
+        "events": [
+          [
+            "chat",
+            {
+              "color": "red",
+              "extra": [
+                {
+                  "translate": "arguments.nbtpath.nothing_found",
+                  "with": [
+                    "SelectedItem"
+                  ]
+                }
+              ],
+              "text": ""
+            },
+            false
+          ],
+          [
+            "sound",
+            816,
+            6,
+            [
+              160.5,
+              120.5,
+              2.0
+            ],
+            1.0
+          ]
+        ]
+      }
+    }
+  },
+  "content_sha256": "de3a1f13fd12808f8d1a47bf44b79e434bfbf50b388411eda077762592b5866c",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T12:32:04.940901+00:00",
+  "scenario_id": "use_frame_turn",
+  "scenario_sha256": "e63ef3c1631f0c21b06382530b70efcdb8de30c6ab177e3500dca1ad2274f4b3",
+  "schema_version": 1
+}

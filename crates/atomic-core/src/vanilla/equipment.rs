@@ -173,8 +173,7 @@ pub fn add_modifiers(list: &mut Vec<AttrOverride>, equipment: &[ItemStack]) {
 pub fn mob_attributes(m: &WorldMob) -> Vec<AttrOverride> {
     let mut out = match &m.ext {
         Some(e) => {
-            let effs: Vec<(u8, u8)> = e.effects.list.iter().map(|x| (x.effect_id, x.amplifier)).collect();
-            at::with_effect_modifiers(&e.attributes, &effs)
+            at::with_effect_modifiers(&e.attributes, &e.effects.applied())
         }
         None => Vec::new(),
     };

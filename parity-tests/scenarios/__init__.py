@@ -11,6 +11,7 @@ from .command_output import get_scenarios as get_command_output
 from .commands import get_scenarios as get_commands
 from .crafting import get_scenarios as get_crafting
 from .entities_physics import get_scenarios as get_entities_physics
+from .entities import get_scenarios as get_entities
 from .fluids import get_scenarios as get_fluids
 from .inventory import get_scenarios as get_inventory
 from .loot import get_scenarios as get_loot
@@ -42,4 +43,5 @@ def get_handwritten_scenarios() -> list[Scenario]:
     out.extend(get_loot())
     out.extend(get_mob_physics())
     out.extend(get_machines())
+    out.extend(get_entities())
     return out

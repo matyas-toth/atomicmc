@@ -158,6 +158,7 @@ pub mod play_cb {
     pub const SET_HELD_SLOT: i32 = 0x62;
     pub const SET_PASSENGERS: i32 = 0x64;
     pub const SET_TIME: i32 = 0x6A;
+    pub const SOUND_ENTITY: i32 = 0x6D;
     pub const SOUND: i32 = 0x6E;
     pub const SYSTEM_CHAT: i32 = 0x72;
     pub const SET_CURSOR_ITEM: i32 = 0x59;
