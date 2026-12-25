@@ -19,16 +19,169 @@
         "commands.data.merge.failed"
       ]
     },
+    "02_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.data.merge.failed",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "03_data get storage test:t": {
       "kind": "exact",
       "value": [
         "commands.data.storage.query(test:t, {c: [1, 2, 3], b: \"two\", a: 1, l: [{n: 1}, {m: 3, n: 2}], d: {e: {f: 5b}}})"
       ]
     },
+    "03_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "c",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "1",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "2",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "3",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "b",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "two",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "a",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "1",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "l",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "n",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "1",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "m",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "3",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "n",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "2",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "d",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "e",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "f",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "5",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "b",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "04_data get storage test:t a": {
       "kind": "exact",
       "value": [
         "commands.data.storage.query(test:t, 1)"
+      ]
+    },
+    "04_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "1",
+            {
+              "color": "gold"
+            }
+          ]
+        ]
       ]
     },
     "05_data get storage test:t a 2.5": {
@@ -43,10 +196,48 @@
         "commands.data.storage.query(test:t, \"two\")"
       ]
     },
+    "06_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "two",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
     "07_data get storage test:t c": {
       "kind": "exact",
       "value": [
         "commands.data.storage.query(test:t, [1, 2, 3])"
+      ]
+    },
+    "07_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "1",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "2",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "3",
+            {
+              "color": "gold"
+            }
+          ]
+        ]
       ]
     },
     "08_data get storage test:t c[1]": {
@@ -55,10 +246,36 @@
         "commands.data.storage.query(test:t, 2)"
       ]
     },
+    "08_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "2",
+            {
+              "color": "gold"
+            }
+          ]
+        ]
+      ]
+    },
     "09_data get storage test:t c[-1]": {
       "kind": "exact",
       "value": [
         "commands.data.storage.query(test:t, 3)"
+      ]
+    },
+    "09_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "3",
+            {
+              "color": "gold"
+            }
+          ]
+        ]
       ]
     },
     "10_data get storage test:t c[7]": {
@@ -67,10 +284,36 @@
         "arguments.nbtpath.nothing_found(c[7])"
       ]
     },
+    "10_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "arguments.nbtpath.nothing_found(c[7])",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "11_data get storage test:t c[]": {
       "kind": "exact",
       "value": [
         "commands.data.get.multiple"
+      ]
+    },
+    "11_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.data.get.multiple",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "12_data get storage test:t d": {
@@ -79,10 +322,60 @@
         "commands.data.storage.query(test:t, {e: {f: 5b}})"
       ]
     },
+    "12_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "e",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "f",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "5",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "b",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "13_data get storage test:t d.e.f": {
       "kind": "exact",
       "value": [
         "commands.data.storage.query(test:t, 5b)"
+      ]
+    },
+    "13_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "5",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "b",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "14_data get storage test:t l[{n:2}].m": {
@@ -91,10 +384,36 @@
         "commands.data.storage.query(test:t, 3)"
       ]
     },
+    "14_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "3",
+            {
+              "color": "gold"
+            }
+          ]
+        ]
+      ]
+    },
     "15_data get storage test:t l[{n:9}].m": {
       "kind": "exact",
       "value": [
         "arguments.nbtpath.nothing_found(l[{n:9}])"
+      ]
+    },
+    "15_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "arguments.nbtpath.nothing_found(l[{n:9}])",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "16_data get storage test:t l[].n": {
@@ -103,16 +422,72 @@
         "commands.data.get.multiple"
       ]
     },
+    "16_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.data.get.multiple",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "17_data get storage test:t nope": {
       "kind": "exact",
       "value": [
         "arguments.nbtpath.nothing_found(nope)"
       ]
     },
+    "17_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "arguments.nbtpath.nothing_found(nope)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "18_data get storage test:t c[": {
       "kind": "exact",
       "value": [
         "command.exception(Index 26 out of bounds for length 26)\n... test:t c[command.context.here"
+      ]
+    },
+    "18_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.exception(Index 26 out of bounds for length 26)\n... test:t c[command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "... test:t c[command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/data get storage test:t c["
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "19_data modify storage test:t a set value 7": {
@@ -125,6 +500,19 @@
       "kind": "exact",
       "value": [
         "commands.data.merge.failed"
+      ]
+    },
+    "20_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.data.merge.failed",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "21_data modify storage test:t c append value 4": {
@@ -151,6 +539,19 @@
         "commands.data.modify.invalid_index(99)"
       ]
     },
+    "24_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.data.modify.invalid_index(99)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "25_data modify storage test:t c append value \"s\"": {
       "kind": "exact",
       "value": [
@@ -163,6 +564,19 @@
         "commands.data.modify.expected_list(7)"
       ]
     },
+    "26_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.data.modify.expected_list(7)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "27_data modify storage test:t d merge value {g:1}": {
       "kind": "exact",
       "value": [
@@ -173,6 +587,19 @@
       "kind": "exact",
       "value": [
         "commands.data.modify.expected_object(5)"
+      ]
+    },
+    "28_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.data.modify.expected_object(5)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "29_data modify storage test:t c set from storage test:t l": {
@@ -205,6 +632,19 @@
         "commands.data.modify.invalid_substring(5, 9)"
       ]
     },
+    "33_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.data.modify.invalid_substring(5, 9)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "34_data modify storage test:t x.y.z set value 1": {
       "kind": "exact",
       "value": [
@@ -229,10 +669,234 @@
         "arguments.nbtpath.nothing_found(Nope)"
       ]
     },
+    "37_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "arguments.nbtpath.nothing_found(Nope)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "38_data get storage test:t": {
       "kind": "exact",
       "value": [
         "commands.data.storage.query(test:t, {c: [{n: 1}, {m: 3, n: 2}], b: \"two\", a: 7, l: [{n: 8}, {m: 3, n: 8}], x: {y: {z: 1}}, d: {e: {f: 5b}, g: 1}, h: 20.0f, s: \"tw\"})"
+      ]
+    },
+    "38_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "c",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "n",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "1",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "m",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "3",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "n",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "2",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "b",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "two",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "a",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "7",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "l",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "n",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "8",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "m",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "3",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "n",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "8",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "x",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "y",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "z",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "1",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "d",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "e",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "f",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "5",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "b",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "g",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "1",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "h",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "20.0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "f",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "s",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "tw",
+            {
+              "color": "green"
+            }
+          ]
+        ]
       ]
     },
     "39_data remove storage test:t x.y": {
@@ -247,6 +911,19 @@
         "commands.data.merge.failed"
       ]
     },
+    "40_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.data.merge.failed",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "41_data remove storage test:t l[0]": {
       "kind": "exact",
       "value": [
@@ -257,6 +934,37 @@
       "kind": "exact",
       "value": [
         "commands.data.storage.query(test:t, [{m: 3, n: 8}])"
+      ]
+    },
+    "42_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "m",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "3",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "n",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "8",
+            {
+              "color": "gold"
+            }
+          ]
+        ]
       ]
     },
     "43_data remove storage test:t l[]": {
@@ -271,10 +979,204 @@
         "commands.data.storage.query(test:t, {c: [{n: 1}, {m: 3, n: 2}], b: \"two\", a: 7, l: [], x: {}, d: {e: {f: 5b}, g: 1}, h: 20.0f, s: \"tw\"})"
       ]
     },
+    "44_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "c",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "n",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "1",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "m",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "3",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "n",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "2",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "b",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "two",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "a",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "7",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "l",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "x",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "d",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "e",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "f",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "5",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "b",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "g",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "1",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "h",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "20.0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "f",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "s",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "tw",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
     "45_data merge storage test:t {a:}": {
       "kind": "exact",
       "value": [
         "snbt.parser.expected_unquoted_string\n...test:t {a:}command.context.here"
+      ]
+    },
+    "45_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "snbt.parser.expected_unquoted_string\n...test:t {a:}command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...test:t {a:}command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/data merge storage test:t {a:}"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "}",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "46_data merge storage test:t [1]": {
@@ -283,16 +1185,46 @@
         "argument.nbt.expected.compound\n...test:t [1]command.context.here"
       ]
     },
+    "46_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.nbt.expected.compound\n...test:t [1]command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...test:t [1]command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/data merge storage test:t [1]"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "tick_freeze_supported": {
       "kind": "exact",
       "value": true
     }
   },
-  "content_sha256": "063b44723d5a3fb3b80e82d83ee32c9132765c41d81ab8c7dcc8797245a76287",
+  "content_sha256": "f246ce191e22c30bba18192858f767880926fc4732f7e1fb9a973ba5a9e2d143",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T16:44:02.129122+00:00",
+  "recorded_at": "2026-12-25T21:44:18.034730+00:00",
   "scenario_id": "cmd_output_storage",
-  "scenario_sha256": "95917d8fcfbf76890d54cbccd5338cd6d9c2dd551206d25c0e8da8de419fdbb6",
+  "scenario_sha256": "6a80b900add5217967e102a47b77df9b652f867033578c3255146ece6de9f5d0",
   "schema_version": 1
 }

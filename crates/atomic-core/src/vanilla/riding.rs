@@ -37,7 +37,7 @@ pub(crate) struct Body {
     pub yaw: f32,
     pub w: f64,
     pub h: f64,
-    kind: &'static str,
+    pub kind: &'static str,
     /// Size compared with the type's normal one.
     scale: f64,
     player: bool,

@@ -25,6 +25,8 @@ pub struct ClientInfo {
     pub left_handed: bool,
     /// Where the connection comes from.
     pub address: Option<std::net::IpAddr>,
+    /// `ChatVisiblity`: everything, only messages of the system, nothing
+    pub chat: u8,
 }
 
 impl ClientInfo {
@@ -379,7 +381,7 @@ impl TenantRuntime {
         p.gamemode = mode;
         p.flying = mode == 3 || p.flying && mode == 1;
         let abilities = encode_player_abilities(ability_flags(mode, p.flying), 0.05, 0.1, comp);
-        let _ = p.tx.try_send(abilities);
+        let _ = p.tx.try_send(abilities.clone());
         let info = encode_player_info_gamemode(p.uuid, mode, comp);
         for o in g.players.values() {
             let _ = o.tx.try_send(info.clone());
@@ -390,6 +392,7 @@ impl TenantRuntime {
         } else {
             self.set_camera(g, eid, None);
         }
+        let _ = g.players[&eid].tx.try_send(abilities);
         true
     }
 

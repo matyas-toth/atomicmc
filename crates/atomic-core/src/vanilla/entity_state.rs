@@ -297,8 +297,7 @@ pub fn keep(kind: &str, nbt: &Compound) -> Option<Box<Compound>> {
     let mut out = Compound::new();
     for (k, v) in &nbt.0 {
         let live = LIVE.contains(&k.as_str()) && (s.living || !NOT_LIVE_FOR_THINGS.contains(&k.as_str())) && !(s.living && k == "OnGround");
-        // A plain name is a field of living things.
-        if live || s.living && k == "CustomName" && matches!(v, Tag::String(_)) {
+        if live || s.living && k == "CustomName" {
             continue;
         }
         if s.living && matches!(k.as_str(), "CustomNameVisible" | "Silent" | "NoGravity" | "Glowing" | "Invulnerable") {
@@ -785,7 +784,7 @@ fn save_mob(m: &WorldMob, c: &mut Compound, now: i64) {
         on("NoAI", x.no_ai && mob);
         on("PersistenceRequired", x.persistence_required && mob);
         if let Some(n) = x.custom_name.as_ref().filter(|_| c.get("CustomName").is_none()) {
-            c.put("CustomName", Tag::String(n.clone()));
+            c.put("CustomName", super::server_state::name_tag(n));
         }
         if !x.tags.is_empty() {
             c.put("Tags", tags_tag(&x.tags));
@@ -1104,7 +1103,7 @@ pub fn load_mob(mob: &mut WorldMob, nbt: &Compound) {
         x.invulnerable = on("Invulnerable").unwrap_or(x.invulnerable);
         x.custom_name_visible = on("CustomNameVisible").unwrap_or(x.custom_name_visible);
         if let Some(n) = nbt.get("CustomName") {
-            x.custom_name = Some(super::server_state::component(n).to_plain());
+            x.custom_name = Some(super::server_state::raw_name(n));
         }
         if let Some(Tag::List(tags)) = nbt.get("Tags") {
             x.tags = tags.iter().filter_map(|t| t.as_str().map(str::to_string)).collect();
@@ -1413,7 +1412,7 @@ impl TenantRuntime {
 
     /// Display name of an entity that was just made.
     pub(crate) fn name_of(&self, g: &TenantInner, eid: i32) -> Text {
-        g.entity_view(eid).map_or(Text::lit(""), |v| v.plain_name())
+        g.entity_view(eid).map_or(Text::lit(""), |v| v.display_name())
     }
 }
 

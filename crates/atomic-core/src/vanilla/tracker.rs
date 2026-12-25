@@ -244,6 +244,9 @@ fn others(g: &TenantInner, only: Option<i32>) -> Vec<Seen> {
                 if e.phys.damage > 0.0 {
                     w.put(10, 3, |w| w.write_f32(e.phys.damage));
                 }
+                for (k, on) in e.phys.paddles.iter().enumerate().filter(|p| *p.1) {
+                    w.put(11 + k as u8, 8, |w| w.write_bool(*on));
+                }
                 if e.phys.fuel > 0 {
                     w.put(13, 8, |w| w.write_bool(true));
                 }

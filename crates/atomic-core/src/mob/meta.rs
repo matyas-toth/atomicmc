@@ -340,13 +340,8 @@ fn write_mob_entry(w: &mut PacketWriter, e: &(u8, u8, i32), m: &WorldMob) {
         }
         OPT_COMPONENT => {
             w.write_bool(m.custom_name().is_some());
-            match m.keep.as_ref().and_then(|k| k.nbt.as_ref()).and_then(|n| n.get("CustomName")) {
-                Some(t) => crate::vanilla::server_state::component(t).write_nbt(w),
-                None => {
-                    if let Some(n) = m.custom_name() {
-                        atomic_protocol::text::Text::lit(n.to_string()).write_nbt(w);
-                    }
-                }
+            if let Some(n) = m.custom_name() {
+                crate::vanilla::cmd_more::shown_name(n).write_nbt(w);
             }
         }
         OPT_LIVING_REF => {

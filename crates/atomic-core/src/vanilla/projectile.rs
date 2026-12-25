@@ -365,6 +365,15 @@ impl TenantRuntime {
         let face = Dir::ALL[h.face as usize % 6];
         let st = g.world_for_mut(dim).get_block(h.pos);
         self.block_projectile_hit(g, dim, h, st, kind, fire, owner, interner);
+        if atomic_data::block_def_for_state(st).name == "target" && g.players.contains_key(&owner) {
+            let power = atomic_data::block_state::get_property(g.world_for_mut(dim).get_block(h.pos), "power").and_then(|v| v.parse::<f64>().ok()).unwrap_or(0.0);
+            self.award_custom(g, owner, "target_hit", 1);
+            let arrow = g.subject(id);
+            self.criterion(g, owner, "target_hit", &|g, w, me| {
+                super::advancements::within(&w["signal_strength"], power)
+                    && (w["projectile"].is_null() || arrow.as_ref().is_some_and(|a| super::advancements::about(g, &w["projectile"], a, me.pos)))
+            });
+        }
         match kind {
             ProjectileKind::Arrow { .. } | ProjectileKind::Trident { .. } => {
                 let pitch = 1.2 / (g.world_for_mut(dim).rand_f32() * 0.2 + 0.9);

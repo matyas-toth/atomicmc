@@ -1,6 +1,24 @@
 {
   "category": "command_output",
   "checks": {
+    "00_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.cow",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:cow",
+                "name": "entity.minecraft.cow"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
     "00_summon cow 163 120 3 {NoAI:1b,Tags:[c]}": {
       "kind": "exact",
       "value": [
@@ -13,10 +31,58 @@
         "commands.data.entity.query(entity.minecraft.cow, 10.0f)"
       ]
     },
+    "01_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.cow",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:cow",
+                "name": "entity.minecraft.cow"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            "10.0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "f",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "02_data get entity @e[tag=c,limit=1] Health 10": {
       "kind": "exact",
       "value": [
         "commands.data.entity.get(Health, entity.minecraft.cow, 10.00, 100)"
+      ]
+    },
+    "02_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.cow",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:cow",
+                "name": "entity.minecraft.cow"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
       ]
     },
     "03_data get entity @e[tag=c] Tags": {
@@ -25,10 +91,65 @@
         "argument.entity.toomany\ndata get entity @e[tag=c] Tagscommand.context.here"
       ]
     },
+    "03_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.entity.toomany\ndata get entity @e[tag=c] Tagscommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "data get entity @e[tag=c] Tagscommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/data get entity @e[tag=c] Tags"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "data get entity @e[tag=c] Tags",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "04_data merge entity @e[tag=c,limit=1] {Health:5f}": {
       "kind": "exact",
       "value": [
         "commands.data.entity.modified(entity.minecraft.cow)"
+      ]
+    },
+    "04_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.cow",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:cow",
+                "name": "entity.minecraft.cow"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
       ]
     },
     "05_data merge entity @e[tag=c,limit=1] {Health:5f}": {
@@ -37,10 +158,41 @@
         "commands.data.merge.failed"
       ]
     },
+    "05_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.data.merge.failed",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "06_data modify entity @e[tag=c,limit=1] Health set value 7f": {
       "kind": "exact",
       "value": [
         "commands.data.entity.modified(entity.minecraft.cow)"
+      ]
+    },
+    "06_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.cow",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:cow",
+                "name": "entity.minecraft.cow"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
       ]
     },
     "07_data modify entity @e[tag=c,limit=1] Tags append value \"z\"": {
@@ -49,10 +201,58 @@
         "commands.data.entity.modified(entity.minecraft.cow)"
       ]
     },
+    "07_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.cow",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:cow",
+                "name": "entity.minecraft.cow"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
     "08_data get entity @e[tag=c,limit=1] Tags": {
       "kind": "exact",
       "value": [
         "commands.data.entity.query(entity.minecraft.cow, [\"c\", \"z\"])"
+      ]
+    },
+    "08_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.cow",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:cow",
+                "name": "entity.minecraft.cow"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            "c",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "z",
+            {
+              "color": "green"
+            }
+          ]
+        ]
       ]
     },
     "09_data remove entity @e[tag=c,limit=1] Tags[0]": {
@@ -61,10 +261,52 @@
         "commands.data.entity.modified(entity.minecraft.cow)"
       ]
     },
+    "09_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.cow",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:cow",
+                "name": "entity.minecraft.cow"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
     "10_data get entity @e[tag=z,limit=1] Tags": {
       "kind": "exact",
       "value": [
         "commands.data.entity.query(entity.minecraft.cow, [\"z\"])"
+      ]
+    },
+    "10_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.cow",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:cow",
+                "name": "entity.minecraft.cow"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            "z",
+            {
+              "color": "green"
+            }
+          ]
+        ]
       ]
     },
     "11_data remove entity @e[tag=z,limit=1] Nope": {
@@ -73,10 +315,36 @@
         "commands.data.merge.failed"
       ]
     },
+    "11_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.data.merge.failed",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "12_data merge entity @s {Health:5f}": {
       "kind": "exact",
       "value": [
         "commands.data.entity.invalid"
+      ]
+    },
+    "12_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.data.entity.invalid",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "13_data get entity @e[type=nothing]": {
@@ -85,10 +353,84 @@
         "argument.entity.options.type.invalid(minecraft:nothing)\n...y @e[type=nothing]command.context.here"
       ]
     },
+    "13_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.entity.options.type.invalid(minecraft:nothing)\n...y @e[type=nothing]command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...y @e[type=nothing]command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/data get entity @e[type=nothing]"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "nothing]",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "14_data get entity @e": {
       "kind": "exact",
       "value": [
         "argument.entity.toomany\ndata get entity @ecommand.context.here"
+      ]
+    },
+    "14_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.entity.toomany\ndata get entity @ecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "data get entity @ecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/data get entity @e"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "data get entity @e",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "15_data get entity nobody": {
@@ -97,10 +439,41 @@
         "argument.entity.notfound.entity"
       ]
     },
+    "15_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.entity.notfound.entity",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "16_kill @e[tag=z]": {
       "kind": "exact",
       "value": [
         "commands.kill.success.single(entity.minecraft.cow)"
+      ]
+    },
+    "16_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.cow",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:cow",
+                "name": "entity.minecraft.cow"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
       ]
     },
     "tick_freeze_supported": {
@@ -108,11 +481,11 @@
       "value": true
     }
   },
-  "content_sha256": "5e0da5b35f8940f2ef55efed6f1f83d8d1147f872a01f5c515b88867b70f7960",
+  "content_sha256": "d0db7e79d24ba31debc0cad14d58ed6c352cbae9599885313ee85c16b4a39532",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T16:44:02.130120+00:00",
+  "recorded_at": "2026-12-25T21:44:18.038864+00:00",
   "scenario_id": "cmd_output_entity_data",
-  "scenario_sha256": "bd16256b9312392b98ae2dee0147051fef21972c03576501318890204a5edd53",
+  "scenario_sha256": "a28dd068e4e9015e4f306818934c3c3bba69a1069bea224c028fd6c432673da6",
   "schema_version": 1
 }

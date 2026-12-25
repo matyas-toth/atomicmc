@@ -49,16 +49,103 @@
         "argument.resource.not_found(minecraft:nonsense, minecraft:attribute)\n...s nonsense getcommand.context.here"
       ]
     },
+    "07_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.resource.not_found(minecraft:nonsense, minecraft:attribute)\n...s nonsense getcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...s nonsense getcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/attribute @s nonsense get"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "get",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "08_attribute @s follow_range get": {
       "kind": "exact",
       "value": [
         "commands.attribute.failed.no_attribute(OracleA, attribute.name.follow_range)"
       ]
     },
+    "08_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.attribute.failed.no_attribute(OracleA, attribute.name.follow_range)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "09_attribute @s horse_jump_strength get": {
       "kind": "exact",
       "value": [
         "argument.resource.not_found(minecraft:horse_jump_strength, minecraft:attribute)\n...p_strength getcommand.context.here"
+      ]
+    },
+    "09_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.resource.not_found(minecraft:horse_jump_strength, minecraft:attribute)\n...p_strength getcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...p_strength getcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/attribute @s horse_jump_strength get"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "get",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "10_attribute @s max_health modifier add test:a 5 add_value": {
@@ -71,6 +158,19 @@
       "kind": "exact",
       "value": [
         "commands.attribute.failed.modifier_already_present(test:a, attribute.name.max_health, OracleA)"
+      ]
+    },
+    "11_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.attribute.failed.modifier_already_present(test:a, attribute.name.max_health, OracleA)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "12_attribute @s max_health get": {
@@ -95,6 +195,19 @@
       "kind": "exact",
       "value": [
         "commands.attribute.failed.no_modifier(attribute.name.max_health, OracleA, test:b)"
+      ]
+    },
+    "15_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.attribute.failed.no_modifier(attribute.name.max_health, OracleA, test:b)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "16_attribute @s max_health modifier add test:b 0.5 add_multipli": {
@@ -127,6 +240,19 @@
         "commands.attribute.failed.no_modifier(attribute.name.max_health, OracleA, test:a)"
       ]
     },
+    "20_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.attribute.failed.no_modifier(attribute.name.max_health, OracleA, test:a)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "21_attribute @s max_health modifier remove test:b": {
       "kind": "exact",
       "value": [
@@ -145,6 +271,61 @@
         "argument.entity.options.type.invalid(minecraft:nothing)\n...e @e[type=nothing,limit=1] max_health getcommand.context.here"
       ]
     },
+    "23_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.entity.options.type.invalid(minecraft:nothing)\n...e @e[type=nothing,limit=1] max_health getcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...e @e[type=nothing,limit=1] max_health getcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/attribute @e[type=nothing,limit=1] max_health get"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "nothing,limit=1] max_health get",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
+    "24_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.marker",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:marker",
+                "name": "entity.minecraft.marker"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
     "24_summon marker 160 121 0 {Tags:[k]}": {
       "kind": "exact",
       "value": [
@@ -157,10 +338,41 @@
         "commands.attribute.failed.entity(entity.minecraft.marker)"
       ]
     },
+    "25_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.attribute.failed.entity(entity.minecraft.marker)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "26_kill @e[tag=k]": {
       "kind": "exact",
       "value": [
         "commands.kill.success.single(entity.minecraft.marker)"
+      ]
+    },
+    "26_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.marker",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:marker",
+                "name": "entity.minecraft.marker"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
       ]
     },
     "tick_freeze_supported": {
@@ -168,11 +380,11 @@
       "value": true
     }
   },
-  "content_sha256": "1230a84ddef7ddef08248de8d7310c4d8243844540c2310055bdbd445e273b1b",
+  "content_sha256": "b4b861cdceef1e5a7b00c098dbe3abe6180fa70a301f4e4d3ad939ff855c5200",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T16:44:02.131122+00:00",
+  "recorded_at": "2026-12-25T21:44:18.041057+00:00",
   "scenario_id": "cmd_output_attributes",
-  "scenario_sha256": "dcf300440fd90b010ce1847c1afff0dc6697e0517f090438c4bae95fb682e9e3",
+  "scenario_sha256": "8166f18737e53d0ba10047caf8720b4bcb7cf06da92bfab528eb2e5d7b6e3c70",
   "schema_version": 1
 }

@@ -45,12 +45,22 @@ pub fn plain_name(s: &ItemStack) -> String {
     atomic_world::vdata::require("item_names")[name].as_str().unwrap_or(name).to_string()
 }
 
+/// A way to the one that sends a waypoint.
+fn transmitter(g: &TenantInner, eid: i32) -> Option<Text> {
+    let v = g.entity_view(eid)?;
+    let (x, y, z) = (v.pos.0.floor() as i32, v.pos.1.floor() as i32, v.pos.2.floor() as i32);
+    let color = g.players.get(&eid).and_then(|p| p.locator.as_ref()).and_then(|i| i.0).unwrap_or(0xFFFFFF);
+    Some(
+        v.holder_display()
+            .suggest(&format!("/execute in {} run tp @s {x} {y} {z}", v.dim.registry_name()))
+            .hover_text(&Text::tr("chat.coordinates.tooltip", vec![]))
+            .color(&format!("#{:06X}", color & 0xFFFFFF)),
+    )
+}
+
 /// The component a custom name was written as.
 pub fn shown_name(c: &str) -> Text {
-    match super::nbt::parse_snbt(c) {
-        Ok(t @ (super::nbt::Tag::Compound(_) | super::nbt::Tag::List(_))) => super::server_state::component(&t),
-        _ => Text::lit(c),
-    }
+    super::server_state::component(&super::server_state::name_tag(c))
 }
 
 /// `SlotRanges.nameToIds`
@@ -263,10 +273,13 @@ impl TenantRuntime {
             "ban-ip" | "pardon-ip" => self.cmd_ban_ip(g, eid, root == "ban-ip", a),
             "version" | "ver" | "about" => {
                 let msg = match a {
-                    [] => format!("This server is running AtomicMC for Minecraft {}", atomic_protocol::MC_VERSION),
-                    _ => "This server is not running any plugin by that name.\nUse /plugins to get a list of plugins.".into(),
+                    [] => Text::lit(format!("This server is running AtomicMC for Minecraft {}", atomic_protocol::MC_VERSION)),
+                    _ => Text::Concat(vec![
+                        Text::lit("This server is not running any plugin by that name.\n"),
+                        Text::lit("Use /plugins to get a list of plugins.").suggest("/plugins"),
+                    ]),
                 };
-                self.cmd_success(g, eid, Text::lit(msg), false);
+                self.cmd_success(g, eid, msg, false);
                 Ok(())
             }
             _ => return false,
@@ -446,7 +459,7 @@ impl TenantRuntime {
             full.extend([Text::lit(" "), Text::tr(format!("enchantment.level.{level}"), vec![])]);
         }
         let (kind, last) = if one { ("single", l[0].display_name()) } else { ("multiple", n(l.len())) };
-        self.cmd_success(g, eid, tr(&format!("enchant.success.{kind}"), vec![Text::Concat(full), last]), true);
+        self.cmd_success(g, eid, tr(&format!("enchant.success.{kind}"), vec![Text::Concat(full).color(if def.name.ends_with("_curse") { "red" } else { "gray" }), last]), true);
         Ok(())
     }
 
@@ -607,7 +620,7 @@ impl TenantRuntime {
                 let msg = if l.is_empty() {
                     tr("waypoint.list.empty", vec![dim])
                 } else {
-                    tr("waypoint.list.success", vec![n(l.len()), dim, format_list(l.iter().map(|e| self.name_of(g, *e)).collect())])
+                    tr("waypoint.list.success", vec![n(l.len()), dim, format_list(l.iter().filter_map(|e| transmitter(g, *e)).collect())])
                 };
                 self.cmd_success(g, eid, msg, false);
                 Ok(())
@@ -709,9 +722,19 @@ impl TenantRuntime {
 
     fn cmd_datapack(&self, g: &mut TenantInner, eid: i32, a: &[&str]) -> R {
         const PACKS: [(&str, &str); 3] = [("vanilla", "builtin"), ("file/bukkit", "world"), ("paper", "builtin")];
+        // `PackLocationInfo.createChatLink`
         let link = |p: &(&str, &str)| {
             let source = Text::tr(format!("pack.source.{}", p.1), vec![]);
-            Text::tr("chat.square_brackets", vec![Text::tr("pack.nameAndSource", vec![Text::lit(p.0), source])])
+            let (title, about) = match p.0 {
+                "vanilla" => (Text::tr("dataPack.vanilla.name", vec![]), Text::tr("dataPack.vanilla.description", vec![])),
+                "paper" => (Text::lit("paper"), Text::lit("Built-in Paper Datapack")),
+                _ => (Text::lit("bukkit"), Text::lit("Data pack for resources provided by Bukkit plugins")),
+            };
+            let id = if p.0.contains('/') { format!("\"{}\"", p.0) } else { p.0.to_string() };
+            Text::tr("chat.square_brackets", vec![Text::tr("pack.nameAndSource", vec![Text::lit(p.0), source]).color("gray")])
+                .color("green")
+                .insertion(&id)
+                .hover_text(&Text::Concat(vec![title, Text::lit("\n"), about]))
         };
         match a {
             ["list", rest @ ..] => {

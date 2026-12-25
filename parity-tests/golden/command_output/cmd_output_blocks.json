@@ -13,6 +13,19 @@
         "commands.setblock.success(165, 120, 5)"
       ]
     },
+    "02_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.setblock.failed",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "02_setblock 165 120 5 stone": {
       "kind": "exact",
       "value": [
@@ -25,10 +38,84 @@
         "commands.setblock.success(165, 120, 5)"
       ]
     },
+    "04_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.block.property.invalid(minecraft:oak_stairs, up, facing)\n...rs[facing=up]command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...rs[facing=up]command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/setblock 165 120 5 oak_stairs[facing=up]"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "up]",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "04_setblock 165 120 5 oak_stairs[facing=up]": {
       "kind": "exact",
       "value": [
         "argument.block.property.invalid(minecraft:oak_stairs, up, facing)\n...rs[facing=up]command.context.here"
+      ]
+    },
+    "05_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.block.property.unknown(minecraft:oak_stairs, nonsense)\n...ak_stairs[nonsense=up]command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...ak_stairs[nonsense=up]command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/setblock 165 120 5 oak_stairs[nonsense=up]"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "nonsense=up]",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "05_setblock 165 120 5 oak_stairs[nonsense=up]": {
@@ -37,10 +124,77 @@
         "argument.block.property.unknown(minecraft:oak_stairs, nonsense)\n...ak_stairs[nonsense=up]command.context.here"
       ]
     },
+    "06_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.block.property.duplicate(facing, minecraft:oak_stairs)\n...cing=west,facing=east]command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...cing=west,facing=east]command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/setblock 165 120 5 oak_stairs[facing=west,facing=east]"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "facing=east]",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "06_setblock 165 120 5 oak_stairs[facing=west,facing=east]": {
       "kind": "exact",
       "value": [
         "argument.block.property.duplicate(facing, minecraft:oak_stairs)\n...cing=west,facing=east]command.context.here"
+      ]
+    },
+    "07_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.block.property.novalue(minecraft:oak_stairs, facing)\n...irs[facingcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...irs[facingcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/setblock 165 120 5 oak_stairs[facing"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "07_setblock 165 120 5 oak_stairs[facing": {
@@ -49,10 +203,60 @@
         "argument.block.property.novalue(minecraft:oak_stairs, facing)\n...irs[facingcommand.context.here"
       ]
     },
+    "08_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.block.id.invalid(minecraft:nonsense)\n...165 120 5 nonsensecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...165 120 5 nonsensecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/setblock 165 120 5 nonsense"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "nonsense",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "08_setblock 165 120 5 nonsense": {
       "kind": "exact",
       "value": [
         "argument.block.id.invalid(minecraft:nonsense)\n...165 120 5 nonsensecommand.context.here"
+      ]
+    },
+    "09_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.setblock.failed",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "09_setblock 165 120 5 dirt keep": {
@@ -67,10 +271,36 @@
         "commands.setblock.success(165, 120, 5)"
       ]
     },
+    "11_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.setblock.failed",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "11_setblock 165 120 5 dirt replace": {
       "kind": "exact",
       "value": [
         "commands.setblock.failed"
+      ]
+    },
+    "12_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.pos.outofworld",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "12_setblock 165 400 5 dirt": {
@@ -79,10 +309,36 @@
         "argument.pos.outofworld"
       ]
     },
+    "13_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.pos.outofworld",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "13_setblock 165 -65 5 dirt": {
       "kind": "exact",
       "value": [
         "argument.pos.outofworld"
+      ]
+    },
+    "14_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.pos.unloaded",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "14_setblock 30000000 5 5 dirt": {
@@ -101,6 +357,128 @@
       "kind": "exact",
       "value": [
         "commands.data.block.query(165, 120, 5, {z: 5, id: \"minecraft:chest\", y: 120, x: 165, Items: [{Slot: 0b, id: \"minecraft:stone\", count: 3}], components: {}})"
+      ]
+    },
+    "16_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "z",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "5",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "id",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:chest",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "y",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "120",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "x",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "165",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "Items",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "Slot",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "b",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "id",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:stone",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "count",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "3",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "components",
+            {
+              "color": "aqua"
+            }
+          ]
+        ]
+      ]
+    },
+    "17_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.setblock.failed",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "17_setblock 165 120 5 chest{Items:[{Slot:0b,id:stone,count:3}]}": {
@@ -127,6 +505,19 @@
         "commands.fill.failed"
       ]
     },
+    "20_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.fill.failed",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "21_fill 164 120 4 166 122 6 dirt replace stone": {
       "kind": "exact",
       "value": [
@@ -137,6 +528,19 @@
       "kind": "exact",
       "value": [
         "commands.fill.failed"
+      ]
+    },
+    "22_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.fill.failed",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "23_fill 164 120 4 166 122 6 oak_planks hollow": {
@@ -175,16 +579,42 @@
         "commands.fill.success(27)"
       ]
     },
-    "29_fill 0 0 0 100 100 100 stone": {
+    "29_fill 130 0 -20 190 100 40 stone": {
       "kind": "exact",
       "value": [
-        "commands.fill.toobig(32768, 1030301)"
+        "commands.fill.toobig(32768, 375821)"
+      ]
+    },
+    "29_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.fill.toobig(32768, 375821)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "30_fill 164 120 4 166 400 6 stone": {
       "kind": "exact",
       "value": [
         "argument.pos.outofworld"
+      ]
+    },
+    "30_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.pos.outofworld",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "31_clone 160 119 0 162 119 2 164 120 4": {
@@ -197,6 +627,19 @@
       "kind": "exact",
       "value": [
         "commands.clone.overlap"
+      ]
+    },
+    "32_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.clone.overlap",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "33_clone 160 119 0 162 119 2 160 119 1 replace force": {
@@ -217,6 +660,19 @@
         "commands.clone.failed"
       ]
     },
+    "35_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.clone.failed",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "36_clone 164 120 4 166 120 6 164 122 4 replace move": {
       "kind": "exact",
       "value": [
@@ -235,10 +691,23 @@
         "commands.forceload.removed.single([0, 0], minecraft:the_nether)"
       ]
     },
-    "39_clone 0 0 0 100 100 100 164 120 4": {
+    "39_clone 130 0 -20 190 100 40 164 120 4": {
       "kind": "exact",
       "value": [
-        "commands.clone.toobig(32768, 1030301)"
+        "commands.clone.toobig(32768, 375821)"
+      ]
+    },
+    "39_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.clone.toobig(32768, 375821)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "40_fill 164 120 4 166 122 6 air": {
@@ -252,11 +721,11 @@
       "value": true
     }
   },
-  "content_sha256": "5c5373fe3f61b8f329b86bbdc2d73e35b722f442c724ff8c025c89484f439f00",
+  "content_sha256": "01f0540e263391e5a2a3de21c015bd6fdcb6183ddfcc8f27b5e91a56cc435005",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T16:44:02.134645+00:00",
+  "recorded_at": "2026-12-25T21:45:41.549709+00:00",
   "scenario_id": "cmd_output_blocks",
-  "scenario_sha256": "f9f02398a5b71e493d92f3caaf5716cea16a2e74b141a989f233015f96246c02",
+  "scenario_sha256": "d92d7ceb0638008774cbf5dae782464e11a6157827c5f2ccf955104b771f58a8",
   "schema_version": 1
 }

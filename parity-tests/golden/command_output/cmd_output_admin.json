@@ -1,6 +1,19 @@
 {
   "category": "command_output",
   "checks": {
+    "00_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.op.failed",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "00_op OracleA": {
       "kind": "exact",
       "value": [
@@ -25,6 +38,19 @@
         "commands.save.disabled"
       ]
     },
+    "04_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.save.alreadyOff",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "04_save-off": {
       "kind": "exact",
       "value": [
@@ -35,6 +61,19 @@
       "kind": "exact",
       "value": [
         "commands.save.enabled"
+      ]
+    },
+    "06_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.save.alreadyOn",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "06_save-on": {
@@ -73,16 +112,68 @@
         "argument.entity.notfound.player"
       ]
     },
+    "11_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.entity.notfound.player",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "12_ban-ip nonsense": {
       "kind": "exact",
       "value": [
         "commands.banip.invalid"
       ]
     },
+    "12_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.banip.invalid",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "13_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.pardonip.failed",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "13_pardon-ip 1.2.3.4": {
       "kind": "exact",
       "value": [
         "commands.pardonip.failed"
+      ]
+    },
+    "14_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.pardon.failed",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "14_pardon nobody_known_here": {
@@ -95,6 +186,43 @@
       "kind": "exact",
       "value": [
         "commands.whitelist.none"
+      ]
+    },
+    "16_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\npublishcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "publishcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/publish"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "publish",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "16_publish": {
@@ -110,10 +238,150 @@
         "commands.datapack.list.available.none"
       ]
     },
+    "17_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "chat.square_brackets(pack.nameAndSource(vanilla, pack.source.builtin))",
+            {
+              "color": "green",
+              "hover_event": {
+                "action": "show_text",
+                "value": "dataPack.vanilla.name\ndataPack.vanilla.description"
+              },
+              "insertion": "vanilla"
+            }
+          ],
+          [
+            "pack.nameAndSource(vanilla, pack.source.builtin)",
+            {
+              "color": "gray"
+            }
+          ],
+          [
+            ",",
+            {
+              "color": "gray"
+            }
+          ],
+          [
+            "chat.square_brackets(pack.nameAndSource(file/bukkit, pack.source.world))",
+            {
+              "color": "green",
+              "hover_event": {
+                "action": "show_text",
+                "value": "bukkit\nData pack for resources provided by Bukkit plugins"
+              },
+              "insertion": "\"file/bukkit\""
+            }
+          ],
+          [
+            "pack.nameAndSource(file/bukkit, pack.source.world)",
+            {
+              "color": "gray"
+            }
+          ],
+          [
+            ",",
+            {
+              "color": "gray"
+            }
+          ],
+          [
+            "chat.square_brackets(pack.nameAndSource(paper, pack.source.builtin))",
+            {
+              "color": "green",
+              "hover_event": {
+                "action": "show_text",
+                "value": "paper\nBuilt-in Paper Datapack"
+              },
+              "insertion": "paper"
+            }
+          ],
+          [
+            "pack.nameAndSource(paper, pack.source.builtin)",
+            {
+              "color": "gray"
+            }
+          ]
+        ]
+      ]
+    },
     "18_datapack list enabled": {
       "kind": "exact",
       "value": [
         "commands.datapack.list.enabled.success(3, chat.square_brackets(pack.nameAndSource(vanilla, pack.source.builtin)), chat.square_brackets(pack.nameAndSource(file/bukkit, pack.source.world)), chat.square_brackets(pack.nameAndSource(paper, pack.source.builtin)))"
+      ]
+    },
+    "18_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "chat.square_brackets(pack.nameAndSource(vanilla, pack.source.builtin))",
+            {
+              "color": "green",
+              "hover_event": {
+                "action": "show_text",
+                "value": "dataPack.vanilla.name\ndataPack.vanilla.description"
+              },
+              "insertion": "vanilla"
+            }
+          ],
+          [
+            "pack.nameAndSource(vanilla, pack.source.builtin)",
+            {
+              "color": "gray"
+            }
+          ],
+          [
+            ",",
+            {
+              "color": "gray"
+            }
+          ],
+          [
+            "chat.square_brackets(pack.nameAndSource(file/bukkit, pack.source.world))",
+            {
+              "color": "green",
+              "hover_event": {
+                "action": "show_text",
+                "value": "bukkit\nData pack for resources provided by Bukkit plugins"
+              },
+              "insertion": "\"file/bukkit\""
+            }
+          ],
+          [
+            "pack.nameAndSource(file/bukkit, pack.source.world)",
+            {
+              "color": "gray"
+            }
+          ],
+          [
+            ",",
+            {
+              "color": "gray"
+            }
+          ],
+          [
+            "chat.square_brackets(pack.nameAndSource(paper, pack.source.builtin))",
+            {
+              "color": "green",
+              "hover_event": {
+                "action": "show_text",
+                "value": "paper\nBuilt-in Paper Datapack"
+              },
+              "insertion": "paper"
+            }
+          ],
+          [
+            "pack.nameAndSource(paper, pack.source.builtin)",
+            {
+              "color": "gray"
+            }
+          ]
+        ]
       ]
     },
     "19_datapack enable nonsense": {
@@ -122,10 +390,73 @@
         "commands.datapack.unknown(nonsense)"
       ]
     },
+    "19_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.datapack.unknown(nonsense)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "20_datapack disable nonsense": {
       "kind": "exact",
       "value": [
         "commands.datapack.unknown(nonsense)"
+      ]
+    },
+    "20_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.datapack.unknown(nonsense)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "21_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.argument\nreload nonsensecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "reload nonsensecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/reload nonsense"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "nonsense",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "21_reload nonsense": {
@@ -140,6 +471,28 @@
         "commands.stopsound.success.sourceless.any"
       ]
     },
+    "23_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "23_playsound nonsense master @s": {
       "kind": "exact",
       "value": [
@@ -151,11 +504,11 @@
       "value": true
     }
   },
-  "content_sha256": "5f0961aa03600b71f44102f07a4e423746032ce8ff8b8b02bc5782c945282f0e",
+  "content_sha256": "fab23cd0ebb4cd8fb49e5c4229f98a5f4c35a07bd0132598252639ce7fcb7465",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T16:44:02.139157+00:00",
+  "recorded_at": "2026-12-25T21:44:18.064729+00:00",
   "scenario_id": "cmd_output_admin",
-  "scenario_sha256": "66627012906ceab99474fb79c60f822719be83e1b6bc74a04dd39b240a79b95e",
+  "scenario_sha256": "1c9bb16b6a756d1402920aebea0391fb2a6e1b68b01ab640d958aaba37ecad8a",
   "schema_version": 1
 }

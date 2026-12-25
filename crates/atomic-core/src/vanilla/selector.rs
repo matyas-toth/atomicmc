@@ -47,12 +47,23 @@ pub struct EntityView {
     /// (item entities use their item's description id).
     pub display_key: Option<String>,
     /// Prefix, suffix and colour of the entity's team.
+    /// The custom name when it is more than text (see `raw_name`).
+    pub styled: Option<Box<str>>,
     pub affix: Option<Box<(Text, Text, Option<&'static str>)>>,
 }
 
 impl EntityView {
     /// Vanilla `getDisplayName()` flattened: player name, custom name, else `entity.minecraft.<type>`.
     pub fn display_name(&self) -> Text {
+        self.decorated(false)
+    }
+
+    /// `ScoreHolder.getFeedbackDisplayName`: hovering tells the name scores are kept under.
+    pub fn holder_display(&self) -> Text {
+        self.decorated(true)
+    }
+
+    fn decorated(&self, holder: bool) -> Text {
         let plain = self.plain_name();
         let name = match self.affix.as_deref() {
             // PlayerTeam.formatNameForTeam
@@ -65,17 +76,21 @@ impl EntityView {
             }
             None => plain.clone(),
         };
-        match (self.kind, &self.name) {
+        let id = self.uuid.to_string();
+        let (own, name) = match (self.kind, &self.name) {
             // Player.decorateDisplayNameComponent
-            (EntityKind::Player, Some(n)) => {
-                name.suggest(&format!("/tell {n} ")).hover_entity(self.type_name, self.uuid, &plain).insertion(n)
-            }
-            _ => name.hover_entity(self.type_name, self.uuid, &plain).insertion(&self.uuid.to_string()),
-        }
+            (EntityKind::Player, Some(n)) => (n.as_str(), name.suggest(&format!("/tell {n} "))),
+            _ => (id.as_str(), name),
+        };
+        let name = if holder { name.hover_text(&Text::lit(own)) } else { name.hover_entity(self.type_name, self.uuid, &plain) };
+        name.insertion(own)
     }
 
     /// `Entity.getName`
     pub fn plain_name(&self) -> Text {
+        if let Some(n) = &self.styled {
+            return super::cmd_more::shown_name(n);
+        }
         match &self.name {
             Some(n) => Text::lit(n.clone()),
             None => match &self.display_key {
@@ -175,6 +190,7 @@ impl TenantInner {
             let p = &self.players[&eid];
             out.push(EntityView {
                 affix: None,
+                styled: None,
                 kind: EntityKind::Player,
                 eid,
                 uuid: p.uuid,
@@ -191,6 +207,7 @@ impl TenantInner {
                 display_key: None,
             });
         }
+        let fancy = |n: &str| n.starts_with(['{', '[']);
         for m in &self.mobs {
             let def = m.def();
             out.push(EntityView {
@@ -202,13 +219,14 @@ impl TenantInner {
                 pos: (m.x, m.y, m.z),
                 width: def.width as f64 * if m.is_baby { 0.5 } else { 1.0 },
                 height: def.height as f64 * if m.is_baby { 0.5 } else { 1.0 },
-                name: m.custom_name().map(str::to_string),
+                name: m.custom_name().map(|n| if fancy(n) { super::cmd_more::shown_name(n).to_plain() } else { n.to_string() }),
                 gamemode: None,
                 xp_level: None,
                 alive: m.health > 0.0,
                 tags: m.tags().to_vec(),
                 display_key: super::villager::villager(m).filter(|_| def.name == "villager").map(|v| v.name_key()),
                 affix: None,
+                styled: m.custom_name().filter(|n| fancy(n)).map(Into::into),
             });
         }
         for v in &self.vehicles {
@@ -222,6 +240,7 @@ impl TenantInner {
             let (w, h) = entity_dims(tn);
             out.push(EntityView {
                 affix: None,
+                styled: None,
                 kind: EntityKind::Vehicle,
                 eid: v.entity_id,
                 uuid: v.uuid,
@@ -255,11 +274,13 @@ impl TenantInner {
                 tags: Vec::new(),
                 display_key: Some(item_name_key(&it.item)),
                 affix: None,
+                styled: None,
             });
         }
         for t in &self.primed_tnts {
             out.push(EntityView {
                 affix: None,
+                styled: None,
                 kind: EntityKind::Tnt,
                 eid: t.entity_id,
                 uuid: t.uuid,
@@ -293,11 +314,13 @@ impl TenantInner {
                 tags: Vec::new(),
                 display_key: None,
                 affix: None,
+                styled: None,
             });
         }
         for o in &self.xp_orbs {
             out.push(EntityView {
                 affix: None,
+                styled: None,
                 kind: EntityKind::XpOrb,
                 eid: o.entity_id,
                 uuid: o.uuid,
@@ -333,6 +356,7 @@ impl TenantInner {
                 tags: Vec::new(),
                 display_key: None,
                 affix: None,
+                styled: None,
             });
         }
         for ge in &self.generic_entities {
@@ -340,6 +364,7 @@ impl TenantInner {
             let (w, h) = entity_dims(tn);
             out.push(EntityView {
                 affix: None,
+                styled: None,
                 kind: EntityKind::Generic,
                 eid: ge.entity_id,
                 uuid: ge.uuid,
@@ -378,6 +403,7 @@ impl TenantInner {
                 tags: Vec::new(),
                 display_key: None,
                 affix: None,
+                styled: None,
             });
         }
         if !self.extras.is_empty() || !self.generic_entities.is_empty() {
@@ -386,6 +412,7 @@ impl TenantInner {
                     e.tags = self.tags_of(e.eid);
                     if let Some(n) = c.get("CustomName") {
                         e.name = Some(super::server_state::component(n).to_plain());
+                        e.styled = (!matches!(n, super::nbt::Tag::String(_))).then(|| super::server_state::raw_name(n).into());
                     }
                 }
             }

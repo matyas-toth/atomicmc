@@ -1,6 +1,24 @@
 {
   "category": "command_output",
   "checks": {
+    "00_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.oak_boat",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:oak_boat",
+                "name": "entity.minecraft.oak_boat"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
     "00_summon oak_boat 163 120 3 {Tags:[v],Passengers:[{id:\"cow\",No": {
       "kind": "exact",
       "value": [
@@ -13,6 +31,30 @@
         "commands.data.entity.query(entity.minecraft.oak_boat, [\"v\"])"
       ]
     },
+    "01_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.oak_boat",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:oak_boat",
+                "name": "entity.minecraft.oak_boat"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            "v",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
     "02_execute as @e[tag=v] on passengers run data get entity @s Ta": {
       "kind": "exact",
       "value": [
@@ -20,10 +62,77 @@
         "commands.data.entity.query(entity.minecraft.pig, [\"p\"])"
       ]
     },
+    "02_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.cow",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:cow",
+                "name": "entity.minecraft.cow"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            "c",
+            {
+              "color": "green"
+            }
+          ]
+        ],
+        [
+          [
+            "entity.minecraft.pig",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:pig",
+                "name": "entity.minecraft.pig"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            "p",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
     "03_execute as @e[tag=v] on controller run data get entity @s Ta": {
       "kind": "exact",
       "value": [
         "commands.data.entity.query(entity.minecraft.cow, [\"c\"])"
+      ]
+    },
+    "03_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.cow",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:cow",
+                "name": "entity.minecraft.cow"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            "c",
+            {
+              "color": "green"
+            }
+          ]
+        ]
       ]
     },
     "04_execute as @e[tag=c] on owner run say x": {
@@ -52,6 +161,61 @@
         "command.unknown.argument\n...tag=c] on nonsense run say xcommand.context.here"
       ]
     },
+    "09_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.argument\n...tag=c] on nonsense run say xcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...tag=c] on nonsense run say xcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/execute as @e[tag=c] on nonsense run say x"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "nonsense run say x",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
+    "10_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.wolf",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:wolf",
+                "name": "entity.minecraft.wolf"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
     "10_summon wolf 164 120 4 {NoAI:1b,Tags:[w],Owner:[I;258842179,9": {
       "kind": "exact",
       "value": [
@@ -64,10 +228,56 @@
         "commands.data.entity.query(OracleA, 0)"
       ]
     },
+    "11_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ]
+        ]
+      ]
+    },
     "12_damage @e[tag=w,limit=1] 1 mob_attack by @s": {
       "kind": "exact",
       "value": [
         "commands.damage.success(1.0, entity.minecraft.wolf)"
+      ]
+    },
+    "12_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.wolf",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:wolf",
+                "name": "entity.minecraft.wolf"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
       ]
     },
     "13_execute as @e[tag=w] on attacker run data get entity @s Sele": {
@@ -76,10 +286,68 @@
         "commands.data.entity.query(OracleA, 0)"
       ]
     },
+    "13_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ]
+        ]
+      ]
+    },
     "14_execute summon armor_stand run data get entity @s Small": {
       "kind": "exact",
       "value": [
         "commands.data.entity.query(entity.minecraft.armor_stand, 0b)"
+      ]
+    },
+    "14_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.armor_stand",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:armor_stand",
+                "name": "entity.minecraft.armor_stand"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "b",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "15_execute summon nonsense run say x": {
@@ -88,10 +356,65 @@
         "argument.resource.not_found(minecraft:nonsense, minecraft:entity_type)\n...n nonsense run say xcommand.context.here"
       ]
     },
+    "15_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.resource.not_found(minecraft:nonsense, minecraft:entity_type)\n...n nonsense run say xcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...n nonsense run say xcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/execute summon nonsense run say x"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "run say x",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "16_execute summon marker run tag @s add new": {
       "kind": "exact",
       "value": [
         "commands.tag.add.success.single(new, entity.minecraft.marker)"
+      ]
+    },
+    "16_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.marker",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:marker",
+                "name": "entity.minecraft.marker"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
       ]
     },
     "17_execute as @e[tag=new] run data get entity @s Tags": {
@@ -100,16 +423,112 @@
         "commands.data.entity.query(entity.minecraft.marker, [\"new\"])"
       ]
     },
+    "17_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.marker",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:marker",
+                "name": "entity.minecraft.marker"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            "new",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
     "18_execute at @e[tag=w] as @s run tp @e[tag=new] ~ ~ ~": {
       "kind": "exact",
       "value": [
         "commands.teleport.success.location.single(entity.minecraft.marker, 164.500000, 120.000000, 4.500000)"
       ]
     },
+    "18_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.marker",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:marker",
+                "name": "entity.minecraft.marker"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
     "19_data get entity @e[tag=new,limit=1] Pos": {
       "kind": "exact",
       "value": [
         "commands.data.entity.query(entity.minecraft.marker, [164.5d, 120.0d, 4.5d])"
+      ]
+    },
+    "19_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.marker",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:marker",
+                "name": "entity.minecraft.marker"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            "164.5",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "d",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "120.0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "d",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "4.5",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "d",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "20_kill @e[type=!player]": {
@@ -119,16 +538,49 @@
         "commands.kill.success.multiple(6)"
       ]
     },
+    "20_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.wolf",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:wolf",
+                "name": "entity.minecraft.wolf"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "tick_freeze_supported": {
       "kind": "exact",
       "value": true
     }
   },
-  "content_sha256": "356160f28af9cb182cf7e6b9030443f64d4605ef6579bb9d53a85806ca7cbcd0",
+  "content_sha256": "ae47474510cbfc70361726d4d5492a507a94f74794e845caaba85be868ffd9a8",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T16:44:02.123109+00:00",
+  "recorded_at": "2026-12-25T21:44:18.017751+00:00",
   "scenario_id": "cmd_output_execute_relations",
-  "scenario_sha256": "ffd415f5c9ae62c7cb995318202598a80f81b00e4cb799874db01718713c49db",
+  "scenario_sha256": "ecb1cbeab61cd4f26197a0e732b88a2a76005aa68aa9385be0ebe0b361af07a9",
   "schema_version": 1
 }

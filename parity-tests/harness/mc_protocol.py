@@ -40,6 +40,7 @@ CFG_CB_DISCONNECT = 0x02
 CFG_CB_FINISH = 0x03
 CFG_CB_KEEP_ALIVE = 0x04
 CFG_CB_KNOWN_PACKS = 0x0E
+CFG_CB_REGISTRY_DATA = 0x07
 
 # Play Clientbound (verified from MC 1.21.8 packets.json)
 CB_BUNDLE_DELIMITER = 0x00
@@ -55,6 +56,7 @@ CB_CONTAINER_SET_DATA = 0x13
 CB_CONTAINER_SET_SLOT = 0x14
 CB_DAMAGE_EVENT = 0x19
 CB_DISGUISED_CHAT = 0x1D
+CB_PLAYER_CHAT = 0x3A
 CB_ENTITY_EVENT = 0x1E
 CB_ENTITY_POSITION_SYNC = 0x1F
 CB_EXPLODE = 0x20
@@ -300,6 +302,35 @@ def nbt_text_to_plain(val: Any) -> str:
                 parts.append(nbt_text_to_plain(ex))
         return "".join(parts)
     return str(val)
+
+
+def styles(val: Any) -> list[Any]:
+    """Colours, hover texts and clicks of a component: `[plain text, {what: value}]` for every part that has any."""
+    out: list[Any] = []
+
+    def clean(v: Any) -> Any:
+        if isinstance(v, dict):
+            if "text" in v or "translate" in v:
+                return nbt_text_to_plain(v)
+            return {k: clean(v[k]) for k in sorted(v)}
+        if isinstance(v, (list, tuple, bytes, bytearray)):
+            return [clean(x) for x in v]
+        return v
+
+    def walk(v: Any) -> None:
+        if isinstance(v, (list, tuple)):
+            for x in v:
+                walk(x)
+        elif isinstance(v, dict):
+            own = {k: clean(x) for k, x in v.items() if k not in ("", "text", "translate", "with", "extra", "type")}
+            if own:
+                out.append([nbt_text_to_plain(v), {k: own[k] for k in sorted(own)}])
+            for k in ("", "with", "extra"):
+                if k in v:
+                    walk(v[k])
+
+    walk(val)
+    return out
 
 
 def read_slot(r: PacketReader) -> dict[str, Any] | None:
@@ -653,6 +684,9 @@ class ProtocolClient:
         self._announce_loaded = False
         self.events: list[dict[str, Any]] = []
         self.chat_log: list[str] = []
+        # The same messages with everything that is not plain text (see `styles`).
+        self.chat_styles: list[list[Any]] = []
+        self.chat_types: list[str] = []
         self.touched_rules: set[str] = set()
         self._seq: int = 1
         self._closed: bool = False
@@ -816,6 +850,14 @@ class ProtocolClient:
                     + pack_str(MC_VERSION)
                 )
                 client._send_packet(CFG_SB_KNOWN_PACKS, kp)
+            elif pid == CFG_CB_REGISTRY_DATA:
+                r = PacketReader(payload)
+                if r.read_str() == "minecraft:chat_type":
+                    client.chat_types = []
+                    for _ in range(r.read_varint()):
+                        client.chat_types.append(r.read_str())
+                        if r.read_bool():
+                            r.read_nbt()
             elif pid == CFG_CB_KEEP_ALIVE:
                 ka_id = PacketReader(payload).read_i64()
                 client._send_packet(CFG_SB_KEEP_ALIVE, struct.pack(">q", ka_id))
@@ -850,6 +892,7 @@ class ProtocolClient:
     def clear_capture(self) -> None:
         self.events.clear()
         self.chat_log.clear()
+        self.chat_styles.clear()
 
     def drain(self, duration: float = 0.15) -> int:
         """Read & process all incoming packets for `duration` seconds."""
@@ -1361,10 +1404,36 @@ class ProtocolClient:
                 )
             elif pid == CB_SYSTEM_CHAT:
                 r = PacketReader(payload)
-                text = nbt_text_to_plain(r.read_nbt())
+                message = r.read_nbt()
+                text = nbt_text_to_plain(message)
                 overlay = r.read_bool() if r.remaining() > 0 else False
                 self.chat_log.append(text)
+                self.chat_styles.append(styles(message))
                 self._emit("system_chat", text=text, overlay=overlay)
+            elif pid in (CB_DISGUISED_CHAT, CB_PLAYER_CHAT):
+                r = PacketReader(payload)
+                if pid == CB_PLAYER_CHAT:
+                    r.read_varint(), r.read_uuid(), r.read_varint()
+                    if r.read_bool():
+                        r.read_bytes(256)
+                    message = r.read_str()
+                    r.read_i64(), r.read_i64()
+                    for _ in range(r.read_varint()):
+                        if r.read_varint() == 0:
+                            r.read_bytes(256)
+                    if r.read_bool():
+                        message = r.read_nbt()
+                    r.read_varint()
+                else:
+                    message = r.read_nbt()
+                kind = r.read_varint() - 1
+                name = r.read_nbt()
+                target = r.read_nbt() if r.read_bool() else None
+                kind_name = self.chat_types[kind].removeprefix("minecraft:") if 0 <= kind < len(self.chat_types) else str(kind)
+                shown = [nbt_text_to_plain(x) for x in (name, target, message) if x is not None]
+                self.chat_log.append(f"[{kind_name}] " + " | ".join(shown))
+                self.chat_styles.append(styles([name, target or "", message]))
+                self._emit("chat", chat_type=kind_name, signed=pid == CB_PLAYER_CHAT, text=shown)
             elif pid == CB_BOSS_EVENT:
                 r = PacketReader(payload)
                 buuid = r.read_uuid()

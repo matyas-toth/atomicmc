@@ -481,6 +481,33 @@ pub fn encode_system_chat_text(text: &crate::text::Text, overlay: bool, compress
     })
 }
 
+/// `ClientboundPlayerChatPacket` of a message nobody signed. `index` counts what this client was sent.
+pub fn encode_player_chat(
+    index: i32,
+    sender: Uuid,
+    message: &str,
+    (sent, salt): (i64, i64),
+    chat_type_id: i32,
+    sender_name: &crate::text::Text,
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_cb::PLAYER_CHAT, compression, |w| {
+        w.write_varint(index);
+        w.write_uuid(sender);
+        w.write_varint(0);
+        w.write_bool(false); // signature
+        w.write_str(message);
+        w.write_i64(sent);
+        w.write_i64(salt);
+        w.write_varint(0); // last seen
+        w.write_bool(false); // unsigned content
+        w.write_varint(0); // passes the filter
+        w.write_varint(chat_type_id + 1);
+        sender_name.write_nbt(w);
+        w.write_bool(false);
+    })
+}
+
 /// `ClientboundDisguisedChatPacket(message, ChatType.Bound(chatType, name, target))`.
 /// `chat_type_id` is the index in the `minecraft:chat_type` registry sent during configuration.
 pub fn encode_disguised_chat(
@@ -905,7 +932,7 @@ pub fn write_slot(w: &mut PacketWriter, item: ItemStack) {
     let has_unbreak = extra.as_ref().map(|e| e.unbreakable).unwrap_or(false);
     let encode = |name: &str, value: &str| COMPONENT_ENCODER.get().and_then(|f| f(name, value));
     let mut others: Vec<Vec<u8>> = extra.iter().flat_map(|e| &e.components).filter_map(|(k, v)| encode(k, v)).collect();
-    let styled = extra.as_ref().and_then(|e| e.custom_name.as_deref()).filter(|n| n.starts_with('{')).and_then(|n| encode("custom_name", n));
+    let styled = extra.as_ref().and_then(|e| e.custom_name.as_deref()).filter(|n| n.starts_with(['{', '['])).and_then(|n| encode("custom_name", n));
     let has_name = styled.is_none() && extra.as_ref().and_then(|e| e.custom_name.as_deref()).is_some();
     others.extend(styled);
     let has_lore = extra.as_ref().map(|e| !e.lore.is_empty()).unwrap_or(false);

@@ -7,10 +7,40 @@
         "commands.team.list.teams.empty"
       ]
     },
+    "01_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "red",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "red"
+              },
+              "insertion": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "01_team add red": {
       "kind": "exact",
       "value": [
         "commands.team.add.success(chat.square_brackets(red))"
+      ]
+    },
+    "02_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.team.add.duplicate",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "02_team add red": {
@@ -19,10 +49,45 @@
         "commands.team.add.duplicate"
       ]
     },
+    "03_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Blue Team",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "blue"
+              },
+              "insertion": "blue"
+            }
+          ]
+        ]
+      ]
+    },
     "03_team add blue \"Blue Team\"": {
       "kind": "exact",
       "value": [
         "commands.team.add.success(chat.square_brackets(Blue Team))"
+      ]
+    },
+    "04_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Green",
+            {
+              "color": "green",
+              "hover_event": {
+                "action": "show_text",
+                "value": "green"
+              },
+              "insertion": "green"
+            }
+          ]
+        ]
       ]
     },
     "04_team add green {\"text\":\"Green\",\"color\":\"green\"}": {
@@ -31,10 +96,91 @@
         "commands.team.add.success(chat.square_brackets(Green))"
       ]
     },
+    "05_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Blue Team",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "blue"
+              },
+              "insertion": "blue"
+            }
+          ],
+          [
+            ",",
+            {
+              "color": "gray"
+            }
+          ],
+          [
+            "Green",
+            {
+              "color": "green",
+              "hover_event": {
+                "action": "show_text",
+                "value": "green"
+              },
+              "insertion": "green"
+            }
+          ],
+          [
+            ",",
+            {
+              "color": "gray"
+            }
+          ],
+          [
+            "red",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "red"
+              },
+              "insertion": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "05_team list": {
       "kind": "exact",
       "value": [
         "commands.team.list.teams.success(3, chat.square_brackets(Blue Team), chat.square_brackets(Green), chat.square_brackets(red))"
+      ]
+    },
+    "06_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_text",
+                "value": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "red",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "red"
+              },
+              "insertion": "red"
+            }
+          ]
+        ]
       ]
     },
     "06_team join red": {
@@ -43,10 +189,64 @@
         "commands.team.join.success.single(OracleA, chat.square_brackets(red))"
       ]
     },
+    "07_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_text",
+                "value": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "Blue Team",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "blue"
+              },
+              "insertion": "blue"
+            }
+          ]
+        ]
+      ]
+    },
     "07_team join blue OracleA": {
       "kind": "exact",
       "value": [
         "commands.team.join.success.single(OracleA, chat.square_brackets(Blue Team))"
+      ]
+    },
+    "08_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Blue Team",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "blue"
+              },
+              "insertion": "blue"
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "color": "green"
+            }
+          ]
+        ]
       ]
     },
     "08_team list blue": {
@@ -55,10 +255,50 @@
         "commands.team.list.members.success(chat.square_brackets(Blue Team), 1, OracleA)"
       ]
     },
+    "09_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "red",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "red"
+              },
+              "insertion": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "09_team list red": {
       "kind": "exact",
       "value": [
         "commands.team.list.members.empty(chat.square_brackets(red))"
+      ]
+    },
+    "10_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "chat.square_brackets(Blue Team)",
+            {
+              "color": "blue"
+            }
+          ],
+          [
+            "Blue Team",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "blue"
+              },
+              "insertion": "blue"
+            }
+          ]
+        ]
       ]
     },
     "10_team modify blue color blue": {
@@ -67,10 +307,53 @@
         "commands.team.option.color.success(chat.square_brackets(Blue Team), blue)"
       ]
     },
+    "11_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.team.option.color.unchanged",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "11_team modify blue color blue": {
       "kind": "exact",
       "value": [
         "commands.team.option.color.unchanged"
+      ]
+    },
+    "12_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.color.invalid(foo)\n... color foocommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "... color foocommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/team modify blue color foo"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "12_team modify blue color foo": {
@@ -79,10 +362,46 @@
         "argument.color.invalid(foo)\n... color foocommand.context.here"
       ]
     },
+    "13_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "chat.square_brackets(Blue Team)",
+            {
+              "color": "blue"
+            }
+          ],
+          [
+            "Blue Team",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "blue"
+              },
+              "insertion": "blue"
+            }
+          ]
+        ]
+      ]
+    },
     "13_team modify blue friendlyFire false": {
       "kind": "exact",
       "value": [
         "commands.team.option.friendlyfire.disabled(chat.square_brackets(Blue Team))"
+      ]
+    },
+    "14_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.team.option.friendlyfire.alreadyDisabled",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "14_team modify blue friendlyFire false": {
@@ -91,10 +410,46 @@
         "commands.team.option.friendlyfire.alreadyDisabled"
       ]
     },
+    "15_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.team.option.seeFriendlyInvisibles.alreadyEnabled",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "15_team modify blue seeFriendlyInvisibles true": {
       "kind": "exact",
       "value": [
         "commands.team.option.seeFriendlyInvisibles.alreadyEnabled"
+      ]
+    },
+    "16_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "chat.square_brackets(Blue Team)",
+            {
+              "color": "blue"
+            }
+          ],
+          [
+            "Blue Team",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "blue"
+              },
+              "insertion": "blue"
+            }
+          ]
+        ]
       ]
     },
     "16_team modify blue seeFriendlyInvisibles false": {
@@ -103,10 +458,46 @@
         "commands.team.option.seeFriendlyInvisibles.disabled(chat.square_brackets(Blue Team))"
       ]
     },
+    "17_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "chat.square_brackets(Blue Team)",
+            {
+              "color": "blue"
+            }
+          ],
+          [
+            "Blue Team",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "blue"
+              },
+              "insertion": "blue"
+            }
+          ]
+        ]
+      ]
+    },
     "17_team modify blue nametagVisibility never": {
       "kind": "exact",
       "value": [
         "commands.team.option.nametagVisibility.success(chat.square_brackets(Blue Team), team.visibility.never)"
+      ]
+    },
+    "18_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.team.option.nametagVisibility.unchanged",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "18_team modify blue nametagVisibility never": {
@@ -115,10 +506,56 @@
         "commands.team.option.nametagVisibility.unchanged"
       ]
     },
+    "19_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "chat.square_brackets(Blue Team)",
+            {
+              "color": "blue"
+            }
+          ],
+          [
+            "Blue Team",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "blue"
+              },
+              "insertion": "blue"
+            }
+          ]
+        ]
+      ]
+    },
     "19_team modify blue deathMessageVisibility hideForOtherTeams": {
       "kind": "exact",
       "value": [
         "commands.team.option.deathMessageVisibility.success(chat.square_brackets(Blue Team), team.visibility.hideForOtherTeams)"
+      ]
+    },
+    "20_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "chat.square_brackets(Blue Team)",
+            {
+              "color": "blue"
+            }
+          ],
+          [
+            "Blue Team",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "blue"
+              },
+              "insertion": "blue"
+            }
+          ]
+        ]
       ]
     },
     "20_team modify blue collisionRule pushOwnTeam": {
@@ -139,10 +576,46 @@
         "commands.team.option.suffix.success(!)"
       ]
     },
+    "23_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "chat.square_brackets(BB)",
+            {
+              "color": "blue"
+            }
+          ],
+          [
+            "BB",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "blue"
+              },
+              "insertion": "blue"
+            }
+          ]
+        ]
+      ]
+    },
     "23_team modify blue displayName \"BB\"": {
       "kind": "exact",
       "value": [
         "commands.team.option.name.success(chat.square_brackets(BB))"
+      ]
+    },
+    "24_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.team.option.name.unchanged",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "24_team modify blue displayName \"BB\"": {
@@ -151,10 +624,71 @@
         "commands.team.option.name.unchanged"
       ]
     },
+    "25_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "[B] OracleA!",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "color": "blue",
+              "hover_event": {
+                "action": "show_text",
+                "value": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "chat.square_brackets(BB)",
+            {
+              "color": "blue"
+            }
+          ],
+          [
+            "BB",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "blue"
+              },
+              "insertion": "blue"
+            }
+          ]
+        ]
+      ]
+    },
     "25_team join blue": {
       "kind": "exact",
       "value": [
         "commands.team.join.success.single([B] OracleA!, chat.square_brackets(BB))"
+      ]
+    },
+    "26_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "[B] OracleA!",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "color": "blue",
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
       ]
     },
     "26_tag @s add x": {
@@ -163,20 +697,126 @@
         "commands.tag.add.success.single(x, [B] OracleA!)"
       ]
     },
+    "27_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "[B] OracleA!",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "color": "blue",
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "27_tag @s remove x": {
       "kind": "exact",
       "value": [
         "commands.tag.remove.success.single(x, [B] OracleA!)"
       ]
     },
+    "28_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "[B] OracleA!",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "color": "blue",
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "chat.square_brackets(BB)",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/teammsg"
+              },
+              "color": "blue",
+              "hover_event": {
+                "action": "show_text",
+                "value": "chat.type.team.hover"
+              }
+            }
+          ],
+          [
+            "BB",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "blue"
+              },
+              "insertion": "blue"
+            }
+          ]
+        ]
+      ]
+    },
     "28_teammsg hello team": {
       "kind": "exact",
-      "value": []
+      "value": [
+        "[team_msg_command_outgoing] [B] OracleA! | chat.square_brackets(BB) | hello team"
+      ]
+    },
+    "29_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_text",
+                "value": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
     },
     "29_team leave OracleA": {
       "kind": "exact",
       "value": [
         "commands.team.leave.success.single(OracleA)"
+      ]
+    },
+    "30_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.team.empty.unchanged",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "30_team empty blue": {
@@ -185,10 +825,71 @@
         "commands.team.empty.unchanged"
       ]
     },
+    "31_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "[B] OracleA!",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "color": "blue",
+              "hover_event": {
+                "action": "show_text",
+                "value": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "chat.square_brackets(BB)",
+            {
+              "color": "blue"
+            }
+          ],
+          [
+            "BB",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "blue"
+              },
+              "insertion": "blue"
+            }
+          ]
+        ]
+      ]
+    },
     "31_team join blue": {
       "kind": "exact",
       "value": [
         "commands.team.join.success.single([B] OracleA!, chat.square_brackets(BB))"
+      ]
+    },
+    "32_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "chat.square_brackets(BB)",
+            {
+              "color": "blue"
+            }
+          ],
+          [
+            "BB",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "blue"
+              },
+              "insertion": "blue"
+            }
+          ]
+        ]
       ]
     },
     "32_team empty blue": {
@@ -197,10 +898,40 @@
         "commands.team.empty.success(1, chat.square_brackets(BB))"
       ]
     },
+    "33_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "red",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "red"
+              },
+              "insertion": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "33_team remove red": {
       "kind": "exact",
       "value": [
         "commands.team.remove.success(chat.square_brackets(red))"
+      ]
+    },
+    "34_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "team.notFound(nope)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "34_team remove nope": {
@@ -209,10 +940,51 @@
         "team.notFound(nope)"
       ]
     },
+    "35_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "chat.square_brackets(BB)",
+            {
+              "color": "blue"
+            }
+          ],
+          [
+            "BB",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "blue"
+              },
+              "insertion": "blue"
+            }
+          ]
+        ]
+      ]
+    },
     "35_team remove blue": {
       "kind": "exact",
       "value": [
         "commands.team.remove.success(chat.square_brackets(BB))"
+      ]
+    },
+    "36_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Green",
+            {
+              "color": "green",
+              "hover_event": {
+                "action": "show_text",
+                "value": "green"
+              },
+              "insertion": "green"
+            }
+          ]
+        ]
       ]
     },
     "36_team remove green": {
@@ -227,6 +999,36 @@
         "commands.team.list.teams.empty"
       ]
     },
+    "38_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\nteamcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "teamcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/team"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "38_team": {
       "kind": "exact",
       "value": [
@@ -238,11 +1040,11 @@
       "value": true
     }
   },
-  "content_sha256": "1025ebc2cd1ef7b7d242fb919fe5943eb0d32d607dc3f1bcdb2d247bff03b2a8",
+  "content_sha256": "abd3e8236903718af85a4c781e9a9d2f7f373f68f054a58db212c7fdcd6d7d5f",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T16:44:02.106086+00:00",
+  "recorded_at": "2026-12-25T21:44:17.973332+00:00",
   "scenario_id": "cmd_output_team",
-  "scenario_sha256": "2c44c1a3aa6bfaf0d79f14eef05db0fc4a10dccc381b9c41bdc486f99c71c16e",
+  "scenario_sha256": "21f6fb4a1653809503bc6f5774c9d715f13197271864e68991379d32c0e19cca",
   "schema_version": 1
 }

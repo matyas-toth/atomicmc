@@ -190,6 +190,37 @@ impl TenantRuntime {
         self.world_act(g, dim, interner, |w, cx| eng::set_block(w, cx, pos, st, flags, UPDATE_LIMIT))
     }
 
+    /// `DragonEggBlock.teleport`
+    fn egg_escapes(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos, st: u16, interner: &SectionInterner) {
+        self.world_act(g, dim, interner, |w, cx| {
+            for _ in 0..1000 {
+                let mut r = |n: u32| w.rand_int(n) as i32 - w.rand_int(n) as i32;
+                let p = BlockPos::new(pos.x + r(16), pos.y + r(8), pos.z + r(16));
+                if blocks::is_air(w.get_block(p)) {
+                    eng::set_block(w, cx, p, st, 2, UPDATE_LIMIT);
+                    eng::remove_block(w, cx, pos);
+                    return;
+                }
+            }
+        });
+    }
+
+    /// `BlockState.attack`: what starting to dig a block does.
+    pub(crate) fn attack_block(&self, g: &mut TenantInner, eid: i32, pos: BlockPos, st: u16, interner: &SectionInterner) {
+        let Some(dim) = g.players.get(&eid).map(|p| p.dimension) else { return };
+        match block_class(st) {
+            C::NoteBlock => {
+                self.play_note(g, dim, pos, interner);
+                self.award_custom(g, eid, "play_noteblock", 1);
+            }
+            C::RedStoneOreBlock if !flag(st, "lit") => {
+                self.set_state(g, dim, interner, pos, setb(st, "lit", true), 3);
+            }
+            C::DragonEggBlock => self.egg_escapes(g, dim, pos, st, interner),
+            _ => {}
+        }
+    }
+
     /// `ComposterBlock.extractProduce`
     pub(crate) fn empty_composter(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos, interner: &SectionInterner) {
         let w = g.world_for_mut(dim);
@@ -257,8 +288,10 @@ impl TenantRuntime {
         let mut s = self.hand_item(g, eid, hand);
         let seed = g.world_for_mut(Dimension::Overworld).rand_u64();
         let broke = s.apply_durability_damage(amount, seed);
+        let worn = self.hand_item(g, eid, hand);
         self.set_hand_item(g, eid, hand, s);
         if broke {
+            self.award_stat(g, eid, super::stats::BROKEN, worn.item_id as u16, 1);
             // LivingEntity.onEquippedItemBroken: event 47 main hand, 48 off hand
             g.to_watchers(eid, encode_entity_event(eid, if hand == 1 { 48 } else { 47 }, self.compression));
         }
@@ -701,17 +734,7 @@ impl TenantRuntime {
                 Use::Success
             }
             C::DragonEggBlock => {
-                self.world_act(g, dim, interner, |w, cx| {
-                    for _ in 0..1000 {
-                        let mut r = |n: u32| w.rand_int(n) as i32 - w.rand_int(n) as i32;
-                        let p = BlockPos::new(pos.x + r(16), pos.y + r(8), pos.z + r(16));
-                        if blocks::is_air(w.get_block(p)) {
-                            eng::set_block(w, cx, p, st, 2, UPDATE_LIMIT);
-                            eng::remove_block(w, cx, pos);
-                            return;
-                        }
-                    }
-                });
+                self.egg_escapes(g, dim, pos, st, interner);
                 Use::Success
             }
             C::JukeboxBlock => {
@@ -1769,8 +1792,12 @@ impl TenantRuntime {
         let stack = self.hand_item(g, c.eid, c.hand);
         let holding = !self.hand_item(g, c.eid, 0).is_empty() || !self.hand_item(g, c.eid, 1).is_empty();
         if !(sneak && holding) {
+            let block = name_of(g.world_for_mut(c.dim).get_block(c.pos));
             let r = self.block_use_item_on(g, c, interner);
             if r.consumes() {
+                if r == Use::Success {
+                    self.used_on_block(g, c.eid, block, &stack);
+                }
                 self.criterion_block(g, c.eid, "item_used_on_block", c.pos, stack);
                 return r;
             }
@@ -1780,6 +1807,9 @@ impl TenantRuntime {
                 }
                 let r = self.block_use_without_item(g, c, interner);
                 if r.consumes() {
+                    if r == Use::Success {
+                        self.used_block(g, c.eid, block);
+                    }
                     return r;
                 }
             }
@@ -1791,6 +1821,9 @@ impl TenantRuntime {
         }
         let r = self.item_use_on(g, c, interner);
         if r.consumes() {
+            if r == Use::Success {
+                self.award_used(g, c.eid, &stack);
+            }
             self.criterion_block(g, c.eid, "item_used_on_block", c.pos, stack);
         }
         r

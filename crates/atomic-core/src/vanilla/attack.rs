@@ -233,7 +233,11 @@ impl TenantRuntime {
                 self.smash(g, eid, &hit, fall);
             }
             // Item.hurtEnemy, postHurtEnemy
-            let wear = atomic_world::vdata::require("item_weapon")[name(&weapon)].as_u64().unwrap_or(0) as u16;
+            let wear = atomic_world::vdata::require("item_weapon")[name(&weapon)].as_u64();
+            if wear.is_some() {
+                self.award_used(g, eid, &weapon);
+            }
+            let wear = wear.unwrap_or(0) as u16;
             if wear > 0 {
                 self.hurt_hand(g, eid, 0, wear);
             }
@@ -245,6 +249,7 @@ impl TenantRuntime {
             }
             let left = find(g, target, dim).map_or(0.0, |h| h.health.max(0.0));
             let lost = hit.health - left;
+            self.award_custom(g, eid, "damage_dealt", (lost * 10.0).round() as i32);
             if lost > 2.0 {
                 let mid = hit.at[1] + (hit.b.max[1] - hit.b.min[1]) * 0.5;
                 self.send_particles(g, dim, "damage_indicator", [hit.at[0], mid, hit.at[2]], (lost as f64 * 0.5) as i32, [0.1, 0.0, 0.1], 0.2);
@@ -478,7 +483,7 @@ impl TenantRuntime {
             if let Some(i) = atomic_data::item_id_by_name(item) {
                 let mut s = ItemStack::new(i as i32, 1);
                 if let Some(n) = extra.as_ref().and_then(|e| e.get("CustomName")) {
-                    s.set_custom_name(Some(super::server_state::component(n).to_plain()));
+                    s.set_custom_name(Some(super::server_state::raw_name(n)));
                 }
                 self.spawn_dropped_item_locked(g, v.dimension, s, v.x, v.y, v.z);
             }

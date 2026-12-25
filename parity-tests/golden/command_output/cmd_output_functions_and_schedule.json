@@ -7,10 +7,53 @@
         "command.unknown.command\nfunctioncommand.context.here"
       ]
     },
+    "00_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\nfunctioncommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "functioncommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/function"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "01_function nothing:here": {
       "kind": "exact",
       "value": [
         "arguments.function.unknown(nothing:here)"
+      ]
+    },
+    "01_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "arguments.function.unknown(nothing:here)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "02_function #nothing:here": {
@@ -19,10 +62,49 @@
         "commands.function.scheduled.no_functions(nothing:here)"
       ]
     },
+    "02_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.function.scheduled.no_functions(nothing:here)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "03_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "arguments.function.unknown(nothing:here)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "03_schedule function nothing:here 1s": {
       "kind": "exact",
       "value": [
         "arguments.function.unknown(nothing:here)"
+      ]
+    },
+    "04_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "arguments.function.unknown(nothing:here)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "04_schedule function nothing:here 1t append": {
@@ -31,16 +113,89 @@
         "arguments.function.unknown(nothing:here)"
       ]
     },
+    "05_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.schedule.cleared.failure(nothing:here)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "05_schedule clear nothing:here": {
       "kind": "exact",
       "value": [
         "commands.schedule.cleared.failure(nothing:here)"
       ]
     },
+    "06_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\n...thing:herecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...thing:herecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/schedule function nothing:here"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "06_schedule function nothing:here": {
       "kind": "exact",
       "value": [
         "command.unknown.command\n...thing:herecommand.context.here"
+      ]
+    },
+    "07_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.time.invalid_unit\n...ng:here 1xcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...ng:here 1xcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/schedule function nothing:here 1x"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "07_schedule function nothing:here 1x": {
@@ -57,20 +212,44 @@
       "kind": "exact",
       "value": []
     },
+    "10_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "10_return run say hi": {
       "kind": "exact",
-      "value": []
+      "value": [
+        "[say_command] OracleA | hi"
+      ]
     },
     "tick_freeze_supported": {
       "kind": "exact",
       "value": true
     }
   },
-  "content_sha256": "dfd5b1c0c16681acad92a4c44a1b9a25e3cc21a5b0f0dd740e632113afba6b36",
+  "content_sha256": "46027d3d1f8e6ff0814b8ae4fdd3639ffe76c0fcabb6525f9d0936921e6afe75",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T16:44:02.124115+00:00",
+  "recorded_at": "2026-12-25T21:44:18.020651+00:00",
   "scenario_id": "cmd_output_functions_and_schedule",
-  "scenario_sha256": "280bdb2ef8c0188e5d353defedb156e7fe9d9d5e047906f6630fbb74e4aa59eb",
+  "scenario_sha256": "d0a20c683615be78b4c95621cf4b84fa8ad62209eccafdb68843f7419b63a183",
   "schema_version": 1
 }

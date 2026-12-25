@@ -13,6 +13,19 @@
         "commands.whitelist.add.success(OracleZ)"
       ]
     },
+    "02_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.whitelist.add.failed",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "02_whitelist add OracleZ": {
       "kind": "exact",
       "value": [
@@ -29,6 +42,19 @@
       "kind": "exact",
       "value": [
         "commands.whitelist.remove.success(OracleZ)"
+      ]
+    },
+    "05_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.whitelist.remove.failed",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "05_whitelist remove OracleZ": {
@@ -60,11 +86,11 @@
       "value": true
     }
   },
-  "content_sha256": "cc239bf3e093ca1063163a534cb35f85beeac2671530dcc7632ab23b05c03a13",
+  "content_sha256": "6d536b0f0188fbb1158b2068d172e0696983b954b3b8101fad83b968e985d440",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T16:44:02.115607+00:00",
+  "recorded_at": "2026-12-25T21:44:17.990385+00:00",
   "scenario_id": "cmd_output_whitelist",
-  "scenario_sha256": "61936d97c3d00850efb61e843984460a2fbf373fb3863f719bb88462efa6d05b",
+  "scenario_sha256": "2ab8bdb11deb71e19c122089b68d2559df53349289d7bd5f1b6a185b5ee3ebf0",
   "schema_version": 1
 }

@@ -13,6 +13,127 @@
         "commands.data.block.query(165, 120, 5, {z: 5, id: \"minecraft:chest\", y: 120, x: 165, Items: [{Slot: 3b, id: \"minecraft:stone\", count: 5}], components: {}, CustomName: \"Box\"})"
       ]
     },
+    "01_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "z",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "5",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "id",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:chest",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "y",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "120",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "x",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "165",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "Items",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "Slot",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "3",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "b",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "id",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:stone",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "count",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "5",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "components",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "CustomName",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "Box",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
     "02_setblock ~5 ~ ~5 chest[facing=west]{Items:[{Slot:3b,id:\"mine": {
       "kind": "exact",
       "value": [
@@ -37,6 +158,31 @@
         "commands.data.block.query(165, 120, 5, {entity: {id: \"minecraft:pig\"}})"
       ]
     },
+    "05_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "id",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:pig",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
     "06_setblock ~5 ~ ~5 lectern[has_book=true]{Book:{id:\"minecraft:": {
       "kind": "exact",
       "value": [
@@ -47,6 +193,37 @@
       "kind": "exact",
       "value": [
         "commands.data.block.query(165, 120, 5, {id: \"minecraft:writable_book\", count: 1})"
+      ]
+    },
+    "07_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "id",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:writable_book",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "count",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "1",
+            {
+              "color": "gold"
+            }
+          ]
+        ]
       ]
     },
     "08_setblock ~5 ~ ~5 jukebox": {
@@ -61,6 +238,67 @@
         "commands.data.block.query(165, 120, 5, {z: 5, id: \"minecraft:jukebox\", y: 120, x: 165, components: {}})"
       ]
     },
+    "09_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "z",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "5",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "id",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:jukebox",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "y",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "120",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "x",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "165",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "components",
+            {
+              "color": "aqua"
+            }
+          ]
+        ]
+      ]
+    },
     "10_setblock ~5 ~ ~5 white_banner{patterns:[{pattern:\"minecraft:": {
       "kind": "exact",
       "value": [
@@ -71,6 +309,37 @@
       "kind": "exact",
       "value": [
         "commands.data.block.query(165, 120, 5, [{pattern: \"minecraft:cross\", color: \"red\"}])"
+      ]
+    },
+    "11_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "pattern",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:cross",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "color",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "red",
+            {
+              "color": "green"
+            }
+          ]
+        ]
       ]
     },
     "12_setblock ~5 ~ ~5 player_head": {
@@ -85,6 +354,67 @@
         "commands.data.block.query(165, 120, 5, {z: 5, id: \"minecraft:skull\", y: 120, x: 165, components: {}})"
       ]
     },
+    "13_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "z",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "5",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "id",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:skull",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "y",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "120",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "x",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "165",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "components",
+            {
+              "color": "aqua"
+            }
+          ]
+        ]
+      ]
+    },
     "14_setblock ~5 ~ ~5 furnace{Items:[{Slot:0b,id:\"minecraft:iron_": {
       "kind": "exact",
       "value": [
@@ -95,6 +425,25 @@
       "kind": "exact",
       "value": [
         "commands.data.block.query(165, 120, 5, 200s)"
+      ]
+    },
+    "15_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "200",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "s",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "16_fill ~4 ~ ~4 ~5 ~ ~5 barrel{Items:[{Slot:0b,id:\"minecraft:di": {
@@ -109,6 +458,115 @@
         "commands.data.block.query(164, 120, 4, {z: 4, id: \"minecraft:barrel\", y: 120, x: 164, Items: [{Slot: 0b, id: \"minecraft:dirt\", count: 1}], components: {}})"
       ]
     },
+    "17_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "z",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "4",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "id",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:barrel",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "y",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "120",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "x",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "164",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "Items",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "Slot",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "b",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "id",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:dirt",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "count",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "1",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "components",
+            {
+              "color": "aqua"
+            }
+          ]
+        ]
+      ]
+    },
     "18_setblock ~5 ~ ~5 air": {
       "kind": "exact",
       "value": [
@@ -120,11 +578,11 @@
       "value": true
     }
   },
-  "content_sha256": "da796d6bb91fb1eb70106db947c0d0dee3b8ba0a106633487026c78ac6c4b193",
+  "content_sha256": "fe1bd0013cab61925f3f67cb6c3d294d57879a1a4abf7feedd622d0090b013eb",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T16:44:02.117607+00:00",
+  "recorded_at": "2026-12-25T21:44:17.993782+00:00",
   "scenario_id": "cmd_output_block_data",
-  "scenario_sha256": "c09d5df8c33ef2d6aaf08ed7f6cf2c60b7be6c548ac0c0b52c0539b3df9d61c1",
+  "scenario_sha256": "63c5bf6dc24ffe8dd548dc1f37f16207abe2617e2dce5333d9e3cfbd3d26e9fe",
   "schema_version": 1
 }

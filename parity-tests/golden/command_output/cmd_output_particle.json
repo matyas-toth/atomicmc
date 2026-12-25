@@ -25,10 +25,53 @@
         "commands.particle.success(minecraft:block)"
       ]
     },
+    "04_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "particle.notFound(minecraft:nope)\n...ticle nopecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...ticle nopecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/particle nope"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "04_particle nope": {
       "kind": "exact",
       "value": [
         "particle.notFound(minecraft:nope)\n...ticle nopecommand.context.here"
+      ]
+    },
+    "05_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.particle.failed",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "05_particle flame ~1000 ~ ~": {
@@ -42,11 +85,11 @@
       "value": true
     }
   },
-  "content_sha256": "a6079bce33786aee11970bf2047bbe3a1ed3cd86cb90873d9a7449c24bdb7129",
+  "content_sha256": "47dc04bfb94d185d33115c54bf285cc60f3efb056e18635c3fc3071018c83ca6",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T16:44:02.111086+00:00",
+  "recorded_at": "2026-12-25T21:44:17.984162+00:00",
   "scenario_id": "cmd_output_particle",
-  "scenario_sha256": "bcde8038c1e971a8cf4056e3652cc31733599af5a0f8cac6037a583fca451fa2",
+  "scenario_sha256": "4e7b2401afcd0d5c311dece646050658fa1d8a7f353c9396b903be41559cff92",
   "schema_version": 1
 }

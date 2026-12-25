@@ -45,7 +45,7 @@ pub fn format_list(items: Vec<Text>) -> Text {
     let mut out = Vec::new();
     for (i, t) in items.into_iter().enumerate() {
         if i > 0 {
-            out.push(Text::lit(", "));
+            out.push(Text::lit(", ").color("gray"));
         }
         out.push(t);
     }
@@ -54,7 +54,7 @@ pub fn format_list(items: Vec<Text>) -> Text {
 
 fn sorted(mut names: Vec<String>) -> Text {
     names.sort();
-    format_list(names.into_iter().map(Text::lit).collect())
+    format_list(names.into_iter().map(|n| Text::lit(n).color("green")).collect())
 }
 
 struct Cmd<'a> {
@@ -259,8 +259,10 @@ impl Cmd<'_> {
         }
         let mut l: Vec<(i32, String, Uuid)> = self.g.players.values().map(|p| (p.entity_id, p.username.clone(), p.uuid)).collect();
         l.sort_by_key(|p| p.0);
+        let views = self.g.entity_views();
+        let shown = |name: &str| views.iter().find(|v| v.type_name == "player" && v.name.as_deref() == Some(name)).map_or(Text::lit(name), |v| v.display_name());
         let names = l.iter().map(|(_, name, u)| {
-            if a.is_empty() { Text::lit(name.clone()) } else { Text::tr("commands.list.nameAndId", vec![Text::lit(name.clone()), n(u)]) }
+            if a.is_empty() { shown(name) } else { Text::tr("commands.list.nameAndId", vec![Text::lit(name.clone()), n(u)]) }
         });
         let args = vec![n(l.len()), n(self.g.meta.max_players), format_list(names.collect())];
         self.g.result = Some(l.len() as i32);
@@ -292,7 +294,8 @@ impl Cmd<'_> {
         let members: Vec<i32> = self.g.players.values().filter(|p| team.members.contains(&p.username)).map(|p| p.entity_id).collect();
         for e in members {
             let kind = if e == self.eid { 6 } else { 5 };
-            self.send(e, &encode_disguised_chat_to(&msg, kind, &me, Some(&team.shown()), self.comp()));
+            let to = team.shown().hover_text(&Text::tr("chat.type.team.hover", vec![])).suggest("/teammsg ");
+            self.send(e, &encode_disguised_chat_to(&msg, kind, &me, Some(&to), self.comp()));
         }
         Some(())
     }
@@ -652,7 +655,7 @@ impl Cmd<'_> {
                 if seen.is_empty() {
                     return self.ok("commands.bossbar.get.players.none", vec![shown], true);
                 }
-                let names = format_list(seen.iter().map(|s| Text::lit(s.1.clone())).collect());
+                let names = format_list(seen.iter().map(|s| self.g.entity_view(s.0).map_or(Text::lit(&*s.1), |v| v.display_name())).collect());
                 self.ok("commands.bossbar.get.players.some", vec![shown, n(seen.len()), names], true)
             }
             ("set", [what, v @ ..]) => {
@@ -751,11 +754,17 @@ impl Cmd<'_> {
     }
 
     fn members(&mut self, tok: &str) -> Option<Vec<(String, Text)>> {
-        if tok == "*" || !tok.starts_with('@') {
-            return Some(vec![(tok.to_string(), Text::lit(tok))]);
+        if tok.starts_with('@') {
+            // Failures are reported there.
+            self.targets(tok, Want::Entities)?;
         }
-        let l = self.targets(tok, Want::Entities)?;
-        Some(l.iter().map(|e| (e.name.clone().filter(|_| e.kind == EntityKind::Player).unwrap_or_else(|| e.uuid.to_string()), e.display_name())).collect())
+        match self.rt.score_holders(self.g, &self.src, tok) {
+            Ok(l) => Some(l),
+            Err(e) => {
+                self.rt.cmd_failure(self.g, self.eid, e);
+                None
+            }
+        }
     }
 
     fn leave(&mut self, who: &str) {
@@ -799,7 +808,7 @@ impl Cmd<'_> {
             ["leave", who] => {
                 let Some(l) = self.members(who) else { return Some(()) };
                 l.iter().for_each(|m| self.leave(&m.0));
-                let l = if who.starts_with('@') { self.members(who).unwrap_or(l) } else { l };
+                let l = self.members(who).unwrap_or(l);
                 match &l[..] {
                     [one] => self.ok("commands.team.leave.success.single", vec![one.1.clone()], true),
                     _ => self.ok("commands.team.leave.success.multiple", vec![n(l.len())], true),
@@ -842,7 +851,7 @@ impl Cmd<'_> {
                             [one] => {
                                 let views = self.g.entity_views();
                                 let name = views.iter().find(|e| e.name.as_deref() == Some(&one.0) || e.uuid.to_string() == one.0);
-                                let name = name.map_or(one.1.clone(), |e| e.display_name());
+                                let name = name.map_or(one.1.clone(), |e| e.holder_display());
                                 self.ok("commands.team.join.success.single", vec![name, shown], true)
                             }
                             _ => self.ok("commands.team.join.success.multiple", vec![n(l.len()), shown], true),
@@ -868,7 +877,7 @@ impl Cmd<'_> {
                                 if t.color == team.color {
                                     return self.fail("commands.team.option.color.unchanged", vec![]);
                                 }
-                                ("color.success".into(), vec![shown, Text::lit(v[0])])
+                                ("color.success".into(), vec![t.shown(), Text::lit(v[0])])
                             }
                             "friendlyFire" | "seeFriendlyInvisibles" => {
                                 let on: bool = v[0].parse().ok()?;
@@ -1444,7 +1453,7 @@ impl TenantRuntime {
             "seed" if a.is_empty() => {
                 let seed = c.g.meta.seed as i64;
                 c.g.result = Some(seed as i32);
-                c.ok("commands.seed.success", vec![Text::tr("chat.square_brackets", vec![n(seed)])], false)
+                c.ok("commands.seed.success", vec![Text::copy_on_click(&seed.to_string())], false)
             }
             "list" => c.list_players(a),
             "msg" | "tell" | "w" => c.message(a),

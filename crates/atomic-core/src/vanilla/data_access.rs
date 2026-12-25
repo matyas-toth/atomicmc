@@ -224,7 +224,7 @@ impl TenantRuntime {
     fn data_get(&self, at: &Place, root: &Tag, rest: &[&str]) -> Result<(Text, i32), Text> {
         let query = |t: &Tag| {
             let mut l = at.name();
-            l.push(Text::lit(pretty(t)));
+            l.push(super::nbt::pretty_text(t));
             Text::tr(at.key("query"), l)
         };
         let Some(p) = rest.first() else { return Ok((query(root), 1)) };

@@ -1,10 +1,54 @@
 {
   "category": "command_output",
   "checks": {
+    "00_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "00_title @s title \"Hello\"": {
       "kind": "exact",
       "value": [
         "commands.title.show.title.single(OracleA)"
+      ]
+    },
+    "01_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
       ]
     },
     "01_title @s subtitle {\"text\":\"sub\"}": {
@@ -13,10 +57,54 @@
         "commands.title.show.subtitle.single(OracleA)"
       ]
     },
+    "02_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "02_title @s actionbar \"bar\"": {
       "kind": "exact",
       "value": [
         "commands.title.show.actionbar.single(OracleA)"
+      ]
+    },
+    "03_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
       ]
     },
     "03_title @s times 10 20 30": {
@@ -25,10 +113,54 @@
         "commands.title.times.single(OracleA)"
       ]
     },
+    "04_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "04_title @s times 1s 2s 3s": {
       "kind": "exact",
       "value": [
         "commands.title.times.single(OracleA)"
+      ]
+    },
+    "05_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
       ]
     },
     "05_title @s clear": {
@@ -37,10 +169,54 @@
         "commands.title.cleared.single(OracleA)"
       ]
     },
+    "06_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "06_title @s reset": {
       "kind": "exact",
       "value": [
         "commands.title.reset.single(OracleA)"
+      ]
+    },
+    "07_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
       ]
     },
     "07_title @a title \"x\"": {
@@ -49,10 +225,54 @@
         "commands.title.show.title.single(OracleA)"
       ]
     },
+    "08_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "08_playsound entity.pig.ambient": {
       "kind": "exact",
       "value": [
         "commands.playsound.success.single(minecraft:entity.pig.ambient, OracleA)"
+      ]
+    },
+    "09_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
       ]
     },
     "09_playsound minecraft:entity.pig.ambient master @s": {
@@ -61,10 +281,45 @@
         "commands.playsound.success.single(minecraft:entity.pig.ambient, OracleA)"
       ]
     },
+    "10_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "10_playsound entity.pig.ambient master @s ~ ~ ~ 1 1": {
       "kind": "exact",
       "value": [
         "commands.playsound.success.single(minecraft:entity.pig.ambient, OracleA)"
+      ]
+    },
+    "11_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.playsound.failed",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "11_playsound entity.pig.ambient master @s ~100 ~ ~ 1 1": {
@@ -73,10 +328,54 @@
         "commands.playsound.failed"
       ]
     },
+    "12_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "12_playsound entity.pig.ambient master @s ~100 ~ ~ 1 1 0.5": {
       "kind": "exact",
       "value": [
         "commands.playsound.success.single(minecraft:entity.pig.ambient, OracleA)"
+      ]
+    },
+    "13_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
       ]
     },
     "13_playsound foo:bar block @s": {
@@ -114,11 +413,11 @@
       "value": true
     }
   },
-  "content_sha256": "c2a4d5b459f1264a9fe24bbfd95f73139fef91ca7e86d9ff430c5adc7a6a1dc8",
+  "content_sha256": "18c1593a68fc610355b182fafa027522f0fae2b0efdf250f60c0bec57b3e845b",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T16:44:02.110090+00:00",
+  "recorded_at": "2026-12-25T21:44:17.982172+00:00",
   "scenario_id": "cmd_output_title_and_sound",
-  "scenario_sha256": "ffa1e6446fa0cad07fb4ea76b3c40a02e7400fa5debf85990012d62d9dc83217",
+  "scenario_sha256": "68217d6ee1642f6c390595bcf69f9f37f5235328ef88b245671224bf8cee3966",
   "schema_version": 1
 }

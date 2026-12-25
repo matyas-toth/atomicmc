@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 
 from harness.dsl import Scenario, ScenarioContext
@@ -277,11 +278,21 @@ def make(name: str, lines: list[str]) -> Scenario:
             if line == "# wait":
                 ctx.bot.drain(0.3)
                 continue
+            start, seen = len(ctx.bot.chat_styles), len(ctx.bot.chat_log)
             reply = [re.sub(r"[0-9a-f]{8}-[0-9a-f-]{27}", "<uuid>", x) for x in ctx.ask(line)]
+            if re.search(r"(^|run )(say|me|msg|tell|w|teammsg|tm) ", line):
+                # What players say is passed on after the commands that came with it.
+                ctx.bot.drain(0.3)
+                reply += [x for x in ctx.bot.chat_log[seen:] if x.startswith("[") and x not in reply]
+            look = [s for s in ctx.bot.chat_styles[start:] if s and "random.error" not in json.dumps(s)]
             # The count of sequences used before depends on what ran earlier on this server.
             if "reset *" in line:
                 reply = [re.sub(r"\(\d+\)", "(n)", x) for x in reply]
             ctx.record_check(f"{i:02}_{line[:60]}", reply)
+            if look:
+                text = re.sub(r"[0-9a-f]{8}-[0-9a-f-]{27}", "<uuid>", json.dumps(look, ensure_ascii=False))
+                text = re.sub(r'"uuid": \[[-\d, ]*\]', '"uuid": "<uuid>"', text)
+                ctx.record_check(f"{i:02}_look", json.loads(text))
 
     return Scenario(id=f"cmd_output_{name}", category="command_output", description=f"Replies of /{name}", run_fn=run)
 

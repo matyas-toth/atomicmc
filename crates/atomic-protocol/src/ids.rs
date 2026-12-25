@@ -47,6 +47,14 @@ pub mod config_cb {
 }
 
 pub mod play_sb {
+    pub const BLOCK_ENTITY_TAG_QUERY: i32 = 0x01;
+    pub const CHANGE_DIFFICULTY: i32 = 0x03;
+    pub const COMMAND_SUGGESTION: i32 = 0x0E;
+    pub const ENTITY_TAG_QUERY: i32 = 0x18;
+    pub const LOCK_DIFFICULTY: i32 = 0x1C;
+    pub const SET_COMMAND_BLOCK: i32 = 0x35;
+    pub const SET_COMMAND_MINECART: i32 = 0x36;
+    pub const TELEPORT_TO_ENTITY: i32 = 0x3D;
     pub const SEEN_ADVANCEMENTS: i32 = 0x31;
     pub const PLACE_RECIPE: i32 = 0x26;
     pub const RECIPE_BOOK_CHANGE_SETTINGS: i32 = 0x2D;
@@ -93,6 +101,10 @@ pub mod play_sb {
 }
 
 pub mod play_cb {
+    pub const AWARD_STATS: i32 = 0x03;
+    pub const COMMAND_SUGGESTIONS: i32 = 0x0F;
+    pub const PLAYER_CHAT: i32 = 0x3A;
+    pub const TAG_QUERY: i32 = 0x74;
     pub const ADD_ENTITY: i32 = 0x01;
     pub const ANIMATE: i32 = 0x02;
     pub const PLAYER_COMBAT_KILL: i32 = 0x3D;

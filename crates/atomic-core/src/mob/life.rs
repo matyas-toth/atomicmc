@@ -279,6 +279,10 @@ impl TenantRuntime {
             dead.hurt_by_player.filter(|(p, t)| now.saturating_sub(*t) < 100 && g.players.contains_key(p)).map(|(p, _)| p)
         });
         if let Some(p) = credit.filter(|_| !armor_stand::is_stand(&dead)) {
+            self.award_kill(g, p, None);
+            if attacker == Some(p) {
+                self.award_stat(g, p, crate::vanilla::stats::KILLED, dead.entity_type_id, 1);
+            }
             let e = crate::vanilla::advancements::mob_subject(&dead);
             self.criterion_blow(g, p, "player_killed_entity", &e, dead.last_damage.map_or(18, |d| d.0), 0.0);
         }

@@ -14,10 +14,7 @@ pub fn apply_components(stack: &mut ItemStack, comps: &Compound) -> Result<(), S
     for (k, v) in &comps.0 {
         let key = k.strip_prefix("minecraft:").unwrap_or(k);
         match key {
-            "custom_name" => stack.set_custom_name(Some(match v {
-                Tag::String(s) => s.clone(),
-                other => super::nbt::pretty(other),
-            })),
+            "custom_name" => stack.set_custom_name(Some(super::server_state::raw_name(v))),
             "damage" => stack.damage = v.as_f64().ok_or("damage must be int")? as u16,
             "enchantments" | "stored_enchantments" => {
                 let Tag::Compound(m) = v else { return Err("enchantments must be a map".into()) };

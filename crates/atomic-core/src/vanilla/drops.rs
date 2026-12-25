@@ -104,8 +104,8 @@ impl TenantRuntime {
         g.world_for_mut(dim);
         let copy = |s: &mut ItemStack, names: &[&str]| {
             if names.contains(&"custom_name") {
-                if let Some(n) = d.extra.and_then(|e| e.get("CustomName")).and_then(Tag::as_str) {
-                    s.set_custom_name(Some(n.to_string()));
+                if let Some(n) = d.extra.and_then(|e| e.get("CustomName")) {
+                    s.set_custom_name(Some(super::server_state::raw_name(n)));
                 }
             }
             if let (Some(BlockEntityState::ShulkerBox(c)), true) = (d.be, names.contains(&"container")) {
@@ -295,12 +295,16 @@ impl TenantRuntime {
             return true;
         }
         let correct = correct_tool(old, tool);
+        if atomic_data::item_def(tool.item_id.max(0) as u16).tool_damage_per_block > 0 {
+            self.award_used(g, eid, &tool);
+        }
         // ItemStack.mineBlock
         let wear = atomic_data::item_def(tool.item_id.max(0) as u16).tool_damage_per_block as u16;
         if tool.max_damage() > 0 && wear > 0 && atomic_data::block_def_for_state(old).hardness != 0.0 {
             self.hurt_hand(g, eid, 0, wear);
         }
         if correct {
+            self.award_stat(g, eid, super::stats::MINED, atomic_data::state_to_block_id(old), 1);
             if let Some(p) = g.players.get_mut(&eid) {
                 p.vitals.add_exhaustion(0.005);
             }

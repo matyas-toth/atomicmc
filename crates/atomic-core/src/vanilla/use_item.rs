@@ -150,7 +150,10 @@ impl TenantRuntime {
             return;
         }
         let (dim, gliding, mode, food) = (p.dimension, p.is_gliding, p.gamemode, p.vitals.food);
-        if self.item_use_raycast(g, eid, hand, interner).is_some() {
+        if let Some(r) = self.item_use_raycast(g, eid, hand, interner) {
+            if r == super::interact::Use::Success {
+                self.award_used(g, eid, &s);
+            }
             return;
         }
         let n = name_of(&s);
@@ -193,6 +196,9 @@ impl TenantRuntime {
                 });
                 let pitch = throw_pitch(g);
                 self.player_sound(g, eid, snd, 6, 0.5, pitch, false);
+                if n != "experience_bottle" {
+                    self.award_used(g, eid, &s);
+                }
                 self.consume_hand(g, eid, hand);
                 if let Some(t) = use_cooldown(n) {
                     self.add_cooldown(g, eid, s.item_id, t);
@@ -203,23 +209,33 @@ impl TenantRuntime {
                     // The rocket pulls the glider along, which its client works out by itself.
                     let pos = g.players.get(&eid).map(|p| [p.x, p.y, p.z]).unwrap_or_default();
                     self.launch_firework(g, dim, pos, &s, Some(eid), None);
+                    self.award_used(g, eid, &s);
                     self.consume_hand(g, eid, hand);
                 }
             }
-            "fishing_rod" => self.use_fishing_rod(g, eid, hand, s),
+            "fishing_rod" => {
+                if g.hook_of(eid).is_none() {
+                    self.award_used(g, eid, &s);
+                }
+                self.use_fishing_rod(g, eid, hand, s);
+            }
             "goat_horn" => {
+                self.award_used(g, eid, &s);
                 self.start_using(g, eid, hand);
                 self.player_sound(g, eid, "item.goat_horn.sound.0", 2, 16.0, 1.0, false);
                 self.add_cooldown(g, eid, s.item_id, 140);
             }
             "spyglass" => {
+                self.award_used(g, eid, &s);
                 self.player_sound(g, eid, "item.spyglass.use", 7, 1.0, 1.0, true);
                 self.start_using(g, eid, hand);
             }
+            "writable_book" => self.award_used(g, eid, &s),
             "written_book" => {
                 if let Some(p) = g.players.get(&eid) {
                     let _ = p.tx.try_send(encode_open_book(hand as i32, self.compression));
                 }
+                self.award_used(g, eid, &s);
             }
             _ => {
                 if consume_ticks(&s).is_some() {
@@ -251,6 +267,7 @@ impl TenantRuntime {
         if worn == s {
             return;
         }
+        self.award_used(g, eid, &s);
         if s.count <= 1 {
             self.set_inv_slot(g, eid, slot, s);
             self.set_hand_item(g, eid, hand, worn);
@@ -370,6 +387,7 @@ impl TenantRuntime {
     fn shoot_crossbow(&self, g: &mut TenantInner, eid: i32, hand: u8, mut weapon: ItemStack, charged: &[(i32, u8)]) {
         let creative = g.players.get(&eid).is_some_and(|p| p.gamemode == 1);
         self.criterion_item(g, eid, "shot_crossbow", &weapon);
+        self.award_used(g, eid, &weapon);
         weapon.modify_extra(|e| e.charged.clear());
         self.set_hand_item(g, eid, hand, weapon);
         let pierce = weapon.enchant_level_by_name("piercing");
@@ -418,6 +436,7 @@ impl TenantRuntime {
                         self.shoot_from_player(g, eid, kind, 2.0, power * 3.0, 1.0, 0.0, -0.1, setup);
                         self.hurt_hand(g, eid, hand, 1);
                         let r = g.world_for_mut(Dimension::Overworld).rand_f32();
+                        self.award_used(g, eid, &s);
                         self.player_sound(g, eid, "entity.arrow.shoot", 7, 1.0, 1.0 / (r * 0.4 + 1.2) + power * 0.5, false);
                     }
                 }
@@ -426,6 +445,7 @@ impl TenantRuntime {
                 let riptide = s.enchant_level_by_name("riptide");
                 if riptide > 0 {
                     if self.wet(g, eid) {
+                        self.award_used(g, eid, &s);
                         self.hurt_hand(g, eid, hand, 1);
                         let strength = 1.5 + 0.75 * (riptide as f64 - 1.0);
                         if let Some(p) = g.players.get(&eid) {
@@ -452,6 +472,7 @@ impl TenantRuntime {
                         a.pickup = if creative { PICKUP_CREATIVE } else { PICKUP_ALLOWED };
                     });
                     self.consume_hand(g, eid, hand);
+                    self.award_used(g, eid, &s);
                     self.player_sound(g, eid, "item.trident.throw", 7, 1.0, 1.0, false);
                 }
             }
@@ -515,6 +536,7 @@ impl TenantRuntime {
         let comp = self.compression;
         let n = name_of(&s);
         self.criterion_item(g, eid, "consume_item", &s);
+        self.award_used(g, eid, &s);
         let dim = g.players.get(&eid).map(|p| p.dimension).unwrap_or_default();
         let seed = g.world_for_mut(dim).rand_u64();
         if let Some(p) = g.players.get_mut(&eid) {

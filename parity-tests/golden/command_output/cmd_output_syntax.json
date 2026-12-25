@@ -1,10 +1,84 @@
 {
   "category": "command_output",
   "checks": {
+    "00_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\nnonsensecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "nonsensecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/nonsense"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "nonsense",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "00_nonsense": {
       "kind": "exact",
       "value": [
         "command.unknown.command\nnonsensecommand.context.here"
+      ]
+    },
+    "01_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\nminecraft:nonsensecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "minecraft:nonsensecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/minecraft:nonsense"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "minecraft:nonsense",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "01_minecraft:nonsense": {
@@ -19,10 +93,77 @@
         "argument.entity.selector.unknown(@x)\nkill @xcommand.context.here"
       ]
     },
+    "02_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.entity.selector.unknown(@x)\nkill @xcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "kill @xcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/kill @x"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "x",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "03_kill @e[": {
       "kind": "exact",
       "value": [
         "argument.entity.options.unterminated\nkill @e[command.context.here"
+      ]
+    },
+    "03_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.entity.options.unterminated\nkill @e[command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "kill @e[command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/kill @e["
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "04_kill @e[nonsense=1]": {
@@ -31,10 +172,84 @@
         "argument.entity.options.unknown(nonsense)\nkill @e[nonsense=1]command.context.here"
       ]
     },
+    "04_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.entity.options.unknown(nonsense)\nkill @e[nonsense=1]command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "kill @e[nonsense=1]command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/kill @e[nonsense=1]"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "nonsense=1]",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "05_kill @e[type=nonsense]": {
       "kind": "exact",
       "value": [
         "argument.entity.options.type.invalid(minecraft:nonsense)\n...l @e[type=nonsense]command.context.here"
+      ]
+    },
+    "05_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.entity.options.type.invalid(minecraft:nonsense)\n...l @e[type=nonsense]command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...l @e[type=nonsense]command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/kill @e[type=nonsense]"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "nonsense]",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "06_kill @e[limit=0]": {
@@ -43,10 +258,84 @@
         "argument.entity.options.limit.toosmall\n... @e[limit=0]command.context.here"
       ]
     },
+    "06_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.entity.options.limit.toosmall\n... @e[limit=0]command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "... @e[limit=0]command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/kill @e[limit=0]"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "0]",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "07_kill @e[limit=x]": {
       "kind": "exact",
       "value": [
         "parsing.int.expected\n... @e[limit=x]command.context.here"
+      ]
+    },
+    "07_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "parsing.int.expected\n... @e[limit=x]command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "... @e[limit=x]command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/kill @e[limit=x]"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "x]",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "08_kill @e[distance=-1]": {
@@ -55,10 +344,84 @@
         "argument.entity.options.distance.negative\n...[distance=-1]command.context.here"
       ]
     },
+    "08_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.entity.options.distance.negative\n...[distance=-1]command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...[distance=-1]command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/kill @e[distance=-1]"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "-1]",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "09_kill @e[distance=..x]": {
       "kind": "exact",
       "value": [
         "argument.range.empty\n...[distance=..x]command.context.here"
+      ]
+    },
+    "09_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.range.empty\n...[distance=..x]command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...[distance=..x]command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/kill @e[distance=..x]"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "..x]",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "10_kill @e[sort=bad]": {
@@ -67,10 +430,84 @@
         "argument.entity.options.sort.irreversible(bad)\n...l @e[sort=bad]command.context.here"
       ]
     },
+    "10_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.entity.options.sort.irreversible(bad)\n...l @e[sort=bad]command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...l @e[sort=bad]command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/kill @e[sort=bad]"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "bad]",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "11_kill @e[level=5..1]": {
       "kind": "exact",
       "value": [
         "argument.range.swapped\n... @e[level=5..1]command.context.here"
+      ]
+    },
+    "11_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.range.swapped\n... @e[level=5..1]command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "... @e[level=5..1]command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/kill @e[level=5..1]"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "5..1]",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "12_kill @e[type=cow,type=pig]": {
@@ -79,10 +516,77 @@
         "argument.entity.options.inapplicable(type)\n...e=cow,type=pig]command.context.here"
       ]
     },
+    "12_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.entity.options.inapplicable(type)\n...e=cow,type=pig]command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...e=cow,type=pig]command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/kill @e[type=cow,type=pig]"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "=pig]",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "13_kill @e[name=\"a": {
       "kind": "exact",
       "value": [
         "parsing.quote.expected.end\n...@e[name=\"acommand.context.here"
+      ]
+    },
+    "13_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "parsing.quote.expected.end\n...@e[name=\"acommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...@e[name=\"acommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/kill @e[name=\"a"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "14_kill @a[gamemode=nonsense]": {
@@ -91,10 +595,121 @@
         "argument.entity.options.mode.invalid(nonsense)\n...[gamemode=nonsense]command.context.here"
       ]
     },
+    "14_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.entity.options.mode.invalid(nonsense)\n...[gamemode=nonsense]command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...[gamemode=nonsense]command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/kill @a[gamemode=nonsense]"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "nonsense]",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "15_kill @e[tag=c]extra": {
       "kind": "exact",
       "value": [
         "command.expected.separator\n... @e[tag=c]extracommand.context.here"
+      ]
+    },
+    "15_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.expected.separator\n... @e[tag=c]extracommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "... @e[tag=c]extracommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/kill @e[tag=c]extra"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "extra",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
+    "16_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.argument\ntp @s 1 2command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "tp @s 1 2command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tp @s 1 2"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "1 2",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "16_tp @s 1 2": {
@@ -103,16 +718,127 @@
         "command.unknown.argument\ntp @s 1 2command.context.here"
       ]
     },
+    "17_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.argument\ntp @s 1 2 xcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "tp @s 1 2 xcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tp @s 1 2 x"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "1 2 x",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "17_tp @s 1 2 x": {
       "kind": "exact",
       "value": [
         "command.unknown.argument\ntp @s 1 2 xcommand.context.here"
       ]
     },
+    "18_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.argument\ntp @s ^ ~ ^command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "tp @s ^ ~ ^command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tp @s ^ ~ ^"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "^ ~ ^",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "18_tp @s ^ ~ ^": {
       "kind": "exact",
       "value": [
         "command.unknown.argument\ntp @s ^ ~ ^command.context.here"
+      ]
+    },
+    "19_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.argument\ntp @s 1 2 3 4command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "tp @s 1 2 3 4command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tp @s 1 2 3 4"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "1 2 3 4",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "19_tp @s 1 2 3 4": {
@@ -127,10 +853,70 @@
         "command.unknown.command\ngivecommand.context.here"
       ]
     },
+    "20_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\ngivecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "givecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/give"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "21_give @s": {
       "kind": "exact",
       "value": [
         "command.unknown.command\ngive @scommand.context.here"
+      ]
+    },
+    "21_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\ngive @scommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "give @scommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/give @s"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "22_give @s stone x": {
@@ -139,10 +925,84 @@
         "parsing.int.expected\n... @s stone xcommand.context.here"
       ]
     },
+    "22_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "parsing.int.expected\n... @s stone xcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "... @s stone xcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/give @s stone x"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "x",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "23_give @s stone 1 2": {
       "kind": "exact",
       "value": [
         "command.unknown.argument\n...s stone 1 2command.context.here"
+      ]
+    },
+    "23_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.argument\n...s stone 1 2command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...s stone 1 2command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/give @s stone 1 2"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "2",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "24_effect": {
@@ -151,16 +1011,136 @@
         "command.unknown.command\neffectcommand.context.here"
       ]
     },
+    "24_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\neffectcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "effectcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/effect"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "25_effect give": {
       "kind": "exact",
       "value": [
         "command.unknown.command\n...ffect givecommand.context.here"
       ]
     },
+    "25_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\n...ffect givecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...ffect givecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/effect give"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
+    "26_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\ntimecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "timecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/time"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "26_time": {
       "kind": "exact",
       "value": [
         "command.unknown.command\ntimecommand.context.here"
+      ]
+    },
+    "27_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\ntime setcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "time setcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/time set"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "27_time set": {
@@ -175,10 +1155,114 @@
         "parsing.bool.invalid(maybe)\n...oFireTick maybecommand.context.here"
       ]
     },
+    "28_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "parsing.bool.invalid(maybe)\n...oFireTick maybecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...oFireTick maybecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/gamerule doFireTick maybe"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "maybe",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
+    "29_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\n...lock 1 2 3command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...lock 1 2 3command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/setblock 1 2 3"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "29_setblock 1 2 3": {
       "kind": "exact",
       "value": [
         "command.unknown.command\n...lock 1 2 3command.context.here"
+      ]
+    },
+    "30_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "parsing.int.invalid(1.5)\nsetblock 1.5 2 3 stonecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "setblock 1.5 2 3 stonecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/setblock 1.5 2 3 stone"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "1.5 2 3 stone",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "30_setblock 1.5 2 3 stone": {
@@ -193,10 +1277,107 @@
         "command.unknown.command\n... 2 3 4 5 6command.context.here"
       ]
     },
+    "31_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\n... 2 3 4 5 6command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "... 2 3 4 5 6command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/fill 1 2 3 4 5 6"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
+    "32_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.pos3d.incomplete\n...ummon cow ~ ~command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...ummon cow ~ ~command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/summon cow ~ ~"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "~ ~",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "32_summon cow ~ ~": {
       "kind": "exact",
       "value": [
         "argument.pos3d.incomplete\n...ummon cow ~ ~command.context.here"
+      ]
+    },
+    "33_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\nxp add @scommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "xp add @scommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/xp add @s"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "33_xp add @s": {
@@ -205,10 +1386,77 @@
         "command.unknown.command\nxp add @scommand.context.here"
       ]
     },
+    "34_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "parsing.int.expected\nxp add @s xcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "xp add @s xcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/xp add @s x"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "x",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "34_xp add @s x": {
       "kind": "exact",
       "value": [
         "parsing.int.expected\nxp add @s xcommand.context.here"
+      ]
+    },
+    "35_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\nxpcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "xpcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/xp"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "35_xp": {
@@ -217,10 +1465,77 @@
         "command.unknown.command\nxpcommand.context.here"
       ]
     },
+    "36_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\ntitle @scommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "title @scommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/title @s"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "36_title @s": {
       "kind": "exact",
       "value": [
         "command.unknown.command\ntitle @scommand.context.here"
+      ]
+    },
+    "37_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.argument\ntitle @s nonsensecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "title @s nonsensecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/title @s nonsense"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "nonsense",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "37_title @s nonsense": {
@@ -229,10 +1544,70 @@
         "command.unknown.argument\ntitle @s nonsensecommand.context.here"
       ]
     },
+    "38_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\nsaycommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "saycommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/say"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "38_say": {
       "kind": "exact",
       "value": [
         "command.unknown.command\nsaycommand.context.here"
+      ]
+    },
+    "39_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\nmsg @scommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "msg @scommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/msg @s"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "39_msg @s": {
@@ -241,10 +1616,70 @@
         "command.unknown.command\nmsg @scommand.context.here"
       ]
     },
+    "40_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\nteamcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "teamcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/team"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "40_team": {
       "kind": "exact",
       "value": [
         "command.unknown.command\nteamcommand.context.here"
+      ]
+    },
+    "41_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\nteam addcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "team addcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/team add"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "41_team add": {
@@ -259,10 +1694,70 @@
         "command.unknown.command\nbossbarcommand.context.here"
       ]
     },
+    "42_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\nbossbarcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "bossbarcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/bossbar"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "43_bossbar add": {
       "kind": "exact",
       "value": [
         "command.unknown.command\n...ossbar addcommand.context.here"
+      ]
+    },
+    "43_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\n...ossbar addcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...ossbar addcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/bossbar add"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "44_data": {
@@ -271,10 +1766,70 @@
         "command.unknown.command\ndatacommand.context.here"
       ]
     },
+    "44_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\ndatacommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "datacommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/data"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "45_data get": {
       "kind": "exact",
       "value": [
         "command.unknown.command\ndata getcommand.context.here"
+      ]
+    },
+    "45_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\ndata getcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "data getcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/data get"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "46_data get entity": {
@@ -283,10 +1838,70 @@
         "command.unknown.command\n...get entitycommand.context.here"
       ]
     },
+    "46_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\n...get entitycommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...get entitycommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/data get entity"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "47_data get entity @s Pos[": {
       "kind": "exact",
       "value": [
         "command.exception(Index 23 out of bounds for length 23)\n...ty @s Pos[command.context.here"
+      ]
+    },
+    "47_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.exception(Index 23 out of bounds for length 23)\n...ty @s Pos[command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...ty @s Pos[command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/data get entity @s Pos["
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "48_data merge entity @s {": {
@@ -295,10 +1910,70 @@
         "argument.literal.incorrect(\")\n...ntity @s {command.context.here"
       ]
     },
+    "48_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.literal.incorrect(\")\n...ntity @s {command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...ntity @s {command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/data merge entity @s {"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "49_advancement": {
       "kind": "exact",
       "value": [
         "command.unknown.command\n...dvancementcommand.context.here"
+      ]
+    },
+    "49_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\n...dvancementcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...dvancementcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/advancement"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "50_advancement grant": {
@@ -307,10 +1982,100 @@
         "command.unknown.command\n...ment grantcommand.context.here"
       ]
     },
+    "50_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\n...ment grantcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...ment grantcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/advancement grant"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
+    "51_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\nrecipecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "recipecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/recipe"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "51_recipe": {
       "kind": "exact",
       "value": [
         "command.unknown.command\nrecipecommand.context.here"
+      ]
+    },
+    "52_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\n...ecipe givecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...ecipe givecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/recipe give"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "52_recipe give": {
@@ -324,11 +2089,11 @@
       "value": true
     }
   },
-  "content_sha256": "1be7d43b73c966a12765381dcf5b18ccaeaa660171f58722be538664e46b0f2d",
+  "content_sha256": "3447f1d570c626fe1ff6d4cbcc86f20f3cc725d75ecd70c2ac99a7c428675fef",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T16:44:02.140156+00:00",
+  "recorded_at": "2026-12-25T21:44:18.067544+00:00",
   "scenario_id": "cmd_output_syntax",
-  "scenario_sha256": "f59bfea6967efb0ab2ae907576dd52f5fdf31702b57d589a7afa5636839175b9",
+  "scenario_sha256": "b2df60b5bddfd69849e0d76d09ce30a654aa59873d555998e1a5a6b472c97bb6",
   "schema_version": 1
 }

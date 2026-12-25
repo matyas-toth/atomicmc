@@ -103,6 +103,8 @@ pub struct ConnectedPlayer {
     pub own: Box<crate::vanilla::menus::Menu>,
     pub next_window_id: i32,
     pub portal_cooldown: u16,
+    /// `nextChatIndex`
+    pub chat_index: i32,
     /// `wonGame`: watching the end credits.
     pub won: bool,
     /// -1 until the game mode first changes.
@@ -927,6 +929,7 @@ impl TenantRuntime {
             restored_tags = sv.tags.clone();
             adv = crate::vanilla::advancements::Progress::load(&sv.advancements, &sv.recipes);
             adv.seen_credits = sv.seen_credits;
+            adv.stats = crate::vanilla::stats::Stats::load(&sv.stats);
             restored_respawn = sv.respawn;
         }
 
@@ -1013,6 +1016,7 @@ impl TenantRuntime {
                 next_window_id: 0,
                 portal_cooldown: 0,
                 won: false,
+                chat_index: 0,
                 prev_gamemode: -1,
                 camera: None,
                 locator: None,
@@ -1142,6 +1146,7 @@ impl TenantRuntime {
         let leave_msg = Text::tr("multiplayer.player.left", vec![name.unwrap_or(Text::lit(""))]).color("yellow");
         self.stop_riding(&mut guard, entity_id);
         self.close_menu(&mut guard, entity_id, false, true);
+        self.award_custom(&mut guard, entity_id, "leave_game", 1);
         let removed = guard.players.remove(&entity_id)?;
         self.update_sleeping_players(&mut guard);
         guard.unpin_unseen();
@@ -1630,6 +1635,7 @@ impl TenantRuntime {
             };
             if let Some(it) = dropped {
                 self.throw_item(&mut guard, entity_id, it, false);
+                self.award_dropped(&mut guard, entity_id, &it);
                 guard.survival_dirty = true;
             }
             return;
@@ -1651,6 +1657,7 @@ impl TenantRuntime {
             let progress = guard.players.get(&entity_id).map(|p| player_destroy_progress(&guard, p, cur)).unwrap_or(0.0);
             match action.status {
                 0 => {
+                    self.attack_block(&mut guard, entity_id, loc, cur, interner);
                     if !blocks::is_air(cur) && progress >= 1.0 {
                         confirmed = true; // insta mine
                     } else {
@@ -1844,6 +1851,7 @@ impl TenantRuntime {
                 guard.survival_dirty = true;
             } else if slot < 0 && !item.is_empty() {
                 self.throw_item(&mut guard, entity_id, item, false);
+                self.award_dropped(&mut guard, entity_id, &item);
             }
         }
     }
@@ -1989,6 +1997,7 @@ impl TenantRuntime {
                 use crate::vanilla::advancements::Blow;
                 Blow { kind: damage_type, direct: from.as_ref(), source: from.as_ref(), dealt: raw_damage, blocked: true }.matches(g, &w["damage"], me.pos)
             });
+            self.award_custom(guard, target_eid, "damage_blocked_by_shield", (raw_damage * 10.0).round() as i32);
             // Entity events: 29 shield block, 30 shield disabled
             guard.to_watchers(target_eid, encode_entity_event(target_eid, if disabled { 30 } else { 29 }, comp));
             return false;
@@ -2030,6 +2039,7 @@ impl TenantRuntime {
             }
             if saved_by_totem {
                 let totem = ItemStack::new(atomic_data::item_id_by_name("totem_of_undying").unwrap_or(0) as i32, 1);
+                self.award_used(guard, target_eid, &totem);
                 self.criterion_item(guard, target_eid, "used_totem", &totem);
                 guard.to_watchers(target_eid, encode_entity_event(target_eid, 35, comp));
             }
@@ -2039,14 +2049,18 @@ impl TenantRuntime {
         if outcome.full_hit && !saved_by_totem && (dflags & atomic_data::damage_flags::BYPASSES_ARMOR) == 0 {
             let seed_now = guard.meta.world_age as u64 ^ (target_eid as u64);
             if let Some(p) = guard.players.get_mut(&target_eid) {
-                let mut wore = false;
+                let mut broke = Vec::new();
                 for idx in 5..=8 {
-                    if p.inventory.slots[idx].max_damage() > 0 {
-                        p.inventory.slots[idx].apply_durability_damage(1, seed_now.wrapping_add(idx as u64));
-                        wore = true;
+                    let s = &mut p.inventory.slots[idx];
+                    let worn = *s;
+                    if s.max_damage() > 0 && s.apply_durability_damage(1, seed_now.wrapping_add(idx as u64)) {
+                        broke.push((idx, worn));
                     }
                 }
-                if wore {
+                for (idx, s) in broke {
+                    // LivingEntity.entityEventForEquipmentBreak: 49 head to 52 feet
+                    guard.to_watchers(target_eid, encode_entity_event(target_eid, 44 + idx as u8, comp));
+                    self.award_stat(guard, target_eid, crate::vanilla::stats::BROKEN, s.item_id as u16, 1);
                 }
             }
         }
@@ -2069,6 +2083,7 @@ impl TenantRuntime {
         }
 
         if outcome.final_damage > 0.0 {
+            self.award_custom(guard, target_eid, "damage_taken", (outcome.final_damage * 10.0).round() as i32);
             let place = guard.players.get(&target_eid).and_then(|p| crate::vanilla::death::fall_location(guard, p));
             if let Some(p) = guard.players.get_mut(&target_eid) {
                 let entry = crate::vanilla::death::CombatEntry {
@@ -2107,6 +2122,7 @@ impl TenantRuntime {
             self.stop_riding(guard, target_eid);
             self.close_menu(guard, target_eid, true, false);
             self.announce_death(guard, target_eid);
+            self.count_death(guard, target_eid, attacker_eid);
             if let Some(killer) = attacker_eid.filter(|a| *a != target_eid).and_then(|a| guard.subject(a)) {
                 self.criterion_blow_by(guard, target_eid, &killer, damage_type);
             }
@@ -2161,10 +2177,13 @@ impl TenantRuntime {
     /// slime splitting and boss specials. `attacker` is `None` for `/kill` and environmental deaths.
     /// Handle `CLIENT_COMMAND (0x0B)`: action 0 = PerformRespawn!
     pub fn handle_client_command(&self, entity_id: i32, action: i32) {
+        let mut guard = self.inner.lock();
+        if action == 1 {
+            self.send_stats(&mut guard, entity_id);
+        }
         if action != 0 {
             return;
         }
-        let mut guard = self.inner.lock();
         let interner = self.interner.clone();
         self.respawn_player(&mut guard, entity_id, &interner);
     }
@@ -2535,16 +2554,26 @@ impl TenantRuntime {
         self.sync_player_pose_locked(&mut guard, entity_id);
     }
 
-    pub fn handle_chat(&self, entity_id: i32, msg: &str) {
+    pub fn handle_chat(&self, entity_id: i32, msg: &str, sent: i64, salt: i64) {
         let mut guard = self.inner.lock();
-        let Some(username) = guard.players.get(&entity_id).map(|p| p.username.clone()) else {
+        let Some((username, uuid)) = guard.players.get(&entity_id).map(|p| (p.username.clone(), p.uuid)) else {
             return;
         };
-        let formatted = format!("<{username}> {msg}");
-        guard.push_log("CHAT", formatted.clone());
-        let pkt = encode_system_chat(&formatted, false, self.compression);
-        for p in guard.players.values() {
-            let _ = p.tx.try_send(pkt.clone());
+        // `StringUtil.isAllowedChatCharacter`
+        if msg.chars().any(|c| c == '\u{a7}' || c < ' ' || c == '\u{7f}') {
+            let p = &guard.players[&entity_id];
+            return self.disconnect_player(p, &Text::tr("multiplayer.disconnect.illegal_characters", vec![]));
+        }
+        if guard.players[&entity_id].client.chat == 2 {
+            let no = Text::tr("chat.disabled.options", vec![]).color("red");
+            let _ = guard.players[&entity_id].tx.try_send(encode_system_chat_text(&no, false, self.compression));
+            return;
+        }
+        guard.push_log("CHAT", format!("<{username}> {msg}"));
+        let name = Text::lit(username);
+        for p in guard.players.values_mut().filter(|p| p.client.chat == 0) {
+            let _ = p.tx.try_send(encode_player_chat(p.chat_index, uuid, msg, (sent, salt), 0, &name, self.compression));
+            p.chat_index += 1;
         }
     }
 
@@ -2809,6 +2838,7 @@ impl TenantRuntime {
                     if in_wall && !p.vitals.is_dead {
                         env_hits.push((eid, 1.0, crate::vanilla::living::damage_id("in_wall")));
                     }
+                    crate::vanilla::stats::tick(p);
                     p.client_wait = if p.won { p.client_wait.max(1) } else { p.client_wait.saturating_sub(1) };
                     // Vanilla player tick (ServerPlayer.tick / baseTick / tickEffects / FoodData).
                     let max_health = crate::vanilla::living::player_max_health(p);
@@ -3269,6 +3299,7 @@ impl TenantRuntime {
                 if rem < stack.count {
                     let collected = stack.count - rem;
                     guard.to_watchers(item_eid, encode_take_item_entity(item_eid, player_eid, collected as i32, comp));
+                    self.award_stat(&mut guard, player_eid, crate::vanilla::stats::PICKED_UP, stack.item_id as u16, collected as i32);
                     if rem == 0 {
                         rm_indices.push(idx);
                     } else {

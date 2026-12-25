@@ -7,10 +7,54 @@
         "commands.effect.give.success.single(effect.minecraft.speed, OracleA, 30)"
       ]
     },
+    "00_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "01_effect give @s speed 10 1": {
       "kind": "exact",
       "value": [
         "commands.effect.give.success.single(effect.minecraft.speed, OracleA, 10)"
+      ]
+    },
+    "01_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
       ]
     },
     "02_effect give @s speed 5 0": {
@@ -19,10 +63,36 @@
         "commands.effect.give.failed"
       ]
     },
+    "02_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.effect.give.failed",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "03_effect give @s speed infinite": {
       "kind": "exact",
       "value": [
         "commands.effect.give.failed"
+      ]
+    },
+    "03_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.effect.give.failed",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "04_effect give @s nonsense": {
@@ -31,10 +101,77 @@
         "argument.resource.not_found(minecraft:nonsense, minecraft:mob_effect)\n...s nonsensecommand.context.here"
       ]
     },
+    "04_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.resource.not_found(minecraft:nonsense, minecraft:mob_effect)\n...s nonsensecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...s nonsensecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/effect give @s nonsense"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "05_effect give @s speed 0": {
       "kind": "exact",
       "value": [
         "argument.integer.low(1, 0)\n... @s speed 0command.context.here"
+      ]
+    },
+    "05_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.integer.low(1, 0)\n... @s speed 0command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "... @s speed 0command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/effect give @s speed 0"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "06_effect give @s speed 10 256": {
@@ -43,10 +180,69 @@
         "argument.integer.big(255, 256)\n... speed 10 256command.context.here"
       ]
     },
+    "06_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.integer.big(255, 256)\n... speed 10 256command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "... speed 10 256command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/effect give @s speed 10 256"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "256",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "07_effect give @s speed 10 1 true": {
       "kind": "exact",
       "value": [
         "commands.effect.give.success.single(effect.minecraft.speed, OracleA, 10)"
+      ]
+    },
+    "07_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
       ]
     },
     "08_effect clear @s speed": {
@@ -55,10 +251,45 @@
         "commands.effect.clear.specific.success.single(effect.minecraft.speed, OracleA)"
       ]
     },
+    "08_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "09_effect clear @s speed": {
       "kind": "exact",
       "value": [
         "commands.effect.clear.specific.failed"
+      ]
+    },
+    "09_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.effect.clear.specific.failed",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "10_effect clear @s": {
@@ -67,10 +298,45 @@
         "commands.effect.clear.everything.failed"
       ]
     },
+    "10_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.effect.clear.everything.failed",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "11_effect give @s haste 10": {
       "kind": "exact",
       "value": [
         "commands.effect.give.success.single(effect.minecraft.haste, OracleA, 10)"
+      ]
+    },
+    "11_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
       ]
     },
     "12_effect clear": {
@@ -79,10 +345,45 @@
         "commands.effect.clear.everything.success.single(OracleA)"
       ]
     },
+    "12_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "13_effect clear @s": {
       "kind": "exact",
       "value": [
         "commands.effect.clear.everything.failed"
+      ]
+    },
+    "13_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.effect.clear.everything.failed",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "14_effect give @e[type=nothing] speed": {
@@ -91,10 +392,91 @@
         "argument.entity.options.type.invalid(minecraft:nothing)\n...e @e[type=nothing] speedcommand.context.here"
       ]
     },
+    "14_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.entity.options.type.invalid(minecraft:nothing)\n...e @e[type=nothing] speedcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...e @e[type=nothing] speedcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/effect give @e[type=nothing] speed"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "nothing] speed",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
+    "15_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "15_xp set @s 0 levels": {
       "kind": "exact",
       "value": [
         "commands.experience.set.levels.success.single(0, OracleA)"
+      ]
+    },
+    "16_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
       ]
     },
     "16_xp set @s 0 points": {
@@ -103,10 +485,54 @@
         "commands.experience.set.points.success.single(0, OracleA)"
       ]
     },
+    "17_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "17_xp add @s 5": {
       "kind": "exact",
       "value": [
         "commands.experience.add.points.success.single(5, OracleA)"
+      ]
+    },
+    "18_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
       ]
     },
     "18_xp add @s 3 levels": {
@@ -115,10 +541,54 @@
         "commands.experience.add.levels.success.single(3, OracleA)"
       ]
     },
+    "19_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "19_xp query @s points": {
       "kind": "exact",
       "value": [
         "commands.experience.query.points(OracleA, 9)"
+      ]
+    },
+    "20_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
       ]
     },
     "20_xp query @s levels": {
@@ -127,10 +597,45 @@
         "commands.experience.query.levels(OracleA, 3)"
       ]
     },
+    "21_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "21_xp set @s 5 points": {
       "kind": "exact",
       "value": [
         "commands.experience.set.points.success.single(5, OracleA)"
+      ]
+    },
+    "22_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.experience.set.points.invalid",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "22_xp set @s 5000 points": {
@@ -139,10 +644,54 @@
         "commands.experience.set.points.invalid"
       ]
     },
+    "23_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "23_xp set @s 2 levels": {
       "kind": "exact",
       "value": [
         "commands.experience.set.levels.success.single(2, OracleA)"
+      ]
+    },
+    "24_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
       ]
     },
     "24_xp add @s -1 levels": {
@@ -151,10 +700,54 @@
         "commands.experience.add.levels.success.single(-1, OracleA)"
       ]
     },
+    "25_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "25_xp add @s -100 points": {
       "kind": "exact",
       "value": [
         "commands.experience.add.points.success.single(-100, OracleA)"
+      ]
+    },
+    "26_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
       ]
     },
     "26_xp query @s levels": {
@@ -169,10 +762,91 @@
         "commands.experience.query.points(OracleA, 0)"
       ]
     },
+    "27_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
+    "28_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "28_xp set @s 0 levels": {
       "kind": "exact",
       "value": [
         "commands.experience.set.levels.success.single(0, OracleA)"
+      ]
+    },
+    "29_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.integer.low(0, -1)\nxp set @s -1 levelscommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "xp set @s -1 levelscommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/xp set @s -1 levels"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "-1 levels",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "29_xp set @s -1 levels": {
@@ -181,10 +855,54 @@
         "argument.integer.low(0, -1)\nxp set @s -1 levelscommand.context.here"
       ]
     },
+    "30_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "30_xp add @a 1 points": {
       "kind": "exact",
       "value": [
         "commands.experience.add.points.success.single(1, OracleA)"
+      ]
+    },
+    "31_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
       ]
     },
     "31_xp set @s 0 points": {
@@ -198,11 +916,11 @@
       "value": true
     }
   },
-  "content_sha256": "cb09d0ec4581022f47f094586ffbfc13beb0ef6ba8cc7e5a8b91fc1875950573",
+  "content_sha256": "f89fb1f4742bec45db01278d350e818cf37004396ee931bbc8f726877b8b82cc",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T16:44:02.131122+00:00",
+  "recorded_at": "2026-12-25T21:44:18.043879+00:00",
   "scenario_id": "cmd_output_effects_and_xp",
-  "scenario_sha256": "6f77d81d4a40ada766be88f8dafc57931b9e63c9aceb66baa5c51e81f92fd26e",
+  "scenario_sha256": "61b8cb3fb178379a4ef5eea0f9c7772596792045729753d8bf5c3bb80cb0ae83",
   "schema_version": 1
 }

@@ -564,7 +564,7 @@ fill 164 120 4 166 122 6 glass keep
 fill 164 120 4 166 122 6 air destroy
 fill 164 120 4 166 122 6 stone strict
 fill 164 120 4 166 122 6 air
-fill 0 0 0 100 100 100 stone
+fill 130 0 -20 190 100 40 stone
 fill 164 120 4 166 400 6 stone
 clone 160 119 0 162 119 2 164 120 4
 clone 160 119 0 162 119 2 160 119 1
@@ -574,7 +574,7 @@ clone 160 119 0 162 119 2 164 120 4 filtered dirt
 clone 164 120 4 166 120 6 164 122 4 replace move
 clone from the_nether 0 0 0 1 1 1 to overworld 164 120 4
 execute in the_nether run forceload remove 0 0
-clone 0 0 0 100 100 100 164 120 4
+clone 130 0 -20 190 100 40 164 120 4
 fill 164 120 4 166 122 6 air
 """,
     "entities": """

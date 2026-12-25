@@ -7,10 +7,44 @@
         "commands.locate.structure.invalid(minecraft:nope)"
       ]
     },
+    "00_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.locate.structure.invalid(minecraft:nope)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "01_locate biome plains": {
       "kind": "exact",
       "value": [
         "commands.locate.biome.success(minecraft:plains, chat.square_brackets(chat.coordinates(160, 120, 0)), 0)"
+      ]
+    },
+    "01_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "chat.square_brackets(chat.coordinates(160, 120, 0))",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tp @s 160 120 0"
+              },
+              "color": "green",
+              "hover_event": {
+                "action": "show_text",
+                "value": "chat.coordinates.tooltip"
+              }
+            }
+          ]
+        ]
       ]
     },
     "02_locate biome desert": {
@@ -19,10 +53,36 @@
         "commands.locate.biome.not_found(minecraft:desert)"
       ]
     },
+    "02_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.locate.biome.not_found(minecraft:desert)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "03_locate biome #minecraft:is_forest": {
       "kind": "exact",
       "value": [
         "commands.locate.biome.not_found(#minecraft:is_forest)"
+      ]
+    },
+    "03_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.locate.biome.not_found(#minecraft:is_forest)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "04_locate biome nope": {
@@ -31,16 +91,72 @@
         "argument.resource.not_found(minecraft:nope, minecraft:worldgen/biome)\n...biome nopecommand.context.here"
       ]
     },
+    "04_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.resource.not_found(minecraft:nope, minecraft:worldgen/biome)\n...biome nopecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...biome nopecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/locate biome nope"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "05_place feature oak ~3 ~ ~3": {
       "kind": "exact",
       "value": [
         "commands.place.feature.success(minecraft:oak, 163, 120, 3)"
       ]
     },
+    "06_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.place.feature.invalid(minecraft:nope)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "06_place feature nope ~ ~ ~": {
       "kind": "exact",
       "value": [
         "commands.place.feature.invalid(minecraft:nope)"
+      ]
+    },
+    "07_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.place.template.invalid(minecraft:nope)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "07_place template nope": {
@@ -60,11 +176,11 @@
       "value": true
     }
   },
-  "content_sha256": "5f657b9591e7f44b12b3fe206e0c13cd32b5ff78a2dddebb871c4fd875cf0d48",
+  "content_sha256": "9a490736a4351842f9c6e55b8cc1bc6814d884295062bbd52bf5e4ddc5e6f385",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T16:44:02.116607+00:00",
+  "recorded_at": "2026-12-25T21:44:17.992064+00:00",
   "scenario_id": "cmd_output_locate_and_place",
-  "scenario_sha256": "c6f8ad441b89b97b414ea11a45f8c87b9d08f365ff729996c94b7118cc6ac14f",
+  "scenario_sha256": "74e980bc8e93a6597301f473eb55ffd743133c018d0b6d10183457e30a806ed4",
   "schema_version": 1
 }

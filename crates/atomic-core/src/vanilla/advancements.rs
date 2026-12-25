@@ -136,6 +136,7 @@ fn tree() -> &'static Tree {
 /// What a player has achieved (`PlayerAdvancements`).
 #[derive(Debug, Default, Clone)]
 pub struct Progress {
+    pub stats: super::stats::Stats,
     /// `ServerPlayer.seenCredits`
     pub seen_credits: bool,
     /// Advancement, criterion and when it was met (milliseconds since 1970), sorted.
@@ -662,11 +663,10 @@ impl TenantRuntime {
         }
         let adv = &tree().all[a as usize];
         // AdvancementRewards.grant
-        if let Some(n) = adv.rewards["experience"].as_i64() {
-            if let Some(p) = g.players.get_mut(&eid) {
-                p.vitals.add_xp(n as i32);
-                p.vitals.dirty_xp = true;
-            }
+        if let Some(p) = g.players.get_mut(&eid) {
+            // giveExperiencePoints sends the bar anew, even for nothing.
+            p.vitals.add_xp(adv.rewards["experience"].as_i64().unwrap_or(0) as i32);
+            p.vitals.dirty_xp = true;
         }
         let recipes: Vec<&'static str> = adv.rewards["recipes"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
         if !recipes.is_empty() {

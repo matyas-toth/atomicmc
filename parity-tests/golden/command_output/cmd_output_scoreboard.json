@@ -1,10 +1,70 @@
 {
   "category": "command_output",
   "checks": {
+    "00_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\nscoreboardcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "scoreboardcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/scoreboard"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "00_scoreboard": {
       "kind": "exact",
       "value": [
         "command.unknown.command\nscoreboardcommand.context.here"
+      ]
+    },
+    "01_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\n...objectivescommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...objectivescommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/scoreboard objectives"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "01_scoreboard objectives": {
@@ -19,10 +79,39 @@
         "commands.scoreboard.objectives.list.empty"
       ]
     },
+    "03_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "a",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "a"
+              }
+            }
+          ]
+        ]
+      ]
+    },
     "03_scoreboard objectives add a dummy": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.objectives.add.success(chat.square_brackets(a))"
+      ]
+    },
+    "04_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.scoreboard.objectives.add.duplicate",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "04_scoreboard objectives add a dummy": {
@@ -31,10 +120,63 @@
         "commands.scoreboard.objectives.add.duplicate"
       ]
     },
+    "05_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Shown",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "b"
+              }
+            }
+          ]
+        ]
+      ]
+    },
     "05_scoreboard objectives add b dummy \"Shown\"": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.objectives.add.success(chat.square_brackets(Shown))"
+      ]
+    },
+    "06_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.criteria.invalid(nonsense)\n...ves add c nonsensecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...ves add c nonsensecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/scoreboard objectives add c nonsense"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "nonsense",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "06_scoreboard objectives add c nonsense": {
@@ -43,16 +185,109 @@
         "argument.criteria.invalid(nonsense)\n...ves add c nonsensecommand.context.here"
       ]
     },
+    "07_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "c",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "c"
+              }
+            }
+          ]
+        ]
+      ]
+    },
     "07_scoreboard objectives add c minecraft.mined:minecraft.stone": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.objectives.add.success(chat.square_brackets(c))"
       ]
     },
+    "08_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "d",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "d"
+              }
+            }
+          ]
+        ]
+      ]
+    },
     "08_scoreboard objectives add d health": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.objectives.add.success(chat.square_brackets(d))"
+      ]
+    },
+    "09_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "c",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "c"
+              }
+            }
+          ],
+          [
+            ",",
+            {
+              "color": "gray"
+            }
+          ],
+          [
+            "a",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "a"
+              }
+            }
+          ],
+          [
+            ",",
+            {
+              "color": "gray"
+            }
+          ],
+          [
+            "d",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "d"
+              }
+            }
+          ],
+          [
+            ",",
+            {
+              "color": "gray"
+            }
+          ],
+          [
+            "Shown",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "b"
+              }
+            }
+          ]
+        ]
       ]
     },
     "09_scoreboard objectives list": {
@@ -67,10 +302,56 @@
         "commands.scoreboard.players.list.empty"
       ]
     },
+    "11_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "a",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "a"
+              }
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_text",
+                "value": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "11_scoreboard players set @s a 5": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.players.set.success.single(chat.square_brackets(a), OracleA, 5)"
+      ]
+    },
+    "12_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "a",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "a"
+              }
+            }
+          ]
+        ]
       ]
     },
     "12_scoreboard players set x a -3": {
@@ -79,10 +360,42 @@
         "commands.scoreboard.players.set.success.single(chat.square_brackets(a), x, -3)"
       ]
     },
+    "13_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "a",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "a"
+              }
+            }
+          ]
+        ]
+      ]
+    },
     "13_scoreboard players add x a 10": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.players.add.success.single(10, chat.square_brackets(a), x, 7)"
+      ]
+    },
+    "14_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "a",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "a"
+              }
+            }
+          ]
+        ]
       ]
     },
     "14_scoreboard players remove x a 2": {
@@ -91,10 +404,63 @@
         "commands.scoreboard.players.remove.success.single(2, chat.square_brackets(a), x, 5)"
       ]
     },
+    "15_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.integer.low(0, -1)\n...s add x a -1command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...s add x a -1command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/scoreboard players add x a -1"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "-1",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "15_scoreboard players add x a -1": {
       "kind": "exact",
       "value": [
         "argument.integer.low(0, -1)\n...s add x a -1command.context.here"
+      ]
+    },
+    "16_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "a",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "a"
+              }
+            }
+          ]
+        ]
       ]
     },
     "16_scoreboard players get x a": {
@@ -103,10 +469,36 @@
         "commands.scoreboard.players.get.success(x, 5, chat.square_brackets(a))"
       ]
     },
+    "17_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.scoreboard.players.get.null(a, y)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "17_scoreboard players get y a": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.players.get.null(a, y)"
+      ]
+    },
+    "18_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.scoreboard.players.get.null(b, x)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "18_scoreboard players get x b": {
@@ -115,10 +507,39 @@
         "commands.scoreboard.players.get.null(b, x)"
       ]
     },
+    "19_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            ",",
+            {
+              "color": "gray"
+            }
+          ]
+        ]
+      ]
+    },
     "19_scoreboard players list": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.players.list.success(2, OracleA, x)"
+      ]
+    },
+    "20_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "a",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "a"
+              }
+            }
+          ]
+        ]
       ]
     },
     "20_scoreboard players list x": {
@@ -134,10 +555,42 @@
         "commands.scoreboard.players.list.entity.empty(y)"
       ]
     },
+    "22_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "a",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "a"
+              }
+            }
+          ]
+        ]
+      ]
+    },
     "22_scoreboard players operation x a += @s a": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.players.operation.success.single(chat.square_brackets(a), x, 10)"
+      ]
+    },
+    "23_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "a",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "a"
+              }
+            }
+          ]
+        ]
       ]
     },
     "23_scoreboard players operation x a -= @s a": {
@@ -146,10 +599,42 @@
         "commands.scoreboard.players.operation.success.single(chat.square_brackets(a), x, 5)"
       ]
     },
+    "24_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "a",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "a"
+              }
+            }
+          ]
+        ]
+      ]
+    },
     "24_scoreboard players operation x a *= @s a": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.players.operation.success.single(chat.square_brackets(a), x, 25)"
+      ]
+    },
+    "25_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "a",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "a"
+              }
+            }
+          ]
+        ]
       ]
     },
     "25_scoreboard players operation x a /= @s a": {
@@ -158,10 +643,42 @@
         "commands.scoreboard.players.operation.success.single(chat.square_brackets(a), x, 5)"
       ]
     },
+    "26_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "a",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "a"
+              }
+            }
+          ]
+        ]
+      ]
+    },
     "26_scoreboard players operation x a %= @s a": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.players.operation.success.single(chat.square_brackets(a), x, 0)"
+      ]
+    },
+    "27_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "a",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "a"
+              }
+            }
+          ]
+        ]
       ]
     },
     "27_scoreboard players operation x a < @s a": {
@@ -170,10 +687,42 @@
         "commands.scoreboard.players.operation.success.single(chat.square_brackets(a), x, 0)"
       ]
     },
+    "28_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "a",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "a"
+              }
+            }
+          ]
+        ]
+      ]
+    },
     "28_scoreboard players operation x a > @s a": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.players.operation.success.single(chat.square_brackets(a), x, 5)"
+      ]
+    },
+    "29_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "a",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "a"
+              }
+            }
+          ]
+        ]
       ]
     },
     "29_scoreboard players operation x a = @s a": {
@@ -182,10 +731,39 @@
         "commands.scoreboard.players.operation.success.single(chat.square_brackets(a), x, 5)"
       ]
     },
+    "30_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "a",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "a"
+              }
+            }
+          ]
+        ]
+      ]
+    },
     "30_scoreboard players operation x a >< @s a": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.players.operation.success.single(chat.square_brackets(a), x, 5)"
+      ]
+    },
+    "31_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "arguments.operation.invalid",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "31_scoreboard players operation x a ?? @s a": {
@@ -194,10 +772,42 @@
         "arguments.operation.invalid"
       ]
     },
+    "32_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "a",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "a"
+              }
+            }
+          ]
+        ]
+      ]
+    },
     "32_scoreboard players operation x a += y a": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.players.operation.success.single(chat.square_brackets(a), x, 5)"
+      ]
+    },
+    "33_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Shown",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "b"
+              }
+            }
+          ]
+        ]
       ]
     },
     "33_scoreboard players operation * b = x a": {
@@ -206,10 +816,45 @@
         "commands.scoreboard.players.operation.success.multiple(chat.square_brackets(Shown), 3)"
       ]
     },
+    "34_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            ",",
+            {
+              "color": "gray"
+            }
+          ],
+          [
+            ",",
+            {
+              "color": "gray"
+            }
+          ]
+        ]
+      ]
+    },
     "34_scoreboard players list": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.players.list.success(3, OracleA, y, x)"
+      ]
+    },
+    "35_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Shown",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "b"
+              }
+            }
+          ]
+        ]
       ]
     },
     "35_scoreboard players reset x b": {
@@ -230,16 +875,55 @@
         "commands.scoreboard.players.reset.all.single(x)"
       ]
     },
+    "38_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            ",",
+            {
+              "color": "gray"
+            }
+          ]
+        ]
+      ]
+    },
     "38_scoreboard players list": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.players.list.success(2, OracleA, y)"
       ]
     },
+    "39_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "arguments.objective.readonly(d)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "39_scoreboard players set @s d 5": {
       "kind": "exact",
       "value": [
         "arguments.objective.readonly(d)"
+      ]
+    },
+    "40_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.scoreboard.players.enable.invalid",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "40_scoreboard players enable @s a": {
@@ -254,6 +938,19 @@
         "commands.scoreboard.objectives.display.set(sidebar, a)"
       ]
     },
+    "42_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.scoreboard.objectives.display.alreadySet",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "42_scoreboard objectives setdisplay sidebar a": {
       "kind": "exact",
       "value": [
@@ -264,6 +961,19 @@
       "kind": "exact",
       "value": [
         "commands.scoreboard.objectives.display.cleared(sidebar)"
+      ]
+    },
+    "44_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.scoreboard.objectives.display.alreadyEmpty",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "44_scoreboard objectives setdisplay sidebar": {
@@ -284,10 +994,63 @@
         "commands.scoreboard.objectives.display.set(sidebar.team.red, Shown)"
       ]
     },
+    "47_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.scoreboardDisplaySlot.invalid(nonsense)\n...y nonsense bcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...y nonsense bcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/scoreboard objectives setdisplay nonsense b"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "b",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "47_scoreboard objectives setdisplay nonsense b": {
       "kind": "exact",
       "value": [
         "argument.scoreboardDisplaySlot.invalid(nonsense)\n...y nonsense bcommand.context.here"
+      ]
+    },
+    "48_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Other",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "b"
+              }
+            }
+          ]
+        ]
       ]
     },
     "48_scoreboard objectives modify b displayname \"Other\"": {
@@ -300,16 +1063,64 @@
       "kind": "exact",
       "value": []
     },
+    "50_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Other",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "b"
+              }
+            }
+          ]
+        ]
+      ]
+    },
     "50_scoreboard objectives modify b rendertype hearts": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.objectives.modify.rendertype(chat.square_brackets(Other))"
       ]
     },
+    "51_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Other",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "b"
+              }
+            }
+          ]
+        ]
+      ]
+    },
     "51_scoreboard objectives modify b rendertype integer": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.objectives.modify.rendertype(chat.square_brackets(Other))"
+      ]
+    },
+    "52_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Other",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "b"
+              }
+            }
+          ]
+        ]
       ]
     },
     "52_scoreboard objectives modify b displayautoupdate true": {
@@ -342,10 +1153,70 @@
         "commands.scoreboard.objectives.modify.objectiveFormat.clear(b)"
       ]
     },
+    "57_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_text",
+                "value": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "a",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "a"
+              }
+            }
+          ]
+        ]
+      ]
+    },
     "57_scoreboard players display name @s a \"Me\"": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.players.display.name.set.success.single(Me, OracleA, chat.square_brackets(a))"
+      ]
+    },
+    "58_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_text",
+                "value": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "a",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "a"
+              }
+            }
+          ]
+        ]
       ]
     },
     "58_scoreboard players display name @s a": {
@@ -354,10 +1225,70 @@
         "commands.scoreboard.players.display.name.clear.success.single(OracleA, chat.square_brackets(a))"
       ]
     },
+    "59_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_text",
+                "value": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "a",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "a"
+              }
+            }
+          ]
+        ]
+      ]
+    },
     "59_scoreboard players display numberformat @s a blank": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.players.display.numberFormat.set.success.single(OracleA, chat.square_brackets(a))"
+      ]
+    },
+    "60_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_text",
+                "value": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "a",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "a"
+              }
+            }
+          ]
+        ]
       ]
     },
     "60_scoreboard players display numberformat @s a": {
@@ -366,10 +1297,39 @@
         "commands.scoreboard.players.display.numberFormat.clear.success.single(OracleA, chat.square_brackets(a))"
       ]
     },
+    "61_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "a",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "a"
+              }
+            }
+          ]
+        ]
+      ]
+    },
     "61_scoreboard objectives remove a": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.objectives.remove.success(chat.square_brackets(a))"
+      ]
+    },
+    "62_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "arguments.objective.notFound(a)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "62_scoreboard objectives remove a": {
@@ -378,16 +1338,64 @@
         "arguments.objective.notFound(a)"
       ]
     },
+    "63_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Other",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "b"
+              }
+            }
+          ]
+        ]
+      ]
+    },
     "63_scoreboard objectives remove b": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.objectives.remove.success(chat.square_brackets(Other))"
       ]
     },
+    "64_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "c",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "c"
+              }
+            }
+          ]
+        ]
+      ]
+    },
     "64_scoreboard objectives remove c": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.objectives.remove.success(chat.square_brackets(c))"
+      ]
+    },
+    "65_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "d",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "d"
+              }
+            }
+          ]
+        ]
       ]
     },
     "65_scoreboard objectives remove d": {
@@ -407,11 +1415,11 @@
       "value": true
     }
   },
-  "content_sha256": "19627d80f4d23fba78b4c35b896f35a4ce37c672310cc14cd18478153e629706",
+  "content_sha256": "35756f378fb4d8d54ffa54869ebbd7da0cd37afa820a7114ddacc63d913ff050",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T16:44:02.127121+00:00",
+  "recorded_at": "2026-12-25T21:44:18.027855+00:00",
   "scenario_id": "cmd_output_scoreboard",
-  "scenario_sha256": "b6b2336614ccb537484b08e8b65ab64823dd9e7d7c5fcca64d046f811f8c7d5a",
+  "scenario_sha256": "8ab9e9dc50eca51c903763316213d779f7719de4f5fa75f88267b4eabfa9fd4a",
   "schema_version": 1
 }

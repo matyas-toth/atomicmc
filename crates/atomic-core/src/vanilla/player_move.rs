@@ -292,8 +292,10 @@ impl TenantRuntime {
         let spectator = p.gamemode == 3;
         let delta = [0, 1, 2].map(|i| d[i] - p.moves.last_good[i]);
         let (was_grounded, sneaking, flying) = (p.on_ground, p.vitals.is_sneaking, p.flying);
+        let mut jumped = false;
         if was_grounded && !on_ground && delta[1] > 0.0 {
             // jumpFromGround
+            jumped = true;
             let e = if p.vitals.is_sprinting { 0.2 } else { 0.05 };
             if p.gamemode == 0 || p.gamemode == 2 {
                 p.vitals.add_exhaustion(e);
@@ -344,32 +346,11 @@ impl TenantRuntime {
             p.vitals.fall_distance = 0.0;
         }
         p.moves.last_good = d;
-        self.movement_exhaustion(g, eid, [d[0] - from[0], dy, d[2] - from[2]]);
+        if jumped {
+            self.award_custom(g, eid, "jump", 1);
+        }
+        self.moved(g, eid, [d[0] - from[0], dy, d[2] - from[2]]);
         true
-    }
-
-    /// `ServerPlayer.checkMovementStatistics`: hunger from sprinting and swimming.
-    fn movement_exhaustion(&self, g: &mut TenantInner, eid: i32, d: [f64; 3]) {
-        let Some(p) = g.players.get(&eid).filter(|p| p.gamemode == 0 || p.gamemode == 2) else { return };
-        if d == [0.0; 3] || p.riding_vehicle.is_some() {
-            return;
-        }
-        let (water, eyes) = self.water_contact(g, eid);
-        let Some(p) = g.players.get_mut(&eid) else { return };
-        let cm = |v: f64| (v.sqrt() as f32 * 100.0).round();
-        let (full, flat) = (cm(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]), cm(d[0] * d[0] + d[2] * d[2]));
-        let cost = if p.pose == 3 && p.vitals.is_sprinting || eyes {
-            0.01 * full
-        } else if water {
-            0.01 * flat
-        } else if p.on_ground && p.vitals.is_sprinting {
-            0.1 * flat
-        } else {
-            0.0
-        };
-        if cost > 0.0 {
-            p.vitals.add_exhaustion(cost * 0.01);
-        }
     }
 
     /// Whether a player touches water, and whether its eyes are in it.
@@ -409,6 +390,10 @@ impl TenantRuntime {
         }
         let fall = p.vitals.fall_distance;
         self.landed(g, eid);
+        let Some(p) = g.players.get(&eid) else { return };
+        if fall >= 2.0 && matches!(p.gamemode, 0 | 2) {
+            self.award_custom(g, eid, "fall_one_cm", (fall as f64 * 100.0).round() as i32);
+        }
         let Some(p) = g.players.get(&eid) else { return };
         if fall > 0.0 && p.gamemode != 3 {
             let (dim, at, b) = (p.dimension, [p.x, p.y, p.z], bb(p));
@@ -568,6 +553,10 @@ impl TenantRuntime {
         let Some(p) = g.players.get_mut(&eid) else { return };
         let at = [p.x, p.y, p.z];
         let old = std::mem::replace(&mut p.moves.old, at);
+        if p.riding_vehicle.is_some() {
+            self.rode(g, eid, [at[0] - old[0], at[1] - old[1], at[2] - old[2]]);
+        }
+        let Some(p) = g.players.get_mut(&eid) else { return };
         if p.gamemode == 3 || p.vitals.is_dead || p.client_wait > 0 {
             return;
         }

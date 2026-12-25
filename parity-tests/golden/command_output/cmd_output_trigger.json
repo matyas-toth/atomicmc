@@ -1,10 +1,39 @@
 {
   "category": "command_output",
   "checks": {
+    "00_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "tr",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "tr"
+              }
+            }
+          ]
+        ]
+      ]
+    },
     "00_scoreboard objectives add tr trigger": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.objectives.add.success(chat.square_brackets(tr))"
+      ]
+    },
+    "01_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.trigger.failed.unprimed",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "01_trigger tr": {
@@ -13,10 +42,53 @@
         "commands.trigger.failed.unprimed"
       ]
     },
+    "02_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "tr",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "tr"
+              }
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_text",
+                "value": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "02_scoreboard players enable @s tr": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.players.enable.success.single(chat.square_brackets(tr), OracleA)"
+      ]
+    },
+    "03_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.scoreboard.players.enable.failed",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "03_scoreboard players enable @s tr": {
@@ -25,10 +97,39 @@
         "commands.scoreboard.players.enable.failed"
       ]
     },
+    "04_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "tr",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "tr"
+              }
+            }
+          ]
+        ]
+      ]
+    },
     "04_trigger tr": {
       "kind": "exact",
       "value": [
         "commands.trigger.simple.success(chat.square_brackets(tr))"
+      ]
+    },
+    "05_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.trigger.failed.unprimed",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "05_trigger tr add 5": {
@@ -37,10 +138,56 @@
         "commands.trigger.failed.unprimed"
       ]
     },
+    "06_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "tr",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "tr"
+              }
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_text",
+                "value": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "06_scoreboard players enable @s tr": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.players.enable.success.single(chat.square_brackets(tr), OracleA)"
+      ]
+    },
+    "07_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "tr",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "tr"
+              }
+            }
+          ]
+        ]
       ]
     },
     "07_trigger tr add 5": {
@@ -49,10 +196,56 @@
         "commands.trigger.add.success(chat.square_brackets(tr), 5)"
       ]
     },
+    "08_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "tr",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "tr"
+              }
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_text",
+                "value": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "08_scoreboard players enable @s tr": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.players.enable.success.single(chat.square_brackets(tr), OracleA)"
+      ]
+    },
+    "09_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "tr",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "tr"
+              }
+            }
+          ]
+        ]
       ]
     },
     "09_trigger tr set 42": {
@@ -61,10 +254,53 @@
         "commands.trigger.set.success(chat.square_brackets(tr), 42)"
       ]
     },
+    "10_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_text",
+                "value": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "tr",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "tr"
+              }
+            }
+          ]
+        ]
+      ]
+    },
     "10_scoreboard players get @s tr": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.players.get.success(OracleA, 42, chat.square_brackets(tr))"
+      ]
+    },
+    "11_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "arguments.objective.notFound(nope)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "11_scoreboard players enable @s nope": {
@@ -73,10 +309,39 @@
         "arguments.objective.notFound(nope)"
       ]
     },
+    "12_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "du",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "du"
+              }
+            }
+          ]
+        ]
+      ]
+    },
     "12_scoreboard objectives add du dummy": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.objectives.add.success(chat.square_brackets(du))"
+      ]
+    },
+    "13_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.trigger.failed.invalid",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "13_trigger du": {
@@ -85,16 +350,61 @@
         "commands.trigger.failed.invalid"
       ]
     },
+    "14_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.scoreboard.players.enable.invalid",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "14_scoreboard players enable @s du": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.players.enable.invalid"
       ]
     },
+    "15_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "tr",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "tr"
+              }
+            }
+          ]
+        ]
+      ]
+    },
     "15_scoreboard objectives remove tr": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.objectives.remove.success(chat.square_brackets(tr))"
+      ]
+    },
+    "16_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "du",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "du"
+              }
+            }
+          ]
+        ]
       ]
     },
     "16_scoreboard objectives remove du": {
@@ -108,11 +418,11 @@
       "value": true
     }
   },
-  "content_sha256": "ec73213b8303dac7e38c208e460792593c503b982afc7e1cd8410cc2c117cff7",
+  "content_sha256": "091bb8dce071a896b310f6a2e7d362838aa71f97d3daf5b8cd561ce7670ef208",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T16:44:02.114607+00:00",
+  "recorded_at": "2026-12-25T21:44:17.989388+00:00",
   "scenario_id": "cmd_output_trigger",
-  "scenario_sha256": "506eaf6bada4edf143081c09dcf45d3298ed50a5286c58df00feae046e188543",
+  "scenario_sha256": "d61d57c376917a9e4449ff26abb8cc0ef3f1c45631b67b6645b3166b1364653d",
   "schema_version": 1
 }

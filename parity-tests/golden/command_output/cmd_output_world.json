@@ -7,6 +7,43 @@
         "commands.time.query(6000)"
       ]
     },
+    "01_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.argument\n... gametime nonsensecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "... gametime nonsensecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/time query gametime nonsense"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "nonsense",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "01_time query gametime nonsense": {
       "kind": "exact",
       "value": [
@@ -41,6 +78,36 @@
       "kind": "exact",
       "value": [
         "commands.time.set(24000)"
+      ]
+    },
+    "07_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.time.tick_count_too_low(0, -5)\n...ime set -5command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...ime set -5command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/time set -5"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "07_time set -5": {
@@ -85,10 +152,77 @@
         "commands.weather.set.thunder"
       ]
     },
+    "14_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.argument\nweather nonsensecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "weather nonsensecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/weather nonsense"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "nonsense",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "14_weather nonsense": {
       "kind": "exact",
       "value": [
         "command.unknown.argument\nweather nonsensecommand.context.here"
+      ]
+    },
+    "15_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.time.tick_count_too_low(1, 0)\n...er clear 0command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...er clear 0command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/weather clear 0"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "15_weather clear 0": {
@@ -121,10 +255,60 @@
         "commands.difficulty.failure(hard)"
       ]
     },
+    "19_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.difficulty.failure(hard)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "20_difficulty nonsense": {
       "kind": "exact",
       "value": [
         "command.unknown.argument\n...ifficulty nonsensecommand.context.here"
+      ]
+    },
+    "20_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.argument\n...ifficulty nonsensecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...ifficulty nonsensecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/difficulty nonsense"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "nonsense",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "21_difficulty normal": {
@@ -139,10 +323,77 @@
         "command.unknown.command\ngamerulecommand.context.here"
       ]
     },
+    "22_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\ngamerulecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "gamerulecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/gamerule"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "23_gamerule nonsense": {
       "kind": "exact",
       "value": [
         "command.unknown.argument\ngamerule nonsensecommand.context.here"
+      ]
+    },
+    "23_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.argument\ngamerule nonsensecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "gamerule nonsensecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/gamerule nonsense"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "nonsense",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "24_gamerule doFireTick": {
@@ -173,6 +424,43 @@
       "kind": "exact",
       "value": [
         "parsing.int.expected\n...TickSpeed xcommand.context.here"
+      ]
+    },
+    "28_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "parsing.int.expected\n...TickSpeed xcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...TickSpeed xcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/gamerule randomTickSpeed x"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "x",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "29_gamerule randomTickSpeed -5": {
@@ -211,10 +499,48 @@
         "commands.defaultgamemode.success(gameMode.survival)"
       ]
     },
+    "35_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "42424242",
+            {
+              "click_event": {
+                "action": "copy_to_clipboard",
+                "value": "42424242"
+              },
+              "color": "green",
+              "hover_event": {
+                "action": "show_text",
+                "value": "chat.copy.click"
+              },
+              "insertion": "42424242"
+            }
+          ]
+        ]
+      ]
+    },
     "35_seed": {
       "kind": "exact",
       "value": [
         "commands.seed.success(chat.square_brackets(42424242))"
+      ]
+    },
+    "36_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Use /plugins to get a list of plugins.",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/plugins"
+              }
+            }
+          ]
+        ]
       ]
     },
     "36_version nonsense": {
@@ -228,11 +554,11 @@
       "value": true
     }
   },
-  "content_sha256": "8cc34d129693f0996a34066ecd518cc701f06dc3d7410ace6db60e0401b0d005",
+  "content_sha256": "409d76cd9d2301816df3238a20d2ea2a7f9301b93eb600e70b5cb6ccfad56856",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T16:44:02.137643+00:00",
+  "recorded_at": "2026-12-25T21:44:18.061424+00:00",
   "scenario_id": "cmd_output_world",
-  "scenario_sha256": "0646376fec3982842a6cc1d6df34d5549e77dda6b25e0c4ef967a9dc572284c7",
+  "scenario_sha256": "f35b50d58433549b8dfff6ba7d05280210fec042d32266fe2a073c3b410b943e",
   "schema_version": 1
 }

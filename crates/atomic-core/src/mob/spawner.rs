@@ -397,6 +397,9 @@ impl TenantRuntime {
         let child = crate::vanilla::advancements::mob_subject(&baby);
         self.add_mob(g, baby);
         let feeder = feeder.and_then(|u| g.players.values().find(|p| p.uuid == u)).map(|p| p.entity_id);
+        if let Some(p) = feeder {
+            self.award_custom(g, p, "animals_bred", 1);
+        }
         if let (Some(p), Some(x), Some(y)) = (feeder, g.subject(a), g.subject(b)) {
             use crate::vanilla::advancements::about;
             self.criterion(g, p, "bred_animals", &|g, w, me| {

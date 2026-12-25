@@ -25,7 +25,7 @@ pub fn item_nbt(stack: &ItemStack) -> Compound {
     c.put("count", Tag::Int(stack.count as i32));
     let mut comps = Compound::new();
     if let Some(name) = stack.custom_name() {
-        comps.put("minecraft:custom_name", Tag::String(name));
+        comps.put("minecraft:custom_name", super::server_state::name_tag(&name));
     }
     if stack.damage > 0 {
         comps.put("minecraft:damage", Tag::Int(stack.damage as i32));

@@ -1,10 +1,54 @@
 {
   "category": "command_output",
   "checks": {
+    "00_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "00_rotate @s 90 0": {
       "kind": "exact",
       "value": [
         "commands.rotate.success(OracleA)"
+      ]
+    },
+    "01_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
       ]
     },
     "01_rotate @s ~10 ~": {
@@ -13,16 +57,88 @@
         "commands.rotate.success(OracleA)"
       ]
     },
+    "02_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "02_rotate @s facing 0 64 0": {
       "kind": "exact",
       "value": [
         "commands.rotate.success(OracleA)"
       ]
     },
+    "03_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "03_rotate @s facing entity @s": {
       "kind": "exact",
       "value": [
         "commands.rotate.success(OracleA)"
+      ]
+    },
+    "04_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.ride.not_riding(OracleA)",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
       ]
     },
     "04_ride @s dismount": {
@@ -36,11 +152,11 @@
       "value": true
     }
   },
-  "content_sha256": "ab4783415e52d4669ad4ee1a3aeeb210ee967c90829d4b615abf17f0c624fa43",
+  "content_sha256": "ba9e6001a0529ba9ba3b4a244b81d0594c8d949088ad19a616ece18b321576f1",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T16:44:02.113607+00:00",
+  "recorded_at": "2026-12-25T21:44:17.987408+00:00",
   "scenario_id": "cmd_output_rotate_and_ride",
-  "scenario_sha256": "ad1438023b551d453992a6fd71cf43a437e22e9005721d378e0a032cf7a3a2b4",
+  "scenario_sha256": "3382b68f8938d9f664b599ef064ae4c980df81aea5b16db794db1a6d30dac87f",
   "schema_version": 1
 }

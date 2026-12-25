@@ -19,6 +19,28 @@
         "commands.random.sample.success(91)"
       ]
     },
+    "03_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "03_random roll 1..100 minecraft:foo": {
       "kind": "exact",
       "value": [
@@ -73,6 +95,36 @@
         "commands.random.reset.all.success(n)"
       ]
     },
+    "12_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\n...ndom valuecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...ndom valuecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/random value"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "12_random value": {
       "kind": "exact",
       "value": [
@@ -84,11 +136,11 @@
       "value": true
     }
   },
-  "content_sha256": "54eacbb468e6ed838be943b29f60af86e4b47c732021952eaf9ebc3b776217df",
+  "content_sha256": "02422c1c545a4473e4cf7f65869ae995528abacbc4d5f8efb23e0b3c328c50c9",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T16:44:02.101359+00:00",
+  "recorded_at": "2026-12-25T21:44:17.967163+00:00",
   "scenario_id": "cmd_output_random",
-  "scenario_sha256": "400ba21f2cb05b75bb8cec36b6aa988dcae51153e36ac8ee6446d12ff1166b6d",
+  "scenario_sha256": "7ec2b5fcbc1cf3c03fcf93874e2a200f4384daedd17794c64d1f6df9ea40662b",
   "schema_version": 1
 }

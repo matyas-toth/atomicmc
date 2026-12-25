@@ -227,6 +227,9 @@ impl TenantRuntime {
             };
             self.rod_hooked(g, eid, rod, None, &caught);
             for item in caught {
+                if atomic_world::vdata::tag("item", "fishes").contains(&name_of(&item)) {
+                    self.award_custom(g, eid, "fish_caught", 1);
+                }
                 let len = to.iter().map(|v| v * v).sum::<f64>().sqrt();
                 let id = self.alloc_entity_id();
                 g.dropped_items.push(DroppedItemEntity {

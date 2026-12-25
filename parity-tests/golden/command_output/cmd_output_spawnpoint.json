@@ -1,10 +1,54 @@
 {
   "category": "command_output",
   "checks": {
+    "00_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "00_spawnpoint": {
       "kind": "exact",
       "value": [
         "commands.spawnpoint.success.single(160, 120, 0, 0.0, minecraft:overworld, OracleA)"
+      ]
+    },
+    "01_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
       ]
     },
     "01_spawnpoint @s 10 70 10": {
@@ -13,10 +57,54 @@
         "commands.spawnpoint.success.single(10, 70, 10, 0.0, minecraft:overworld, OracleA)"
       ]
     },
+    "02_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "02_spawnpoint @s 10 70 10 90": {
       "kind": "exact",
       "value": [
         "commands.spawnpoint.success.single(10, 70, 10, 90.0, minecraft:overworld, OracleA)"
+      ]
+    },
+    "03_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
       ]
     },
     "03_spawnpoint @s ~ ~ ~ ~": {
@@ -25,10 +113,69 @@
         "commands.spawnpoint.success.single(160, 120, 0, 0.0, minecraft:overworld, OracleA)"
       ]
     },
+    "04_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "parsing.int.invalid(1.5)\n...npoint @s 1.5 70 10command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...npoint @s 1.5 70 10command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/spawnpoint @s 1.5 70 10"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "1.5 70 10",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "04_spawnpoint @s 1.5 70 10": {
       "kind": "exact",
       "value": [
         "parsing.int.invalid(1.5)\n...npoint @s 1.5 70 10command.context.here"
+      ]
+    },
+    "05_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "42424242",
+            {
+              "click_event": {
+                "action": "copy_to_clipboard",
+                "value": "42424242"
+              },
+              "color": "green",
+              "hover_event": {
+                "action": "show_text",
+                "value": "chat.copy.click"
+              },
+              "insertion": "42424242"
+            }
+          ]
+        ]
       ]
     },
     "05_seed": {
@@ -43,16 +190,38 @@
         "commands.list.players(1, 20, OracleA)"
       ]
     },
+    "06_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "tick_freeze_supported": {
       "kind": "exact",
       "value": true
     }
   },
-  "content_sha256": "f224b21b5e4dfa490d7b0dae13cc0582fd5f7b2ee2b3194c511d5057b92d4cfc",
+  "content_sha256": "43a14c566584c9b49a0218c6bee2ce4c04c97fcf5316f10b69f1bbfa870177ef",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T16:44:02.103465+00:00",
+  "recorded_at": "2026-12-25T21:44:17.970780+00:00",
   "scenario_id": "cmd_output_spawnpoint",
-  "scenario_sha256": "5ff6079f2297e51e97f990ec8a5af8a0568c0ade6000b87483ad138cd369f7cd",
+  "scenario_sha256": "d81f91a337a4d1691165d1dbe8fd98ff6ff7c0ece72208fda1dc34c9460e32c3",
   "schema_version": 1
 }

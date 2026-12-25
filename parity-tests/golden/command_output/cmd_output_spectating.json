@@ -1,10 +1,51 @@
 {
   "category": "command_output",
   "checks": {
+    "00_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.spectate.not_spectator(OracleA)",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "00_spectate": {
       "kind": "exact",
       "value": [
         "commands.spectate.not_spectator(OracleA)"
+      ]
+    },
+    "01_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.spectate.self",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "01_spectate @s": {
@@ -13,10 +54,56 @@
         "commands.spectate.self"
       ]
     },
+    "02_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.marker",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:marker",
+                "name": "entity.minecraft.marker"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
     "02_summon marker 160 121 0 {Tags:[k]}": {
       "kind": "exact",
       "value": [
         "commands.summon.success(entity.minecraft.marker)"
+      ]
+    },
+    "03_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.spectate.not_spectator(OracleA)",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
       ]
     },
     "03_spectate @e[tag=k,limit=1]": {
@@ -31,10 +118,41 @@
         "commands.gamemode.success.self(gameMode.spectator)"
       ]
     },
+    "05_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.marker",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:marker",
+                "name": "entity.minecraft.marker"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
     "05_spectate @e[tag=k,limit=1]": {
       "kind": "exact",
       "value": [
         "commands.spectate.success.started(entity.minecraft.marker)"
+      ]
+    },
+    "06_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.spectate.self",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "06_spectate @s": {
@@ -61,16 +179,34 @@
         "commands.kill.success.single(entity.minecraft.marker)"
       ]
     },
+    "09_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.marker",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:marker",
+                "name": "entity.minecraft.marker"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
     "tick_freeze_supported": {
       "kind": "exact",
       "value": true
     }
   },
-  "content_sha256": "8cda396700a04ffff0bde5a5793c7810a76c32d7bafcb1653b1c63793055ef1d",
+  "content_sha256": "6d7e796de127c4353ce824a0fbc84ea240fba01fe1cd637aae93dbbdf0085e88",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T16:44:02.126121+00:00",
+  "recorded_at": "2026-12-25T21:44:18.024375+00:00",
   "scenario_id": "cmd_output_spectating",
-  "scenario_sha256": "641eb3eee3285ccf3d34624444e1ca31c364c5bc80ff2c0433f4c1ec6767d7c9",
+  "scenario_sha256": "9960d595972f78e5ea9845a493a76cdb740595acdb22d9b87e1b60145dc494ff",
   "schema_version": 1
 }

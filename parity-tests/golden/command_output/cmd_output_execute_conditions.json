@@ -13,10 +13,60 @@
         "commands.execute.conditional.fail_count(1)"
       ]
     },
+    "01_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.execute.conditional.fail_count(1)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "02_execute if entity @e[type=nothing]": {
       "kind": "exact",
       "value": [
         "argument.entity.options.type.invalid(minecraft:nothing)\n...y @e[type=nothing]command.context.here"
+      ]
+    },
+    "02_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.entity.options.type.invalid(minecraft:nothing)\n...y @e[type=nothing]command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...y @e[type=nothing]command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/execute if entity @e[type=nothing]"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "nothing]",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "03_execute if entity @a": {
@@ -25,10 +75,46 @@
         "commands.execute.conditional.pass_count(1)"
       ]
     },
+    "04_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.marker",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:marker",
+                "name": "entity.minecraft.marker"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
     "04_summon marker 160 121 0 {Tags:[q]}": {
       "kind": "exact",
       "value": [
         "commands.summon.success(entity.minecraft.marker)"
+      ]
+    },
+    "05_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.marker",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:marker",
+                "name": "entity.minecraft.marker"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
       ]
     },
     "05_summon marker 160 121 0 {Tags:[q]}": {
@@ -49,6 +135,19 @@
         "commands.execute.conditional.fail_count(2)"
       ]
     },
+    "07_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.execute.conditional.fail_count(2)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "08_execute if block 160 119 0 stone": {
       "kind": "exact",
       "value": [
@@ -61,6 +160,19 @@
         "commands.execute.conditional.fail"
       ]
     },
+    "09_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.execute.conditional.fail",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "10_execute unless block 160 119 0 dirt": {
       "kind": "exact",
       "value": [
@@ -69,12 +181,73 @@
     },
     "11_execute if block 160 119 0 #base_stone_overworld run say yes": {
       "kind": "exact",
-      "value": []
+      "value": [
+        "[say_command] OracleA | yes"
+      ]
+    },
+    "11_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
     },
     "12_execute if block 160 119 0 nonsense": {
       "kind": "exact",
       "value": [
         "argument.block.id.invalid(minecraft:nonsense)\n...160 119 0 nonsensecommand.context.here"
+      ]
+    },
+    "12_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.block.id.invalid(minecraft:nonsense)\n...160 119 0 nonsensecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...160 119 0 nonsensecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/execute if block 160 119 0 nonsense"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "nonsense",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "13_execute if blocks 160 119 0 161 119 1 163 119 3 all": {
@@ -87,6 +260,19 @@
       "kind": "exact",
       "value": [
         "commands.execute.conditional.fail"
+      ]
+    },
+    "14_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.execute.conditional.fail",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "15_execute if blocks 160 119 0 161 119 1 163 119 3 masked": {
@@ -113,6 +299,19 @@
         "commands.execute.conditional.fail"
       ]
     },
+    "18_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.execute.conditional.fail",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "19_execute if loaded 160 120 0": {
       "kind": "exact",
       "value": [
@@ -123,6 +322,19 @@
       "kind": "exact",
       "value": [
         "commands.execute.conditional.fail"
+      ]
+    },
+    "20_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.execute.conditional.fail",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "21_execute if biome 160 120 0 plains": {
@@ -143,6 +355,19 @@
         "commands.execute.conditional.fail"
       ]
     },
+    "23_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.execute.conditional.fail",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "24_execute if data entity @s Health": {
       "kind": "exact",
       "value": [
@@ -155,16 +380,55 @@
         "commands.execute.conditional.fail"
       ]
     },
+    "25_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.execute.conditional.fail",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "26_execute if data block 160 119 0 Items": {
       "kind": "exact",
       "value": [
         "commands.data.block.invalid"
       ]
     },
+    "26_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.data.block.invalid",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "27_execute if data storage test:a x": {
       "kind": "exact",
       "value": [
         "commands.execute.conditional.fail"
+      ]
+    },
+    "27_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.execute.conditional.fail",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "28_data merge storage test:a {x:[1,2,3],y:{z:5}}": {
@@ -191,16 +455,78 @@
         "commands.execute.conditional.fail"
       ]
     },
+    "31_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.execute.conditional.fail",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "32_execute if items entity @s weapon.mainhand *": {
       "kind": "exact",
       "value": [
         "commands.execute.conditional.fail"
       ]
     },
+    "32_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.execute.conditional.fail",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "33_item replace entity @s weapon.mainhand with diamond_sword[da": {
       "kind": "exact",
       "value": [
         "commands.item.entity.set.success.single(OracleA, chat.square_brackets(item.minecraft.diamond_sword))"
+      ]
+    },
+    "33_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "chat.square_brackets(item.minecraft.diamond_sword)",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "components": {
+                  "minecraft:damage": 3
+                },
+                "count": 1,
+                "id": "minecraft:diamond_sword"
+              }
+            }
+          ]
+        ]
       ]
     },
     "34_execute if items entity @s weapon.mainhand *": {
@@ -221,6 +547,19 @@
         "commands.execute.conditional.fail"
       ]
     },
+    "36_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.execute.conditional.fail",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "37_execute if items entity @s container.* #swords": {
       "kind": "exact",
       "value": [
@@ -239,6 +578,19 @@
         "commands.execute.conditional.fail"
       ]
     },
+    "39_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.execute.conditional.fail",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "40_execute if items entity @s weapon.mainhand diamond_sword[dam": {
       "kind": "exact",
       "value": [
@@ -249,6 +601,43 @@
       "kind": "exact",
       "value": [
         "slot.unknown(nonsense)\n...s nonsense stonecommand.context.here"
+      ]
+    },
+    "41_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "slot.unknown(nonsense)\n...s nonsense stonecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...s nonsense stonecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/execute if items entity @s nonsense stone"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "stone",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "42_execute if predicate {\"condition\":\"random_chance\",\"chance\":1": {
@@ -263,6 +652,19 @@
         "commands.execute.conditional.fail"
       ]
     },
+    "43_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.execute.conditional.fail",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "44_execute if predicate {\"condition\":\"entity_properties\",\"entit": {
       "kind": "exact",
       "value": [
@@ -273,6 +675,19 @@
       "kind": "exact",
       "value": [
         "commands.execute.conditional.fail"
+      ]
+    },
+    "45_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.execute.conditional.fail",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "46_execute if predicate {\"condition\":\"inverted\",\"term\":{\"condit": {
@@ -293,6 +708,52 @@
         "argument.resource_or_id.no_such_element(minecraft:nothing, minecraft:predicate)\n...te nothingcommand.context.here"
       ]
     },
+    "48_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.resource_or_id.no_such_element(minecraft:nothing, minecraft:predicate)\n...te nothingcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...te nothingcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/execute if predicate nothing"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
+    "49_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "n",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "n"
+              }
+            }
+          ]
+        ]
+      ]
+    },
     "49_scoreboard objectives add n dummy": {
       "kind": "exact",
       "value": [
@@ -305,10 +766,69 @@
         "commands.execute.conditional.fail"
       ]
     },
+    "50_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.execute.conditional.fail",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "51_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "n",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "n"
+              }
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_text",
+                "value": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "51_scoreboard players set @s n 5": {
       "kind": "exact",
       "value": [
         "commands.scoreboard.players.set.success.single(chat.square_brackets(n), OracleA, 5)"
+      ]
+    },
+    "52_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "n",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "n"
+              }
+            }
+          ]
+        ]
       ]
     },
     "52_scoreboard players set other n 7": {
@@ -329,6 +849,19 @@
         "commands.execute.conditional.fail"
       ]
     },
+    "54_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.execute.conditional.fail",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "55_execute if score @s n < other n": {
       "kind": "exact",
       "value": [
@@ -339,6 +872,19 @@
       "kind": "exact",
       "value": [
         "commands.execute.conditional.fail"
+      ]
+    },
+    "56_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.execute.conditional.fail",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "57_execute if score @s n = @s n": {
@@ -353,19 +899,85 @@
         "commands.execute.conditional.fail"
       ]
     },
+    "58_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.execute.conditional.fail",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "59_execute if score @s nope matches 5": {
       "kind": "exact",
       "value": [
         "arguments.objective.notFound(nope)"
       ]
     },
+    "59_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "arguments.objective.notFound(nope)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "60_execute if entity @s if entity @a run say both": {
       "kind": "exact",
-      "value": []
+      "value": [
+        "[say_command] OracleA | both"
+      ]
+    },
+    "60_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
     },
     "61_execute if entity @s unless entity @a run say never": {
       "kind": "exact",
       "value": []
+    },
+    "62_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "n",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "n"
+              }
+            }
+          ]
+        ]
+      ]
     },
     "62_scoreboard objectives remove n": {
       "kind": "exact",
@@ -384,11 +996,11 @@
       "value": true
     }
   },
-  "content_sha256": "ec497e358e671b2f7ea14de0a8cda4223a967dd42eafe8b1a3e80f33b1d16c6d",
+  "content_sha256": "c27ef8a71f38e33b0326a526d77009ede3d5c3df3fc28731574e03ce1bf28fec",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T16:44:02.120605+00:00",
+  "recorded_at": "2026-12-25T21:44:18.002038+00:00",
   "scenario_id": "cmd_output_execute_conditions",
-  "scenario_sha256": "cd86e38c9b00ed8ec8bcd7ce74997fe43c0c0a6a902d92c355cfcaa645c5eeb1",
+  "scenario_sha256": "418819a6df7d341aa6333a5a508c064d0b5e7185879ac59e752bedf3271ddeab",
   "schema_version": 1
 }

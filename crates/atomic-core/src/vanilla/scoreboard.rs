@@ -44,7 +44,7 @@ impl Objective {
 
     /// `getFormattedDisplayName`
     pub fn shown(&self) -> Text {
-        Text::tr("chat.square_brackets", vec![self.display.text()])
+        Text::tr("chat.square_brackets", vec![self.display.text().hover_text(&Text::lit(&self.name))])
     }
 
     fn read_only(&self) -> bool {
@@ -334,11 +334,11 @@ impl TenantRuntime {
         }
         if tok.starts_with('@') {
             let l = self.targets(g, src, tok, Want::Entities)?;
-            return Ok(l.iter().map(|e| (holder_name(e), e.display_name())).collect());
+            return Ok(l.iter().map(|e| (holder_name(e), e.holder_display())).collect());
         }
         let known = |e: &EntityView| holder_name(e).eq_ignore_ascii_case(tok);
         if let Some(p) = g.players.values().find(|p| p.username.eq_ignore_ascii_case(tok)) {
-            let shown = g.entity_view(p.entity_id).filter(known).map_or_else(|| Text::lit(tok), |e| e.display_name());
+            let shown = g.entity_view(p.entity_id).filter(known).map_or_else(|| Text::lit(tok), |e| e.holder_display());
             return Ok(vec![(p.username.clone(), shown)]);
         }
         Ok(vec![(tok.into(), Text::lit(tok))])

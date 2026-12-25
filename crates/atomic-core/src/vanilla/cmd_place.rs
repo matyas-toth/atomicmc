@@ -136,7 +136,10 @@ impl TenantRuntime {
             ((d[0].hypot(d[2]) as f32).floor() as i32, "~".to_string())
         };
         let element = if tag { format!("{shown} (minecraft:{found})") } else { shown.clone() };
-        let coords = Text::tr("chat.square_brackets", vec![Text::tr("chat.coordinates", vec![n(p.x), n(y), n(p.z)])]);
+        let coords = Text::tr("chat.square_brackets", vec![Text::tr("chat.coordinates", vec![n(p.x), n(&y), n(p.z)])])
+            .color("green")
+            .suggest(&format!("/tp @s {} {y} {}", p.x, p.z))
+            .hover_text(&Text::tr("chat.coordinates.tooltip", vec![]));
         self.cmd_success(g, eid, Text::tr(format!("commands.locate.{kind}.success"), vec![n(element), coords, n(dist)]), false);
         Some(())
     }

@@ -7,6 +7,19 @@
         "commands.forceload.added.none(minecraft:overworld)"
       ]
     },
+    "00_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.forceload.added.none(minecraft:overworld)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "01_forceload add ~ ~": {
       "kind": "exact",
       "value": [
@@ -17,6 +30,19 @@
       "kind": "exact",
       "value": [
         "commands.forceload.added.failure"
+      ]
+    },
+    "02_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.forceload.added.failure",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "03_forceload query": {
@@ -49,10 +75,36 @@
         "commands.forceload.toobig(256, 3969)"
       ]
     },
+    "07_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.forceload.toobig(256, 3969)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "08_forceload query 1000 1000": {
       "kind": "exact",
       "value": [
         "commands.forceload.query.failure([62, 62], minecraft:overworld)"
+      ]
+    },
+    "08_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.forceload.query.failure([62, 62], minecraft:overworld)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "09_forceload remove ~ ~": {
@@ -67,6 +119,19 @@
         "commands.forceload.removed.failure"
       ]
     },
+    "10_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.forceload.removed.failure",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "11_forceload remove all": {
       "kind": "exact",
       "value": [
@@ -79,16 +144,29 @@
         "commands.forceload.added.none(minecraft:overworld)"
       ]
     },
+    "12_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.forceload.added.none(minecraft:overworld)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "tick_freeze_supported": {
       "kind": "exact",
       "value": true
     }
   },
-  "content_sha256": "399fd0481f7d347c19ab902d3e639b72bf342f523b5fcd045f08183f6def122d",
+  "content_sha256": "91b16e18ded842acf6b88d19b8f849185232e22dac7a5cf2c5e3b44855b5a99e",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T16:44:02.112597+00:00",
+  "recorded_at": "2026-12-25T21:44:17.986243+00:00",
   "scenario_id": "cmd_output_forceload",
-  "scenario_sha256": "5141c132c4c6d43056021565b6a608177bb39135442b776ae2fef240a82bbfae",
+  "scenario_sha256": "88bb52590e37979b871047c79050e21146e950d45c3060ed418b86aef0bcd7c6",
   "schema_version": 1
 }

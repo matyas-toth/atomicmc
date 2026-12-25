@@ -258,7 +258,7 @@ pub fn anvil_result(left: &ItemStack, right: &ItemStack, new_name: &str, creativ
     }
     let mut renamed = 0;
     if !new_name.trim().is_empty() {
-        let shown = left.custom_name().unwrap_or_else(|| english_name(left));
+        let shown = left.custom_name().map_or_else(|| english_name(left), |n| super::cmd_more::shown_name(&n).to_plain());
         if new_name != shown {
             renamed = 1;
             out.set_custom_name(Some(new_name.to_string()));
@@ -605,6 +605,17 @@ fn enchantment_list(seed: i32, item: &ItemStack, slot: i32, cost: i32) -> (Vec<(
 }
 
 /// `Slot.onTake` of the result slot.
+/// The slot a menu makes things in that count as crafted.
+fn result_slot(kind: &Kind) -> Option<usize> {
+    Some(match kind {
+        Kind::Inventory | Kind::Crafting(_) => 0,
+        Kind::Furnace(_) | Kind::Merchant { .. } => 2,
+        Kind::Stonecutter { .. } => 1,
+        Kind::Smithing(_) => 3,
+        _ => return None,
+    })
+}
+
 fn taken(kind: &mut Kind, s: &mut [ItemStack], env: &Env, out: &mut Vec<Effect>) {
     let once = |last: &mut i64, name: &'static str, out: &mut Vec<Effect>| {
         if *last != env.time {
@@ -1434,6 +1445,7 @@ impl TenantRuntime {
         let stale = pkt.state_id != m.state;
         let mut slots = before.clone();
         let (mut cursor, mut offhand) = (p.inventory.cursor, p.inventory.slots[45]);
+        let held = cursor;
         let locked = match &m.kind {
             Kind::Anvil { cost, .. } => !(env.creative || env.level >= *cost) || *cost <= -1,
             Kind::Crafter(_) => true,
@@ -1482,8 +1494,22 @@ impl TenantRuntime {
         }
         let kind = m.kind.clone();
         put_back(g, m);
+        // ItemStack.onCraftedBy: whatever there is more of now than before
+        let out = result_slot(&kind).filter(|i| *i == pkt.slot as usize).map(|i| before[i]);
+        if let Some(r) = out.filter(|r| !r.is_empty()) {
+            let count = |l: &[ItemStack]| l.iter().enumerate().filter(|(i, s)| *i != pkt.slot as usize && s.item_id == r.item_id).map(|x| x.1.count as i32).sum::<i32>();
+            let one = |s: &ItemStack| if s.item_id == r.item_id { s.count as i32 } else { 0 };
+            let made = count(&slots) + one(&cursor) + drops.iter().map(one).sum::<i32>() - count(&before) - one(&held);
+            if made > 0 {
+                self.award_stat(g, eid, super::stats::CRAFTED, r.item_id as u16, made);
+                if matches!(kind, Kind::Merchant { .. }) {
+                    self.award_custom(g, eid, "traded_with_villager", 1);
+                }
+            }
+        }
         for d in drops {
             self.throw_item(g, eid, d, false);
+            self.award_dropped(g, eid, &d);
         }
         for e in effects {
             self.menu_effect(g, eid, dim, &kind, e);
@@ -1694,6 +1720,7 @@ impl TenantRuntime {
                 }
                 g.survival_dirty = true;
                 let done = m.local[0];
+                self.award_custom(g, eid, "enchant_item", 1);
                 self.criterion(g, eid, "enchanted_item", &|_, w, _| {
                     super::advancements::item_matches(&w["item"], &done) && super::advancements::within(&w["levels"], i as f64)
                 });
@@ -1983,6 +2010,7 @@ impl TenantRuntime {
         };
         self.ensure_block_entity(g, dim, pos);
         self.open_menu(g, eid, kind, &custom.unwrap_or(title));
+        self.opened(g, eid, n);
         true
     }
 

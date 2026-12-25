@@ -575,6 +575,11 @@ impl TenantRuntime {
         let Some(m) = g.mobs.iter_mut().find(|m| m.entity_id == id) else { return R::Pass };
         let trader = m.def().name == "wandering_trader";
         let baby = m.is_baby;
+        let busy = villager(m).and_then(|v| v.customer).is_some_and(|c| g.players.contains_key(&c)) || m.sleeping().is_some();
+        if hand == 0 && !busy && !(baby && !trader) {
+            self.award_custom(g, eid, "talked_to_villager", 1);
+        }
+        let Some(m) = g.mobs.iter_mut().find(|m| m.entity_id == id) else { return R::Pass };
         ensure_offers(m, seed);
         let who = g.players.get(&eid).map(|p| (p.uuid, p.vitals.effects.level(crate::combat::effect_id::HERO_OF_THE_VILLAGE)));
         if m.sleeping().is_some() {

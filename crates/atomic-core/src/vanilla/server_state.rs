@@ -23,6 +23,22 @@ impl Comp {
     }
 }
 
+/// Custom names are kept as their text, or as SNBT when there is more to them.
+pub fn raw_name(t: &Tag) -> String {
+    match t {
+        Tag::String(s) => s.clone(),
+        other => super::nbt::to_snbt(other),
+    }
+}
+
+/// The NBT of a name kept by [`raw_name`].
+pub fn name_tag(raw: &str) -> Tag {
+    match raw.starts_with(['{', '[']).then(|| parse_snbt(raw)) {
+        Some(Ok(t @ (Tag::Compound(_) | Tag::List(_)))) => t,
+        _ => Tag::String(raw.to_string()),
+    }
+}
+
 /// `ComponentSerialization`: a component from its NBT form.
 pub fn component(t: &Tag) -> Text {
     match t {
@@ -89,7 +105,11 @@ impl Team {
     }
 
     pub fn shown(&self) -> Text {
-        Text::tr("chat.square_brackets", vec![self.display.text()])
+        let t = Text::tr("chat.square_brackets", vec![self.display.text().insertion(&self.name).hover_text(&Text::lit(&self.name))]);
+        match self.color {
+            c if (c as usize) < 16 => t.color(FORMATS[c as usize]),
+            _ => t,
+        }
     }
 
     fn write_options(&self, w: &mut PacketWriter) {
@@ -188,7 +208,8 @@ impl BossBar {
     }
 
     pub fn shown(&self) -> Text {
-        Text::tr("chat.square_brackets", vec![self.name.text()])
+        let color = ["red", "blue", "dark_red", "green", "yellow", "dark_blue", "white"][self.color as usize % 7];
+        Text::tr("chat.square_brackets", vec![self.name.text()]).color(color).hover_text(&Text::lit(&self.id)).insertion(&self.id)
     }
 
     /// 0 add, 1 remove, 2 progress, 3 name, 4 style.

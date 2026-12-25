@@ -540,11 +540,11 @@ pub async fn handle_connection(mut stream: TcpStream, hv: Arc<Hypervisor>) {
 fn read_client_info(r: &mut PacketReader) -> Option<(crate::vanilla::player_sync::ClientInfo, i32)> {
     r.read_str(16).ok()?;
     let vd = r.read_i8().ok()? as i32;
-    let _chat_visibility = r.read_varint().ok()?;
+    let chat = r.read_varint().ok()? as u8;
     let _chat_colors = r.read_bool().ok()?;
     let skin = r.read_u8().ok()?;
     let left_handed = r.read_varint().ok()? == 0;
-    Some((crate::vanilla::player_sync::ClientInfo { skin, left_handed, address: None }, vd))
+    Some((crate::vanilla::player_sync::ClientInfo { skin, left_handed, address: None, chat }, vd))
 }
 
 fn disconnect_player(hv: &Hypervisor, tenant: &TenantRuntime, entity_id: i32) {
@@ -764,8 +764,10 @@ fn dispatch_play_packet(
             }
         }
         play_sb::CHAT => {
-            if let Ok(msg) = decode_chat_message_sb(payload) {
-                tenant.handle_chat(entity_id, &msg);
+            let mut r = PacketReader::new(payload);
+            if let Ok(msg) = r.read_str(256).map(|s| s.to_string()) {
+                let (at, salt) = (r.read_i64().unwrap_or(0), r.read_i64().unwrap_or(0));
+                tenant.handle_chat(entity_id, &msg, at, salt);
             }
         }
         play_sb::CHAT_COMMAND | play_sb::CHAT_COMMAND_SIGNED => {
@@ -806,6 +808,40 @@ fn dispatch_play_packet(
         play_sb::ACCEPT_TELEPORTATION => {
             if let Ok(id) = PacketReader::new(payload).read_varint() {
                 tenant.handle_accept_teleport(entity_id, id);
+            }
+        }
+        play_sb::PICK_ITEM_FROM_BLOCK => {
+            let mut r = PacketReader::new(payload);
+            if let (Ok(p), Ok(d)) = (r.read_position(), r.read_bool()) {
+                tenant.handle_pick_block(entity_id, p, d);
+            }
+        }
+        play_sb::PICK_ITEM_FROM_ENTITY => {
+            if let Ok(id) = PacketReader::new(payload).read_varint() {
+                tenant.handle_pick_entity(entity_id, id);
+            }
+        }
+        play_sb::TELEPORT_TO_ENTITY => {
+            if let Ok(u) = PacketReader::new(payload).read_uuid() {
+                tenant.handle_spectate(entity_id, u);
+            }
+        }
+        play_sb::BLOCK_ENTITY_TAG_QUERY => {
+            let mut r = PacketReader::new(payload);
+            if let (Ok(t), Ok(p)) = (r.read_varint(), r.read_position()) {
+                tenant.handle_tag_query(entity_id, t, Some(p), None);
+            }
+        }
+        play_sb::ENTITY_TAG_QUERY => {
+            let mut r = PacketReader::new(payload);
+            if let (Ok(t), Ok(id)) = (r.read_varint(), r.read_varint()) {
+                tenant.handle_tag_query(entity_id, t, None, Some(id));
+            }
+        }
+        play_sb::PADDLE_BOAT => {
+            let mut r = PacketReader::new(payload);
+            if let (Ok(a), Ok(b)) = (r.read_bool(), r.read_bool()) {
+                tenant.handle_paddle(entity_id, a, b);
             }
         }
         play_sb::SWING => tenant.handle_swing(entity_id, payload.first() == Some(&1)),

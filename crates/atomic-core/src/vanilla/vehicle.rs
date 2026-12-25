@@ -26,6 +26,8 @@ pub enum BoatStatus {
 /// Simulation state of a vehicle besides position and motion.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct VehiclePhys {
+    /// `DATA_ID_PADDLE_LEFT`, `DATA_ID_PADDLE_RIGHT`
+    pub paddles: [bool; 2],
     pub on_ground: bool,
     pub in_water: bool,
     pub status: BoatStatus,

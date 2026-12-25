@@ -7,10 +7,76 @@
         "commands.give.success.single(1, chat.square_brackets(block.minecraft.stone), OracleA)"
       ]
     },
+    "00_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "chat.square_brackets(block.minecraft.stone)",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "count": 1,
+                "id": "minecraft:stone"
+              }
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "01_give @s stone 64": {
       "kind": "exact",
       "value": [
         "commands.give.success.single(64, chat.square_brackets(block.minecraft.stone), OracleA)"
+      ]
+    },
+    "01_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "chat.square_brackets(block.minecraft.stone)",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "count": 1,
+                "id": "minecraft:stone"
+              }
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
       ]
     },
     "02_give @s stone 65": {
@@ -19,10 +85,67 @@
         "commands.give.success.single(65, chat.square_brackets(block.minecraft.stone), OracleA)"
       ]
     },
+    "02_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "chat.square_brackets(block.minecraft.stone)",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "count": 1,
+                "id": "minecraft:stone"
+              }
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "03_give @s stone 6401": {
       "kind": "exact",
       "value": [
         "commands.give.failed.toomanyitems(6400, chat.square_brackets(block.minecraft.stone))"
+      ]
+    },
+    "03_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.give.failed.toomanyitems(6400, chat.square_brackets(block.minecraft.stone))",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "chat.square_brackets(block.minecraft.stone)",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "count": 1,
+                "id": "minecraft:stone"
+              }
+            }
+          ]
+        ]
       ]
     },
     "04_give @s stone 0": {
@@ -31,10 +154,84 @@
         "argument.integer.low(1, 0)\n... @s stone 0command.context.here"
       ]
     },
+    "04_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.integer.low(1, 0)\n... @s stone 0command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "... @s stone 0command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/give @s stone 0"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "05_give @s nonsense": {
       "kind": "exact",
       "value": [
         "argument.item.id.invalid(minecraft:nonsense)\ngive @s nonsensecommand.context.here"
+      ]
+    },
+    "05_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.item.id.invalid(minecraft:nonsense)\ngive @s nonsensecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "give @s nonsensecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/give @s nonsense"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "nonsense",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "06_give @s diamond_sword[damage=5]": {
@@ -43,10 +240,83 @@
         "commands.give.success.single(1, chat.square_brackets(item.minecraft.diamond_sword), OracleA)"
       ]
     },
+    "06_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "chat.square_brackets(item.minecraft.diamond_sword)",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "components": {
+                  "minecraft:damage": 5
+                },
+                "count": 1,
+                "id": "minecraft:diamond_sword"
+              }
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "07_give @s diamond_sword[damage=]": {
       "kind": "exact",
       "value": [
         "snbt.parser.expected_unquoted_string\n...rd[damage=]command.context.here"
+      ]
+    },
+    "07_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "snbt.parser.expected_unquoted_string\n...rd[damage=]command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...rd[damage=]command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/give @s diamond_sword[damage=]"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "]",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "08_give @s diamond_sword[nonsense=5]": {
@@ -55,10 +325,60 @@
         "arguments.item.component.unknown(minecraft:nonsense)\n...ond_sword[nonsense=5]command.context.here"
       ]
     },
+    "08_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "arguments.item.component.unknown(minecraft:nonsense)\n...ond_sword[nonsense=5]command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...ond_sword[nonsense=5]command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/give @s diamond_sword[nonsense=5]"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "nonsense=5]",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "09_give @s diamond_sword[damage=5,damage=6]": {
       "kind": "exact",
       "value": [
         "arguments.item.component.repeated(minecraft:damage)"
+      ]
+    },
+    "09_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "arguments.item.component.repeated(minecraft:damage)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "10_give @s stick[custom_name=\"A\"] 2": {
@@ -67,10 +387,100 @@
         "commands.give.success.single(2, chat.square_brackets(A), OracleA)"
       ]
     },
+    "10_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "chat.square_brackets(A)",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "components": {
+                  "minecraft:custom_name": "A"
+                },
+                "count": 1,
+                "id": "minecraft:stick"
+              }
+            }
+          ],
+          [
+            "A",
+            {
+              "italic": 1
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "11_give @s stick[custom_name={text:\"B\",color:\"red\"}]": {
       "kind": "exact",
       "value": [
         "commands.give.success.single(1, chat.square_brackets(B), OracleA)"
+      ]
+    },
+    "11_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "chat.square_brackets(B)",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "components": {
+                  "minecraft:custom_name": "B"
+                },
+                "count": 1,
+                "id": "minecraft:stick"
+              }
+            }
+          ],
+          [
+            "B",
+            {
+              "italic": 1
+            }
+          ],
+          [
+            "B",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
       ]
     },
     "12_give @e[type=nothing] stone": {
@@ -79,10 +489,69 @@
         "argument.entity.options.type.invalid(minecraft:nothing)\n...e @e[type=nothing] stonecommand.context.here"
       ]
     },
+    "12_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.entity.options.type.invalid(minecraft:nothing)\n...e @e[type=nothing] stonecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...e @e[type=nothing] stonecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/give @e[type=nothing] stone"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "nothing] stone",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "13_clear @s": {
       "kind": "exact",
       "value": [
         "commands.clear.success.single(134, OracleA)"
+      ]
+    },
+    "13_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
       ]
     },
     "14_clear @s": {
@@ -91,10 +560,36 @@
         "clear.failed.single(OracleA)"
       ]
     },
+    "14_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "clear.failed.single(OracleA)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "15_clear @s stone": {
       "kind": "exact",
       "value": [
         "clear.failed.single(OracleA)"
+      ]
+    },
+    "15_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "clear.failed.single(OracleA)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "16_give @s dirt 5": {
@@ -103,10 +598,65 @@
         "commands.give.success.single(5, chat.square_brackets(block.minecraft.dirt), OracleA)"
       ]
     },
+    "16_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "chat.square_brackets(block.minecraft.dirt)",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "count": 1,
+                "id": "minecraft:dirt"
+              }
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "17_clear @s dirt 2": {
       "kind": "exact",
       "value": [
         "commands.clear.success.single(2, OracleA)"
+      ]
+    },
+    "17_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
       ]
     },
     "18_clear @s dirt 0": {
@@ -115,10 +665,54 @@
         "commands.clear.test.single(3, OracleA)"
       ]
     },
+    "18_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "19_clear @s #dirt": {
       "kind": "exact",
       "value": [
         "commands.clear.success.single(3, OracleA)"
+      ]
+    },
+    "19_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
       ]
     },
     "20_item replace entity @s hotbar.0 with stone 5": {
@@ -127,10 +721,76 @@
         "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.stone))"
       ]
     },
+    "20_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "chat.square_brackets(block.minecraft.stone)",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "count": 5,
+                "id": "minecraft:stone"
+              }
+            }
+          ]
+        ]
+      ]
+    },
     "21_item replace entity @s hotbar.1 from entity @s hotbar.0": {
       "kind": "exact",
       "value": [
         "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.stone))"
+      ]
+    },
+    "21_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "chat.square_brackets(block.minecraft.stone)",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "count": 5,
+                "id": "minecraft:stone"
+              }
+            }
+          ]
+        ]
       ]
     },
     "22_item replace entity @s hotbar.9 with stone": {
@@ -139,10 +799,80 @@
         "slot.unknown(hotbar.9)\n...s hotbar.9 with stonecommand.context.here"
       ]
     },
+    "22_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "slot.unknown(hotbar.9)\n...s hotbar.9 with stonecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...s hotbar.9 with stonecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/item replace entity @s hotbar.9 with stone"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "with stone",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "23_item replace entity @s armor.head with stone": {
       "kind": "exact",
       "value": [
         "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.stone))"
+      ]
+    },
+    "23_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "chat.square_brackets(block.minecraft.stone)",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "count": 1,
+                "id": "minecraft:stone"
+              }
+            }
+          ]
+        ]
       ]
     },
     "24_item replace entity @s nonsense with stone": {
@@ -151,10 +881,80 @@
         "slot.unknown(nonsense)\n...s nonsense with stonecommand.context.here"
       ]
     },
+    "24_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "slot.unknown(nonsense)\n...s nonsense with stonecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...s nonsense with stonecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/item replace entity @s nonsense with stone"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "with stone",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "25_item replace entity @s weapon with stone": {
       "kind": "exact",
       "value": [
         "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.stone))"
+      ]
+    },
+    "25_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "chat.square_brackets(block.minecraft.stone)",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "count": 1,
+                "id": "minecraft:stone"
+              }
+            }
+          ]
+        ]
       ]
     },
     "26_item replace entity @s horse.0 with stone": {
@@ -163,10 +963,80 @@
         "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.stone))"
       ]
     },
+    "26_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "chat.square_brackets(block.minecraft.stone)",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "count": 1,
+                "id": "minecraft:stone"
+              }
+            }
+          ]
+        ]
+      ]
+    },
     "27_item replace entity @s hotbar.0 with stone 100": {
       "kind": "exact",
       "value": [
         "argument.integer.big(99, 100)\n...ith stone 100command.context.here"
+      ]
+    },
+    "27_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.integer.big(99, 100)\n...ith stone 100command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...ith stone 100command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/item replace entity @s hotbar.0 with stone 100"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "100",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "28_setblock 165 120 5 chest": {
@@ -181,10 +1051,46 @@
         "commands.item.block.set.success(165, 120, 5, chat.square_brackets(block.minecraft.stone))"
       ]
     },
+    "29_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "chat.square_brackets(block.minecraft.stone)",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "count": 5,
+                "id": "minecraft:stone"
+              }
+            }
+          ]
+        ]
+      ]
+    },
     "30_item replace block 165 120 5 container.26 with stone 5": {
       "kind": "exact",
       "value": [
         "commands.item.block.set.success(165, 120, 5, chat.square_brackets(block.minecraft.stone))"
+      ]
+    },
+    "30_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "chat.square_brackets(block.minecraft.stone)",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "count": 5,
+                "id": "minecraft:stone"
+              }
+            }
+          ]
+        ]
       ]
     },
     "31_item replace block 165 120 5 container.27 with stone 5": {
@@ -193,10 +1099,36 @@
         "commands.item.target.no_such_slot(27)"
       ]
     },
+    "31_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.item.target.no_such_slot(27)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "32_item replace block 166 120 5 container.0 with stone 5": {
       "kind": "exact",
       "value": [
         "commands.item.target.not_a_container(166, 120, 5)"
+      ]
+    },
+    "32_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.item.target.not_a_container(166, 120, 5)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "33_item replace block 165 120 5 container.1 from block 165 120 ": {
@@ -205,10 +1137,61 @@
         "commands.item.block.set.success(165, 120, 5, chat.square_brackets(block.minecraft.stone))"
       ]
     },
+    "33_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "chat.square_brackets(block.minecraft.stone)",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "count": 5,
+                "id": "minecraft:stone"
+              }
+            }
+          ]
+        ]
+      ]
+    },
     "34_item replace entity @s hotbar.2 from block 165 120 5 contain": {
       "kind": "exact",
       "value": [
         "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.stone))"
+      ]
+    },
+    "34_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "chat.square_brackets(block.minecraft.stone)",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "count": 5,
+                "id": "minecraft:stone"
+              }
+            }
+          ]
+        ]
       ]
     },
     "35_item replace entity @s hotbar.2 from block 165 120 5 contain": {
@@ -217,10 +1200,173 @@
         "slot.unknown(container.99)\n...ntainer.99command.context.here"
       ]
     },
+    "35_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "slot.unknown(container.99)\n...ntainer.99command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...ntainer.99command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/item replace entity @s hotbar.2 from block 165 120 5 container.99"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "36_data get block 165 120 5 Items": {
       "kind": "exact",
       "value": [
         "commands.data.block.query(165, 120, 5, [{Slot: 0b, id: \"minecraft:stone\", count: 5}, {Slot: 1b, id: \"minecraft:stone\", count: 5}, {Slot: 26b, id: \"minecraft:stone\", count: 5}])"
+      ]
+    },
+    "36_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Slot",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "b",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "id",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:stone",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "count",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "5",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "Slot",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "1",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "b",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "id",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:stone",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "count",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "5",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "Slot",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "26",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "b",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "id",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:stone",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "count",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "5",
+            {
+              "color": "gold"
+            }
+          ]
+        ]
       ]
     },
     "37_item modify entity @s hotbar.0 {\"function\":\"set_count\",\"coun": {
@@ -229,10 +1375,191 @@
         "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.stone))"
       ]
     },
+    "37_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "chat.square_brackets(block.minecraft.stone)",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "count": 3,
+                "id": "minecraft:stone"
+              }
+            }
+          ]
+        ]
+      ]
+    },
     "38_data get entity @s Inventory": {
       "kind": "exact",
       "value": [
         "commands.data.entity.query(OracleA, [{Slot: 0b, id: \"minecraft:stone\", count: 3}, {Slot: 1b, id: \"minecraft:stone\", count: 5}, {Slot: 2b, id: \"minecraft:stone\", count: 5}])"
+      ]
+    },
+    "38_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "Slot",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "b",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "id",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:stone",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "count",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "3",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "Slot",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "1",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "b",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "id",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:stone",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "count",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "5",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "Slot",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "2",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "b",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "id",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:stone",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "count",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "5",
+            {
+              "color": "gold"
+            }
+          ]
+        ]
       ]
     },
     "39_item modify entity @s hotbar.0 {\"function\":\"set_name\",\"name\"": {
@@ -241,10 +1568,82 @@
         "commands.item.entity.set.success.single(OracleA, chat.square_brackets(N))"
       ]
     },
+    "39_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "chat.square_brackets(N)",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "components": {
+                  "minecraft:custom_name": "N"
+                },
+                "count": 3,
+                "id": "minecraft:stone"
+              }
+            }
+          ],
+          [
+            "N",
+            {
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "40_item modify entity @s hotbar.0 nothing": {
       "kind": "exact",
       "value": [
         "argument.resource_or_id.no_such_element(minecraft:nothing, minecraft:item_modifier)\n....0 nothingcommand.context.here"
+      ]
+    },
+    "40_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.resource_or_id.no_such_element(minecraft:nothing, minecraft:item_modifier)\n....0 nothingcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "....0 nothingcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/item modify entity @s hotbar.0 nothing"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "41_enchant @s sharpness": {
@@ -253,10 +1652,56 @@
         "commands.enchant.failed.incompatible(N)"
       ]
     },
+    "41_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.enchant.failed.incompatible(N)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "42_item replace entity @s weapon.mainhand with diamond_sword": {
       "kind": "exact",
       "value": [
         "commands.item.entity.set.success.single(OracleA, chat.square_brackets(item.minecraft.diamond_sword))"
+      ]
+    },
+    "42_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "chat.square_brackets(item.minecraft.diamond_sword)",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "count": 1,
+                "id": "minecraft:diamond_sword"
+              }
+            }
+          ]
+        ]
       ]
     },
     "43_enchant @s sharpness 3": {
@@ -265,10 +1710,51 @@
         "commands.enchant.success.single(enchantment.minecraft.sharpness enchantment.level.3, OracleA)"
       ]
     },
+    "43_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "enchantment.minecraft.sharpness enchantment.level.3",
+            {
+              "color": "gray"
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "44_enchant @s sharpness 3": {
       "kind": "exact",
       "value": [
         "commands.enchant.failed.incompatible(Diamond Sword)"
+      ]
+    },
+    "44_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.enchant.failed.incompatible(Diamond Sword)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "45_enchant @s smite 1": {
@@ -277,10 +1763,36 @@
         "commands.enchant.failed.incompatible(Diamond Sword)"
       ]
     },
+    "45_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.enchant.failed.incompatible(Diamond Sword)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "46_enchant @s sharpness 9": {
       "kind": "exact",
       "value": [
         "commands.enchant.failed.level(9, 5)"
+      ]
+    },
+    "46_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.enchant.failed.level(9, 5)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "47_enchant @s nonsense": {
@@ -289,10 +1801,53 @@
         "argument.resource.not_found(minecraft:nonsense, minecraft:enchantment)\n...s nonsensecommand.context.here"
       ]
     },
+    "47_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.resource.not_found(minecraft:nonsense, minecraft:enchantment)\n...s nonsensecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...s nonsensecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/enchant @s nonsense"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "48_enchant @s efficiency": {
       "kind": "exact",
       "value": [
         "commands.enchant.failed.incompatible(Diamond Sword)"
+      ]
+    },
+    "48_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.enchant.failed.incompatible(Diamond Sword)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "49_enchant @e[type=nothing] sharpness": {
@@ -301,10 +1856,69 @@
         "argument.entity.options.type.invalid(minecraft:nothing)\n...t @e[type=nothing] sharpnesscommand.context.here"
       ]
     },
+    "49_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.entity.options.type.invalid(minecraft:nothing)\n...t @e[type=nothing] sharpnesscommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...t @e[type=nothing] sharpnesscommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/enchant @e[type=nothing] sharpness"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "nothing] sharpness",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "50_clear @s": {
       "kind": "exact",
       "value": [
         "commands.clear.success.single(13, OracleA)"
+      ]
+    },
+    "50_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
       ]
     },
     "51_setblock 165 120 5 air": {
@@ -318,11 +1932,11 @@
       "value": true
     }
   },
-  "content_sha256": "5e0ad593dcb74d1d603756fa5e9003da10d1b8086b8243a4bb5f58f6020c9cea",
+  "content_sha256": "f3bbe2d7b01130f6c63b961d2dadd12cc43aebc2538f69b0b9962134abddc47b",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T16:44:02.133637+00:00",
+  "recorded_at": "2026-12-25T21:44:18.047864+00:00",
   "scenario_id": "cmd_output_items",
-  "scenario_sha256": "92e68127db71328c9f813294ab30427183cf9cea0dce3ddb481c66d7c0d41db3",
+  "scenario_sha256": "4bda21296f6aae0a571e335f70f116aa49435108d09d99f96049c90e3c7c90f1",
   "schema_version": 1
 }

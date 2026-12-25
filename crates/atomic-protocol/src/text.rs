@@ -68,6 +68,18 @@ impl Text {
         })
     }
 
+    /// `ComponentUtils.copyOnClickText`
+    pub fn copy_on_click(s: &str) -> Self {
+        let t = Text::lit(s).color("green").styled(|w| {
+            w.write_u8(0x0A);
+            write_name(w, "click_event");
+            write_string_tag(w, "action", "copy_to_clipboard");
+            write_string_tag(w, "value", s);
+            w.write_u8(0);
+        });
+        Text::tr("chat.square_brackets", vec![t.hover_text(&Text::tr("chat.copy.click", vec![])).insertion(s)])
+    }
+
     /// `HoverEvent.ShowText`
     pub fn hover_text(self, text: &Text) -> Self {
         self.styled(|w| {

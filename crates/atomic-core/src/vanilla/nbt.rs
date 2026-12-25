@@ -252,6 +252,82 @@ pub fn to_snbt(tag: &Tag) -> String {
     out
 }
 
+/// `TextComponentTagVisitor`: [`pretty`] with colours.
+pub fn pretty_text(tag: &Tag) -> atomic_protocol::text::Text {
+    let mut out = Vec::new();
+    coloured(tag, &mut out, 0);
+    atomic_protocol::text::Text::Concat(out)
+}
+
+fn coloured(tag: &Tag, out: &mut Vec<atomic_protocol::text::Text>, depth: usize) {
+    use atomic_protocol::text::Text;
+    let plain = |out: &mut Vec<Text>, s: &str| match out.last_mut() {
+        Some(Text::Literal(l)) => l.push_str(s),
+        _ => out.push(Text::lit(s)),
+    };
+    let quoted = |out: &mut Vec<Text>, s: &str, c: &str| {
+        let q = quote_and_escape(s);
+        plain(out, &q[..1]);
+        out.push(Text::lit(&q[1..q.len() - 1]).color(c));
+        plain(out, &q[..1]);
+    };
+    let array = |out: &mut Vec<Text>, kind: &str, suffix: &str, l: Vec<String>| {
+        plain(out, &format!("[{kind};"));
+        for (i, v) in l.iter().take(128).enumerate() {
+            plain(out, " ");
+            out.push(Text::lit(v).color("gold"));
+            if !suffix.is_empty() {
+                out.push(Text::lit(suffix).color("red"));
+            }
+            if i != l.len() - 1 {
+                plain(out, ",");
+            }
+        }
+        plain(out, if l.len() > 128 { "<...>]" } else { "]" });
+    };
+    match tag {
+        Tag::String(s) => quoted(out, s, "green"),
+        Tag::Int(v) => out.push(Text::lit(v.to_string()).color("gold")),
+        Tag::Byte(_) | Tag::Short(_) | Tag::Long(_) | Tag::Float(_) | Tag::Double(_) => {
+            let s = pretty(tag);
+            let (n, kind) = s.split_at(s.len() - 1);
+            out.push(Text::lit(n).color("gold"));
+            out.push(Text::lit(kind).color("red"));
+        }
+        Tag::ByteArray(a) => array(out, "B", "B", a.iter().map(|v| v.to_string()).collect()),
+        Tag::IntArray(a) => array(out, "I", "", a.iter().map(|v| v.to_string()).collect()),
+        Tag::LongArray(a) => array(out, "L", "L", a.iter().map(|v| v.to_string()).collect()),
+        Tag::List(l) if l.is_empty() || depth >= 64 => plain(out, if l.is_empty() { "[]" } else { "[<...>]" }),
+        Tag::List(l) => {
+            plain(out, "[");
+            for (i, t) in l.iter().enumerate() {
+                if i != 0 {
+                    plain(out, ", ");
+                }
+                coloured(t, out, depth + 1);
+            }
+            plain(out, "]");
+        }
+        Tag::Compound(c) if c.is_empty() || depth >= 64 => plain(out, if c.is_empty() { "{}" } else { "{<...>}" }),
+        Tag::Compound(c) => {
+            plain(out, "{");
+            for (i, (k, v)) in c.java_order().iter().enumerate() {
+                if i != 0 {
+                    plain(out, ", ");
+                }
+                if is_simple(k) {
+                    out.push(Text::lit(k.to_string()).color("aqua"));
+                } else {
+                    quoted(out, k, "aqua");
+                }
+                plain(out, ": ");
+                coloured(v, out, depth + 1);
+            }
+            plain(out, "}");
+        }
+    }
+}
+
 fn pretty_into(tag: &Tag, out: &mut String, depth: usize, fold: bool) {
     let lim = if fold { 128 } else { usize::MAX };
     match tag {

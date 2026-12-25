@@ -1,10 +1,45 @@
 {
   "category": "command_output",
   "checks": {
+    "00_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/execute in minecraft:overworld run tp @s 160 120 0"
+              },
+              "color": "#FFFFFF",
+              "hover_event": {
+                "action": "show_text",
+                "value": "chat.coordinates.tooltip"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
     "00_waypoint list": {
       "kind": "exact",
       "value": [
         "commands.waypoint.list.success(1, minecraft:overworld, OracleA)"
+      ]
+    },
+    "01_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "red",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "01_waypoint modify @s color red": {
@@ -13,16 +48,89 @@
         "commands.waypoint.modify.color(red)"
       ]
     },
+    "02_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "00FF7F",
+            {
+              "color": "#00FF7F"
+            }
+          ]
+        ]
+      ]
+    },
     "02_waypoint modify @s color hex 00ff7f": {
       "kind": "exact",
       "value": [
         "commands.waypoint.modify.color(00FF7F)"
       ]
     },
+    "03_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.hexcolor.invalid(1ff7f)\n... hex 1ff7fcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "... hex 1ff7fcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/waypoint modify @s color hex 1ff7f"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "03_waypoint modify @s color hex 1ff7f": {
       "kind": "exact",
       "value": [
         "argument.hexcolor.invalid(1ff7f)\n... hex 1ff7fcommand.context.here"
+      ]
+    },
+    "04_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.color.invalid(nonsense)\n...r nonsensecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...r nonsensecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/waypoint modify @s color nonsense"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "04_waypoint modify @s color nonsense": {
@@ -49,10 +157,41 @@
         "commands.waypoint.modify.style"
       ]
     },
+    "08_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.marker",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:marker",
+                "name": "entity.minecraft.marker"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
     "08_summon marker 160 121 0 {Tags:[k]}": {
       "kind": "exact",
       "value": [
         "commands.summon.success(entity.minecraft.marker)"
+      ]
+    },
+    "09_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.waypoint.invalid",
+            {
+              "color": "red"
+            }
+          ]
+        ]
       ]
     },
     "09_waypoint modify @e[tag=k,limit=1] style reset": {
@@ -61,10 +200,77 @@
         "argument.waypoint.invalid"
       ]
     },
+    "10_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.entity.options.type.invalid(minecraft:nothing)\n...y @e[type=nothing,limit=1] style resetcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...y @e[type=nothing,limit=1] style resetcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/waypoint modify @e[type=nothing,limit=1] style reset"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "nothing,limit=1] style reset",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "10_waypoint modify @e[type=nothing,limit=1] style reset": {
       "kind": "exact",
       "value": [
         "argument.entity.options.type.invalid(minecraft:nothing)\n...y @e[type=nothing,limit=1] style resetcommand.context.here"
+      ]
+    },
+    "11_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "command.unknown.command\nwaypointcommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "waypointcommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/waypoint"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
       ]
     },
     "11_waypoint": {
@@ -79,10 +285,50 @@
         "commands.kill.success.single(entity.minecraft.marker)"
       ]
     },
+    "12_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.marker",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:marker",
+                "name": "entity.minecraft.marker"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
     "13_dialog show @s server_links": {
       "kind": "exact",
       "value": [
         "commands.dialog.show.single(OracleA)"
+      ]
+    },
+    "13_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
       ]
     },
     "14_dialog show @s nonsense": {
@@ -91,10 +337,62 @@
         "argument.resource_or_id.no_such_element(minecraft:nonsense, minecraft:dialog)\n...s nonsensecommand.context.here"
       ]
     },
+    "14_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.resource_or_id.no_such_element(minecraft:nonsense, minecraft:dialog)\n...s nonsensecommand.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...s nonsensecommand.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/dialog show @s nonsense"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "15_dialog show @s {type:\"notice\",title:\"T\"}": {
       "kind": "exact",
       "value": [
         "commands.dialog.show.single(OracleA)"
+      ]
+    },
+    "15_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
       ]
     },
     "16_dialog show @s {type:\"nonsense\",title:\"T\"}": {
@@ -103,10 +401,62 @@
         "argument.resource_or_id.failed_to_parse(Unknown registry key in ResourceKey[minecraft:root / minecraft:dialog_type]: minecraft:nonsense)\n...title:\"T\"}command.context.here"
       ]
     },
+    "16_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.resource_or_id.failed_to_parse(Unknown registry key in ResourceKey[minecraft:root / minecraft:dialog_type]: minecraft:nonsense)\n...title:\"T\"}command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...title:\"T\"}command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/dialog show @s {type:\"nonsense\",title:\"T\"}"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
     "17_dialog clear @s": {
       "kind": "exact",
       "value": [
         "commands.dialog.clear.single(OracleA)"
+      ]
+    },
+    "17_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
       ]
     },
     "18_dialog clear nobody": {
@@ -115,16 +465,29 @@
         "argument.entity.notfound.player"
       ]
     },
+    "18_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.entity.notfound.player",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
     "tick_freeze_supported": {
       "kind": "exact",
       "value": true
     }
   },
-  "content_sha256": "44dae53589dfdf9b3a105a7ebfa8cdb015c90e5d4923719254624aa91782b2e2",
+  "content_sha256": "dd0d023c05ee405c043844b87cb7d3a8090e2aad2554f8b82014967e5e8a209b",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T16:44:02.141157+00:00",
+  "recorded_at": "2026-12-25T21:44:18.075350+00:00",
   "scenario_id": "cmd_output_waypoints_and_dialogs",
-  "scenario_sha256": "eb7970e990121bc008e9173b1d6cf548109db8552c802f3968635d3bd922b115",
+  "scenario_sha256": "8029d2a1077443d777fda901de2636177cb70cc0a728d84c7cc8195b3e34fcdd",
   "schema_version": 1
 }
