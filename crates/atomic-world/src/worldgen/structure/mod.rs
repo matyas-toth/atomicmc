@@ -3,6 +3,7 @@
 pub mod beard;
 pub mod fortress;
 pub mod jigsaw;
+pub mod mansion;
 mod maze;
 pub mod mineshaft;
 pub mod monument;
@@ -272,6 +273,7 @@ fn shape(v: &'static Value) -> Option<Box<dyn Shape>> {
         "jungle_temple" => Box::new(scattered::Scattered::JungleTemple),
         "mineshaft" => Box::new(mineshaft::Mineshaft { mesa: str_of(&v["mineshaft_type"]) == "mesa" }),
         "fortress" => Box::new(fortress::Fortress),
+        "woodland_mansion" => Box::new(mansion::Mansion),
         "ocean_monument" => Box::new(monument::Monument),
         "stronghold" => Box::new(stronghold::Stronghold),
         "swamp_hut" => Box::new(scattered::Scattered::SwampHut),
