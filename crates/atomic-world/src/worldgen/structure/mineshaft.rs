@@ -398,6 +398,21 @@ impl Body for Shaft {
     }
 }
 
+/// `hasPlacedSpider`: a corridor gets one spawner, in whichever of its chunks decorates first and
+/// has a covered spot for it. Chunks count in x major order, so every chunk reaches the same
+/// answer on its own.
+fn spawner_placed_before(d: &Draw) -> bool {
+    let b = d.bb;
+    let here = (d.p.cx, d.p.cz);
+    (b.min.x >> 4..=b.max.x >> 4)
+        .flat_map(|x| (b.min.z >> 4..=b.max.z >> 4).map(move |z| (x, z)))
+        .filter(|c| *c < here)
+        .any(|(x, z)| {
+            let done = d.p.source.decoration(x, z);
+            done.block_entities.iter().any(|e| e.id == "minecraft:mob_spawner" && b.contains(e.pos))
+        })
+}
+
 impl Shaft {
     fn corridor(&self, d: &mut Draw, rails: bool, spider: bool, sections: i32) {
         let air = st("cave_air");
@@ -407,7 +422,7 @@ impl Shaft {
         if spider {
             d.maybe_box(0.6, 0, 0, 0, 2, 1, end, st("cobweb"), air, false, true);
         }
-        let mut spawner = false;
+        let mut spawner = spider && spawner_placed_before(d);
         for i in 0..sections {
             let z = 2 + i * 5;
             self.support(d, z);
@@ -426,12 +441,7 @@ impl Shaft {
                 let q = d.pos(1, 0, k);
                 if d.inside(q) && d.interior(1, 0, k) {
                     spawner = true;
-                    // The original keeps one spawner per corridor in whichever chunk decorates
-                    // first; here the chunk holding the start of the corridor owns it.
-                    let first = d.pos(1, 0, 2);
-                    if (first.x >> 4, first.z >> 4) == (q.x >> 4, q.z >> 4) {
-                        d.spawner(1, 0, k, "cave_spider");
-                    }
+                    d.spawner(1, 0, k, "cave_spider");
                 }
             }
         }

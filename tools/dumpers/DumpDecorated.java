@@ -63,6 +63,7 @@ public class DumpDecorated implements InvocationHandler {
                 ProtoChunk c = chunk(p.getX() >> 4, p.getZ() >> 4);
                 BlockState s = (BlockState) a[1];
                 if (WATCH != null && WATCH.equals(p.getX() + "," + p.getY() + "," + p.getZ())) new Throwable("write " + s + " from chunk " + cx + "," + cz + " " + feature).printStackTrace(watchLog);
+                if (TRACE != null && TRACE.equals(cx + "," + cz + " " + feature)) watchLog.println(p.getX() + "," + p.getY() + "," + p.getZ() + " " + s);
                 BlockState old = c.setBlockState(p, s, (Integer) a[2]);
                 if (s.hasBlockEntity()) {
                     BlockEntity be = ((net.minecraft.world.level.block.EntityBlock) s.getBlock()).newBlockEntity(p, s);
@@ -76,6 +77,7 @@ public class DumpDecorated implements InvocationHandler {
             case "getMinY": return h.getMinY();
             case "getSeaLevel": return gen.getSeaLevel();
             case "getSeed": return seed;
+            case "getEntities": case "getEntitiesOfClass": case "players": return List.of();
             case "enabledFeatures": return net.minecraft.world.flag.FeatureFlags.REGISTRY.allFlags();
             case "dimensionType": return access.lookupOrThrow(Registries.DIMENSION_TYPE).getOrThrow(h.getHeight() == 384 ? net.minecraft.world.level.dimension.BuiltinDimensionTypes.OVERWORLD : gen.getSeaLevel() == 32 ? net.minecraft.world.level.dimension.BuiltinDimensionTypes.NETHER : net.minecraft.world.level.dimension.BuiltinDimensionTypes.END).value();
             case "getRandom": return random;
@@ -138,6 +140,8 @@ public class DumpDecorated implements InvocationHandler {
         return new Beardifier(rigid.iterator(), junctions.iterator());
     }
 
+    /** `cx,cz minecraft:feature`: log every write of one feature or structure. */
+    static final String TRACE = System.getenv("TRACE");
     static final String WATCH = System.getenv("WATCH");
     static String feature;
     static PrintWriter watchLog;

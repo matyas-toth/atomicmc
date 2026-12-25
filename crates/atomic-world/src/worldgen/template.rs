@@ -522,6 +522,25 @@ impl Template {
             .collect()
     }
 
+    /// Final states of the jigsaws in the template (`TemplateStructurePiece.postProcess`).
+    pub fn jigsaw_finals(&self, p: BlockPos, s: &Settings) -> Vec<(BlockPos, u16)> {
+        let n = self.palettes.len() as i32;
+        if n == 0 {
+            return Vec::new();
+        }
+        let i = LegacyRandom::new(position_seed(p.x, p.y, p.z)).next_int(n) as usize;
+        self.palettes[i]
+            .iter()
+            .filter(|b| bname(b.state) == "jigsaw")
+            .filter_map(|b| {
+                let q = s.transform(b.pos);
+                let q = off(q, p.x, p.y, p.z);
+                let last = state_from_str(b.nbt.as_ref()?.body.split(' ').nth(4)?);
+                s.bounds.is_none_or(|bb| bb.contains(q)).then_some((q, last))
+            })
+            .collect()
+    }
+
     /// `getZeroPositionWithTransform`.
     pub fn zero_position(&self, p: BlockPos, m: Mirror, r: Rotation) -> BlockPos {
         let (sx, sz) = (self.size[0] - 1, self.size[2] - 1);

@@ -39,17 +39,17 @@ pub fn lowest_in_5x5(c: &mut Ctx, r: Rotation) -> BlockPos {
 }
 
 /// `TemplateStructurePiece.postProcess`; returns the data markers inside the chunk.
-pub fn place_template(
-    p: &mut Placing,
-    name: &str,
-    at: BlockPos,
-    s: &Settings,
-    area: BoundingBox,
-) -> Vec<(BlockPos, String)> {
+pub fn place_template(p: &mut Placing, name: &str, at: BlockPos, s: &Settings, area: BoundingBox) -> Vec<(BlockPos, String)> {
     let t = template(name);
     let mut s = s.clone();
     s.bounds = Some(area);
-    if t.place(p.l, at, p.pivot, &s, p.r, 2) { t.markers(at, &s) } else { Vec::new() }
+    if !t.place(p.l, at, p.pivot, &s, p.r, 2) {
+        return Vec::new();
+    }
+    for (q, last) in t.jigsaw_finals(at, &s) {
+        p.l.set_block(q, last, 3);
+    }
+    t.markers(at, &s)
 }
 
 /// `setCraftLootTable`: only containers get a table (and consume a seed).
