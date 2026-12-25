@@ -27,6 +27,7 @@ pub mod gamerules;
 pub mod interact;
 pub mod living;
 pub mod menu;
+pub mod menus;
 pub mod nbt;
 pub mod persist;
 pub mod projectile;

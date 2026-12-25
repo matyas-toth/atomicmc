@@ -211,8 +211,6 @@ impl TenantRuntime {
     pub(crate) fn set_inv_slot(&self, g: &mut TenantInner, eid: i32, i: usize, stack: ItemStack) {
         if let Some(p) = g.players.get_mut(&eid) {
             p.inventory.slots[i] = stack;
-            let sid = p.inventory.next_state_id();
-            let _ = p.tx.try_send(encode_container_set_slot(0, sid, i as i16, stack, self.compression));
         }
         g.survival_dirty = true;
     }
@@ -255,15 +253,12 @@ impl TenantRuntime {
         if stack.is_empty() {
             return;
         }
-        let comp = self.compression;
         let Some(p) = g.players.get_mut(&eid) else { return };
         let before = p.inventory.slots;
         let left = p.inventory.add_stack(stack);
         let after = p.inventory.slots;
         for i in 0..after.len() {
             if before[i] != after[i] {
-                let sid = p.inventory.next_state_id();
-                let _ = p.tx.try_send(encode_container_set_slot(0, sid, i as i16, after[i], comp));
             }
         }
         g.survival_dirty = true;

@@ -1191,13 +1191,13 @@ pub fn encode_block_destruction(
 pub fn encode_open_screen(
     window_id: i32,
     window_type: i32,
-    title: &str,
+    title: &crate::text::Text,
     compression: Option<usize>,
 ) -> Bytes {
     build_packet(play_cb::OPEN_SCREEN, compression, |w| {
         w.write_varint(window_id);
         w.write_varint(window_type);
-        w.write_nbt_text(title);
+        title.write_nbt(w);
     })
 }
 

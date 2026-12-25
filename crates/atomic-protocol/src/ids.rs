@@ -56,6 +56,7 @@ pub mod play_sb {
     pub const CONTAINER_BUTTON_CLICK: i32 = 0x10;
     pub const CONTAINER_CLICK: i32 = 0x11;
     pub const CONTAINER_CLOSE: i32 = 0x12;
+    pub const CONTAINER_SLOT_STATE_CHANGED: i32 = 0x13;
     pub const CLIENT_INFORMATION: i32 = 0x0D;
     pub const EDIT_BOOK: i32 = 0x17;
     pub const INTERACT: i32 = 0x19;

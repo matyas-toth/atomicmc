@@ -214,6 +214,7 @@ pub fn own_data(p: &ConnectedPlayer, all: bool, comp: Option<usize>) -> Vec<Byte
 
 /// The player's own client has just been told everything.
 pub fn mark_sent(p: &mut ConnectedPlayer) {
+    p.own.content_sent(&p.inventory);
     p.sent = PlayerSent {
         equipment: equipment::of_player(p),
         attributes: synced_attributes(p),

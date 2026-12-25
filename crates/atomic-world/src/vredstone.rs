@@ -222,6 +222,7 @@ pub enum Kind {
     Plate { weighted: bool },
     Tnt,
     Dispenser,
+    Crafter,
     Door,
     Trapdoor,
     FenceGate,
@@ -280,6 +281,7 @@ fn kind_of_name(n: &str) -> Kind {
         "lever" => Kind::Lever,
         "tnt" => Kind::Tnt,
         "dispenser" | "dropper" => Kind::Dispenser,
+        "crafter" => Kind::Crafter,
         "note_block" => Kind::NoteBlock,
         "hopper" => Kind::Hopper,
         "piston" | "sticky_piston" => Kind::Piston,
@@ -741,7 +743,9 @@ fn block_signal(w: &TenantWorld, cx: &Cx, pos: BlockPos, st: u16, side: Dir) -> 
             }
         }
         Kind::PowerSource => {
-            if prop(st, "power").is_some() {
+            if atomic_data::block_def_for_state(st).name == "trapped_chest" {
+                w.openers.get(&pos).copied().unwrap_or(0).min(15)
+            } else if prop(st, "power").is_some() {
                 int(st, "power")
             } else if flag(st, "powered") {
                 15
@@ -802,7 +806,7 @@ fn block_direct_signal(w: &TenantWorld, cx: &Cx, pos: BlockPos, st: u16, side: D
                         0
                     }
                 }
-                "detector_rail" | "lectern" => {
+                "detector_rail" | "lectern" | "trapped_chest" => {
                     if side == Dir::Up {
                         block_signal(w, cx, pos, st, side)
                     } else {
@@ -1015,6 +1019,16 @@ pub(crate) fn handle_neighbor_changed(w: &mut TenantWorld, cx: &mut Cx, pos: Blo
                 set_block(w, cx, pos, setb(st, "triggered", true), UPDATE_CLIENTS, UPDATE_LIMIT);
             } else if !powered && triggered {
                 set_block(w, cx, pos, setb(st, "triggered", false), UPDATE_CLIENTS, UPDATE_LIMIT);
+            }
+        }
+        Kind::Crafter => {
+            let powered = has_neighbor_signal(w, cx, pos);
+            let triggered = flag(st, "triggered");
+            if powered && !triggered {
+                schedule_tick(w, cx, pos, bid(st), 4, prio::NORMAL);
+                set_block(w, cx, pos, setb(st, "triggered", true), UPDATE_CLIENTS, UPDATE_LIMIT);
+            } else if !powered && triggered {
+                set_block(w, cx, pos, setb(setb(st, "triggered", false), "crafting", false), UPDATE_CLIENTS, UPDATE_LIMIT);
             }
         }
         Kind::Door => {
@@ -1453,7 +1467,8 @@ fn tick_block(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
                 update_neighbors_at(w, cx, rel(pos, Dir::Down), bid(st));
             }
         }
-        Kind::Dispenser => cx.out.triggered_dispensers.push(pos),
+        Kind::Dispenser | Kind::Crafter => cx.out.triggered_dispensers.push(pos),
+        Kind::PowerSource if atomic_data::block_def_for_state(st).name == "lectern" => lectern_power(w, cx, pos, st, false),
         Kind::Plant(rule) => {
             if !plant_can_survive(w, pos, rule) {
                 destroy_block(w, cx, pos, true, UPDATE_LIMIT);
@@ -1466,6 +1481,15 @@ fn tick_block(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
         }
         Kind::Scaffolding => scaffolding_tick(w, cx, pos, st),
         _ => crate::behavior::tick(w, cx, pos, st),
+    }
+}
+
+/// `LecternBlock.changePowered`
+pub fn lectern_power(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, on: bool) {
+    set_block(w, cx, pos, setb(st, "powered", on), 3, UPDATE_LIMIT);
+    update_neighbors_at(w, cx, rel(pos, Dir::Down), bid(st));
+    if on {
+        schedule_tick(w, cx, pos, bid(st), 2, prio::NORMAL);
     }
 }
 

@@ -1,7 +1,6 @@
 //! Item vanilla commands: `/give`, `/item replace`, `/enchant` (+ the 1.21.5+ item argument).
 
 use atomic_protocol::items::ItemStack;
-use atomic_protocol::packets::*;
 use atomic_protocol::text::Text;
 use atomic_protocol::types::BlockPos;
 
@@ -191,14 +190,6 @@ impl TenantRuntime {
         true
     }
 
-    pub(crate) fn sync_player_inventory(&self, g: &mut TenantInner, eid: i32) {
-        let comp = self.compression;
-        if let Some(p) = g.players.get_mut(&eid) {
-            let sid = p.inventory.next_state_id();
-            let _ = p.tx.try_send(encode_container_set_content(0, sid, &p.inventory.slots, p.inventory.cursor, comp));
-        }
-    }
-
     fn cmd_give(&self, g: &mut TenantInner, src_eid: i32, src: &Source, line: &str, a: &[&str]) {
         let [tok, item_s, rest @ ..] = a else {
             self.cmd_failure(g, src_eid, syntax_error(Text::tr("command.unknown.command", vec![]), line, line.len()));
@@ -247,7 +238,6 @@ impl TenantRuntime {
                     }
                 }
             }
-            self.sync_player_inventory(g, t.eid);
             for d in drops {
                 let (dim, x, y, z) = (t.dim, t.pos.0, t.pos.1, t.pos.2);
                 self.spawn_dropped_item_locked(g, dim, d, x, y, z);
@@ -322,9 +312,6 @@ impl TenantRuntime {
                 if changed.is_empty() {
                     self.cmd_failure(g, src_eid, Text::tr("commands.item.target.no_changes", vec![Text::lit(*slot_s)]));
                     return;
-                }
-                for t in &changed {
-                    self.sync_player_inventory(g, t.eid);
                 }
                 g.survival_dirty = true;
                 let msg = if changed.len() == 1 {
@@ -418,7 +405,6 @@ impl TenantRuntime {
             );
             return;
         }
-        let comp = self.compression;
         let mut ok = 0usize;
         let single = targets.len() == 1;
         for t in &targets {
@@ -453,8 +439,6 @@ impl TenantRuntime {
                 continue;
             }
             p.inventory.slots[slot_idx].set_enchant(def.id, level as u8);
-            let sid = p.inventory.next_state_id();
-            let _ = p.tx.try_send(encode_container_set_slot(0, sid, slot_idx as i16, p.inventory.slots[slot_idx], comp));
             ok += 1;
         }
         if ok == 0 {

@@ -67,7 +67,6 @@ impl TenantRuntime {
                         }
                     }
                 }
-                l.iter().for_each(|t| self.sync_player_inventory(g, t.eid));
                 given
             }
             ["insert", at @ ..] | ["replace", "block", at @ ..] => {
@@ -119,7 +118,6 @@ impl TenantRuntime {
                         given.push(s);
                     }
                 }
-                l.iter().for_each(|t| self.sync_player_inventory(g, t.eid));
                 given
             }
             _ => return None,

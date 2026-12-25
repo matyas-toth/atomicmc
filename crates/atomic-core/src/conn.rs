@@ -663,8 +663,13 @@ fn dispatch_play_packet(
         }
         play_sb::CONTAINER_CLICK => {
             if let Ok(pkt) = ContainerClickPacket::decode(payload) {
-                let tick = tenant.game_time.load(Ordering::Relaxed);
-                tenant.handle_container_click(entity_id, &pkt, tick, &hv.interner);
+                tenant.handle_container_click(entity_id, &pkt);
+            }
+        }
+        play_sb::CONTAINER_SLOT_STATE_CHANGED => {
+            let mut r = PacketReader::new(payload);
+            if let (Ok(slot), Ok(window), Ok(on)) = (r.read_varint(), r.read_varint(), r.read_bool()) {
+                tenant.handle_slot_state(entity_id, slot, window, on);
             }
         }
         play_sb::SET_BEACON => {

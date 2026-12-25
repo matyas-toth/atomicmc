@@ -491,7 +491,6 @@ impl TenantRuntime {
                 }
             },
         };
-        let comp = self.compression;
         let mut total: i32 = 0;
         for t in &targets {
             let Some(p) = g.players.get_mut(&t.eid) else { continue };
@@ -535,8 +534,6 @@ impl TenantRuntime {
             if max != 0 {
                 inv.recompute_player_craft_output();
             }
-            let sid = inv.next_state_id();
-            let _ = p.tx.try_send(encode_container_set_content(0, sid, &inv.slots, inv.cursor, comp));
             total += removed;
         }
         g.survival_dirty = true;

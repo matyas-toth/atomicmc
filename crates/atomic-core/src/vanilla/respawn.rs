@@ -678,8 +678,7 @@ impl TenantRuntime {
     pub(crate) fn player_info(&self, g: &TenantInner, p: &crate::tenant::ConnectedPlayer, all: bool) -> Vec<bytes::Bytes> {
         use super::gamerules::rule;
         let comp = self.compression;
-        let inv = &p.inventory;
-        let mut out = vec![encode_container_set_content(0, inv.state_id, &inv.slots, inv.cursor, comp)];
+        let mut out = p.own.content(&p.inventory, comp);
         out.extend(super::player_sync::own_data(p, all, comp));
         out.push(encode_set_held_slot(p.held_slot as i8, comp));
         let reduced = g.gamerules.get_bool(rule::REDUCED_DEBUG_INFO);

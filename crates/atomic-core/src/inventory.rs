@@ -96,8 +96,6 @@ pub struct PlayerInventory {
     pub slots: [ItemStack; PLAYER_INV_SLOTS],
     pub ender_chest: [ItemStack; 27],
     pub cursor: ItemStack,
-    pub state_id: i32,
-    pub drag: QuickCraftDrag,
 }
 
 impl Default for PlayerInventory {
@@ -106,8 +104,6 @@ impl Default for PlayerInventory {
             slots: [ItemStack::EMPTY; PLAYER_INV_SLOTS],
             ender_chest: [ItemStack::EMPTY; 27],
             cursor: ItemStack::EMPTY,
-            state_id: 1,
-            drag: QuickCraftDrag::default(),
         }
     }
 }
@@ -115,11 +111,6 @@ impl Default for PlayerInventory {
 impl PlayerInventory {
     pub fn new_empty() -> Self {
         Self::default()
-    }
-
-    pub fn next_state_id(&mut self) -> i32 {
-        self.state_id = self.state_id.wrapping_add(1).max(1);
-        self.state_id
     }
 
     #[inline]
@@ -370,183 +361,6 @@ pub fn smelting_result(input_id: i32) -> Option<(i32, f32)> {
     cooking_result(0, input_id).map(|(id, xp, _)| (id, xp))
 }
 
-/// Compute Anvil combine / repair / rename result + exact vanilla XP level cost (`(output, xp_cost)`).
-pub fn compute_anvil_result_with_rename(
-    left: ItemStack,
-    right: ItemStack,
-    rename_text: &str,
-) -> (ItemStack, u32) {
-    if left.is_empty() {
-        return (ItemStack::EMPTY, 0);
-    }
-    let clean_name: String = rename_text
-        .chars()
-        .filter(|&c| c >= ' ' && c != '\x7F')
-        .take(50)
-        .collect();
-    let cur_name = left.custom_name().unwrap_or_default();
-    let wants_rename = !clean_name.is_empty() && clean_name != cur_name;
-
-    if right.is_empty() {
-        if !wants_rename {
-            return (ItemStack::EMPTY, 0);
-        }
-        let mut out = left;
-        out.set_custom_name(Some(clean_name));
-        // Vanilla rename-only cost is capped at 39 (never "Too Expensive!") and does not increment repair_cost
-        let cost = (left.repair_cost() + 1).min(39);
-        return (out, cost);
-    }
-
-    let mut out = compute_anvil_result(left, right);
-    if out.is_empty() {
-        return (ItemStack::EMPTY, 0);
-    }
-    let mut cost = left.repair_cost() + right.repair_cost() + 2;
-    if wants_rename {
-        out.set_custom_name(Some(clean_name));
-        cost += 1;
-    }
-    (out, cost)
-}
-
-/// Vanilla Enchanting Table slot state + exact bookshelf-scaled level/clue computation.
-#[derive(Debug, Clone)]
-pub struct EnchantingState {
-    pub pos: BlockPos,
-    pub item: ItemStack,
-    pub lapis: ItemStack,
-    pub bookshelves: u8,
-    pub level_reqs: [i16; 3],
-    pub clue_ids: [i16; 3],
-    pub clue_lvls: [i16; 3],
-    pub offers: [Vec<(u8, u8)>; 3],
-}
-
-impl EnchantingState {
-    pub fn new(pos: BlockPos, bookshelves: u8) -> Self {
-        Self {
-            pos,
-            item: ItemStack::EMPTY,
-            lapis: ItemStack::EMPTY,
-            bookshelves: bookshelves.min(15),
-            level_reqs: [0; 3],
-            clue_ids: [-1; 3],
-            clue_lvls: [-1; 3],
-            offers: [Vec::new(), Vec::new(), Vec::new()],
-        }
-    }
-
-    /// Recompute vanilla Enchanting Table offers (props 0..=9) from `item`, `bookshelves`, and `seed`.
-    pub fn recompute(&mut self, seed: i32) {
-        self.level_reqs = [0; 3];
-        self.clue_ids = [-1; 3];
-        self.clue_lvls = [-1; 3];
-        self.offers = [Vec::new(), Vec::new(), Vec::new()];
-        if self.item.is_empty() || self.item.has_enchantments() {
-            return;
-        }
-        let idef = atomic_data::item_def(self.item.item_id.max(0) as u16);
-        let ench_val = idef.enchantability as i32;
-        if ench_val <= 0 && self.item.item_id != items::BOOK {
-            return;
-        }
-        let ench_val = ench_val.max(1);
-        let bs = self.bookshelves.min(15) as i32;
-
-        // Java LCG seeded with player's enchantment_seed
-        let mut rng = (seed as i64 ^ 0x5DEECE66Di64) & ((1i64 << 48) - 1);
-        let next_int = |state: &mut i64, bound: i32| -> i32 {
-            if bound <= 1 {
-                return 0;
-            }
-            *state = state.wrapping_mul(0x5DEECE66Di64).wrapping_add(0xBi64) & ((1i64 << 48) - 1);
-            (((*state >> 17) as u64) % (bound as u64)) as i32
-        };
-
-        for slot in 0..3 {
-            let base = next_int(&mut rng, 8) + 1 + (bs >> 1) + next_int(&mut rng, bs + 1);
-            let raw_req = match slot {
-                0 => (base / 3).max(1),
-                1 => (base * 2) / 3 + 1,
-                _ => base.max(bs * 2),
-            };
-            let req = if raw_req < (slot as i32) + 1 { 0 } else { raw_req };
-            self.level_reqs[slot] = req as i16;
-            if req <= 0 {
-                continue;
-            }
-
-            // Pick compatible enchantments from `atomic_data::ENCHANTMENTS`
-            let mut srng = ((seed.wrapping_add(slot as i32)) as i64 ^ 0x5DEECE66Di64) & ((1i64 << 48) - 1);
-            let mut eff = req + 1 + next_int(&mut srng, ench_val / 4 + 1) + next_int(&mut srng, ench_val / 4 + 1);
-            eff = eff.max(1);
-
-            let mut candidates: Vec<(u8, u8, u32)> = Vec::new();
-            for edef in atomic_data::ENCHANTMENTS {
-                let compat = self.item.item_id == items::BOOK
-                    || (edef.supported_items_tag != u16::MAX
-                        && atomic_data::item_has_tag(edef.supported_items_tag, self.item.item_id as u16));
-                if !compat || edef.weight == 0 {
-                    continue;
-                }
-                let mut best_lvl = 0u8;
-                for lvl in 1..=edef.max_level {
-                    let min_c = (edef.min_cost_base as i32) + (edef.min_cost_per_lvl as i32) * ((lvl as i32) - 1);
-                    if eff >= min_c {
-                        best_lvl = lvl;
-                    }
-                }
-                if best_lvl > 0 {
-                    candidates.push((edef.id, best_lvl, edef.weight as u32));
-                }
-            }
-            if candidates.is_empty() {
-                continue;
-            }
-            let pick_weighted = |cands: &[(u8, u8, u32)], st: &mut i64| -> Option<(u8, u8)> {
-                let total: u32 = cands.iter().map(|c| c.2).sum();
-                if total == 0 {
-                    return None;
-                }
-                let mut roll = next_int(st, total as i32) as u32;
-                for &(id, lvl, w) in cands {
-                    if roll < w {
-                        return Some((id, lvl));
-                    }
-                    roll -= w;
-                }
-                cands.first().map(|&(id, lvl, _)| (id, lvl))
-            };
-            if let Some(first) = pick_weighted(&candidates, &mut srng) {
-                self.offers[slot].push(first);
-                candidates.retain(|c| c.0 != first.0);
-                while !candidates.is_empty() && next_int(&mut srng, 50) <= (eff + 1) / 2 {
-                    if let Some(extra) = pick_weighted(&candidates, &mut srng) {
-                        self.offers[slot].push(extra);
-                        candidates.retain(|c| c.0 != extra.0);
-                    }
-                    eff /= 2;
-                }
-                let clue = self.offers[slot][next_int(&mut srng, self.offers[slot].len() as i32) as usize];
-                self.clue_ids[slot] = clue.0 as i16;
-                self.clue_lvls[slot] = clue.1 as i16;
-            }
-        }
-    }
-}
-
-/// Vanilla Villager trade offer & session state.
-#[derive(Debug, Clone)]
-pub struct MerchantSession {
-    pub villager_eid: i32,
-    pub input_a: ItemStack,
-    pub input_b: ItemStack,
-    pub output: ItemStack,
-    pub selected: usize,
-    pub offers: Vec<atomic_protocol::packets::MerchantOfferWire>,
-}
-
 /// Generate default vanilla Novice-to-Master Villager trade offers.
 pub fn default_villager_offers() -> Vec<atomic_protocol::packets::MerchantOfferWire> {
     use atomic_protocol::packets::MerchantOfferWire;
@@ -600,60 +414,6 @@ pub fn default_villager_offers() -> Vec<atomic_protocol::packets::MerchantOfferW
             demand: 0,
         },
     ]
-}
-
-/// Compute Anvil combine / repair result for `(left, right)` supporting UNLIMITED enchantments & repair cost!
-pub fn compute_anvil_result(left: ItemStack, right: ItemStack) -> ItemStack {
-    if left.is_empty() || right.is_empty() {
-        return ItemStack::EMPTY;
-    }
-    let merge_enchs = |out: &mut ItemStack, src: &[(u8, u8)]| {
-        for &(eid, r_lvl) in src {
-            let l_lvl = out.enchant_level(eid);
-            let max_lvl = atomic_data::ENCHANTMENTS
-                .get(eid as usize)
-                .map(|e| e.max_level)
-                .unwrap_or(5);
-            let merged = if l_lvl == r_lvl && l_lvl < max_lvl {
-                l_lvl + 1
-            } else {
-                l_lvl.max(r_lvl)
-            };
-            out.set_enchant(eid, merged);
-        }
-    };
-    // Same item repair & enchantment merge (no 4-enchant cap!)
-    if left.item_id == right.item_id && left.max_damage() > 0 {
-        let mut out = left;
-        let max_d = left.max_damage();
-        let rem_l = max_d.saturating_sub(left.damage);
-        let rem_r = max_d.saturating_sub(right.damage);
-        let bonus = max_d / 12;
-        let new_rem = (rem_l as u32 + rem_r as u32 + bonus as u32).min(max_d as u32) as u16;
-        out.damage = max_d.saturating_sub(new_rem);
-        merge_enchs(&mut out, &right.all_enchantments());
-        let next_cost = left.repair_cost().max(right.repair_cost()) * 2 + 1;
-        out.set_repair_cost(next_cost);
-        return out;
-    }
-    // Enchanted book applied to tool/armor/weapon (checks both stored_enchantments and enchantments)
-    if right.item_id == items::ENCHANTED_BOOK {
-        let book_enchs = {
-            let mut v = right.all_stored_enchantments();
-            if v.is_empty() {
-                v = right.all_enchantments();
-            }
-            v
-        };
-        if !book_enchs.is_empty() {
-            let mut out = left;
-            merge_enchs(&mut out, &book_enchs);
-            let next_cost = left.repair_cost().max(right.repair_cost()) * 2 + 1;
-            out.set_repair_cost(next_cost);
-            return out;
-        }
-    }
-    ItemStack::EMPTY
 }
 
 // ======================== PERSISTENT BLOCK ENTITIES ========================
@@ -958,74 +718,6 @@ impl DispenserState {
     }
 }
 
-/// Vanilla Grindstone disenchantment & durability repair:
-/// - Single enchanted item -> strips non-curse enchantments and refunds XP (15 XP per enchant level).
-/// - Two matching damaged items -> combines durability (+5% bonus), strips non-curse enchantments, refunds XP.
-pub fn compute_grindstone_result(top: ItemStack, bottom: ItemStack) -> (ItemStack, i32) {
-    let strip_enchants = |mut it: ItemStack| -> (ItemStack, i32) {
-        let mut xp = 0i32;
-        if it.item_id == items::ENCHANTED_BOOK {
-            if let Some(ex) = it.extra() {
-                for &(_, lvl) in &ex.stored_enchantments {
-                    xp += (lvl as i32) * 15;
-                }
-            }
-            return (ItemStack::new(items::BOOK, 1), xp.max(15));
-        }
-        let enchs = it.all_enchantments();
-        if enchs.is_empty() {
-            return (it, 0);
-        }
-        let mut kept = Vec::new();
-        for (eid, lvl) in enchs {
-            let name = atomic_data::ENCHANTMENTS
-                .get(eid as usize)
-                .map(|e| e.name)
-                .unwrap_or("");
-            if name.contains("curse") {
-                kept.push((eid, lvl));
-            } else {
-                xp += (lvl as i32) * 15;
-            }
-        }
-        it.enchant_bits = 0;
-        for (eid, lvl) in kept {
-            it.set_enchant(eid, lvl);
-        }
-        (it, xp)
-    };
-
-    if !top.is_empty() && bottom.is_empty() {
-        let (out, xp) = strip_enchants(top);
-        if xp > 0 {
-            return (out, xp);
-        }
-        return (ItemStack::EMPTY, 0);
-    }
-    if top.is_empty() && !bottom.is_empty() {
-        let (out, xp) = strip_enchants(bottom);
-        if xp > 0 {
-            return (out, xp);
-        }
-        return (ItemStack::EMPTY, 0);
-    }
-    if !top.is_empty() && !bottom.is_empty() && top.item_id == bottom.item_id {
-        let max_d = top.max_damage();
-        if max_d > 0 {
-            let rem1 = max_d.saturating_sub(top.damage) as u32;
-            let rem2 = max_d.saturating_sub(bottom.damage) as u32;
-            let bonus = (max_d as u32 * 5) / 100;
-            let combined = (rem1 + rem2 + bonus).min(max_d as u32);
-            let mut res = ItemStack::new(top.item_id, 1);
-            res.damage = (max_d as u32).saturating_sub(combined) as u16;
-            let (_, xp1) = strip_enchants(top);
-            let (_, xp2) = strip_enchants(bottom);
-            return (res, xp1 + xp2);
-        }
-    }
-    (ItemStack::EMPTY, 0)
-}
-
 #[derive(Debug, Clone, Default)]
 pub struct BeaconState {
     pub level: u8,
@@ -1103,121 +795,6 @@ impl BlockEntityState {
             BlockEntityState::Beacon(_) | BlockEntityState::Generic => 0,
         }
     }
-}
-
-// ======================== OPEN CONTAINER WINDOW ========================
-
-#[derive(Debug, Clone)]
-pub enum OpenWindowKind {
-    CraftingTable {
-        grid: [ItemStack; 9],
-        output: ItemStack,
-    },
-    Furnace {
-        pos: BlockPos,
-        station: u8,
-    },
-    Chest {
-        pos: BlockPos,
-    },
-    ShulkerBox {
-        pos: BlockPos,
-    },
-    VehicleChest {
-        vehicle_eid: i32,
-    },
-    EnderChest,
-    BrewingStand {
-        pos: BlockPos,
-    },
-    Hopper {
-        pos: BlockPos,
-    },
-    Dispenser {
-        pos: BlockPos,
-    },
-    Beacon {
-        pos: BlockPos,
-        payment: ItemStack,
-    },
-    Loom {
-        banner: ItemStack,
-        dye: ItemStack,
-        pattern: ItemStack,
-        output: ItemStack,
-        selected: i32,
-    },
-    CartographyTable {
-        map_slot: ItemStack,
-        add_slot: ItemStack,
-        output: ItemStack,
-    },
-    Lectern {
-        pos: BlockPos,
-        page: i16,
-        book: ItemStack,
-    },
-    Grindstone {
-        top: ItemStack,
-        bottom: ItemStack,
-        output: ItemStack,
-    },
-    Stonecutter {
-        input: ItemStack,
-        selected: usize,
-    },
-    Smithing {
-        template: ItemStack,
-        base: ItemStack,
-        addition: ItemStack,
-        output: ItemStack,
-    },
-    Anvil {
-        left: ItemStack,
-        right: ItemStack,
-        output: ItemStack,
-        rename_text: String,
-        repair_cost: u32,
-    },
-    Enchanting(EnchantingState),
-    Merchant(MerchantSession),
-}
-
-#[derive(Debug, Clone)]
-pub struct OpenWindow {
-    pub window_id: i32,
-    pub kind: OpenWindowKind,
-}
-
-/// Apply a vanilla `CONTAINER_CLICK` (Modes 0..=6) on a generic slot slice.
-/// Respects `ItemStack::can_stack_with` so enchanted/damaged tools never lose metadata!
-#[allow(clippy::too_many_arguments)]
-pub fn handle_slot_click(
-    slots: &mut [ItemStack],
-    cursor: &mut ItemStack,
-    drag: &mut QuickCraftDrag,
-    slot_idx: i16,
-    button: i8,
-    mode: i32,
-    menu: crate::vanilla::menu::MenuType,
-    _is_output_slot: impl Fn(usize) -> bool,
-    on_output_taken: &mut dyn FnMut(&mut [ItemStack]),
-    on_grid_changed: &mut dyn FnMut(&mut [ItemStack]),
-) -> Vec<ItemStack> {
-    // Vanilla `AbstractContainerMenu.doClick` (see `crate::vanilla::menu`).
-    let mut offhand = ItemStack::EMPTY;
-    let mut hooks = crate::vanilla::menu::ClickHooks {
-        on_result_taken: on_output_taken,
-        on_changed: on_grid_changed,
-        creative: drag.creative,
-        result_locked: drag.result_locked,
-    };
-    let mut d = crate::vanilla::menu::DragState { status: drag.status, kind: drag.kind, slots: std::mem::take(&mut drag.slots) };
-    let out = crate::vanilla::menu::do_click(menu, slots, cursor, &mut d, slot_idx as i32, button as i32, mode, &mut offhand, &mut hooks);
-    drag.status = d.status;
-    drag.kind = d.kind;
-    drag.slots = d.slots;
-    out
 }
 
 pub fn insert_into_slice(dst: &mut [ItemStack], mut item: ItemStack) -> bool {
@@ -1307,44 +884,7 @@ mod tests {
     }
 
     #[test]
-    fn enchanting_bookshelf_scaling_anvil_rename_and_villager_trades() {
-        // 1. Enchanting Table: 0 bookshelves vs 15 bookshelves
-        let mut es0 = EnchantingState::new(BlockPos::new(0, 64, 0), 0);
-        es0.item = ItemStack::new(items::DIAMOND_SWORD, 1);
-        es0.recompute(0x1234_5678);
-        assert!(es0.level_reqs[2] >= 1 && es0.level_reqs[2] <= 8, "0-shelf top req = {}", es0.level_reqs[2]);
-        assert!(!es0.offers[0].is_empty());
-        assert!(es0.clue_ids[0] >= 0);
-
-        let mut es15 = EnchantingState::new(BlockPos::new(0, 64, 0), 15);
-        es15.item = ItemStack::new(items::DIAMOND_SWORD, 1);
-        es15.recompute(0x1234_5678);
-        assert_eq!(es15.level_reqs[2], 30, "15-shelf bottom slot must be level 30");
-        assert!(!es15.offers[2].is_empty());
-
-        // 2. Anvil live renaming + enchantment combining
-        let sharp_id = atomic_data::enchantment_by_name("sharpness").unwrap().id;
-        let mut sw1 = ItemStack::new(items::DIAMOND_SWORD, 1);
-        sw1.set_enchant(sharp_id, 1);
-        let mut sw2 = ItemStack::new(items::DIAMOND_SWORD, 1);
-        sw2.set_enchant(sharp_id, 1);
-        let (combined, cost) = compute_anvil_result_with_rename(sw1, sw2, "Excalibur");
-        assert_eq!(combined.item_id, items::DIAMOND_SWORD);
-        assert_eq!(combined.enchant_level(sharp_id), 2);
-        assert_eq!(combined.custom_name().as_deref(), Some("Excalibur"));
-        assert!(cost >= 2);
-
-        // 3. Villager trades
-        let offers = default_villager_offers();
-        assert!(offers.len() >= 3);
-        assert!(offers.iter().all(|o| !o.result.is_empty() && o.max_uses > 0));
-
-        // 4. Grindstone disenchantment + XP refund & Dispenser random slot extraction
-        let (clean_sw, xp_back) = compute_grindstone_result(combined, ItemStack::EMPTY);
-        assert_eq!(clean_sw.item_id, items::DIAMOND_SWORD);
-        assert_eq!(clean_sw.enchant_level(sharp_id), 0);
-        assert!(xp_back >= 30, "expected >=30 XP from Sharpness II disenchant, got {xp_back}");
-
+    fn a_dispenser_gives_what_it_holds() {
         let mut disp = DispenserState::default();
         assert!(disp.insert_one(ItemStack::new(items::ARROW, 1)));
         assert_eq!(disp.take_random_one(7), Some(ItemStack::new(items::ARROW, 1)));

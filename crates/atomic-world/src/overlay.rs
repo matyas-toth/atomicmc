@@ -194,6 +194,8 @@ pub struct TenantWorld {
     /// Exact 0..=15 Comparator analog fullness signals for containers (Chest, Furnace, Hopper, Dispenser, ShulkerBox).
     /// Empty map costs 0 heap bytes until a container is populated!
     pub container_signals: FxHashMap<BlockPos, u8>,
+    /// How many players have a trapped chest open.
+    pub openers: FxHashMap<BlockPos, u8>,
     /// O(1) index of active Sculk Sensors in this world (0 heap bytes when empty!).
     pub sculk_sensors: FxHashSet<BlockPos>,
     /// Vanilla redstone engine state (scheduled block ticks, torch toggles, comparator
@@ -234,6 +236,7 @@ impl TenantWorld {
             dirty_deltas: Vec::new(),
             total_mutations: 0,
             container_signals: FxHashMap::default(),
+            openers: FxHashMap::default(),
             sculk_sensors: FxHashSet::default(),
             vr: None,
             daylight_detectors: FxHashSet::default(),
@@ -326,6 +329,29 @@ impl TenantWorld {
             f(self, &mut cx);
         }
         events
+    }
+
+    /// `TrappedChestBlockEntity.signalOpenCount`
+    pub fn set_openers(&mut self, pos: BlockPos, n: u8, tick: u64, interner: &SectionInterner) -> WorldMutationEvents {
+        if n == 0 {
+            self.openers.remove(&pos);
+        } else {
+            self.openers.insert(pos, n);
+        }
+        let block = atomic_data::state_to_block_id(self.get_block(pos));
+        self.redstone_action(tick, interner, |w, cx| {
+            crate::vredstone::update_neighbors_at(w, cx, pos, block);
+            crate::vredstone::update_neighbors_at(w, cx, BlockPos::new(pos.x, pos.y - 1, pos.z), block);
+        })
+    }
+
+    /// A page was turned: the comparator output `signal` and a short pulse.
+    pub fn lectern_page(&mut self, pos: BlockPos, st: u16, signal: u8, tick: u64, interner: &SectionInterner) -> WorldMutationEvents {
+        self.container_signals.insert(pos, signal);
+        self.redstone_action(tick, interner, |w, cx| {
+            crate::vredstone::lectern_power(w, cx, pos, st, true);
+            crate::vredstone::container_changed(w, cx, pos);
+        })
     }
 
     pub fn load_deltas(&mut self, deltas: &[(BlockPos, u16)]) {

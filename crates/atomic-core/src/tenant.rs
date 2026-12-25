@@ -16,12 +16,8 @@ use crate::combat::{
     armor_enchant_mitigation, attack_cooldown_multiplier, knockback_vector, weapon_enchant_bonuses,
     PlayerVitals,
 };
-use crate::inventory::{
-    compute_anvil_result_with_rename, compute_grindstone_result, consume_craft_slot,
-    default_villager_offers, handle_slot_click, match_crafting_recipe,
-    BeaconState, BlockEntityState, BrewingStandState, ChestState, DispenserState, EnchantingState,
-    FurnaceState, HopperState, MerchantSession, OpenWindow, OpenWindowKind, PlayerInventory,
-};
+use crate::vanilla::menus;
+use crate::inventory::{default_villager_offers, BeaconState, BlockEntityState, PlayerInventory};
 use crate::vanilla::drops::Drop;
 use crate::mob_ai::{
     ActiveRaid,
@@ -34,7 +30,7 @@ use crate::survival_persist::{
     SavedPlayerSurvival, TenantSurvivalSave,
 };
 use atomic_data::{entity_flags, item_flags};
-use atomic_protocol::ids::{damage_type_id, menu_type};
+use atomic_protocol::ids::damage_type_id;
 use atomic_protocol::items::{self, ItemStack};
 use atomic_protocol::shared::SharedProtocolAssets;
 use atomic_protocol::text::Text;
@@ -99,7 +95,10 @@ pub struct ConnectedPlayer {
     pub loaded_chunks: FxHashSet<ChunkPos>,
     pub inventory: PlayerInventory,
     pub vitals: PlayerVitals,
-    pub open_window: Option<OpenWindow>,
+    /// The open screen besides the player's own inventory.
+    pub menu: Option<Box<crate::vanilla::menus::Menu>>,
+    /// `InventoryMenu`
+    pub own: Box<crate::vanilla::menus::Menu>,
     pub next_window_id: i32,
     pub portal_cooldown: u16,
     /// -1 until the game mode first changes.
@@ -142,7 +141,6 @@ pub struct ConnectedPlayer {
     /// Sparse vanilla attribute overrides (base/modifiers); empty = type defaults.
     pub attributes: Vec<crate::vanilla::attributes::AttrOverride>,
     /// Client-side view of the open block-entity menu (vanilla remote slots/data).
-    pub menu_remote: crate::vanilla::menu::MenuRemote,
     /// Vanilla `PlayerChunkSender` pacing for chunks streamed after join.
     pub chunk_sender: ChunkSender,
     pub tx: crate::net::PacketTx,
@@ -940,8 +938,9 @@ impl TenantRuntime {
                 loaded_chunks,
                 inventory,
                 vitals,
-                open_window: None,
-                next_window_id: 1,
+                menu: None,
+                own: Box::new(crate::vanilla::menus::Menu::inventory()),
+                next_window_id: 0,
                 portal_cooldown: 40,
                 prev_gamemode: -1,
                 flying: gamemode == 3,
@@ -972,7 +971,6 @@ impl TenantRuntime {
                 pose: 0,
                 enchant_seed: (self.tenant_hash ^ (entity_id as u64)).wrapping_mul(2654435761) as i32,
                 attributes: restored_attributes,
-                menu_remote: Default::default(),
                 // The phase-1 core batch is the first unacknowledged batch.
                 chunk_sender: ChunkSender { waiting: outer_pending, unacked: 1, ..Default::default() },
                 tx,
@@ -1064,6 +1062,7 @@ impl TenantRuntime {
         let name = guard.entity_views().into_iter().find(|e| e.eid == entity_id).map(|e| e.display_name());
         let leave_msg = Text::tr("multiplayer.player.left", vec![name.unwrap_or(Text::lit(""))]).color("yellow");
         self.stop_riding(&mut guard, entity_id);
+        self.close_menu(&mut guard, entity_id, false, true);
         let removed = guard.players.remove(&entity_id)?;
         self.update_sleeping_players(&mut guard);
         guard.unpin_unseen();
@@ -1714,6 +1713,7 @@ impl TenantRuntime {
                 }
             }
 
+            self.close_menu(&mut guard, entity_id, true, false);
             // ServerPlayer.teleport: the respawn packet comes first, then everything is forgotten.
             let info = {
                 let p = &guard.players[&entity_id];
@@ -1809,10 +1809,6 @@ impl TenantRuntime {
             if let Some(p) = guard.players.get_mut(&entity_id).filter(|p| p.gamemode != 3) {
                 p.inventory.slots.swap(36 + (p.held_slot as usize % 9), 45);
                 p.use_item_start_tick = None;
-                for i in [36 + (p.held_slot as usize % 9), 45] {
-                    let sid = p.inventory.next_state_id();
-                    let _ = p.tx.try_send(encode_container_set_slot(0, sid, i as i16, p.inventory.slots[i], comp));
-                }
                 guard.survival_dirty = true;
             }
             return;
@@ -1832,14 +1828,6 @@ impl TenantRuntime {
                         p.inventory.slots[slot_idx].count -= 1;
                         ItemStack { count: 1, ..cur }
                     };
-                    let sid = p.inventory.next_state_id();
-                    let _ = p.tx.try_send(encode_container_set_slot(
-                        0,
-                        sid,
-                        slot_idx as i16,
-                        p.inventory.slots[slot_idx],
-                        comp,
-                    ));
                     Some(drop_item)
                 } else {
                     None
@@ -1960,7 +1948,7 @@ impl TenantRuntime {
             inside: pkt.inside_block,
         };
         if pos.y <= dim.max_y() {
-            let mut menu = |g: &mut TenantInner| self.open_block_menu_locked(g, entity_id, pos, interner);
+            let mut menu = |g: &mut TenantInner| self.open_block_menu(g, entity_id, pos);
             self.use_item_on(&mut guard, &click, interner, &mut menu);
         }
         // handleUseItemOn always resends the clicked block and its neighbour
@@ -1969,577 +1957,6 @@ impl TenantRuntime {
             let st = guard.world_for_mut(dim).get_block(p);
             let _ = tx.try_send(encode_block_update(p, st as i32, comp));
         }
-    }
-
-    /// `BlockState.getMenuProvider` screens and beds: opens the menu of the block at `pos`.
-    fn open_block_menu_locked(&self, guard: &mut TenantInner, entity_id: i32, pos: BlockPos, interner: &SectionInterner) -> bool {
-        if let Some(dim) = guard.players.get(&entity_id).map(|p| p.dimension) {
-            self.unpack_loot(guard, dim, pos, Some(entity_id));
-        }
-        let comp = self.compression;
-        let Some((dim, tx)) = guard.players.get(&entity_id).map(|p| (p.dimension, p.tx.clone())) else { return false };
-        let clicked = guard.world_for_mut(dim).get_block(pos);
-        let _ = interner;
-        // Crafting Table -> open 3x3 screen
-        if clicked == blocks::CRAFTING_TABLE {
-            if let Some(p) = guard.players.get_mut(&entity_id) {
-                let wid = p.next_window_id;
-                p.next_window_id = (p.next_window_id % 100) + 1;
-                p.open_window = Some(OpenWindow {
-                    window_id: wid,
-                    kind: OpenWindowKind::CraftingTable {
-                        grid: [ItemStack::EMPTY; 9],
-                        output: ItemStack::EMPTY,
-                    },
-                });
-                let _ = tx.try_send(encode_open_screen(wid, menu_type::CRAFTING, "Crafting", comp));
-                let mut slots = vec![ItemStack::EMPTY; 46];
-                slots[10..46].copy_from_slice(&p.inventory.slots[9..45]);
-                let _ = tx.try_send(encode_container_set_content(
-                    wid,
-                    p.inventory.next_state_id(),
-                    &slots,
-                    p.inventory.cursor,
-                    comp,
-                ));
-            }
-            return true;
-        }
-
-        // Furnace / Blast Furnace / Smoker -> open matching cooking screen + sync progress properties
-        if blocks::is_furnace(clicked) || blocks::is_blast_furnace(clicked) || blocks::is_smoker(clicked) {
-            let (station, mtype, title) = if blocks::is_blast_furnace(clicked) {
-                (1u8, menu_type::BLAST_FURNACE, "Blast Furnace")
-            } else if blocks::is_smoker(clicked) {
-                (2u8, menu_type::SMOKER, "Smoker")
-            } else {
-                (0u8, menu_type::FURNACE, "Furnace")
-            };
-            let f = match guard
-                .block_entities
-                .entry((dim, pos))
-                .or_insert_with(|| BlockEntityState::Furnace(FurnaceState::new_station(station)))
-            {
-                BlockEntityState::Furnace(f) => f.clone(),
-                _ => FurnaceState::new_station(station),
-            };
-            if let Some(p) = guard.players.get_mut(&entity_id) {
-                let wid = p.next_window_id;
-                p.next_window_id = (p.next_window_id % 100) + 1;
-                p.open_window = Some(OpenWindow {
-                    window_id: wid,
-                    kind: OpenWindowKind::Furnace {
-                        pos: pos,
-                        station,
-                    },
-                });
-                let _ = tx.try_send(encode_open_screen(wid, mtype, title, comp));
-                let mut slots = vec![ItemStack::EMPTY; 39];
-                slots[0] = f.input;
-                slots[1] = f.fuel;
-                slots[2] = f.output;
-                slots[3..39].copy_from_slice(&p.inventory.slots[9..45]);
-                let _ = tx.try_send(encode_container_set_content(
-                    wid,
-                    p.inventory.next_state_id(),
-                    &slots,
-                    p.inventory.cursor,
-                    comp,
-                ));
-                let _ = tx.try_send(encode_container_set_data(wid, 0, f.lit_time_remaining as i16, comp));
-                let _ = tx.try_send(encode_container_set_data(wid, 1, f.lit_total_time as i16, comp));
-                let _ = tx.try_send(encode_container_set_data(wid, 2, f.cook_time_spent as i16, comp));
-                let _ = tx.try_send(encode_container_set_data(wid, 3, f.cook_total_time as i16, comp));
-            }
-            return true;
-        }
-
-        // Chest / Barrel -> open 27-slot screen
-        if blocks::is_chest(clicked) || atomic_data::block_def_for_state(clicked).name == "barrel" {
-            let ch = match guard
-                .block_entities
-                .entry((dim, pos))
-                .or_insert_with(|| BlockEntityState::Chest(ChestState::default()))
-            {
-                BlockEntityState::Chest(c) => c.clone(),
-                _ => ChestState::default(),
-            };
-            if let Some(p) = guard.players.get_mut(&entity_id) {
-                let wid = p.next_window_id;
-                p.next_window_id = (p.next_window_id % 100) + 1;
-                p.open_window = Some(OpenWindow {
-                    window_id: wid,
-                    kind: OpenWindowKind::Chest { pos: pos },
-                });
-                let _ = tx.try_send(encode_open_screen(wid, menu_type::GENERIC_9X3, "Chest", comp));
-                let mut slots = vec![ItemStack::EMPTY; 63];
-                slots[0..27].copy_from_slice(&ch.slots);
-                slots[27..63].copy_from_slice(&p.inventory.slots[9..45]);
-                let _ = tx.try_send(encode_container_set_content(
-                    wid,
-                    p.inventory.next_state_id(),
-                    &slots,
-                    p.inventory.cursor,
-                    comp,
-                ));
-            }
-            return true;
-        }
-
-        // Ender Chest -> per-player 27-slot cloud storage
-        if blocks::is_ender_chest(clicked) {
-            if let Some(p) = guard.players.get_mut(&entity_id) {
-                let wid = p.next_window_id;
-                p.next_window_id = (p.next_window_id % 100) + 1;
-                p.open_window = Some(OpenWindow {
-                    window_id: wid,
-                    kind: OpenWindowKind::EnderChest,
-                });
-                let _ = tx.try_send(encode_open_screen(wid, menu_type::GENERIC_9X3, "Ender Chest", comp));
-                let mut slots = vec![ItemStack::EMPTY; 63];
-                slots[0..27].copy_from_slice(&p.inventory.ender_chest);
-                slots[27..63].copy_from_slice(&p.inventory.slots[9..45]);
-                let _ = tx.try_send(encode_container_set_content(
-                    wid,
-                    p.inventory.next_state_id(),
-                    &slots,
-                    p.inventory.cursor,
-                    comp,
-                ));
-            }
-            return true;
-        }
-
-        // Brewing Stand -> 5-slot screen + brew_time & fuel properties
-        if blocks::is_brewing_stand(clicked) {
-            let bs = match guard
-                .block_entities
-                .entry((dim, pos))
-                .or_insert_with(|| BlockEntityState::BrewingStand(BrewingStandState::default()))
-            {
-                BlockEntityState::BrewingStand(b) => b.clone(),
-                _ => BrewingStandState::default(),
-            };
-            if let Some(p) = guard.players.get_mut(&entity_id) {
-                let wid = p.next_window_id;
-                p.next_window_id = (p.next_window_id % 100) + 1;
-                p.open_window = Some(OpenWindow {
-                    window_id: wid,
-                    kind: OpenWindowKind::BrewingStand { pos: pos },
-                });
-                let _ = tx.try_send(encode_open_screen(wid, menu_type::BREWING_STAND, "Brewing Stand", comp));
-                let mut slots = vec![ItemStack::EMPTY; 41];
-                slots[0..5].copy_from_slice(&bs.slots);
-                slots[5..41].copy_from_slice(&p.inventory.slots[9..45]);
-                let _ = tx.try_send(encode_container_set_content(
-                    wid,
-                    p.inventory.next_state_id(),
-                    &slots,
-                    p.inventory.cursor,
-                    comp,
-                ));
-                let _ = tx.try_send(encode_container_set_data(wid, 0, bs.brew_time as i16, comp));
-                let _ = tx.try_send(encode_container_set_data(wid, 1, bs.fuel_charges as i16, comp));
-            }
-            return true;
-        }
-
-        // Hopper -> 5-slot screen
-        if blocks::is_hopper(clicked) {
-            let hp = match guard
-                .block_entities
-                .entry((dim, pos))
-                .or_insert_with(|| BlockEntityState::Hopper(HopperState::default()))
-            {
-                BlockEntityState::Hopper(h) => h.clone(),
-                _ => HopperState::default(),
-            };
-            if let Some(p) = guard.players.get_mut(&entity_id) {
-                let wid = p.next_window_id;
-                p.next_window_id = (p.next_window_id % 100) + 1;
-                p.open_window = Some(OpenWindow {
-                    window_id: wid,
-                    kind: OpenWindowKind::Hopper { pos: pos },
-                });
-                let _ = tx.try_send(encode_open_screen(wid, menu_type::HOPPER, "Item Hopper", comp));
-                let mut slots = vec![ItemStack::EMPTY; 41];
-                slots[0..5].copy_from_slice(&hp.slots);
-                slots[5..41].copy_from_slice(&p.inventory.slots[9..45]);
-                let _ = tx.try_send(encode_container_set_content(
-                    wid,
-                    p.inventory.next_state_id(),
-                    &slots,
-                    p.inventory.cursor,
-                    comp,
-                ));
-            }
-            return true;
-        }
-
-        // Stonecutter -> 2-slot screen (all 254 stonecutting recipes)
-        if blocks::is_stonecutter(clicked) {
-            if let Some(p) = guard.players.get_mut(&entity_id) {
-                let wid = p.next_window_id;
-                p.next_window_id = (p.next_window_id % 100) + 1;
-                p.open_window = Some(OpenWindow {
-                    window_id: wid,
-                    kind: OpenWindowKind::Stonecutter {
-                        input: ItemStack::EMPTY,
-                        selected: usize::MAX,
-                    },
-                });
-                let _ = tx.try_send(encode_open_screen(wid, menu_type::STONECUTTER, "Stonecutter", comp));
-                let mut slots = vec![ItemStack::EMPTY; 38];
-                slots[2..38].copy_from_slice(&p.inventory.slots[9..45]);
-                let _ = tx.try_send(encode_container_set_content(
-                    wid,
-                    p.inventory.next_state_id(),
-                    &slots,
-                    p.inventory.cursor,
-                    comp,
-                ));
-                let _ = tx.try_send(encode_container_set_data(wid, 0, 0, comp));
-            }
-            return true;
-        }
-
-        // Smithing Table -> 4-slot screen (Netherite gear upgrades!)
-        if blocks::is_smithing_table(clicked) {
-            if let Some(p) = guard.players.get_mut(&entity_id) {
-                let wid = p.next_window_id;
-                p.next_window_id = (p.next_window_id % 100) + 1;
-                p.open_window = Some(OpenWindow {
-                    window_id: wid,
-                    kind: OpenWindowKind::Smithing {
-                        template: ItemStack::EMPTY,
-                        base: ItemStack::EMPTY,
-                        addition: ItemStack::EMPTY,
-                        output: ItemStack::EMPTY,
-                    },
-                });
-                let _ = tx.try_send(encode_open_screen(wid, menu_type::SMITHING, "Upgrade Gear", comp));
-                let mut slots = vec![ItemStack::EMPTY; 40];
-                slots[4..40].copy_from_slice(&p.inventory.slots[9..45]);
-                let _ = tx.try_send(encode_container_set_content(
-                    wid,
-                    p.inventory.next_state_id(),
-                    &slots,
-                    p.inventory.cursor,
-                    comp,
-                ));
-                let _ = tx.try_send(encode_container_set_data(wid, 0, 0, comp));
-            }
-            return true;
-        }
-
-        // Enchanting Table -> scan 32 vanilla bookshelf positions (capped at 15) & open menu_type::ENCHANTMENT!
-        if blocks::is_enchanting_table(clicked) {
-            let mut bookshelves = 0u8;
-            let bp = pos;
-            let bs_block = atomic_data::block_id_by_name("bookshelf").unwrap_or(u16::MAX);
-            if let Some(w) = guard.world_for(dim) {
-                for dy in 0..=1 {
-                    for dx in -2..=2i32 {
-                        for dz in -2..=2i32 {
-                            if dx.abs() != 2 && dz.abs() != 2 {
-                                continue;
-                            }
-                            let check = BlockPos::new(bp.x + dx, bp.y + dy, bp.z + dz);
-                            let mid = BlockPos::new(bp.x + dx / 2, bp.y + dy, bp.z + dz / 2);
-                            let st = w.get_block(check);
-                            let mid_st = w.get_block(mid);
-                            if atomic_data::state_to_block_id(st) == bs_block
-                                && !blocks::is_solid_collision(mid_st)
-                            {
-                                bookshelves = bookshelves.saturating_add(1).min(15);
-                            }
-                        }
-                    }
-                }
-            }
-            if let Some(p) = guard.players.get_mut(&entity_id) {
-                let wid = p.next_window_id;
-                p.next_window_id = (p.next_window_id % 100) + 1;
-                let es = EnchantingState::new(bp, bookshelves);
-                let eseed = p.enchant_seed;
-                p.open_window = Some(OpenWindow {
-                    window_id: wid,
-                    kind: OpenWindowKind::Enchanting(es),
-                });
-                let _ = tx.try_send(encode_open_screen(wid, menu_type::ENCHANTMENT, "Enchant", comp));
-                let mut slots = vec![ItemStack::EMPTY; 38];
-                slots[2..38].copy_from_slice(&p.inventory.slots[9..45]);
-                let _ = tx.try_send(encode_container_set_content(
-                    wid,
-                    p.inventory.next_state_id(),
-                    &slots,
-                    p.inventory.cursor,
-                    comp,
-                ));
-                for prop in 0..3 {
-                    let _ = tx.try_send(encode_container_set_data(wid, prop, 0, comp));
-                    let _ = tx.try_send(encode_container_set_data(wid, 4 + prop, -1, comp));
-                    let _ = tx.try_send(encode_container_set_data(wid, 7 + prop, -1, comp));
-                }
-                let _ = tx.try_send(encode_container_set_data(wid, 3, (eseed & 0xFFFF) as i16, comp));
-            }
-            return true;
-        }
-
-        // Anvil -> 3-slot repair, combine & live rename screen
-        if blocks::is_anvil(clicked) {
-            if let Some(p) = guard.players.get_mut(&entity_id) {
-                let wid = p.next_window_id;
-                p.next_window_id = (p.next_window_id % 100) + 1;
-                p.open_window = Some(OpenWindow {
-                    window_id: wid,
-                    kind: OpenWindowKind::Anvil {
-                        left: ItemStack::EMPTY,
-                        right: ItemStack::EMPTY,
-                        output: ItemStack::EMPTY,
-                        rename_text: String::new(),
-                        repair_cost: 0,
-                    },
-                });
-                let _ = tx.try_send(encode_open_screen(wid, menu_type::ANVIL, "Repair & Name", comp));
-                let mut slots = vec![ItemStack::EMPTY; 39];
-                slots[3..39].copy_from_slice(&p.inventory.slots[9..45]);
-                let _ = tx.try_send(encode_container_set_content(
-                    wid,
-                    p.inventory.next_state_id(),
-                    &slots,
-                    p.inventory.cursor,
-                    comp,
-                ));
-                let _ = tx.try_send(encode_container_set_data(wid, 0, 0, comp));
-            }
-            return true;
-        }
-
-        // Dispenser / Dropper -> 9-slot 3x3 container screen (`menu_type::GENERIC_3X3 = 6`)
-        if blocks::is_dispenser(clicked) || blocks::is_dropper(clicked) {
-            let is_drop = blocks::is_dropper(clicked);
-            let ds = match guard
-                .block_entities
-                .entry((dim, pos))
-                .or_insert_with(|| BlockEntityState::Dispenser(DispenserState::default()))
-            {
-                BlockEntityState::Dispenser(d) => d.clone(),
-                _ => DispenserState::default(),
-            };
-            if let Some(p) = guard.players.get_mut(&entity_id) {
-                let wid = p.next_window_id;
-                p.next_window_id = (p.next_window_id % 100) + 1;
-                p.open_window = Some(OpenWindow {
-                    window_id: wid,
-                    kind: OpenWindowKind::Dispenser { pos: pos },
-                });
-                let title = if is_drop { "Dropper" } else { "Dispenser" };
-                let _ = tx.try_send(encode_open_screen(wid, menu_type::GENERIC_3X3, title, comp));
-                let mut slots = vec![ItemStack::EMPTY; 45];
-                slots[0..9].copy_from_slice(&ds.slots);
-                slots[9..45].copy_from_slice(&p.inventory.slots[9..45]);
-                let _ = tx.try_send(encode_container_set_content(
-                    wid,
-                    p.inventory.next_state_id(),
-                    &slots,
-                    p.inventory.cursor,
-                    comp,
-                ));
-            }
-            return true;
-        }
-
-        // Grindstone -> 3-slot disenchant & durability repair screen (`menu_type::GRINDSTONE = 15`)
-        if blocks::is_grindstone(clicked) {
-            if let Some(p) = guard.players.get_mut(&entity_id) {
-                let wid = p.next_window_id;
-                p.next_window_id = (p.next_window_id % 100) + 1;
-                p.open_window = Some(OpenWindow {
-                    window_id: wid,
-                    kind: OpenWindowKind::Grindstone {
-                        top: ItemStack::EMPTY,
-                        bottom: ItemStack::EMPTY,
-                        output: ItemStack::EMPTY,
-                    },
-                });
-                let _ = tx.try_send(encode_open_screen(wid, menu_type::GRINDSTONE, "Repair & Disenchant", comp));
-                let mut slots = vec![ItemStack::EMPTY; 39];
-                slots[3..39].copy_from_slice(&p.inventory.slots[9..45]);
-                let _ = tx.try_send(encode_container_set_content(
-                    wid,
-                    p.inventory.next_state_id(),
-                    &slots,
-                    p.inventory.cursor,
-                    comp,
-                ));
-            }
-            return true;
-        }
-
-        // Shulker Box -> 27-slot portable container screen (`menu_type::SHULKER_BOX = 20`)
-        if blocks::is_shulker_box(clicked) {
-            let shulk = match guard
-                .block_entities
-                .entry((dim, pos))
-                .or_insert_with(|| BlockEntityState::ShulkerBox(ChestState::default()))
-            {
-                BlockEntityState::ShulkerBox(c) => c.clone(),
-                _ => ChestState::default(),
-            };
-            if let Some(p) = guard.players.get_mut(&entity_id) {
-                let wid = p.next_window_id;
-                p.next_window_id = (p.next_window_id % 100) + 1;
-                p.open_window = Some(OpenWindow {
-                    window_id: wid,
-                    kind: OpenWindowKind::ShulkerBox { pos: pos },
-                });
-                let _ = tx.try_send(encode_open_screen(wid, menu_type::SHULKER_BOX, "Shulker Box", comp));
-                let mut slots = vec![ItemStack::EMPTY; 63];
-                slots[0..27].copy_from_slice(&shulk.slots);
-                slots[27..63].copy_from_slice(&p.inventory.slots[9..45]);
-                let _ = tx.try_send(encode_container_set_content(
-                    wid,
-                    p.inventory.next_state_id(),
-                    &slots,
-                    p.inventory.cursor,
-                    comp,
-                ));
-            }
-            return true;
-        }
-
-        // Beacon -> scan mineral pyramid (tier 0..=4) & open `menu_type::BEACON = 9`!
-        if blocks::is_beacon(clicked) {
-            let level = guard
-                .world_for(dim)
-                .map(|w| BeaconState::scan_pyramid(w, pos))
-                .unwrap_or(0);
-            let (prim, sec) = match guard
-                .block_entities
-                .entry((dim, pos))
-                .or_insert_with(|| BlockEntityState::Beacon(BeaconState {
-                    level,
-                    primary_effect: -1,
-                    secondary_effect: -1,
-                })) {
-                BlockEntityState::Beacon(b) => {
-                    b.level = level;
-                    (b.primary_effect, b.secondary_effect)
-                }
-                _ => (-1, -1),
-            };
-            if let Some(p) = guard.players.get_mut(&entity_id) {
-                let wid = p.next_window_id;
-                p.next_window_id = (p.next_window_id % 100) + 1;
-                p.open_window = Some(OpenWindow {
-                    window_id: wid,
-                    kind: OpenWindowKind::Beacon {
-                        pos: pos,
-                        payment: ItemStack::EMPTY,
-                    },
-                });
-                let _ = tx.try_send(encode_open_screen(wid, menu_type::BEACON, "Beacon", comp));
-                let mut slots = vec![ItemStack::EMPTY; 37];
-                slots[1..37].copy_from_slice(&p.inventory.slots[9..45]);
-                let _ = tx.try_send(encode_container_set_content(
-                    wid,
-                    p.inventory.next_state_id(),
-                    &slots,
-                    p.inventory.cursor,
-                    comp,
-                ));
-                let _ = tx.try_send(encode_container_set_data(wid, 0, level as i16, comp));
-                let _ = tx.try_send(encode_container_set_data(wid, 1, prim as i16, comp));
-                let _ = tx.try_send(encode_container_set_data(wid, 2, sec as i16, comp));
-            }
-            return true;
-        }
-
-        // Loom -> 4-slot banner pattern screen (`menu_type::LOOM = 18`)
-        if blocks::is_loom(clicked) {
-            if let Some(p) = guard.players.get_mut(&entity_id) {
-                let wid = p.next_window_id;
-                p.next_window_id = (p.next_window_id % 100) + 1;
-                p.open_window = Some(OpenWindow {
-                    window_id: wid,
-                    kind: OpenWindowKind::Loom {
-                        banner: ItemStack::EMPTY,
-                        dye: ItemStack::EMPTY,
-                        pattern: ItemStack::EMPTY,
-                        output: ItemStack::EMPTY,
-                        selected: 0,
-                    },
-                });
-                let _ = tx.try_send(encode_open_screen(wid, menu_type::LOOM, "Loom", comp));
-                let mut slots = vec![ItemStack::EMPTY; 40];
-                slots[4..40].copy_from_slice(&p.inventory.slots[9..45]);
-                let _ = tx.try_send(encode_container_set_content(
-                    wid,
-                    p.inventory.next_state_id(),
-                    &slots,
-                    p.inventory.cursor,
-                    comp,
-                ));
-                let _ = tx.try_send(encode_container_set_data(wid, 0, 0, comp));
-            }
-            return true;
-        }
-
-        // Cartography Table -> 3-slot map clone/expand/lock screen (`menu_type::CARTOGRAPHY_TABLE = 23`)
-        if blocks::is_cartography_table(clicked) {
-            if let Some(p) = guard.players.get_mut(&entity_id) {
-                let wid = p.next_window_id;
-                p.next_window_id = (p.next_window_id % 100) + 1;
-                p.open_window = Some(OpenWindow {
-                    window_id: wid,
-                    kind: OpenWindowKind::CartographyTable {
-                        map_slot: ItemStack::EMPTY,
-                        add_slot: ItemStack::EMPTY,
-                        output: ItemStack::EMPTY,
-                    },
-                });
-                let _ = tx.try_send(encode_open_screen(wid, menu_type::CARTOGRAPHY_TABLE, "Cartography Table", comp));
-                let mut slots = vec![ItemStack::EMPTY; 39];
-                slots[3..39].copy_from_slice(&p.inventory.slots[9..45]);
-                let _ = tx.try_send(encode_container_set_content(
-                    wid,
-                    p.inventory.next_state_id(),
-                    &slots,
-                    p.inventory.cursor,
-                    comp,
-                ));
-            }
-            return true;
-        }
-
-        // Lectern -> 1-slot book reading screen (`menu_type::LECTERN = 17`)
-        if blocks::is_lectern(clicked) {
-            if let Some(p) = guard.players.get_mut(&entity_id) {
-                let wid = p.next_window_id;
-                p.next_window_id = (p.next_window_id % 100) + 1;
-                p.open_window = Some(OpenWindow {
-                    window_id: wid,
-                    kind: OpenWindowKind::Lectern {
-                        pos: pos,
-                        page: 0,
-                        book: ItemStack::EMPTY,
-                    },
-                });
-                let _ = tx.try_send(encode_open_screen(wid, menu_type::LECTERN, "Lectern", comp));
-                let _ = tx.try_send(encode_container_set_content(
-                    wid,
-                    p.inventory.next_state_id(),
-                    &[ItemStack::EMPTY],
-                    p.inventory.cursor,
-                    comp,
-                ));
-                let _ = tx.try_send(encode_container_set_data(wid, 0, 0, comp));
-            }
-            return true;
-        }
-
-        false
     }
 
     /// `ServerGamePacketListenerImpl.handleUseItem`.
@@ -2652,1080 +2069,17 @@ impl TenantRuntime {
 
     pub fn handle_set_creative_slot(&self, entity_id: i32, slot: i16, item: ItemStack) {
         let mut guard = self.inner.lock();
-        let comp = self.compression;
         if let Some(p) = guard.players.get_mut(&entity_id) {
-            if p.gamemode == 1 && (0..46).contains(&slot) {
+            // ServerGamePacketListenerImpl.handleSetCreativeModeSlot
+            if p.gamemode != 1 || item.count > item.max_stack_size() && !item.is_empty() {
+                return;
+            }
+            if (1..46).contains(&slot) {
                 p.inventory.slots[slot as usize] = item;
-                let sid = p.inventory.next_state_id();
-                let _ = p.tx.try_send(encode_container_set_slot(0, sid, slot, item, comp));
+                p.own.set_remote(slot as usize, item);
                 guard.survival_dirty = true;
-            }
-        }
-    }
-
-    pub fn handle_container_close(&self, entity_id: i32) {
-        let mut guard = self.inner.lock();
-        let comp = self.compression;
-        let mut return_items = Vec::new();
-        let mut drop_pos = None;
-        if let Some(p) = guard.players.get_mut(&entity_id) {
-            if let Some(win) = p.open_window.take() {
-                let mut transient: Vec<ItemStack> = Vec::new();
-                match win.kind {
-                    OpenWindowKind::CraftingTable { grid, .. } => transient.extend_from_slice(&grid),
-                    OpenWindowKind::Stonecutter { input, .. } => transient.push(input),
-                    OpenWindowKind::Smithing { template, base, addition, .. } => {
-                        transient.extend_from_slice(&[template, base, addition]);
-                    }
-                    OpenWindowKind::Anvil { left, right, .. } => {
-                        transient.extend_from_slice(&[left, right]);
-                    }
-                    OpenWindowKind::Enchanting(es) => {
-                        transient.extend_from_slice(&[es.item, es.lapis]);
-                    }
-                    OpenWindowKind::Merchant(ms) => {
-                        transient.extend_from_slice(&[ms.input_a, ms.input_b]);
-                    }
-                    OpenWindowKind::Grindstone { top, bottom, .. } => {
-                        transient.extend_from_slice(&[top, bottom]);
-                    }
-                    OpenWindowKind::Beacon { payment, .. } => {
-                        transient.push(payment);
-                    }
-                    OpenWindowKind::Loom { banner, dye, pattern, .. } => {
-                        transient.extend_from_slice(&[banner, dye, pattern]);
-                    }
-                    OpenWindowKind::CartographyTable { map_slot, add_slot, .. } => {
-                        transient.extend_from_slice(&[map_slot, add_slot]);
-                    }
-                    _ => {}
-                }
-                // AbstractContainerMenu.removed: carried item first, then the menu's transient slots
-                // (`clearContainer`), each via `placeItemBackInInventory` + per-slot packets.
-                let mut order: Vec<ItemStack> = Vec::new();
-                if !p.inventory.cursor.is_empty() {
-                    order.push(p.inventory.cursor);
-                    p.inventory.cursor = ItemStack::EMPTY;
-                }
-                order.extend(transient.into_iter().filter(|it| !it.is_empty()));
-                let held = p.held_slot;
-                let mut touched_all: Vec<usize> = Vec::new();
-                for it in order {
-                    let (touched, left) = crate::vanilla::menu::place_item_back_in_inventory(&mut p.inventory, held, it);
-                    touched_all.extend(touched);
-                    if let Some(l) = left {
-                        return_items.push(l);
-                    }
-                }
-                for slot in touched_all {
-                    let c = match slot {
-                        0..=8 => 36 + slot,
-                        40 => 45,
-                        _ => slot,
-                    };
-                    let _ = p.tx.try_send(encode_set_player_inventory(slot as i32, p.inventory.slots[c], comp));
-                }
-                if !return_items.is_empty() {
-                    drop_pos = Some((p.dimension, p.x, p.y + 1.0, p.z));
-                }
-            } else if !p.inventory.cursor.is_empty() {
-                // Closing the player inventory screen: carried item goes back as well.
-                let c = p.inventory.cursor;
-                p.inventory.cursor = ItemStack::EMPTY;
-                let held = p.held_slot;
-                let (touched, left) = crate::vanilla::menu::place_item_back_in_inventory(&mut p.inventory, held, c);
-                for slot in touched {
-                    let ci = match slot {
-                        0..=8 => 36 + slot,
-                        40 => 45,
-                        _ => slot,
-                    };
-                    let _ = p.tx.try_send(encode_set_player_inventory(slot as i32, p.inventory.slots[ci], comp));
-                }
-                if let Some(l) = left {
-                    return_items.push(l);
-                    drop_pos = Some((p.dimension, p.x, p.y + 1.0, p.z));
-                }
-            }
-        }
-        if let Some((dim, x, y, z)) = drop_pos {
-            for it in return_items {
-                self.spawn_dropped_item_locked(&mut guard, dim, it, x, y, z);
-            }
-        }
-    }
-
-    pub fn handle_container_click(
-        &self,
-        entity_id: i32,
-        pkt: &ContainerClickPacket,
-        current_tick: u64,
-        interner: &SectionInterner,
-    ) {
-        let mut guard = self.inner.lock();
-        let comp = self.compression;
-        let Some((dim, px, py, pz, tx)) = guard
-            .players
-            .get(&entity_id)
-            .map(|p| (p.dimension, p.x, p.y + 1.0, p.z, p.tx.clone()))
-        else {
-            return;
-        };
-        // Experience orbs to award after the click: (source position or villager eid, amount)
-        let mut xp_awards: Vec<(Result<(f64, f64, f64), i32>, i32)> = Vec::new();
-        let feet = (px, py - 1.0, pz);
-
-        let mut dropped = Vec::new();
-        let mut comparator_dirty_pos: Option<BlockPos> = None;
-        if let Some(p) = guard.players.get_mut(&entity_id) {
-            p.inventory.drag.creative = p.gamemode == 1;
-            p.inventory.drag.result_locked = false;
-        }
-        if pkt.window_id == 0 {
-            if let Some(p) = guard.players.get_mut(&entity_id) {
-                let mut slots = p.inventory.slots;
-                let mut cursor = p.inventory.cursor;
-                let __before = slots.clone();
-                let __before_cursor = cursor;
-                dropped = handle_slot_click(
-                    &mut slots,
-                    &mut cursor,
-                    &mut p.inventory.drag,
-                    pkt.slot,
-                    pkt.button,
-                    pkt.mode,
-                    crate::vanilla::menu::MenuType::PlayerInventory,
-                    |i| i == 0,
-                    &mut |s| {
-                        for idx in 1..=4 {
-                            consume_craft_slot(&mut s[idx]);
-                        }
-                        let g = [s[1], s[2], s[3], s[4]];
-                        s[0] = match_crafting_recipe(2, 2, &g).unwrap_or(ItemStack::EMPTY);
-                    },
-                    &mut |s| {
-                        let g = [s[1], s[2], s[3], s[4]];
-                        s[0] = match_crafting_recipe(2, 2, &g).unwrap_or(ItemStack::EMPTY);
-                    },
-                );
-                p.inventory.slots = slots;
-                p.inventory.cursor = cursor;
-                for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
-                    let _ = tx.try_send(__pkt);
-                }
-            }
-            guard.survival_dirty = true;
-        } else {
-            let open_kind = guard
-                .players
-                .get(&entity_id)
-                .and_then(|p| p.open_window.as_ref())
-                .filter(|w| w.window_id == pkt.window_id)
-                .map(|w| w.kind.clone());
-
-            match open_kind {
-                Some(OpenWindowKind::CraftingTable { grid, output }) => {
-                    if let Some(p) = guard.players.get_mut(&entity_id) {
-                        let mut slots = vec![ItemStack::EMPTY; 46];
-                        slots[0] = output;
-                        slots[1..10].copy_from_slice(&grid);
-                        slots[10..46].copy_from_slice(&p.inventory.slots[9..45]);
-                        let mut cursor = p.inventory.cursor;
-                        let __before = slots.clone();
-                        let __before_cursor = cursor;
-                        dropped = handle_slot_click(
-                            &mut slots,
-                            &mut cursor,
-                            &mut p.inventory.drag,
-                            pkt.slot,
-                            pkt.button,
-                            pkt.mode,
-                            crate::vanilla::menu::MenuType::Crafting,
-                            |i| i == 0,
-                            &mut |s| {
-                                for idx in 1..=9 {
-                                    consume_craft_slot(&mut s[idx]);
-                                }
-                                s[0] = match_crafting_recipe(3, 3, &s[1..10]).unwrap_or(ItemStack::EMPTY);
-                            },
-                            &mut |s| {
-                                s[0] = match_crafting_recipe(3, 3, &s[1..10]).unwrap_or(ItemStack::EMPTY);
-                            },
-                        );
-                        let mut new_grid = [ItemStack::EMPTY; 9];
-                        new_grid.copy_from_slice(&slots[1..10]);
-                        p.inventory.slots[9..45].copy_from_slice(&slots[10..46]);
-                        p.inventory.cursor = cursor;
-                        p.open_window = Some(OpenWindow {
-                            window_id: pkt.window_id,
-                            kind: OpenWindowKind::CraftingTable {
-                                grid: new_grid,
-                                output: slots[0],
-                            },
-                        });
-                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
-                            let _ = tx.try_send(__pkt);
-                        }
-                    }
-                    guard.survival_dirty = true;
-                }
-                Some(OpenWindowKind::Furnace { pos, station }) => {
-                    let mut f = match guard.block_entities.get(&(dim, pos)) {
-                        Some(BlockEntityState::Furnace(fs)) => fs.clone(),
-                        _ => FurnaceState::new_station(station),
-                    };
-                    let mut awarded_xp = 0i32;
-                    if let Some(p) = guard.players.get_mut(&entity_id) {
-                        let mut slots = vec![ItemStack::EMPTY; 39];
-                        slots[0] = f.input;
-                        slots[1] = f.fuel;
-                        slots[2] = f.output;
-                        slots[3..39].copy_from_slice(&p.inventory.slots[9..45]);
-                        let mut cursor = p.inventory.cursor;
-                        let __before = slots.clone();
-                        let __before_cursor = cursor;
-                        dropped = handle_slot_click(
-                            &mut slots,
-                            &mut cursor,
-                            &mut p.inventory.drag,
-                            pkt.slot,
-                            pkt.button,
-                            pkt.mode,
-                            crate::vanilla::menu::MenuType::Furnace,
-                            |i| i == 2,
-                            &mut |s| {
-                                s[2] = ItemStack::EMPTY;
-                                awarded_xp = f.stored_xp.floor() as i32;
-                                f.stored_xp -= awarded_xp as f32;
-                            },
-                            &mut |_| {},
-                        );
-                        f.input = slots[0];
-                        f.fuel = slots[1];
-                        f.output = slots[2];
-                        p.inventory.slots[9..45].copy_from_slice(&slots[3..39]);
-                        p.inventory.cursor = cursor;
-                        // AbstractFurnaceBlockEntity.createExperience at the player
-                        if awarded_xp > 0 {
-                            xp_awards.push((Ok(feet), awarded_xp));
-                        }
-                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
-                            let _ = tx.try_send(__pkt);
-                        }
-                    }
-                    guard.block_entities.insert((dim, pos), BlockEntityState::Furnace(f));
-                    comparator_dirty_pos = Some(pos);
-                    guard.survival_dirty = true;
-                }
-                Some(OpenWindowKind::Chest { pos }) => {
-                    let mut ch = match guard.block_entities.get(&(dim, pos)) {
-                        Some(BlockEntityState::Chest(c)) => c.clone(),
-                        _ => ChestState::default(),
-                    };
-                    if let Some(p) = guard.players.get_mut(&entity_id) {
-                        let mut slots = vec![ItemStack::EMPTY; 63];
-                        slots[0..27].copy_from_slice(&ch.slots);
-                        slots[27..63].copy_from_slice(&p.inventory.slots[9..45]);
-                        let mut cursor = p.inventory.cursor;
-                        let __before = slots.clone();
-                        let __before_cursor = cursor;
-                        dropped = handle_slot_click(
-                            &mut slots,
-                            &mut cursor,
-                            &mut p.inventory.drag,
-                            pkt.slot,
-                            pkt.button,
-                            pkt.mode,
-                            crate::vanilla::menu::MenuType::Container { size: 27, shulker: false, dispenser: false },
-                            |_| false,
-                            &mut |_| {},
-                            &mut |_| {},
-                        );
-                        ch.slots.copy_from_slice(&slots[0..27]);
-                        p.inventory.slots[9..45].copy_from_slice(&slots[27..63]);
-                        p.inventory.cursor = cursor;
-                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
-                            let _ = tx.try_send(__pkt);
-                        }
-                    }
-                    guard.block_entities.insert((dim, pos), BlockEntityState::Chest(ch));
-                    comparator_dirty_pos = Some(pos);
-                    guard.survival_dirty = true;
-                }
-                Some(OpenWindowKind::VehicleChest { vehicle_eid }) => {
-                    let mut vslots = guard
-                        .vehicles
-                        .iter()
-                        .find(|v| v.entity_id == vehicle_eid)
-                        .and_then(|v| v.container.as_deref().copied())
-                        .unwrap_or([ItemStack::EMPTY; 27]);
-                    if let Some(p) = guard.players.get_mut(&entity_id) {
-                        let mut slots = vec![ItemStack::EMPTY; 63];
-                        slots[0..27].copy_from_slice(&vslots);
-                        slots[27..63].copy_from_slice(&p.inventory.slots[9..45]);
-                        let mut cursor = p.inventory.cursor;
-                        let __before = slots.clone();
-                        let __before_cursor = cursor;
-                        dropped = handle_slot_click(
-                            &mut slots,
-                            &mut cursor,
-                            &mut p.inventory.drag,
-                            pkt.slot,
-                            pkt.button,
-                            pkt.mode,
-                            crate::vanilla::menu::MenuType::Container { size: 27, shulker: false, dispenser: false },
-                            |_| false,
-                            &mut |_| {},
-                            &mut |_| {},
-                        );
-                        vslots.copy_from_slice(&slots[0..27]);
-                        p.inventory.slots[9..45].copy_from_slice(&slots[27..63]);
-                        p.inventory.cursor = cursor;
-                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
-                            let _ = tx.try_send(__pkt);
-                        }
-                    }
-                    if let Some(v) = guard.vehicles.iter_mut().find(|v| v.entity_id == vehicle_eid) {
-                        if let Some(c) = v.container.as_deref_mut() {
-                            *c = vslots;
-                        }
-                    }
-                    guard.survival_dirty = true;
-                }
-                Some(OpenWindowKind::ShulkerBox { pos }) => {
-                    let mut ch = match guard.block_entities.get(&(dim, pos)) {
-                        Some(BlockEntityState::ShulkerBox(c)) => c.clone(),
-                        _ => ChestState::default(),
-                    };
-                    if let Some(p) = guard.players.get_mut(&entity_id) {
-                        // Prevent placing a Shulker Box inside another Shulker Box (vanilla rule!)
-                        let cursor_is_shulker = !p.inventory.cursor.is_empty()
-                            && items::item_name(p.inventory.cursor.item_id).ends_with("shulker_box");
-                        let placing_in_shulker = (0..27).contains(&pkt.slot);
-                        if !(cursor_is_shulker && placing_in_shulker) {
-                            let mut slots = vec![ItemStack::EMPTY; 63];
-                            slots[0..27].copy_from_slice(&ch.slots);
-                            slots[27..63].copy_from_slice(&p.inventory.slots[9..45]);
-                            let mut cursor = p.inventory.cursor;
-                            let __before = slots.clone();
-                            let __before_cursor = cursor;
-                            dropped = handle_slot_click(
-                                &mut slots,
-                                &mut cursor,
-                                &mut p.inventory.drag,
-                                pkt.slot,
-                                pkt.button,
-                                pkt.mode,
-                                crate::vanilla::menu::MenuType::Container { size: 27, shulker: true, dispenser: false },
-                                |_| false,
-                                &mut |_| {},
-                                &mut |_| {},
-                            );
-                            ch.slots.copy_from_slice(&slots[0..27]);
-                            p.inventory.slots[9..45].copy_from_slice(&slots[27..63]);
-                            p.inventory.cursor = cursor;
-                            for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
-                                let _ = tx.try_send(__pkt);
-                            }
-                        }
-                    }
-                    guard.block_entities.insert((dim, pos), BlockEntityState::ShulkerBox(ch));
-                    comparator_dirty_pos = Some(pos);
-                    guard.survival_dirty = true;
-                }
-                Some(OpenWindowKind::EnderChest) => {
-                    if let Some(p) = guard.players.get_mut(&entity_id) {
-                        let mut slots = vec![ItemStack::EMPTY; 63];
-                        slots[0..27].copy_from_slice(&p.inventory.ender_chest);
-                        slots[27..63].copy_from_slice(&p.inventory.slots[9..45]);
-                        let mut cursor = p.inventory.cursor;
-                        let __before = slots.clone();
-                        let __before_cursor = cursor;
-                        dropped = handle_slot_click(
-                            &mut slots,
-                            &mut cursor,
-                            &mut p.inventory.drag,
-                            pkt.slot,
-                            pkt.button,
-                            pkt.mode,
-                            crate::vanilla::menu::MenuType::Container { size: 27, shulker: false, dispenser: false },
-                            |_| false,
-                            &mut |_| {},
-                            &mut |_| {},
-                        );
-                        p.inventory.ender_chest.copy_from_slice(&slots[0..27]);
-                        p.inventory.slots[9..45].copy_from_slice(&slots[27..63]);
-                        p.inventory.cursor = cursor;
-                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
-                            let _ = tx.try_send(__pkt);
-                        }
-                    }
-                    guard.survival_dirty = true;
-                }
-                Some(OpenWindowKind::BrewingStand { pos }) => {
-                    let mut bs = match guard.block_entities.get(&(dim, pos)) {
-                        Some(BlockEntityState::BrewingStand(b)) => b.clone(),
-                        _ => BrewingStandState::default(),
-                    };
-                    if let Some(p) = guard.players.get_mut(&entity_id) {
-                        let mut slots = vec![ItemStack::EMPTY; 41];
-                        slots[0..5].copy_from_slice(&bs.slots);
-                        slots[5..41].copy_from_slice(&p.inventory.slots[9..45]);
-                        let mut cursor = p.inventory.cursor;
-                        let __before = slots.clone();
-                        let __before_cursor = cursor;
-                        dropped = handle_slot_click(
-                            &mut slots,
-                            &mut cursor,
-                            &mut p.inventory.drag,
-                            pkt.slot,
-                            pkt.button,
-                            pkt.mode,
-                            crate::vanilla::menu::MenuType::Brewing,
-                            |_| false,
-                            &mut |_| {},
-                            &mut |_| {},
-                        );
-                        bs.slots.copy_from_slice(&slots[0..5]);
-                        p.inventory.slots[9..45].copy_from_slice(&slots[5..41]);
-                        p.inventory.cursor = cursor;
-                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
-                            let _ = tx.try_send(__pkt);
-                        }
-                    }
-                    guard.block_entities.insert((dim, pos), BlockEntityState::BrewingStand(bs));
-                    comparator_dirty_pos = Some(pos);
-                    guard.survival_dirty = true;
-                }
-                Some(OpenWindowKind::Hopper { pos }) => {
-                    let mut hp = match guard.block_entities.get(&(dim, pos)) {
-                        Some(BlockEntityState::Hopper(h)) => h.clone(),
-                        _ => HopperState::default(),
-                    };
-                    if let Some(p) = guard.players.get_mut(&entity_id) {
-                        let mut slots = vec![ItemStack::EMPTY; 41];
-                        slots[0..5].copy_from_slice(&hp.slots);
-                        slots[5..41].copy_from_slice(&p.inventory.slots[9..45]);
-                        let mut cursor = p.inventory.cursor;
-                        let __before = slots.clone();
-                        let __before_cursor = cursor;
-                        dropped = handle_slot_click(
-                            &mut slots,
-                            &mut cursor,
-                            &mut p.inventory.drag,
-                            pkt.slot,
-                            pkt.button,
-                            pkt.mode,
-                            crate::vanilla::menu::MenuType::Container { size: 5, shulker: false, dispenser: false },
-                            |_| false,
-                            &mut |_| {},
-                            &mut |_| {},
-                        );
-                        hp.slots.copy_from_slice(&slots[0..5]);
-                        p.inventory.slots[9..45].copy_from_slice(&slots[5..41]);
-                        p.inventory.cursor = cursor;
-                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
-                            let _ = tx.try_send(__pkt);
-                        }
-                    }
-                    guard.block_entities.insert((dim, pos), BlockEntityState::Hopper(hp));
-                    comparator_dirty_pos = Some(pos);
-                    guard.survival_dirty = true;
-                }
-                Some(OpenWindowKind::Dispenser { pos }) => {
-                    let mut ds = match guard.block_entities.get(&(dim, pos)) {
-                        Some(BlockEntityState::Dispenser(d)) => d.clone(),
-                        _ => DispenserState::default(),
-                    };
-                    if let Some(p) = guard.players.get_mut(&entity_id) {
-                        let mut slots = vec![ItemStack::EMPTY; 45];
-                        slots[0..9].copy_from_slice(&ds.slots);
-                        slots[9..45].copy_from_slice(&p.inventory.slots[9..45]);
-                        let mut cursor = p.inventory.cursor;
-                        let __before = slots.clone();
-                        let __before_cursor = cursor;
-                        dropped = handle_slot_click(
-                            &mut slots,
-                            &mut cursor,
-                            &mut p.inventory.drag,
-                            pkt.slot,
-                            pkt.button,
-                            pkt.mode,
-                            crate::vanilla::menu::MenuType::Container { size: 9, shulker: false, dispenser: true },
-                            |_| false,
-                            &mut |_| {},
-                            &mut |_| {},
-                        );
-                        ds.slots.copy_from_slice(&slots[0..9]);
-                        p.inventory.slots[9..45].copy_from_slice(&slots[9..45]);
-                        p.inventory.cursor = cursor;
-                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
-                            let _ = tx.try_send(__pkt);
-                        }
-                    }
-                    guard.block_entities.insert((dim, pos), BlockEntityState::Dispenser(ds));
-                    comparator_dirty_pos = Some(pos);
-                    guard.survival_dirty = true;
-                }
-                Some(OpenWindowKind::Grindstone { top, bottom, output }) => {
-                    if let Some(p) = guard.players.get_mut(&entity_id) {
-                        let mut slots = vec![ItemStack::EMPTY; 39];
-                        slots[0] = top;
-                        slots[1] = bottom;
-                        slots[2] = output;
-                        slots[3..39].copy_from_slice(&p.inventory.slots[9..45]);
-                        let mut cursor = p.inventory.cursor;
-                        let __before = slots.clone();
-                        let __before_cursor = cursor;
-                        let mut xp_refund = 0i32;
-                        dropped = handle_slot_click(
-                            &mut slots,
-                            &mut cursor,
-                            &mut p.inventory.drag,
-                            pkt.slot,
-                            pkt.button,
-                            pkt.mode,
-                            crate::vanilla::menu::MenuType::Grindstone,
-                            |i| i == 2,
-                            &mut |s| {
-                                let (_, xp) = compute_grindstone_result(s[0], s[1]);
-                                xp_refund += xp;
-                                s[0] = ItemStack::EMPTY;
-                                s[1] = ItemStack::EMPTY;
-                                s[2] = ItemStack::EMPTY;
-                            },
-                            &mut |s| {
-                                s[2] = compute_grindstone_result(s[0], s[1]).0;
-                            },
-                        );
-                        if xp_refund > 0 {
-                            xp_awards.push((Ok(feet), xp_refund));
-                        }
-                        p.inventory.slots[9..45].copy_from_slice(&slots[3..39]);
-                        p.inventory.cursor = cursor;
-                        p.open_window = Some(OpenWindow {
-                            window_id: pkt.window_id,
-                            kind: OpenWindowKind::Grindstone {
-                                top: slots[0],
-                                bottom: slots[1],
-                                output: slots[2],
-                            },
-                        });
-                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
-                            let _ = tx.try_send(__pkt);
-                        }
-                    }
-                    guard.survival_dirty = true;
-                }
-                Some(OpenWindowKind::Stonecutter { input, selected }) => {
-                    if let Some(p) = guard.players.get_mut(&entity_id) {
-                        let mut slots = vec![ItemStack::EMPTY; 38];
-                        slots[0] = input;
-                        let compute_sc = |inp: ItemStack, sel: usize| -> ItemStack {
-                            if inp.is_empty() || inp.item_id <= 0 {
-                                return ItemStack::EMPTY;
-                            }
-                            let recs = atomic_data::stonecutting_for_item(inp.item_id as u16);
-                            recs.get(sel)
-                                .and_then(|&ri| atomic_data::STONECUTTING_RECIPES.get(ri as usize))
-                                .map(|r| ItemStack::new(r.output_id as i32, r.output_count))
-                                .unwrap_or(ItemStack::EMPTY)
-                        };
-                        slots[1] = compute_sc(input, selected);
-                        slots[2..38].copy_from_slice(&p.inventory.slots[9..45]);
-                        let mut cursor = p.inventory.cursor;
-                        let __before = slots.clone();
-                        let __before_cursor = cursor;
-                        dropped = handle_slot_click(
-                            &mut slots,
-                            &mut cursor,
-                            &mut p.inventory.drag,
-                            pkt.slot,
-                            pkt.button,
-                            pkt.mode,
-                            crate::vanilla::menu::MenuType::Stonecutter,
-                            |i| i == 1,
-                            &mut |s| {
-                                consume_craft_slot(&mut s[0]);
-                                s[1] = compute_sc(s[0], selected);
-                            },
-                            &mut |s| {
-                                s[1] = compute_sc(s[0], selected);
-                            },
-                        );
-                        p.inventory.slots[9..45].copy_from_slice(&slots[2..38]);
-                        p.inventory.cursor = cursor;
-                        // StonecutterMenu.slotsChanged: a different input resets the selection
-                        let selected = if slots[0].item_id != input.item_id || slots[0].is_empty() != input.is_empty() {
-                            slots[1] = ItemStack::EMPTY;
-                            let _ = tx.try_send(encode_container_set_data(pkt.window_id, 0, -1, comp));
-                            usize::MAX
-                        } else {
-                            selected
-                        };
-                        p.open_window = Some(OpenWindow {
-                            window_id: pkt.window_id,
-                            kind: OpenWindowKind::Stonecutter {
-                                input: slots[0],
-                                selected,
-                            },
-                        });
-                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
-                            let _ = tx.try_send(__pkt);
-                        }
-                    }
-                    guard.survival_dirty = true;
-                }
-                Some(OpenWindowKind::Smithing { template, base, addition, output }) => {
-                    if let Some(p) = guard.players.get_mut(&entity_id) {
-                        let mut slots = vec![ItemStack::EMPTY; 40];
-                        slots[0] = template;
-                        slots[1] = base;
-                        slots[2] = addition;
-                        slots[3] = output;
-                        slots[4..40].copy_from_slice(&p.inventory.slots[9..45]);
-                        let compute_sm = |s: &[ItemStack]| -> ItemStack {
-                            if s[0].is_empty() || s[1].is_empty() || s[2].is_empty() {
-                                return ItemStack::EMPTY;
-                            }
-                            if let Some(out_id) = atomic_data::match_smithing(
-                                s[0].item_id as u16,
-                                s[1].item_id as u16,
-                                s[2].item_id as u16,
-                            ) {
-                                let mut out = s[1];
-                                out.item_id = out_id as i32;
-                                out.count = 1;
-                                out
-                            } else {
-                                ItemStack::EMPTY
-                            }
-                        };
-                        let mut cursor = p.inventory.cursor;
-                        let __before = slots.clone();
-                        let __before_cursor = cursor;
-                        dropped = handle_slot_click(
-                            &mut slots,
-                            &mut cursor,
-                            &mut p.inventory.drag,
-                            pkt.slot,
-                            pkt.button,
-                            pkt.mode,
-                            crate::vanilla::menu::MenuType::Combiner { inputs: 3 },
-                            |i| i == 3,
-                            &mut |s| {
-                                consume_craft_slot(&mut s[0]);
-                                consume_craft_slot(&mut s[1]);
-                                consume_craft_slot(&mut s[2]);
-                                s[3] = compute_sm(s);
-                            },
-                            &mut |s| {
-                                s[3] = compute_sm(s);
-                            },
-                        );
-                        p.inventory.slots[9..45].copy_from_slice(&slots[4..40]);
-                        p.inventory.cursor = cursor;
-                        p.open_window = Some(OpenWindow {
-                            window_id: pkt.window_id,
-                            kind: OpenWindowKind::Smithing {
-                                template: slots[0],
-                                base: slots[1],
-                                addition: slots[2],
-                                output: slots[3],
-                            },
-                        });
-                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
-                            let _ = tx.try_send(__pkt);
-                        }
-                    }
-                    guard.survival_dirty = true;
-                }
-                Some(OpenWindowKind::Anvil { left, right, output, rename_text, repair_cost }) => {
-                    if let Some(p) = guard.players.get_mut(&entity_id) {
-                        let mut slots = vec![ItemStack::EMPTY; 39];
-                        slots[0] = left;
-                        slots[1] = right;
-                        slots[2] = output;
-                        slots[3..39].copy_from_slice(&p.inventory.slots[9..45]);
-                        let mut cursor = p.inventory.cursor;
-                        let __before = slots.clone();
-                        let __before_cursor = cursor;
-                        let rname = rename_text.clone();
-                        let mut took_output = false;
-                        // AnvilMenu.mayPickup: (infinite materials || level >= cost) && cost > 0
-                        p.inventory.drag.result_locked =
-                            !((p.gamemode == 1 || p.vitals.xp_level >= repair_cost as i32) && repair_cost > 0);
-                        dropped = handle_slot_click(
-                            &mut slots,
-                            &mut cursor,
-                            &mut p.inventory.drag,
-                            pkt.slot,
-                            pkt.button,
-                            pkt.mode,
-                            crate::vanilla::menu::MenuType::Combiner { inputs: 2 },
-                            |i| i == 2,
-                            &mut |s| {
-                                s[0] = ItemStack::EMPTY;
-                                if !s[1].is_empty() {
-                                    s[1].count -= 1;
-                                    if s[1].count == 0 {
-                                        s[1] = ItemStack::EMPTY;
-                                    }
-                                }
-                                s[2] = ItemStack::EMPTY;
-                                took_output = true;
-                            },
-                            &mut |s| {
-                                let (out, _) = compute_anvil_result_with_rename(s[0], s[1], &rname);
-                                s[2] = out;
-                            },
-                        );
-                        let new_cost = if took_output {
-                            if p.gamemode == 0 && repair_cost > 0 {
-                                p.vitals.xp_level = (p.vitals.xp_level - repair_cost as i32).max(0);
-                                let _ = p.tx.try_send(encode_set_experience(
-                                    p.vitals.xp_progress,
-                                    p.vitals.xp_level,
-                                    p.vitals.xp_total,
-                                    comp,
-                                ));
-                            }
-                            0
-                        } else {
-                            compute_anvil_result_with_rename(slots[0], slots[1], &rname).1
-                        };
-                        p.inventory.slots[9..45].copy_from_slice(&slots[3..39]);
-                        p.inventory.cursor = cursor;
-                        p.open_window = Some(OpenWindow {
-                            window_id: pkt.window_id,
-                            kind: OpenWindowKind::Anvil {
-                                left: slots[0],
-                                right: slots[1],
-                                output: slots[2],
-                                rename_text,
-                                repair_cost: new_cost,
-                            },
-                        });
-                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
-                            let _ = tx.try_send(__pkt);
-                        }
-                        let _ = tx.try_send(encode_container_set_data(pkt.window_id, 0, new_cost as i16, comp));
-                    }
-                    guard.survival_dirty = true;
-                }
-                Some(OpenWindowKind::Enchanting(mut es)) => {
-                    if let Some(p) = guard.players.get_mut(&entity_id) {
-                        let mut slots = vec![ItemStack::EMPTY; 38];
-                        slots[0] = es.item;
-                        slots[1] = es.lapis;
-                        slots[2..38].copy_from_slice(&p.inventory.slots[9..45]);
-                        let mut cursor = p.inventory.cursor;
-                        let __before = slots.clone();
-                        let __before_cursor = cursor;
-                        dropped = handle_slot_click(
-                            &mut slots,
-                            &mut cursor,
-                            &mut p.inventory.drag,
-                            pkt.slot,
-                            pkt.button,
-                            pkt.mode,
-                            crate::vanilla::menu::MenuType::Enchanting,
-                            |_| false,
-                            &mut |_| {},
-                            &mut |_| {},
-                        );
-                        es.item = slots[0];
-                        es.lapis = slots[1];
-                        let eseed = p.enchant_seed;
-                        es.recompute(eseed);
-                        p.inventory.slots[9..45].copy_from_slice(&slots[2..38]);
-                        p.inventory.cursor = cursor;
-                        let wid = pkt.window_id;
-                        for prop in 0..3 {
-                            let _ = tx.try_send(encode_container_set_data(wid, prop as i16, es.level_reqs[prop], comp));
-                            let _ = tx.try_send(encode_container_set_data(wid, (4 + prop) as i16, es.clue_ids[prop], comp));
-                            let _ = tx.try_send(encode_container_set_data(wid, (7 + prop) as i16, es.clue_lvls[prop], comp));
-                        }
-                        let _ = tx.try_send(encode_container_set_data(wid, 3, (eseed & 0xFFFF) as i16, comp));
-                        p.open_window = Some(OpenWindow {
-                            window_id: wid,
-                            kind: OpenWindowKind::Enchanting(es),
-                        });
-                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
-                            let _ = tx.try_send(__pkt);
-                        }
-                    }
-                    guard.survival_dirty = true;
-                }
-                Some(OpenWindowKind::Merchant(mut ms)) => {
-                    if let Some(p) = guard.players.get_mut(&entity_id) {
-                        let mut slots = vec![ItemStack::EMPTY; 39];
-                        slots[0] = ms.input_a;
-                        slots[1] = ms.input_b;
-                        slots[2] = ms.output;
-                        slots[3..39].copy_from_slice(&p.inventory.slots[9..45]);
-                        let mut cursor = p.inventory.cursor;
-                        let __before = slots.clone();
-                        let __before_cursor = cursor;
-                        let offers = ms.offers.clone();
-                        let sel = ms.selected;
-                        let compute_trade_out = |s: &[ItemStack]| -> ItemStack {
-                            let Some(off) = offers.get(sel) else {
-                                return ItemStack::EMPTY;
-                            };
-                            if off.uses >= off.max_uses {
-                                return ItemStack::EMPTY;
-                            }
-                            let a_ok = s[0].item_id == off.cost_a_id && (s[0].count as i32) >= off.cost_a_count;
-                            let b_ok = match off.cost_b {
-                                Some((bid, bcnt)) => s[1].item_id == bid && (s[1].count as i32) >= bcnt,
-                                None => true,
-                            };
-                            if a_ok && b_ok { off.result } else { ItemStack::EMPTY }
-                        };
-                        let mut trade_done = false;
-                        dropped = handle_slot_click(
-                            &mut slots,
-                            &mut cursor,
-                            &mut p.inventory.drag,
-                            pkt.slot,
-                            pkt.button,
-                            pkt.mode,
-                            crate::vanilla::menu::MenuType::InputsResult { inputs: 2 },
-                            |i| i == 2,
-                            &mut |s| {
-                                if let Some(off) = offers.get(sel) {
-                                    s[0].count = s[0].count.saturating_sub(off.cost_a_count as u8);
-                                    if s[0].count == 0 {
-                                        s[0] = ItemStack::EMPTY;
-                                    }
-                                    if let Some((_, bcnt)) = off.cost_b {
-                                        s[1].count = s[1].count.saturating_sub(bcnt as u8);
-                                        if s[1].count == 0 {
-                                            s[1] = ItemStack::EMPTY;
-                                        }
-                                    }
-                                    trade_done = true;
-                                }
-                                s[2] = compute_trade_out(s);
-                            },
-                            &mut |s| {
-                                s[2] = compute_trade_out(s);
-                            },
-                        );
-                        if trade_done {
-                            if let Some(off) = ms.offers.get_mut(sel) {
-                                off.uses += 1;
-                                // Villager.rewardTradeXp: an orb of 3..=6 at the villager
-                                let r = (rnd_unit(current_tick ^ ((entity_id as u64) << 24) ^ off.uses as u64) * 4.0) as i32;
-                                xp_awards.push((Err(ms.villager_eid), 3 + r));
-                            }
-                        }
-                        ms.input_a = slots[0];
-                        ms.input_b = slots[1];
-                        ms.output = slots[2];
-                        p.inventory.slots[9..45].copy_from_slice(&slots[3..39]);
-                        p.inventory.cursor = cursor;
-                        p.open_window = Some(OpenWindow {
-                            window_id: pkt.window_id,
-                            kind: OpenWindowKind::Merchant(ms),
-                        });
-                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
-                            let _ = tx.try_send(__pkt);
-                        }
-                    }
-                    guard.survival_dirty = true;
-                }
-                Some(OpenWindowKind::Beacon { pos, payment }) => {
-                    if let Some(p) = guard.players.get_mut(&entity_id) {
-                        let mut slots = vec![ItemStack::EMPTY; 37];
-                        slots[0] = payment;
-                        slots[1..37].copy_from_slice(&p.inventory.slots[9..45]);
-                        let mut cursor = p.inventory.cursor;
-                        let __before = slots.clone();
-                        let __before_cursor = cursor;
-                        dropped = handle_slot_click(
-                            &mut slots,
-                            &mut cursor,
-                            &mut p.inventory.drag,
-                            pkt.slot,
-                            pkt.button,
-                            pkt.mode,
-                            crate::vanilla::menu::MenuType::Beacon,
-                            |_| false,
-                            &mut |_| {},
-                            &mut |_| {},
-                        );
-                        p.inventory.slots[9..45].copy_from_slice(&slots[1..37]);
-                        p.inventory.cursor = cursor;
-                        p.open_window = Some(OpenWindow {
-                            window_id: pkt.window_id,
-                            kind: OpenWindowKind::Beacon { pos, payment: slots[0] },
-                        });
-                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
-                            let _ = tx.try_send(__pkt);
-                        }
-                    }
-                    guard.survival_dirty = true;
-                }
-                Some(OpenWindowKind::Loom { banner, dye, pattern, output, selected }) => {
-                    if let Some(p) = guard.players.get_mut(&entity_id) {
-                        let mut slots = vec![ItemStack::EMPTY; 40];
-                        slots[0] = banner;
-                        slots[1] = dye;
-                        slots[2] = pattern;
-                        slots[3] = output;
-                        slots[4..40].copy_from_slice(&p.inventory.slots[9..45]);
-                        let compute_loom = |s: &[ItemStack]| -> ItemStack {
-                            if !s[0].is_empty() && !s[1].is_empty()
-                                && items::item_name(s[0].item_id).ends_with("_banner")
-                                && items::item_name(s[1].item_id).ends_with("_dye")
-                            {
-                                let mut out = s[0];
-                                out.count = 1;
-                                out
-                            } else {
-                                ItemStack::EMPTY
-                            }
-                        };
-                        let mut cursor = p.inventory.cursor;
-                        let __before = slots.clone();
-                        let __before_cursor = cursor;
-                        dropped = handle_slot_click(
-                            &mut slots,
-                            &mut cursor,
-                            &mut p.inventory.drag,
-                            pkt.slot,
-                            pkt.button,
-                            pkt.mode,
-                            crate::vanilla::menu::MenuType::InputsResult { inputs: 3 },
-                            |i| i == 3,
-                            &mut |s| {
-                                consume_craft_slot(&mut s[0]);
-                                consume_craft_slot(&mut s[1]);
-                                s[3] = compute_loom(s);
-                            },
-                            &mut |s| {
-                                s[3] = compute_loom(s);
-                            },
-                        );
-                        p.inventory.slots[9..45].copy_from_slice(&slots[4..40]);
-                        p.inventory.cursor = cursor;
-                        p.open_window = Some(OpenWindow {
-                            window_id: pkt.window_id,
-                            kind: OpenWindowKind::Loom {
-                                banner: slots[0],
-                                dye: slots[1],
-                                pattern: slots[2],
-                                output: slots[3],
-                                selected,
-                            },
-                        });
-                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
-                            let _ = tx.try_send(__pkt);
-                        }
-                    }
-                    guard.survival_dirty = true;
-                }
-                Some(OpenWindowKind::CartographyTable { map_slot, add_slot, output }) => {
-                    if let Some(p) = guard.players.get_mut(&entity_id) {
-                        let mut slots = vec![ItemStack::EMPTY; 39];
-                        slots[0] = map_slot;
-                        slots[1] = add_slot;
-                        slots[2] = output;
-                        slots[3..39].copy_from_slice(&p.inventory.slots[9..45]);
-                        let compute_carto = |s: &[ItemStack]| -> ItemStack {
-                            if s[0].is_empty() || s[1].is_empty() {
-                                return ItemStack::EMPTY;
-                            }
-                            let n0 = items::item_name(s[0].item_id);
-                            let n1 = items::item_name(s[1].item_id);
-                            if n0 == "filled_map" && n1 == "map" {
-                                let mut out = s[0];
-                                out.count = 2;
-                                out
-                            } else if n0 == "filled_map" && (n1 == "paper" || n1 == "glass_pane") {
-                                let mut out = s[0];
-                                out.count = 1;
-                                out
-                            } else {
-                                ItemStack::EMPTY
-                            }
-                        };
-                        let mut cursor = p.inventory.cursor;
-                        let __before = slots.clone();
-                        let __before_cursor = cursor;
-                        dropped = handle_slot_click(
-                            &mut slots,
-                            &mut cursor,
-                            &mut p.inventory.drag,
-                            pkt.slot,
-                            pkt.button,
-                            pkt.mode,
-                            crate::vanilla::menu::MenuType::InputsResult { inputs: 2 },
-                            |i| i == 2,
-                            &mut |s| {
-                                consume_craft_slot(&mut s[0]);
-                                consume_craft_slot(&mut s[1]);
-                                s[2] = compute_carto(s);
-                            },
-                            &mut |s| {
-                                s[2] = compute_carto(s);
-                            },
-                        );
-                        p.inventory.slots[9..45].copy_from_slice(&slots[3..39]);
-                        p.inventory.cursor = cursor;
-                        p.open_window = Some(OpenWindow {
-                            window_id: pkt.window_id,
-                            kind: OpenWindowKind::CartographyTable {
-                                map_slot: slots[0],
-                                add_slot: slots[1],
-                                output: slots[2],
-                            },
-                        });
-                        for __pkt in crate::vanilla::menu::sync_after_click(pkt, &mut p.inventory.state_id, &__before, &slots[..], __before_cursor, cursor, comp) {
-                            let _ = tx.try_send(__pkt);
-                        }
-                    }
-                    guard.survival_dirty = true;
-                }
-                Some(OpenWindowKind::Lectern { pos, page, book }) => {
-                    if let Some(p) = guard.players.get_mut(&entity_id) {
-                        p.open_window = Some(OpenWindow {
-                            window_id: pkt.window_id,
-                            kind: OpenWindowKind::Lectern { pos, page, book },
-                        });
-                    }
-                }
-                None => {}
-            }
-        }
-
-        // Sync live Comparator container fullness signal (0..=15) whenever a container changed!
-        // The click response synchronised the client's view of the menu.
-        crate::vanilla::menu::adopt_remote(&mut guard, entity_id);
-        if let Some(cpos) = comparator_dirty_pos {
-            let sig = guard
-                .block_entities
-                .get(&(dim, cpos))
-                .map(|be| be.comparator_signal())
-                .unwrap_or(0);
-            let cev = guard
-                .world_for_mut(dim)
-                .update_container_signal(cpos, sig, current_tick, interner);
-            self.broadcast_world_events_locked(&mut guard, dim, cev);
-        }
-
-        for it in dropped {
-            self.spawn_dropped_item_locked(&mut guard, dim, it, px, py, pz);
-        }
-        for (src, amount) in xp_awards {
-            let pos = match src {
-                Ok(p) => Some(p),
-                Err(veid) => guard.mobs.iter().find(|m| m.entity_id == veid).map(|m| (m.x, m.y + 0.5, m.z)),
-            };
-            if let Some(pos) = pos {
-                self.award_xp_locked(&mut guard, dim, pos, amount);
+            } else if slot < 0 && !item.is_empty() {
+                self.throw_item(&mut guard, entity_id, item, false);
             }
         }
     }
@@ -3855,8 +2209,6 @@ impl TenantRuntime {
             if let Some(p) = guard.players.get_mut(&target_eid) {
                 let idx = if p.use_hand == 1 { 45 } else { 36 + (p.held_slot as usize % 9) };
                 p.inventory.slots[idx].apply_durability_damage(1, seed_now);
-                let sid = p.inventory.next_state_id();
-                let _ = p.tx.try_send(encode_container_set_slot(0, sid, idx as i16, p.inventory.slots[idx], comp));
                 if disable_secs > 0.0 {
                     let ticks = (disable_secs * 20.0) as i32;
                     let item = p.inventory.slots[idx].item_id;
@@ -3904,8 +2256,6 @@ impl TenantRuntime {
                 if let Some(ts) = totem_slot {
                     p.inventory.slots[ts] = ItemStack::EMPTY;
                     p.vitals.trigger_totem_of_undying();
-                    let sid = p.inventory.next_state_id();
-                    let _ = p.tx.try_send(encode_container_set_slot(0, sid, ts as i16, ItemStack::EMPTY, comp));
                     saved_by_totem = true;
                 }
             }
@@ -3926,14 +2276,6 @@ impl TenantRuntime {
                     }
                 }
                 if wore {
-                    let sid = p.inventory.next_state_id();
-                    let _ = p.tx.try_send(encode_container_set_content(
-                        0,
-                        sid,
-                        &p.inventory.slots,
-                        p.inventory.cursor,
-                        comp,
-                    ));
                 }
             }
         }
@@ -3992,6 +2334,7 @@ impl TenantRuntime {
 
         if outcome.died && !saved_by_totem {
             self.stop_riding(guard, target_eid);
+            self.close_menu(guard, target_eid, true, false);
             self.announce_death(guard, target_eid);
             let keep_inventory = guard.gamerules.get_bool(crate::vanilla::gamerules::rule::KEEP_INVENTORY);
             let mut death_drops = Vec::new();
@@ -4001,14 +2344,6 @@ impl TenantRuntime {
                 feet = (p.x, p.y, p.z);
                 if !keep_inventory {
                     death_drops = p.inventory.clear_and_drain();
-                    let sid = p.inventory.next_state_id();
-                    let _ = p.tx.try_send(encode_container_set_content(
-                        0,
-                        sid,
-                        &p.inventory.slots,
-                        ItemStack::EMPTY,
-                        comp,
-                    ));
                     // Player.getBaseExperienceReward
                     if p.gamemode != 3 {
                         xp_drop = (p.vitals.xp_level * 7).min(100);
@@ -4068,30 +2403,9 @@ impl TenantRuntime {
                 let vkind = guard.vehicles[vidx].kind;
                 if matches!(vkind, VehicleKind::ChestMinecart | VehicleKind::HopperMinecart) {
                     let vid = guard.vehicles[vidx].entity_id;
-                    let vslots = guard.vehicles[vidx]
-                        .container
-                        .as_deref()
-                        .copied()
-                        .unwrap_or([ItemStack::EMPTY; 27]);
-                    let title = if vkind == VehicleKind::HopperMinecart {
-                        "Minecart with Hopper"
-                    } else {
-                        "Minecart with Chest"
-                    };
-                    if let Some(p) = guard.players.get_mut(&attacker_eid) {
-                        let wid = p.next_window_id;
-                        p.next_window_id = (p.next_window_id % 100) + 1;
-                        p.open_window = Some(OpenWindow {
-                            window_id: wid,
-                            kind: OpenWindowKind::VehicleChest { vehicle_eid: vid },
-                        });
-                        let _ = p.tx.try_send(encode_open_screen(wid, menu_type::GENERIC_9X3, title, comp));
-                        let mut slots = vec![ItemStack::EMPTY; 63];
-                        slots[0..27].copy_from_slice(&vslots);
-                        slots[27..63].copy_from_slice(&p.inventory.slots[9..45]);
-                        let sid = p.inventory.next_state_id();
-                        let _ = p.tx.try_send(encode_container_set_content(wid, sid, &slots, p.inventory.cursor, comp));
-                    }
+                    let name = if vkind == VehicleKind::HopperMinecart { "hopper_minecart" } else { "chest_minecart" };
+                    let title = Text::tr(format!("entity.minecraft.{name}"), vec![]);
+                    self.open_menu(&mut guard, attacker_eid, menus::Kind::Storage(vec![menus::Store::Vehicle(vid)]), &title);
                     return;
                 }
                 let can_board = guard.vehicles[vidx].passenger_eid.is_none()
@@ -4170,57 +2484,12 @@ impl TenantRuntime {
                             "Villager"
                         }
                     };
-                    if let Some(p) = guard.players.get_mut(&attacker_eid) {
-                        let wid = p.next_window_id;
-                        p.next_window_id = (p.next_window_id % 100) + 1;
-                        let offers = default_villager_offers();
-                        let wire_offers: Vec<MerchantOfferWire> = offers
-                            .iter()
-                            .map(|o| MerchantOfferWire {
-                                cost_a_id: o.cost_a_id,
-                                cost_a_count: o.cost_a_count,
-                                result: o.result,
-                                cost_b: o.cost_b,
-                                uses: o.uses,
-                                max_uses: o.max_uses,
-                                xp: o.xp,
-                                special_price: 0,
-                                price_multiplier: 0.05,
-                                demand: 0,
-                            })
-                            .collect();
-                        let ms = MerchantSession {
-                            villager_eid: meid,
-                            input_a: ItemStack::EMPTY,
-                            input_b: ItemStack::EMPTY,
-                            output: ItemStack::EMPTY,
-                            selected: 0,
-                            offers,
-                        };
-                        p.open_window = Some(OpenWindow {
-                            window_id: wid,
-                            kind: OpenWindowKind::Merchant(ms),
-                        });
-                        let _ = p.tx.try_send(encode_open_screen(wid, menu_type::MERCHANT, title, comp));
-                        let mut slots = vec![ItemStack::EMPTY; 39];
-                        slots[3..39].copy_from_slice(&p.inventory.slots[9..45]);
-                        let sid = p.inventory.next_state_id();
-                        let _ = p.tx.try_send(encode_container_set_content(
-                            wid,
-                            sid,
-                            &slots,
-                            p.inventory.cursor,
-                            comp,
-                        ));
-                        let _ = p.tx.try_send(encode_merchant_offers(
-                            wid,
-                            &wire_offers,
-                            1,
-                            0,
-                            true,
-                            true,
-                            comp,
-                        ));
+                    let offers = guard.mobs[idx].offers.get_or_insert_with(|| Box::new(default_villager_offers())).to_vec();
+                    let kind = menus::Kind::Merchant { eid: meid, hint: 0, offers: offers.clone(), active: None };
+                    self.open_menu(&mut guard, attacker_eid, kind, &Text::lit(title));
+                    if let Some(p) = guard.players.get(&attacker_eid) {
+                        let id = p.menu.as_ref().map_or(0, |m| m.id);
+                        let _ = p.tx.try_send(encode_merchant_offers(id, &offers, 1, 0, true, true, comp));
                     }
                     return;
                 }
@@ -4235,16 +2504,7 @@ impl TenantRuntime {
                     };
                     if gamemode == 0 {
                         if let Some(p) = guard.players.get_mut(&attacker_eid) {
-                            let slot_idx = 36 + (held_slot as usize % 9);
                             p.inventory.consume_held(held_slot, 1);
-                            let sid = p.inventory.next_state_id();
-                            let _ = p.tx.try_send(encode_container_set_slot(
-                                0,
-                                sid,
-                                slot_idx as i16,
-                                p.inventory.slots[slot_idx],
-                                comp,
-                            ));
                         }
                     }
                     guard.to_watchers(guard.mobs[idx].entity_id, encode_entity_event(guard.mobs[idx].entity_id, 7, comp));
@@ -4296,16 +2556,7 @@ impl TenantRuntime {
                     let meid = guard.mobs[idx].entity_id;
                     if gamemode == 0 {
                         if let Some(p) = guard.players.get_mut(&attacker_eid) {
-                            let slot_idx = 36 + (held_slot as usize % 9);
                             p.inventory.consume_held(held_slot, 1);
-                            let sid = p.inventory.next_state_id();
-                            let _ = p.tx.try_send(encode_container_set_slot(
-                                0,
-                                sid,
-                                slot_idx as i16,
-                                p.inventory.slots[slot_idx],
-                                comp,
-                            ));
                         }
                     }
                     guard.to_watchers(meid, encode_entity_event(meid, 7, comp)); // taming hearts!
@@ -4340,16 +2591,7 @@ impl TenantRuntime {
                     guard.mobs[idx].love_ticks = 600;
                     if gamemode == 0 {
                         if let Some(p) = guard.players.get_mut(&attacker_eid) {
-                            let slot_idx = 36 + (held_slot as usize % 9);
                             p.inventory.consume_held(held_slot, 1);
-                            let sid = p.inventory.next_state_id();
-                            let _ = p.tx.try_send(encode_container_set_slot(
-                                0,
-                                sid,
-                                slot_idx as i16,
-                                p.inventory.slots[slot_idx],
-                                comp,
-                            ));
                         }
                     }
                 }
@@ -4375,14 +2617,6 @@ impl TenantRuntime {
                 let slot_idx = 36 + (held_slot as usize % 9);
                 if p.inventory.slots[slot_idx].max_damage() > 0 {
                     p.inventory.slots[slot_idx].apply_durability_damage(1, dmg_seed);
-                    let sid = p.inventory.next_state_id();
-                    let _ = p.tx.try_send(encode_container_set_slot(
-                        0,
-                        sid,
-                        slot_idx as i16,
-                        p.inventory.slots[slot_idx],
-                        comp,
-                    ));
                 }
             }
         }
@@ -4614,169 +2848,9 @@ impl TenantRuntime {
         self.respawn_player(&mut guard, entity_id, &interner);
     }
 
-    pub fn handle_container_button_click(&self, entity_id: i32, window_id: i32, button_id: i32) {
-        let mut guard = self.inner.lock();
-        let comp = self.compression;
-        let Some(p) = guard.players.get_mut(&entity_id) else {
-            return;
-        };
-        let Some(win) = p.open_window.as_mut().filter(|w| w.window_id == window_id) else {
-            return;
-        };
-        match &mut win.kind {
-            OpenWindowKind::Enchanting(es) => {
-                let slot = button_id as usize;
-                if slot >= 3 || es.item.is_empty() || es.offers[slot].is_empty() {
-                    return;
-                }
-                let req_lvl = es.level_reqs[slot] as i32;
-                let cost_lvls = (slot as i32) + 1;
-                let is_creative = p.gamemode == 1;
-                if !is_creative {
-                    if p.vitals.xp_level < req_lvl
-                        || es.lapis.item_id != items::LAPIS_LAZULI
-                        || (es.lapis.count as i32) < cost_lvls
-                    {
-                        return;
-                    }
-                    // Vanilla Enchanting deducts (slot + 1) XP levels & (slot + 1) lapis!
-                    p.vitals.xp_level = (p.vitals.xp_level - cost_lvls).max(0);
-                    es.lapis.count -= cost_lvls as u8;
-                    if es.lapis.count == 0 {
-                        es.lapis = ItemStack::EMPTY;
-                    }
-                    let _ = p.tx.try_send(encode_set_experience(
-                        p.vitals.xp_progress,
-                        p.vitals.xp_level,
-                        p.vitals.xp_total,
-                        comp,
-                    ));
-                }
-                if es.item.item_id == items::BOOK {
-                    let mut book = ItemStack::new(items::ENCHANTED_BOOK, 1);
-                    for &(eid, lvl) in &es.offers[slot] {
-                        book.set_stored_enchant(eid, lvl);
-                    }
-                    es.item = book;
-                } else {
-                    for &(eid, lvl) in &es.offers[slot] {
-                        es.item.set_enchant(eid, lvl);
-                    }
-                }
-                p.enchant_seed = p.enchant_seed.wrapping_mul(1664525).wrapping_add(1013904223);
-                let eseed = p.enchant_seed;
-                es.recompute(eseed);
-                let mut slots = vec![ItemStack::EMPTY; 38];
-                slots[0] = es.item;
-                slots[1] = es.lapis;
-                slots[2..38].copy_from_slice(&p.inventory.slots[9..45]);
-                let sid = p.inventory.next_state_id();
-                let _ = p.tx.try_send(encode_container_set_content(window_id, sid, &slots, p.inventory.cursor, comp));
-                for prop in 0..3 {
-                    let _ = p.tx.try_send(encode_container_set_data(window_id, prop as i16, es.level_reqs[prop], comp));
-                    let _ = p.tx.try_send(encode_container_set_data(window_id, (4 + prop) as i16, es.clue_ids[prop], comp));
-                    let _ = p.tx.try_send(encode_container_set_data(window_id, (7 + prop) as i16, es.clue_lvls[prop], comp));
-                }
-                let _ = p.tx.try_send(encode_container_set_data(window_id, 3, (eseed & 0xFFFF) as i16, comp));
-                guard.survival_dirty = true;
-            }
-            OpenWindowKind::Stonecutter { input, selected } => {
-                if *selected == button_id.max(0) as usize {
-                    return;
-                }
-                *selected = button_id.max(0) as usize;
-                let _ = p.tx.try_send(encode_container_set_data(window_id, 0, button_id as i16, comp));
-                let out = if !input.is_empty() && input.item_id > 0 {
-                    let recs = atomic_data::stonecutting_for_item(input.item_id as u16);
-                    recs.get(*selected)
-                        .and_then(|&ri| atomic_data::STONECUTTING_RECIPES.get(ri as usize))
-                        .map(|r| ItemStack::new(r.output_id as i32, r.output_count))
-                        .unwrap_or(ItemStack::EMPTY)
-                } else {
-                    ItemStack::EMPTY
-                };
-                let sid = p.inventory.next_state_id();
-                let _ = p.tx.try_send(encode_container_set_slot(window_id, sid, 1, out, comp));
-            }
-            OpenWindowKind::Loom { banner, dye, output, selected, .. } => {
-                *selected = button_id;
-                if !banner.is_empty() && !dye.is_empty() {
-                    let mut out = *banner;
-                    out.count = 1;
-                    *output = out;
-                    let sid = p.inventory.next_state_id();
-                    let _ = p.tx.try_send(encode_container_set_slot(window_id, sid, 3, out, comp));
-                }
-            }
-            OpenWindowKind::Lectern { page, .. } => {
-                match button_id {
-                    1 => *page = (*page - 1).max(0),
-                    2 => *page = (*page + 1).min(99),
-                    _ => {}
-                }
-                let _ = p.tx.try_send(encode_container_set_data(window_id, 0, *page, comp));
-            }
-            _ => {}
-        }
-    }
-
-    /// Handle `SET_BEACON (0x33)` — validate mineral payment, consume 1 ingot/gem, and configure Beacon aura!
-    pub fn handle_set_beacon(&self, entity_id: i32, primary: Option<i32>, secondary: Option<i32>) {
-        let mut guard = self.inner.lock();
-        let comp = self.compression;
-        let Some((dim, pos, pay_ok, wid)) = guard.players.get_mut(&entity_id).and_then(|p| {
-            let win = p.open_window.as_mut()?;
-            if let OpenWindowKind::Beacon { pos, payment } = &mut win.kind {
-                let valid = !payment.is_empty()
-                    && matches!(
-                        items::item_name(payment.item_id),
-                        "iron_ingot" | "gold_ingot" | "diamond" | "emerald" | "netherite_ingot"
-                    );
-                if valid {
-                    payment.count -= 1;
-                    if payment.count == 0 {
-                        *payment = ItemStack::EMPTY;
-                    }
-                }
-                Some((p.dimension, *pos, valid, win.window_id))
-            } else {
-                None
-            }
-        }) else {
-            return;
-        };
-        if !pay_ok {
-            return;
-        }
-        let level = guard
-            .world_for(dim)
-            .map(|w| BeaconState::scan_pyramid(w, pos))
-            .unwrap_or(0);
-        if level == 0 {
-            return;
-        }
-        let prim_id = primary.unwrap_or(-1);
-        let sec_id = if level >= 4 { secondary.unwrap_or(-1) } else { -1 };
-        guard.block_entities.insert(
-            (dim, pos),
-            BlockEntityState::Beacon(BeaconState {
-                level,
-                primary_effect: prim_id,
-                secondary_effect: sec_id,
-            }),
-        );
-        if let Some(p) = guard.players.get_mut(&entity_id) {
-            let _ = p.tx.try_send(encode_container_set_data(wid, 0, level as i16, comp));
-            let _ = p.tx.try_send(encode_container_set_data(wid, 1, prim_id as i16, comp));
-            let _ = p.tx.try_send(encode_container_set_data(wid, 2, sec_id as i16, comp));
-        }
-        guard.survival_dirty = true;
-    }
-
     /// Handle `EDIT_BOOK (0x17)` — store written pages (and sign to `written_book`) via sparse `ItemExtra::book_pages`!
     pub fn handle_edit_book(&self, entity_id: i32, slot: i32, pages: Vec<String>, title: Option<String>) {
         let mut guard = self.inner.lock();
-        let comp = self.compression;
         if let Some(p) = guard.players.get_mut(&entity_id) {
             let inv_idx = if slot == 40 {
                 45usize
@@ -4799,62 +2873,7 @@ impl TenantRuntime {
                 ex.book_pages = pages.into_iter().take(100).collect();
             });
             p.inventory.slots[inv_idx] = it;
-            let sid = p.inventory.next_state_id();
-            let _ = p.tx.try_send(encode_container_set_slot(0, sid, inv_idx as i16, it, comp));
             guard.survival_dirty = true;
-        }
-    }
-
-    pub fn handle_rename_item(&self, entity_id: i32, name: &str) {
-        let mut guard = self.inner.lock();
-        let comp = self.compression;
-        if let Some(p) = guard.players.get_mut(&entity_id) {
-            if let Some(OpenWindow {
-                window_id,
-                kind: OpenWindowKind::Anvil { left, right, output, rename_text, repair_cost },
-            }) = p.open_window.as_mut()
-            {
-                *rename_text = name.to_string();
-                let (out, cost) = compute_anvil_result_with_rename(*left, *right, rename_text);
-                *output = out;
-                *repair_cost = cost;
-                let wid = *window_id;
-                let sid = p.inventory.next_state_id();
-                let _ = p.tx.try_send(encode_container_set_slot(wid, sid, 2, out, comp));
-                let _ = p.tx.try_send(encode_container_set_data(wid, 0, cost as i16, comp));
-            }
-        }
-    }
-
-    pub fn handle_select_trade(&self, entity_id: i32, slot: i32) {
-        let mut guard = self.inner.lock();
-        let comp = self.compression;
-        if let Some(p) = guard.players.get_mut(&entity_id) {
-            if let Some(OpenWindow {
-                window_id,
-                kind: OpenWindowKind::Merchant(ms),
-            }) = p.open_window.as_mut()
-            {
-                let idx = slot.max(0) as usize;
-                if idx < ms.offers.len() {
-                    ms.selected = idx;
-                    let off = &ms.offers[idx];
-                    let a_ok = ms.input_a.item_id == off.cost_a_id && (ms.input_a.count as i32) >= off.cost_a_count;
-                    let b_ok = match off.cost_b {
-                        Some((bid, bcnt)) => ms.input_b.item_id == bid && (ms.input_b.count as i32) >= bcnt,
-                        None => true,
-                    };
-                    ms.output = if a_ok && b_ok && off.uses < off.max_uses {
-                        off.result
-                    } else {
-                        ItemStack::EMPTY
-                    };
-                    let wid = *window_id;
-                    let out = ms.output;
-                    let sid = p.inventory.next_state_id();
-                    let _ = p.tx.try_send(encode_container_set_slot(wid, sid, 2, out, comp));
-                }
-            }
         }
     }
 
@@ -5876,10 +3895,7 @@ impl TenantRuntime {
             }
             self.tick_player_moves(&mut guard);
             // ServerPlayer.tick: containerMenu.broadcastChanges()
-            let viewer_ids: Vec<i32> = guard.players.iter().filter(|(_, p)| p.open_window.is_some()).map(|(e, _)| *e).collect();
-            for veid in viewer_ids {
-                crate::vanilla::menu::broadcast_changes(&mut guard, veid, comp);
-            }
+            self.tick_menus(&mut guard);
             timings.vitals_ns += t0.elapsed().as_nanos() as u64;
         }
 
@@ -6251,14 +4267,6 @@ impl TenantRuntime {
                     .map(|p| {
                         let r = p.inventory.add_stack(stack);
                         if r < stack.count {
-                            let sid = p.inventory.next_state_id();
-                            let _ = p.tx.try_send(encode_container_set_content(
-                                0,
-                                sid,
-                                &p.inventory.slots,
-                                p.inventory.cursor,
-                                comp,
-                            ));
                         }
                         r
                     })
@@ -6554,14 +4562,6 @@ impl TenantRuntime {
                     let n = guard.players.len();
                     for p in guard.players.values_mut() {
                         p.inventory.add_item(id, count);
-                        let sid = p.inventory.next_state_id();
-                        let _ = p.tx.try_send(encode_container_set_content(
-                            0,
-                            sid,
-                            &p.inventory.slots,
-                            p.inventory.cursor,
-                            comp,
-                        ));
                     }
                     guard.survival_dirty = true;
                     format!("Gave {} x{count} to {n} player(s)", items::item_name(id))

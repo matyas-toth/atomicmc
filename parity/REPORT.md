@@ -1,6 +1,6 @@
 # AtomicMC vs PaperMC 1.21.8 Behavioral Parity Report
 
-- **Generated:** `2026-12-25T08:50:59.920688+00:00`
+- **Generated:** `2026-12-25T09:10:53.629158+00:00`
 - **Target:** `atomic`
 - **Reference Oracle:** `PaperMC 1.21.8` (`sha256:8de7c52c3b024035...`)
 - **Oracle Self-Test (Paper vs Paper):** `129/129` (`100.0%`, clean=True)
@@ -9,16 +9,16 @@
 
 | Metric | Passed | Failed | Total | Exact Match % |
 | --- | ---: | ---: | ---: | ---: |
-| **Overall (All Checks)** | 5380 | 10 | 5390 | **99.81%** |
-| Hand-Written Scenarios (309 total) | 1089 | 10 | 1099 | **99.09%** |
+| **Overall (All Checks)** | 5382 | 8 | 5390 | **99.85%** |
+| Hand-Written Scenarios (309 total) | 1091 | 8 | 1099 | **99.27%** |
 | Registry-Generated Checks | 4291 | 0 | 4291 | **100.00%** |
 
 ## Per-Category Breakdown
 
 | Category | Scenarios (Pass/Total) | Checks Passed | Checks Failed | Total Checks | Match % |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| `blocks` | 18/19 | 62 | 1 | 63 | **98.41%** |
-| `client_view` | 7/9 | 122 | 8 | 130 | **93.85%** |
+| `blocks` | 19/19 | 63 | 0 | 63 | **100.00%** |
+| `client_view` | 7/9 | 123 | 7 | 130 | **94.62%** |
 | `combat` | 29/29 | 99 | 0 | 99 | **100.00%** |
 | `command_output` | 15/15 | 240 | 0 | 240 | **100.00%** |
 | `commands` | 14/14 | 44 | 0 | 44 | **100.00%** |
@@ -60,7 +60,7 @@ Worldgen is reported as exact percentages (never collapsed to pass/fail).
 | `42424242` | `minecraft:overworld` | 4/4 | **99.98%** (393145/393216) | **100.00%** | **99.41%** | 0.01b | 4/4 |
 | `42424242` | `minecraft:the_nether` | 4/4 | **99.99%** (262114/262144) | **100.00%** | **100.00%** | 0.00b | 2/2 |
 | `42424242` | `minecraft:the_end` | 4/4 | **100.00%** (262144/262144) | **100.00%** | **100.00%** | 0.00b | 0/1 |
-| `-123456789` | `minecraft:overworld` | 4/4 | **100.00%** (393211/393216) | **100.00%** | **100.00%** | 0.00b | 3/4 |
+| `-123456789` | `minecraft:overworld` | 4/4 | **100.00%** (393211/393216) | **100.00%** | **100.00%** | 0.00b | 2/4 |
 | `-123456789` | `minecraft:the_nether` | 4/4 | **100.00%** (262144/262144) | **100.00%** | **100.00%** | 0.00b | 1/2 |
 | `-123456789` | `minecraft:the_end` | 4/4 | **100.00%** (262144/262144) | **100.00%** | **100.00%** | 0.00b | 0/1 |
 
@@ -72,62 +72,50 @@ _None detected._
 
 ## Top 50 Mismatches (Distributed Across Categories)
 
-### 1. `blocks` / `block_break_dirt_hand` -> `broken_at_expected_time` (`exact`)
-- **Diff:** `$: expected=True actual=False`
-- **Expected (Paper 1.21.8):** `true`
-- **Actual (atomic):** `false`
-- **Repro:** `python parity-tests/run.py --target atomic --compare --filter block_break_dirt_hand`
-
-### 2. `client_view` / `client_view_equipment` -> `enchanted` (`exact`)
-- **Diff:** `$.self.events: len mismatch expected=1 actual=2`
-- **Expected (Paper 1.21.8):** `"{\"self\": {\"attributes\": {\"B\": {\"20\": [0.0, [[\"minecraft:enchantment.efficiency/mainhand\", 10.0, 0]]], \"4\": [4.0, [[\"minecraft:base_attack_speed\", -2.8, 0]]]}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type...."`
-- **Actual (atomic):** `"{\"self\": {\"attributes\": {\"B\": {\"20\": [0.0, [[\"minecraft:enchantment.efficiency/mainhand\", 10.0, 0]]], \"4\": [4.0, [[\"minecraft:base_attack_speed\", -2.8, 0]]]}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type...."`
-- **Repro:** `python parity-tests/run.py --target atomic --compare --filter client_view_equipment`
-
-### 3. `worldgen` / `worldgen_seed_42424242_overworld` -> `worldgen_snapshot` (`worldgen`)
-- **Diff:** `blocks=99.98% biomes=100.00% heightmap=99.41% (MAE=0.01b)`
-- **Expected (Paper 1.21.8):** `"{\"chunks\": {\"-1,-1\": {\"biomes\": [14, 14, 14, 14, 14, 14, 14, 0, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 0, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 0, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14,..."`
-- **Actual (atomic):** `"{\"chunks\": {\"-1,-1\": {\"biomes\": [14, 14, 14, 14, 14, 14, 14, 0, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 0, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 0, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14,..."`
-- **Repro:** `python parity-tests/run.py --target atomic --compare --filter worldgen_seed_42424242_overworld`
-
-### 4. `client_view` / `client_view_equipment` -> `helmet` (`exact`)
+### 1. `client_view` / `client_view_equipment` -> `helmet` (`exact`)
 - **Diff:** `$.self.events: len mismatch expected=3 actual=2`
 - **Expected (Paper 1.21.8):** `"{\"self\": {\"attributes\": {\"B\": {\"0\": [0.0, [[\"minecraft:armor.helmet\", 3.0, 0]]], \"1\": [0.0, [[\"minecraft:armor.helmet\", 2.0, 0]]]}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_ev..."`
 - **Actual (atomic):** `"{\"self\": {\"attributes\": {\"B\": {\"0\": [0.0, [[\"minecraft:armor.helmet\", 3.0, 0]]], \"1\": [0.0, [[\"minecraft:armor.helmet\", 2.0, 0]]]}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_ev..."`
 - **Repro:** `python parity-tests/run.py --target atomic --compare --filter client_view_equipment`
 
-### 5. `client_view` / `client_view_effects` -> `glowing` (`exact`)
+### 2. `worldgen` / `worldgen_seed_42424242_overworld` -> `worldgen_snapshot` (`worldgen`)
+- **Diff:** `blocks=99.98% biomes=100.00% heightmap=99.41% (MAE=0.01b)`
+- **Expected (Paper 1.21.8):** `"{\"chunks\": {\"-1,-1\": {\"biomes\": [14, 14, 14, 14, 14, 14, 14, 0, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 0, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 0, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14,..."`
+- **Actual (atomic):** `"{\"chunks\": {\"-1,-1\": {\"biomes\": [14, 14, 14, 14, 14, 14, 14, 0, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 0, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 0, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14,..."`
+- **Repro:** `python parity-tests/run.py --target atomic --compare --filter worldgen_seed_42424242_overworld`
+
+### 3. `client_view` / `client_view_effects` -> `glowing` (`exact`)
 - **Diff:** `$.self: key mismatch missing=[] extra=['blocks']`
 - **Expected (Paper 1.21.8):** `"{\"self\": {\"data\": {\"B\": {\"0\": \"0:40\", \"11\": \"8:01\"}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_event\": {\"action\": \"suggest_command\", \"command\": \"/tell OracleA\"}, \"hover_event\`
-- **Actual (atomic):** `"{\"self\": {\"blocks\": {\"169,58,3\": 0}, \"data\": {\"B\": {\"0\": \"0:40\", \"11\": \"8:01\"}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_event\": {\"action\": \"suggest_command\", \"command\": \"/`
+- **Actual (atomic):** `"{\"self\": {\"blocks\": {\"169,57,2\": 88}, \"data\": {\"B\": {\"0\": \"0:40\", \"11\": \"8:01\"}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_event\": {\"action\": \"suggest_command\", \"command\": \"`
 - **Repro:** `python parity-tests/run.py --target atomic --compare --filter client_view_effects`
 
-### 6. `client_view` / `client_view_effects` -> `health_boost` (`exact`)
+### 4. `client_view` / `client_view_effects` -> `health_boost` (`exact`)
 - **Diff:** `$.self: key mismatch missing=[] extra=['blocks']`
 - **Expected (Paper 1.21.8):** `"{\"self\": {\"attributes\": {\"B\": {\"19\": [28.0, []]}}, \"data\": {\"B\": {\"10\": \"18:[(20, -14331227), (20, -492253)]\"}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_event\": {\"action\": \"su...`
-- **Actual (atomic):** `"{\"self\": {\"attributes\": {\"B\": {\"19\": [28.0, []]}}, \"blocks\": {\"169,57,2\": 88}, \"data\": {\"B\": {\"10\": \"18:[(20, -14331227), (20, -492253)]\"}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"...`
+- **Actual (atomic):** `"{\"self\": {\"attributes\": {\"B\": {\"19\": [28.0, []]}}, \"blocks\": {\"169,57,2\": 90}, \"data\": {\"B\": {\"10\": \"18:[(20, -14331227), (20, -492253)]\"}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"...`
 - **Repro:** `python parity-tests/run.py --target atomic --compare --filter client_view_effects`
 
-### 7. `client_view` / `client_view_effects` -> `hidden_particles` (`exact`)
+### 5. `client_view` / `client_view_effects` -> `hidden_particles` (`exact`)
 - **Diff:** `$.self: key mismatch missing=[] extra=['blocks']`
 - **Expected (Paper 1.21.8):** `"{\"self\": {\"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_event\": {\"action\": \"suggest_command\", \"command\": \"/tell OracleA\"}, \"hover_event\": {\"action\": \"show_entity\", \"id\": \"minecraft:...`
-- **Actual (atomic):** `"{\"self\": {\"blocks\": {\"169,58,2\": 93}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_event\": {\"action\": \"suggest_command\", \"command\": \"/tell OracleA\"}, \"hover_event\": {\"action\": \"sho...`
+- **Actual (atomic):** `"{\"self\": {\"blocks\": {\"169,57,3\": 87, \"169,58,2\": 0}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_event\": {\"action\": \"suggest_command\", \"command\": \"/tell OracleA\"}, \"hover_event\": ..."`
 - **Repro:** `python parity-tests/run.py --target atomic --compare --filter client_view_effects`
 
-### 8. `client_view` / `client_view_effects` -> `invisible` (`exact`)
+### 6. `client_view` / `client_view_effects` -> `invisible` (`exact`)
 - **Diff:** `$.self: key mismatch missing=[] extra=['blocks']`
 - **Expected (Paper 1.21.8):** `"{\"self\": {\"data\": {\"B\": {\"0\": \"0:60\"}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_event\": {\"action\": \"suggest_command\", \"command\": \"/tell OracleA\"}, \"hover_event\": {\"action\": \"`
-- **Actual (atomic):** `"{\"self\": {\"blocks\": {\"169,57,3\": 87, \"169,58,2\": 0}, \"data\": {\"B\": {\"0\": \"0:60\"}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_event\": {\"action\": \"suggest_command\", \"command\": \"/`
+- **Actual (atomic):** `"{\"self\": {\"blocks\": {\"169,57,3\": 89}, \"data\": {\"B\": {\"0\": \"0:60\"}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_event\": {\"action\": \"suggest_command\", \"command\": \"/tell OracleA\"}, `
 - **Repro:** `python parity-tests/run.py --target atomic --compare --filter client_view_effects`
 
-### 9. `client_view` / `client_view_effects` -> `speed` (`exact`)
+### 7. `client_view` / `client_view_effects` -> `speed` (`exact`)
 - **Diff:** `$.self: key mismatch missing=[] extra=['blocks']`
 - **Expected (Paper 1.21.8):** `"{\"self\": {\"attributes\": {\"B\": {\"22\": [0.1, [[\"minecraft:effect.speed\", 0.4, 2]]]}}, \"data\": {\"B\": {\"10\": \"18:[(20, -13374465)]\"}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_even..."`
-- **Actual (atomic):** `"{\"self\": {\"attributes\": {\"B\": {\"22\": [0.1, [[\"minecraft:effect.speed\", 0.4, 2]]]}}, \"blocks\": {\"169,58,2\": 91}, \"data\": {\"B\": {\"10\": \"18:[(20, -13374465)]\"}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.a..."`
+- **Actual (atomic):** `"{\"self\": {\"attributes\": {\"B\": {\"22\": [0.1, [[\"minecraft:effect.speed\", 0.4, 2]]]}}, \"blocks\": {\"169,58,2\": 93}, \"data\": {\"B\": {\"10\": \"18:[(20, -13374465)]\"}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.a..."`
 - **Repro:** `python parity-tests/run.py --target atomic --compare --filter client_view_effects`
 
-### 10. `client_view` / `client_view_effects` -> `weaker_but_longer` (`exact`)
+### 8. `client_view` / `client_view_effects` -> `weaker_but_longer` (`exact`)
 - **Diff:** `$.self: key mismatch missing=[] extra=['blocks']`
 - **Expected (Paper 1.21.8):** `{"self": {"events": []}, "watcher": {"events": [["chat", {"color": "red", "extra": [{"translate": "commands.effect.give.failed"}], "text": ""}, false]]}}`
-- **Actual (atomic):** `{"self": {"blocks": {"169,58,3": 92}, "events": []}, "watcher": {"blocks": {"169,58,3": 92}, "events": [["chat", {"color": "red", "extra": [{"translate": "commands.effect.give.failed"}], "text": ""}, false]]}}`
+- **Actual (atomic):** `{"self": {"blocks": {"169,58,3": 0}, "events": []}, "watcher": {"blocks": {"169,58,3": 0}, "events": [["chat", {"color": "red", "extra": [{"translate": "commands.effect.give.failed"}], "text": ""}, false]]}}`
 - **Repro:** `python parity-tests/run.py --target atomic --compare --filter client_view_effects`

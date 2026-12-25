@@ -10,7 +10,7 @@ import zlib
 
 from gen_worldgen_pack import DATA, files, records
 
-DIRS = ["loot_table", "enchantment", "enchantment_provider", "instrument", "tags/enchantment", "tags/instrument", "tags/item", "trial_spawner"]
+DIRS = ["loot_table", "enchantment", "enchantment_provider", "instrument", "tags/enchantment", "tags/instrument", "tags/item", "tags/banner_pattern", "trial_spawner"]
 
 
 def strip(v):
@@ -39,6 +39,27 @@ if __name__ == "__main__":
         if l:
             mods[strip(name)] = [[strip(m["type"]), m["amount"], m["operation"], m["id"], m["slot"]] for m in l]
     entries.append(("item_attributes", json.dumps(mods, separators=(",", ":")).encode()))
+    def tag_values(ref):
+        with open(os.path.join(DATA, "tags", "item", strip(ref.lstrip("#")) + ".json"), encoding="utf8") as f:
+            vals = [v if isinstance(v, str) else v["id"] for v in json.load(f)["values"]]
+        return [x for v in vals for x in (tag_values(v) if v.startswith("#") else [strip(v)])]
+
+    # What an anvil accepts, patterns for the loom, armor trims and the English names items have on a server.
+    repair, patterns, trims = {}, {}, {}
+    for name, d in items.items():
+        c = d["components"]
+        if r := c.get("minecraft:repairable"):
+            r = r["items"]
+            repair[strip(name)] = tag_values(r) if isinstance(r, str) and r.startswith("#") else [strip(x) for x in ([r] if isinstance(r, str) else r)]
+        if p := c.get("minecraft:provides_banner_patterns"):
+            patterns[strip(name)] = strip(p.lstrip("#"))
+        if m := c.get("minecraft:provides_trim_material"):
+            trims[strip(name)] = strip(m)
+    with open(os.path.join(DATA, "..", "..", "assets", "minecraft", "lang", "en_us.json"), encoding="utf8") as f:
+        lang = json.load(f)
+    names = {strip(n): lang.get(d["components"]["minecraft:item_name"].get("translate", ""), "") for n, d in items.items() if isinstance(d["components"].get("minecraft:item_name"), dict)}
+    for k, v in (("item_repair", repair), ("item_patterns", patterns), ("trim_materials", trims), ("item_names", names)):
+        entries.append((k, json.dumps(v, separators=(",", ":")).encode()))
     equip, rarity = {}, {}
     for name, d in items.items():
         c = d["components"]

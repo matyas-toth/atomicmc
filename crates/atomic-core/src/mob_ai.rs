@@ -63,6 +63,8 @@ pub struct WorldMob {
     pub anger_ticks: u16,
     pub anger_target: Option<i32>,
     pub love_ticks: u16,
+    /// `AbstractVillager.offers`
+    pub offers: Option<Box<Vec<atomic_protocol::packets::MerchantOfferWire>>>,
     pub is_baby: bool,
     pub extra: MobExtra,
     pub ext: Option<Box<MobExt>>,
@@ -192,6 +194,7 @@ impl WorldMob {
             anger_ticks: 0,
             anger_target: None,
             love_ticks: 0,
+            offers: None,
             is_baby: false,
             extra,
             ext: None,

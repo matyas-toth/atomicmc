@@ -16,7 +16,7 @@ pub enum MenuType {
     /// `CraftingMenu`: 0 result, 1-9 grid, 10-36 main, 37-45 hotbar.
     Crafting,
     /// `AbstractFurnaceMenu`: 0 input, 1 fuel, 2 result, 3-29 main, 30-38 hotbar.
-    Furnace,
+    Furnace { station: u8 },
     /// `BrewingStandMenu`: 0-2 bottles, 3 ingredient, 4 fuel, 5-31 main, 32-40 hotbar.
     Brewing,
     /// `ItemCombinerMenu` (anvil: 2 inputs, smithing: 3 inputs) with the result after the inputs.
@@ -29,8 +29,18 @@ pub enum MenuType {
     Enchanting,
     /// `BeaconMenu`: 0 payment (max 1), 1-27 main, 28-36 hotbar.
     Beacon,
-    /// Menus with `n` input slots followed by one result slot (loom, cartography).
-    InputsResult { inputs: u8 },
+    /// `LoomMenu`: 0 banner, 1 dye, 2 pattern, 3 result, 4-30 main, 31-39 hotbar.
+    Loom,
+    /// `CartographyTableMenu`: 0 map, 1 paper/map/glass pane, 2 result, 3-29 main, 30-38 hotbar.
+    Cartography,
+    /// `SmithingMenu`: 0 template, 1 base, 2 addition, 3 result.
+    Smithing,
+    /// `MerchantMenu`: 0,1 payment, 2 result, 3-29 main, 30-38 hotbar.
+    Merchant,
+    /// `CrafterMenu`: 0-8 grid, 9-35 main, 36-44 hotbar, 45 preview.
+    Crafter { disabled: u16 },
+    /// `LecternMenu`: only the book, which cannot be moved.
+    Lectern,
 }
 
 impl MenuType {
@@ -39,20 +49,23 @@ impl MenuType {
             MenuType::PlayerInventory => 9,
             MenuType::Container { size, .. } => size as usize,
             MenuType::Crafting => 10,
-            MenuType::Furnace => 3,
+            MenuType::Furnace { .. } | MenuType::Cartography | MenuType::Merchant => 3,
+            MenuType::Loom | MenuType::Smithing => 4,
+            MenuType::Crafter { .. } => 9,
+            MenuType::Lectern => 1,
             MenuType::Brewing => 5,
             MenuType::Combiner { inputs } => inputs as usize + 1,
             MenuType::Stonecutter => 2,
             MenuType::Grindstone => 3,
             MenuType::Enchanting => 2,
             MenuType::Beacon => 1,
-            MenuType::InputsResult { inputs } => inputs as usize + 1,
         }
     }
 
     pub fn total_len(self) -> usize {
         match self {
-            MenuType::PlayerInventory => 46,
+            MenuType::PlayerInventory | MenuType::Crafter { .. } => 46,
+            MenuType::Lectern => 1,
             m => m.container_len() + 36,
         }
     }
@@ -60,7 +73,7 @@ impl MenuType {
     /// First slot of the player's 27 main-inventory slots, and of the 9 hotbar slots.
     fn inv_ranges(self) -> (usize, usize, usize) {
         match self {
-            MenuType::PlayerInventory => (9, 36, 45),
+            MenuType::PlayerInventory | MenuType::Crafter { .. } => (9, 36, 45),
             m => {
                 let s = m.container_len();
                 (s, s + 27, s + 36)
@@ -71,8 +84,11 @@ impl MenuType {
     pub fn is_result(self, i: usize) -> bool {
         match self {
             MenuType::PlayerInventory | MenuType::Crafting => i == 0,
-            MenuType::Furnace | MenuType::Grindstone => i == 2,
-            MenuType::Combiner { inputs } | MenuType::InputsResult { inputs } => i == inputs as usize,
+            MenuType::Furnace { .. } | MenuType::Grindstone | MenuType::Cartography | MenuType::Merchant => i == 2,
+            MenuType::Loom | MenuType::Smithing => i == 3,
+            MenuType::Crafter { .. } => i == 45,
+            MenuType::Lectern => true,
+            MenuType::Combiner { inputs } => i == inputs as usize,
             MenuType::Stonecutter => i == 1,
             _ => false,
         }
@@ -92,7 +108,7 @@ impl MenuType {
     /// `Slot.getMaxStackSize(ItemStack)`
     pub fn max_stack(self, i: usize, item: &ItemStack) -> u8 {
         let mut m = self.slot_limit(i).min(item.max_stack_size().max(1));
-        if self == MenuType::Furnace && i == 1 && is_bucket(item.item_id) {
+        if matches!(self, MenuType::Furnace { .. }) && i == 1 && is_bucket(item.item_id) {
             m = 1;
         }
         m
@@ -111,7 +127,19 @@ impl MenuType {
             MenuType::Container { shulker: true, .. } if i < self.container_len() => {
                 !name.ends_with("shulker_box")
             }
-            MenuType::Furnace if i == 1 => {
+            MenuType::Loom if i < 3 => match i {
+                0 => name.ends_with("_banner"),
+                1 => name.ends_with("_dye"),
+                _ => atomic_world::vdata::require("item_patterns")[name].is_string(),
+            },
+            MenuType::Cartography if i < 2 => match i {
+                0 => name == "filled_map",
+                _ => matches!(name, "paper" | "map" | "glass_pane"),
+            },
+            MenuType::Smithing if i < 3 => super::menus::smithing_accepts(i, item),
+            MenuType::Grindstone if i < 2 => item.max_damage() > 0 || item.has_enchantments() || !item.all_stored_enchantments().is_empty(),
+            MenuType::Crafter { disabled } if i < 9 => disabled >> i & 1 == 0,
+            MenuType::Furnace { .. } if i == 1 => {
                 atomic_protocol::items::fuel_burn_ticks(item.item_id).is_some() || is_bucket(item.item_id)
             }
             MenuType::Brewing => match i {
@@ -317,11 +345,57 @@ fn quick_move_stack(mt: MenuType, slots: &mut [ItemStack], index: usize, hooks: 
                 move_item_stack_to(mt, slots, &mut item, 10, 46, false)
             }
         }
-        MenuType::Furnace => {
+        MenuType::Crafter { .. } => {
+            if index < 9 {
+                move_item_stack_to(mt, slots, &mut item, 9, 45, true)
+            } else {
+                index < 45 && move_item_stack_to(mt, slots, &mut item, 0, 9, false)
+            }
+        }
+        MenuType::Lectern => false,
+        MenuType::Merchant => {
+            if index == 2 {
+                move_item_stack_to(mt, slots, &mut item, 3, 39, true)
+            } else if index < 2 {
+                move_item_stack_to(mt, slots, &mut item, 3, 39, false)
+            } else if index < 30 {
+                move_item_stack_to(mt, slots, &mut item, 30, 39, false)
+            } else {
+                move_item_stack_to(mt, slots, &mut item, 3, 30, false)
+            }
+        }
+        MenuType::Loom | MenuType::Cartography => {
+            let r = mt.container_len() - 1;
+            if index == r {
+                move_item_stack_to(mt, slots, &mut item, main, end, true)
+            } else if index < r {
+                move_item_stack_to(mt, slots, &mut item, main, end, false)
+            } else if let Some(t) = (0..r).find(|t| mt.may_place(*t, &item)) {
+                move_item_stack_to(mt, slots, &mut item, t, t + 1, false)
+            } else if index < hot {
+                move_item_stack_to(mt, slots, &mut item, hot, end, false)
+            } else {
+                move_item_stack_to(mt, slots, &mut item, main, hot, false)
+            }
+        }
+        MenuType::Smithing => {
+            if index == 3 {
+                move_item_stack_to(mt, slots, &mut item, main, end, true)
+            } else if index < 3 {
+                move_item_stack_to(mt, slots, &mut item, main, end, false)
+            } else if (0..3).any(|t| slots[t].is_empty() && mt.may_place(t, &item)) {
+                move_item_stack_to(mt, slots, &mut item, 0, 3, false)
+            } else if index < hot {
+                move_item_stack_to(mt, slots, &mut item, hot, end, false)
+            } else {
+                move_item_stack_to(mt, slots, &mut item, main, hot, false)
+            }
+        }
+        MenuType::Furnace { station } => {
             if index == 2 {
                 move_item_stack_to(mt, slots, &mut item, 3, 39, true)
             } else if index != 1 && index != 0 {
-                let smeltable = atomic_data::match_cooking(0, item.item_id as u16).is_some();
+                let smeltable = atomic_data::match_cooking(station, item.item_id as u16).is_some();
                 let fuel = atomic_protocol::items::fuel_burn_ticks(item.item_id).is_some();
                 if smeltable {
                     move_item_stack_to(mt, slots, &mut item, 0, 1, false)
@@ -361,7 +435,7 @@ fn quick_move_stack(mt: MenuType, slots: &mut [ItemStack], index: usize, hooks: 
                 move_item_stack_to(mt, slots, &mut item, 5, 41, true)
             }
         }
-        MenuType::Combiner { inputs } | MenuType::InputsResult { inputs } => {
+        MenuType::Combiner { inputs } => {
             let r = inputs as usize;
             if index == r {
                 move_item_stack_to(mt, slots, &mut item, main, end, true)
@@ -757,48 +831,6 @@ pub fn do_click(
     drops
 }
 
-/// Vanilla `broadcastChanges` after a click: the client's view is our pre-click state, overridden by
-/// the slots/carried item it claims in the packet. Sends `set_slot` for every slot that differs
-/// (each with a fresh state id) and `set_cursor_item` if the carried item differs; a stale state
-/// id triggers `broadcastFullState` instead.
-#[allow(clippy::too_many_arguments)]
-pub fn sync_after_click(
-    pkt: &atomic_protocol::packets::ContainerClickPacket,
-    state_id: &mut i32,
-    before: &[ItemStack],
-    after: &[ItemStack],
-    before_cursor: ItemStack,
-    after_cursor: ItemStack,
-    comp: Option<usize>,
-) -> Vec<bytes::Bytes> {
-    use atomic_protocol::packets::{encode_container_set_content, encode_container_set_slot, encode_set_cursor_item, HashedStack};
-    let mut out = Vec::new();
-    let stale = pkt.state_id != *state_id;
-    if stale {
-        *state_id = state_id.wrapping_add(1) & 0x7FFF;
-        out.push(encode_container_set_content(pkt.window_id, *state_id, after, after_cursor, comp));
-        return out;
-    }
-    let claim_of = |i: usize| -> Option<HashedStack> {
-        pkt.changed_slots.iter().rev().find(|(s, _)| *s as usize == i).map(|(_, h)| *h)
-    };
-    for i in 0..after.len() {
-        let in_sync = match claim_of(i) {
-            Some(h) => h.matches(&after[i]),
-            None => before.get(i).is_some_and(|b| *b == after[i]),
-        };
-        if !in_sync {
-            *state_id = state_id.wrapping_add(1) & 0x7FFF;
-            out.push(encode_container_set_slot(pkt.window_id, *state_id, i as i16, after[i], comp));
-        }
-    }
-    let _ = before_cursor;
-    if !pkt.carried.matches(&after_cursor) && !(pkt.carried == HashedStack::Empty && after_cursor.is_empty()) {
-        out.push(encode_set_cursor_item(after_cursor, comp));
-    }
-    out
-}
-
 /// Vanilla `Inventory` index (0-8 hotbar, 9-35 main, 40 offhand) -> AtomicMC 46-slot index.
 fn inv_to_container(i: usize) -> usize {
     match i {
@@ -857,90 +889,6 @@ pub fn place_item_back_in_inventory(
         }
     }
     (touched, None)
-}
-
-/// What the client currently has for the container part of its open block-entity menu
-/// (vanilla `remoteSlots` / `remoteDataSlots`).
-#[derive(Debug, Clone, Default)]
-pub struct MenuRemote {
-    pub window_id: i32,
-    pub slots: Vec<ItemStack>,
-    pub data: Vec<i32>,
-}
-
-/// Container slots + data slots of an open block-entity menu (`None` for other windows).
-pub fn be_menu_view(
-    g: &crate::tenant::TenantInner,
-    dim: atomic_world::Dimension,
-    kind: &crate::inventory::OpenWindowKind,
-) -> Option<(Vec<ItemStack>, Vec<i32>)> {
-    use crate::inventory::{BlockEntityState as B, OpenWindowKind as K};
-    let pos = match kind {
-        K::Furnace { pos, .. }
-        | K::Chest { pos }
-        | K::ShulkerBox { pos }
-        | K::BrewingStand { pos }
-        | K::Hopper { pos }
-        | K::Dispenser { pos } => *pos,
-        _ => return None,
-    };
-    Some(match g.block_entities.get(&(dim, pos))? {
-        B::Furnace(f) => (
-            vec![f.input, f.fuel, f.output],
-            vec![f.lit_time_remaining as i32, f.lit_total_time as i32, f.cook_time_spent as i32, f.cook_total_time as i32],
-        ),
-        B::BrewingStand(b) => (b.slots.to_vec(), vec![b.brew_time as i32, b.fuel_charges as i32]),
-        B::Chest(c) | B::ShulkerBox(c) => (c.slots.to_vec(), Vec::new()),
-        B::Hopper(h) => (h.slots.to_vec(), Vec::new()),
-        B::Dispenser(d) => (d.slots.to_vec(), Vec::new()),
-        _ => return None,
-    })
-}
-
-/// Vanilla `AbstractContainerMenu.broadcastChanges` for one player's open block-entity menu:
-/// send `set_slot` / `set_data` only for what changed since the client's last known state.
-pub fn broadcast_changes(g: &mut crate::tenant::TenantInner, eid: i32, comp: Option<usize>) {
-    use atomic_protocol::packets::{encode_container_set_data, encode_container_set_slot};
-    let Some((dim, wid, view)) = g.players.get(&eid).and_then(|p| {
-        let w = p.open_window.as_ref()?;
-        Some((p.dimension, w.window_id, be_menu_view(g, p.dimension, &w.kind)?))
-    }) else {
-        return;
-    };
-    let _ = dim;
-    let (slots, data) = view;
-    let Some(p) = g.players.get_mut(&eid) else { return };
-    if p.menu_remote.window_id != wid {
-        // Freshly opened: the open sequence sent the full state.
-        p.menu_remote = MenuRemote { window_id: wid, slots, data };
-        return;
-    }
-    for (i, it) in slots.iter().enumerate() {
-        if p.menu_remote.slots.get(i) != Some(it) {
-            let sid = p.inventory.next_state_id();
-            let _ = p.tx.try_send(encode_container_set_slot(wid, sid, i as i16, *it, comp));
-        }
-    }
-    for (i, v) in data.iter().enumerate() {
-        if p.menu_remote.data.get(i) != Some(v) {
-            let _ = p.tx.try_send(encode_container_set_data(wid, i as i16, *v as i16, comp));
-        }
-    }
-    p.menu_remote.slots = slots;
-    p.menu_remote.data = data;
-}
-
-/// After a click, the click response already synchronised the client: adopt the current state.
-pub fn adopt_remote(g: &mut crate::tenant::TenantInner, eid: i32) {
-    let Some((wid, view)) = g.players.get(&eid).and_then(|p| {
-        let w = p.open_window.as_ref()?;
-        Some((w.window_id, be_menu_view(g, p.dimension, &w.kind)?))
-    }) else {
-        return;
-    };
-    if let Some(p) = g.players.get_mut(&eid) {
-        p.menu_remote = MenuRemote { window_id: wid, slots: view.0, data: view.1 };
-    }
 }
 
 #[cfg(test)]
