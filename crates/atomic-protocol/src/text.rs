@@ -68,6 +68,22 @@ impl Text {
         })
     }
 
+    /// `HoverEvent.ShowText`
+    pub fn hover_text(self, text: &Text) -> Self {
+        self.styled(|w| {
+            w.write_u8(0x0A);
+            write_name(w, "hover_event");
+            write_string_tag(w, "action", "show_text");
+            text.write_field(w, "value");
+            w.write_u8(0);
+        })
+    }
+
+    /// `MutableComponent.append`, once.
+    pub fn append(self, more: Vec<Text>) -> Self {
+        self.styled(|w| Self::write_list(w, "extra", &more))
+    }
+
     /// `HoverEvent.ShowEntity`
     pub fn hover_entity(self, kind: &str, uuid: uuid::Uuid, name: &Text) -> Self {
         self.styled(|w| {

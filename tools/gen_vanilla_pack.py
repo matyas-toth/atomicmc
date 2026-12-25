@@ -8,10 +8,11 @@ import json
 import os
 import zlib
 
+import gen_advancements
 import gen_trades
 from gen_worldgen_pack import DATA, files, records
 
-DIRS = ["loot_table", "enchantment", "enchantment_provider", "instrument", "tags/enchantment", "tags/instrument", "tags/item", "tags/banner_pattern", "trial_spawner", "jukebox_song", "painting_variant"]
+DIRS = ["loot_table", "enchantment", "enchantment_provider", "instrument", "tags/enchantment", "tags/instrument", "tags/item", "tags/banner_pattern", "trial_spawner", "jukebox_song", "painting_variant", "tags/painting_variant"]
 
 
 def strip(v):
@@ -86,7 +87,11 @@ if __name__ == "__main__":
         if c.get("minecraft:rarity", "common") != "common":
             rarity[strip(name)] = c["minecraft:rarity"]
     entries.append(("item_equip", json.dumps(equip, separators=(",", ":")).encode()))
+    # Durability an attack costs
+    weapon = {strip(n): d["components"]["minecraft:weapon"].get("item_damage_per_attack", 1) for n, d in items.items() if "minecraft:weapon" in d["components"]}
+    entries.append(("item_weapon", json.dumps(weapon, separators=(",", ":")).encode()))
     entries.append(("villager_trades", json.dumps(gen_trades.trades(), separators=(",", ":")).encode()))
+    entries.append(("advancements", json.dumps(gen_advancements.table(DATA, strip), separators=(",", ":")).encode()))
     entries.append(("item_rarity", json.dumps(rarity, separators=(",", ":")).encode()))
     raw = records(entries)
     body = zlib.compress(raw, 9)

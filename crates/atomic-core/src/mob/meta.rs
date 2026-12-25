@@ -73,7 +73,7 @@ fn ageable(name: &str, m: &WorldMob) -> bool {
     use atomic_data::MobCategory::*;
     matches!(name, "zombie" | "husk" | "drowned" | "zombie_villager" | "zombified_piglin" | "zoglin")
         || matches!(name, "axolotl" | "squid" | "glow_squid" | "dolphin" | "villager" | "wandering_trader" | "hoglin")
-        || matches!(m.def().category, Creature)
+        || matches!(m.def().category, Creature) && name != "tadpole"
 }
 
 pub fn meta(m: &WorldMob) -> Meta {
@@ -96,7 +96,9 @@ pub fn meta(m: &WorldMob) -> Meta {
     let ai = m.ai.as_deref();
     let special = ai.map_or(&Special::None, |a| &a.special);
     o.add(0, BYTE, shared);
-    o.add(1, INT, ai.map_or(300, |a| a.air as i32));
+    let full = super::kinds::max_air(name) as i32;
+    let air = ai.map_or(full, |a| a.air as i32);
+    o.add(1, INT, air);
     let hash = |n: &String| n.bytes().fold(7i32, |h, b| h.wrapping_mul(31).wrapping_add(b as i32)) | 1;
     o.add(2, OPT_COMPONENT, ext.and_then(|e| e.custom_name.as_ref()).map_or(0, hash));
     o.add(3, BOOL, ext.is_some_and(|e| e.custom_name_visible) as i32);
@@ -126,11 +128,13 @@ pub fn meta(m: &WorldMob) -> Meta {
     let tame = m.tame();
     match name {
         "wolf" | "cat" | "parrot" => {
-            o.add(17, BYTE, m.sitting as i32 | (tame as i32) << 2);
+            let sits = ai.map_or(m.sitting, |a| a.sits);
+            o.add(17, BYTE, sits as i32 | (tame as i32) << 2);
             o.add(18, OPT_LIVING_REF, m.owner_uuid.map_or(0, |u| u.as_u128() as i32 | 1));
         }
         "horse" | "donkey" | "mule" | "llama" | "trader_llama" | "skeleton_horse" | "zombie_horse" => {
-            o.add(17, BYTE, (tame as i32) << 1 | x("Bred", 0) << 3 | x("EatingHaystack", 0) << 4);
+            let mouth = keep.is_some_and(|k| k.mouth > 0) as i32;
+            o.add(17, BYTE, (tame as i32) << 1 | x("Bred", 0) << 3 | x("EatingHaystack", 0) << 4 | (keep.is_some_and(|k| k.rears > 0) as i32) << 5 | mouth << 6);
         }
         _ => {}
     }
@@ -279,10 +283,13 @@ fn villager_hash(m: &WorldMob) -> i32 {
 /// Value the client assumes without being told.
 fn default_of(e: &(u8, u8, i32), name: &str) -> i32 {
     match (e.0, name) {
-        (1, _) => 300,
+        (1, _) => super::kinds::max_air(name) as i32,
+        (9, "slime" | "magma_cube") => -1,
         (9, _) => 1f32.to_bits() as i32,
         (16, "creeper") => -1,
         (16, "slime" | "magma_cube") => 1,
+        // Always told, one way or the other
+        (16, "bat") => -1,
         (16, "snow_golem") | (18, "shulker") => 16,
         (17, "cow" | "chicken" | "frog" | "salmon") | (18, "pig") | (19, "cat") | (22, "wolf") => crate::mob_ai::default_variant(name),
         (23, "wolf") => 2,
@@ -292,6 +299,26 @@ fn default_of(e: &(u8, u8, i32), name: &str) -> i32 {
         _ if e.1 == VILLAGER_DATA => 2 | 1 << 16,
         _ => 0,
     }
+}
+
+/// Everything different from what clients assume.
+pub fn data_now(m: &WorldMob) -> Vec<(u8, u8, i32)> {
+    let name = m.def().name;
+    meta(m).entries().iter().filter(|e| e.2 != default_of(e, name)).copied().collect()
+}
+
+/// What clients do not know yet, before a mob goes.
+pub fn unsent(m: &WorldMob) -> Vec<(u8, u8, i32)> {
+    let Some(old) = m.ai.as_ref().map(|a| a.sent.data) else { return Vec::new() };
+    meta(m).entries().iter().enumerate().filter(|(k, e)| old.entries().get(*k) != Some(e)).map(|(_, e)| *e).collect()
+}
+
+pub fn data_packet(id: i32, l: &[(u8, u8, i32)], m: &WorldMob, comp: Option<usize>) -> Bytes {
+    build_packet(play_cb::SET_ENTITY_DATA, comp, |w| {
+        w.write_varint(id);
+        l.iter().for_each(|e| write_mob_entry(w, e, m));
+        w.write_u8(0xFF);
+    })
 }
 
 /// An entry of a mob; what does not fit into its number is looked up.
@@ -518,6 +545,34 @@ pub fn send_changes(c: &mut Cx) {
     let mut out: Vec<Bytes> = Vec::new();
     let dirty = data != s.data;
     let interval = VANILLA_ENTITY_TYPES[c.m().entity_type_id as usize].update_interval.max(1) as u32;
+    // LivingEntity.detectEquipmentUpdates
+    if c.m().equipment != c.ai().sent_gear {
+        let slots = |e: &Option<Box<[ItemStack; 8]>>| e.as_deref().copied().unwrap_or([ItemStack::EMPTY; 8]);
+        let (now, old) = (slots(&c.m().equipment), slots(&c.ai().sent_gear));
+        let l: Vec<(u8, ItemStack)> = (0..8).filter(|k| now[*k] != old[*k]).map(|k| (k as u8, now[k])).collect();
+        if !l.is_empty() {
+            out.push(encode_equipment(id, &l, comp));
+        }
+        let gear = c.m().equipment.clone();
+        let h = AttrHolder::Mob(c.m().entity_type_id);
+        let mut touched = Vec::new();
+        for k in (0..8).filter(|k| now[*k] != old[*k]) {
+            for s in [&now, &old] {
+                let mut one = [ItemStack::EMPTY; 8];
+                one[k] = s[k];
+                crate::vanilla::equipment::add_modifiers(&mut touched, &one);
+            }
+        }
+        touched.retain(|o| at::has_attribute(h, o.attr));
+        for o in &touched {
+            at::get_mut(&mut c.mm().ext_mut().attributes, o.attr);
+            c.aim().sent_attributes.retain(|x| x.attr != o.attr);
+        }
+        if !touched.is_empty() {
+            s.attributes.0 ^= 1;
+        }
+        c.aim().sent_gear = gear;
+    }
     let a = c.ai();
     if n % interval == 0 || dirty || a.impulse {
         let dv: f64 = (0..3).map(|i| (v[i] - s.vel[i]).powi(2)).sum();
@@ -557,17 +612,6 @@ pub fn send_changes(c: &mut Cx) {
             }));
             s.data = data;
         }
-    }
-    // LivingEntity.detectEquipmentUpdates
-    if c.m().equipment != c.ai().sent_gear {
-        let slots = |e: &Option<Box<[ItemStack; 8]>>| e.as_deref().copied().unwrap_or([ItemStack::EMPTY; 8]);
-        let (now, old) = (slots(&c.m().equipment), slots(&c.ai().sent_gear));
-        let l: Vec<(u8, ItemStack)> = (0..8).filter(|k| now[*k] != old[*k]).map(|k| (k as u8, now[k])).collect();
-        if !l.is_empty() {
-            out.push(encode_equipment(id, &l, comp));
-        }
-        let gear = c.m().equipment.clone();
-        c.aim().sent_gear = gear;
     }
     c.aim().sent = s;
     c.aim().impulse = false;

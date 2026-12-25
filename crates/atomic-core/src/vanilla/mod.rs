@@ -1,7 +1,9 @@
 //! Vanilla-faithful subsystems shared by every tenant (tick rate, game rules, commands).
 
+pub mod advancements;
 pub mod anvil_export;
 pub mod args;
+pub mod attack;
 pub mod armor_stand;
 pub mod attributes;
 pub mod be_nbt;
@@ -18,6 +20,7 @@ pub mod cmd_misc;
 pub mod cmd_place;
 pub mod cmd_world;
 pub mod commands;
+pub mod components;
 pub mod container;
 pub mod damage_data;
 pub mod death;
@@ -30,6 +33,7 @@ pub mod entity_state;
 pub mod entity_tick;
 pub mod gamerules;
 pub mod interact;
+pub mod leash;
 pub mod living;
 pub mod menu;
 pub mod menus;

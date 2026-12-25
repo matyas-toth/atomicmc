@@ -42,6 +42,11 @@ pub struct Moves {
 }
 
 impl Moves {
+    /// `getKnownMovement`: how far the client moved this tick.
+    pub fn known(&self, at: [f64; 3]) -> [f64; 3] {
+        [0, 1, 2].map(|k| at[k] - self.first_good[k])
+    }
+
     /// Carried here by a vehicle: what comes next is measured from this place.
     pub fn rest_at(&mut self, p: [f64; 3]) {
         (self.first_good, self.last_good, self.old) = (p, p, p);
@@ -403,6 +408,8 @@ impl TenantRuntime {
             return;
         }
         let fall = p.vitals.fall_distance;
+        self.landed(g, eid);
+        let Some(p) = g.players.get(&eid) else { return };
         if fall > 0.0 && p.gamemode != 3 {
             let (dim, at, b) = (p.dimension, [p.x, p.y, p.z], bb(p));
             let w = g.world_for_mut(dim);

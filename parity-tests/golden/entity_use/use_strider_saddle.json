@@ -82,8 +82,8 @@
   "content_sha256": "6dd849bb63f1b52a18e6355ef25195d2c9e7f5805ad03ace4990816a8b24522a",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T12:32:04.860716+00:00",
+  "recorded_at": "2026-12-25T14:40:30.897949+00:00",
   "scenario_id": "use_strider_saddle",
-  "scenario_sha256": "9300268dd0d1204607c9d5628cee90e460b9bb62bba92d0392792ef4591427ad",
+  "scenario_sha256": "25fe252e7547c85140b9917808545cb4231812ddef7621a22ca658cb3238e277",
   "schema_version": 1
 }

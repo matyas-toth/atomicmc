@@ -159,6 +159,15 @@ fn reset_anger(alert: bool) -> Goal {
 }
 
 /// AI state of a mob that starts ticking.
+/// `getMaxAirSupply`
+pub fn max_air(name: &str) -> i16 {
+    match name {
+        "axolotl" => 6000,
+        "dolphin" => 4800,
+        _ => 300,
+    }
+}
+
 pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
     let mut rng = Rng(now ^ (m.entity_id as u64) << 32 ^ m.uuid.as_u128() as u64);
     rng.next();
@@ -464,7 +473,7 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
                 .t(3, reset_anger(true));
         }
         "bat" => {
-            special = Special::Bat { resting: true, to: None };
+            special = Special::Bat { resting: m.sitting, to: None };
         }
         "cod" | "salmon" | "tropical_fish" | "pufferfish" | "tadpole" => {
             special = Special::Fish { leader: 0, followers: 0 };
@@ -708,7 +717,7 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
                 .t(1, Goal::Special(S::PhantomTarget { next: 20 }));
         }
         "vex" => {
-            special = Special::Vex { charging: false, life: 0, home: None };
+            special = Special::Vex { charging: false, life: m.keep.as_ref().map_or(0, |k| k.life), home: None };
             mv = MoveKind::Vex;
             b.g(0, Goal::Float)
                 .s(4, S::VexCharge)
@@ -856,7 +865,7 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
         in_powder_snow: false,
         was_in_powder_snow: false,
         frozen_ticks: 0,
-        air: 300,
+        air: max_air(name),
         xxa: 0.0,
         yya: 0.0,
         zza: 0.0,
@@ -864,7 +873,17 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
         jumping: false,
         no_jump_delay: 0,
         impulse: false,
+        follow: None,
+        bar: 1.0,
+        sits: m.sitting,
+        size: {
+            // A scale takes effect with the second tick.
+            let (w, h, _) = super::dims(m);
+            let k = super::attribute(m, crate::vanilla::attributes::attr::SCALE);
+            [w / k, h / k]
+        },
         sent_gear: None,
+        unsent: false,
         sent_attributes: Vec::new(),
         no_physics: false,
         old: [m.x, m.y, m.z],

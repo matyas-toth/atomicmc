@@ -508,7 +508,7 @@
   "content_sha256": "3cdc889fcffc0ed7bc45d7ebc69deab8134ae231b3aa129687e7ce9242996074",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-08T00:27:15.983499+00:00",
+  "recorded_at": "2026-12-25T14:40:31.062608+00:00",
   "scenario_id": "gen_recipes_craft_batch_12",
   "scenario_sha256": "c19acfc7bca33bc7875fd24ba799be19414154c90c97b35d8e432454dc99b31c",
   "schema_version": 1

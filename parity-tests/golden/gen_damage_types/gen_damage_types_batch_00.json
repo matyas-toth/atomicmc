@@ -253,7 +253,7 @@
   "content_sha256": "55cb17448538bb0d5de645c8a0b4dbbb85d399054be104860aa5291e4e18627b",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-07T21:05:56.684742+00:00",
+  "recorded_at": "2026-12-25T14:40:31.159923+00:00",
   "scenario_id": "gen_damage_types_batch_00",
   "scenario_sha256": "0460bde71c652566b8987ae3c9c21771f616e5a324db813a884f95d9fb07457c",
   "schema_version": 1

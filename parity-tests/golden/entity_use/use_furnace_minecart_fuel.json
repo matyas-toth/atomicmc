@@ -59,8 +59,8 @@
   "content_sha256": "a1ddf88b259e1926e0099f54b282c43fde7502444480cd5c1a32803a815ab0f7",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T12:32:04.931351+00:00",
+  "recorded_at": "2026-12-25T14:40:30.972345+00:00",
   "scenario_id": "use_furnace_minecart_fuel",
-  "scenario_sha256": "a54485a2161ebb0525e6741d7beded9351286a5b17f9d81a3212dcf961c76d70",
+  "scenario_sha256": "edbe5d97192743cc23bc55c742a7ec9e16cebe661478e91f797867e9c12aecaf",
   "schema_version": 1
 }

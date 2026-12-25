@@ -7,6 +7,8 @@ from typing import Any, Callable
 from harness.dsl import DEFAULT_GAMERULES, Scenario, ScenarioContext
 from harness.packet_view import View
 
+from .entities import awake
+
 SWING, ABILITIES, INFO = 0x3C, 0x27, 0x0D
 Act = Callable[[ScenarioContext], Any]
 Step = tuple[str, Act, int]
@@ -14,11 +16,19 @@ Step = tuple[str, Act, int]
 
 def _run(ctx: ScenarioContext, steps: list[Step]) -> None:
     a, b = ctx.bot, ctx.bot2
+    awake(ctx)
+    ctx.ask("worldborder center 0 0")
     names = {a.entity_id: "A", b.entity_id: "B"}
     va, vb = View(a, names), View(b, names)
     ctx.ask(f"tp {b.username} {ctx.ox + 3.5} {ctx.oy} {ctx.oz + 3.5} 0 0")
     b.drain(0.1)
     b.send_move(ctx.ox + 3.5, ctx.oy, ctx.oz + 3.5, 0.0, 0.0, True)
+    # What an earlier session did to this player lasts: the selected slot and which attributes were ever touched.
+    b.send_set_held_slot(0)
+    for slot, item in (("weapon.mainhand", "iron_sword"), ("armor.head", "netherite_helmet")):
+        ctx.ask(f"item replace entity {b.username} {slot} with {item}")
+    ctx.step_ticks(3)
+    ctx.ask(f"clear {b.username}")
     ctx.step_ticks(6)
     b.drain(0.1)
     va.take(), vb.take()

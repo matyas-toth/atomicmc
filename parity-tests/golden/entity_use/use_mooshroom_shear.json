@@ -227,8 +227,8 @@
   "content_sha256": "13d6059be87b4c0203a336542c3bef1bb685f19d65e4cc0eeb248abf2b12ab2a",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T12:32:04.850677+00:00",
+  "recorded_at": "2026-12-25T14:40:30.887731+00:00",
   "scenario_id": "use_mooshroom_shear",
-  "scenario_sha256": "854524c4caefda73042b944273b935ded36faca473782aab54ca859fc229ff27",
+  "scenario_sha256": "dc140c564fcdd0b3dd7602e1ff2ee2f328e871ae1d1aae479edfbabd184a79a2",
   "schema_version": 1
 }

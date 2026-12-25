@@ -137,7 +137,7 @@
           "type101#1": {
             "4": "8:01",
             "5": "8:01",
-            "8": "7:01da0901002a0118000000ff"
+            "8": "7:01da0901002a0118000000"
           }
         },
         "events": [
@@ -156,10 +156,10 @@
       }
     }
   },
-  "content_sha256": "f82059e2b32ca5a5ffa3245f2665dcc5fdc6ff50f1ac21fd80540be4741256e7",
+  "content_sha256": "0017c1b79e6f7ce0ccc28e7a291e41e6e908f476ec09d077151f5081d1e0e227",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T12:32:04.740084+00:00",
+  "recorded_at": "2026-12-25T15:11:07.116263+00:00",
   "scenario_id": "entity_lingering_potion",
   "scenario_sha256": "5d7805fb86b762cdbe29c0e52e4f1da0e177cf441e08420edc852d8d6db9715c",
   "schema_version": 1

@@ -102,8 +102,8 @@
   "content_sha256": "936f5d856204abe4f0f63947b83f78fcde3b2ebe32d789743cca9c4aca94b1c1",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T12:32:04.894274+00:00",
+  "recorded_at": "2026-12-25T14:40:30.938109+00:00",
   "scenario_id": "use_happy_ghast_harness",
-  "scenario_sha256": "a0c7b3e244c279e2b742508dc5805c0b7333ced18cdcbceae1c91b6111baea97",
+  "scenario_sha256": "0c471eceef59f703c217130562f15a6e9f4faa3b4985c28b0cd2fc780942f17a",
   "schema_version": 1
 }

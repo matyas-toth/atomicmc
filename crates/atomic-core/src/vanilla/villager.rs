@@ -195,7 +195,8 @@ fn offer(cost: (&str, i32), b: Option<(&str, i32)>, result: ItemStack, max_uses:
 fn listing(l: &Value, village: &str, r: &mut dyn RandomSource) -> Option<MerchantOfferWire> {
     let a = l.as_array()?;
     let n = |i: usize, d: i32| a.get(i).and_then(Value::as_i64).map_or(d, |v| v as i32);
-    let s = |i: usize| a.get(i).and_then(Value::as_str).unwrap_or("");
+    // Items that have to be stacks already come as ["ItemStack", name].
+    let s = |i: usize| a.get(i).and_then(|v| v.as_str().or_else(|| v[1].as_str())).unwrap_or("");
     let f = |i: usize, d: f32| a.get(i).and_then(Value::as_f64).map_or(d, |v| v as f32);
     Some(match s(0) {
         "EmeraldForItems" => match a.get(1)?.as_str()? {
@@ -593,6 +594,7 @@ impl TenantRuntime {
                 more = 5;
             }
         }
+        self.criterion(g, eid, "villager_trade", &|_, _, _| true);
         if rewards {
             let n = 3 + g.world_for_mut(dim).rand_int(4) as i32 + more;
             self.award_xp_locked(g, dim, at, n);

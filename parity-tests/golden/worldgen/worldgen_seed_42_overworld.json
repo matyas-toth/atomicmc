@@ -34629,7 +34629,7 @@
               10,
               10,
               10,
-              9,
+              10,
               0,
               0,
               155,
@@ -400445,10 +400445,10 @@
       }
     }
   },
-  "content_sha256": "b6ef5ed63b2c19fdecfa400a323aed97aca5990e09643a32c1baf5499ce272f4",
+  "content_sha256": "31ac034b819a538d769f8aa047444dc4aa65cac0287f6c1ec9ef5cf034d5e6aa",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-07T21:05:54.167830+00:00",
+  "recorded_at": "2026-12-25T14:49:36.570328+00:00",
   "scenario_id": "worldgen_seed_42_overworld",
   "scenario_sha256": "0287b22be3b9891588adff49c54a1c1ca61aa7e26d7b1a570214569f152e3925",
   "schema_version": 1

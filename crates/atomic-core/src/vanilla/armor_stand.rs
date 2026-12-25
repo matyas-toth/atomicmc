@@ -48,11 +48,12 @@ pub struct Stand {
     pub pose: [[f32; 3]; 6],
     last_hit: i64,
     how: Break,
+    gone: bool,
 }
 
 impl Default for Stand {
     fn default() -> Self {
-        Stand { flags: 0, invisible: false, disabled: 0, pose: POSE.map(|p| p.1), last_hit: 0, how: Break::Gone }
+        Stand { flags: 0, invisible: false, disabled: 0, pose: POSE.map(|p| p.1), last_hit: 0, how: Break::Gone, gone: false }
     }
 }
 
@@ -69,6 +70,11 @@ impl Stand {
     /// `isDisabled`
     fn closed(&self, slot: usize) -> bool {
         self.disabled & 1 << FILTER[slot] != 0 || slot < 2 && !self.arms()
+    }
+
+    /// Hit for the last time.
+    pub fn broken(&self) -> bool {
+        self.gone
     }
 
     pub fn pose_changed(&self, i: usize) -> bool {
@@ -215,17 +221,20 @@ impl TenantRuntime {
         let health = m.health;
         let protected = m.ext.as_ref().is_some_and(|e| e.invulnerable);
         let Some(s) = m.keep.as_mut().and_then(|k| k.stand.as_mut()) else { return MobHurt::default() };
-        let dies = |hurt: bool| MobHurt { hurt, fresh: false, died: true };
+        let dies = |s: &mut Stand, hurt: bool| {
+            s.gone = true;
+            MobHurt { hurt, fresh: false, died: true }
+        };
         if is(tag::BYPASSES_INVULNERABILITY) {
             s.how = Break::Gone;
-            return dies(false);
+            return dies(s, false);
         }
         if protected && player != Some(1) || s.marker() {
             return MobHurt::default();
         }
         if is(tag::IS_EXPLOSION) {
             s.how = Break::Equipment;
-            return dies(false);
+            return dies(s, false);
         }
         // causeDamage
         let loses = |g: &mut TenantInner, n: f32| {
@@ -233,8 +242,8 @@ impl TenantRuntime {
             if left <= 0.5 {
                 if let Some(s) = g.mobs[i].keep.as_mut().and_then(|k| k.stand.as_mut()) {
                     s.how = Break::Equipment;
+                    return dies(s, false);
                 }
-                return dies(false);
             }
             g.mobs[i].health = left;
             MobHurt::default()
@@ -256,8 +265,9 @@ impl TenantRuntime {
         let id = m.entity_id;
         if player == Some(1) {
             s.how = Break::Gone;
+            let r = dies(s, true);
             self.stand_breaks(g, i);
-            return dies(true);
+            return r;
         }
         if now - s.last_hit > 5 && !kills {
             s.last_hit = now;
@@ -265,8 +275,9 @@ impl TenantRuntime {
             return MobHurt { hurt: true, fresh: false, died: false };
         }
         s.how = Break::All;
+        let r = dies(s, true);
         self.stand_breaks(g, i);
-        dies(true)
+        r
     }
 
     /// Its particles, and the sound when nothing falls out.

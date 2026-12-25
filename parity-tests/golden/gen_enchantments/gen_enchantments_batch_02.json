@@ -415,7 +415,7 @@
   "content_sha256": "59bade9680a652ab96a3a6f35497cde54a5f7cd4345cedb7db30861956ee7422",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-07T21:05:56.678300+00:00",
+  "recorded_at": "2026-12-25T14:40:31.139426+00:00",
   "scenario_id": "gen_enchantments_batch_02",
   "scenario_sha256": "970209a40c5e610a29cb450bf833ec0a236cb5fe8e43430776cde395c5ff91d8",
   "schema_version": 1

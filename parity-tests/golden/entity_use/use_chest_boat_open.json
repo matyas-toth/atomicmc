@@ -130,8 +130,8 @@
   "content_sha256": "6987d673cc392e4b39046d0657e05fab3bc82fee8d51e39339e74ff4e4c550be",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T12:32:04.928352+00:00",
+  "recorded_at": "2026-12-25T14:40:30.969818+00:00",
   "scenario_id": "use_chest_boat_open",
-  "scenario_sha256": "a6c855d8cb60053402314bd7fd4f4865c4409869b5f700486ce0174901937bbf",
+  "scenario_sha256": "f960c76fe9a2794e42977c6d5c4f397146cb5c611b1ec509f8d658fa876a49a9",
   "schema_version": 1
 }

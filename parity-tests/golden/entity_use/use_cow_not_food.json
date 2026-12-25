@@ -62,8 +62,8 @@
   "content_sha256": "8e0ef575d3e6c030bf30cbc9aea6f4fbf4ddfa55aa2db9320409821d74eee26a",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T12:32:04.836054+00:00",
+  "recorded_at": "2026-12-25T14:40:30.874796+00:00",
   "scenario_id": "use_cow_not_food",
-  "scenario_sha256": "731fb6c5fbe4e1cfb4fa4561d651743b60d29ca46bafeb8f53a8fdd4a4da9227",
+  "scenario_sha256": "ada939f5f23ef14947c3ec6cbd16606ea6e076b773b47faad5a94b084db2365b",
   "schema_version": 1
 }

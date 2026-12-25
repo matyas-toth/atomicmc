@@ -305,7 +305,7 @@
   "content_sha256": "b397a110a9a067ffe805f070913d5d0774ff966502c4f32c6bf9806dd407aabf",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-08T01:17:39.909811+00:00",
+  "recorded_at": "2026-12-25T14:40:31.102367+00:00",
   "scenario_id": "gen_blocks_batch_05",
   "scenario_sha256": "dd9a1e1314cb98d802fbee3717ecb9f572f8685e8f5422f0cfdbfe932847b214",
   "schema_version": 1

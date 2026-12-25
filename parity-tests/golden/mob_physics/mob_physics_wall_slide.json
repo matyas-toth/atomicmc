@@ -88,7 +88,7 @@
   "content_sha256": "c57137138b1f59325c0b172c074484f07a8a6953d78ef987c4d5f77798361ef2",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T06:59:54.614346+00:00",
+  "recorded_at": "2026-12-25T14:40:30.554200+00:00",
   "scenario_id": "mob_physics_wall_slide",
   "scenario_sha256": "9fc5511782709441a8c39bf8b52846823d934d014b1cb65396c7bab5162ba9b2",
   "schema_version": 1

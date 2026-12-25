@@ -58,6 +58,7 @@ fn is_food(kind: &str, s: &ItemStack) -> bool {
         "mooshroom" => "cow",
         "donkey" | "mule" | "zombie_horse" | "skeleton_horse" => "horse",
         "trader_llama" => "llama",
+        "tadpole" => "frog",
         k => k,
     };
     !s.is_empty() && vdata::tag("item", &format!("{kind}_food")).contains(&name(s))
@@ -187,23 +188,33 @@ impl TenantRuntime {
             if !near(&super::dispenser::mob_box(m)) || mode == 3 {
                 return;
             }
-            if m.def().name == "armor_stand" {
+            if m.def().name == "armor_stand" && pkt.action == 2 {
                 let at = pkt.target.map_or(0.0, |t| t[1] as f64);
-                if pkt.action != 2 {
-                    return;
-                }
                 self.use_armor_stand(g, eid, pkt.entity_id, hand, at)
             } else if pkt.action != 0 {
                 return;
             } else {
+                let before = g.subject(pkt.entity_id);
                 let mut u = Use { g: &mut *g, eid, id: pkt.entity_id, hand, s, sneaking: pkt.sneaking };
                 let r = self.use_on_mob(&mut u);
+                if r.consumes() {
+                    if let Some(e) = u.g.subject(u.id).or(before) {
+                        self.criterion_entity(u.g, eid, "player_interacted_with_entity", &e, &s);
+                    }
+                }
                 if r.consumes() {
                     r
                 } else {
                     self.item_on_living(&mut u)
                 }
             }
+        } else if let Some(e) = g.generic_entities.iter().find(|e| e.entity_id == pkt.entity_id && e.dimension == dim) {
+            let t = &super::entity_data::VANILLA_ENTITY_TYPES[e.entity_type_id as usize];
+            let (w, h) = if t.name == "interaction" { (e.value("width"), e.value("height")) } else { (t.width as f64, t.height as f64) };
+            if pkt.action != 0 || mode == 3 || !near(&atomic_world::physics::Aabb::of_entity(e.x, e.y, e.z, w, h)) {
+                return;
+            }
+            self.use_thing(g, eid, pkt.entity_id, hand, pkt.sneaking)
         } else {
             return;
         };
@@ -227,6 +238,10 @@ impl TenantRuntime {
         let kind = atomic_data::entity_def(v.entity_type_id).map_or("", |d| d.name);
         let boat = v.kind == VehicleKind::Boat;
         let storage = v.container.is_some();
+        let r = self.use_with_lead(g, eid, id, hand, sneaking).unwrap_or_else(|| self.use_lead(g, eid, id, hand));
+        if r != R::Pass {
+            return r;
+        }
         // AbstractChestBoat.interact: a seat first, the chest when sneaking or taken
         if boat && !sneaking && self.start_riding(g, eid, id, false) {
             return R::Success;
@@ -248,7 +263,7 @@ impl TenantRuntime {
             return R::Success;
         }
         if storage {
-            let title = Text::tr(format!("entity.minecraft.{kind}"), vec![]);
+            let title = g.entity_view(id).map_or(Text::lit(""), |v| v.display_name());
             self.open_menu(g, eid, menus::Kind::Storage(vec![menus::Store::Vehicle(id)]), &title);
             return R::Success;
         }
@@ -279,12 +294,22 @@ impl TenantRuntime {
                 return R::Pass;
             }
         }
+        if let Some(r) = self.use_with_lead(u.g, u.eid, u.id, u.hand, u.sneaking) {
+            return r;
+        }
         // Entity.interact: taking off saddles, armor and carpets
         if name(&u.s) == "shears" && !u.sneaking && self.can_shear_equipment(u) && self.shear_equipment(u) {
             return R::Success;
         }
+        let r = self.use_lead(u.g, u.eid, u.id, u.hand);
+        if r != R::Pass {
+            return r;
+        }
+        if u.kind() == "armor_stand" {
+            return R::Pass;
+        }
         let r = self.mob_interact(u);
-        if u.kind() == "hoglin" && r.consumes() {
+        if r.consumes() && u.g.mobs.iter().any(|m| m.entity_id == u.id) && u.kind() == "hoglin" {
             u.mm().ext_mut().persistence_required = true;
         }
         r
@@ -328,13 +353,12 @@ impl TenantRuntime {
             m.age = m.keep.as_ref().map_or(0, |k| k.forced_age);
         }
         m.is_baby = m.age < 0;
-        // forcedAgeTimer: hearts for a while
-        let at = [u.at().0, u.at().1 + 0.5, u.at().2];
-        self.send_particles(u.g, u.dim(), "happy_villager", at, 1, [0.2, 0.2, 0.2], 0.0);
     }
 
     /// `Animal.setInLove`
     fn fall_in_love(&self, u: &mut Use) {
+        let who = u.g.players.get(&u.eid).map(|p| p.uuid);
+        u.mm().keep_mut().love_cause = who;
         u.mm().love_ticks = 600;
         let who = u.g.players.get(&u.eid).map(|p| p.uuid);
         u.mm().keep_mut().love_cause = who;
@@ -355,6 +379,10 @@ impl TenantRuntime {
     /// `Animal.mobInteract`: feeding.
     fn feed(&self, u: &mut Use) -> R {
         let kind = u.kind();
+        // HappyGhast.canFallInLove
+        if kind == "happy_ghast" && !u.m().is_baby {
+            return R::Pass;
+        }
         if !is_food(kind, &u.s) {
             return R::Pass;
         }
@@ -497,6 +525,10 @@ impl TenantRuntime {
             if s.is_empty() || vdata::require("item_equip")[name(&s)][3].as_bool() != Some(true) {
                 continue;
             }
+            if let Some(e) = u.g.subject(u.id) {
+                // Paper has already moved the item into the world by then, so there is none to look at.
+                self.criterion_entity(u.g, u.eid, "player_sheared_equipment", &e, &ItemStack::EMPTY);
+            }
             let creative = u.g.players.get(&u.eid).is_some_and(|p| p.gamemode == 1);
             if s.enchant_level_by_name("binding_curse") > 0 && !creative {
                 continue;
@@ -507,8 +539,8 @@ impl TenantRuntime {
             u.mm().ext_mut().persistence_required = true;
             let sound = vdata::require("item_equip")[name(&s)][4].as_str().unwrap_or("item.shears.snip");
             self.mob_voice(u, sound, 1.0, 1.0);
-            let (at, h) = (u.at(), crate::mob::dims(u.m()).1);
-            self.spawn_dropped_item_locked(u.g, u.dim(), s, at.0, at.1 + h, at.2);
+            let (at, o) = (u.at(), super::riding::seat_middle(u.m()));
+            self.spawn_dropped_item_locked(u.g, u.dim(), s, at.0 + o[0], at.1 + o[1], at.2 + o[2]);
             return true;
         }
         false
@@ -561,9 +593,9 @@ impl TenantRuntime {
                 self.fill(u, item("milk_bucket"));
                 R::Success
             }
-            "goat" => {
+            "goat" | "sniffer" => {
                 let r = self.feed(u);
-                // Goat.mobInteract adds one to that of the animal
+                // Goat and Sniffer.mobInteract add one to that of the animal
                 if r.consumes() {
                     self.eating_sound(u);
                 }
@@ -603,9 +635,10 @@ impl TenantRuntime {
             }
             "axolotl" | "cod" | "salmon" | "pufferfish" | "tropical_fish" | "tadpole" => {
                 if kind == "tadpole" && is_food(kind, &u.s) {
-                    let left = -u.m().age;
+                    // It grows by a tenth of what is left until it is a frog.
+                    let left = 24000 - u.m().age;
                     self.use_up(u);
-                    self.age_up(u, (left / 20) / 10, false);
+                    u.mm().age += (left / 20) / 10 * 20;
                     return R::Success;
                 }
                 if n == "water_bucket" {
@@ -678,7 +711,14 @@ impl TenantRuntime {
                     u.mm().wear(0, ItemStack::EMPTY);
                     u.mm().owner_uuid = None;
                     u.g.play_sound(u.dim(), u.at(), "entity.allay.item_taken", 6, 2.0, 1.0, Some(u.eid), self.compression());
-                    self.give_or_drop(u.g, u.eid, has);
+                    // The allay waves it goodbye.
+                    let wave = atomic_protocol::types::build_packet(atomic_protocol::ids::play_cb::ANIMATE, self.compression(), |w| {
+                        w.write_varint(u.id);
+                        w.write_u8(0);
+                    });
+                    u.g.to_watchers(u.id, wave);
+                    let left = u.g.players.get_mut(&u.eid).map_or(0, |p| p.inventory.add_stack(has));
+                    let _ = left;
                     return R::Success;
                 }
                 R::Pass
@@ -707,6 +747,7 @@ impl TenantRuntime {
                 let s = one(&u.s);
                 self.use_up(u);
                 u.mm().wear(1, s);
+                u.mm().always_drop(1);
                 u.mm().keep_mut().admiring = 119;
                 stand_still(u.mm());
                 R::Success
@@ -741,6 +782,9 @@ impl TenantRuntime {
             let x = m.ext_mut();
             super::attributes::get_mut(&mut x.attributes, super::attributes::attr::MAX_HEALTH).base = Some(40.0);
             m.health = 40.0;
+        }
+        if let Some(e) = u.g.subject(u.id) {
+            self.criterion_entity(u.g, eid, "tame_animal", &e, &ItemStack::EMPTY);
         }
     }
 
@@ -807,6 +851,7 @@ impl TenantRuntime {
             if let Some(c) = dye(&u.s) {
                 if c != u.m().color {
                     u.mm().color = c;
+                    u.mm().ext_mut().persistence_required = true;
                     self.use_up(u);
                     return R::Success;
                 }
@@ -861,9 +906,10 @@ impl TenantRuntime {
         }
         if vdata::tag("item", "parrot_poisonous_food").contains(&n) {
             self.use_up(u);
-            let at = u.at();
+            u.mm().ext_mut().effects.add(crate::combat::effect_id::POISON, 0, 900);
+            let at = u.g.players.get(&u.eid).map_or((0.0, 0.0), |p| (p.x, p.z));
             let i = u.i();
-            let r = self.hurt_mob_at(u.g, i, f32::MAX, super::living::damage_id("player_attack"), Some((u.eid, at.0, at.2)));
+            let r = self.hurt_mob_at(u.g, i, f32::MAX, super::living::damage_id("player_attack"), Some((u.eid, at.0, at.1)));
             if r.died {
                 let now = u.g.meta.world_age as u64;
                 let interner = self.interner.clone();
@@ -905,6 +951,9 @@ impl TenantRuntime {
                 c.put("AgeLocked", Tag::Byte(0));
             }
         }
+        for (k, v) in super::components::bucketed(kind, m.variant) {
+            b.set_component(k, &format!("\"{v}\""));
+        }
         b.set_component("bucket_entity_data", &super::nbt::to_snbt(&Tag::Compound(c)));
         let sound = match kind {
             "axolotl" => "item.bucket.fill_axolotl",
@@ -912,6 +961,7 @@ impl TenantRuntime {
             _ => "item.bucket.fill_fish",
         };
         self.mob_voice(u, sound, 1.0, 1.0);
+        self.criterion_item(u.g, u.eid, "filled_bucket", &b);
         self.fill(u, b);
         let i = u.i();
         u.g.mobs.remove(i);
@@ -1078,6 +1128,10 @@ impl TenantRuntime {
         if !ate {
             return R::Pass;
         }
+        // openMouth, which llamas do without
+        if !kind.contains("llama") {
+            u.mm().keep_mut().mouth = 1;
+        }
         let sound = match kind {
             "horse" => Some("entity.horse.eat"),
             "donkey" => Some("entity.donkey.eat"),
@@ -1097,6 +1151,12 @@ impl TenantRuntime {
     /// `AbstractHorse.makeMad`
     fn make_mad(&self, u: &mut Use) {
         let kind = u.kind();
+        if u.m().keep.as_ref().is_some_and(|k| k.rears > 0) {
+            return;
+        }
+        if matches!(kind, "horse" | "donkey" | "mule") {
+            u.mm().keep_mut().rears = 20;
+        }
         self.horse_angry(u.g, u.id, kind);
     }
 
@@ -1122,6 +1182,9 @@ impl TenantRuntime {
                 m.owner_uuid = Some(who);
                 m.extra = MobExtra::Tamed { owner_eid: rider };
                 g.to_watchers(id, encode_entity_event(id, 7, self.compression()));
+                if let Some(e) = g.subject(id) {
+                    self.criterion_entity(g, rider, "tame_animal", &e, &ItemStack::EMPTY);
+                }
                 return;
             }
             g.mobs[i].keep_mut().temper = (temper + 5).min(max);
@@ -1218,8 +1281,13 @@ impl TenantRuntime {
     /// Timers of things players started: piglins looking at gold, villagers being cured.
     pub(crate) fn tick_kept(&self, g: &mut TenantInner, id: i32) {
         let Some(i) = g.mobs.iter().position(|m| m.entity_id == id) else { return };
+        let idle = g.mobs[i].no_ai();
         let Some(k) = g.mobs[i].keep.as_mut() else { return };
-        if k.admiring > 0 {
+        if k.mouth > 0 {
+            k.mouth = if k.mouth >= 30 { 0 } else { k.mouth + 1 };
+        }
+        k.rears = k.rears.saturating_sub(1);
+        if k.admiring > 0 && !idle {
             k.admiring -= 1;
             if k.admiring == 0 {
                 self.barter(g, i);
@@ -1271,6 +1339,11 @@ impl TenantRuntime {
                     if let Some(p) = who {
                         super::villager::cured(m, p);
                     }
+                    let healer = who.and_then(|u| g.players.values().find(|p| p.uuid == u)).map(|p| p.entity_id);
+                    if let Some(p) = healer {
+                        self.criterion(g, p, "cured_zombie_villager", &|_, _, _| true);
+                    }
+                    let Some(m) = g.mobs.iter_mut().find(|m| m.entity_id == n) else { return };
                     let nausea = atomic_data::status_effect_by_name("nausea").map_or(9, |d| d.id);
                     m.ext_mut().effects.add(nausea, 0, 200);
                     let at = BlockPos::new(m.x.floor() as i32, m.y.floor() as i32, m.z.floor() as i32);

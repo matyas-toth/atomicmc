@@ -13,7 +13,7 @@
 //! When a tenant hibernates (0 players), this entire struct is flushed and dropped -> 0 B RAM, 0 CPU.
 
 use crate::combat::{
-    armor_enchant_mitigation, attack_cooldown_multiplier, knockback_vector, weapon_enchant_bonuses,
+    armor_enchant_mitigation,
     PlayerVitals,
 };
 use crate::inventory::PlayerInventory;
@@ -28,7 +28,7 @@ use crate::survival_persist::{
     build_player_survival_record, hydrate_block_entities, serialize_block_entities,
     SavedPlayerSurvival, TenantSurvivalSave,
 };
-use atomic_data::{entity_flags, item_flags};
+use atomic_data::item_flags;
 use atomic_protocol::ids::damage_type_id;
 use atomic_protocol::items::{self, ItemStack};
 use atomic_protocol::shared::SharedProtocolAssets;
@@ -123,7 +123,16 @@ pub struct ConnectedPlayer {
     pub last_hurt_mob: Option<(i32, u64)>,
     /// Ticks left until a silent client counts as loaded (`clientLoadedTimeoutTimer`, 0 = loaded).
     pub client_wait: u8,
+    /// When `attackStrengthTicker` was reset: with a swing or another item in the hand.
     pub last_attack_tick: u64,
+    pub last_main: i32,
+    pub adv: Box<crate::vanilla::advancements::Progress>,
+    /// Speed the server believes this body has from being pushed; the client moves it.
+    pub pushed: [f64; 2],
+    /// Velocity from being hit that the client still has to hear about.
+    pub shoved: Option<[f64; 3]>,
+    /// Bosses whose bar is on the screen.
+    pub bars: Vec<(i32, Uuid)>,
     /// `ServerPlayerGameMode` digging state (Paper lag-compensated ticks).
     pub dig: DigState,
     pub riding_vehicle: Option<i32>,
@@ -332,6 +341,8 @@ pub struct TenantInner {
     pub generic_entities: Vec<crate::mob_ai::GenericEntity>,
     /// NBT of vehicles, items and projectiles that no field of theirs holds.
     pub extras: FxHashMap<i32, Box<crate::vanilla::nbt::Compound>>,
+    /// Who is on whose lead.
+    pub leashes: crate::vanilla::leash::Leashes,
     /// Chunks whose first animals and structure mobs have been placed.
     pub populated: crate::mob::spawner::Populated,
     pub dying: Vec<crate::mob::life::Dying>,
@@ -475,7 +486,7 @@ impl TenantInner {
         for p in self.players.values() {
             players_map.insert(
                 p.uuid,
-                build_player_survival_record(p.uuid, p.dimension, &p.vitals, &p.inventory, &p.attributes, p.respawn, &p.tags),
+                build_player_survival_record(p.uuid, p.dimension, &p.vitals, &p.inventory, &p.attributes, p.respawn, &p.tags, &p.adv),
             );
         }
         let mut nether_deltas = Vec::new();
@@ -746,6 +757,7 @@ impl TenantRuntime {
                 campfires: FxHashSet::default(),
                 generic_entities: Vec::new(),
                 extras: FxHashMap::default(),
+                leashes: FxHashMap::default(),
                 populated,
                 dying: Vec::new(),
                 changed: Default::default(),
@@ -808,6 +820,14 @@ impl TenantRuntime {
         max_vd: i32,
         tx: crate::net::PacketTx,
     ) -> Result<PlayerJoinPlan, &'static str> {
+        // Somebody who is still here from another connection leaves first (duplicate_login).
+        let old: Vec<i32> = self.inner.lock().players.values().filter(|p| p.uuid == uuid).map(|p| p.entity_id).collect();
+        for eid in old {
+            if let Some(p) = self.inner.lock().players.get(&eid) {
+                let _ = p.tx.try_send(encode_play_disconnect_text(&Text::tr("multiplayer.disconnect.duplicate_login", vec![]), self.compression));
+            }
+            self.remove_player(eid, 0);
+        }
         let mut guard = self.inner.lock();
         if guard.players.len() >= guard.meta.max_players as usize {
             return Err("Server is full");
@@ -849,6 +869,7 @@ impl TenantRuntime {
         let mut restored_attributes = Vec::new();
         let mut restored_respawn = None;
         let mut restored_tags = Vec::new();
+        let mut adv = crate::vanilla::advancements::Progress::default();
 
         if let Some(sv) = guard.offline_survival.get(&uuid).cloned() {
             dimension = Dimension::from_u8(sv.dimension);
@@ -875,6 +896,7 @@ impl TenantRuntime {
             }
             restored_attributes = sv.attributes.clone();
             restored_tags = sv.tags.clone();
+            adv = crate::vanilla::advancements::Progress::load(&sv.advancements, &sv.recipes);
             restored_respawn = sv.respawn;
         }
 
@@ -979,6 +1001,11 @@ impl TenantRuntime {
                 last_hurt_mob: None,
                 client_wait: crate::vanilla::respawn::CLIENT_LOAD_TIMEOUT,
                 last_attack_tick: 0,
+                last_main: 0,
+                adv: Box::new(adv),
+                pushed: [0.0; 2],
+                shoved: None,
+                bars: Vec::new(),
                 dig: DigState::default(),
                 riding_vehicle: None,
                 is_gliding: false,
@@ -1107,6 +1134,7 @@ impl TenantRuntime {
                 &removed.attributes,
                 removed.respawn,
                 &removed.tags,
+                &removed.adv,
             ),
         );
         guard.survival_dirty = true;
@@ -1147,7 +1175,7 @@ impl TenantRuntime {
         }
         let eid = self.alloc_entity_id();
         let uuid = Uuid::new_v4();
-        guard.dropped_items.push(DroppedItemEntity { no_gravity: false,
+        guard.dropped_items.push(DroppedItemEntity { no_gravity: false, fall_distance: 0.0,
             entity_id: eid,
             uuid,
             dimension: dim,
@@ -1213,7 +1241,7 @@ impl TenantRuntime {
         // PrimedTnt(level, x, y, z, owner): random horizontal kick + 0.2 up
         let ang = rnd_unit(eid as u64 ^ 0x7A7) * std::f64::consts::TAU;
         let (vx, vy, vz) = (-ang.sin() * 0.02, 0.2, -ang.cos() * 0.02);
-        guard.primed_tnts.push(PrimedTntEntity { no_gravity: false,
+        guard.primed_tnts.push(PrimedTntEntity { no_gravity: false, fall_distance: 0.0,
             entity_id: eid,
             uuid,
             dimension: dim,
@@ -1551,6 +1579,7 @@ impl TenantRuntime {
                 }
             }
 
+            let left = guard.players.get(&entity_id).map(|p| (p.dimension, [p.x, p.y, p.z]));
             if let Some(p) = guard.players.get_mut(&entity_id) {
                 // The new dimension's chunks stream through the paced sender.
                 p.chunk_sender.pending.clear();
@@ -1567,6 +1596,9 @@ impl TenantRuntime {
             }
             guard.survival_dirty = true;
             guard.unpin_unseen();
+            if let Some((from, at)) = left {
+                self.changed_dimension(&mut guard, entity_id, from, at);
+            }
 
             let _ = tx.try_send(encode_set_center_chunk(nc.x, nc.z, comp));
             let _ = tx.try_send(encode_set_render_distance(vd, comp));
@@ -2004,6 +2036,11 @@ impl TenantRuntime {
                     disabled = true;
                 }
             }
+            let from = attacker_eid.and_then(|a| guard.subject(a));
+            self.criterion(guard, target_eid, "entity_hurt_player", &|g, w, me| {
+                use crate::vanilla::advancements::Blow;
+                Blow { kind: damage_type, direct: from.as_ref(), source: from.as_ref(), dealt: raw_damage, blocked: true }.matches(g, &w["damage"], me.pos)
+            });
             // Entity events: 29 shield block, 30 shield disabled
             guard.to_watchers(target_eid, encode_entity_event(target_eid, if disabled { 30 } else { 29 }, comp));
             return false;
@@ -2044,6 +2081,8 @@ impl TenantRuntime {
                 }
             }
             if saved_by_totem {
+                let totem = ItemStack::new(atomic_data::item_id_by_name("totem_of_undying").unwrap_or(0) as i32, 1);
+                self.criterion_item(guard, target_eid, "used_totem", &totem);
                 guard.to_watchers(target_eid, encode_entity_event(target_eid, 35, comp));
             }
         }
@@ -2150,27 +2189,7 @@ impl TenantRuntime {
     /// Handle melee combat (`INTERACT` action=1 Attack) AND mob interaction (action=0 feeding/breeding/shearing).
     pub fn handle_interact(&self, attacker_eid: i32, pkt: &InteractPacket, interner: &SectionInterner) {
         let mut guard = self.inner.lock();
-        let now_tick = guard.meta.world_age.max(0) as u64;
-        let Some((dim, ax, ay, az, held_item, held_slot, gamemode, sprinting, falling, is_dead, last_atk, melee_eff)) =
-            guard.players.get(&attacker_eid).map(|p| {
-                (
-                    p.dimension,
-                    p.x,
-                    p.y,
-                    p.z,
-                    p.inventory.hotbar_slot(p.held_slot),
-                    p.held_slot,
-                    p.gamemode,
-                    p.vitals.is_sprinting,
-                    !p.on_ground && p.vitals.fall_distance > 0.1,
-                    p.vitals.is_dead,
-                    p.last_attack_tick,
-                    p.vitals.melee_effect_modifier(),
-                )
-            })
-        else {
-            return;
-        };
+        let is_dead = guard.players.get(&attacker_eid).is_none_or(|p| p.vitals.is_dead);
         if is_dead {
             return;
         }
@@ -2184,232 +2203,7 @@ impl TenantRuntime {
             return;
         }
 
-        let elapsed_ticks = if last_atk == 0 { 100 } else { now_tick.saturating_sub(last_atk) };
-        let cd_mult = attack_cooldown_multiplier(elapsed_ticks, held_item.item_id);
-        let raw_base = (items::attack_damage(held_item.item_id) + melee_eff).max(0.5);
-        let base_dmg = raw_base * cd_mult;
-        let dmg_core = if falling && cd_mult > 0.9 { base_dmg * 1.5 } else { base_dmg };
-        let dmg_seed = now_tick.wrapping_mul(6364136223846793005) ^ (pkt.entity_id as u64);
-
-        if let Some(p) = guard.players.get_mut(&attacker_eid) {
-            p.last_attack_tick = now_tick;
-            p.vitals.add_exhaustion(0.1);
-            if gamemode == 0 {
-                let slot_idx = 36 + (held_slot as usize % 9);
-                if p.inventory.slots[slot_idx].max_damage() > 0 {
-                    p.inventory.slots[slot_idx].apply_durability_damage(1, dmg_seed);
-                }
-            }
-        }
-
-        // Case 1: Attacking another Player (PvP)
-        if let Some((vx, vy, vz, vdim)) = guard
-            .players
-            .get(&pkt.entity_id)
-            .map(|v| (v.x, v.y, v.z, v.dimension))
-        {
-            if pkt.entity_id == attacker_eid || vdim != dim || !guard.settings.pvp {
-                return;
-            }
-            let dist_sq = (vx - ax).powi(2) + (vy - ay).powi(2) + (vz - az).powi(2);
-            if dist_sq <= 36.0 {
-                let (ench_dmg, kb_lvl, fire_t, _) = weapon_enchant_bonuses(held_item, false, false);
-                let total_dmg = dmg_core + ench_dmg * cd_mult;
-                let (mut kx, ky, mut kz) = knockback_vector(ax, az, vx, vz, sprinting);
-                if kb_lvl > 0 {
-                    let scale = 1.0 + 0.5 * (kb_lvl as f64);
-                    kx *= scale;
-                    kz *= scale;
-                }
-                if fire_t > 0 {
-                    if let Some(vp) = guard.players.get_mut(&pkt.entity_id) {
-                        vp.vitals.fire_ticks = vp.vitals.fire_ticks.max(fire_t);
-                    }
-                }
-                self.damage_player_locked(
-                    &mut guard,
-                    pkt.entity_id,
-                    total_dmg,
-                    damage_type_id::PLAYER_ATTACK,
-                    Some(attacker_eid),
-                    Some((kx, ky, kz)),
-                );
-            }
-            return;
-        }
-
-        // Case 1b: Attacking a VehicleEntity (Boat / Minecart) -> destroy & drop item!
-        if let Some(vidx) = guard
-            .vehicles
-            .iter()
-            .position(|v| v.entity_id == pkt.entity_id && v.dimension == dim)
-        {
-            let v = guard.vehicles.remove(vidx);
-            for r in guard.riding.passengers(v.entity_id).to_vec() {
-                self.stop_riding(&mut guard, r);
-            }
-            let drop_name = atomic_data::entity_def(v.entity_type_id)
-                .map(|d| d.name)
-                .unwrap_or("oak_boat");
-            if let Some(iid) = items::item_from_name(drop_name) {
-                self.spawn_dropped_item_locked(
-                    &mut guard,
-                    dim,
-                    ItemStack::new(iid, 1),
-                    v.x,
-                    v.y + 0.2,
-                    v.z,
-                );
-            }
-            return;
-        }
-
-        // Case 2: Attacking ANY of the 151 Mob / Entity types (PvE + End Crystal detonation!)
-        let mob_idx = guard
-            .mobs
-            .iter()
-            .position(|m| m.entity_id == pkt.entity_id && m.dimension == dim);
-        if let Some(idx) = mob_idx {
-            if guard.mobs[idx].def().name == "end_crystal" {
-                let ec = guard.mobs.remove(idx);
-                let pos = BlockPos::new(ec.x.floor() as i32, ec.y.floor() as i32, ec.z.floor() as i32);
-                let _ = pos;
-                let blast = Blast::new(6.0, Interaction::Block).by(Some(attacker_eid));
-                self.explode(&mut guard, dim, (ec.x, ec.y, ec.z), blast, interner);
-                return;
-            }
-            self.player_attack_mob_locked(&mut guard, attacker_eid, idx, held_item, raw_base, elapsed_ticks, dmg_seed, interner);
-        }
-    }
-
-    /// Vanilla `Player.attack` against a mob: cooldown-scaled damage, enchantment bonus,
-    /// critical hits, sprint/enchantment knockback along the attacker's yaw, and sweeping.
-    #[allow(clippy::too_many_arguments)]
-    fn player_attack_mob_locked(
-        &self,
-        guard: &mut TenantInner,
-        attacker_eid: i32,
-        idx: usize,
-        held_item: ItemStack,
-        attack_damage: f32,
-        elapsed_ticks: u64,
-        dmg_seed: u64,
-        interner: &SectionInterner,
-    ) {
-        let Some(p) = guard.players.get(&attacker_eid) else { return };
-        let (ax, ay, az, yaw, on_ground, sprinting, dim) = (p.x, p.y, p.z, p.yaw, p.on_ground, p.vitals.is_sprinting, p.dimension);
-        let in_water = guard
-            .world_for(dim)
-            .is_some_and(|w| blocks::is_water_or_waterlogged(w.get_block(BlockPos::new(ax.floor() as i32, ay.floor() as i32, az.floor() as i32))));
-        let can_crit = p.vitals.fall_distance > 0.0
-            && !on_ground
-            && !in_water
-            && p.riding_vehicle.is_none()
-            && !p.vitals.effects.has(crate::combat::effect_id::BLINDNESS);
-        let (mx, my, mz) = {
-            let m = &guard.mobs[idx];
-            (m.x, m.y, m.z)
-        };
-        if (mx - ax).powi(2) + (my - ay).powi(2) + (mz - az).powi(2) > 36.0 {
-            return;
-        }
-        let enchant_bonus = |m: &WorldMob| weapon_enchant_bonuses(held_item, m.is_undead(), m.is_arthropod()).0;
-        let (_, kb_lvl, fire_t, looting_lvl) = {
-            let m = &guard.mobs[idx];
-            weapon_enchant_bonuses(held_item, m.is_undead(), m.is_arthropod())
-        };
-        // getAttackStrengthScale(0.5)
-        let delay = items::attack_cooldown_ticks(held_item.item_id).max(1.0);
-        let scale = ((elapsed_ticks as f32 + 0.5) / delay).clamp(0.0, 1.0);
-        let mut f = attack_damage * (0.2 + scale * scale * 0.8);
-        let f1 = enchant_bonus(&guard.mobs[idx]) * scale;
-        if f <= 0.0 && f1 <= 0.0 {
-            return;
-        }
-        let strong = scale > 0.9;
-        let sprint_kb = sprinting && strong;
-        let crit = strong && can_crit && !sprinting;
-        if crit {
-            f *= 1.5;
-        }
-        let is_sword = items::item_name(held_item.item_id).ends_with("_sword");
-        let sweep = strong && !crit && !sprint_kb && on_ground && is_sword;
-        let target_eid = guard.mobs[idx].entity_id;
-        let r = self.hurt_mob_at(guard, idx, f + f1, damage_type_id::PLAYER_ATTACK, Some((attacker_eid, ax, az)));
-        if !r.hurt {
-            return;
-        }
-        let (sin, cos) = ((yaw as f64).to_radians().sin(), (yaw as f64).to_radians().cos());
-        let f4 = kb_lvl as f64 + if sprint_kb { 1.0 } else { 0.0 };
-        if f4 > 0.0 {
-            let og = crate::vanilla::cmd_misc::mob_on_ground(guard, idx);
-            crate::vanilla::cmd_misc::mob_knockback(&mut guard.mobs[idx], og, f4 * 0.5, sin, -cos);
-            if let Some(p) = guard.players.get_mut(&attacker_eid) {
-                p.vitals.is_sprinting = false;
-            }
-        }
-        if fire_t > 0 && (guard.mobs[idx].def().flags & entity_flags::FIRE_IMMUNE) == 0 {
-            let m = &mut guard.mobs[idx];
-            m.fire_ticks = m.fire_ticks.max(fire_t);
-        }
-        self.sync_mob_motion(guard, idx);
-        let mut died: Vec<i32> = Vec::new();
-        if r.died {
-            died.push(target_eid);
-        }
-        if sweep {
-            // f5 = 1 + sweeping_damage_ratio * f over living entities near the target
-            let lvl = held_item.enchant_level_by_name("sweeping_edge") as f32;
-            let ratio = if lvl > 0.0 { lvl / (lvl + 1.0) } else { 0.0 };
-            let f5 = 1.0 + ratio * f;
-            let tb = {
-                let m = &guard.mobs[idx];
-                let s = if m.is_baby { 0.5 } else { 1.0 };
-                let bb = atomic_world::physics::Aabb::of_entity(m.x, m.y, m.z, m.def().width as f64 * s, m.def().height as f64 * s);
-                atomic_world::physics::Aabb { min: [bb.min[0] - 1.0, bb.min[1] - 0.25, bb.min[2] - 1.0], max: [bb.max[0] + 1.0, bb.max[1] + 0.25, bb.max[2] + 1.0] }
-            };
-            let victims: Vec<i32> = guard
-                .mobs
-                .iter()
-                .filter(|m| {
-                    let s = if m.is_baby { 0.5 } else { 1.0 };
-                    m.entity_id != target_eid
-                        && m.dimension == dim
-                        && m.health > 0.0
-                        && atomic_world::physics::Aabb::of_entity(m.x, m.y, m.z, m.def().width as f64 * s, m.def().height as f64 * s).intersects(&tb)
-                        && (m.x - ax).powi(2) + (m.y - ay).powi(2) + (m.z - az).powi(2) < 9.0
-                })
-                .map(|m| m.entity_id)
-                .collect();
-            for veid in victims {
-                let Some(vi) = guard.mobs.iter().position(|m| m.entity_id == veid) else { continue };
-                let f6 = (f5 + enchant_bonus(&guard.mobs[vi])) * scale;
-                let vr = self.hurt_mob_at(guard, vi, f6, damage_type_id::PLAYER_ATTACK, Some((attacker_eid, ax, az)));
-                if vr.hurt {
-                    let og = crate::vanilla::cmd_misc::mob_on_ground(guard, vi);
-                    crate::vanilla::cmd_misc::mob_knockback(&mut guard.mobs[vi], og, 0.4, sin, -cos);
-                    self.sync_mob_motion(guard, vi);
-                    if vr.died {
-                        died.push(veid);
-                    }
-                }
-            }
-        }
-        for deid in died {
-            if let Some(di) = guard.mobs.iter().position(|m| m.entity_id == deid) {
-                let boss = guard.mobs[di].def().name;
-                if matches!(boss, "ender_dragon" | "wither") {
-                    let u = guard.mobs[di].uuid;
-                    guard.broadcast_dim(dim, encode_boss_event_remove(u, self.compression));
-                }
-                let lv = if deid == target_eid { looting_lvl } else { 0 };
-                self.kill_mob_locked(guard, di, Some(attacker_eid), lv, dmg_seed, interner);
-            }
-        }
-        if let Some(m) = guard.mobs.iter().find(|m| m.entity_id == target_eid && matches!(m.def().name, "ender_dragon" | "wither")) {
-            let (u, frac) = (m.uuid, (m.health / m.max_health().max(1.0)).clamp(0.0, 1.0));
-            guard.broadcast_dim(dim, encode_boss_event_health(u, frac, self.compression));
-        }
+        self.attack(&mut guard, attacker_eid, pkt.entity_id, interner);
     }
 
     /// Vanilla mob death: death event, loot (gated by `doMobLoot`), XP to the killing player,
@@ -2479,6 +2273,7 @@ impl TenantRuntime {
             let r = |k: u64| rnd_unit(seed ^ (k << 40) ^ eid as u64);
             let v = ((r(1) * 0.2 - 0.1) * 2.0, r(2) * 0.2 * 2.0, (r(3) * 0.2 - 0.1) * 2.0);
             guard.xp_orbs.push(crate::mob_ai::ExperienceOrbEntity {
+                no_gravity: false, fall_distance: 0.0,
                 entity_id: eid,
                 uuid,
                 dimension: dim,
@@ -2531,7 +2326,7 @@ impl TenantRuntime {
         fixed: Option<(i32, Uuid)>,
     ) -> i32 {
         let (eid, uuid) = fixed.unwrap_or_else(|| (self.alloc_entity_id(), Uuid::new_v4()));
-        guard.falling_blocks.push(crate::mob_ai::FallingBlockEntity { no_gravity: false,
+        guard.falling_blocks.push(crate::mob_ai::FallingBlockEntity { no_gravity: false, fall_distance: 0.0,
             entity_id: eid,
             uuid,
             dimension: dim,
@@ -2616,7 +2411,7 @@ impl TenantRuntime {
                 eid: p.entity_id,
                 dim: p.dimension,
                 pos: [p.x, p.y, p.z],
-                eye: if p.pose == 5 { 1.27 } else { 1.62 },
+                eye: if p.pose == 5 { 1.27f32 as f64 } else { 1.62f32 as f64 },
                 active: !p.vitals.is_dead && p.gamemode != 3,
             })
             .collect();
@@ -3012,6 +2807,9 @@ impl TenantRuntime {
             let player_ids: Vec<i32> = guard.players.keys().copied().collect();
             let mut env_hits: Vec<(i32, f32, i32)> = Vec::new();
             let mut dig_checks: Vec<i32> = Vec::new();
+            if !runs_normally {
+                guard.players.values_mut().for_each(|p| p.pushed = [0.0; 2]);
+            }
             for eid in player_ids {
                 let Some((dim, x, y, z, gm)) = guard
                     .players
@@ -3226,11 +3024,20 @@ impl TenantRuntime {
         {
             let t0 = Instant::now();
             self.tick_mobs(&mut guard, global_tick, interner);
+            self.tick_leashes(&mut guard);
             // Players tick with their connections, after the levels.
             let ids: Vec<i32> = guard.players.keys().copied().collect();
             for eid in ids {
                 self.player_push(&mut guard, eid);
+                if let Some(p) = guard.players.get_mut(&eid) {
+                    let now = p.inventory.hotbar_slot(p.held_slot).item_id;
+                    if now != p.last_main {
+                        (p.last_main, p.last_attack_tick) = (now, global_tick);
+                    }
+                }
             }
+
+            self.send_mob_changes(&mut guard, global_tick, interner);
 
             // 5a. Boats and minecarts (AbstractBoat.tick / OldMinecartBehavior)
             if !guard.vehicles.is_empty() {
@@ -3240,6 +3047,9 @@ impl TenantRuntime {
                     let Some(vi) = guard.vehicles.iter().position(|v| v.entity_id == id) else { continue };
                     let vdim = guard.vehicles[vi].dimension;
                     let boat = guard.vehicles[vi].kind == VehicleKind::Boat;
+                    let ph = &mut guard.vehicles[vi].phys;
+                    ph.hurt_time = (ph.hurt_time - 1).max(0);
+                    ph.damage = (ph.damage - 1.0).max(0.0);
                     let mut eject = false;
                     let mut prime = false;
                     // A boat with a player at the oars is moved by that client (MOVE_VEHICLE).
@@ -3512,6 +3322,7 @@ impl TenantRuntime {
         timings.furnaces_ns += t0.elapsed().as_nanos() as u64;
         } // end runs_normally (sections 4-6)
         self.track_entities(&mut guard);
+        self.tick_advancements(&mut guard);
         self.sync_players(&mut guard);
         self.sync_waypoints(&mut guard);
         self.send_acks(&mut guard);

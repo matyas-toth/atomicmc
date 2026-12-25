@@ -164,6 +164,7 @@ pub struct Hypervisor {
 impl Hypervisor {
     pub fn new(config: HypervisorConfig) -> Result<Arc<Self>, atomic_storage::StorageError> {
         let store = Arc::new(AtomicStore::open(&config.data_dir, config.storage_shards)?);
+        crate::vanilla::components::install();
         let protocol_assets = Arc::new(SharedProtocolAssets::build(config.compression_threshold));
         let interner = Arc::new(SectionInterner::new());
         let wire_cache = Arc::new(SharedChunkWireCache::new(config.wire_cache_entries));

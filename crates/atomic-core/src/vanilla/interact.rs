@@ -1372,6 +1372,23 @@ impl TenantRuntime {
                 self.consume_hand(g, eid, hand);
                 Use::Success
             }
+            "lead" => {
+                if self.tie_to_fence(g, eid, pos) {
+                    Use::Success
+                } else {
+                    Use::Pass
+                }
+            }
+            "painting" => {
+                if c.face.offset().1 != 0 {
+                    return Use::Fail;
+                }
+                if !self.hang_painting(g, dim, pos, c.face) {
+                    return Use::Consume;
+                }
+                self.consume_hand(g, eid, hand);
+                Use::Success
+            }
             "item_frame" | "glow_item_frame" => {
                 let p = relative;
                 let w = g.world_for_mut(dim);
@@ -1516,6 +1533,7 @@ impl TenantRuntime {
         let place = if iname == "powder_snow_bucket" { "item.bucket.empty_powder_snow" } else { snd.place };
         self.block_sound(g, dim, pos, place, (snd.volume + 1.0) / 2.0, snd.pitch * 0.8, Some(eid));
         self.placed_block_entity(g, dim, pos, st, &stack, interner);
+        self.criterion_block(g, eid, "placed_block", pos, stack);
         if iname == "powder_snow_bucket" {
             if !Self::creative(g, eid) {
                 self.set_hand_item(g, eid, hand, item("bucket", 1));
@@ -1663,6 +1681,7 @@ impl TenantRuntime {
         };
         let at = g.players.get(&eid).map(|p| (p.x, p.y, p.z)).unwrap_or_default();
         g.play_sound(dim, at, snd, 6, 1.0, 1.0, Some(eid), self.compression);
+        self.criterion_item(g, eid, "filled_bucket", &item(filled, 1));
         self.fill_result(g, eid, hand, item(filled, 1));
         Use::Success
     }
@@ -1712,7 +1731,8 @@ impl TenantRuntime {
         }
         let Some(p) = done else { return Use::Fail };
         if let Some(m) = mob {
-            self.spawn_from_item(g, dim, m, (p.x as f64 + 0.5, p.y as f64, p.z as f64 + 0.5), &Compound::new());
+            let nbt = super::components::unbucketed(m, &self.hand_item(g, eid, hand));
+            self.spawn_from_item(g, dim, m, (p.x as f64 + 0.5, p.y as f64, p.z as f64 + 0.5), &nbt);
         }
         if !Self::creative(g, eid) {
             self.fill_result(g, eid, hand, item("bucket", 1));
@@ -1740,6 +1760,7 @@ impl TenantRuntime {
         if !(sneak && holding) {
             let r = self.block_use_item_on(g, c, interner);
             if r.consumes() {
+                self.criterion_block(g, c.eid, "item_used_on_block", c.pos, stack);
                 return r;
             }
             if r == Use::TryEmpty && c.hand == 0 {
@@ -1757,7 +1778,11 @@ impl TenantRuntime {
         if stack.is_empty() || cooling {
             return Use::Pass;
         }
-        self.item_use_on(g, c, interner)
+        let r = self.item_use_on(g, c, interner);
+        if r.consumes() {
+            self.criterion_block(g, c.eid, "item_used_on_block", c.pos, stack);
+        }
+        r
     }
 }
 

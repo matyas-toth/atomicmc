@@ -139,7 +139,7 @@
           "type51#1": {
             "4": "8:01",
             "5": "8:01",
-            "8": "7:01a80901003c0200ff"
+            "8": "7:01a80901003c0200"
           }
         },
         "events": [
@@ -158,10 +158,10 @@
       }
     }
   },
-  "content_sha256": "9668e47f2a555ba0b9282ce0467f3a97e0d579fcedeeb143715c1c96ad1ac9d0",
+  "content_sha256": "fb8c4ec64fdd5cd39b3747ab7a2ce3795901363108ffd8dee999cacb1a5ebb71",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T12:32:04.711849+00:00",
+  "recorded_at": "2026-12-25T15:11:07.111747+00:00",
   "scenario_id": "entity_firework_rocket",
   "scenario_sha256": "d8af175701f1d4cd2149f1b66a61fc6d361d66b2ad847825c005e5ae7fb74a67",
   "schema_version": 1

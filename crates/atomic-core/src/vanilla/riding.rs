@@ -132,6 +132,17 @@ fn seats(kind: &str) -> Option<&'static [[f64; 3]]> {
     })
 }
 
+/// `EntityAttachments.getAverage(PASSENGER)`: where saddles and armor fall off.
+pub(crate) fn seat_middle(m: &crate::mob_ai::WorldMob) -> [f64; 3] {
+    let (_, h, _) = crate::mob::dims(m);
+    let t = &super::entity_data::VANILLA_ENTITY_TYPES[m.entity_type_id as usize];
+    let k = h / t.height as f64;
+    match seats(t.name) {
+        Some(l) => [0, 1, 2].map(|i| l.iter().map(|s| s[i]).sum::<f64>() / l.len() as f64 * k),
+        None => [0.0, h, 0.0],
+    }
+}
+
 /// `EntityAttachment.VEHICLE`: how far above its feet something sits.
 fn seat_height(kind: &str) -> f64 {
     let off: f32 = match kind {
@@ -460,6 +471,8 @@ impl TenantRuntime {
         }
         self.send_effects_of(g, vehicle, rider, true);
         self.tell_passengers(g, vehicle, None);
+        let players: Vec<i32> = g.riding.passengers(vehicle).iter().copied().filter(|p| g.players.contains_key(p)).collect();
+        players.into_iter().for_each(|p| self.criterion(g, p, "started_riding", &|_, _, _| true));
         true
     }
 

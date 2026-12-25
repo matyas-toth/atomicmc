@@ -113,6 +113,8 @@ def _make_break_time_scenario(block: str, tool: str, expected_ticks: int, eff: i
             ctx.step_ticks(6)
             ctx.bot.send_dig(bx, by, bz, status=0)
             ctx.step_ticks(expected_ticks + 3)
+            # Paper measures digging in real time (lag compensation), and stepped ticks are short.
+            ctx.bot.drain(0.05 * (expected_ticks + 3))
             ctx.bot.send_dig(bx, by, bz, status=2)
             ctx.step_ticks(2)
             final_state = ctx.get_block(2, 0, 0)
@@ -120,6 +122,7 @@ def _make_break_time_scenario(block: str, tool: str, expected_ticks: int, eff: i
             ctx.record_check("broken_at_expected_time", final_state == "minecraft:air", kind="exact")
         else:
             ctx.step_ticks(expected_ticks + 3)
+            ctx.bot.drain(0.05 * (expected_ticks + 3))
             ctx.bot.send_dig(bx, by, bz, status=2)
             ctx.step_ticks(2)
             ctx.record_check("broken_at_expected_time", ctx.get_block(2, 0, 0) == "minecraft:air", kind="exact")
@@ -151,6 +154,7 @@ def _sc_drops_normal_vs_silk_touch(ctx: ScenarioContext) -> None:
             ctx.bot.send_dig(bx, by, bz, status=0)
             dig_t = 4 if blk == "glass" else 22
             ctx.step_ticks(dig_t)
+            ctx.bot.drain(0.05 * dig_t)  # digging is measured in real time
             ctx.bot.send_dig(bx, by, bz, status=2)
             ctx.step_ticks(4)
             # Inspect dropped item strictly around (bx, by, bz) so prior blocks cannot bleed in!
@@ -172,6 +176,7 @@ def _sc_fortune3_distribution(ctx: ScenarioContext) -> None:
         ctx.step_ticks(6)
         ctx.bot.send_dig(bx, by, bz, status=0)
         ctx.step_ticks(20)
+        ctx.bot.drain(0.05 * 20)
         ctx.bot.send_dig(bx, by, bz, status=2)
         ctx.step_ticks(4)
         resp = ctx.query_data_get("@e[type=item,limit=1,sort=nearest]", "Item.count")

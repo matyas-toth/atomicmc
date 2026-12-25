@@ -59,8 +59,8 @@
   "content_sha256": "bae9d8aeb96a69f309f1e2d00aeb5cf1a0dbffc27f4fb0438b2bf26ff36fe2a7",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T12:32:04.937899+00:00",
+  "recorded_at": "2026-12-25T15:05:12.026748+00:00",
   "scenario_id": "use_stand_disabled",
-  "scenario_sha256": "dc3a14c59548c5850f5c6bddb126cdffeabcec7e68d8261e0573ab248b48c27d",
+  "scenario_sha256": "a5c7bbcd75e9c7b5ef974725c0ce3ad4f144e8ccb42343cf3fccc13e59a479c7",
   "schema_version": 1
 }

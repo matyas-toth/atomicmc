@@ -46,6 +46,11 @@ pub struct SavedPlayerSurvival {
     pub respawn: Option<crate::vanilla::respawn::RespawnConfig>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tags: Vec<String>,
+    /// Advancement, criterion, when it was met
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub advancements: Vec<(String, String, i64)>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub recipes: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -471,6 +476,7 @@ pub fn build_player_survival_record(
     attributes: &[crate::vanilla::attributes::AttrOverride],
     respawn: Option<crate::vanilla::respawn::RespawnConfig>,
     tags: &[String],
+    adv: &crate::vanilla::advancements::Progress,
 ) -> SavedPlayerSurvival {
     let ender_chest = inv
         .ender_chest
@@ -500,5 +506,7 @@ pub fn build_player_survival_record(
         attributes: attributes.to_vec(),
         respawn,
         tags: tags.to_vec(),
+        advancements: adv.save(),
+        recipes: adv.recipes.iter().map(|r| r.to_string()).collect(),
     }
 }

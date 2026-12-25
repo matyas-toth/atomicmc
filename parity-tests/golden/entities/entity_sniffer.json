@@ -236,7 +236,7 @@
   "content_sha256": "dd2ff9e286964f482ef8a989fc03115cba5ead12e37ca8a3c2ab766a91d2cbe6",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T12:32:04.786869+00:00",
+  "recorded_at": "2026-12-25T14:40:30.796091+00:00",
   "scenario_id": "entity_sniffer",
   "scenario_sha256": "71ab7567f9a81b2769f8a20040e1206fd6777546aa4f46766dd582416f217acf",
   "schema_version": 1

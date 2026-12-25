@@ -45,14 +45,7 @@
           "fall_distance=": "0.0d"
         },
         "seen": {
-          "events": [
-            [
-              "remove",
-              [
-                "type69#1"
-              ]
-            ]
-          ]
+          "events": []
         }
       }
     },
@@ -99,19 +92,26 @@
           ],
           "fall_distance=": "0.0d"
         },
-        "seen": {}
+        "seen": {
+          "events": []
+        }
       }
     },
     "others_0": {
       "kind": "exact",
-      "value": [
-        "commands.data.entity.query(block.minecraft.light_blue_wool, 1s)",
-        "commands.data.entity.query(block.minecraft.light_blue_wool, {id: \"minecraft:light_blue_wool\", count: 1})"
-      ]
+      "value": {
+        "kinds": [
+          "minecraft:light_blue_wool"
+        ],
+        "orbs": false
+      }
     },
     "others_1": {
       "kind": "exact",
-      "value": []
+      "value": {
+        "kinds": [],
+        "orbs": false
+      }
     },
     "tick_freeze_supported": {
       "kind": "exact",
@@ -123,23 +123,9 @@
         "data": {
           "T": {
             "17": "0:13"
-          },
-          "type69#1": {
-            "8": "7:01d8010000"
           }
         },
         "events": [
-          [
-            "add",
-            "type69#1",
-            160.5,
-            121.0,
-            2.5,
-            0,
-            0,
-            0,
-            0
-          ],
           [
             "animate",
             "A",
@@ -162,14 +148,17 @@
     },
     "use_1": {
       "kind": "exact",
-      "value": {}
+      "value": {
+        "data": {},
+        "events": []
+      }
     }
   },
-  "content_sha256": "e4fac640b9e2f1c3bcbbabf569e9e001e0b8cbc48d3a183149f5019a65a31299",
+  "content_sha256": "1552d5841b8f49d1815e648c6bc52f7af23b56b0ba53ee1165f12baba160ac38",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T12:32:04.844156+00:00",
+  "recorded_at": "2026-12-25T14:40:30.883065+00:00",
   "scenario_id": "use_sheep_shear",
-  "scenario_sha256": "6d222604c6acd98dc57fbd7052e7bafc443ed0f2cc29ffc8647a2f8d4b46ca6a",
+  "scenario_sha256": "4284e46717586f6a9be1490ab5388dd47f2786ce99ce774ce3ff152e1df6c29d",
   "schema_version": 1
 }

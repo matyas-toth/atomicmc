@@ -171,6 +171,16 @@ pub struct MobAi {
     pub special: special::Special,
     pub sent: Sent,
     /// Equipment and attributes clients have been told about.
+    /// Where a lead pulls it and how fast.
+    pub follow: Option<([f64; 3], f64)>,
+    /// Boss bar as last shown.
+    pub bar: f32,
+    /// `isInSittingPose`
+    pub sits: bool,
+    /// Size last tick; growing ones make room for themselves.
+    pub size: [f64; 2],
+    /// It ticked, and nobody has been told what changed.
+    pub unsent: bool,
     pub sent_gear: Option<Box<[ItemStack; 8]>>,
     pub sent_attributes: Vec<crate::vanilla::attributes::AttrOverride>,
     /// `ambientSoundTime`
@@ -525,6 +535,12 @@ impl MobAi {
         if let Some(v) = take("TicksFrozen") {
             self.frozen_ticks = v as i32;
         }
+        if let Some(v) = take("OnGround") {
+            self.on_ground = v != 0.0;
+        }
+        if let (Some(v), special::Special::Slime { on_ground }) = (take("wasOnGround"), &mut self.special) {
+            *on_ground = v != 0.0;
+        }
         if let Some(v) = take("fall_distance") {
             self.fall_distance = v;
         }
@@ -571,6 +587,18 @@ impl TenantRuntime {
             }
             self.tick_mob(g, i, now, interner);
             self.tick_passengers(g, id, now, interner);
+        }
+    }
+
+    /// What clients see of this tick, once everything has pushed everything.
+    pub(crate) fn send_mob_changes(&self, g: &mut TenantInner, now: u64, interner: &SectionInterner) {
+        for i in 0..g.mobs.len() {
+            let m = &mut g.mobs[i];
+            if !m.ai.as_mut().is_some_and(|a| std::mem::take(&mut a.unsent)) {
+                continue;
+            }
+            let (id, dim) = (m.entity_id, m.dimension);
+            meta::send_changes(&mut Cx { rt: self, g, interner, id, i, dim, now });
         }
     }
 
@@ -625,14 +653,18 @@ impl TenantRuntime {
             }
             m.ai = Some(Box::new(ai));
         }
-        let mut c = Cx { rt: self, g: &mut *g, interner, id, i, dim, now };
-        c.g.world_for_mut(dim);
-        living::tick(&mut c, no_ai);
-        if g.mobs.get(i).is_some_and(|m| m.entity_id == id && m.keep.is_some()) {
+        if g.mobs[i].keep.is_some() {
             self.tick_kept(g, id);
             if g.mobs.get(i).is_some_and(|m| m.entity_id == id && crate::vanilla::villager::villager(m).is_some()) {
                 self.tick_villager(g, id);
             }
+            // Cured or gone home
+            if g.mobs.get(i).is_none_or(|m| m.entity_id != id) {
+                return;
+            }
         }
+        let mut c = Cx { rt: self, g: &mut *g, interner, id, i, dim, now };
+        c.g.world_for_mut(dim);
+        living::tick(&mut c, no_ai);
     }
 }

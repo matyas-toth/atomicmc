@@ -10,12 +10,17 @@
         "nbt": [
           "argument.entity.notfound.entity"
         ],
-        "seen": {}
+        "seen": {
+          "events": []
+        }
       }
     },
     "others_0": {
       "kind": "exact",
-      "value": []
+      "value": {
+        "kinds": [],
+        "orbs": true
+      }
     },
     "tick_freeze_supported": {
       "kind": "exact",
@@ -43,7 +48,10 @@
           [
             "damage_event",
             "T",
-            "221a1a00"
+            34,
+            "A",
+            "A",
+            "00"
           ],
           [
             "entity_event",
@@ -79,11 +87,11 @@
       }
     }
   },
-  "content_sha256": "f07340414309bf7dbc7e9f8a5a5bcc904d02c71164c557bb9cd16ec4326437d9",
+  "content_sha256": "f727deed2c99ec85ac28cbae34f1429318a6994144b360df730bf13eb50a4adb",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T12:32:04.875742+00:00",
+  "recorded_at": "2026-12-25T14:49:38.432517+00:00",
   "scenario_id": "use_parrot_cookie",
-  "scenario_sha256": "b28af93e07b7232de33d3313e3063df9b32ac91003b20b9894d5654cd8366f55",
+  "scenario_sha256": "80ca0e2b0e6d868f09f94d3767012b3b2e36a67ff29faf5d965a8f85e02eef6b",
   "schema_version": 1
 }

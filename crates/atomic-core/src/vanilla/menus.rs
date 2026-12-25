@@ -1597,6 +1597,10 @@ impl TenantRuntime {
                     p.enchant_seed = seed;
                 }
                 g.survival_dirty = true;
+                let done = m.local[0];
+                self.criterion(g, eid, "enchanted_item", &|_, w, _| {
+                    super::advancements::item_matches(&w["item"], &done) && super::advancements::within(&w["levels"], i as f64)
+                });
                 let env = self.menu_env(g, eid, &m.kind);
                 let mut s = m.local.clone();
                 recompute(&mut m.kind, &mut s, &env);

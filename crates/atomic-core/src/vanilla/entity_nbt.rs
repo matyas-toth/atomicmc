@@ -78,13 +78,10 @@ pub fn item_nbt(stack: &ItemStack) -> Compound {
             comps.put("minecraft:suspicious_stew_effects", Tag::List(list.collect()));
         }
         for (k, v) in &x.components {
-            let v = match super::nbt::parse_snbt_compound(v) {
-                Ok(c) => Tag::Compound(c),
-                Err(_) => match v.parse::<i32>() {
-                    Ok(n) => Tag::Int(n),
-                    Err(_) if v.starts_with('"') => Tag::String(v.trim_matches('"').to_string()),
-                    Err(_) => Tag::String(format!("minecraft:{v}")),
-                },
+            let v = match super::nbt::parse_snbt(v) {
+                Ok(Tag::String(s)) if !v.starts_with(['"', '\'']) => Tag::String(format!("minecraft:{s}")),
+                Ok(t) => t,
+                Err(_) => Tag::String(format!("minecraft:{v}")),
             };
             comps.put(format!("minecraft:{k}"), v);
         }

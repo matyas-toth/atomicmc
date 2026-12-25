@@ -12,6 +12,7 @@ from harness.packet_view import View
 
 ITEMS = "execute as @e[type=item,distance=..40] run data get entity @s Item"
 MOBS = "execute as @e[type=!item,type=!player,distance=..40] run data get entity @s Pos"
+FIREWORK_LAUNCH = 549
 EVENTS = ("sound", "level_event", "block_event")
 
 Case = tuple[list[str], list[Any], list[str]]
@@ -34,7 +35,12 @@ def _entities(ctx: ScenarioContext, line: str) -> list[str]:
 
 
 def _events(seen: dict[str, Any]) -> list[Any]:
-    return sorted((e for e in seen.get("events", []) if e[0] in EVENTS), key=str)
+    got = [e for e in seen.get("events", []) if e[0] in EVENTS]
+    for e in got:
+        if e[:2] == ["sound", FIREWORK_LAUNCH]:
+            # It has moved a random hair's breadth, and sounds are placed in eighths of a block.
+            e[3] = [round(v * 2) / 2 for v in e[3]]
+    return sorted(got, key=str)
 
 
 def _make(name: str, case: Case, events: bool = True, gamerules: dict[str, str] | None = None) -> Scenario:

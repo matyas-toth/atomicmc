@@ -81,7 +81,7 @@
   "content_sha256": "3e3ed748bdd658fb57d547b70a1b61bf400b9222cc198ac4ebc0f5cd8a3ef311",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T10:07:29.810805+00:00",
+  "recorded_at": "2026-12-25T14:40:30.574983+00:00",
   "scenario_id": "machine_furnace_smelting",
   "scenario_sha256": "8b5fddb7b29be892fc4456ce6a27708820ba77c002385c29209e86cc10a67211",
   "schema_version": 1

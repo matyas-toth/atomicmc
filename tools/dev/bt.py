@@ -10,6 +10,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from collections import defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -30,9 +31,14 @@ def main():
             print("\n".join(lines[i : i + 9]))
         if r.returncode:
             return
-    subprocess.run([sys.executable, "tools/dev/parity.py", sys.argv[1], "--jobs", str(opt("--jobs", 8))], cwd=ROOT, stdout=subprocess.DEVNULL)
+    started = time.time()
+    run = subprocess.run([sys.executable, "tools/dev/parity.py", sys.argv[1], "--jobs", str(opt("--jobs", 8))], cwd=ROOT, capture_output=True,
+                         text=True, encoding="utf8", errors="replace")
     out = os.path.join(ROOT, "parity-tests", "out")
     d = max((os.path.join(out, x) for x in os.listdir(out) if "atomic" in x and x.endswith(".json")), key=os.path.getmtime)
+    if os.path.getmtime(d) < started:
+        print("The run wrote no results:", (run.stdout + run.stderr)[-3000:])
+        return
     res = json.load(open(d, encoding="utf8"))
     total = bad = 0
     groups = defaultdict(list)

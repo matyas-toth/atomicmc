@@ -59,7 +59,7 @@
   "content_sha256": "842ae91700c4907666422ba05a6c2b45ed3ff4b9b639572dbea2c54fd0459075",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T10:07:29.847523+00:00",
+  "recorded_at": "2026-12-25T14:40:30.610839+00:00",
   "scenario_id": "machine_dispenser_bucket_water",
   "scenario_sha256": "b6ab7bb26b52113e637fde0f777041685c90a1d1d4fe273ebf783397338c4657",
   "schema_version": 1

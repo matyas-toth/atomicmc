@@ -88,8 +88,8 @@
   "content_sha256": "226ee9a9d1a6b66a8a8e45f6a21cbce920460b8e97887ed43dfa4f3817e55605",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T12:32:04.888274+00:00",
+  "recorded_at": "2026-12-25T14:40:30.931594+00:00",
   "scenario_id": "use_llama_chest",
-  "scenario_sha256": "58ebd7cc87110bb93df48810889cb3419d8d0eb5881cf9d4f63c9dc46793ff71",
+  "scenario_sha256": "9fa02f82307ed222b8979061cf2da59c59df677a4b2f26d10808549eabd08fbd",
   "schema_version": 1
 }

@@ -118,7 +118,7 @@
   "content_sha256": "55b455693484b39793c6ac9e0e1d960c068b1af3c1494934960a76db6f335c66",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T06:59:54.599316+00:00",
+  "recorded_at": "2026-12-25T14:40:30.536112+00:00",
   "scenario_id": "mob_physics_throw",
   "scenario_sha256": "f0ad7ea3818e3eec589fd4b16041831f09501b104651f30b9ac5064a5f5269a1",
   "schema_version": 1

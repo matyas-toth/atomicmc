@@ -255,6 +255,7 @@ impl TenantRuntime {
             "gamemode" => self.cmd_gamemode(g, src_eid, &src, line, a),
             "clear" => self.cmd_clear(g, src_eid, &src, line, a),
             "effect" => self.cmd_effect(g, src_eid, &src, line, a),
+            "advancement" => self.cmd_advancement(g, src_eid, &src, line, a),
             "xp" | "experience" => self.cmd_xp(g, src_eid, &src, line, a),
             _ => return false,
         }
@@ -385,6 +386,8 @@ impl TenantRuntime {
                 EntityKind::Mob => {
                     if let Some(idx) = g.mobs.iter().position(|m| m.entity_id == t.eid) {
                         let seed = g.meta.world_age as u64 ^ (t.eid as u64).wrapping_mul(0x9E37_79B9);
+                        // LivingEntity.kill: endless damage that nothing withstands
+                        self.hurt_mob_at(g, idx, f32::MAX, GENERIC_KILL, None);
                         self.kill_mob_locked(g, idx, None, 0, seed, interner);
                     }
                 }

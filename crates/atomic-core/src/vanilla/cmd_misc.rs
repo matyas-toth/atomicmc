@@ -448,6 +448,9 @@ pub struct MobHurt {
 /// Whether the mob stands on a collidable block (its feet box touches one just below).
 pub(crate) fn mob_on_ground(g: &TenantInner, idx: usize) -> bool {
     let m = &g.mobs[idx];
+    if let Some(a) = &m.ai {
+        return a.on_ground;
+    }
     let Some(w) = g.world_for(m.dimension) else { return false };
     let s = if m.is_baby { 0.5 } else { 1.0 };
     let bb = atomic_world::physics::Aabb::of_entity(m.x, m.y - 0.01, m.z, m.def().width as f64 * s, 0.01);
@@ -456,7 +459,7 @@ pub(crate) fn mob_on_ground(g: &TenantInner, idx: usize) -> bool {
 
 /// `LivingEntity.knockback(strength, x, z)`.
 pub(crate) fn mob_knockback(m: &mut crate::mob_ai::WorldMob, on_ground: bool, strength: f64, x: f64, z: f64) {
-    let strength = strength * (1.0 - m.def().knockback_res as f64).max(0.0);
+    let strength = strength * (1.0 - crate::mob::attribute(m, super::attributes::attr::KNOCKBACK_RESISTANCE));
     if strength <= 0.0 {
         return;
     }

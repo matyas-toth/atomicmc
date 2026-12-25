@@ -84,7 +84,7 @@
           "type69#1": {
             "4": "8:01",
             "5": "8:01",
-            "8": "7:01ff0601000305ff"
+            "8": "7:01ff0601000305"
           }
         },
         "events": [
@@ -103,10 +103,10 @@
       }
     }
   },
-  "content_sha256": "074ab6597570a06e903676f3c098cf05d327757ddb1045d457f42bc3cf2bf67c",
+  "content_sha256": "5eedb228868a684069bd453f02970f1266d980597c5277fec5ce535c4ac2ae44",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T12:32:04.732553+00:00",
+  "recorded_at": "2026-12-25T15:11:07.112745+00:00",
   "scenario_id": "entity_item",
   "scenario_sha256": "f89056967c3cecb9cb58c1eadb48755f7f4061195344440ab1952afa862fb995",
   "schema_version": 1

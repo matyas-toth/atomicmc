@@ -770,6 +770,13 @@ fn dispatch_play_packet(
                 tenant.handle_command(entity_id, &cmd, &hv.interner, &hv.wire_cache);
             }
         }
+        play_sb::SEEN_ADVANCEMENTS => {
+            // 0 opened a tab, 1 closed the screen
+            let mut r = PacketReader::new(payload);
+            if let (Ok(0), Ok(tab)) = (r.read_varint(), r.read_str(32767)) {
+                tenant.handle_seen_advancements(entity_id, &tab);
+            }
+        }
         play_sb::PLAYER_LOADED => tenant.handle_player_loaded(entity_id),
         play_sb::KEEP_ALIVE => {
             if let Ok(id) = PacketReader::new(payload).read_i64() {

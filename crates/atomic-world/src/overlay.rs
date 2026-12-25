@@ -196,6 +196,8 @@ pub struct TenantWorld {
     pub container_signals: FxHashMap<BlockPos, u8>,
     /// Redstone power block entities give: open trapped chests, jukeboxes with a song.
     pub emitted: FxHashMap<BlockPos, u8>,
+    /// What item frames show to comparators, by block and the way they face.
+    pub framed: FxHashMap<(BlockPos, crate::vredstone::Dir), u8>,
     /// O(1) index of active Sculk Sensors in this world (0 heap bytes when empty!).
     pub sculk_sensors: FxHashSet<BlockPos>,
     /// Vanilla redstone engine state (scheduled block ticks, torch toggles, comparator
@@ -237,6 +239,7 @@ impl TenantWorld {
             total_mutations: 0,
             container_signals: FxHashMap::default(),
             emitted: FxHashMap::default(),
+            framed: Default::default(),
             sculk_sensors: FxHashSet::default(),
             vr: None,
             daylight_detectors: FxHashSet::default(),

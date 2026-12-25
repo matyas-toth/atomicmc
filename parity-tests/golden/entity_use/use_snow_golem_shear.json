@@ -153,8 +153,8 @@
   "content_sha256": "01da9fd8661dd3e8f5eec4487a06eb18dd7989858ef345732d3f810cdca355d8",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T12:32:04.852678+00:00",
+  "recorded_at": "2026-12-25T14:40:30.890757+00:00",
   "scenario_id": "use_snow_golem_shear",
-  "scenario_sha256": "fe8804f7365582bd04b715022c5a6724b146176807fd0a6373be7c7db6d8e8ac",
+  "scenario_sha256": "f30f38e9444a37d40f0ca406b20da26d63285206309fb572d9ef60d2d61d438f",
   "schema_version": 1
 }

@@ -68,6 +68,7 @@ pub static RULES: [(&str, RuleKind, i32); 56] = [
 
 /// Typed indices for rules the simulation reads on hot paths.
 pub mod rule {
+    pub const ANNOUNCE_ADVANCEMENTS: usize = 27;
     pub const DO_FIRE_TICK: usize = 0;
     pub const MOB_GRIEFING: usize = 2;
     pub const KEEP_INVENTORY: usize = 3;

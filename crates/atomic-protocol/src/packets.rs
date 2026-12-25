@@ -552,6 +552,12 @@ pub fn encode_play_disconnect(reason: &str, compression: Option<usize>) -> Bytes
     })
 }
 
+pub fn encode_play_disconnect_text(reason: &crate::text::Text, compression: Option<usize>) -> Bytes {
+    build_packet(play_cb::DISCONNECT, compression, |w| {
+        reason.write_nbt(w);
+    })
+}
+
 /// Name, value and signature of profile properties (skins).
 pub type ProfileProperties = Vec<(String, String, Option<String>)>;
 
@@ -874,6 +880,16 @@ pub fn write_chunk_header(w: &mut PacketWriter, cx: i32, cz: i32) {
 
 // ======================== SURVIVAL: CONTAINERS, ITEMS, COMBAT, RESPAWN ========================
 
+/// Type id and value of a component from its name and text.
+type ComponentEncoder = fn(&str, &str) -> Option<Vec<u8>>;
+
+static COMPONENT_ENCODER: std::sync::OnceLock<ComponentEncoder> = std::sync::OnceLock::new();
+
+/// What a stack keeps as text is put on the wire by whoever can read it.
+pub fn set_component_encoder(f: ComponentEncoder) {
+    let _ = COMPONENT_ENCODER.set(f);
+}
+
 pub fn write_slot(w: &mut PacketWriter, item: ItemStack) {
     if item.is_empty() {
         w.write_varint(0);
@@ -887,7 +903,11 @@ pub fn write_slot(w: &mut PacketWriter, item: ItemStack) {
     let stored_enchs = extra.as_ref().map(|e| e.stored_enchantments.as_slice()).unwrap_or(&[]);
     let has_dmg = item.damage > 0;
     let has_unbreak = extra.as_ref().map(|e| e.unbreakable).unwrap_or(false);
-    let has_name = extra.as_ref().and_then(|e| e.custom_name.as_deref()).is_some();
+    let encode = |name: &str, value: &str| COMPONENT_ENCODER.get().and_then(|f| f(name, value));
+    let mut others: Vec<Vec<u8>> = extra.iter().flat_map(|e| &e.components).filter_map(|(k, v)| encode(k, v)).collect();
+    let styled = extra.as_ref().and_then(|e| e.custom_name.as_deref()).filter(|n| n.starts_with('{')).and_then(|n| encode("custom_name", n));
+    let has_name = styled.is_none() && extra.as_ref().and_then(|e| e.custom_name.as_deref()).is_some();
+    others.extend(styled);
     let has_lore = extra.as_ref().map(|e| !e.lore.is_empty()).unwrap_or(false);
     let has_ench = !enchs.is_empty();
     let has_repair = extra.as_ref().map(|e| e.repair_cost > 0).unwrap_or(false);
@@ -910,9 +930,11 @@ pub fn write_slot(w: &mut PacketWriter, item: ItemStack) {
         + (has_repair as i32)
         + (has_stored as i32)
         + (has_dyed as i32)
-        + (has_potion as i32);
+        + (has_potion as i32)
+        + others.len() as i32;
     w.write_varint(add_cnt);
     w.write_varint(0); // removed components
+    others.iter().for_each(|b| w.write_bytes(b));
 
     if has_dmg {
         w.write_varint(3); // minecraft:damage
@@ -921,7 +943,7 @@ pub fn write_slot(w: &mut PacketWriter, item: ItemStack) {
     if has_unbreak {
         w.write_varint(4); // minecraft:unbreakable (empty unit in 1.21.5+)
     }
-    if let Some(name) = extra.as_ref().and_then(|e| e.custom_name.as_deref()) {
+    if let Some(name) = extra.as_ref().and_then(|e| e.custom_name.as_deref()).filter(|_| has_name) {
         w.write_varint(5); // minecraft:custom_name (network NBT string tag 0x08)
         w.write_u8(0x08);
         let nb = name.as_bytes();

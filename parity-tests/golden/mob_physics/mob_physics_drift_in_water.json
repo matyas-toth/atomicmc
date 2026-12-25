@@ -78,7 +78,7 @@
   "content_sha256": "fd9e7fdeed62da00499ff1cccae452b0ddc1d4eb6d94181f50108814cf82378c",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T06:59:54.601315+00:00",
+  "recorded_at": "2026-12-25T14:40:30.539653+00:00",
   "scenario_id": "mob_physics_drift_in_water",
   "scenario_sha256": "ae6c4d7950f17599b65983edd4dc7bf778b9a58e989a0f37a295ba02dda045a4",
   "schema_version": 1

@@ -359,6 +359,7 @@ impl TenantRuntime {
             p.pose = 2;
             p.sleep = Sleep { bed: Some(pos), counter: 0 };
         }
+        self.criterion(g, c.eid, "slept_in_bed", &|_, _, _| true);
         if g.gamerules.get_int(super::gamerules::rule::PLAYERS_SLEEPING_PERCENTAGE) > 100 {
             self.action_bar(g, c.eid, Text::tr("sleep.not_possible", vec![]));
         }

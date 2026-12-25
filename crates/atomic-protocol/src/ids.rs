@@ -47,6 +47,7 @@ pub mod config_cb {
 }
 
 pub mod play_sb {
+    pub const SEEN_ADVANCEMENTS: i32 = 0x31;
     pub const ACCEPT_TELEPORTATION: i32 = 0x00;
     pub const CHAT_COMMAND: i32 = 0x06;
     pub const CHAT: i32 = 0x08;
@@ -118,6 +119,8 @@ pub mod play_cb {
     pub const PLAYER_ROTATION: i32 = 0x42;
     pub const PONG_RESPONSE: i32 = 0x37;
     pub const RECIPE_BOOK_ADD: i32 = 0x43;
+    pub const SELECT_ADVANCEMENTS_TAB: i32 = 0x4E;
+    pub const UPDATE_ADVANCEMENTS: i32 = 0x7B;
     pub const RECIPE_BOOK_SETTINGS: i32 = 0x45;
     pub const SERVER_DATA: i32 = 0x4F;
     pub const SET_SIMULATION_DISTANCE: i32 = 0x68;
@@ -151,6 +154,7 @@ pub mod play_cb {
     pub const SET_CHUNK_CACHE_RADIUS: i32 = 0x58;
     pub const SET_DEFAULT_SPAWN_POSITION: i32 = 0x5A;
     pub const SET_ENTITY_DATA: i32 = 0x5C;
+    pub const SET_ENTITY_LINK: i32 = 0x5D;
     pub const SET_ENTITY_MOTION: i32 = 0x5E;
     pub const SET_EQUIPMENT: i32 = 0x5F;
     pub const SET_EXPERIENCE: i32 = 0x60;

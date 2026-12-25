@@ -82,8 +82,8 @@
   "content_sha256": "e967bf689b15679f7fcc9254f60d2241aa1b0766bc7be21297a8e50d48989e4c",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T12:32:04.894274+00:00",
+  "recorded_at": "2026-12-25T14:40:30.939127+00:00",
   "scenario_id": "use_happy_ghast_feed",
-  "scenario_sha256": "cc6537fa102129f7b932800cb369f0e0358479a3af0731f57f95b43911705091",
+  "scenario_sha256": "4d97504859e3ce8e457aa012df2c80de72ba4beb74ce374b0408fcd80a5dda2e",
   "schema_version": 1
 }

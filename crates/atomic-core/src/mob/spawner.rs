@@ -343,11 +343,22 @@ impl TenantRuntime {
             baby.extra = MobExtra::Tamed { owner_eid };
             baby.owner_uuid = m.owner_uuid;
         }
+        // The one who fed either of them had a hand in it.
+        let feeder = [i, j].iter().find_map(|k| g.mobs[*k].keep.as_ref()?.love_cause);
         for k in [i, j] {
             g.mobs[k].age = 6000;
             g.mobs[k].love_ticks = 0;
         }
+        let child = crate::vanilla::advancements::mob_subject(&baby);
         self.add_mob(g, baby);
+        let feeder = feeder.and_then(|u| g.players.values().find(|p| p.uuid == u)).map(|p| p.entity_id);
+        if let (Some(p), Some(x), Some(y)) = (feeder, g.subject(a), g.subject(b)) {
+            use crate::vanilla::advancements::about;
+            self.criterion(g, p, "bred_animals", &|g, w, me| {
+                let is = |k: &str, s| about(g, &w[k], s, me.pos);
+                is("child", &child) && (is("parent", &x) && is("partner", &y) || is("parent", &y) && is("partner", &x))
+            });
+        }
         g.to_watchers(a, encode_entity_event(a, 18, self.compression()));
         if g.gamerules.get_bool(rule::DO_MOB_LOOT) {
             let xp = g.world_for_mut(dim).rand_int(7) as i32 + 1;

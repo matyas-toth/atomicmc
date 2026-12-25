@@ -179,6 +179,8 @@ pub fn mob_attributes(m: &WorldMob) -> Vec<AttrOverride> {
     };
     if let Some(e) = &m.equipment {
         add_modifiers(&mut out, &e[..]);
+        let h = at::AttrHolder::Mob(m.entity_type_id);
+        out.retain(|o| at::has_attribute(h, o.attr));
     }
     out
 }

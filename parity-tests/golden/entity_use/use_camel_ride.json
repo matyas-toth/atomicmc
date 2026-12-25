@@ -80,8 +80,8 @@
   "content_sha256": "f183b5fb2f61b1a437c0eab2be35606bb79952ac5d659f45aca10a409cfc17cc",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T12:32:04.892273+00:00",
+  "recorded_at": "2026-12-25T14:40:30.935108+00:00",
   "scenario_id": "use_camel_ride",
-  "scenario_sha256": "b2c40da24e24327c800d729f35619563b361b66898e9289318df13ce7b61c711",
+  "scenario_sha256": "b29cec224e4ce2baddf847382dc37e072f5d28bccc597a03833ead4b65fbeb43",
   "schema_version": 1
 }

@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from .components import read_stack
 from .mc_protocol import PacketReader, ProtocolClient
 
 NAMES = """bundle_delimiter add_entity animate award_stats block_changed_ack block_destruction block_entity_data block_event
@@ -39,7 +40,7 @@ SKIP = {
 HARNESS_LINES = ("commands.tick.", "commands.time.query")
 # Packets that begin with an entity id.
 ENTITY_FIRST = {
-    "animate", "damage_event", "hurt_animation", "block_destruction", "remove_mob_effect", "update_mob_effect", "set_camera",
+    "animate", "hurt_animation", "block_destruction", "remove_mob_effect", "update_mob_effect", "set_camera",
     "projectile_power", "player_combat_kill",
 }
 
@@ -90,6 +91,8 @@ class View:
             self.names[eid] = f"{kind}#{self.count[kind]}"
         return self.names[eid]
 
+    first_window: int | None = None
+
     def assume(self, who: str, at: tuple[float, float, float]) -> None:
         """What a client that has been around for a while knows about a player at rest."""
         self.pos[who] = list(at)
@@ -110,6 +113,12 @@ class View:
             except Exception as e:  # noqa: BLE001 - a packet that cannot be read is a finding
                 out["events"].append(f"{name} unreadable ({e}) {b[:40].hex()}")
         return {k: v for k, v in out.items() if v}
+
+    def _window(self, win: int, opens: bool = False) -> int:
+        """Screens are numbered over the whole life of a player; count from the first one seen."""
+        if opens and self.first_window is None:
+            self.first_window = win
+        return win if win <= 0 or self.first_window is None else (win - self.first_window) % 100 + 1
 
     def _one(self, out: dict[str, Any], name: str, r: PacketReader, b: bytes, only: set[str] | None) -> None:
         ev = out["events"]
@@ -167,9 +176,7 @@ class View:
             while more:
                 s = r.read_u8()
                 more = s & 0x80
-                start = r.pos
-                skip_slot(r)
-                put("equipment", who, s & 0x7F, b[start : r.pos].hex())
+                put("equipment", who, s & 0x7F, read_stack(r))
         elif name.startswith("move_entity"):
             who = self._entity(r.read_varint())
             if name != "move_entity_rot":
@@ -220,12 +227,10 @@ class View:
         elif name == "container_set_content":
             win, _ = r.read_varint(), r.read_varint()
             for i in range(r.read_varint()):
-                start = r.pos
-                skip_slot(r)
-                put("slots", str(win), i, b[start : r.pos].hex())
+                put("slots", str(self._window(win)), i, read_stack(r))
         elif name == "container_set_slot":
-            win, _, i, start = r.read_varint(), r.read_varint(), r.read_i16(), r.pos
-            put("slots", str(win), i, b[start:].hex())
+            win, _, i = r.read_varint(), r.read_varint(), r.read_i16()
+            put("slots", str(self._window(win)), i, read_stack(r))
         elif name in ("player_abilities", "set_health", "set_experience", "set_held_slot", "set_cursor_item", "set_chunk_cache_radius", "set_simulation_distance"):
             put("own", name, "", b.hex())
         elif name == "player_position":
@@ -240,14 +245,20 @@ class View:
             title.get("hover_event", {}).pop("uuid", None)
             ev.append([name, op, title, rest()])
         elif name == "open_screen":
-            ev.append([name, r.read_varint(), r.read_varint(), _nbt(r)])
+            ev.append([name, self._window(r.read_varint(), True), r.read_varint(), _nbt(r)])
+        elif name == "merchant_offers":
+            ev.append([name, self._window(r.read_varint()), rest()])
         elif name == "horse_screen_open":
-            ev.append([name, r.read_varint(), r.read_varint(), self._entity(r.read_i32())])
+            ev.append([name, self._window(r.read_varint(), True), r.read_varint(), self._entity(r.read_i32())])
         elif name == "set_entity_link":
             who, to = r.read_i32(), r.read_i32()
             ev.append([name, self._entity(who), self._entity(to) if to else 0])
         elif name in ("respawn", "login"):
             ev.append([name])
+        elif name == "damage_event":
+            who, kind, by = self._entity(r.read_varint()), r.read_varint(), [r.read_varint() - 1, r.read_varint() - 1]
+            if about(who):
+                ev.append([name, who, kind, *[self._entity(x) if x >= 0 else 0 for x in by], rest()])
         elif name in ENTITY_FIRST:
             who = self._entity(r.read_varint())
             if about(who):
@@ -302,7 +313,8 @@ def _data(r: PacketReader) -> list[tuple[int, str]]:
             if r.read_bool():
                 r.read_nbt()
         elif kind == 7:
-            skip_slot(r)
+            out.append((i, "7:" + read_stack(r)))
+            continue
         elif kind in (9, 33):
             r.read_bytes(12)
         elif kind == 10:
@@ -338,20 +350,6 @@ def _data(r: PacketReader) -> list[tuple[int, str]]:
 
 MAX_HEALTH = 19
 ENTITY_EFFECT = 20  # particle type with a colour
-
-
-def skip_slot(r: PacketReader) -> None:
-    """Read past an item stack; its components are only delimited by their own codecs, so stacks with
-    components end the packet here."""
-    if r.read_varint() == 0:
-        return
-    r.read_varint()
-    added, removed = r.read_varint(), r.read_varint()
-    if added == 0:
-        for _ in range(removed):
-            r.read_varint()
-        return
-    r.pos = len(r.buf)
 
 
 def tap(bot: ProtocolClient, names: dict[int, str]) -> View:

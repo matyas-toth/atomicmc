@@ -115,8 +115,8 @@
   "content_sha256": "7031f5c325283ac731a1e54cff85afbf4ca41b42ca40024cb77d2ad858ee3345",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T12:32:04.857710+00:00",
+  "recorded_at": "2026-12-25T14:40:30.894926+00:00",
   "scenario_id": "use_pig_unsaddle",
-  "scenario_sha256": "97085eb2aab4b7d60cc7f9263f83a47882da9777646daf672a2a05d2c2154d51",
+  "scenario_sha256": "a437795190d08c6bf758285d64baaf5fe3a4731bec32ea44211b616197beb35d",
   "schema_version": 1
 }

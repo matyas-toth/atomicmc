@@ -26,7 +26,7 @@ pub struct Tracked {
     sent: Sent,
     ticks: u32,
     /// Entity data as last sent.
-    data: Vec<u8>,
+    pub(super) data: Vec<(u8, Vec<u8>)>,
     alive: bool,
 }
 
@@ -39,7 +39,20 @@ struct Seen {
     now: Now,
     /// `getAddEntityPacket` data: owner, block state.
     extra: i32,
-    data: Vec<u8>,
+    data: Vec<(u8, Vec<u8>)>,
+}
+
+/// Entity data, one piece for each index.
+#[derive(Default)]
+pub struct Entries(pub Vec<(u8, Vec<u8>)>);
+
+impl Entries {
+    pub fn put(&mut self, i: u8, kind: i32, f: impl FnOnce(&mut PacketWriter)) {
+        let mut w = PacketWriter::new();
+        w.write_varint(kind);
+        f(&mut w);
+        self.0.push((i, w.into_bytes()));
+    }
 }
 
 struct Kinds {
@@ -81,13 +94,13 @@ fn others(g: &TenantInner, only: Option<i32>) -> Vec<Seen> {
     let watched = |d: Dimension| g.players.values().any(|p| p.dimension == d);
     let want = |id: i32| only.is_none_or(|o| o == id);
     // Name, flags and whatever else its NBT says
-    let rest = |kind: &str, id: i32, w: &mut PacketWriter| w.write_bytes(&thing_data(kind, g.extras.get(&id).map(|b| &**b)));
+    let rest = |kind: &str, id: i32, e: &mut Entries| e.0.extend(thing_data(kind, g.extras.get(&id).map(|b| &**b)));
     let mut out = Vec::new();
     let still = |pos: [f64; 3], vel: [f64; 3], on_ground: bool| Now { pos, vel, yaw: 0.0, pitch: 0.0, head: 0.0, on_ground };
-    let data = |f: &mut dyn FnMut(&mut PacketWriter)| {
-        let mut w = PacketWriter::new();
+    let data = |f: &mut dyn FnMut(&mut Entries)| {
+        let mut w = Entries::default();
         f(&mut w);
-        w.into_bytes()
+        w.0
     };
     for e in g.dropped_items.iter().filter(|e| watched(e.dimension) && want(e.entity_id)) {
         out.push(Seen {
@@ -99,9 +112,7 @@ fn others(g: &TenantInner, only: Option<i32>) -> Vec<Seen> {
             extra: 0,
             data: data(&mut |w| {
                 rest("item", e.entity_id, w);
-                w.write_u8(8);
-                w.write_varint(7);
-                write_slot(w, e.item);
+                w.put(8, 7, |w| write_slot(w, e.item));
             }),
         });
     }
@@ -115,9 +126,7 @@ fn others(g: &TenantInner, only: Option<i32>) -> Vec<Seen> {
             extra: 0,
             data: data(&mut |w| {
                 if e.value != 0 {
-                    w.write_u8(8);
-                    w.write_varint(1);
-                    w.write_varint(e.value);
+                    w.put(8, 1, |w| w.write_varint(e.value));
                 }
                 rest("experience_orb", e.entity_id, w);
             }),
@@ -133,9 +142,7 @@ fn others(g: &TenantInner, only: Option<i32>) -> Vec<Seen> {
             extra: 0,
             data: data(&mut |w| {
                 if e.fuse_ticks != 80 {
-                    w.write_u8(8);
-                    w.write_varint(1);
-                    w.write_varint(e.fuse_ticks as i32);
+                    w.put(8, 1, |w| w.write_varint(e.fuse_ticks as i32));
                 }
                 rest("tnt", e.entity_id, w);
             }),
@@ -164,11 +171,7 @@ fn others(g: &TenantInner, only: Option<i32>) -> Vec<Seen> {
             extra: e.shooter_id.max(0),
             data: data(&mut |w| {
                 rest("", e.entity_id, w);
-                let mut put = |i: u8, kind: i32, f: &mut dyn FnMut(&mut PacketWriter)| {
-                    w.write_u8(i);
-                    w.write_varint(kind);
-                    f(w);
-                };
+                let mut put = |i: u8, kind: i32, f: &mut dyn FnMut(&mut PacketWriter)| w.put(i, kind, f);
                 let burning = e.fire || matches!(e.kind, ProjectileKind::Fireball { .. } | ProjectileKind::SmallFireball) && e.age_ticks > 1;
                 if burning {
                     put(0, 0, &mut |w| w.write_u8(1));
@@ -215,13 +218,11 @@ fn others(g: &TenantInner, only: Option<i32>) -> Vec<Seen> {
             now: still([e.x, e.y, e.z], [0.0; 3], false),
             extra: 0,
             data: data(&mut |w| {
-                w.write_u8(8);
-                w.write_varint(3);
-                w.write_f32(e.radius as f32);
-                w.write_u8(10);
-                w.write_varint(17);
-                w.write_varint(super::cmd_admin::particle_id("entity_effect").unwrap_or(0));
-                w.write_i32((0xFF00_0000 | color) as i32);
+                w.put(8, 3, |w| w.write_f32(e.radius as f32));
+                w.put(10, 17, |w| {
+                    w.write_varint(super::cmd_admin::particle_id("entity_effect").unwrap_or(0));
+                    w.write_i32((0xFF00_0000 | color) as i32);
+                });
             }),
         });
     }
@@ -234,10 +235,17 @@ fn others(g: &TenantInner, only: Option<i32>) -> Vec<Seen> {
             now: Now { pos: [e.x, e.y, e.z], vel: [e.vx, e.vy, e.vz], yaw: e.yaw, pitch: e.pitch, head: 0.0, on_ground: e.phys.on_ground },
             extra: 0,
             data: data(&mut |w| {
+                if e.phys.hurt_time > 0 {
+                    w.put(8, 1, |w| w.write_varint(e.phys.hurt_time));
+                }
+                if e.phys.hurt_side {
+                    w.put(9, 1, |w| w.write_varint(-1));
+                }
+                if e.phys.damage > 0.0 {
+                    w.put(10, 3, |w| w.write_f32(e.phys.damage));
+                }
                 if e.phys.fuel > 0 {
-                    w.write_u8(13);
-                    w.write_varint(8);
-                    w.write_bool(true);
+                    w.put(13, 8, |w| w.write_bool(true));
                 }
                 rest(VANILLA_ENTITY_TYPES[e.entity_type_id as usize].name, e.entity_id, w)
             }),
@@ -264,10 +272,31 @@ fn others(g: &TenantInner, only: Option<i32>) -> Vec<Seen> {
     out
 }
 
-fn data_packet(id: i32, data: &[u8], comp: Option<usize>) -> Bytes {
+/// Entries that are new or different, and those that are back to what clients assume.
+fn changes(old: &[(u8, Vec<u8>)], new: &[(u8, Vec<u8>)]) -> Vec<(u8, Vec<u8>)> {
+    let mut l: Vec<(u8, Vec<u8>)> = new.iter().filter(|e| !old.contains(e)).cloned().collect();
+    for (i, v) in old.iter().filter(|o| !new.iter().any(|n| n.0 == o.0)) {
+        // Numbers and flags go back to nothing; the rest stays as it is.
+        if let Some(zero) = match v[0] {
+            0 | 1 | 8 => Some(vec![v[0], 0]),
+            3 => Some(vec![3, 0, 0, 0, 0]),
+            7 => Some(vec![7, 0]),
+            _ => None,
+        } {
+            // `hurtDir` starts at one.
+            l.push((*i, if *i == 9 && v[0] == 1 { vec![1, 1] } else { zero }));
+        }
+    }
+    l
+}
+
+fn data_packet(id: i32, data: &[(u8, Vec<u8>)], comp: Option<usize>) -> Bytes {
     build_packet(play_cb::SET_ENTITY_DATA, comp, |w| {
         w.write_varint(id);
-        w.write_bytes(data);
+        for (i, v) in data {
+            w.write_u8(*i);
+            w.write_bytes(v);
+        }
         w.write_u8(0xFF);
     })
 }
@@ -347,8 +376,11 @@ impl TenantRuntime {
                             }
                         }
                         pkts.extend(move_packets(e.id, &mut t.sent, &e.now, t.ticks % 60 == 0, false, comp));
-                        if dirty && !e.data.is_empty() {
-                            pkts.push(data_packet(e.id, &e.data, comp));
+                        if dirty {
+                            let l = changes(&t.data, &e.data);
+                            if !l.is_empty() {
+                                pkts.push(data_packet(e.id, &l, comp));
+                            }
                         }
                         pkts.into_iter().for_each(|b| g.to_watchers(e.id, b));
                     }
@@ -387,8 +419,19 @@ impl TenantRuntime {
         for id in p.tracked.iter().filter(|id| now.binary_search(id).is_err()) {
             let _ = p.tx.try_send(encode_remove_entities(&[*id], comp));
         }
-        for id in now.iter().filter(|id| !p.tracks(**id)) {
-            self.pair(g, eid, *id, seen);
+        let gone: Vec<Uuid> = p.bars.iter().filter(|b| now.binary_search(&b.0).is_err()).map(|b| b.1).collect();
+        if !gone.is_empty() {
+            for u in &gone {
+                let _ = p.tx.try_send(encode_boss_event_remove(*u, comp));
+            }
+            if let Some(p) = g.players.get_mut(&eid) {
+                p.bars.retain(|b| !gone.contains(&b.1));
+            }
+        }
+        let p = &g.players[&eid];
+        let new: Vec<i32> = now.iter().filter(|id| !p.tracks(**id)).copied().collect();
+        for id in new {
+            self.pair(g, eid, id, seen);
         }
         if let Some(p) = g.players.get_mut(&eid) {
             p.tracked = now;
@@ -412,6 +455,12 @@ impl TenantRuntime {
             .map(|p| p.entity_id)
             .collect();
         for eid in who {
+            if let Some(m) = g.mobs.iter().find(|m| m.entity_id == id && m.equipment.is_some()) {
+                let l: Vec<_> = m.equipment.iter().flat_map(|e| e.iter()).enumerate().filter(|(_, i)| !i.is_empty()).map(|(k, i)| (k as u8, *i)).collect();
+                if let Some(p) = g.players.get(&eid) {
+                    let _ = p.tx.try_send(crate::mob::meta::encode_equipment(id, &l, self.compression()));
+                }
+            }
             self.pair(g, eid, id, &seen);
             if let Some(p) = g.players.get_mut(&eid) {
                 let k = p.tracked.partition_point(|x| *x < id);
@@ -420,8 +469,30 @@ impl TenantRuntime {
         }
     }
 
+    /// `WitherBoss.startSeenByPlayer`: its boss bar.
+    fn show_bar(&self, g: &mut TenantInner, eid: i32, id: i32) {
+        let Some(m) = g.mobs.iter().find(|m| m.entity_id == id && m.def().name == "wither") else { return };
+        let (uuid, left) = (m.uuid, m.ai.as_ref().map_or(1.0, |a| a.bar));
+        let Some(title) = g.entity_view(id).map(|v| v.display_name()) else { return };
+        let pkt = build_packet(play_cb::BOSS_EVENT, self.compression(), |w| {
+            w.write_uuid(uuid);
+            w.write_varint(0);
+            title.write_nbt(w);
+            w.write_f32(left);
+            // Purple, in one piece, with a darkened sky
+            w.write_varint(5);
+            w.write_varint(0);
+            w.write_u8(1);
+        });
+        if let Some(p) = g.players.get_mut(&eid) {
+            let _ = p.tx.try_send(pkt);
+            p.bars.push((id, uuid));
+        }
+    }
+
     /// `ServerEntity.addPairing`: everything a client needs to show an entity.
-    fn pair(&self, g: &TenantInner, eid: i32, id: i32, seen: &[Seen]) {
+    fn pair(&self, g: &mut TenantInner, eid: i32, id: i32, seen: &[Seen]) {
+        self.show_bar(g, eid, id);
         let comp = self.compression();
         let Some(p) = g.players.get(&eid) else { return };
         let send = |b: Bytes| {
@@ -440,6 +511,9 @@ impl TenantRuntime {
             self.mob_spawn_packets(m).into_iter().for_each(send);
         } else if let Some(o) = g.players.get(&id) {
             player_spawn_packets(o, comp).into_iter().for_each(send);
+        }
+        if let Some(h) = g.holder_of(id) {
+            send(self.link_packet(id, h));
         }
         // sendPairingData: who sits on it and what it sits on
         for v in [Some(id), g.vehicle_of(id)].into_iter().flatten() {

@@ -94,8 +94,12 @@ def _run_scenario_on_server(
         # targets lacking `/tick freeze` or `/tick step` fail honestly!
         if sc.use_tick_freeze and not sc.generated:
             ctx.record_check("tick_freeze_supported", ctx.tick_freeze_worked, kind="exact")
+            if not ctx.tick_freeze_worked and "paper" in str(srv.target):
+                raise RuntimeError("Paper never confirmed the freeze: nothing measured here can be trusted")
     except Exception as exc:
-        err = f"{type(exc).__name__}: {exc}"
+        time.sleep(0.2)
+        said = [x for x in list(srv._lines)[-60:] if "panicked" in x or "ERROR" in x or x.startswith(("called ", "index ", "attempt ")) or "crates" in x]
+        err = f"{type(exc).__name__}: {exc}" + (" | " + " / ".join(said[-3:])[:600] if said else "")
     elapsed = round(time.monotonic() - t0, 3)
     return {
         "scenario_id": sc.id,

@@ -41,11 +41,13 @@ pub struct Blast {
     pub source: Option<i32>,
     /// Resistance cap of charged wither skulls.
     pub resistance_cap: Option<f32>,
+    /// Knockback multiplier of wind.
+    pub lift: Option<f32>,
 }
 
 impl Blast {
     pub fn new(radius: f32, interaction: Interaction) -> Self {
-        Blast { radius, fire: false, interaction, attacker: None, source: None, resistance_cap: None }
+        Blast { radius, fire: false, interaction, attacker: None, source: None, resistance_cap: None, lift: None }
     }
 
     pub fn by(mut self, attacker: Option<i32>) -> Self {
@@ -125,7 +127,7 @@ impl TenantRuntime {
     fn blast_entities(&self, g: &mut TenantInner, dim: Dimension, center: [f64; 3], b: &Blast, interner: &SectionInterner) -> Vec<(i32, [f64; 3])> {
         let f = (b.radius * 2.0) as f64;
         let wind = b.interaction == Interaction::Trigger;
-        let mult = if wind { 1.22f32 as f64 } else { 1.0 };
+        let mult = b.lift.map_or(if wind { 1.22f32 as f64 } else { 1.0 }, |l| l as f64);
         let reach = |x: f64, y: f64, z: f64| ((x - center[0]).powi(2) + (y - center[1]).powi(2) + (z - center[2]).powi(2)).sqrt() / f;
         let push = |x: f64, y: f64, z: f64, k: f64| {
             let d = [x - center[0], y - center[1], z - center[2]];
@@ -203,7 +205,6 @@ impl TenantRuntime {
         }
 
         // Items have 5 health; primed TNT and falling blocks are only pushed.
-        let mut gone = Vec::new();
         for i in (0..g.dropped_items.len()).rev() {
             let (idim, x, y, z) = (g.dropped_items[i].dimension, g.dropped_items[i].x, g.dropped_items[i].y, g.dropped_items[i].z);
             let d = reach(x, y, z);
@@ -213,7 +214,7 @@ impl TenantRuntime {
             let seen = seen_fraction(g.world_for_mut(dim), center, &Aabb::of_entity(x, y, z, 0.25, 0.25));
             let name = atomic_protocol::items::item_name(g.dropped_items[i].item.item_id);
             if !wind && name != "nether_star" && damage(d, seen) >= 5.0 {
-                gone.push(g.dropped_items.remove(i).entity_id);
+                g.dropped_items.remove(i);
                 continue;
             }
             let kb = push(x, y + 0.2125, z, (1.0 - d) * seen as f64 * mult);
@@ -222,7 +223,33 @@ impl TenantRuntime {
             it.vy += kb[1];
             it.vz += kb[2];
         }
-        if !gone.is_empty() {
+        // Vehicles, frames, paintings and crystals
+        let tags = super::living::damage_tags(dtype);
+        let size = |k: u16| {
+            let t = &super::entity_data::VANILLA_ENTITY_TYPES[k as usize];
+            (t.width as f64, t.height as f64)
+        };
+        let vehicles: Vec<(i32, [f64; 3], (f64, f64))> =
+            g.vehicles.iter().filter(|v| v.dimension == dim).map(|v| (v.entity_id, [v.x, v.y, v.z], size(v.entity_type_id))).collect();
+        let things: Vec<(i32, [f64; 3], (f64, f64))> =
+            g.generic_entities.iter().filter(|v| v.dimension == dim).map(|v| (v.entity_id, [v.x, v.y, v.z], size(v.entity_type_id))).collect();
+        for (k, (id, p, (w, h))) in vehicles.iter().map(|v| (true, v)).chain(things.iter().map(|v| (false, v))) {
+            let d = reach(p[0], p[1], p[2]);
+            if d > 1.0 || Some(*id) == b.source {
+                continue;
+            }
+            let seen = seen_fraction(g.world_for_mut(dim), center, &Aabb::of_entity(p[0], p[1], p[2], *w, *h));
+            if !wind && seen > 0.0 {
+                if k {
+                    self.hurt_vehicle(g, *id, damage(d, seen), tags, b.attacker, interner);
+                } else {
+                    self.hurt_thing(g, *id, tags, b.attacker, interner);
+                }
+            }
+            if let Some(v) = g.vehicles.iter_mut().find(|v| v.entity_id == *id) {
+                let kb = push(p[0], p[1], p[2], (1.0 - d) * seen as f64 * mult);
+                (v.vx, v.vy, v.vz) = (v.vx + kb[0], v.vy + kb[1], v.vz + kb[2]);
+            }
         }
         for i in 0..g.primed_tnts.len() {
             let t = &g.primed_tnts[i];

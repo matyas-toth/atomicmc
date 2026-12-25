@@ -7,6 +7,7 @@ use super::{cos, sin, Cx, Ent, RAD};
 use crate::combat::effect_id;
 use crate::mob_ai::{MobExtra, WorldMob};
 use crate::vanilla::armor_stand;
+use crate::vanilla::nbt::Tag;
 use crate::vanilla::attributes::attr;
 use crate::vanilla::entity_tick::{lava_push, WATER_PUSH};
 use crate::vanilla::living::damage_id;
@@ -78,6 +79,11 @@ pub fn tick(c: &mut Cx, no_ai: bool) {
         return;
     }
     let stand = armor_stand::is_stand(c.m());
+    make_room(c);
+    timers(c);
+    if !c.sync() {
+        return;
+    }
     if !stand {
         super::life::sun_burn(c);
     }
@@ -88,8 +94,8 @@ pub fn tick(c: &mut Cx, no_ai: bool) {
         let yaw = c.m().yaw;
         let a = c.aim();
         (a.head_yaw, a.body_yaw) = (yaw, yaw);
-    } else if no_ai && c.name() == "creeper" {
-        // Fuses burn without a mind.
+    } else if no_ai && matches!(c.name(), "creeper" | "slime" | "magma_cube") {
+        // Fuses burn without a mind, and slimes notice the ground.
         if !super::special::after_tick(c) {
             return;
         }
@@ -99,7 +105,18 @@ pub fn tick(c: &mut Cx, no_ai: bool) {
             return;
         }
     }
-    super::meta::send_changes(c);
+    if !no_ai && c.name() == "wither" {
+        // ServerBossEvent.setProgress
+        let left = (c.m().health / super::attribute(c.m(), attr::MAX_HEALTH) as f32).clamp(0.0, 1.0);
+        if left != c.ai().bar {
+            c.aim().bar = left;
+            let pkt = atomic_protocol::packets::encode_boss_event_health(c.m().uuid, left, c.rt.compression());
+            for p in c.g.players.values().filter(|p| p.bars.iter().any(|b| b.0 == c.id)) {
+                let _ = p.tx.try_send(pkt.clone());
+            }
+        }
+    }
+    c.aim().unsent = true;
 }
 
 /// `LivingEntity.baseTick`; false when the mob died.
@@ -136,7 +153,7 @@ fn base_tick(c: &mut Cx) -> bool {
         || matches!(name, "iron_golem" | "happy_ghast")
         || c.m().ext.as_ref().is_some_and(|e| e.effects.has(effect_id::WATER_BREATHING));
     let water_animal = water_animal(name);
-    let drowns = if water_animal { !c.ai().in_water } else { in_water && !bubble && !breathes };
+    let drowns = if name == "dolphin" { false } else if water_animal { !c.ai().in_water } else { in_water && !bubble && !breathes };
     let a = c.aim();
     if drowns {
         a.air -= 1;
@@ -149,10 +166,10 @@ fn base_tick(c: &mut Cx) -> bool {
                 return false;
             }
         }
-    } else if water_animal {
+    } else if water_animal && name != "dolphin" {
         a.air = 300;
-    } else if a.air < 300 {
-        a.air = (a.air + 4).min(300);
+    } else if a.air < super::kinds::max_air(name) {
+        a.air = if name == "dolphin" { 4800 } else { (a.air + 4).min(super::kinds::max_air(name)) };
     }
     // lastHurtByMob is forgotten after 100 ticks or with the attacker's death.
     if let Some((id, t)) = c.m().last_hurt_by {
@@ -161,7 +178,7 @@ fn base_tick(c: &mut Cx) -> bool {
         }
     }
     let m = c.mm();
-    if m.age != 0 {
+    if m.age != 0 && name != "tadpole" {
         m.age -= m.age.signum();
         m.is_baby = m.age < 0;
         m.love_ticks = 0;
@@ -220,6 +237,107 @@ fn update_fluids(c: &mut Cx) {
 }
 
 /// `LivingEntity.aiStep`
+/// `fudgePositionAfterSizeChange`: something that grew stays around its middle if there is room.
+fn make_room(c: &mut Cx) {
+    let (w, h, _) = c.dims();
+    let [ow, oh] = std::mem::replace(&mut c.aim().size, [w, h]);
+    if (w > ow || h > oh) && !armor_stand::is_stand(c.m()) && w <= 4.0 && h <= 4.0 {
+        let p = c.pos();
+        let y = p[1] + oh / 2.0 - h / 2.0;
+        let b = Aabb::of_entity(p[0], y, p[2], w, h);
+        if !atomic_world::physics::block_collisions(c.w(), &b).iter().any(|o| o.intersects(&b)) {
+            c.mm().y = y;
+        }
+    }
+}
+
+/// Clocks that run without a mind, too.
+fn timers(c: &mut Cx) {
+    let name = c.name();
+    match name {
+        "enderman" | "polar_bear" | "wolf" | "iron_golem" if c.m().no_ai() => {
+            let m = c.mm();
+            m.anger_ticks = m.anger_ticks.saturating_sub(1);
+        }
+        "chicken" if c.m().no_ai() && !c.m().is_baby => c.mm().egg_time -= 1,
+        "endermite" => {
+            c.mm().keep_mut().life += 1;
+        }
+        "vex" if c.m().no_ai() => {
+            if let Special::Vex { life, .. } = &mut c.aim().special {
+                *life = (*life - 1).max(0);
+            }
+        }
+        "tadpole" => {
+            // It only gets older, until it is a frog.
+            c.mm().age += 1;
+            if c.m().age >= 24000 {
+                let (i, id) = (c.i, c.id);
+                let at = c.pos();
+                if let Some(f) = c.rt.convert_mob(c.g, i, "frog") {
+                    if let Some(m) = c.g.mobs.iter_mut().find(|m| m.entity_id == f) {
+                        m.age = 0;
+                        m.is_baby = false;
+                        m.ext_mut().persistence_required = true;
+                    }
+                    let _ = id;
+                    c.g.play_sound(c.dim, (at[0], at[1], at[2]), "entity.tadpole.grow_up", 6, 0.15, 1.0, None, c.rt.compression());
+                }
+                return;
+            }
+        }
+        "trader_llama" if !c.m().tame() && c.m().rider.is_none() => {
+            // maybeDespawn: it leaves with its trader, or on its own clock.
+            let holder = c.g.holder_of(c.id);
+            let trader = holder.and_then(|h| c.g.mobs.iter().find(|m| m.entity_id == h && m.def().name == "wandering_trader"));
+            let other = holder.is_some() && trader.is_none();
+            let theirs = trader.and_then(|t| t.keep.as_ref()).map(|k| k.life - 1);
+            if !other {
+                let k = c.mm().keep_mut();
+                k.life = theirs.unwrap_or(k.life - 1);
+                if k.life <= 0 {
+                    let (i, id) = (c.i, c.id);
+                    c.rt.unleash(c.g, id, false);
+                    c.g.mobs.remove(i);
+                    return;
+                }
+            }
+        }
+        "ravager" => {
+            // isImmobile: stunned, roaring or biting it stands still.
+            let busy = |k: &str| c.m().keep.as_ref().and_then(|k| k.nbt.as_ref()).and_then(|n| n.get(k)).and_then(Tag::as_f64).is_some_and(|v| v > 0.0);
+            let still = busy("RoarTick") || busy("StunTick") || busy("AttackTick");
+            let want = if c.ai().target.is_some() { 0.35 } else { 0.3 };
+            let now = crate::vanilla::attributes::get(c.m().ext.as_ref().map_or(&[], |e| &e.attributes), attr::MOVEMENT_SPEED).and_then(|o| o.base);
+            let new = if still { 0.0 } else { now.map_or(want, |b| b + 0.1 * (want - b)) };
+            if now != Some(new) && (still || now.is_some()) {
+                crate::vanilla::attributes::get_mut(&mut c.mm().ext_mut().attributes, attr::MOVEMENT_SPEED).base = Some(new);
+            }
+        }
+        _ => {}
+    }
+    let Some(n) = c.mm().keep.as_mut().and_then(|k| k.nbt.as_mut()) else { return };
+    let mut count = |k: &str, by: i64, floor: i64| {
+        let Some(t) = n.get_mut(k) else { return };
+        let v = t.as_f64().unwrap_or(0.0) as i64 + by;
+        let v = v.max(floor);
+        *t = match t {
+            Tag::Long(_) => Tag::Long(v),
+            _ => Tag::Int(v as i32),
+        };
+    };
+    match name {
+        "allay" => count("DuplicationCooldown", -1, 0),
+        "ravager" => {
+            count("RoarTick", -1, 0);
+            count("StunTick", -1, 0);
+            count("AttackTick", -1, 0);
+        }
+        "skeleton_horse" => count("SkeletonTrapTime", 1, 0),
+        _ => {}
+    }
+}
+
 fn ai_step(c: &mut Cx, no_ai: bool, stand: bool) -> bool {
     // ArmorStand.hasPhysics
     let falls = stand && armor_stand::stand(c.m()).is_some_and(|s| !s.marker()) && !c.m().ext.as_ref().is_some_and(|e| e.no_gravity);
@@ -315,6 +433,9 @@ fn server_ai_step(c: &mut Cx) {
     c.tick_selector(false, full);
     if !c.sync() {
         return;
+    }
+    if let Some((to, speed)) = c.aim().follow.take() {
+        c.go_to(to, speed);
     }
     c.tick_nav();
     super::special::server_step(c);
@@ -929,7 +1050,7 @@ fn block_effects(c: &mut Cx) -> bool {
 /// `LivingEntity.pushEntities`
 fn push_entities(c: &mut Cx) {
     let name = c.name();
-    if matches!(name, "bat") || matches!(name, "creaking" | "warden") && !matches!(c.ai().special, Special::None) {
+    if matches!(name, "bat" | "ender_dragon") || matches!(name, "creaking" | "warden") && !matches!(c.ai().special, Special::None) {
         return;
     }
     let bb = c.bb();
@@ -957,6 +1078,9 @@ fn push_entities(c: &mut Cx) {
         }
         if let Some((x, z)) = push_apart((c.m().x, c.m().z), (e.x, e.z)) {
             // entity.push(this): the other one moves away, this one back
+            if let Some(p) = c.g.players.get_mut(&e.id).filter(|_| e.player) {
+                (p.pushed[0], p.pushed[1]) = (p.pushed[0] + x, p.pushed[1] + z);
+            }
             if !e.player {
                 if let Some(i) = super::index_of(c.g, e.id).filter(|i| c.g.mobs[*i].rider.is_none()) {
                     let m = &mut c.g.mobs[i];
@@ -1003,7 +1127,12 @@ impl crate::tenant::TenantRuntime {
         if g.mobs.is_empty() {
             return;
         }
-        let me = super::player_ent(p);
+        let mut me = super::player_ent(p);
+        // It moves with what pushed it, until the end of its tick.
+        let mut v = p.pushed.map(|v| if v.abs() < 0.003 { 0.0 } else { v });
+        (me.x, me.z) = (me.x + v[0], me.z + v[1]);
+        let drag = (0.6f32 * 0.91f32) as f64;
+        v = v.map(|v| v * drag);
         let (dim, bb) = (p.dimension, me.bb());
         let mut left = 8;
         let rides = g.vehicle_of(eid).map(|v| g.root_vehicle(v));
@@ -1011,7 +1140,7 @@ impl crate::tenant::TenantRuntime {
             if left == 0 {
                 break;
             }
-            if m.def().name == "bat" || crate::vanilla::armor_stand::is_stand(m) || rides == Some(m.entity_id) || !super::mob_ent(m).bb().intersects(&bb) {
+            if matches!(m.def().name, "bat" | "ender_dragon") || crate::vanilla::armor_stand::is_stand(m) || rides == Some(m.entity_id) || !super::mob_ent(m).bb().intersects(&bb) {
                 continue;
             }
             left -= 1;
@@ -1021,7 +1150,11 @@ impl crate::tenant::TenantRuntime {
                 if let Some(a) = &mut m.ai {
                     a.impulse = true;
                 }
+                (v[0], v[1]) = (v[0] - x, v[1] - z);
             }
+        }
+        if let Some(p) = g.players.get_mut(&eid) {
+            p.pushed = v;
         }
     }
 }

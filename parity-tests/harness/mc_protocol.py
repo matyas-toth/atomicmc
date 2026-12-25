@@ -624,6 +624,7 @@ class ProtocolClient:
         self._announce_loaded = False
         self.events: list[dict[str, Any]] = []
         self.chat_log: list[str] = []
+        self.touched_rules: set[str] = set()
         self._seq: int = 1
         self._closed: bool = False
 
@@ -1356,6 +1357,9 @@ class ProtocolClient:
 
     def send_command(self, cmd: str) -> None:
         clean = cmd.lstrip("/")
+        words = clean.split()
+        if len(words) == 3 and words[0] == "gamerule":
+            self.touched_rules.add(words[1])
         self._send_packet(SB_CHAT_COMMAND, pack_str(clean))
 
     def send_move(

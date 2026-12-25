@@ -69,8 +69,8 @@
   "content_sha256": "79e061eda2a02473cc6c72b9b290bb66f275eb8a71f40a02c5a20811f0f89e7e",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T12:32:04.830543+00:00",
+  "recorded_at": "2026-12-25T14:40:30.868218+00:00",
   "scenario_id": "use_cow_milk_stack",
-  "scenario_sha256": "0e91e2b50d3872c65ac7977aad10267111f51dcc08df143e042232fef7489007",
+  "scenario_sha256": "72a3d4e2993d7533eb3e81832894a69c4ee50433a6889d8461a80c4369caf382",
   "schema_version": 1
 }

@@ -144,7 +144,7 @@
   "content_sha256": "d75eaee499da1cce39acbdb82bcff89dc417781376255171ad182ffd8cb04172",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T12:32:04.754180+00:00",
+  "recorded_at": "2026-12-25T15:11:07.118262+00:00",
   "scenario_id": "entity_ominous_item_spawner",
   "scenario_sha256": "5db3dab2409a4a384022531455fc1977d78638ce332c2ec03327d1af6b4e4272",
   "schema_version": 1

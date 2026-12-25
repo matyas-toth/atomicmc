@@ -176,8 +176,8 @@
   "content_sha256": "fc65cb28c44410db771c91cbfb67285cb86eb4b7395729a50f806a263f8ca681",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T12:32:04.878754+00:00",
+  "recorded_at": "2026-12-25T14:40:30.921371+00:00",
   "scenario_id": "use_horse_feed_wild",
-  "scenario_sha256": "8f6cb4c884483429eccb23e33359c801dfee9692353ba3d7133e7f38eb7f3a2a",
+  "scenario_sha256": "852fdc0fd0cf28cf6430395334a079ee56f28d48b5139875f7b30825d87200a3",
   "schema_version": 1
 }

@@ -164,6 +164,7 @@ pub fn tick_item(world: &TenantWorld, it: &mut DroppedItemEntity) -> bool {
         let r = entity_move(world, &mut pos, &mut vel, (0.25, 0.25), false);
         apply_block_effects(world, &pos, &mut vel, (0.25, 0.25));
         it.on_ground = r.on_ground;
+        fall(&mut it.fall_distance, pos[1] - it.y, r.on_ground, it.in_water);
         // `float f = 0.98F` / `getFriction() * 0.98F`, widened to double; Y drag is the double 0.98.
         let f: f32 = if it.on_ground { friction_below(world, pos[0], pos[1], pos[2]) * 0.98f32 } else { 0.98f32 };
         vel[0] *= f as f64;
@@ -182,6 +183,15 @@ pub fn tick_item(world: &TenantWorld, it: &mut DroppedItemEntity) -> bool {
     // second fluid update at the end of ItemEntity.tick
     item_fluids(world, dim, it);
     (it.x, it.y, it.z) != start
+}
+
+/// `Entity.checkFallDamage` of things that do not mind falling.
+fn fall(distance: &mut f64, dy: f64, on_ground: bool, wet: bool) {
+    if on_ground || wet {
+        *distance = 0.0;
+    } else if dy < 0.0 {
+        *distance -= dy as f32 as f64;
+    }
 }
 
 /// A potential projectile target (player entity id or mob index) with its bounding box.
@@ -416,6 +426,7 @@ pub fn tick_tnt(world: &TenantWorld, t: &mut PrimedTntEntity) -> bool {
     let r = entity_move(world, &mut pos, &mut vel, (0.98, 0.98), false);
     apply_block_effects(world, &pos, &mut vel, (0.98, 0.98));
     t.on_ground = r.on_ground;
+    fall(&mut t.fall_distance, pos[1] - t.y, r.on_ground, false);
     vel = [vel[0] * 0.98, vel[1] * 0.98, vel[2] * 0.98];
     if t.on_ground {
         vel = [vel[0] * 0.7, vel[1] * -0.5, vel[2] * 0.7];
@@ -468,7 +479,7 @@ pub fn tick_xp_orb(world: &TenantWorld, o: &mut ExperienceOrbEntity, players: &[
         // setUnderwaterMovement
         v = [v[0] * 0.99, (v[1] + 5.0e-4).min(0.06), v[2] * 0.99];
     } else if !colliding {
-        v[1] -= GRAVITY;
+        v[1] -= if o.no_gravity { 0.0 } else { GRAVITY };
     }
     let here = world.get_block(BlockPos::new(o.x.floor() as i32, o.y.floor() as i32, o.z.floor() as i32));
     if blocks::is_lava(here) {
@@ -501,6 +512,7 @@ pub fn tick_xp_orb(world: &TenantWorld, o: &mut ExperienceOrbEntity, players: &[
     let r = entity_move(world, &mut pos, &mut v, (0.5, 0.5), false);
     apply_block_effects(world, &pos, &mut v, (0.5, 0.5));
     o.on_ground = r.on_ground;
+    fall(&mut o.fall_distance, pos[1] - o.y, r.on_ground, blocks::is_water_or_waterlogged(here));
     let f: f32 = if o.on_ground { friction_below(world, pos[0], pos[1], pos[2]) * 0.98f32 } else { 0.98f32 };
     v = [v[0] * f as f64, v[1] * f as f64, v[2] * f as f64];
     if r.on_ground && dy < -GRAVITY {
@@ -539,6 +551,7 @@ pub fn tick_falling_block(world: &TenantWorld, fb: &mut FallingBlockEntity) -> F
     let r = entity_move(world, &mut pos, &mut v, (0.98, 0.98), false);
     apply_block_effects(world, &pos, &mut v, (0.98, 0.98));
     fb.on_ground = r.on_ground;
+    fall(&mut fb.fall_distance, pos[1] - fb.y, r.on_ground, false);
     fb.x = pos[0];
     fb.y = pos[1];
     fb.z = pos[2];

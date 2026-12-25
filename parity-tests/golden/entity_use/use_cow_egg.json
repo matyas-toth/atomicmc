@@ -62,7 +62,10 @@
             [
               "damage_event",
               "type28#1",
-              "13000000"
+              19,
+              0,
+              0,
+              "00"
             ],
             [
               "entity_event",
@@ -138,11 +141,11 @@
       }
     }
   },
-  "content_sha256": "4b3d720018a2ab53681f96779b3e5bbf8e5614b11b54397a0e49f95962227b8b",
+  "content_sha256": "1f8370f7dbeb337d98d9c5d34e71aa9b38e471a9a1c128c81c5b99be0197e06a",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T12:32:04.840572+00:00",
+  "recorded_at": "2026-12-25T14:49:38.427498+00:00",
   "scenario_id": "use_cow_egg",
-  "scenario_sha256": "5074cdc1cea6c0d6ae8d4596279b603e6c5d4a5dc870de83024a800a9e966714",
+  "scenario_sha256": "79de2bed17998cc07738718454db8b30b13cdf2857500239d964779be7e99323",
   "schema_version": 1
 }

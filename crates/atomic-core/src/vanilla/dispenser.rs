@@ -617,6 +617,14 @@ impl TenantRuntime {
             e.player_created = kind == "iron_golem";
         }
         self.clear_pattern(g, dim, &m, kind == "iron_golem");
+        self.told_of_summoning(g, id);
+    }
+
+    /// `SUMMONED_ENTITY` for the players around.
+    pub(crate) fn told_of_summoning(&self, g: &mut TenantInner, id: i32) {
+        let Some(e) = g.subject(id) else { return };
+        let reach = if e.kind == "wither" { 50.0 } else { 5.0 } + 0.5;
+        self.criterion_near(g, e.dim, e.pos, [reach; 3], "summoned_entity", &|g, w, me| super::advancements::about(g, &w["entity"], &e, me.pos));
     }
 
     /// `WitherSkullBlock.checkSpawn`

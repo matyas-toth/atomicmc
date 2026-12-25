@@ -40,9 +40,6 @@
           "Tags=": "[\"t\"]",
           "VillagerData=": "{type: \"minecraft:plains\", profession: \"minecraft:none\", level: 1}",
           "Xp=": "0",
-          "active_effects=": [
-            "{id: \"minecraft:strength\", duration: 5116, show_icon: 1b}"
-          ],
           "attributes=": [
             "{base: 0.23000000417232513d, id: \"minecraft:movement_speed\"}",
             "{base: 3.0d, id: \"minecraft:attack_damage\", modifiers: [{operation: \"add_value\", amount: 3.0d, id: \"minecraft:effect.strength\"}]}"
@@ -84,11 +81,11 @@
       }
     }
   },
-  "content_sha256": "10f1caa112bb5b1d3ba87f95eb67bef77f5507aef9a4f7330f95b189f85cc1f4",
+  "content_sha256": "77c01db8f4278422324a1917b9dca67af8f2b24a240eb996fb622110325eb7d0",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T12:32:04.907305+00:00",
+  "recorded_at": "2026-12-25T14:40:30.951692+00:00",
   "scenario_id": "use_zombie_villager_cure",
-  "scenario_sha256": "6f0a308404c00f6b30235621e6dafc2130d96e5df355593f8649d258abbc2df1",
+  "scenario_sha256": "38ff56fe544d64cae7c3b652dbcfc84d782b3339ae0afc1404ba6ca9ea46ae46",
   "schema_version": 1
 }

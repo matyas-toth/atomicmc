@@ -59,7 +59,7 @@
   "content_sha256": "d456eb88d3822034c6b8ea884978b545408bbb55044ed26a593b01cd80d2b3b1",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T10:07:29.852046+00:00",
+  "recorded_at": "2026-12-25T14:40:30.614865+00:00",
   "scenario_id": "machine_dispenser_flint_air",
   "scenario_sha256": "244bbcb1b769702287aa9764198ed80dc38dae1fddfb6db98b3350b790795c8d",
   "schema_version": 1

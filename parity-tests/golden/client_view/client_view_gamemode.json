@@ -87,12 +87,24 @@
         "watcher": {
           "attributes": {
             "B": {
+              "0": [
+                0.0,
+                []
+              ],
+              "1": [
+                0.0,
+                []
+              ],
               "10": [
                 3.0,
                 []
               ],
               "22": [
                 0.1,
+                []
+              ],
+              "4": [
+                4.0,
                 []
               ],
               "6": [
@@ -960,10 +972,10 @@
       "value": true
     }
   },
-  "content_sha256": "c5fc43c1364d6898bf4fa1cae27c83519f075dd1d3babcb915b54bded892507e",
+  "content_sha256": "ca5c5ae539d17ea0ee852cdccd1a7d0e7596099f8f9e6fa142bc7a09586b963c",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T08:47:10.087202+00:00",
+  "recorded_at": "2026-12-25T14:40:30.509338+00:00",
   "scenario_id": "client_view_gamemode",
   "scenario_sha256": "2487ae36aff2cfb366039f0178a6a3f5a148b601229efd083784d4e56e5fce72",
   "schema_version": 1

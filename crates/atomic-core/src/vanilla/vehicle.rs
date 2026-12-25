@@ -39,6 +39,10 @@ pub struct VehiclePhys {
     pub collided: bool,
     /// `MinecartFurnace`: ticks of fuel left and the way it pushes.
     pub no_gravity: bool,
+    /// `hurtTime`, `hurtDir` below zero, `damage`
+    pub hurt_time: i32,
+    pub hurt_side: bool,
+    pub damage: f32,
     pub fuel: i32,
     pub push: [f64; 2],
 }

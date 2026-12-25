@@ -59,8 +59,8 @@
   "content_sha256": "05681f8cdda508bdef2d69c27a959dfd00614c2510fa59d7ea315462e4bf281d",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T12:32:04.929353+00:00",
+  "recorded_at": "2026-12-25T14:40:30.971336+00:00",
   "scenario_id": "use_minecart_enter",
-  "scenario_sha256": "5ace992e0b515ba91fe9b248b0a054b0c0f33959a297efc1abb001734962cff7",
+  "scenario_sha256": "ce36f1dfee6d28db4d66c4728298613e4b815d84392d3df1eb24ec9890bdeeaa",
   "schema_version": 1
 }

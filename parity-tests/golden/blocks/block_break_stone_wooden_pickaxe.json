@@ -3,7 +3,7 @@
   "checks": {
     "broken_at_expected_time": {
       "kind": "exact",
-      "value": false
+      "value": true
     },
     "still_intact_early": {
       "kind": "exact",
@@ -14,11 +14,11 @@
       "value": true
     }
   },
-  "content_sha256": "c542012ca7ffa074ba9034f6c0e0b4af894e33c42a7c273a3273f1cedae1e10e",
+  "content_sha256": "2b64395e155ed625d5b87601528ac94a1c446b94f8d3e7b1f9b73c7e0f0368ed",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-08T00:27:15.938982+00:00",
+  "recorded_at": "2026-12-25T14:49:36.535060+00:00",
   "scenario_id": "block_break_stone_wooden_pickaxe",
-  "scenario_sha256": "638a6cb1aa84d3e610f35cf0c1e666800f3662aec1c55312f1ff084cf3456064",
+  "scenario_sha256": "c513beddcfd5ec6bbde5bcf72af7334c507f0976ffd9e03ff4387478b88985c9",
   "schema_version": 1
 }

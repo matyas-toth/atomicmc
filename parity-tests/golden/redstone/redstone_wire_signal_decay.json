@@ -29,7 +29,7 @@
   "content_sha256": "56c5aef1bb6c99ae68dd9fd5b9870bc64550661bc2adf37a5c72ef8e571444fa",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-07T21:05:53.353882+00:00",
+  "recorded_at": "2026-12-25T14:40:28.168485+00:00",
   "scenario_id": "redstone_wire_signal_decay",
   "scenario_sha256": "b14c36c91948ac16cd26bddf07414b0bbffb822c6b2a8b64a8fdc0b930fa2557",
   "schema_version": 1

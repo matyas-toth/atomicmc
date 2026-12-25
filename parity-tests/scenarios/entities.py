@@ -18,7 +18,11 @@ AMBIENT = frozenset({
     628, 648, 652, 661, 682, 683, 700, 740, 764, 784, 789, 846, 924, 1074, 1082, 1091, 1133, 1139, 1145, 1154, 1160, 1187, 1188,
     1213, 1219, 1247, 1293, 1307, 1319, 1323, 1326, 1330, 1384, 1417, 1425, 1439, 1452, 1478, 1497, 1532, 1536, 1556, 1566, 1577,
     1614, 1620, 1625, 1636, 1642, 1648, 1654, 1660, 1666, 1672, 1696, 1702, 1709, 1714, 1719,
+    # What some say instead
+    92, 93, 190, 191, 256, 262, 263, 571, 572, 1087, 1088, 1401, 1640, 1641, 1646, 1647, 1652, 1653, 1658, 1659, 1664, 1665, 1670, 1671,
+    1676, 1677,
 })
+CLIENT_INFORMATION = 0x0D
 ANY = "@e[tag=t,limit=1]"
 
 
@@ -72,11 +76,15 @@ RANDOM = ("EggLayTime", "scute_time", "Offers", "LastGossipDecay", "ConversionTi
 
 
 def awake(ctx: ScenarioContext) -> None:
-    """A client that has only just respawned is told for a moment that it cannot chat."""
-    for _ in range(40):
-        if not any("chat.disabled" in x for x in ctx.ask("time set 18000")):
+    """Midnight, so that nothing burns. Now and then Paper takes the chat of a respawned client for
+    switched off until it hears its options again."""
+    for _ in range(20):
+        start = len(ctx.bot.chat_log)
+        ctx.bot.send_command("time set 18000")
+        ctx.bot.drain_until(lambda c: any("time.set" in x or "chat.disabled" in x for x in c.chat_log[start:]), timeout=2.0)
+        if any("time.set" in x for x in ctx.bot.chat_log[start:]):
             return
-        ctx.bot.drain(0.1)
+        ctx.bot._send_packet(CLIENT_INFORMATION, bytes([5, *b"en_us", 4, 0, 1, 0x7F, 1, 0, 1, 0]))
 
 
 def view_of(ctx: ScenarioContext) -> View:
@@ -276,7 +284,7 @@ def _shown(kind: str) -> Scenario:
 # ---------------------------------------------------------------------------------------------
 
 MINE = "Owner:[I;258842179,957691830,-1091354580,-1311974361]"
-# kind, its NBT, what is held, how (letters: s sneaking, o off hand, c creative, 2 twice, h hurt by 5)
+# kind, its NBT, what is held, how (letters: s sneaking, o off hand, c creative, 2 twice, r random drops)
 USES: dict[str, tuple[str, str, str, str]] = {
     "cow_milk": ("cow", "", "bucket 1", ""),
     "cow_milk_stack": ("cow", "", "bucket 3", ""),
@@ -294,7 +302,7 @@ USES: dict[str, tuple[str, str, str, str]] = {
     "cow_other_egg": ("cow", "", "pig_spawn_egg 2", ""),
     "goat_milk": ("goat", "", "bucket 1", ""),
     "goat_feed": ("goat", "", "wheat 1", ""),
-    "sheep_shear": ("sheep", "Color:3b", "shears 1", "2"),
+    "sheep_shear": ("sheep", "Color:3b", "shears 1", "2r"),
     "sheep_shear_baby": ("sheep", "Age:-100", "shears 1", ""),
     "sheep_dye": ("sheep", "", "red_dye 2", "2"),
     "sheep_dye_sheared": ("sheep", "Sheared:1b", "red_dye 2", ""),
@@ -303,7 +311,7 @@ USES: dict[str, tuple[str, str, str, str]] = {
     "mooshroom_shear": ("mooshroom", "", "shears 1", ""),
     "mooshroom_milk": ("mooshroom", "", "bucket 1", ""),
     "snow_golem_shear": ("snow_golem", "", "shears 1", "2"),
-    "bogged_shear": ("bogged", "", "shears 1", ""),
+    "bogged_shear": ("bogged", "", "shears 1", "r"),
     "pig_saddle": ("pig", "", "saddle 1", ""),
     "pig_saddle_baby": ("pig", "Age:-100", "saddle 1", ""),
     "pig_ride": ("pig", 'equipment:{saddle:{id:"saddle",count:1}}', "air 1", ""),
@@ -325,7 +333,7 @@ USES: dict[str, tuple[str, str, str, str]] = {
     "cat_heal": ("cat", MINE + ",Health:4f", "cod 2", ""),
     "cat_feed": ("cat", MINE, "cod 2", ""),
     "parrot_sit": ("parrot", MINE + ",OnGround:1b", "air 1", "2"),
-    "parrot_cookie": ("parrot", "", "cookie 2", ""),
+    "parrot_cookie": ("parrot", "", "cookie 2", "r"),
     "horse_mount": ("horse", "Tame:1b", "air 1", ""),
     "horse_mount_wild": ("horse", "", "air 1", ""),
     "horse_feed_wild": ("horse", "", "wheat 2", "2"),
@@ -412,6 +420,8 @@ def _use(name: str, kind: str, extra: str, held: str, how: str) -> Scenario:
         me = ctx.bot.username
         slot = "weapon.offhand" if "o" in how else "weapon.mainhand"
         awake(ctx)
+        # The one before may have left the sneak key pressed.
+        ctx.bot.send_player_input(0)
         if "c" in how:
             ctx.ask(f"gamemode creative {me}")
         ctx.bot.send_set_held_slot(0)
@@ -423,6 +433,8 @@ def _use(name: str, kind: str, extra: str, held: str, how: str) -> Scenario:
             ctx.setblock(0, 0, 1, "stone")
         eid = ctx.summon(kind, 0.5, 0, 2.5, f"{{NoAI:1b,NoGravity:1b,Tags:[\"t\"]{',' if extra else ''}{extra}}}")
         ctx.step_ticks(2)
+        # How long the cure takes is up to chance, and so are its effects.
+        drop = (*RANDOM, "active_effects") if name.endswith("cure") else RANDOM
         view = view_of(ctx)
         view.names[eid or -1] = "T"
         view.assume("T", (ctx.ox + 0.5, ctx.oy, ctx.oz + 2.5))
@@ -440,14 +452,28 @@ def _use(name: str, kind: str, extra: str, held: str, how: str) -> Scenario:
                 ctx.bot.send_interact(eid or -1, 0, hand, "s" in how)
             ctx.bot.drain(0.05)
             ctx.step_ticks(1)
-            ctx.record_check(f"use_{i}", told(ctx, view))
+            seen = told(ctx, view)
+            if "r" in how:
+                # What falls out is up to chance.
+                seen["events"] = [e for e in seen.get("events", []) if not (e[0] == "add" and e[1] != "T")]
+                seen["data"] = {k: v for k, v in seen.get("data", {}).items() if k in ("T", "A")}
+            ctx.record_check(f"use_{i}", seen)
             # What fell out, before somebody picks it up.
             near = f"@e[tag=!t,type=!player,x={ctx.ox},y={ctx.oy},z={ctx.oz},distance=..12]"
             got = ctx.ask(f"execute as {near} run data get entity @s Item") + ctx.ask(f"execute as {near} run data get entity @s Age")
-            ctx.record_check(f"others_{i}", sorted(x for x in got if "commands.data" in x))
+            if "r" in how:
+                # How many and which colour of mushroom is rolled, that something falls out is not. Parrot feathers may be none at all.
+                kinds = {re.sub("(red|brown)_mushroom", "?_mushroom", x) for g in got for x in re.findall(r'id: "([a-z_:]+)"', g)}
+                orbs = "commands.data" in " ".join(ctx.ask(f"execute as @e[tag=!t,type=experience_orb,x={ctx.ox},y={ctx.oy},z={ctx.oz},distance=..12,limit=1] run data get entity @s Health"))
+                ctx.record_check(f"others_{i}", {"kinds": sorted(kinds - {"minecraft:feather"}), "orbs": orbs})
+            else:
+                ctx.record_check(f"others_{i}", sorted(x for x in got if "commands.data" in x))
             ctx.ask(f"kill {near}")
             ctx.step_ticks(4)
-            ctx.record_check(f"after_{i}", {"seen": told(ctx, view), "nbt": nbt(ctx, drop=RANDOM), "hand": ctx.ask(f"data get entity {me} {'equipment' if hand else 'SelectedItem'}")})
+            later = told(ctx, view)
+            if "r" in how:
+                later["events"] = [e for e in later.get("events", []) if e[0] != "remove"]
+            ctx.record_check(f"after_{i}", {"seen": later, "nbt": nbt(ctx, drop=drop), "hand": ctx.ask(f"data get entity {me} {'equipment' if hand else 'SelectedItem'}")})
 
     return Scenario(id=f"use_{name}", category="entity_use", description=f"{held} on {kind}", run_fn=run, gamerules={**DEFAULT_GAMERULES})
 

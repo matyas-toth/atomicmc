@@ -137,7 +137,7 @@
           "type100#1": {
             "4": "8:01",
             "5": "8:01",
-            "8": "7:01d70901002a0118000000ff"
+            "8": "7:01d70901002a0118000000"
           }
         },
         "events": [
@@ -156,10 +156,10 @@
       }
     }
   },
-  "content_sha256": "c306f133ccc705db36f47ea33775cc0fc4f044570882d79c50442bc143596584",
+  "content_sha256": "7aac2cf0002782acce4a69029e12b97479335f423be39fbb40ef05e8857f2998",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T12:32:04.793876+00:00",
+  "recorded_at": "2026-12-25T15:11:07.120315+00:00",
   "scenario_id": "entity_splash_potion",
   "scenario_sha256": "9e322ceddf291a7e995c040269031619e52c9814fc01fbcc8f1442f092528486",
   "schema_version": 1

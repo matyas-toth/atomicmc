@@ -37,8 +37,8 @@
             549,
             8,
             [
-              161.375,
-              120.375,
+              161.5,
+              120.5,
               0.5
             ],
             3.0
@@ -69,10 +69,10 @@
       "value": true
     }
   },
-  "content_sha256": "14e68aefaac12f8c62511c355b0bdbd4d05f2789ce01c615831721cb5fa0beb9",
+  "content_sha256": "8368224ca4ece4740c76aa568e04be71ade78c17ac08948ae2d613b65821fefd",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T10:07:29.827843+00:00",
+  "recorded_at": "2026-12-25T14:40:30.596914+00:00",
   "scenario_id": "machine_dispenser_firework",
   "scenario_sha256": "f0436e463961a1cc46bd62884e51a5569548e65a1f2ee699d827f0d4f655fbd1",
   "schema_version": 1

@@ -132,8 +132,8 @@
   "content_sha256": "a41fcaa623d74cdc302c664acff84a4e86e9a5bd8166495e061a6214b32fc7ef",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T12:32:04.930352+00:00",
+  "recorded_at": "2026-12-25T14:49:38.439524+00:00",
   "scenario_id": "use_chest_minecart_open",
-  "scenario_sha256": "e20e97ff8a032dd1419a56e343be57b72af54b1b13a68359d285c84322464ff7",
+  "scenario_sha256": "1cab3043e444d3a4b3da7dbf244692a5719d73e83608f0beb3667f3a387148d8",
   "schema_version": 1
 }

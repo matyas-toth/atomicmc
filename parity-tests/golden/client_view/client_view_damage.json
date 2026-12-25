@@ -57,7 +57,10 @@
             [
               "damage_event",
               "B",
-              "02000000"
+              2,
+              0,
+              0,
+              "00"
             ]
           ],
           "own": {
@@ -99,7 +102,10 @@
             [
               "damage_event",
               "B",
-              "02000000"
+              2,
+              0,
+              0,
+              "00"
             ],
             [
               "sound",
@@ -172,7 +178,10 @@
             [
               "damage_event",
               "B",
-              "12000000"
+              18,
+              0,
+              0,
+              "00"
             ]
           ],
           "own": {
@@ -214,7 +223,10 @@
             [
               "damage_event",
               "B",
-              "12000000"
+              18,
+              0,
+              0,
+              "00"
             ],
             [
               "sound",
@@ -308,7 +320,10 @@
             [
               "damage_event",
               "B",
-              "13000000"
+              19,
+              0,
+              0,
+              "00"
             ],
             [
               "entity_event",
@@ -412,7 +427,10 @@
             [
               "damage_event",
               "B",
-              "13000000"
+              19,
+              0,
+              0,
+              "00"
             ],
             [
               "entity_event",
@@ -645,7 +663,7 @@
             ],
             [
               "initialize_border",
-              "00000000000000000000000000000000418c9c3700000000418c9c370000000000f086a70e050f"
+              "3fe00000000000003fe0000000000000418c9c3700000000418c9c370000000000f086a70e050f"
             ],
             [
               "player_position",
@@ -903,10 +921,10 @@
       }
     }
   },
-  "content_sha256": "7291fe1c628137ff488a62009ab9e08587f9664006239a672447f3fedbb6e544",
+  "content_sha256": "854885e49b9c03a18a642490f552c8864804ca118dca670c9506c99e8ed9ebfa",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T08:47:10.089714+00:00",
+  "recorded_at": "2026-12-25T15:05:12.001684+00:00",
   "scenario_id": "client_view_damage",
   "scenario_sha256": "bc90fc5fdda25cd51097f2642202c9ef35fea8cfb583552fe7eec083a4c3190a",
   "schema_version": 1

@@ -267,6 +267,7 @@ impl TenantRuntime {
             let data = player_meta(p);
             // Everyone who sees the player, and everyone but the player.
             let (mut all, mut others): (Vec<Bytes>, Vec<Bytes>) = (Vec::new(), Vec::new());
+            let mut lasting: Vec<u8> = Vec::new();
             let first = sent.ticks == 0;
             let now = now_of(p);
             if first || !watched {
@@ -289,9 +290,12 @@ impl TenantRuntime {
             let key = attribute_key(p);
             if key != sent.attr_key || worn != sent.equipment {
                 let list = synced_attributes(p);
+                let mut gone = Vec::new();
                 let mut diff: Vec<AttrOverride> = list.iter().filter(|o| at::get(&sent.attributes, o.attr) != Some(o)).cloned().collect();
                 for o in &sent.attributes {
                     if at::get(&list, o.attr).is_none() {
+                        // Once there, an attribute stays, if only with its default.
+                        gone.push(o.attr);
                         diff.push(AttrOverride { attr: o.attr, base: None, modifiers: Vec::new() });
                     }
                 }
@@ -301,6 +305,10 @@ impl TenantRuntime {
                 max_health_changed = diff.iter().any(|o| o.attr == attr::MAX_HEALTH);
                 sent.attributes = list;
                 sent.attr_key = key;
+                for a in gone {
+                    at::get_mut(&mut sent.attributes, a);
+                    lasting.push(a);
+                }
             }
             let mut sounds: Vec<&'static str> = Vec::new();
             if worn != sent.equipment {
@@ -331,6 +339,9 @@ impl TenantRuntime {
             }
             if let Some(p) = g.players.get_mut(&eid) {
                 p.sent = sent;
+                for a in lasting {
+                    at::get_mut(&mut p.attributes, a);
+                }
                 if max_health_changed {
                     p.vitals.sent_health.1 = -1;
                 }
@@ -386,6 +397,7 @@ impl TenantRuntime {
     /// `LivingEntity.swing`; with `own` the player sees it too.
     pub(crate) fn swing(&self, g: &mut TenantInner, eid: i32, hand: u8, own: bool) {
         let now = g.tick_rate.server_ticks as i64;
+        let age = g.meta.world_age.max(0) as u64;
         let Some(p) = g.players.get_mut(&eid) else { return };
         let fx = &p.vitals.effects;
         let haste = fx.level(effect_id::HASTE).max(fx.level(effect_id::CONDUIT_POWER)) as i64;
@@ -394,6 +406,7 @@ impl TenantRuntime {
             (0, f) => 6 + f * 2,
             (h, _) => 6 - h,
         };
+        p.last_attack_tick = age;
         let time = now - p.pending.swing;
         if time < duration && time < duration / 2 {
             return;

@@ -368,6 +368,7 @@ impl TenantRuntime {
     /// `CrossbowItem.performShooting`.
     fn shoot_crossbow(&self, g: &mut TenantInner, eid: i32, hand: u8, mut weapon: ItemStack, charged: &[(i32, u8)]) {
         let creative = g.players.get(&eid).is_some_and(|p| p.gamemode == 1);
+        self.criterion_item(g, eid, "shot_crossbow", &weapon);
         weapon.modify_extra(|e| e.charged.clear());
         self.set_hand_item(g, eid, hand, weapon);
         let pierce = weapon.enchant_level_by_name("piercing");
@@ -512,6 +513,7 @@ impl TenantRuntime {
     fn finish_consuming(&self, g: &mut TenantInner, eid: i32, hand: u8, s: ItemStack, interner: &SectionInterner) {
         let comp = self.compression;
         let n = name_of(&s);
+        self.criterion_item(g, eid, "consume_item", &s);
         let dim = g.players.get(&eid).map(|p| p.dimension).unwrap_or_default();
         let seed = g.world_for_mut(dim).rand_u64();
         if let Some(p) = g.players.get_mut(&eid) {

@@ -1,42 +1,410 @@
 {
-  "generated_at": "2026-12-25T08:16:32.574092+00:00",
+  "generated_at": "2026-12-25T11:47:09.267395+00:00",
   "target": "paper",
   "reference_server": "PaperMC 1.21.8",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "oracle_selftest": null,
   "summary": {
-    "scenarios_total": 9,
-    "scenarios_passed": 9,
-    "checks_total": 129,
-    "checks_passed": 129,
-    "checks_failed": 0,
-    "overall_match_pct": 100.0,
-    "hand_written_checks_total": 129,
-    "hand_written_checks_passed": 129,
-    "hand_written_match_pct": 100.0,
+    "scenarios_total": 268,
+    "scenarios_passed": 252,
+    "checks_total": 1519,
+    "checks_passed": 1492,
+    "checks_failed": 27,
+    "overall_match_pct": 98.22,
+    "hand_written_checks_total": 1519,
+    "hand_written_checks_passed": 1492,
+    "hand_written_match_pct": 98.22,
     "generated_checks_total": 0,
     "generated_checks_passed": 0,
     "generated_match_pct": 0.0
   },
   "categories": {
-    "client_view": {
-      "scenarios_total": 9,
-      "scenarios_passed": 9,
-      "checks_total": 129,
-      "checks_passed": 129,
-      "checks_failed": 0,
+    "entities": {
+      "scenarios_total": 148,
+      "scenarios_passed": 141,
+      "checks_total": 1015,
+      "checks_passed": 999,
+      "checks_failed": 16,
       "generated_checks_total": 0,
       "generated_checks_passed": 0,
-      "match_pct": 100.0
+      "match_pct": 98.42
+    },
+    "entity_use": {
+      "scenarios_total": 120,
+      "scenarios_passed": 111,
+      "checks_total": 504,
+      "checks_passed": 493,
+      "checks_failed": 11,
+      "generated_checks_total": 0,
+      "generated_checks_passed": 0,
+      "match_pct": 97.82
     }
   },
   "worldgen": [],
   "unsupported_commands": {},
-  "top_50_mismatches": [],
+  "top_50_mismatches": [
+    {
+      "category": "entities",
+      "scenario_id": "entity_firework_rocket",
+      "check": "v1_seen",
+      "kind": "exact",
+      "expected": {
+        "events": [
+          [
+            "add",
+            "type51#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ],
+          "set_entity_data unreadable (index out of range) 36040801050801080701a80901003c0200ff",
+          "set_entity_data unreadable (index out of range) 36040801050801080701a80901003c0200ff"
+        ]
+      },
+      "actual": {
+        "events": [
+          [
+            "add",
+            "type51#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ],
+          "set_entity_data unreadable (index out of range) 2a040801050801080701a80901003c0200ff",
+          "set_entity_data unreadable (index out of range) 2a040801050801080701a80901003c0200ff"
+        ]
+      },
+      "diff": "$.events[1]: expected='set_entity_data unreadable (index out of range) 36040801050801080701a80901003c0200ff' actual='set_entity_data unreadable (index out of range) 2a040801050801080701a80901003c0200ff'",
+      "repro": "python parity-tests/run.py --target paper --compare --filter entity_firework_rocket"
+    },
+    {
+      "category": "entity_use",
+      "scenario_id": "use_sheep_shear",
+      "check": "after_1",
+      "kind": "exact",
+      "expected": "{\"hand\": [\"commands.data.entity.query(OracleA, {id: \\\"minecraft:shears\\\", count: 1, components: {\\\"minecraft:damage\\\": 1}})\"], \"nbt\": {\"AbsorptionAmount=\": \"0.0f\", \"Age=\": \"0\", \"AgeLocked=\": \"0b\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}...",
+      "actual": "{\"hand\": [\"commands.data.entity.query(OracleA, {id: \\\"minecraft:shears\\\", count: 1, components: {\\\"minecraft:damage\\\": 1}})\"], \"nbt\": {\"AbsorptionAmount=\": \"0.0f\", \"Age=\": \"0\", \"AgeLocked=\": \"0b\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}...",
+      "diff": "$.seen: key mismatch missing=[] extra=['events', 'slots']",
+      "repro": "python parity-tests/run.py --target paper --compare --filter use_sheep_shear"
+    },
+    {
+      "category": "entities",
+      "scenario_id": "entity_item",
+      "check": "v1_seen",
+      "kind": "exact",
+      "expected": {
+        "events": [
+          [
+            "add",
+            "type69#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ],
+          "set_entity_data unreadable (index out of range) 3d040801050801080701ff0601000305ff",
+          "set_entity_data unreadable (index out of range) 3d040801050801080701ff0601000305ff"
+        ]
+      },
+      "actual": {
+        "events": [
+          [
+            "add",
+            "type69#1",
+            162.5,
+            121.0,
+            2.5,
+            0,
+            0,
+            0,
+            0
+          ],
+          "set_entity_data unreadable (index out of range) 31040801050801080701ff0601000305ff",
+          "set_entity_data unreadable (index out of range) 31040801050801080701ff0601000305ff"
+        ]
+      },
+      "diff": "$.events[1]: expected='set_entity_data unreadable (index out of range) 3d040801050801080701ff0601000305ff' actual='set_entity_data unreadable (index out of range) 31040801050801080701ff0601000305ff'",
+      "repro": "python parity-tests/run.py --target paper --compare --filter entity_item"
+    },
+    {
+      "category": "entity_use",
+      "scenario_id": "use_sheep_shear",
+      "check": "others",
+      "kind": "exact",
+      "expected": [
+        "commands.data.entity.query(block.minecraft.light_blue_wool, 10s)"
+      ],
+      "actual": [],
+      "diff": "$: len mismatch expected=1 actual=0",
+      "repro": "python parity-tests/run.py --target paper --compare --filter use_sheep_shear"
+    },
+    {
+      "category": "entities",
+      "scenario_id": "entity_lingering_potion",
+      "check": "v1_seen",
+      "kind": "exact",
+      "expected": "{\"events\": [[\"add\", \"type101#1\", 162.5, 121.0, 2.5, 0, 0, 0, 0], \"set_entity_data unreadable (index out of range) 3f040801050801080701da0901002a0118000000ff\", \"set_entity_data unreadable (index out of range) 3f040801050801080701da0901002...",
+      "actual": "{\"events\": [[\"add\", \"type101#1\", 162.5, 121.0, 2.5, 0, 0, 0, 0], \"set_entity_data unreadable (index out of range) 33040801050801080701da0901002a0118000000ff\", \"set_entity_data unreadable (index out of range) 33040801050801080701da0901002...",
+      "diff": "$.events[1]: expected='set_entity_data unreadable (index out of range) 3f040801050801080701da0901002a0118000000ff' actual='set_entity_data unreadable (index out of range) 33040801050801080701da0901002a0118000000ff'",
+      "repro": "python parity-tests/run.py --target paper --compare --filter entity_lingering_potion"
+    },
+    {
+      "category": "entity_use",
+      "scenario_id": "use_zombie_villager_cure",
+      "check": "after_0",
+      "kind": "exact",
+      "expected": "{\"hand\": [\"arguments.nbtpath.nothing_found(SelectedItem)\"], \"nbt\": {\"AbsorptionAmount=\": \"0.0f\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}}\", \"CanBreakDoors=\": \"0b\", \"CanPickUpLoot=\": \"0b\", \"ConversionPlayer=\": \"[I; 258842179, 957691830, ...",
+      "actual": "{\"hand\": [\"arguments.nbtpath.nothing_found(SelectedItem)\"], \"nbt\": {\"AbsorptionAmount=\": \"0.0f\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}}\", \"CanBreakDoors=\": \"0b\", \"CanPickUpLoot=\": \"0b\", \"ConversionPlayer=\": \"[I; 258842179, 957691830, ...",
+      "diff": "$.nbt.ConversionTime=: expected='3605' actual='4003'",
+      "repro": "python parity-tests/run.py --target paper --compare --filter use_zombie_villager_cure"
+    },
+    {
+      "category": "entities",
+      "scenario_id": "entity_splash_potion",
+      "check": "v1_seen",
+      "kind": "exact",
+      "expected": "{\"events\": [[\"add\", \"type100#1\", 162.5, 121.0, 2.5, 0, 0, 0, 0], \"set_entity_data unreadable (index out of range) 56040801050801080701d70901002a0118000000ff\", \"set_entity_data unreadable (index out of range) 56040801050801080701d70901002...",
+      "actual": "{\"events\": [[\"add\", \"type100#1\", 162.5, 121.0, 2.5, 0, 0, 0, 0], \"set_entity_data unreadable (index out of range) 5e040801050801080701d70901002a0118000000ff\", \"set_entity_data unreadable (index out of range) 5e040801050801080701d70901002...",
+      "diff": "$.events[1]: expected='set_entity_data unreadable (index out of range) 56040801050801080701d70901002a0118000000ff' actual='set_entity_data unreadable (index out of range) 5e040801050801080701d70901002a0118000000ff'",
+      "repro": "python parity-tests/run.py --target paper --compare --filter entity_splash_potion"
+    },
+    {
+      "category": "entity_use",
+      "scenario_id": "use_villager_unemployed",
+      "check": "after_0",
+      "kind": "exact",
+      "expected": "{\"hand\": [\"arguments.nbtpath.nothing_found(SelectedItem)\"], \"nbt\": {\"AbsorptionAmount=\": \"0.0f\", \"Age=\": \"0\", \"AgeLocked=\": \"0b\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}}\", \"CanPickUpLoot=\": \"0b\", \"DeathTime=\": \"0s\", \"FallFlying=\": \"0b\"...",
+      "actual": "{\"hand\": [\"arguments.nbtpath.nothing_found(SelectedItem)\"], \"nbt\": {\"AbsorptionAmount=\": \"0.0f\", \"Age=\": \"0\", \"AgeLocked=\": \"0b\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}}\", \"CanPickUpLoot=\": \"0b\", \"DeathTime=\": \"0s\", \"FallFlying=\": \"0b\"...",
+      "diff": "$.nbt.LastGossipDecay=: expected='15346L' actual='15008L'",
+      "repro": "python parity-tests/run.py --target paper --compare --filter use_villager_unemployed"
+    },
+    {
+      "category": "entities",
+      "scenario_id": "entity_villager",
+      "check": "v0_later",
+      "kind": "exact",
+      "expected": "{\"nbt\": {\"AbsorptionAmount=\": \"0.0f\", \"Age=\": \"0\", \"AgeLocked=\": \"0b\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}}\", \"CanPickUpLoot=\": \"0b\", \"DeathTime=\": \"0s\", \"FallFlying=\": \"0b\", \"Fire=\": \"0s\", \"FoodLevel=\": \"0b\", \"ForcedAge=\": \"0\", \"Go...",
+      "actual": "{\"nbt\": {\"AbsorptionAmount=\": \"0.0f\", \"Age=\": \"0\", \"AgeLocked=\": \"0b\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}}\", \"CanPickUpLoot=\": \"0b\", \"DeathTime=\": \"0s\", \"FallFlying=\": \"0b\", \"Fire=\": \"0s\", \"FoodLevel=\": \"0b\", \"ForcedAge=\": \"0\", \"Go...",
+      "diff": "$.nbt.LastGossipDecay=: expected='9291L' actual='8768L'",
+      "repro": "python parity-tests/run.py --target paper --compare --filter entity_villager"
+    },
+    {
+      "category": "entity_use",
+      "scenario_id": "use_villager_baby",
+      "check": "after_0",
+      "kind": "exact",
+      "expected": "{\"hand\": [\"arguments.nbtpath.nothing_found(SelectedItem)\"], \"nbt\": {\"AbsorptionAmount=\": \"0.0f\", \"Age=\": \"-92\", \"AgeLocked=\": \"0b\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}}\", \"CanPickUpLoot=\": \"0b\", \"DeathTime=\": \"0s\", \"FallFlying=\": \"0...",
+      "actual": "{\"hand\": [\"arguments.nbtpath.nothing_found(SelectedItem)\"], \"nbt\": {\"AbsorptionAmount=\": \"0.0f\", \"Age=\": \"-92\", \"AgeLocked=\": \"0b\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}}\", \"CanPickUpLoot=\": \"0b\", \"DeathTime=\": \"0s\", \"FallFlying=\": \"0...",
+      "diff": "$.nbt.LastGossipDecay=: expected='15860L' actual='16541L'",
+      "repro": "python parity-tests/run.py --target paper --compare --filter use_villager_baby"
+    },
+    {
+      "category": "entities",
+      "scenario_id": "entity_villager",
+      "check": "v1_later",
+      "kind": "exact",
+      "expected": "{\"nbt\": {\"AbsorptionAmount=\": \"0.0f\", \"Age=\": \"0\", \"AgeLocked=\": \"0b\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}}\", \"CanPickUpLoot=\": \"0b\", \"DeathTime=\": \"0s\", \"FallFlying=\": \"0b\", \"Fire=\": \"0s\", \"FoodLevel=\": \"3b\", \"ForcedAge=\": \"0\", \"Go...",
+      "actual": "{\"nbt\": {\"AbsorptionAmount=\": \"0.0f\", \"Age=\": \"0\", \"AgeLocked=\": \"0b\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}}\", \"CanPickUpLoot=\": \"0b\", \"DeathTime=\": \"0s\", \"FallFlying=\": \"0b\", \"Fire=\": \"0s\", \"FoodLevel=\": \"3b\", \"ForcedAge=\": \"0\", \"Go...",
+      "diff": "$.nbt.LastGossipDecay=: expected='9316L' actual='8793L'",
+      "repro": "python parity-tests/run.py --target paper --compare --filter entity_villager"
+    },
+    {
+      "category": "entity_use",
+      "scenario_id": "use_villager_nitwit",
+      "check": "after_0",
+      "kind": "exact",
+      "expected": "{\"hand\": [\"arguments.nbtpath.nothing_found(SelectedItem)\"], \"nbt\": {\"AbsorptionAmount=\": \"0.0f\", \"Age=\": \"0\", \"AgeLocked=\": \"0b\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}}\", \"CanPickUpLoot=\": \"0b\", \"DeathTime=\": \"0s\", \"FallFlying=\": \"0b\"...",
+      "actual": "{\"hand\": [\"arguments.nbtpath.nothing_found(SelectedItem)\"], \"nbt\": {\"AbsorptionAmount=\": \"0.0f\", \"Age=\": \"0\", \"AgeLocked=\": \"0b\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}}\", \"CanPickUpLoot=\": \"0b\", \"DeathTime=\": \"0s\", \"FallFlying=\": \"0b\"...",
+      "diff": "$.nbt.LastGossipDecay=: expected='15414L' actual='15185L'",
+      "repro": "python parity-tests/run.py --target paper --compare --filter use_villager_nitwit"
+    },
+    {
+      "category": "entities",
+      "scenario_id": "entity_villager",
+      "check": "v1_nbt",
+      "kind": "exact",
+      "expected": "{\"AbsorptionAmount=\": \"0.0f\", \"Age=\": \"0\", \"AgeLocked=\": \"0b\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}}\", \"CanPickUpLoot=\": \"0b\", \"DeathTime=\": \"0s\", \"FallFlying=\": \"0b\", \"Fire=\": \"0s\", \"FoodLevel=\": \"3b\", \"ForcedAge=\": \"0\", \"Gossips=\":...",
+      "actual": "{\"AbsorptionAmount=\": \"0.0f\", \"Age=\": \"0\", \"AgeLocked=\": \"0b\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}}\", \"CanPickUpLoot=\": \"0b\", \"DeathTime=\": \"0s\", \"FallFlying=\": \"0b\", \"Fire=\": \"0s\", \"FoodLevel=\": \"3b\", \"ForcedAge=\": \"0\", \"Gossips=\":...",
+      "diff": "$.Offers=: expected='{Recipes: [{xp: 20, buy: {id: \"minecraft:melon\", count: 4}, sell: {id: \"minecraft:emerald\", count: 1}, priceMultiplier: 0.05f, maxUses: 12}, {xp: 10, buy: {id: \"minecraft:emerald\", count: 3}, sell: {id: \"minecraft:cookie\", count: 18}, priceMultiplier: 0.05f, maxUses: 12}]}' actual='{Recipes: [{xp: 10, buy: {id: \"minecraft:emerald\", count: 3}, sell: {id: \"minecraft:cookie\", count: 18}, priceMultiplier: 0.05f, maxUses: 12}, {xp: 20, buy: {id: \"minecraft:melon\", count: 4}, sell: {id: \"minecraft:emerald\", count: 1}, priceMultiplier: 0.05f, maxUses: 12}]}'",
+      "repro": "python parity-tests/run.py --target paper --compare --filter entity_villager"
+    },
+    {
+      "category": "entity_use",
+      "scenario_id": "use_villager_offers",
+      "check": "after_0",
+      "kind": "exact",
+      "expected": "{\"hand\": [\"arguments.nbtpath.nothing_found(SelectedItem)\"], \"nbt\": {\"AbsorptionAmount=\": \"0.0f\", \"Age=\": \"0\", \"AgeLocked=\": \"0b\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}}\", \"CanPickUpLoot=\": \"0b\", \"DeathTime=\": \"0s\", \"FallFlying=\": \"0b\"...",
+      "actual": "{\"hand\": [\"arguments.nbtpath.nothing_found(SelectedItem)\"], \"nbt\": {\"AbsorptionAmount=\": \"0.0f\", \"Age=\": \"0\", \"AgeLocked=\": \"0b\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}}\", \"CanPickUpLoot=\": \"0b\", \"DeathTime=\": \"0s\", \"FallFlying=\": \"0b\"...",
+      "diff": "$.nbt.LastGossipDecay=: expected='15743L' actual='15665L'",
+      "repro": "python parity-tests/run.py --target paper --compare --filter use_villager_offers"
+    },
+    {
+      "category": "entities",
+      "scenario_id": "entity_villager",
+      "check": "v2_later",
+      "kind": "exact",
+      "expected": "{\"nbt\": {\"AbsorptionAmount=\": \"0.0f\", \"Age=\": \"-496\", \"AgeLocked=\": \"0b\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}}\", \"CanPickUpLoot=\": \"0b\", \"DeathTime=\": \"0s\", \"FallFlying=\": \"0b\", \"Fire=\": \"0s\", \"FoodLevel=\": \"0b\", \"ForcedAge=\": \"0\", ...",
+      "actual": "{\"nbt\": {\"AbsorptionAmount=\": \"0.0f\", \"Age=\": \"-496\", \"AgeLocked=\": \"0b\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}}\", \"CanPickUpLoot=\": \"0b\", \"DeathTime=\": \"0s\", \"FallFlying=\": \"0b\", \"Fire=\": \"0s\", \"FoodLevel=\": \"0b\", \"ForcedAge=\": \"0\", ...",
+      "diff": "$.nbt.LastGossipDecay=: expected='9341L' actual='8818L'",
+      "repro": "python parity-tests/run.py --target paper --compare --filter entity_villager"
+    },
+    {
+      "category": "entity_use",
+      "scenario_id": "use_frame_put",
+      "check": "after_0",
+      "kind": "exact",
+      "expected": "{\"hand\": [\"commands.data.entity.query(OracleA, {id: \\\"minecraft:clock\\\", count: 1})\"], \"nbt\": {\"Air=\": \"300s\", \"Facing=\": \"3b\", \"Fire=\": \"0s\", \"Fixed=\": \"0b\", \"Invisible=\": \"0b\", \"Invulnerable=\": \"0b\", \"Item=\": \"{id: \\\"minecraft:clock\\\",...",
+      "actual": "{\"hand\": [\"commands.data.entity.query(OracleA, {id: \\\"minecraft:clock\\\", count: 1})\"], \"nbt\": [\"argument.entity.notfound.entity\"], \"seen\": {\"data\": {\"type69#1\": {\"8\": \"7:0196090000\"}, \"type69#2\": {\"8\": \"7:01f1070000\"}}, \"events\": [[\"add\"...",
+      "diff": "$.nbt: type mismatch expected={'Air=': '300s', 'Facing=': '3b', 'Fire=': '0s', 'Fixed=': '0b', 'Invisible=': '0b', 'Invulnerable=': '0b', 'Item=': '{id: \"minecraft:clock\", count: 1}', 'ItemDropChance=': '1.0f', 'ItemRotation=': '0b', 'Motion=': '[0.0d, 0.0d, 0.0d]', 'NoGravity=': '1b', 'OnGround=': '0b', 'PortalCooldown=': '0', 'Pos=': [0.5, 0.5, 2.031], 'Rotation=': '[0.0f, 0.0f]', 'Tags=': '[\"t\"]', 'block_pos=': [0, 0, 2], 'fall_distance=': '0.0d'} actual=['argument.entity.notfound.entity']",
+      "repro": "python parity-tests/run.py --target paper --compare --filter use_frame_put"
+    },
+    {
+      "category": "entities",
+      "scenario_id": "entity_villager",
+      "check": "v3_later",
+      "kind": "exact",
+      "expected": "{\"nbt\": {\"AbsorptionAmount=\": \"0.0f\", \"Age=\": \"0\", \"AgeLocked=\": \"0b\", \"Air=\": \"216s\", \"Brain=\": \"{memories: {}}\", \"CanPickUpLoot=\": \"0b\", \"CustomName=\": \"\\\"Bob\\\"\", \"CustomNameVisible=\": \"1b\", \"DeathTime=\": \"0s\", \"FallFlying=\": \"0b\", \"Fi...",
+      "actual": "{\"nbt\": {\"AbsorptionAmount=\": \"0.0f\", \"Age=\": \"0\", \"AgeLocked=\": \"0b\", \"Air=\": \"216s\", \"Brain=\": \"{memories: {}}\", \"CanPickUpLoot=\": \"0b\", \"CustomName=\": \"\\\"Bob\\\"\", \"CustomNameVisible=\": \"1b\", \"DeathTime=\": \"0s\", \"FallFlying=\": \"0b\", \"Fi...",
+      "diff": "$.nbt.LastGossipDecay=: expected='9366L' actual='8843L'",
+      "repro": "python parity-tests/run.py --target paper --compare --filter entity_villager"
+    },
+    {
+      "category": "entity_use",
+      "scenario_id": "use_frame_put",
+      "check": "others",
+      "kind": "exact",
+      "expected": [],
+      "actual": [
+        "commands.data.entity.query(item.minecraft.clock, 0s)",
+        "commands.data.entity.query(item.minecraft.item_frame, 0s)"
+      ],
+      "diff": "$: len mismatch expected=0 actual=2",
+      "repro": "python parity-tests/run.py --target paper --compare --filter use_frame_put"
+    },
+    {
+      "category": "entities",
+      "scenario_id": "entity_villager",
+      "check": "v4_later",
+      "kind": "exact",
+      "expected": "{\"nbt\": {\"AbsorptionAmount=\": \"3.0f\", \"Age=\": \"0\", \"AgeLocked=\": \"0b\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}}\", \"CanPickUpLoot=\": \"0b\", \"DeathTime=\": \"0s\", \"FallFlying=\": \"0b\", \"Fire=\": \"0s\", \"FoodLevel=\": \"0b\", \"ForcedAge=\": \"0\", \"Go...",
+      "actual": "{\"nbt\": {\"AbsorptionAmount=\": \"3.0f\", \"Age=\": \"0\", \"AgeLocked=\": \"0b\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}}\", \"CanPickUpLoot=\": \"0b\", \"DeathTime=\": \"0s\", \"FallFlying=\": \"0b\", \"Fire=\": \"0s\", \"FoodLevel=\": \"0b\", \"ForcedAge=\": \"0\", \"Go...",
+      "diff": "$.nbt.LastGossipDecay=: expected='9391L' actual='8868L'",
+      "repro": "python parity-tests/run.py --target paper --compare --filter entity_villager"
+    },
+    {
+      "category": "entity_use",
+      "scenario_id": "use_interaction_use",
+      "check": "after_0",
+      "kind": "exact",
+      "expected": "{\"hand\": [\"arguments.nbtpath.nothing_found(SelectedItem)\"], \"nbt\": {\"Air=\": \"300s\", \"Fire=\": \"0s\", \"Invulnerable=\": \"0b\", \"Motion=\": \"[0.0d, 0.0d, 0.0d]\", \"NoGravity=\": \"1b\", \"OnGround=\": \"0b\", \"PortalCooldown=\": \"0\", \"Pos=\": [0.5, 0.0, ...",
+      "actual": "{\"hand\": [\"arguments.nbtpath.nothing_found(SelectedItem)\"], \"nbt\": {\"Air=\": \"300s\", \"Fire=\": \"0s\", \"Invulnerable=\": \"0b\", \"Motion=\": \"[0.0d, 0.0d, 0.0d]\", \"NoGravity=\": \"1b\", \"OnGround=\": \"0b\", \"PortalCooldown=\": \"0\", \"Pos=\": [0.5, 0.0, ...",
+      "diff": "$.nbt.interaction=: expected='{timestamp: 16778L, player: [I; 258842179, 957691830, -1091354580, -1311974361]}' actual='{timestamp: 16699L, player: [I; 258842179, 957691830, -1091354580, -1311974361]}'",
+      "repro": "python parity-tests/run.py --target paper --compare --filter use_interaction_use"
+    },
+    {
+      "category": "entities",
+      "scenario_id": "entity_wandering_trader",
+      "check": "v0_later",
+      "kind": "exact",
+      "expected": "{\"nbt\": {\"AbsorptionAmount=\": \"0.0f\", \"Age=\": \"0\", \"AgeLocked=\": \"0b\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}}\", \"CanPickUpLoot=\": \"0b\", \"DeathTime=\": \"0s\", \"DespawnDelay=\": \"0\", \"FallFlying=\": \"0b\", \"Fire=\": \"0s\", \"ForcedAge=\": \"0\", \"...",
+      "actual": "{\"nbt\": {\"AbsorptionAmount=\": \"0.0f\", \"Age=\": \"0\", \"AgeLocked=\": \"0b\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}}\", \"CanPickUpLoot=\": \"0b\", \"DeathTime=\": \"0s\", \"DespawnDelay=\": \"0\", \"FallFlying=\": \"0b\", \"Fire=\": \"0s\", \"ForcedAge=\": \"0\", \"...",
+      "diff": "$.nbt.Offers=: expected='{Recipes: [{buy: {id: \"minecraft:hay_block\", count: 1}, sell: {id: \"minecraft:emerald\", count: 1}, priceMultiplier: 0.05f, maxUses: 2}, {buy: {id: \"minecraft:water_bucket\", count: 1}, sell: {id: \"minecraft:emerald\", count: 2}, priceMultiplier: 0.05f, maxUses: 2}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:packed_ice\", count: 1}, priceMultiplier: 0.05f, maxUses: 6}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:oak_log\", count: 8}, priceMultiplier: 0.05f}, {buy: {id: \"minecraft:emerald\", count: 3}, sell: {id: \"minecraft:firefly_bush\", count: 1}, priceMultiplier: 0.05f, maxUses: 12}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:lily_pad\", count: 5}, priceMultiplier: 0.05f, maxUses: 2}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:blue_dye\", count: 3}, priceMultiplier: 0.05f, maxUses: 12}, {buy: {id: \"minecraft:emerald\", count: 5}, sell: {id: \"minecraft:nautilus_shell\", count: 1}, priceMultiplier: 0.05f, maxUses: 5}, {buy: {id: \"minecraft:emerald\", count: 3}, sell: {id: \"minecraft:brain_coral_block\", count: 1}, priceMultiplier: 0.05f, maxUses: 8}]}' actual='{Recipes: [{buy: {id: \"minecraft:potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:water\"}}}, sell: {id: \"minecraft:emerald\", count: 1}, priceMultiplier: 0.05f, maxUses: 2}, {buy: {id: \"minecraft:water_bucket\", count: 1}, sell: {id: \"minecraft:emerald\", count: 2}, priceMultiplier: 0.05f, maxUses: 2}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:mangrove_log\", count: 8}, priceMultiplier: 0.05f}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:jungle_log\", count: 8}, priceMultiplier: 0.05f}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:wildflowers\", count: 1}, priceMultiplier: 0.05f, maxUses: 12}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:wheat_seeds\", count: 1}, priceMultiplier: 0.05f, maxUses: 12}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:lily_of_the_valley\", count: 1}, priceMultiplier: 0.05f, maxUses: 7}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:orange_tulip\", count: 1}, priceMultiplier: 0.05f, maxUses: 12}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:blue_orchid\", count: 1}, priceMultiplier: 0.05f, maxUses: 8}]}'",
+      "repro": "python parity-tests/run.py --target paper --compare --filter entity_wandering_trader"
+    },
+    {
+      "category": "entity_use",
+      "scenario_id": "use_lead_villager",
+      "check": "after_0",
+      "kind": "exact",
+      "expected": "{\"hand\": [\"commands.data.entity.query(OracleA, {id: \\\"minecraft:lead\\\", count: 1})\"], \"nbt\": {\"AbsorptionAmount=\": \"0.0f\", \"Age=\": \"0\", \"AgeLocked=\": \"0b\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}}\", \"CanPickUpLoot=\": \"0b\", \"DeathTime=\":...",
+      "actual": "{\"hand\": [\"commands.data.entity.query(OracleA, {id: \\\"minecraft:lead\\\", count: 1})\"], \"nbt\": {\"AbsorptionAmount=\": \"0.0f\", \"Age=\": \"0\", \"AgeLocked=\": \"0b\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}}\", \"CanPickUpLoot=\": \"0b\", \"DeathTime=\":...",
+      "diff": "$.nbt.LastGossipDecay=: expected='16653L' actual='17313L'",
+      "repro": "python parity-tests/run.py --target paper --compare --filter use_lead_villager"
+    },
+    {
+      "category": "entities",
+      "scenario_id": "entity_wandering_trader",
+      "check": "v0_nbt",
+      "kind": "exact",
+      "expected": "{\"AbsorptionAmount=\": \"0.0f\", \"Age=\": \"0\", \"AgeLocked=\": \"0b\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}}\", \"CanPickUpLoot=\": \"0b\", \"DeathTime=\": \"0s\", \"DespawnDelay=\": \"0\", \"FallFlying=\": \"0b\", \"Fire=\": \"0s\", \"ForcedAge=\": \"0\", \"Health=\"...",
+      "actual": "{\"AbsorptionAmount=\": \"0.0f\", \"Age=\": \"0\", \"AgeLocked=\": \"0b\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}}\", \"CanPickUpLoot=\": \"0b\", \"DeathTime=\": \"0s\", \"DespawnDelay=\": \"0\", \"FallFlying=\": \"0b\", \"Fire=\": \"0s\", \"ForcedAge=\": \"0\", \"Health=\"...",
+      "diff": "$.Offers=: expected='{Recipes: [{buy: {id: \"minecraft:hay_block\", count: 1}, sell: {id: \"minecraft:emerald\", count: 1}, priceMultiplier: 0.05f, maxUses: 2}, {buy: {id: \"minecraft:water_bucket\", count: 1}, sell: {id: \"minecraft:emerald\", count: 2}, priceMultiplier: 0.05f, maxUses: 2}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:packed_ice\", count: 1}, priceMultiplier: 0.05f, maxUses: 6}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:oak_log\", count: 8}, priceMultiplier: 0.05f}, {buy: {id: \"minecraft:emerald\", count: 3}, sell: {id: \"minecraft:firefly_bush\", count: 1}, priceMultiplier: 0.05f, maxUses: 12}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:lily_pad\", count: 5}, priceMultiplier: 0.05f, maxUses: 2}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:blue_dye\", count: 3}, priceMultiplier: 0.05f, maxUses: 12}, {buy: {id: \"minecraft:emerald\", count: 5}, sell: {id: \"minecraft:nautilus_shell\", count: 1}, priceMultiplier: 0.05f, maxUses: 5}, {buy: {id: \"minecraft:emerald\", count: 3}, sell: {id: \"minecraft:brain_coral_block\", count: 1}, priceMultiplier: 0.05f, maxUses: 8}]}' actual='{Recipes: [{buy: {id: \"minecraft:potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:water\"}}}, sell: {id: \"minecraft:emerald\", count: 1}, priceMultiplier: 0.05f, maxUses: 2}, {buy: {id: \"minecraft:water_bucket\", count: 1}, sell: {id: \"minecraft:emerald\", count: 2}, priceMultiplier: 0.05f, maxUses: 2}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:mangrove_log\", count: 8}, priceMultiplier: 0.05f}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:jungle_log\", count: 8}, priceMultiplier: 0.05f}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:wildflowers\", count: 1}, priceMultiplier: 0.05f, maxUses: 12}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:wheat_seeds\", count: 1}, priceMultiplier: 0.05f, maxUses: 12}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:lily_of_the_valley\", count: 1}, priceMultiplier: 0.05f, maxUses: 7}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:orange_tulip\", count: 1}, priceMultiplier: 0.05f, maxUses: 12}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:blue_orchid\", count: 1}, priceMultiplier: 0.05f, maxUses: 8}]}'",
+      "repro": "python parity-tests/run.py --target paper --compare --filter entity_wandering_trader"
+    },
+    {
+      "category": "entities",
+      "scenario_id": "entity_wandering_trader",
+      "check": "v1_later",
+      "kind": "exact",
+      "expected": "{\"nbt\": {\"AbsorptionAmount=\": \"0.0f\", \"Age=\": \"0\", \"AgeLocked=\": \"0b\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}}\", \"CanPickUpLoot=\": \"0b\", \"DeathTime=\": \"0s\", \"DespawnDelay=\": \"96\", \"FallFlying=\": \"0b\", \"Fire=\": \"0s\", \"ForcedAge=\": \"0\", ...",
+      "actual": "{\"nbt\": {\"AbsorptionAmount=\": \"0.0f\", \"Age=\": \"0\", \"AgeLocked=\": \"0b\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}}\", \"CanPickUpLoot=\": \"0b\", \"DeathTime=\": \"0s\", \"DespawnDelay=\": \"96\", \"FallFlying=\": \"0b\", \"Fire=\": \"0s\", \"ForcedAge=\": \"0\", ...",
+      "diff": "$.nbt.Offers=: expected='{Recipes: [{buy: {id: \"minecraft:milk_bucket\", count: 1}, sell: {id: \"minecraft:emerald\", count: 2}, priceMultiplier: 0.05f, maxUses: 2}, {buy: {id: \"minecraft:hay_block\", count: 1}, sell: {id: \"minecraft:emerald\", count: 1}, priceMultiplier: 0.05f, maxUses: 2}, {buy: {id: \"minecraft:emerald\", count: 3}, sell: {id: \"minecraft:podzol\", count: 3}, priceMultiplier: 0.05f, maxUses: 6}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:cherry_log\", count: 8}, priceMultiplier: 0.05f}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:green_dye\", count: 3}, priceMultiplier: 0.05f, maxUses: 12}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:blue_dye\", count: 3}, priceMultiplier: 0.05f, maxUses: 12}, {buy: {id: \"minecraft:emerald\", count: 3}, sell: {id: \"minecraft:cactus\", count: 1}, priceMultiplier: 0.05f, maxUses: 8}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:small_dripleaf\", count: 2}, priceMultiplier: 0.05f, maxUses: 5}, {buy: {id: \"minecraft:emerald\", count: 3}, sell: {id: \"minecraft:firefly_bush\", count: 1}, priceMultiplier: 0.05f, maxUses: 12}]}' actual='{Recipes: [{buy: {id: \"minecraft:hay_block\", count: 1}, sell: {id: \"minecraft:emerald\", count: 1}, priceMultiplier: 0.05f, maxUses: 2}, {buy: {id: \"minecraft:potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:water\"}}}, sell: {id: \"minecraft:emerald\", count: 1}, priceMultiplier: 0.05f, maxUses: 2}, {buy: {id: \"minecraft:emerald\", count: 5}, sell: {id: \"minecraft:potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:long_invisibility\"}}}, priceMultiplier: 0.05f, maxUses: 1}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:dark_oak_log\", count: 8}, priceMultiplier: 0.05f}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:blue_orchid\", count: 1}, priceMultiplier: 0.05f, maxUses: 8}, {buy: {id: \"minecraft:emerald\", count: 3}, sell: {id: \"minecraft:cactus\", count: 1}, priceMultiplier: 0.05f, maxUses: 8}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:moss_block\", count: 2}, priceMultiplier: 0.05f, maxUses: 5}, {buy: {id: \"minecraft:emerald\", count: 5}, sell: {id: \"minecraft:jungle_sapling\", count: 1}, priceMultiplier: 0.05f, maxUses: 8}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:pumpkin\", count: 1}, priceMultiplier: 0.05f}]}'",
+      "repro": "python parity-tests/run.py --target paper --compare --filter entity_wandering_trader"
+    },
+    {
+      "category": "entities",
+      "scenario_id": "entity_wandering_trader",
+      "check": "v1_nbt",
+      "kind": "exact",
+      "expected": "{\"AbsorptionAmount=\": \"0.0f\", \"Age=\": \"0\", \"AgeLocked=\": \"0b\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}}\", \"CanPickUpLoot=\": \"0b\", \"DeathTime=\": \"0s\", \"DespawnDelay=\": \"100\", \"FallFlying=\": \"0b\", \"Fire=\": \"0s\", \"ForcedAge=\": \"0\", \"Health...",
+      "actual": "{\"AbsorptionAmount=\": \"0.0f\", \"Age=\": \"0\", \"AgeLocked=\": \"0b\", \"Air=\": \"300s\", \"Brain=\": \"{memories: {}}\", \"CanPickUpLoot=\": \"0b\", \"DeathTime=\": \"0s\", \"DespawnDelay=\": \"100\", \"FallFlying=\": \"0b\", \"Fire=\": \"0s\", \"ForcedAge=\": \"0\", \"Health...",
+      "diff": "$.Offers=: expected='{Recipes: [{buy: {id: \"minecraft:milk_bucket\", count: 1}, sell: {id: \"minecraft:emerald\", count: 2}, priceMultiplier: 0.05f, maxUses: 2}, {buy: {id: \"minecraft:hay_block\", count: 1}, sell: {id: \"minecraft:emerald\", count: 1}, priceMultiplier: 0.05f, maxUses: 2}, {buy: {id: \"minecraft:emerald\", count: 3}, sell: {id: \"minecraft:podzol\", count: 3}, priceMultiplier: 0.05f, maxUses: 6}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:cherry_log\", count: 8}, priceMultiplier: 0.05f}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:green_dye\", count: 3}, priceMultiplier: 0.05f, maxUses: 12}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:blue_dye\", count: 3}, priceMultiplier: 0.05f, maxUses: 12}, {buy: {id: \"minecraft:emerald\", count: 3}, sell: {id: \"minecraft:cactus\", count: 1}, priceMultiplier: 0.05f, maxUses: 8}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:small_dripleaf\", count: 2}, priceMultiplier: 0.05f, maxUses: 5}, {buy: {id: \"minecraft:emerald\", count: 3}, sell: {id: \"minecraft:firefly_bush\", count: 1}, priceMultiplier: 0.05f, maxUses: 12}]}' actual='{Recipes: [{buy: {id: \"minecraft:hay_block\", count: 1}, sell: {id: \"minecraft:emerald\", count: 1}, priceMultiplier: 0.05f, maxUses: 2}, {buy: {id: \"minecraft:potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:water\"}}}, sell: {id: \"minecraft:emerald\", count: 1}, priceMultiplier: 0.05f, maxUses: 2}, {buy: {id: \"minecraft:emerald\", count: 5}, sell: {id: \"minecraft:potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:long_invisibility\"}}}, priceMultiplier: 0.05f, maxUses: 1}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:dark_oak_log\", count: 8}, priceMultiplier: 0.05f}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:blue_orchid\", count: 1}, priceMultiplier: 0.05f, maxUses: 8}, {buy: {id: \"minecraft:emerald\", count: 3}, sell: {id: \"minecraft:cactus\", count: 1}, priceMultiplier: 0.05f, maxUses: 8}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:moss_block\", count: 2}, priceMultiplier: 0.05f, maxUses: 5}, {buy: {id: \"minecraft:emerald\", count: 5}, sell: {id: \"minecraft:jungle_sapling\", count: 1}, priceMultiplier: 0.05f, maxUses: 8}, {buy: {id: \"minecraft:emerald\", count: 1}, sell: {id: \"minecraft:pumpkin\", count: 1}, priceMultiplier: 0.05f}]}'",
+      "repro": "python parity-tests/run.py --target paper --compare --filter entity_wandering_trader"
+    },
+    {
+      "category": "entities",
+      "scenario_id": "entity_wither",
+      "check": "v0_seen",
+      "kind": "exact",
+      "expected": "{\"attributes\": {\"type140#1\": {\"22\": [0.6, []]}}, \"data\": {\"type140#1\": {\"15\": \"0:01\", \"4\": \"8:01\", \"5\": \"8:01\", \"9\": \"3:43960000\"}}, \"events\": [[\"add\", \"type140#1\", 162.5, 121.0, 2.5, 0, 0, 0, 0], [\"boss_event\", \"15319f0545944f42bd5f3de5...",
+      "actual": "{\"attributes\": {\"type140#1\": {\"22\": [0.6, []]}}, \"data\": {\"type140#1\": {\"15\": \"0:01\", \"4\": \"8:01\", \"5\": \"8:01\", \"9\": \"3:43960000\"}}, \"events\": [[\"add\", \"type140#1\", 162.5, 121.0, 2.5, 0, 0, 0, 0], [\"boss_event\", \"76d1d6b7591042bc99350f28...",
+      "diff": "$.events[1][1]: expected='15319f0545944f42bd5f3de50b74f771000a080009696e73657274696f6e002466663734383562382d643436312d343935332d396463362d3364613433666336393637370a000b686f7665725f6576656e740a00046e616d650800097472616e736c6174650017656e746974792e6d696e6563726166742e77697468657200080002696400106d696e6563726166743a776974686572080006616374696f6e000b73686f775f656e746974790b00047575696400000004ff7485b8d46149539dc63da43fc69677000800097472616e736c6174650017656e746974792e6d696e6563726166742e776974686572003f800000050001' actual='76d1d6b7591042bc99350f287e31b281000a080009696e73657274696f6e002465323665386565302d626236652d346564312d386538632d3634316438643733656363630a000b686f7665725f6576656e740a00046e616d650800097472616e736c6174650017656e746974792e6d696e6563726166742e77697468657200080002696400106d696e6563726166743a776974686572080006616374696f6e000b73686f775f656e746974790b00047575696400000004e26e8ee0bb6e4ed18e8c641d8d73eccc000800097472616e736c6174650017656e746974792e6d696e6563726166742e776974686572003f800000050001'",
+      "repro": "python parity-tests/run.py --target paper --compare --filter entity_wither"
+    },
+    {
+      "category": "entities",
+      "scenario_id": "entity_wither",
+      "check": "v1_seen",
+      "kind": "exact",
+      "expected": "{\"attributes\": {\"type140#1\": {\"22\": [0.6, []]}}, \"data\": {\"type140#1\": {\"15\": \"0:01\", \"19\": \"1:64\", \"4\": \"8:01\", \"5\": \"8:01\", \"9\": \"3:43960000\"}}, \"events\": [[\"add\", \"type140#1\", 162.5, 121.0, 2.5, 0, 0, 0, 0], [\"boss_event\", \"fccdc90458...",
+      "actual": "{\"attributes\": {\"type140#1\": {\"22\": [0.6, []]}}, \"data\": {\"type140#1\": {\"15\": \"0:01\", \"19\": \"1:64\", \"4\": \"8:01\", \"5\": \"8:01\", \"9\": \"3:43960000\"}}, \"events\": [[\"add\", \"type140#1\", 162.5, 121.0, 2.5, 0, 0, 0, 0], [\"boss_event\", \"272876c21b...",
+      "diff": "$.events[1][1]: expected='fccdc9045861484eb0e2e5c18a085329000a080009696e73657274696f6e002462336562393238352d383064622d343833652d396362622d3034343761653365323863330a000b686f7665725f6576656e740a00046e616d650800097472616e736c6174650017656e746974792e6d696e6563726166742e77697468657200080002696400106d696e6563726166743a776974686572080006616374696f6e000b73686f775f656e746974790b00047575696400000004b3eb928580db483e9cbb0447ae3e28c3000800097472616e736c6174650017656e746974792e6d696e6563726166742e776974686572003f800000050001' actual='272876c21b6d47e69afa69e5276ca342000a080009696e73657274696f6e002433613739376663352d333162652d343566612d383535322d3032636639336130663831650a000b686f7665725f6576656e740a00046e616d650800097472616e736c6174650017656e746974792e6d696e6563726166742e77697468657200080002696400106d696e6563726166743a776974686572080006616374696f6e000b73686f775f656e746974790b000475756964000000043a797fc531be45fa855202cf93a0f81e000800097472616e736c6174650017656e746974792e6d696e6563726166742e776974686572003f800000050001'",
+      "repro": "python parity-tests/run.py --target paper --compare --filter entity_wither"
+    }
+  ],
   "all_scenarios": [
     {
-      "scenario_id": "client_view_movement",
-      "category": "client_view",
+      "scenario_id": "entity_acacia_boat",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_acacia_chest_boat",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_allay",
+      "category": "entities",
       "generated": false,
       "passed": true,
       "checks_total": 7,
@@ -44,44 +412,35 @@
       "error": null
     },
     {
-      "scenario_id": "client_view_poses",
-      "category": "client_view",
+      "scenario_id": "entity_area_effect_cloud",
+      "category": "entities",
       "generated": false,
       "passed": true,
-      "checks_total": 8,
-      "checks_passed": 8,
+      "checks_total": 7,
+      "checks_passed": 7,
       "error": null
     },
     {
-      "scenario_id": "client_view_equipment",
-      "category": "client_view",
+      "scenario_id": "entity_armadillo",
+      "category": "entities",
       "generated": false,
       "passed": true,
-      "checks_total": 11,
-      "checks_passed": 11,
+      "checks_total": 7,
+      "checks_passed": 7,
       "error": null
     },
     {
-      "scenario_id": "client_view_effects",
-      "category": "client_view",
+      "scenario_id": "entity_armor_stand",
+      "category": "entities",
       "generated": false,
       "passed": true,
-      "checks_total": 11,
-      "checks_passed": 11,
+      "checks_total": 19,
+      "checks_passed": 19,
       "error": null
     },
     {
-      "scenario_id": "client_view_gamemode",
-      "category": "client_view",
-      "generated": false,
-      "passed": true,
-      "checks_total": 12,
-      "checks_passed": 12,
-      "error": null
-    },
-    {
-      "scenario_id": "client_view_damage",
-      "category": "client_view",
+      "scenario_id": "entity_arrow",
+      "category": "entities",
       "generated": false,
       "passed": true,
       "checks_total": 10,
@@ -89,30 +448,2352 @@
       "error": null
     },
     {
-      "scenario_id": "death_messages_environment",
-      "category": "client_view",
+      "scenario_id": "entity_axolotl",
+      "category": "entities",
       "generated": false,
       "passed": true,
-      "checks_total": 30,
-      "checks_passed": 30,
+      "checks_total": 7,
+      "checks_passed": 7,
       "error": null
     },
     {
-      "scenario_id": "death_messages_by_named_mob",
-      "category": "client_view",
+      "scenario_id": "entity_bamboo_chest_raft",
+      "category": "entities",
       "generated": false,
       "passed": true,
-      "checks_total": 20,
-      "checks_passed": 20,
+      "checks_total": 4,
+      "checks_passed": 4,
       "error": null
     },
     {
-      "scenario_id": "death_messages_by_shooter",
-      "category": "client_view",
+      "scenario_id": "entity_bamboo_raft",
+      "category": "entities",
       "generated": false,
       "passed": true,
-      "checks_total": 20,
-      "checks_passed": 20,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_bat",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_bee",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 10,
+      "checks_passed": 10,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_birch_boat",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_birch_chest_boat",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_blaze",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_block_display",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_bogged",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_breeze",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_breeze_wind_charge",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_camel",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 10,
+      "checks_passed": 10,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_cat",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 10,
+      "checks_passed": 10,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_cave_spider",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_cherry_boat",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_cherry_chest_boat",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_chest_minecart",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 10,
+      "checks_passed": 10,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_chicken",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 10,
+      "checks_passed": 10,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_cod",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_command_block_minecart",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_cow",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 19,
+      "checks_passed": 19,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_creaking",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_creeper",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_dark_oak_boat",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_dark_oak_chest_boat",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_dolphin",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_donkey",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_dragon_fireball",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_drowned",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_egg",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_elder_guardian",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_end_crystal",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 10,
+      "checks_passed": 10,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_ender_dragon",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_ender_pearl",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_enderman",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 10,
+      "checks_passed": 10,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_endermite",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_evoker",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_evoker_fangs",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_experience_bottle",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_experience_orb",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_eye_of_ender",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_falling_block",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_fireball",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_firework_rocket",
+      "category": "entities",
+      "generated": false,
+      "passed": false,
+      "checks_total": 7,
+      "checks_passed": 6,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_fox",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 16,
+      "checks_passed": 16,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_frog",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_furnace_minecart",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_ghast",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_giant",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_glow_item_frame",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_glow_squid",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_goat",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_guardian",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_happy_ghast",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 10,
+      "checks_passed": 10,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_hoglin",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 10,
+      "checks_passed": 10,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_hopper_minecart",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_horse",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 10,
+      "checks_passed": 10,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_husk",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_illusioner",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_interaction",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_iron_golem",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_item",
+      "category": "entities",
+      "generated": false,
+      "passed": false,
+      "checks_total": 7,
+      "checks_passed": 6,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_item_display",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 10,
+      "checks_passed": 10,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_item_frame",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 10,
+      "checks_passed": 10,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_jungle_boat",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_jungle_chest_boat",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_leash_knot",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_lingering_potion",
+      "category": "entities",
+      "generated": false,
+      "passed": false,
+      "checks_total": 7,
+      "checks_passed": 6,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_llama",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 10,
+      "checks_passed": 10,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_llama_spit",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_magma_cube",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_mangrove_boat",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_mangrove_chest_boat",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_marker",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_minecart",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_mooshroom",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_mule",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 10,
+      "checks_passed": 10,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_oak_boat",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_oak_chest_boat",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_ocelot",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_ominous_item_spawner",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_painting",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_pale_oak_boat",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_pale_oak_chest_boat",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_panda",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_parrot",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 10,
+      "checks_passed": 10,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_phantom",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_pig",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_piglin",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 10,
+      "checks_passed": 10,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_piglin_brute",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_pillager",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_polar_bear",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_pufferfish",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_rabbit",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 10,
+      "checks_passed": 10,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_ravager",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_salmon",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 10,
+      "checks_passed": 10,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_sheep",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 13,
+      "checks_passed": 13,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_shulker",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_shulker_bullet",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_silverfish",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_skeleton",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_skeleton_horse",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_slime",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_small_fireball",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_sniffer",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_snow_golem",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_snowball",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_spawner_minecart",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_spectral_arrow",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_spider",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_splash_potion",
+      "category": "entities",
+      "generated": false,
+      "passed": false,
+      "checks_total": 7,
+      "checks_passed": 6,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_spruce_boat",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_spruce_chest_boat",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_squid",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_stray",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_strider",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_tadpole",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_text_display",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_tnt",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 10,
+      "checks_passed": 10,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_tnt_minecart",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_trader_llama",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_trident",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_tropical_fish",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_turtle",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_vex",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_villager",
+      "category": "entities",
+      "generated": false,
+      "passed": false,
+      "checks_total": 16,
+      "checks_passed": 10,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_vindicator",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_wandering_trader",
+      "category": "entities",
+      "generated": false,
+      "passed": false,
+      "checks_total": 7,
+      "checks_passed": 3,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_warden",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_wind_charge",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_witch",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_wither",
+      "category": "entities",
+      "generated": false,
+      "passed": false,
+      "checks_total": 7,
+      "checks_passed": 5,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_wither_skeleton",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_wither_skull",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_wolf",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 22,
+      "checks_passed": 22,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_zoglin",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_zombie",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 22,
+      "checks_passed": 22,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_zombie_horse",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_zombie_villager",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 10,
+      "checks_passed": 10,
+      "error": null
+    },
+    {
+      "scenario_id": "entity_zombified_piglin",
+      "category": "entities",
+      "generated": false,
+      "passed": true,
+      "checks_total": 7,
+      "checks_passed": 7,
+      "error": null
+    },
+    {
+      "scenario_id": "use_cow_milk",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_cow_milk_stack",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_cow_milk_creative",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_cow_baby_milk",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_cow_feed",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 6,
+      "checks_passed": 6,
+      "error": null
+    },
+    {
+      "scenario_id": "use_cow_feed_baby",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 6,
+      "checks_passed": 6,
+      "error": null
+    },
+    {
+      "scenario_id": "use_cow_feed_cooldown",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_cow_not_food",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_cow_feed_offhand",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_cow_name",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_cow_name_blank",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_cow_name_dead",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_cow_egg",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_cow_other_egg",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_goat_milk",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_goat_feed",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_sheep_shear",
+      "category": "entity_use",
+      "generated": false,
+      "passed": false,
+      "checks_total": 6,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_sheep_shear_baby",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_sheep_dye",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 6,
+      "checks_passed": 6,
+      "error": null
+    },
+    {
+      "scenario_id": "use_sheep_dye_sheared",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_mooshroom_stew",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_mooshroom_flower",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 6,
+      "checks_passed": 6,
+      "error": null
+    },
+    {
+      "scenario_id": "use_mooshroom_shear",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_mooshroom_milk",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_snow_golem_shear",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 6,
+      "checks_passed": 6,
+      "error": null
+    },
+    {
+      "scenario_id": "use_bogged_shear",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_pig_saddle",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_pig_saddle_baby",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_pig_ride",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_pig_unsaddle",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_pig_unsaddle_sneaking",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_strider_feed",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_strider_saddle",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_wolf_sit",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 6,
+      "checks_passed": 6,
+      "error": null
+    },
+    {
+      "scenario_id": "use_wolf_sit_foreign",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_wolf_heal",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_wolf_feed",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_wolf_dye",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_wolf_armor",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_wolf_armor_repair",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_wolf_armor_off",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_wolf_angry_bone",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_cat_sit",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 6,
+      "checks_passed": 6,
+      "error": null
+    },
+    {
+      "scenario_id": "use_cat_dye",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_cat_heal",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_cat_feed",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_parrot_sit",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 6,
+      "checks_passed": 6,
+      "error": null
+    },
+    {
+      "scenario_id": "use_parrot_cookie",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_horse_mount",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_horse_mount_wild",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_horse_feed_wild",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 6,
+      "checks_passed": 6,
+      "error": null
+    },
+    {
+      "scenario_id": "use_horse_feed_golden",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_horse_feed_baby",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_horse_mad",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_horse_saddle",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_horse_armor",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_horse_menu",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_donkey_chest",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_donkey_menu",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_llama_carpet",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_llama_chest",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_llama_feed",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_camel_saddle",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_camel_feed",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_camel_ride",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_skeleton_horse_wild",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_happy_ghast_harness",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_happy_ghast_feed",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_iron_golem_repair",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_iron_golem_full",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_armadillo_brush",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_axolotl_bucket",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_axolotl_feed",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_cod_bucket",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_salmon_bucket",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_tropical_fish_bucket",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_tadpole_bucket",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_tadpole_feed",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_creeper_ignite",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_creeper_fire_charge",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_zombie_villager_cure",
+      "category": "entity_use",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 3,
+      "error": null
+    },
+    {
+      "scenario_id": "use_zombie_villager_apple",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_allay_give",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_allay_take",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_panda_feed",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_piglin_gold",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_turtle_feed",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_chicken_feed",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_rabbit_feed",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_fox_feed",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_bee_feed",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_frog_feed",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_sniffer_feed",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_hoglin_feed",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_dolphin_feed",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_villager_unemployed",
+      "category": "entity_use",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 3,
+      "error": null
+    },
+    {
+      "scenario_id": "use_villager_baby",
+      "category": "entity_use",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 3,
+      "error": null
+    },
+    {
+      "scenario_id": "use_villager_nitwit",
+      "category": "entity_use",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 3,
+      "error": null
+    },
+    {
+      "scenario_id": "use_villager_offers",
+      "category": "entity_use",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 3,
+      "error": null
+    },
+    {
+      "scenario_id": "use_boat_enter",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_boat_sneaking",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_chest_boat_open",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_minecart_enter",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_chest_minecart_open",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_furnace_minecart_fuel",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_stand_helmet",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_stand_sword",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_stand_sword_arms",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_stand_stack",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_stand_take",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_stand_disabled",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_stand_marker",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_stand_name",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_frame_put",
+      "category": "entity_use",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 2,
+      "error": null
+    },
+    {
+      "scenario_id": "use_frame_turn",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 6,
+      "checks_passed": 6,
+      "error": null
+    },
+    {
+      "scenario_id": "use_frame_fixed",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "use_interaction_use",
+      "category": "entity_use",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 3,
+      "error": null
+    },
+    {
+      "scenario_id": "use_lead_cow",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 6,
+      "checks_passed": 6,
+      "error": null
+    },
+    {
+      "scenario_id": "use_lead_villager",
+      "category": "entity_use",
+      "generated": false,
+      "passed": false,
+      "checks_total": 4,
+      "checks_passed": 3,
+      "error": null
+    },
+    {
+      "scenario_id": "use_cow_unleash_shears",
+      "category": "entity_use",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
       "error": null
     }
   ]

@@ -62,8 +62,8 @@
   "content_sha256": "9eb24b317af0ce947a24c29f1dc5b1fda1a2f015af2fbd7399919d38edcbb9be",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T12:32:04.835054+00:00",
+  "recorded_at": "2026-12-25T14:40:30.873278+00:00",
   "scenario_id": "use_cow_feed_cooldown",
-  "scenario_sha256": "bcf7c82db51907ca1bf728365efb5e3320ffefa7af40cf3f93bab54ed05a11df",
+  "scenario_sha256": "015e2aae791a53b68c31f7a93ef687e082de0aeafade9d595f076cd1df611e9b",
   "schema_version": 1
 }

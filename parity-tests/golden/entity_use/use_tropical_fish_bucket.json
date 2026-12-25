@@ -70,17 +70,6 @@
             false
           ],
           [
-            "entity_event",
-            "?#1",
-            60
-          ],
-          [
-            "remove",
-            [
-              "?#1"
-            ]
-          ],
-          [
             "remove",
             [
               "T"
@@ -100,17 +89,17 @@
         ],
         "slots": {
           "0": {
-            "36": "01d1070400320a0500064865616c7468404000000100094e6f47726176697479010100044e6f414901004f810250045104"
+            "36": "01d1070400320a0100044e6f4149010100094e6f47726176697479010500064865616c746840400000004f810250045104"
           }
         }
       }
     }
   },
-  "content_sha256": "962874feb9cf4794fda9b165fbe6f8b87205d7f316fa2be7322ce4073bf1d722",
+  "content_sha256": "ffcad1159faaadf6d03d91e17630af3cb34485f8d590392d922fd94eb0772426",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T12:32:04.902795+00:00",
+  "recorded_at": "2026-12-25T15:11:07.124838+00:00",
   "scenario_id": "use_tropical_fish_bucket",
-  "scenario_sha256": "ec933e1f82b6cb8b49d52d2b9ad4fc8534a2023a578da8a407d4affaf1127e19",
+  "scenario_sha256": "9a7126ca3ed4725e84b857328e410ce4cdb10d251d052febff7fe3feaa6586ee",
   "schema_version": 1
 }

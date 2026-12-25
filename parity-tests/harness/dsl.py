@@ -26,6 +26,26 @@ DEFAULT_GAMERULES: dict[str, str] = {
 }
 
 
+# What a new world has; a rule changed by one scenario goes back to this before the next.
+RULE_DEFAULTS: dict[str, str] = {
+    "doFireTick": "true", "allowFireTicksAwayFromPlayer": "false", "mobGriefing": "true", "keepInventory": "false",
+    "doMobSpawning": "true", "doMobLoot": "true", "projectilesCanBreakBlocks": "true", "doTileDrops": "true",
+    "doEntityDrops": "true", "commandBlockOutput": "true", "naturalRegeneration": "true", "doDaylightCycle": "true",
+    "logAdminCommands": "true", "showDeathMessages": "true", "randomTickSpeed": "3", "sendCommandFeedback": "true",
+    "reducedDebugInfo": "false", "spectatorsGenerateChunks": "true", "spawnRadius": "10", "disablePlayerMovementCheck": "false",
+    "disableElytraMovementCheck": "false", "maxEntityCramming": "24", "doWeatherCycle": "true", "doLimitedCrafting": "false",
+    "maxCommandChainLength": "65536", "maxCommandForkCount": "65536", "commandModificationBlockLimit": "32768",
+    "announceAdvancements": "true", "disableRaids": "false", "doInsomnia": "true", "doImmediateRespawn": "false",
+    "playersNetherPortalDefaultDelay": "80", "playersNetherPortalCreativeDelay": "0", "drowningDamage": "true",
+    "fallDamage": "true", "fireDamage": "true", "freezeDamage": "true", "doPatrolSpawning": "true", "doTraderSpawning": "true",
+    "doWardenSpawning": "true", "forgiveDeadPlayers": "true", "universalAnger": "false", "playersSleepingPercentage": "100",
+    "blockExplosionDropDecay": "true", "mobExplosionDropDecay": "true", "tntExplosionDropDecay": "false",
+    "snowAccumulationHeight": "1", "waterSourceConversion": "true", "lavaSourceConversion": "false",
+    "globalSoundEvents": "true", "doVinesSpread": "true", "enderPearlsVanishOnDeath": "true", "minecartMaxSpeed": "8",
+    "spawnChunkRadius": "2", "tntExplodes": "true", "locatorBar": "true",
+}
+
+
 @dataclasses.dataclass
 class Scenario:
     """Declarative parity scenario definition."""
@@ -310,6 +330,14 @@ class ScenarioContext:
         # Unfreeze cleanly during setup commands and wait for ack
         self.cmd_expect_chat("tick unfreeze", timeout=0.8)
         self.cmd(f"difficulty {self.scenario.difficulty}", wait=0.04)
+        touched = self.server.__dict__.setdefault("touched_rules", set())
+        for b in (self.bot, self.bot2):
+            if b is not None:
+                touched |= b.touched_rules
+                b.touched_rules.clear()
+        for gr in sorted((touched & RULE_DEFAULTS.keys()) - self.scenario.gamerules.keys()):
+            self.cmd(f"gamerule {gr} {RULE_DEFAULTS[gr]}", wait=0.02)
+        touched.clear()
         for gr, val in self.scenario.gamerules.items():
             self.cmd(f"gamerule {gr} {val}", wait=0.02)
         self.cmd("time set 6000", wait=0.02)
@@ -322,6 +350,7 @@ class ScenarioContext:
         self.fresh_player(self.bot)
         if self.bot2 is not None:
             self.fresh_player(self.bot2)
+        self._heard()
         self.bot.blocks_seen.clear()
         self.cmd(f"tp {self.bot.username} {self.ox + 0.5} {self.oy} {self.oz + 0.5} 0 0", wait=0.12)
         self.bot.send_move(self.ox + 0.5, float(self.oy), self.oz + 0.5, 0.0, 0.0, True)
@@ -335,6 +364,9 @@ class ScenarioContext:
         self.reset_player(self.bot, self.ox + 0.5, float(self.oy), self.oz + 0.5)
         if self.bot2 is not None:
             self.reset_player(self.bot2, self.ox + 2.5, float(self.oy), self.oz + 0.5)
+        self._heard()
+        # Advancements are announced once: every scenario gets them anew.
+        self.cmd_expect_chat("advancement revoke @a everything", timeout=1.0)
         self.bot.drain(0.1)
 
         # Freeze ticks if scenario uses tick-stepping
@@ -347,6 +379,18 @@ class ScenarioContext:
         self.bot.clear_capture()
         if self.bot2 is not None:
             self.bot2.clear_capture()
+
+    def _heard(self) -> None:
+        """Now and then Paper takes the chat of a respawned client for switched off, and drops its
+        commands, until it hears the client's options again."""
+        end = "commands.random.error.range_too_large"
+        for _ in range(20):
+            start = len(self.bot.chat_log)
+            self.bot.send_command("random value ..0")
+            self.bot.drain_until(lambda c: any(end in x or "chat.disabled" in x for x in c.chat_log[start:]), timeout=2.0)
+            if any(end in x for x in self.bot.chat_log[start:]):
+                return
+            self.bot._send_packet(0x0D, bytes([5, *b"en_us", 4, 0, 1, 0x7F, 1, 0, 1, 0]))
 
     def _clear_entities(self) -> None:
         # Teleport leftover mobs into the void first so `/kill` never drops ghost XP orbs/items!

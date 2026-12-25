@@ -149,6 +149,8 @@ impl TenantRuntime {
         }
         let x = m.ext_mut();
         x.last_hurt = amount;
+        // Its maximum is looked at from now on.
+        crate::vanilla::attributes::get_mut(&mut x.attributes, attr::MAX_HEALTH);
         m.health -= dealt;
         if fresh {
             m.invulnerable_ticks = 20;
@@ -185,6 +187,10 @@ impl TenantRuntime {
                 p.last_hurt_mob = Some((eid, now));
             }
         }
+        if let Some((a, ..)) = attacker.filter(|a| g.players.contains_key(&a.0)) {
+            let e = crate::vanilla::advancements::mob_subject(&g.mobs[idx]);
+            self.criterion_blow(g, a, "player_hurt_entity", &e, dtype, dealt);
+        }
         if fresh && !died {
             // Mob.playHurtSound
             let m = &mut g.mobs[idx];
@@ -211,6 +217,13 @@ impl TenantRuntime {
         let now = g.meta.world_age.max(0) as u64;
         let loot = g.gamerules.get_bool(rule::DO_MOB_LOOT);
         let dead = g.mobs.remove(idx);
+        let credit = attacker.filter(|a| g.players.contains_key(a)).or_else(|| {
+            dead.hurt_by_player.filter(|(p, t)| now.saturating_sub(*t) < 100 && g.players.contains_key(p)).map(|(p, _)| p)
+        });
+        if let Some(p) = credit.filter(|_| !armor_stand::is_stand(&dead)) {
+            let e = crate::vanilla::advancements::mob_subject(&dead);
+            self.criterion_blow(g, p, "player_killed_entity", &e, dead.last_damage.map_or(18, |d| d.0), 0.0);
+        }
         let (dim, id, name) = (dead.dimension, dead.entity_id, dead.def().name);
         let mut r = Rng(seed ^ 0x5DEE_CE66);
         g.survival_dirty = true;
@@ -221,15 +234,20 @@ impl TenantRuntime {
 
         let by_player = attacker.is_some_and(|a| g.players.contains_key(&a)) || dead.hurt_by_player.is_some_and(|(_, t)| now.saturating_sub(t) < 100);
         let at = [dead.x, dead.y, dead.z];
-        if matches!(name, "ender_dragon" | "wither") {
-            g.broadcast_dim(dim, encode_boss_event_remove(dead.uuid, comp));
-        }
         if name == "ender_dragon" {
             self.dragon_died(g, dim, attacker, interner);
         } else if name == "wither" {
             if let Some(star) = atomic_data::item_id_by_name("nether_star") {
                 self.spawn_dropped_item_locked(g, dim, ItemStack::new(star as i32, 1), at[0], at[1], at[2]);
             }
+        }
+        // The last blow made its maximum worth knowing.
+        if dead.ai.as_ref().is_some_and(|a| crate::vanilla::attributes::get(&a.sent_attributes, attr::MAX_HEALTH).is_none()) {
+            use crate::vanilla::attributes as at;
+            let mut l = crate::vanilla::equipment::mob_attributes(&dead);
+            at::get_mut(&mut l, attr::MAX_HEALTH);
+            l.retain(|o| o.attr == attr::MAX_HEALTH);
+            g.to_watchers(id, at::encode_attributes(id, at::AttrHolder::Mob(dead.entity_type_id), &l, comp));
         }
         let hostile = matches!(dead.def().category, MobCategory::Monster);
         if loot && (!dead.is_baby || hostile) {
@@ -315,6 +333,14 @@ impl TenantRuntime {
             }
         }
         self.mob_sound(g, &dead, super::sounds::Kind::Death);
+        let news: Vec<_> = super::meta::unsent(&dead).into_iter().filter(|e| e.0 != 6 && e.0 != 9).collect();
+        if !news.is_empty() {
+            g.to_watchers(id, super::meta::data_packet(id, &news, &dead, comp));
+        }
+        let v = [dead.vx, dead.vy, dead.vz];
+        if dead.ai.as_ref().is_some_and(|a| a.sent.vel != v) {
+            g.to_watchers(id, encode_set_entity_motion(id, v[0], v[1], v[2], comp));
+        }
         g.to_watchers(
             id,
             build_packet(play_cb::SET_ENTITY_DATA, comp, |w| {

@@ -420,7 +420,7 @@ impl TenantRuntime {
     }
 
     /// `RandomizableContainer.unpackLootTable`: generated containers fill up when first needed.
-    pub(crate) fn unpack_loot(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos, _by: Option<i32>) {
+    pub(crate) fn unpack_loot(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos, by: Option<i32>) {
         // Loot set with /setblock or /data
         let from_nbt = g.block_entity_extra.get(&(dim, pos)).and_then(|e| {
             let t = e.get("LootTable").and_then(Tag::as_str)?.to_string();
@@ -457,6 +457,10 @@ impl TenantRuntime {
             Some(b) => b,
             None => return,
         };
+        if let Some(p) = by {
+            let name = table.trim_start_matches("minecraft:").to_string();
+            self.criterion(g, p, "player_generates_container_loot", &|_, w, _| w["loot_table"].as_str() == Some(&name));
+        }
         let Some(t) = loot::table(&table) else { return };
         let w = g.world_for(dim).expect("loaded world");
         let p = Params { world: Some(w), origin: Some(pos), ..Params::default() };

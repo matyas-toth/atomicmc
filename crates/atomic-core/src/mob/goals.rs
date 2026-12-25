@@ -1003,6 +1003,7 @@ impl Cx<'_> {
             }
             Goal::Sit => {
                 self.aim().nav.stop();
+                self.aim().sits = true;
             }
             Goal::Beg { time, .. } => *time = half(40 + self.rng().int(40)),
             Goal::FollowFlock { recalc, .. } => *recalc = 0,
@@ -1075,6 +1076,7 @@ impl Cx<'_> {
         }
         match &mut s.goal {
             Goal::Breed { partner, time, .. } => (*partner, *time) = (0, 0),
+            Goal::Sit => self.aim().sits = false,
             Goal::Tempt { player, calm, .. } => {
                 *player = 0;
                 *calm = half(100);

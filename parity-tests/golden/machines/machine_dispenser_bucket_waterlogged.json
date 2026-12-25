@@ -59,7 +59,7 @@
   "content_sha256": "287c29519425150c27f48e8a7675ae289bc6237190ad4dc4f2ff58b4a15cb386",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T10:07:29.850540+00:00",
+  "recorded_at": "2026-12-25T14:40:30.613354+00:00",
   "scenario_id": "machine_dispenser_bucket_waterlogged",
   "scenario_sha256": "afe36e4be67860c416561fe7414e67a3a7464dcc27e7468efd385de04b1ff6a0",
   "schema_version": 1

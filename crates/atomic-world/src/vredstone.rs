@@ -1782,9 +1782,9 @@ fn comparator_input_signal(w: &TenantWorld, cx: &Cx, pos: BlockPos, st: u16) -> 
     } else if i < 15 && is_conductor(bs) {
         let bp2 = rel(bp, d);
         let bs2 = w.get_block(bp2);
-        if has_analog_output(bs2) {
-            i = analog_output(w, bp2, bs2);
-        }
+        let frame = w.framed.get(&(bp2, d)).copied();
+        let block = has_analog_output(bs2).then(|| analog_output(w, bp2, bs2));
+        i = frame.max(block).unwrap_or(i);
     }
     i
 }

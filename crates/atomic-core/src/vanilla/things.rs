@@ -4,6 +4,7 @@
 use super::entity_state::{flag, schema};
 use super::entity_tick::entity_move;
 use super::nbt::{Compound, Tag};
+use super::tracker::Entries;
 use super::entity_tick::HitTarget;
 use crate::mob_ai::{GenericEntity, VehicleKind};
 use crate::tenant::{TenantInner, TenantRuntime};
@@ -33,16 +34,14 @@ const QUATERNION: i32 = 34;
 
 /// Entity data under construction; what clients assume anyway is left out.
 struct Data<'a> {
-    w: PacketWriter,
+    w: Entries,
     n: Option<&'a Compound>,
     defaults: &'a Compound,
 }
 
 impl Data<'_> {
     fn put(&mut self, i: u8, kind: i32, f: impl FnOnce(&mut PacketWriter)) {
-        self.w.write_u8(i);
-        self.w.write_varint(kind);
-        f(&mut self.w);
+        self.w.put(i, kind, f);
     }
     fn get(&self, k: &str) -> Option<&Tag> {
         self.n.and_then(|n| n.get(k)).or_else(|| self.defaults.get(k))
@@ -120,8 +119,8 @@ pub fn potion_color(potion: u8) -> Option<i32> {
 pub const NO_POTION: i32 = -13_083_194;
 
 /// Entity data of something not alive. `n` is its NBT as far as it is kept.
-pub fn thing_data(kind: &str, n: Option<&Compound>) -> Vec<u8> {
-    let mut d = Data { w: PacketWriter::new(), n, defaults: &schema(kind).defaults };
+pub fn thing_data(kind: &str, n: Option<&Compound>) -> Vec<(u8, Vec<u8>)> {
+    let mut d = Data { w: Entries::default(), n, defaults: &schema(kind).defaults };
     let kind = if kind.is_empty() { "arrow" } else { kind };
     if let Some(n) = n {
         let shared = (flag(n, "HasVisualFire") || d.num("Fire", 0.0) > 0.0) as u8 | (flag(n, "Invisible") as u8) << 5 | (flag(n, "Glowing") as u8) << 6;
@@ -156,7 +155,7 @@ pub fn thing_data(kind: &str, n: Option<&Compound>) -> Vec<u8> {
             let v = d.get("variant").and_then(Tag::as_str).unwrap_or("").trim_start_matches("minecraft:").to_string();
             let i = atomic_world::vdata::list("painting_variant/").iter().position(|x| *x == v).unwrap_or(0) as i32;
             if i != 0 {
-                d.put(9, PAINTING_VARIANT, |w| w.write_varint(i));
+                d.put(9, PAINTING_VARIANT, |w| w.write_varint(i + 1));
             }
         }
         "item_display" | "block_display" | "text_display" => display_data(&mut d, kind),
@@ -228,7 +227,7 @@ pub fn thing_data(kind: &str, n: Option<&Compound>) -> Vec<u8> {
         }
         _ => {}
     }
-    d.w.into_bytes()
+    d.w.0
 }
 
 fn display_data(d: &mut Data, kind: &str) {
@@ -315,7 +314,8 @@ impl GenericEntity {
         self.nbt.get_or_insert_with(Default::default)
     }
 
-    fn num(&self, k: &str) -> f64 {
+    /// A number of its NBT, or what a new one has.
+    pub fn value(&self, k: &str) -> f64 {
         let own = self.nbt.as_ref().and_then(|n| n.get(k)).or_else(|| schema(self.kind()).defaults.get(k));
         own.and_then(Tag::as_f64).unwrap_or(0.0)
     }
@@ -333,14 +333,14 @@ impl TenantRuntime {
                 "evoker_fangs" => self.tick_fangs(g, i, interner),
                 "area_effect_cloud" => {
                     let e = &mut g.generic_entities[i];
-                    let age = e.num("Age") as i32 + 1;
+                    let age = e.value("Age") as i32 + 1;
                     e.nbt_mut().put("Age", Tag::Int(age));
-                    e.num("Duration") < 0.0 || (age as f64) < e.num("WaitTime") + e.num("Duration")
+                    e.value("Duration") < 0.0 || (age as f64) < e.value("WaitTime") + e.value("Duration")
                 }
                 "ominous_item_spawner" => {
                     let e = &mut g.generic_entities[i];
                     e.age += 1;
-                    (e.age as f64) < e.num("spawn_item_after_ticks")
+                    (e.age as f64) < e.value("spawn_item_after_ticks")
                 }
                 "dragon_fireball" | "breeze_wind_charge" | "llama_spit" | "shulker_bullet" => {
                     let n = g.generic_entities[i].nbt_mut();
@@ -349,6 +349,14 @@ impl TenantRuntime {
                     }
                     true
                 }
+                "item_frame" | "glow_item_frame" | "painting" | "leash_knot" => {
+                let e = &mut g.generic_entities[i];
+                e.age += 1;
+                if e.age % 101 == 0 {
+                    self.hanging_falls(g, id);
+                }
+                true
+            }
                 _ => true,
             };
             // Ticking one may have removed others.
@@ -365,7 +373,7 @@ impl TenantRuntime {
     /// `EvokerFangs.tick`; false when it is over.
     fn tick_fangs(&self, g: &mut TenantInner, i: usize, interner: &SectionInterner) -> bool {
         let e = &mut g.generic_entities[i];
-        let warmup = e.num("Warmup") as i32 - 1;
+        let warmup = e.value("Warmup") as i32 - 1;
         e.nbt_mut().put("Warmup", Tag::Int(warmup));
         if warmup >= 0 {
             return true;
@@ -419,9 +427,9 @@ impl TenantRuntime {
         let (id, dim) = (e.entity_id, e.dimension);
         let mut p = [e.x, e.y, e.z];
         let mut v = e.vel;
-        let life = e.num("Life") as i32;
+        let life = e.value("Life") as i32;
         let attached = e.nbt.as_ref().and_then(|n| n.get("Attached")).and_then(Tag::as_f64).map(|v| v as i32);
-        let straight = e.num("ShotAtAngle") != 0.0;
+        let straight = e.value("ShotAtAngle") != 0.0;
         let mut hit = None;
         if let Some(by) = attached {
             let at = g.players.get(&by).map(|p| [p.x, p.y, p.z]).or_else(|| g.mobs.iter().find(|m| m.entity_id == by).map(|m| [m.x, m.y, m.z]));
@@ -473,7 +481,7 @@ impl TenantRuntime {
         let n = e.nbt_mut();
         n.put("Life", Tag::Int(life + 1)).put("HasBeenShot", Tag::Byte(1)).put("LeftOwner", Tag::Byte(1));
         let silent = flag(n, "Silent");
-        let lifetime = g.generic_entities[i].num("LifeTime") as i32;
+        let lifetime = g.generic_entities[i].value("LifeTime") as i32;
         if life == 0 && !silent {
             g.play_sound(dim, (p[0], p[1], p[2]), "entity.firework_rocket.launch", 8, 3.0, 1.0, None, self.compression());
         }

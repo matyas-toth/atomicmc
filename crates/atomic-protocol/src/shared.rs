@@ -28,6 +28,30 @@ fn join_records() -> Vec<(u8, Vec<u8>)> {
     out
 }
 
+/// Id of an entry (without its namespace) in a registry the client is sent.
+pub fn registry_index(registry: &str, name: &str) -> Option<i32> {
+    static R: std::sync::OnceLock<std::collections::HashMap<String, Vec<String>>> = std::sync::OnceLock::new();
+    let all = R.get_or_init(|| {
+        let mut out = std::collections::HashMap::new();
+        for (_, body) in join_records().into_iter().filter(|r| r.0 == 0) {
+            let mut r = crate::types::PacketReader::new(&body);
+            let Ok(id) = r.read_str(256) else { continue };
+            let mut names = Vec::new();
+            for _ in 0..r.read_varint().unwrap_or(0) {
+                let Ok(n) = r.read_str(256) else { break };
+                // The entries themselves come from the vanilla pack.
+                if r.read_bool().unwrap_or(true) {
+                    break;
+                }
+                names.push(n.trim_start_matches("minecraft:").to_string());
+            }
+            out.insert(id.trim_start_matches("minecraft:").trim_start_matches("worldgen/").to_string(), names);
+        }
+        out
+    });
+    all.get(registry)?.iter().position(|n| n == name).map(|i| i as i32)
+}
+
 const REGISTRY_PACKETS_JSON: &str = include_str!("../data/registry_packets.json");
 
 /// Pre-encoded Configuration & Play static packets shared across every tenant in the hypervisor.

@@ -69,6 +69,9 @@ pub struct Keep {
     pub got_fish: bool,
     /// Who made it fall in love.
     pub love_cause: Option<Uuid>,
+    /// Ticks since a horse opened its mouth, and how long it still stands on its hind legs.
+    pub mouth: u8,
+    pub rears: u8,
     /// Creeper that was lit.
     pub ignited: bool,
     /// Ticks an endermite has lived, a trader or its llama has left.
@@ -230,6 +233,7 @@ impl WorldMob {
             _ => MobExtra::None,
         };
         let keep = def.and_then(|d| match d.name {
+            "trader_llama" => Some(Box::new(Keep { life: 47999, ..Default::default() })),
             "armor_stand" => Some(Box::new(Keep { stand: Some(Default::default()), ..Default::default() })),
             n if crate::vanilla::villager::has_trade_data(n) => Some(Box::new(Keep { villager: Some(Default::default()), ..Default::default() })),
             _ => None,
@@ -267,7 +271,8 @@ impl WorldMob {
             equipment: None,
             rider: None,
             vehicle: None,
-            sitting: false,
+            // Bats hang about until something moves.
+            sitting: def.is_some_and(|d| d.name == "bat"),
             carried: 0,
             charged: false,
             egg_time: 6000,
@@ -486,6 +491,7 @@ impl WorldMob {
 
 pub struct DroppedItemEntity {
     pub no_gravity: bool,
+    pub fall_distance: f64,
     pub entity_id: i32,
     pub uuid: Uuid,
     pub dimension: Dimension,
@@ -530,6 +536,8 @@ pub struct GenericEntity {
 
 /// `ExperienceOrb`: `value` points per orb, `count` merged orbs of that value.
 pub struct ExperienceOrbEntity {
+    pub no_gravity: bool,
+    pub fall_distance: f64,
     pub entity_id: i32,
     pub uuid: Uuid,
     pub dimension: Dimension,
@@ -552,6 +560,7 @@ pub struct ExperienceOrbEntity {
 /// `FallingBlockEntity` (sand, gravel, concrete powder, anvils, ...).
 pub struct FallingBlockEntity {
     pub no_gravity: bool,
+    pub fall_distance: f64,
     pub entity_id: i32,
     pub uuid: Uuid,
     pub dimension: Dimension,
@@ -569,6 +578,7 @@ pub struct FallingBlockEntity {
 
 pub struct PrimedTntEntity {
     pub no_gravity: bool,
+    pub fall_distance: f64,
     pub entity_id: i32,
     pub uuid: Uuid,
     pub dimension: Dimension,

@@ -489,7 +489,12 @@ impl TenantRuntime {
             b.check_y = min_y - 1;
             b.beam = b.checking;
             match (was > 0, b.level > 0) {
-                (false, true) => sounds.push("block.beacon.activate"),
+                (false, true) => {
+                    sounds.push("block.beacon.activate");
+                    let l = b.level as f64;
+                    let at = [pos.x as f64 + 0.5, pos.y as f64 - 1.5, pos.z as f64 + 0.5];
+                    self.criterion_near(g, dim, at, [10.8, 3.4, 10.8], "construct_beacon", &|_, w, _| super::advancements::within(&w["level"], l));
+                }
                 (true, false) => sounds.push("block.beacon.deactivate"),
                 _ => {}
             }

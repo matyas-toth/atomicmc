@@ -100,6 +100,7 @@ pub fn has_tag(kind: i32, name: &str) -> bool {
         "always_triggers_silverfish" => tag::ALWAYS_TRIGGERS_SILVERFISH,
         "is_fire" => tag::IS_FIRE,
         "is_projectile" => tag::IS_PROJECTILE,
+        "mace_smash" => return DAMAGE_SEMANTICS.get(kind as usize).is_some_and(|d| d.0 == name),
         _ => return false,
     };
     DAMAGE_SEMANTICS.get(kind as usize).is_some_and(|d| d.3 & bit != 0)

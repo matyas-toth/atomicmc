@@ -69,7 +69,7 @@
   "content_sha256": "c87540647a4099705551359f40df274209000599d4912be91b264f47f481a766",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T10:07:29.837869+00:00",
+  "recorded_at": "2026-12-25T14:49:38.397851+00:00",
   "scenario_id": "machine_dispenser_water_bucket_blocked",
   "scenario_sha256": "0f3391d94716a621c9df010ab73a603ce9d9eed7ceb81175651a565e63528f4f",
   "schema_version": 1

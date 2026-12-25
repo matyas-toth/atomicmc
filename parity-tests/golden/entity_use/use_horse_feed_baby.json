@@ -95,8 +95,8 @@
   "content_sha256": "8202111a5a5c4252096b93a4410b423b0a1813109429b466243e88b01ebc8a48",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T12:32:04.879752+00:00",
+  "recorded_at": "2026-12-25T14:40:30.924028+00:00",
   "scenario_id": "use_horse_feed_baby",
-  "scenario_sha256": "89d3a7ec5cf6e014d655702aa499a3521a2398d56bfbc49562c7aa43c225d927",
+  "scenario_sha256": "d75d04ea69f31b78f95084abac12b467847a4c051fcdebc562821171ac42c6ad",
   "schema_version": 1
 }
