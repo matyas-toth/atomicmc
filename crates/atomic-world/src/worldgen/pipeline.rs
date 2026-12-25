@@ -8,9 +8,12 @@ use super::noise_chunk::{Beard, NoiseChunk, NoiseState};
 use super::proto::Proto;
 use super::random::{PositionalRandom, RandomSource, WorldgenRandom};
 use super::region::{Decoration, Region};
+use super::settle::{settle, Raw};
 use super::structure::beard::Beardifier;
 use super::structure::{Placing, References, Structures};
 use super::template::BoundingBox;
+use crate::section::SectionInterner;
+use crate::source::BaseChunk;
 use crate::Dimension;
 use atomic_protocol::types::BlockPos;
 use parking_lot::Mutex;
@@ -25,7 +28,13 @@ pub struct Generator {
     /// Biome of the lowest corner of a chunk, which decides the carvers starting there.
     corner_biomes: Mutex<FxHashMap<(i32, i32), u8>>,
     terrain_cache: Shared<Arc<Proto>>,
+    /// Decorations that ignore every other chunk's.
+    first_cache: Shared<Arc<Decoration>>,
     decoration_cache: Shared<Arc<Decoration>>,
+    /// Decorated chunks waiting for their neighbours to settle.
+    raw_cache: Shared<Arc<Raw>>,
+    settle_cache: Shared<Arc<[(BlockPos, u16)]>>,
+    spawn_chunk: OnceLock<(i32, i32)>,
     /// Placed features per step in global index order.
     steps: Vec<Vec<&'static str>>,
     /// `worldgen_region_random`
@@ -78,33 +87,48 @@ const BIOME_CACHE: usize = 2048;
 const TERRAIN_CACHE: usize = 192;
 const CORNER_CACHE: usize = 32_768;
 const DECORATION_CACHE: usize = 1024;
+/// Chunks around the origin decorated exactly in order.
+const EXACT_RADIUS: i32 = 8;
 
 /// Cache of values several threads may ask for at the same time: the first one computes, the
 /// others wait for it.
 struct Shared<T> {
-    map: Mutex<FxHashMap<(i32, i32), Arc<OnceLock<T>>>>,
+    map: Mutex<SharedMap<T>>,
     max: usize,
+}
+
+struct SharedMap<T> {
+    cells: FxHashMap<(i32, i32), (u32, Arc<OnceLock<T>>)>,
+    clock: u32,
 }
 
 impl<T: Clone> Shared<T> {
     fn new(max: usize) -> Self {
-        Shared { map: Mutex::default(), max }
+        Shared { map: Mutex::new(SharedMap { cells: FxHashMap::default(), clock: 0 }), max }
     }
 
     fn get(&self, key: (i32, i32), make: impl FnOnce() -> T) -> T {
         let cell = {
             let mut m = self.map.lock();
-            if m.len() >= self.max && !m.contains_key(&key) {
-                // Keep the neighbourhood that is being generated right now.
-                m.retain(|k, _| (k.0 - key.0).abs() <= 4 && (k.1 - key.1).abs() <= 4);
+            let m = &mut *m;
+            m.clock = m.clock.wrapping_add(1);
+            let now = m.clock;
+            if m.cells.len() >= self.max && !m.cells.contains_key(&key) {
+                // Drop the least recently used quarter.
+                let mut ages: Vec<u32> = m.cells.values().map(|c| now.wrapping_sub(c.0)).collect();
+                let (_, limit, _) = ages.select_nth_unstable(self.max * 3 / 4);
+                let limit = *limit;
+                m.cells.retain(|_, c| now.wrapping_sub(c.0) < limit);
             }
-            m.entry(key).or_default().clone()
+            let e = m.cells.entry(key).or_default();
+            e.0 = now;
+            e.1.clone()
         };
         cell.get_or_init(make).clone()
     }
 
     fn clear(&self) {
-        self.map.lock().clear();
+        self.map.lock().cells.clear();
     }
 }
 
@@ -129,7 +153,11 @@ impl Generator {
             biome_cache: Shared::new(BIOME_CACHE),
             corner_biomes: Mutex::default(),
             terrain_cache: Shared::new(TERRAIN_CACHE),
+            first_cache: Shared::new(DECORATION_CACHE),
             decoration_cache: Shared::new(DECORATION_CACHE),
+            raw_cache: Shared::new(TERRAIN_CACHE),
+            settle_cache: Shared::new(DECORATION_CACHE),
+            spawn_chunk: OnceLock::new(),
             steps,
             region_random,
             structures,
@@ -146,7 +174,10 @@ impl Generator {
     pub fn trim(&self) {
         self.biome_cache.clear();
         self.terrain_cache.clear();
+        self.first_cache.clear();
         self.decoration_cache.clear();
+        self.raw_cache.clear();
+        self.settle_cache.clear();
         self.corner_biomes.lock().clear();
         self.noise.trim();
         self.structures.trim();
@@ -187,14 +218,67 @@ impl Generator {
         self.structures.references(self, cx, cz)
     }
 
-    /// `ChunkGenerator.applyBiomeDecoration` of one chunk against its carved neighbourhood.
+    /// Order in which chunks decorate. Features read what earlier chunks wrote, so the order
+    /// shows in the blocks. In vanilla it is the order of loading: first the chunks around the
+    /// world spawn, then rings around whoever explores. Here every chunk has a fixed place, as if
+    /// one player walked outwards from the origin, so a seed always gives the same world.
+    pub fn order(&self, c: (i32, i32)) -> [i32; 5] {
+        let s = self.spawn_chunk();
+        let (dx, dz) = (c.0 - s.0, c.1 - s.1);
+        if self.noise.dim == Dimension::Overworld && dx.abs().max(dz.abs()) <= 2 {
+            [0, dx * dx + dz * dz, dx.abs(), dz, dx]
+        } else {
+            [1, c.0 * c.0 + c.1 * c.1, c.0.abs(), c.1, c.0]
+        }
+    }
+
+    /// Chunk the search for a world spawn starts in.
+    pub fn spawn_chunk(&self) -> (i32, i32) {
+        *self.spawn_chunk.get_or_init(|| {
+            if self.noise.dim != Dimension::Overworld {
+                return (0, 0);
+            }
+            let (x, z) = self.noise.find_spawn_position();
+            (x >> 4, z >> 4)
+        })
+    }
+
+    /// Whether a chunk's decoration sees all earlier chunks. Further out that would need a chain
+    /// of chunks back to the origin, so there it only sees what the earlier ones do on their own.
+    fn is_exact(&self, c: (i32, i32)) -> bool {
+        self.order(c)[0] == 0 || c.0 * c.0 + c.1 * c.1 <= EXACT_RADIUS * EXACT_RADIUS
+    }
+
+    /// `ChunkGenerator.applyBiomeDecoration` of one chunk on top of the chunks before it.
     pub fn decoration(&self, cx: i32, cz: i32) -> Arc<Decoration> {
         self.decoration_cache.get((cx, cz), || {
-            let chunks = (-1..=1).flat_map(|x| (-1..=1).map(move |z| (x, z))).map(|(x, z)| self.carved(cx + x, cz + z));
-            let mut region = Region::new(self, cx, cz, chunks.collect());
-            self.decorate(&mut region, cx, cz);
-            Arc::new(region.into_decoration())
+            let me = self.order((cx, cz));
+            let mut earlier: Vec<([i32; 5], (i32, i32))> = (-2..=2)
+                .flat_map(|x| (-2..=2).map(move |z| (cx + x, cz + z)))
+                .map(|c| (self.order(c), c))
+                .filter(|c| c.0 < me)
+                .collect();
+            earlier.sort_unstable();
+            let before: Vec<Arc<Decoration>> = earlier
+                .into_iter()
+                .map(|(_, c)| if self.is_exact(c) { self.decoration(c.0, c.1) } else { self.first_decoration(c.0, c.1) })
+                .collect();
+            Arc::new(self.decorate_on(cx, cz, &before))
         })
+    }
+
+    fn first_decoration(&self, cx: i32, cz: i32) -> Arc<Decoration> {
+        self.first_cache.get((cx, cz), || Arc::new(self.decorate_on(cx, cz, &[])))
+    }
+
+    fn decorate_on(&self, cx: i32, cz: i32, before: &[Arc<Decoration>]) -> Decoration {
+        let chunks = (-1..=1).flat_map(|x| (-1..=1).map(move |z| (x, z))).map(|(x, z)| self.carved(cx + x, cz + z));
+        let mut region = Region::new(self, cx, cz, chunks.collect());
+        for d in before {
+            region.preload(d);
+        }
+        self.decorate(&mut region, cx, cz);
+        region.into_decoration()
     }
 
     /// Decorate one chunk against explicit neighbour chunks (diagnostics, order experiments).
@@ -275,9 +359,11 @@ impl Generator {
         let mut c = (*self.carved(cx, cz)).clone();
         c.final_heightmaps = true;
         let mine = |p: &BlockPos| p.x >> 4 == cx && p.z >> 4 == cz;
-        for x in -1..=1 {
-            for z in -1..=1 {
-                let d = self.decoration(cx + x, cz + z);
+        let mut near: Vec<(i32, i32)> = (-1..=1).flat_map(|x| (-1..=1).map(move |z| (cx + x, cz + z))).collect();
+        near.sort_unstable_by_key(|c| self.order(*c));
+        for (x, z) in near {
+            {
+                let d = self.decoration(x, z);
                 for (p, st) in d.blocks.iter().filter(|b| mine(&b.0)) {
                     c.set(p.x, p.y, p.z, *st);
                     c.block_entities.retain(|b| b.pos != *p);
@@ -295,6 +381,31 @@ impl Generator {
             }
         }
         c
+    }
+
+    fn raw(&self, cx: i32, cz: i32) -> Arc<Raw> {
+        self.raw_cache.get((cx, cz), || {
+            let p = self.chunk(cx, cz);
+            let base = Arc::new(BaseChunk::from_proto(&p, SectionInterner::global()));
+            Arc::new(Raw { base, post_process: p.post_process, block_ticks: p.block_ticks, fluid_ticks: p.fluid_ticks })
+        })
+    }
+
+    /// The finished chunk players see: decorated and after its first updates (see
+    /// [`super::settle`]).
+    pub fn finished(&self, cx: i32, cz: i32) -> Arc<BaseChunk> {
+        let changes: Vec<Arc<[(BlockPos, u16)]>> = (-1..=1)
+            .flat_map(|x| (-1..=1).map(move |z| (cx + x, cz + z)))
+            .map(|(x, z)| {
+                self.settle_cache.get((x, z), || {
+                    let near: Vec<Arc<Raw>> =
+                        (-1..=1).flat_map(|i| (-1..=1).map(move |k| (i, k))).map(|(i, k)| self.raw(x + i, z + k)).collect();
+                    settle(self, x, z, &near).into()
+                })
+            })
+            .collect();
+        let mine = changes.iter().flat_map(|c| c.iter()).filter(|(p, _)| p.x >> 4 == cx && p.z >> 4 == cz);
+        self.raw(cx, cz).base.with_changes(self.noise.dim.min_y(), mine.copied())
     }
 
     /// `NoiseBasedChunkGenerator.applyCarvers`.

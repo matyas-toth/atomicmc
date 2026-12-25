@@ -399,14 +399,13 @@ impl Body for Shaft {
 }
 
 /// `hasPlacedSpider`: a corridor gets one spawner, in whichever of its chunks decorates first and
-/// has a covered spot for it. Chunks count in x major order, so every chunk reaches the same
-/// answer on its own.
+/// has a covered spot for it.
 fn spawner_placed_before(d: &Draw) -> bool {
     let b = d.bb;
     let here = (d.p.cx, d.p.cz);
     (b.min.x >> 4..=b.max.x >> 4)
         .flat_map(|x| (b.min.z >> 4..=b.max.z >> 4).map(move |z| (x, z)))
-        .filter(|c| *c < here)
+        .filter(|c| d.p.source.order(*c) < d.p.source.order(here))
         .any(|(x, z)| {
             let done = d.p.source.decoration(x, z);
             done.block_entities.iter().any(|e| e.id == "minecraft:mob_spawner" && b.contains(e.pos))

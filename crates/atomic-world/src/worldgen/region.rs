@@ -77,6 +77,42 @@ impl<'a> Region<'a> {
         }
     }
 
+    /// Apply the decoration of a chunk generated earlier; it is not part of this chunk's output.
+    pub fn preload(&mut self, d: &Decoration) {
+        for (p, st) in &d.blocks {
+            if let Some(ci) = self.column(p.x, p.z) {
+                self.write(ci, *p, *st);
+            }
+        }
+    }
+
+    /// Block and heightmap write; the old state.
+    fn write(&mut self, ci: usize, p: BlockPos, st: u16) -> u16 {
+        let i = self.index(p);
+        let c = &mut self.columns[ci];
+        let base = &c.base;
+        let blocks = c.blocks.get_or_insert_with(|| base.blocks.clone());
+        let old = std::mem::replace(&mut blocks[i], st);
+        // Heightmap.update for the final heightmaps
+        let col = i & 255;
+        let ry = (i >> 8) as i32;
+        for k in [1usize, 3, 4, 5] {
+            let first = c.heights[k][col] as i32;
+            if ry <= first - 2 {
+                continue;
+            }
+            if is_opaque(k, st) {
+                if ry >= first {
+                    c.heights[k][col] = ry as u16 + 1;
+                }
+            } else if first - 1 == ry {
+                let h = (0..ry).rev().find(|y| is_opaque(k, blocks[((*y as usize) << 8) | col]));
+                c.heights[k][col] = h.map_or(0, |y| y as u16 + 1);
+            }
+        }
+        old
+    }
+
     #[inline]
     fn column(&self, x: i32, z: i32) -> Option<usize> {
         let (dx, dz) = ((x >> 4) - self.cx + 1, (z >> 4) - self.cz + 1);
@@ -187,30 +223,9 @@ impl WorldGenLevel for Region<'_> {
         if let Some(t) = &mut self.trace {
             t.push((p, st, self.current));
         }
-        let i = self.index(p);
-        let c = &mut self.columns[ci];
-        let base = &c.base;
-        let blocks = c.blocks.get_or_insert_with(|| base.blocks.clone());
-        let old = std::mem::replace(&mut blocks[i], st);
+        let old = self.write(ci, p, st);
         if self.seen.insert(p) {
             self.written.push((p, old));
-        }
-        // Heightmap.update for the final heightmaps
-        let col = i & 255;
-        let ry = (i >> 8) as i32;
-        for k in [1usize, 3, 4, 5] {
-            let first = c.heights[k][col] as i32;
-            if ry <= first - 2 {
-                continue;
-            }
-            if is_opaque(k, st) {
-                if ry >= first {
-                    c.heights[k][col] = ry as u16 + 1;
-                }
-            } else if first - 1 == ry {
-                let h = (0..ry).rev().find(|y| is_opaque(k, blocks[((*y as usize) << 8) | col]));
-                c.heights[k][col] = h.map_or(0, |y| y as u16 + 1);
-            }
         }
         if old != st && !self.block_entities.is_empty() {
             // Block entities disappear with their block; a new block of the same kind keeps none.

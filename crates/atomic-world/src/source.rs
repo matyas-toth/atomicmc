@@ -125,8 +125,6 @@ pub struct BaseChunk {
     /// Generated block entities with their data (loot tables, spawners, ...).
     pub block_entities: Box<[ProtoBlockEntity]>,
     pub entities: Box<[ProtoEntity]>,
-    /// Unstable fluids and shapes, updated when the chunk first ticks.
-    pub post_process: Box<[BlockPos]>,
 }
 
 impl BaseChunk {
@@ -155,10 +153,9 @@ impl BaseChunk {
             + self.sections.len() * 8
             + sections
             + data
-            + self.post_process.len() * 12
     }
 
-    fn from_proto(p: Proto, interner: &SectionInterner) -> Self {
+    pub(crate) fn from_proto(p: &Proto, interner: &SectionInterner) -> Self {
         let n = p.dim.num_sections();
         let mut sections = Vec::with_capacity(n);
         for i in 0..n {
@@ -177,10 +174,60 @@ impl BaseChunk {
                 motion_blocking: map(4),
                 motion_blocking_no_leaves: map(5),
             }),
-            block_entities: p.block_entities.into_boxed_slice(),
-            entities: p.entities.into_boxed_slice(),
-            post_process: p.post_process.into_boxed_slice(),
+            block_entities: p.block_entities.clone().into_boxed_slice(),
+            entities: p.entities.clone().into_boxed_slice(),
         }
+    }
+
+    /// The chunk with some blocks changed.
+    pub(crate) fn with_changes(self: &Arc<Self>, min_y: i32, changes: impl Iterator<Item = (BlockPos, u16)>) -> Arc<Self> {
+        let mut sections: Option<Vec<Arc<ChunkSection>>> = None;
+        let mut touched = 0u32;
+        let mut columns = [false; 256];
+        let mut gone = Vec::new();
+        for (p, st) in changes {
+            let s = sections.get_or_insert_with(|| self.sections.to_vec());
+            let y = (p.y - min_y) as usize;
+            let (lx, lz) = ((p.x & 15) as usize, (p.z & 15) as usize);
+            let Some(sec) = s.get_mut(y >> 4) else { continue };
+            let old = sec.get(lx, y & 15, lz);
+            if old == st {
+                continue;
+            }
+            Arc::make_mut(sec).set(lx, y & 15, lz, st);
+            touched |= 1 << (y >> 4);
+            columns[lz << 4 | lx] = true;
+            if atomic_data::state_to_block_id(old) != atomic_data::state_to_block_id(st) {
+                gone.push(p);
+            }
+        }
+        let Some(mut sections) = sections.filter(|_| touched != 0) else { return self.clone() };
+        let interner = SectionInterner::global();
+        for (i, s) in sections.iter_mut().enumerate() {
+            if touched >> i & 1 != 0 {
+                *s = interner.intern((**s).clone());
+            }
+        }
+        let mut heights = self.heights.clone();
+        let h = &mut *heights;
+        let height = sections.len() as i32 * 16;
+        for c in (0..256).filter(|c| columns[*c]) {
+            let maps =
+                [(1, &mut h.world_surface), (3, &mut h.ocean_floor), (4, &mut h.motion_blocking), (5, &mut h.motion_blocking_no_leaves)];
+            for (kind, map) in maps {
+                // Changes above the old surface are rare, but fluids and leaves can add blocks.
+                let top = (0..height)
+                    .rev()
+                    .find(|y| is_opaque(kind, sections[(*y >> 4) as usize].get(c & 15, (*y & 15) as usize, c >> 4)));
+                map[c] = (min_y + top.map_or(0, |y| y + 1)) as i16;
+            }
+        }
+        Arc::new(BaseChunk {
+            sections: sections.into_boxed_slice(),
+            heights,
+            block_entities: self.block_entities.iter().filter(|b| !gone.contains(&b.pos)).cloned().collect(),
+            entities: self.entities.clone(),
+        })
     }
 
     /// `FlatLevelGeneratorSettings` default: bedrock, two dirt, grass block in plains.
@@ -207,7 +254,6 @@ impl BaseChunk {
             }),
             block_entities: Box::default(),
             entities: Box::default(),
-            post_process: Box::default(),
         }
     }
 }
@@ -289,6 +335,7 @@ pub struct WorldSource {
     pub dim: Dimension,
     pub seed: u64,
     pub level: LevelType,
+    solid: bool,
     id: u64,
     generator: OnceLock<Generator>,
     flat: OnceLock<Arc<BaseChunk>>,
@@ -310,6 +357,7 @@ impl WorldSource {
             dim,
             seed,
             level,
+            solid: false,
             id: IDS.fetch_add(1, Ordering::Relaxed),
             generator: OnceLock::new(),
             flat: OnceLock::new(),
@@ -320,9 +368,43 @@ impl WorldSource {
         s
     }
 
+    /// Bedrock everywhere: what lies around the few chunks of a scratch world.
+    pub(crate) fn solid(dim: Dimension) -> Arc<Self> {
+        static S: OnceLock<Vec<Arc<WorldSource>>> = OnceLock::new();
+        let make = |dim: Dimension| {
+            let st = atomic_data::default_state_by_name("bedrock").unwrap();
+            let section = SectionInterner::global().intern(ChunkSection::new_uniform(st, 0));
+            let top = [dim.max_y() as i16 + 1; 256];
+            let base = BaseChunk {
+                sections: vec![section; dim.num_sections()].into_boxed_slice(),
+                heights: Box::new(Heightmaps {
+                    world_surface: top,
+                    ocean_floor: top,
+                    motion_blocking: top,
+                    motion_blocking_no_leaves: top,
+                }),
+                block_entities: Box::default(),
+                entities: Box::default(),
+            };
+            Arc::new(WorldSource {
+                dim,
+                seed: 0,
+                level: LevelType::Flat,
+                solid: true,
+                id: 0,
+                generator: OnceLock::new(),
+                flat: OnceLock::from(Arc::new(base)),
+                spawn: OnceLock::new(),
+                in_flight: Mutex::default(),
+            })
+        };
+        let all = S.get_or_init(|| vec![make(Dimension::Overworld), make(Dimension::TheNether), make(Dimension::TheEnd)]);
+        all.iter().find(|s| s.dim == dim).unwrap().clone()
+    }
+
     fn is_flat(&self) -> bool {
         // Only the overworld is flat; the other dimensions of a flat world generate normally.
-        self.level == LevelType::Flat && self.dim == Dimension::Overworld
+        self.solid || self.level == LevelType::Flat && self.dim == Dimension::Overworld
     }
 
     /// The vanilla generator; `None` for superflat dimensions.
@@ -351,7 +433,7 @@ impl WorldSource {
         if let Some(c) = cache().get(&key) {
             return c;
         }
-        let c = Arc::new(BaseChunk::from_proto(g.chunk(p.x, p.z), SectionInterner::global()));
+        let c = g.finished(p.x, p.z);
         cache().put(key, c.clone());
         c
     }

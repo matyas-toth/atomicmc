@@ -32,6 +32,43 @@ fn cost(g: &Generator, golden: &HashMap<C, Vec<u16>>, order: &[C]) -> usize {
     golden.iter().map(|(k, b)| b.iter().zip(&chunks[k].blocks).filter(|(a, b)| a != b).count()).sum()
 }
 
+/// List the remaining differences of a sequential decoration.
+fn show(g: &Generator, golden: &HashMap<C, Vec<u16>>, order: &[C], min_y: i32) {
+    let mut chunks: HashMap<C, Arc<Proto>> = HashMap::new();
+    for &(cx, cz) in order {
+        let mut near = Vec::with_capacity(9);
+        for dx in -1..=1 {
+            for dz in -1..=1 {
+                let k = (cx + dx, cz + dz);
+                near.push(chunks.entry(k).or_insert_with(|| g.carved(k.0, k.1)).clone());
+            }
+        }
+        for (p, s) in &g.decorate_with(cx, cz, near, false).0.blocks {
+            let c = Arc::make_mut(chunks.get_mut(&(p.x >> 4, p.z >> 4)).unwrap());
+            c.final_heightmaps = true;
+            c.set(p.x, p.y, p.z, *s);
+        }
+    }
+    let name = atomic_data::block_state::state_to_string;
+    let mut kinds: HashMap<(String, String), Vec<(i32, i32, i32)>> = HashMap::new();
+    for (k, want) in golden {
+        let mut n = 0;
+        for (i, (a, b)) in want.iter().zip(&chunks[k].blocks).enumerate() {
+            if a != b {
+                n += 1;
+                let at = (k.0 * 16 + (i & 15) as i32, min_y + (i >> 8) as i32, k.1 * 16 + (i >> 4 & 15) as i32);
+                kinds.entry((name(*a), name(*b))).or_default().push(at);
+            }
+        }
+        println!("  chunk {k:?}: {n}");
+    }
+    let mut k: Vec<_> = kinds.into_iter().collect();
+    k.sort_by_key(|e| std::cmp::Reverse(e.1.len()));
+    for ((w, g), at) in k.into_iter().take(30) {
+        println!("  {:4} want {w} got {g} {:?}", at.len(), &at[..at.len().min(4)]);
+    }
+}
+
 /// Every chunk decorated on top of the earlier chunks around it, those in turn resolved one level
 /// less deep.
 fn leveled(g: &Generator, golden: &HashMap<C, Vec<u16>>, centre: C, levels: usize) -> usize {
@@ -109,6 +146,49 @@ fn main() {
     let spawn = atomic_world::source::WorldSource::get(dim, v["seed"].as_i64().unwrap() as u64, Default::default()).spawn();
     let sc = (spawn.x >> 4, spawn.z >> 4);
     println!("spawn {spawn:?} chunk {sc:?}");
+    if let Ok(v) = std::env::var("SPAWN") {
+        // Spawn region (given radius) first, then by distance from the origin.
+        let r: i32 = v.parse().unwrap();
+        let o = sorted(&|c| {
+            let d = ((c.0 - sc.0).abs()).max((c.1 - sc.1).abs());
+            if d <= r { (-1000 + (c.0 - sc.0).pow(2) + (c.1 - sc.1).pow(2), c.1, c.0) } else { (c.0 * c.0 + c.1 * c.1, c.1, c.0) }
+        });
+        println!("spawn region {r} first: {}", cost(&g, &golden, &o));
+        show(&g, &golden, &o, dim.min_y());
+        return;
+    }
+    if std::env::var("TIES").is_ok() {
+        // Every order of the four nearest and the four diagonal chunks; one line per golden.
+        let perms = |v: [C; 4]| {
+            let mut out = Vec::new();
+            for a in 0..4 {
+                for b in (0..4).filter(|b| *b != a) {
+                    for c in (0..4).filter(|c| *c != a && *c != b) {
+                        out.push([v[a], v[b], v[c], v[6 - a - b - c]]);
+                    }
+                }
+            }
+            out
+        };
+        let near = |c: C| (c.0 - sc.0).abs().max((c.1 - sc.1).abs()) <= 2 && sc != (0, 0);
+        let base = sorted(&|c| {
+            if near(c) { (-1000 + (c.0 - sc.0).pow(2) + (c.1 - sc.1).pow(2), c.1, c.0) } else { (c.0 * c.0 + c.1 * c.1, c.1, c.0) }
+        });
+        let mut tries = Vec::new();
+        for p in perms([(0, -1), (-1, 0), (1, 0), (0, 1)]) {
+            for q in perms([(-1, -1), (1, -1), (-1, 1), (1, 1)]) {
+                let rank = |c: &C| p.iter().position(|x| x == c).or(q.iter().position(|x| x == c)).unwrap_or(9);
+                let mut o = base.clone();
+                if sc == (0, 0) || (sc.0.abs() > 4) {
+                    o.sort_by_key(|c| (c.0 * c.0 + c.1 * c.1, rank(c)));
+                }
+                tries.push(o);
+            }
+        }
+        let r: Vec<String> = tries.par_iter().map(|o| cost(&g, &golden, o).to_string()).collect();
+        println!("T {}", r.join(" "));
+        return;
+    }
     if rounds == 0 {
         // Centre search: order by distance from every centre around the area.
         let r: i32 = a.get(2).map_or(8, |v| v.parse().unwrap());
@@ -135,6 +215,8 @@ fn main() {
         ("z desc", sorted(&|c| (-c.1, -c.0, 0))),
         ("distance, x, z", sorted(&|c| (sq(c), c.0, c.1))),
         ("distance, z, x", sorted(&|c| (sq(c), c.1, c.0))),
+        ("manhattan, z, x", sorted(&|c| (c.0.abs() + c.1.abs(), c.1, c.0))),
+        ("manhattan, x, z", sorted(&|c| (c.0.abs() + c.1.abs(), c.0, c.1))),
         ("ring, x, z", sorted(&|c| (cheb(c), c.0, c.1))),
         ("far first", sorted(&|c| (-sq(c), c.0, c.1))),
     ];

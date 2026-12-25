@@ -7,6 +7,7 @@ use std::collections::HashMap;
 
 fn main() {
     let top: usize = std::env::var("TOP").ok().and_then(|v| v.parse().ok()).unwrap_or(12);
+    let raw = std::env::var("RAW").is_ok();
     let name = atomic_data::block_state::state_to_string;
     for path in std::env::args().skip(1) {
         let j: Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
@@ -19,15 +20,19 @@ fn main() {
         for (k, c) in v["chunks"].as_object().unwrap() {
             let (cx, cz) = k.split_once(',').unwrap();
             let (cx, cz): (i32, i32) = (cx.parse().unwrap(), cz.parse().unwrap());
-            let p = g.chunk(cx, cz);
+            let p: Vec<u16> = if raw {
+                g.chunk(cx, cz).blocks
+            } else {
+                g.finished(cx, cz).sections.iter().flat_map(|s| s.to_dense()).collect()
+            };
             let mut n = 0;
             for (i, want) in c["blocks"].as_array().unwrap().iter().enumerate() {
                 let want = want.as_u64().unwrap() as u16;
                 total += 1;
-                if want != p.blocks[i] {
+                if want != p[i] {
                     n += 1;
                     let at = (cx * 16 + (i & 15) as i32, dim.min_y() + (i >> 8) as i32, cz * 16 + (i >> 4 & 15) as i32);
-                    kinds.entry((name(want), name(p.blocks[i]))).or_insert((0, at)).0 += 1;
+                    kinds.entry((name(want), name(p[i]))).or_insert((0, at)).0 += 1;
                 }
             }
             wrong += n;

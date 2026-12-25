@@ -33,5 +33,9 @@ fn main() {
     step("carved (with beards)", &mut || area().for_each(|(x, z)| drop(g.carved(x, z))));
     step("decoration (warm inner)", &mut || area().for_each(|(x, z)| drop(g.decoration(x, z))));
     let g = Generator::new(dim, seed);
-    step("everything, cold", &mut || area().for_each(|(x, z)| drop(g.chunk(x, z))));
+    step("decorated, cold", &mut || area().for_each(|(x, z)| drop(g.chunk(x, z))));
+    step("settled, warm", &mut || area().for_each(|(x, z)| drop(g.finished(x, z))));
+    let g = Generator::new(dim, seed);
+    step("decorated", &mut || area().for_each(|(x, z)| drop(g.chunk(x, z))));
+    step("everything, warm", &mut || area().for_each(|(x, z)| drop(g.finished(x, z))));
 }

@@ -24,6 +24,7 @@ pub mod proto;
 pub mod providers;
 pub mod random;
 pub mod region;
+pub mod settle;
 pub mod structure;
 pub mod surface;
 pub mod template;
