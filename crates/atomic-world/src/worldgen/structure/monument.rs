@@ -25,14 +25,7 @@ struct Graph(Vec<Def>);
 
 impl Graph {
     fn add(&mut self, index: i32) -> usize {
-        self.0.push(Def {
-            index,
-            links: [None; 6],
-            open: [false; 6],
-            claimed: false,
-            source: false,
-            scan: 0,
-        });
+        self.0.push(Def { index, links: [None; 6], open: [false; 6], claimed: false, source: false, scan: 0 });
         self.0.len() - 1
     }
 
@@ -183,10 +176,7 @@ struct Room<'a> {
 
 impl Room<'_> {
     fn to(self, d: Dir) -> Self {
-        Room {
-            i: self.g.at(self.i, d),
-            ..self
-        }
+        Room { i: self.g.at(self.i, d), ..self }
     }
     fn has(self, d: Dir) -> bool {
         self.g.0[self.i].links[d as usize].is_some()
@@ -240,12 +230,7 @@ fn build(r: Rand, x: i32, z: i32) -> (BoundingBox, Building) {
     g.0[source].claimed = true;
     let mut parts = Vec::new();
     let mut push = |g: &Graph, room: usize, size: (i32, i32, i32), draw: DrawRoom, design: i32| {
-        parts.push(Part {
-            bb: room_box(g, room, size),
-            draw,
-            room,
-            design,
-        });
+        parts.push(Part { bb: room_box(g, room, size), draw, room, design });
     };
     push(&g, source, (1, 1, 1), ocean_monument_entry_room, 0);
     push(&g, core, (2, 2, 2), ocean_monument_core_room, 0);
@@ -279,10 +264,7 @@ fn build(r: Rand, x: i32, z: i32) -> (BoundingBox, Building) {
         } else {
             g.claim(i, &[]);
             let open = g.0[i].open;
-            if [Dir::West, e, n, Dir::South, u]
-                .iter()
-                .all(|d| !open[*d as usize])
-            {
+            if [Dir::West, e, n, Dir::South, u].iter().all(|d| !open[*d as usize]) {
                 push(&g, i, (1, 1, 1), ocean_monument_simple_top_room, 0);
             } else {
                 push(&g, i, (1, 1, 1), ocean_monument_simple_room, r.next_int(3));
@@ -291,36 +273,14 @@ fn build(r: Rand, x: i32, z: i32) -> (BoundingBox, Building) {
     }
     let wing = r.next_i32();
     for (a, b, draw, design) in [
-        (
-            (1, 1, 1),
-            (23, 8, 21),
-            ocean_monument_wing_room as DrawRoom,
-            wing & 1,
-        ),
-        (
-            (34, 1, 1),
-            (56, 8, 21),
-            ocean_monument_wing_room,
-            wing.wrapping_add(1) & 1,
-        ),
+        ((1, 1, 1), (23, 8, 21), ocean_monument_wing_room as DrawRoom, wing & 1),
+        ((34, 1, 1), (56, 8, 21), ocean_monument_wing_room, wing.wrapping_add(1) & 1),
         ((22, 13, 22), (35, 17, 35), ocean_monument_penthouse, 0),
     ] {
         let bb = BoundingBox::from_corners(pos(a.0, a.1, a.2), pos(b.0, b.1, b.2));
-        parts.push(Part {
-            bb,
-            draw,
-            room: 0,
-            design,
-        });
+        parts.push(Part { bb, draw, room: 0, design });
     }
-    (
-        bb,
-        Building {
-            facing,
-            graph: Arc::new(g),
-            parts,
-        },
-    )
+    (bb, Building { facing, graph: Arc::new(g), parts })
 }
 
 pub struct Monument;
@@ -349,29 +309,18 @@ impl Shape for Monument {
         on_top(c, HeightmapKind::OceanFloorWg, |c| {
             let (x, z) = (c.cx * 16 - 29, c.cz * 16 - 29);
             let (bb, b) = build(&mut c.r, x, z);
-            vec![Piece {
-                bb,
-                body: Box::new(b),
-            }]
+            vec![Piece { bb, body: Box::new(b) }]
         })
     }
 }
 
 impl Body for Building {
     fn place(&self, bb: &BoundingBox, p: &mut Placing) {
-        let room = Room {
-            g: &self.graph,
-            i: 0,
-            design: 0,
-        };
+        let room = Room { g: &self.graph, i: 0, design: 0 };
         monument_building(&mut Draw::new(p, *bb, Some(self.facing)), room);
         for part in &self.parts {
             if part.bb.intersects(&p.area) {
-                let r = Room {
-                    i: part.room,
-                    design: part.design,
-                    ..room
-                };
+                let r = Room { i: part.room, design: part.design, ..room };
                 (part.draw)(&mut Draw::new(p, part.bb, Some(self.facing)), r);
             }
         }
@@ -440,20 +389,14 @@ fn default_floor(d: &mut Draw, x: i32, z: i32, hole: bool) {
 /// `chunkIntersects`.
 fn near(d: &Draw, x0: i32, z0: i32, x1: i32, z1: i32) -> bool {
     let (a, b) = (d.pos(x0, 0, z0), d.pos(x1, 0, z1));
-    d.p.area
-        .intersects_xz(a.x.min(b.x), a.z.min(b.z), a.x.max(b.x), a.z.max(b.z))
+    d.p.area.intersects_xz(a.x.min(b.x), a.z.min(b.z), a.x.max(b.x), a.z.max(b.z))
 }
 
 /// `spawnElder`.
 fn elder(d: &mut Draw, x: i32, y: i32, z: i32) {
     let q = d.pos(x, y, z);
     if d.inside(q) {
-        persistent_mob(
-            d.p,
-            "elder_guardian",
-            [q.x as f64 + 0.5, q.y as f64, q.z as f64 + 0.5],
-            "",
-        );
+        persistent_mob(d.p, "elder_guardian", [q.x as f64 + 0.5, q.y as f64, q.z as f64 + 0.5], "");
     }
 }
 
@@ -502,72 +445,12 @@ fn generate_wing(d: &mut Draw, wing: bool, x: i32) {
         d.fill(x + 0, 0, 0, x + 24, 0, 20, gray(), gray(), false);
         water_box(d, x + 0, 1, 0, x + 24, 10, 20);
         for i1 in 0..4 {
-            d.fill(
-                x + i1,
-                i1 + 1,
-                i1,
-                x + i1,
-                i1 + 1,
-                20,
-                light(),
-                light(),
-                false,
-            );
-            d.fill(
-                x + i1 + 7,
-                i1 + 5,
-                i1 + 7,
-                x + i1 + 7,
-                i1 + 5,
-                20,
-                light(),
-                light(),
-                false,
-            );
-            d.fill(
-                x + 17 - i1,
-                i1 + 5,
-                i1 + 7,
-                x + 17 - i1,
-                i1 + 5,
-                20,
-                light(),
-                light(),
-                false,
-            );
-            d.fill(
-                x + 24 - i1,
-                i1 + 1,
-                i1,
-                x + 24 - i1,
-                i1 + 1,
-                20,
-                light(),
-                light(),
-                false,
-            );
-            d.fill(
-                x + i1 + 1,
-                i1 + 1,
-                i1,
-                x + 23 - i1,
-                i1 + 1,
-                i1,
-                light(),
-                light(),
-                false,
-            );
-            d.fill(
-                x + i1 + 8,
-                i1 + 5,
-                i1 + 7,
-                x + 16 - i1,
-                i1 + 5,
-                i1 + 7,
-                light(),
-                light(),
-                false,
-            );
+            d.fill(x + i1, i1 + 1, i1, x + i1, i1 + 1, 20, light(), light(), false);
+            d.fill(x + i1 + 7, i1 + 5, i1 + 7, x + i1 + 7, i1 + 5, 20, light(), light(), false);
+            d.fill(x + 17 - i1, i1 + 5, i1 + 7, x + 17 - i1, i1 + 5, 20, light(), light(), false);
+            d.fill(x + 24 - i1, i1 + 1, i1, x + 24 - i1, i1 + 1, 20, light(), light(), false);
+            d.fill(x + i1 + 1, i1 + 1, i1, x + 23 - i1, i1 + 1, i1, light(), light(), false);
+            d.fill(x + i1 + 8, i1 + 5, i1 + 7, x + 16 - i1, i1 + 5, i1 + 7, light(), light(), false);
         }
         d.fill(x + 4, 4, 4, x + 6, 4, 20, gray(), gray(), false);
         d.fill(x + 7, 4, 4, x + 17, 4, 6, gray(), gray(), false);
@@ -585,11 +468,7 @@ fn generate_wing(d: &mut Draw, wing: bool, x: i32) {
             d.put(light(), i2, 5, i3);
         }
         for i3 in 0..4 {
-            let i4 = if wing {
-                x + 24 - (17 - i3 * 3)
-            } else {
-                x + 17 - i3 * 3
-            };
+            let i4 = if wing { x + 24 - (17 - i3 * 3) } else { x + 17 - i3 * 3 };
             d.put(light(), i4, 5, 5);
         }
         d.put(light(), i2, 5, 5);
@@ -679,50 +558,10 @@ fn generate_roof_piece(d: &mut Draw) {
         d.fill(21, 0, 22, 36, 0, 36, gray(), gray(), false);
         water_box(d, 21, 1, 22, 36, 23, 36);
         for i in 0..4 {
-            d.fill(
-                21 + i,
-                13 + i,
-                21 + i,
-                36 - i,
-                13 + i,
-                21 + i,
-                light(),
-                light(),
-                false,
-            );
-            d.fill(
-                21 + i,
-                13 + i,
-                36 - i,
-                36 - i,
-                13 + i,
-                36 - i,
-                light(),
-                light(),
-                false,
-            );
-            d.fill(
-                21 + i,
-                13 + i,
-                22 + i,
-                21 + i,
-                13 + i,
-                35 - i,
-                light(),
-                light(),
-                false,
-            );
-            d.fill(
-                36 - i,
-                13 + i,
-                22 + i,
-                36 - i,
-                13 + i,
-                35 - i,
-                light(),
-                light(),
-                false,
-            );
+            d.fill(21 + i, 13 + i, 21 + i, 36 - i, 13 + i, 21 + i, light(), light(), false);
+            d.fill(21 + i, 13 + i, 36 - i, 36 - i, 13 + i, 36 - i, light(), light(), false);
+            d.fill(21 + i, 13 + i, 22 + i, 21 + i, 13 + i, 35 - i, light(), light(), false);
+            d.fill(36 - i, 13 + i, 22 + i, 36 - i, 13 + i, 35 - i, light(), light(), false);
         }
         d.fill(25, 16, 25, 32, 16, 32, gray(), gray(), false);
         d.fill(25, 17, 25, 25, 19, 25, light(), light(), false);
@@ -772,17 +611,7 @@ fn generate_lower_wall(d: &mut Draw) {
         water_box(d, 51, 1, 21, 57, 7, 57);
         d.fill(51, 4, 21, 53, 4, 53, gray(), gray(), false);
         for i in 0..4 {
-            d.fill(
-                57 - i,
-                i + 1,
-                21,
-                57 - i,
-                i + 1,
-                57 - i,
-                light(),
-                light(),
-                false,
-            );
+            d.fill(57 - i, i + 1, 21, 57 - i, i + 1, 57 - i, light(), light(), false);
         }
         for i in (23..53).step_by(3) {
             d.put(light(), 52, 5, i);
@@ -795,17 +624,7 @@ fn generate_lower_wall(d: &mut Draw) {
         d.fill(7, 0, 51, 50, 0, 57, gray(), gray(), false);
         water_box(d, 7, 1, 51, 50, 10, 57);
         for i in 0..4 {
-            d.fill(
-                i + 1,
-                i + 1,
-                57 - i,
-                56 - i,
-                i + 1,
-                57 - i,
-                light(),
-                light(),
-                false,
-            );
+            d.fill(i + 1, i + 1, 57 - i, 56 - i, i + 1, 57 - i, light(), light(), false);
         }
     }
 }
@@ -828,17 +647,7 @@ fn generate_middle_wall(d: &mut Draw) {
         water_box(d, 44, 1, 21, 50, 10, 50);
         d.fill(44, 8, 21, 46, 8, 53, gray(), gray(), false);
         for i in 0..4 {
-            d.fill(
-                50 - i,
-                i + 5,
-                21,
-                50 - i,
-                i + 5,
-                54,
-                light(),
-                light(),
-                false,
-            );
+            d.fill(50 - i, i + 5, 21, 50 - i, i + 5, 54, light(), light(), false);
         }
         for i in (21..=45).step_by(3) {
             d.put(light(), 45, 9, i);
@@ -864,17 +673,7 @@ fn generate_middle_wall(d: &mut Draw) {
             }
         }
         for ix in 0..3 {
-            d.fill(
-                8 + ix,
-                5 + ix,
-                54,
-                49 - ix,
-                5 + ix,
-                54,
-                gray(),
-                gray(),
-                false,
-            );
+            d.fill(8 + ix, 5 + ix, 54, 49 - ix, 5 + ix, 54, gray(), gray(), false);
         }
         d.fill(11, 8, 54, 46, 8, 54, light(), light(), false);
         d.fill(14, 8, 44, 43, 8, 53, gray(), gray(), false);
@@ -889,17 +688,7 @@ fn generate_upper_wall(d: &mut Draw) {
         d.fill(18, 12, 22, 20, 12, 39, gray(), gray(), false);
         d.fill(18, 12, 21, 20, 12, 21, light(), light(), false);
         for i in 0..4 {
-            d.fill(
-                i + 14,
-                i + 9,
-                21,
-                i + 14,
-                i + 9,
-                43 - i,
-                light(),
-                light(),
-                false,
-            );
+            d.fill(i + 14, i + 9, 21, i + 14, i + 9, 43 - i, light(), light(), false);
         }
         for i in (23..=39).step_by(3) {
             d.put(light(), 19, 13, i);
@@ -911,17 +700,7 @@ fn generate_upper_wall(d: &mut Draw) {
         d.fill(37, 12, 22, 39, 12, 39, gray(), gray(), false);
         d.fill(37, 12, 21, 39, 12, 21, light(), light(), false);
         for i in 0..4 {
-            d.fill(
-                43 - i,
-                i + 9,
-                21,
-                43 - i,
-                i + 9,
-                43 - i,
-                light(),
-                light(),
-                false,
-            );
+            d.fill(43 - i, i + 9, 21, 43 - i, i + 9, 43 - i, light(), light(), false);
         }
         for i in (23..=39).step_by(3) {
             d.put(light(), 38, 13, i);
@@ -932,17 +711,7 @@ fn generate_upper_wall(d: &mut Draw) {
         water_box(d, 21, 1, 37, 36, 14, 43);
         d.fill(21, 12, 37, 36, 12, 39, gray(), gray(), false);
         for i in 0..4 {
-            d.fill(
-                15 + i,
-                i + 9,
-                43 - i,
-                42 - i,
-                i + 9,
-                43 - i,
-                light(),
-                light(),
-                false,
-            );
+            d.fill(15 + i, i + 9, 43 - i, 42 - i, i + 9, 43 - i, light(), light(), false);
         }
         for i in (21..=36).step_by(3) {
             d.put(light(), i, 13, 38);
@@ -1426,11 +1195,7 @@ fn ocean_monument_simple_room(d: &mut Draw, s: Room) {
     if !s.has(Dir::Up) {
         fill_only(d, 1, 4, 1, 6, 4, 6, gray());
     }
-    let flag = s.design != 0
-        && d.r().next_bool()
-        && !s.open(Dir::Down)
-        && !s.open(Dir::Up)
-        && s.count_openings() > 1;
+    let flag = s.design != 0 && d.r().next_bool() && !s.open(Dir::Down) && !s.open(Dir::Up) && s.count_openings() > 1;
     if s.design == 0 {
         d.fill(0, 1, 0, 2, 1, 2, light(), light(), false);
         d.fill(0, 3, 0, 2, 3, 2, light(), light(), false);
@@ -1602,17 +1367,7 @@ fn ocean_monument_simple_top_room(d: &mut Draw, s: Room) {
 fn ocean_monument_wing_room(d: &mut Draw, s: Room) {
     if s.design == 0 {
         for i in 0..4 {
-            d.fill(
-                10 - i,
-                3 - i,
-                20 - i,
-                12 + i,
-                3 - i,
-                20,
-                light(),
-                light(),
-                false,
-            );
+            d.fill(10 - i, 3 - i, 20 - i, 12 + i, 3 - i, 20, light(), light(), false);
         }
         d.fill(7, 0, 6, 15, 0, 16, light(), light(), false);
         d.fill(6, 0, 6, 6, 3, 20, light(), light(), false);

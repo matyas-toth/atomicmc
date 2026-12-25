@@ -27,9 +27,7 @@ pub(super) fn unpack(raw: &[u8]) -> Vec<(&str, &[u8])> {
 
 pub(super) fn inflate(bytes: &[u8]) -> Vec<u8> {
     let mut raw = Vec::new();
-    flate2::read::ZlibDecoder::new(bytes)
-        .read_to_end(&mut raw)
-        .expect("embedded worldgen pack");
+    flate2::read::ZlibDecoder::new(bytes).read_to_end(&mut raw).expect("embedded worldgen pack");
     raw
 }
 
@@ -38,12 +36,7 @@ fn pack() -> &'static FxHashMap<String, Value> {
     P.get_or_init(|| {
         unpack(&inflate(PACK))
             .into_iter()
-            .map(|(k, v)| {
-                (
-                    k.to_string(),
-                    serde_json::from_slice(v).expect("worldgen json"),
-                )
-            })
+            .map(|(k, v)| (k.to_string(), serde_json::from_slice(v).expect("worldgen json")))
             .collect()
     })
 }
@@ -59,10 +52,7 @@ pub fn require(path: &str) -> &'static Value {
 
 /// All entries below a directory as `(name, value)`, sorted by name.
 pub fn list(dir: &str) -> Vec<(&'static str, &'static Value)> {
-    let mut v: Vec<_> = pack()
-        .iter()
-        .filter_map(|(k, v)| Some((k.strip_prefix(dir)?.strip_prefix('/')?, v)))
-        .collect();
+    let mut v: Vec<_> = pack().iter().filter_map(|(k, v)| Some((k.strip_prefix(dir)?.strip_prefix('/')?, v))).collect();
     v.sort_by_key(|e| e.0);
     v
 }

@@ -4,13 +4,7 @@ fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let data = std::fs::read(&a[0]).unwrap();
     let overworld = a[0].contains("overworld");
-    let (h, min) = if overworld {
-        (384usize, -64)
-    } else if a[0].contains("nether") {
-        (128, 0)
-    } else {
-        (256, 0)
-    };
+    let (h, min) = if overworld { (384usize, -64) } else if a[0].contains("nether") { (128, 0) } else { (256, 0) };
     let mut at = 0;
     let mut w = HashMap::new();
     while at < data.len() {
@@ -25,15 +19,10 @@ fn main() {
     for y in n[1] - n[3]..=n[1] + n[3] {
         for z in n[2] - n[3]..=n[2] + n[3] {
             for x in n[0] - n[3]..=n[0] + n[3] {
-                let Some(o) = w.get(&(x >> 4, z >> 4)) else {
-                    continue;
-                };
+                let Some(o) = w.get(&(x >> 4, z >> 4)) else { continue };
                 let k = (((y - min) << 8) | ((z & 15) << 4) | (x & 15)) as usize * 2;
                 let s = u16::from_le_bytes([data[o + k], data[o + k + 1]]);
-                println!(
-                    "{x} {y} {z} {}",
-                    atomic_data::block_state::state_to_string(s)
-                );
+                println!("{x} {y} {z} {}", atomic_data::block_state::state_to_string(s));
             }
         }
     }

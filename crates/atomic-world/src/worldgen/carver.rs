@@ -13,12 +13,7 @@ use atomic_protocol::types::BlockPos;
 use std::f32::consts::PI;
 
 enum Kind {
-    Cave {
-        horizontal: FloatP,
-        vertical: FloatP,
-        floor_level: FloatP,
-        nether: bool,
-    },
+    Cave { horizontal: FloatP, vertical: FloatP, floor_level: FloatP, nether: bool },
     Canyon {
         rotation: FloatP,
         distance: FloatP,
@@ -90,12 +85,7 @@ impl Carver {
     pub fn carve(&self, t: &mut Target, r: &mut WorldgenRandom, from_x: i32, from_z: i32) {
         let range = 7 * 16;
         match &self.kind {
-            Kind::Cave {
-                horizontal,
-                vertical,
-                floor_level,
-                nether,
-            } => {
+            Kind::Cave { horizontal, vertical, floor_level, nether } => {
                 let bound = if *nether { 10 } else { 15 };
                 let a = r.next_int(bound);
                 let b = r.next_int(a + 1);
@@ -131,29 +121,11 @@ impl Carver {
                         let len = range - r.next_int(range / 4);
                         let seed = r.next_i64();
                         let ratio = if *nether { 5.0 } else { 1.0 };
-                        self.tunnel(
-                            t,
-                            seed,
-                            [x, y, z],
-                            h,
-                            v,
-                            thickness,
-                            yaw,
-                            pitch,
-                            0,
-                            len,
-                            ratio,
-                            &skip,
-                        );
+                        self.tunnel(t, seed, [x, y, z], h, v, thickness, yaw, pitch, 0, len, ratio, &skip);
                     }
                 }
             }
-            Kind::Canyon {
-                rotation,
-                distance,
-                thickness,
-                ..
-            } => {
+            Kind::Canyon { rotation, distance, thickness, .. } => {
                 let x = (from_x * 16 + r.next_int(16)) as f64;
                 let y = self.y.sample(r) as f64;
                 let z = (from_z * 16 + r.next_int(16)) as f64;
@@ -208,20 +180,7 @@ impl Carver {
                 for side in [-PI / 2.0, PI / 2.0] {
                     let seed = r.next_i64();
                     let th = r.next_f32() * 0.5 + 0.5;
-                    self.tunnel(
-                        t,
-                        seed,
-                        [x, y, z],
-                        h,
-                        v,
-                        th,
-                        yaw + side,
-                        pitch / 3.0,
-                        i,
-                        count,
-                        1.0,
-                        skip,
-                    );
+                    self.tunnel(t, seed, [x, y, z], h, v, th, yaw + side, pitch / 3.0, i, count, 1.0, skip);
                 }
                 return;
             }
@@ -246,16 +205,7 @@ impl Carver {
         count: i32,
         ratio: f64,
     ) {
-        let Kind::Canyon {
-            smoothness,
-            radius,
-            vertical_default,
-            vertical_center,
-            ..
-        } = &self.kind
-        else {
-            return;
-        };
+        let Kind::Canyon { smoothness, radius, vertical_default, vertical_center, .. } = &self.kind else { return };
         let mut r = LegacyRandom::new(seed);
         let mut widths = Vec::with_capacity(self.height as usize);
         let mut w = 1.0f32;
@@ -337,16 +287,7 @@ impl Carver {
         let replaceable = self.replaceable[atomic_data::state_to_block_id(st) as usize];
         if nether {
             if replaceable {
-                t.chunk.set(
-                    x,
-                    y,
-                    z,
-                    if y <= self.min_y + 31 {
-                        t.lava
-                    } else {
-                        t.cave_air
-                    },
-                );
+                t.chunk.set(x, y, z, if y <= self.min_y + 31 { t.lava } else { t.cave_air });
             }
             return;
         }
@@ -412,11 +353,7 @@ pub struct Target<'a, 'b, 'c> {
 }
 
 impl<'a, 'b, 'c> Target<'a, 'b, 'c> {
-    pub fn new(
-        chunk: &'a mut Proto,
-        nc: &'a mut NoiseChunk<'b>,
-        biomes: &'a mut super::surface::BiomeAt<'c>,
-    ) -> Self {
+    pub fn new(chunk: &'a mut Proto, nc: &'a mut NoiseChunk<'b>, biomes: &'a mut super::surface::BiomeAt<'c>) -> Self {
         let id = |n: &str| atomic_data::block_id_by_name(n).unwrap();
         let st = |n: &str| atomic_data::default_state_by_name(n).unwrap();
         Target {

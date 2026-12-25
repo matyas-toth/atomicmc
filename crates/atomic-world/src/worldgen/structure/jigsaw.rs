@@ -6,8 +6,7 @@ use super::super::level::{HeightmapKind, Rand, off, shuffle};
 use super::super::providers::{HeightP, Weighted};
 use super::super::random::{LegacyRandom, RandomSource};
 use super::super::template::{
-    BoundingBox, Jigsaw, Mirror, Processor, Rotation, Settings, Template, processors,
-    processors_of, template,
+    BoundingBox, Jigsaw, Mirror, Processor, Rotation, Settings, Template, processors, processors_of, template,
 };
 use super::{Body, Ctx, Piece, Placing, Shape, Stub};
 use crate::vredstone::rel;
@@ -45,17 +44,9 @@ impl Element {
         let rigid = projection.unwrap_or(str_of(&v["projection"]) == "rigid");
         match str_of(&v["element_type"]) {
             "empty_pool_element" => Element::Empty,
-            "feature_pool_element" => Element::Feature {
-                name: str_of(&v["feature"]),
-                rigid,
-            },
+            "feature_pool_element" => Element::Feature { name: str_of(&v["feature"]), rigid },
             "list_pool_element" => Element::List {
-                elements: v["elements"]
-                    .as_array()
-                    .unwrap()
-                    .iter()
-                    .map(|e| Element::parse(e, Some(rigid)))
-                    .collect(),
+                elements: v["elements"].as_array().unwrap().iter().map(|e| Element::parse(e, Some(rigid))).collect(),
                 rigid,
             },
             t => {
@@ -67,9 +58,7 @@ impl Element {
                 Element::Single {
                     name: str_of(&v["location"]),
                     processors: single_processors(list, legacy, rigid),
-                    ignore_water: v
-                        .get("override_liquid_settings")
-                        .map(|l| str_of(l) == "ignore_waterlogging"),
+                    ignore_water: v.get("override_liquid_settings").map(|l| str_of(l) == "ignore_waterlogging"),
                     rigid,
                 }
             }
@@ -79,9 +68,7 @@ impl Element {
     pub fn rigid(&self) -> bool {
         match self {
             Element::Empty => false,
-            Element::Single { rigid, .. }
-            | Element::List { rigid, .. }
-            | Element::Feature { rigid, .. } => *rigid,
+            Element::Single { rigid, .. } | Element::List { rigid, .. } | Element::Feature { rigid, .. } => *rigid,
         }
     }
 
@@ -107,8 +94,7 @@ impl Element {
                 let s = atomic_data::default_state_by_name("jigsaw").unwrap();
                 vec![Jigsaw {
                     pos: p,
-                    state: atomic_data::block_state::with_property(s, "orientation", "down_south")
-                        .unwrap(),
+                    state: atomic_data::block_state::with_property(s, "orientation", "down_south").unwrap(),
                     name: "bottom".into(),
                     pool: "empty".into(),
                     target: "empty".into(),
@@ -123,15 +109,10 @@ impl Element {
     pub fn bounding_box(&self, p: BlockPos, rot: Rotation) -> BoundingBox {
         match self {
             Element::Empty | Element::Feature { .. } => BoundingBox { min: p, max: p },
-            Element::Single { .. } => self
-                .template()
-                .bounding_box(&Settings::new(rot, Mirror::None), p),
+            Element::Single { .. } => self.template().bounding_box(&Settings::new(rot, Mirror::None), p),
             Element::List { elements, .. } => {
-                let b: Vec<BoundingBox> = elements
-                    .iter()
-                    .filter(|e| !matches!(e, Element::Empty))
-                    .map(|e| e.bounding_box(p, rot))
-                    .collect();
+                let b: Vec<BoundingBox> =
+                    elements.iter().filter(|e| !matches!(e, Element::Empty)).map(|e| e.bounding_box(p, rot)).collect();
                 BoundingBox::union(&b).unwrap_or(BoundingBox { min: p, max: p })
             }
         }
@@ -140,12 +121,7 @@ impl Element {
     fn place(&self, at: BlockPos, rot: Rotation, ignore_water: bool, p: &mut Placing) -> bool {
         match self {
             Element::Empty => true,
-            Element::Single {
-                name,
-                processors,
-                ignore_water: over,
-                ..
-            } => {
+            Element::Single { name, processors, ignore_water: over, .. } => {
                 let mut s = Settings::new(rot, Mirror::None);
                 s.bounds = Some(p.area);
                 s.known_shape = true;
@@ -153,13 +129,9 @@ impl Element {
                 s.processors = processors.clone();
                 template(name).place(p.l, at, p.pivot, &s, p.r, 18)
             }
-            Element::List { elements, .. } => {
-                elements.iter().all(|e| e.place(at, rot, ignore_water, p))
-            }
+            Element::List { elements, .. } => elements.iter().all(|e| e.place(at, rot, ignore_water, p)),
             Element::Feature { name, .. } => {
-                Registry::of(p.source.noise.dim)
-                    .placed(name)
-                    .place(p.l, p.r, at, None);
+                Registry::of(p.source.noise.dim).placed(name).place(p.l, p.r, at, None);
                 true
             }
         }
@@ -175,10 +147,7 @@ fn single_processors(list: Vec<Arc<Processor>>, legacy: bool, rigid: bool) -> Ve
     v.push(Arc::new(Processor::JigsawReplacement));
     v.extend(list);
     if !rigid {
-        v.push(Arc::new(Processor::Gravity {
-            map: HeightmapKind::WorldSurfaceWg,
-            offset: -1,
-        }));
+        v.push(Arc::new(Processor::Gravity { map: HeightmapKind::WorldSurfaceWg, offset: -1 }));
     }
     if legacy {
         v.push(Arc::new(Processor::ignore_structure_and_air()));
@@ -225,14 +194,7 @@ pub fn pool(name: &str) -> Option<&'static Pool> {
                     let el = Arc::new(Element::parse(&e["element"], None));
                     templates.extend(std::iter::repeat_n(el, i32_of(&e["weight"]) as usize));
                 }
-                (
-                    name,
-                    Pool {
-                        templates,
-                        fallback: str_of(&v["fallback"]),
-                        max_size: OnceLock::new(),
-                    },
-                )
+                (name, Pool { templates, fallback: str_of(&v["fallback"]), max_size: OnceLock::new() })
             })
             .collect()
     })
@@ -296,8 +258,7 @@ pub struct PoolPiece {
 
 impl Body for PoolPiece {
     fn place(&self, _bb: &BoundingBox, p: &mut Placing) {
-        self.element
-            .place(self.pos, self.rotation, self.ignore_water, p);
+        self.element.place(self.pos, self.rotation, self.ignore_water, p);
     }
     fn pool(&self) -> Option<&PoolPiece> {
         Some(self)
@@ -323,10 +284,7 @@ impl Jigsaws {
     pub fn parse(v: &'static Value) -> Self {
         let padding = match v.get("dimension_padding") {
             None => (0, 0),
-            Some(Value::Object(o)) => (
-                o.get("bottom").map_or(0, i32_of),
-                o.get("top").map_or(0, i32_of),
-            ),
+            Some(Value::Object(o)) => (o.get("bottom").map_or(0, i32_of), o.get("top").map_or(0, i32_of)),
             Some(n) => (i32_of(n), i32_of(n)),
         };
         Jigsaws {
@@ -335,14 +293,9 @@ impl Jigsaws {
             depth: i32_of(&v["size"]),
             start_height: &v["start_height"],
             expansion_hack: v["use_expansion_hack"].as_bool().unwrap_or(false),
-            project: v["project_start_to_heightmap"]
-                .as_str()
-                .map(HeightmapKind::parse),
+            project: v["project_start_to_heightmap"].as_str().map(HeightmapKind::parse),
             max_distance: i32_of(&v["max_distance_from_center"]),
-            aliases: v["pool_aliases"]
-                .as_array()
-                .map(|a| a.iter().map(Alias::parse).collect())
-                .unwrap_or_default(),
+            aliases: v["pool_aliases"].as_array().map(|a| a.iter().map(Alias::parse).collect()).unwrap_or_default(),
             padding,
             ignore_water: str_of(&v["liquid_settings"]) == "ignore_waterlogging",
         }
@@ -404,11 +357,7 @@ impl Placer<'_, '_> {
     /// `tryPlacingChildren`.
     fn children(&mut self, index: usize, outer: usize, depth: i32) {
         let part = &self.parts[index];
-        let (element, position, rotation) = (
-            part.piece.element.clone(),
-            part.piece.pos,
-            part.piece.rotation,
-        );
+        let (element, position, rotation) = (part.piece.element.clone(), part.piece.pos, part.piece.rotation);
         let (bb, delta) = (part.bb, part.piece.ground_delta);
         let rigid = element.rigid();
         let min_y = bb.min.y;
@@ -418,11 +367,7 @@ impl Placer<'_, '_> {
             let target = rel(j.pos, front);
             let dy = j.pos.y - min_y;
             let mut surface: Option<i32> = None;
-            let name = self
-                .aliases
-                .get(j.pool.as_str())
-                .copied()
-                .unwrap_or(j.pool.as_str());
+            let name = self.aliases.get(j.pool.as_str()).copied().unwrap_or(j.pool.as_str());
             let Some(children) = pool(name) else { continue };
             if children.templates.is_empty() && name != "empty" {
                 continue;
@@ -435,11 +380,7 @@ impl Placer<'_, '_> {
             }
             let space = if bb.contains(target) {
                 *inner.get_or_insert_with(|| {
-                    self.free.push(Free {
-                        lo: bb.min,
-                        hi: off(bb.max, 1, 1, 1),
-                        used: Vec::new(),
-                    });
+                    self.free.push(Free { lo: bb.min, hi: off(bb.max, 1, 1, 1), used: Vec::new() });
                     self.free.len() - 1
                 })
             } else {
@@ -526,23 +467,16 @@ impl Placer<'_, '_> {
                                 pos: off(at, 0, shift, 0),
                                 rotation: rot,
                                 ground_delta: delta1,
-                                junctions: vec![Junction {
-                                    x: j.pos.x,
-                                    ground_y: ground - ky + delta1,
-                                    z: j.pos.z,
-                                }],
+                                junctions: vec![Junction { x: j.pos.x, ground_y: ground - ky + delta1, z: j.pos.z }],
                                 ignore_water: self.ignore_water,
                             },
                         });
                         if depth < self.max_depth {
-                            self.queue
-                                .entry(j.placement)
-                                .or_default()
-                                .push_back(Queued {
-                                    piece: self.parts.len() - 1,
-                                    free: space,
-                                    depth: depth + 1,
-                                });
+                            self.queue.entry(j.placement).or_default().push_back(Queued {
+                                piece: self.parts.len() - 1,
+                                free: space,
+                                depth: depth + 1,
+                            });
                         }
                         continue 'jigsaw;
                     }
@@ -568,21 +502,14 @@ impl Shape for Jigsaws {
         let pos = BlockPos::new(c.cx * 16, y, c.cz * 16);
         let mut aliases = FxHashMap::default();
         if !self.aliases.is_empty() {
-            let mut r = LegacyRandom::new(st.seed)
-                .fork_positional()
-                .at(pos.x, pos.y, pos.z);
+            let mut r = LegacyRandom::new(st.seed).fork_positional().at(pos.x, pos.y, pos.z);
             for a in &self.aliases {
                 a.resolve(&mut r, &mut aliases);
             }
         }
         // JigsawPlacement.addPieces
         let rotation = Rotation::random(&mut c.r);
-        let start = pool(
-            aliases
-                .get(self.start_pool)
-                .copied()
-                .unwrap_or(self.start_pool),
-        )?;
+        let start = pool(aliases.get(self.start_pool).copied().unwrap_or(self.start_pool))?;
         if start.templates.is_empty() {
             return None;
         }
@@ -591,13 +518,7 @@ impl Shape for Jigsaws {
             return None;
         }
         let anchor = match self.start_jigsaw {
-            Some(n) => {
-                element
-                    .jigsaws(pos, rotation, &mut c.r)
-                    .into_iter()
-                    .find(|j| j.name == n)?
-                    .pos
-            }
+            Some(n) => element.jigsaws(pos, rotation, &mut c.r).into_iter().find(|j| j.name == n)?.pos,
             None => pos,
         };
         let d = off(anchor, -pos.x, -pos.y, -pos.z);
@@ -649,13 +570,7 @@ impl Shape for Jigsaws {
                     p.children(q.piece, q.free, q.depth);
                 }
             }
-            p.parts
-                .into_iter()
-                .map(|p| Piece {
-                    bb: p.bb,
-                    body: Box::new(p.piece) as Box<dyn Body>,
-                })
-                .collect()
+            p.parts.into_iter().map(|p| Piece { bb: p.bb, body: Box::new(p.piece) as Box<dyn Body> }).collect()
         };
         Some((BlockPos::new(x, centre_y, z), Box::new(build)))
     }

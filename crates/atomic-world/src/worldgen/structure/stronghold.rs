@@ -228,9 +228,7 @@ impl Builder {
                     self.add(r, right(bb, d, 2, 1), n);
                 }
             }
-            Kind::PrisonHall | Kind::ChestCorridor | Kind::StraightStairsDown => {
-                self.add(r, forward(bb, d, 1, 1), n)
-            }
+            Kind::PrisonHall | Kind::ChestCorridor | Kind::StraightStairsDown => self.add(r, forward(bb, d, 1, 1), n),
             Kind::StairsDown => {
                 if p.source {
                     self.imposed = Some(Kind::FiveCrossing);
@@ -251,11 +249,7 @@ impl Builder {
                 self.add(r, right(bb, d, 4, 1), n);
             }
             Kind::FiveCrossing => {
-                let (a, b) = if matches!(d, Dir::West | Dir::North) {
-                    (5, 3)
-                } else {
-                    (3, 5)
-                };
+                let (a, b) = if matches!(d, Dir::West | Dir::North) { (5, 3) } else { (3, 5) };
                 self.add(r, forward(bb, d, 5, 1), n);
                 if p.left_low {
                     self.add(r, left(bb, d, 1, a), n);
@@ -336,10 +330,7 @@ impl Shape for Stronghold {
                             .into_iter()
                             .map(|mut r| {
                                 r.bb = r.bb.moved(0, dy, 0);
-                                Piece {
-                                    bb: r.bb,
-                                    body: Box::new(r) as Box<dyn Body>,
-                                }
+                                Piece { bb: r.bb, body: Box::new(r) as Box<dyn Body> }
                             })
                             .collect();
                     }
@@ -395,17 +386,7 @@ fn small_door(d: &mut Draw, door: Door, x: i32, y: i32, z: i32) {
         }
     };
     match door {
-        Door::Opening => d.fill(
-            x,
-            y,
-            z,
-            x + 2,
-            y + 2,
-            z,
-            st("cave_air"),
-            st("cave_air"),
-            false,
-        ),
+        Door::Opening => d.fill(x, y, z, x + 2, y + 2, z, st("cave_air"), st("cave_air"), false),
         Door::Wood => {
             frame(d);
             d.put(st("oak_door"), x + 1, y, z);
@@ -429,18 +410,8 @@ fn small_door(d: &mut Draw, door: Door, x: i32, y: i32, z: i32) {
             frame(d);
             d.put(st("iron_door"), x + 1, y, z);
             d.put(st("iron_door").with("half", "upper"), x + 1, y + 1, z);
-            d.put(
-                st("stone_button").with("facing", "north"),
-                x + 2,
-                y + 1,
-                z + 1,
-            );
-            d.put(
-                st("stone_button").with("facing", "south"),
-                x + 2,
-                y + 1,
-                z - 1,
-            );
+            d.put(st("stone_button").with("facing", "north"), x + 2, y + 1, z + 1);
+            d.put(st("stone_button").with("facing", "south"), x + 2, y + 1, z - 1);
         }
     }
 }
@@ -449,17 +420,7 @@ fn chest_corridor(d: &mut Draw, s: &Room) {
     d.select(0, 0, 0, 4, 4, 6, true, bricks);
     small_door(d, s.door, 1, 1, 0);
     small_door(d, Door::Opening, 1, 1, 6);
-    d.fill(
-        3,
-        1,
-        2,
-        3,
-        1,
-        4,
-        st("stone_bricks"),
-        st("stone_bricks"),
-        false,
-    );
+    d.fill(3, 1, 2, 3, 1, 4, st("stone_bricks"), st("stone_bricks"), false);
     d.put(st("stone_brick_slab"), 3, 1, 1);
     d.put(st("stone_brick_slab"), 3, 1, 5);
     d.put(st("stone_brick_slab"), 3, 2, 2);
@@ -513,73 +474,13 @@ fn five_crossing(d: &mut Draw, s: &Room) {
     d.select(8, 1, 5, 8, 4, 9, false, bricks);
     d.select(1, 4, 7, 3, 4, 9, false, bricks);
     d.select(1, 3, 5, 3, 3, 6, false, bricks);
-    d.fill(
-        1,
-        3,
-        4,
-        3,
-        3,
-        4,
-        st("smooth_stone_slab"),
-        st("smooth_stone_slab"),
-        false,
-    );
-    d.fill(
-        1,
-        4,
-        6,
-        3,
-        4,
-        6,
-        st("smooth_stone_slab"),
-        st("smooth_stone_slab"),
-        false,
-    );
+    d.fill(1, 3, 4, 3, 3, 4, st("smooth_stone_slab"), st("smooth_stone_slab"), false);
+    d.fill(1, 4, 6, 3, 4, 6, st("smooth_stone_slab"), st("smooth_stone_slab"), false);
     d.select(5, 1, 7, 7, 1, 8, false, bricks);
-    d.fill(
-        5,
-        1,
-        9,
-        7,
-        1,
-        9,
-        st("smooth_stone_slab"),
-        st("smooth_stone_slab"),
-        false,
-    );
-    d.fill(
-        5,
-        2,
-        7,
-        7,
-        2,
-        7,
-        st("smooth_stone_slab"),
-        st("smooth_stone_slab"),
-        false,
-    );
-    d.fill(
-        4,
-        5,
-        7,
-        4,
-        5,
-        9,
-        st("smooth_stone_slab"),
-        st("smooth_stone_slab"),
-        false,
-    );
-    d.fill(
-        8,
-        5,
-        7,
-        8,
-        5,
-        9,
-        st("smooth_stone_slab"),
-        st("smooth_stone_slab"),
-        false,
-    );
+    d.fill(5, 1, 9, 7, 1, 9, st("smooth_stone_slab"), st("smooth_stone_slab"), false);
+    d.fill(5, 2, 7, 7, 2, 7, st("smooth_stone_slab"), st("smooth_stone_slab"), false);
+    d.fill(4, 5, 7, 4, 5, 9, st("smooth_stone_slab"), st("smooth_stone_slab"), false);
+    d.fill(8, 5, 7, 8, 5, 9, st("smooth_stone_slab"), st("smooth_stone_slab"), false);
     d.fill(
         5,
         5,
@@ -612,158 +513,36 @@ fn library(d: &mut Draw, s: &Room) {
     }
     d.select(0, 0, 0, 13, i - 1, 14, true, bricks);
     small_door(d, s.door, 4, 1, 0);
-    d.maybe_box(
-        0.07,
-        2,
-        1,
-        1,
-        11,
-        4,
-        13,
-        st("cobweb"),
-        st("cobweb"),
-        false,
-        false,
-    );
+    d.maybe_box(0.07, 2, 1, 1, 11, 4, 13, st("cobweb"), st("cobweb"), false, false);
     for i3 in 1..=13 {
         if (i3 - 1) % 4 == 0 {
-            d.fill(
-                1,
-                1,
-                i3,
-                1,
-                4,
-                i3,
-                st("oak_planks"),
-                st("oak_planks"),
-                false,
-            );
-            d.fill(
-                12,
-                1,
-                i3,
-                12,
-                4,
-                i3,
-                st("oak_planks"),
-                st("oak_planks"),
-                false,
-            );
+            d.fill(1, 1, i3, 1, 4, i3, st("oak_planks"), st("oak_planks"), false);
+            d.fill(12, 1, i3, 12, 4, i3, st("oak_planks"), st("oak_planks"), false);
             d.put(st("wall_torch").with("facing", "east"), 2, 3, i3);
             d.put(st("wall_torch").with("facing", "west"), 11, 3, i3);
             if s.is_tall {
-                d.fill(
-                    1,
-                    6,
-                    i3,
-                    1,
-                    9,
-                    i3,
-                    st("oak_planks"),
-                    st("oak_planks"),
-                    false,
-                );
-                d.fill(
-                    12,
-                    6,
-                    i3,
-                    12,
-                    9,
-                    i3,
-                    st("oak_planks"),
-                    st("oak_planks"),
-                    false,
-                );
+                d.fill(1, 6, i3, 1, 9, i3, st("oak_planks"), st("oak_planks"), false);
+                d.fill(12, 6, i3, 12, 9, i3, st("oak_planks"), st("oak_planks"), false);
             }
         } else {
             d.fill(1, 1, i3, 1, 4, i3, st("bookshelf"), st("bookshelf"), false);
-            d.fill(
-                12,
-                1,
-                i3,
-                12,
-                4,
-                i3,
-                st("bookshelf"),
-                st("bookshelf"),
-                false,
-            );
+            d.fill(12, 1, i3, 12, 4, i3, st("bookshelf"), st("bookshelf"), false);
             if s.is_tall {
                 d.fill(1, 6, i3, 1, 9, i3, st("bookshelf"), st("bookshelf"), false);
-                d.fill(
-                    12,
-                    6,
-                    i3,
-                    12,
-                    9,
-                    i3,
-                    st("bookshelf"),
-                    st("bookshelf"),
-                    false,
-                );
+                d.fill(12, 6, i3, 12, 9, i3, st("bookshelf"), st("bookshelf"), false);
             }
         }
     }
     for i3x in (3..12).step_by(2) {
-        d.fill(
-            3,
-            1,
-            i3x,
-            4,
-            3,
-            i3x,
-            st("bookshelf"),
-            st("bookshelf"),
-            false,
-        );
-        d.fill(
-            6,
-            1,
-            i3x,
-            7,
-            3,
-            i3x,
-            st("bookshelf"),
-            st("bookshelf"),
-            false,
-        );
-        d.fill(
-            9,
-            1,
-            i3x,
-            10,
-            3,
-            i3x,
-            st("bookshelf"),
-            st("bookshelf"),
-            false,
-        );
+        d.fill(3, 1, i3x, 4, 3, i3x, st("bookshelf"), st("bookshelf"), false);
+        d.fill(6, 1, i3x, 7, 3, i3x, st("bookshelf"), st("bookshelf"), false);
+        d.fill(9, 1, i3x, 10, 3, i3x, st("bookshelf"), st("bookshelf"), false);
     }
     if s.is_tall {
         d.fill(1, 5, 1, 3, 5, 13, st("oak_planks"), st("oak_planks"), false);
-        d.fill(
-            10,
-            5,
-            1,
-            12,
-            5,
-            13,
-            st("oak_planks"),
-            st("oak_planks"),
-            false,
-        );
+        d.fill(10, 5, 1, 12, 5, 13, st("oak_planks"), st("oak_planks"), false);
         d.fill(4, 5, 1, 9, 5, 2, st("oak_planks"), st("oak_planks"), false);
-        d.fill(
-            4,
-            5,
-            12,
-            9,
-            5,
-            13,
-            st("oak_planks"),
-            st("oak_planks"),
-            false,
-        );
+        d.fill(4, 5, 12, 9, 5, 13, st("oak_planks"), st("oak_planks"), false);
         d.put(st("oak_planks"), 9, 5, 11);
         d.put(st("oak_planks"), 8, 5, 11);
         d.put(st("oak_planks"), 9, 5, 10);
@@ -773,38 +552,13 @@ fn library(d: &mut Draw, s: &Room) {
         d.fill(10, 6, 3, 10, 6, 9, state1, state1, false);
         d.fill(4, 6, 2, 9, 6, 2, state, state, false);
         d.fill(4, 6, 12, 7, 6, 12, state, state, false);
-        d.put(
-            st("oak_fence").with("north", "true").with("east", "true"),
-            3,
-            6,
-            2,
-        );
-        d.put(
-            st("oak_fence").with("south", "true").with("east", "true"),
-            3,
-            6,
-            12,
-        );
-        d.put(
-            st("oak_fence").with("north", "true").with("west", "true"),
-            10,
-            6,
-            2,
-        );
+        d.put(st("oak_fence").with("north", "true").with("east", "true"), 3, 6, 2);
+        d.put(st("oak_fence").with("south", "true").with("east", "true"), 3, 6, 12);
+        d.put(st("oak_fence").with("north", "true").with("west", "true"), 10, 6, 2);
         for i4 in 0..=2 {
-            d.put(
-                st("oak_fence").with("south", "true").with("west", "true"),
-                8 + i4,
-                6,
-                12 - i4,
-            );
+            d.put(st("oak_fence").with("south", "true").with("west", "true"), 8 + i4, 6, 12 - i4);
             if i4 != 2 {
-                d.put(
-                    st("oak_fence").with("north", "true").with("east", "true"),
-                    8 + i4,
-                    6,
-                    11 - i4,
-                );
+                d.put(st("oak_fence").with("north", "true").with("east", "true"), 8 + i4, 6, 11 - i4);
             }
         }
         let state2 = st("ladder").with("facing", "south");
@@ -918,58 +672,15 @@ fn prison_hall(d: &mut Draw, s: &Room) {
     d.select(4, 1, 7, 4, 3, 7, false, bricks);
     d.select(4, 1, 9, 4, 3, 9, false, bricks);
     for i in 1..=3 {
-        d.put(
-            st("iron_bars").with("north", "true").with("south", "true"),
-            4,
-            i,
-            4,
-        );
-        d.put(
-            st("iron_bars")
-                .with("north", "true")
-                .with("south", "true")
-                .with("east", "true"),
-            4,
-            i,
-            5,
-        );
-        d.put(
-            st("iron_bars").with("north", "true").with("south", "true"),
-            4,
-            i,
-            6,
-        );
-        d.put(
-            st("iron_bars").with("west", "true").with("east", "true"),
-            5,
-            i,
-            5,
-        );
-        d.put(
-            st("iron_bars").with("west", "true").with("east", "true"),
-            6,
-            i,
-            5,
-        );
-        d.put(
-            st("iron_bars").with("west", "true").with("east", "true"),
-            7,
-            i,
-            5,
-        );
+        d.put(st("iron_bars").with("north", "true").with("south", "true"), 4, i, 4);
+        d.put(st("iron_bars").with("north", "true").with("south", "true").with("east", "true"), 4, i, 5);
+        d.put(st("iron_bars").with("north", "true").with("south", "true"), 4, i, 6);
+        d.put(st("iron_bars").with("west", "true").with("east", "true"), 5, i, 5);
+        d.put(st("iron_bars").with("west", "true").with("east", "true"), 6, i, 5);
+        d.put(st("iron_bars").with("west", "true").with("east", "true"), 7, i, 5);
     }
-    d.put(
-        st("iron_bars").with("north", "true").with("south", "true"),
-        4,
-        3,
-        2,
-    );
-    d.put(
-        st("iron_bars").with("north", "true").with("south", "true"),
-        4,
-        3,
-        8,
-    );
+    d.put(st("iron_bars").with("north", "true").with("south", "true"), 4, 3, 2);
+    d.put(st("iron_bars").with("north", "true").with("south", "true"), 4, 3, 8);
     let state = st("iron_door").with("facing", "west");
     let state1 = st("iron_door").with("facing", "west").with("half", "upper");
     d.put(state, 4, 1, 2);

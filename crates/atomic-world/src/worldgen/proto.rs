@@ -98,11 +98,7 @@ impl Proto {
 
     #[inline]
     pub fn get(&self, x: i32, y: i32, z: i32) -> u16 {
-        if self.in_height(y) {
-            self.blocks[self.index(x, y, z)]
-        } else {
-            0
-        }
+        if self.in_height(y) { self.blocks[self.index(x, y, z)] } else { 0 }
     }
 
     /// Raw write without heightmap updates.
@@ -119,11 +115,7 @@ impl Proto {
         }
         let i = self.index(x, y, z);
         let old = std::mem::replace(&mut self.blocks[i], st);
-        let kinds: &[usize] = if self.final_heightmaps {
-            &[1, 3, 4, 5]
-        } else {
-            &[0, 2]
-        };
+        let kinds: &[usize] = if self.final_heightmaps { &[1, 3, 4, 5] } else { &[0, 2] };
         for k in kinds {
             self.update_heightmap(*k, x, y, z, st);
         }

@@ -3,7 +3,7 @@
 
 use super::super::biome::{self, info};
 use super::super::data::{i32_of, strip};
-use super::super::level::{HeightmapKind, Rand, WorldGenLevel, between, empty, off, shuffle, up};
+use super::super::level::{between, empty, off, shuffle, up, HeightmapKind, Rand, WorldGenLevel};
 use super::super::noise::floor;
 use super::super::providers::IntP;
 use super::config::{BlockSet, Predicate, StateP};
@@ -11,8 +11,8 @@ use super::tree::is_dirt;
 use super::{is_water, mark_above, solid, st};
 use crate::behavior::{self, can_survive};
 use crate::blocks;
-use crate::vredstone::{Dir, bname, face_sturdy, prop, rel, set, setb, seti};
-use atomic_data::{BlockClass as C, is_instance, state_bits};
+use crate::vredstone::{bname, face_sturdy, prop, rel, set, setb, seti, Dir};
+use atomic_data::{is_instance, state_bits, BlockClass as C};
 use atomic_protocol::types::BlockPos;
 use serde_json::Value;
 
@@ -32,11 +32,7 @@ impl Spring {
         let lava = strip(c["state"]["Name"].as_str().unwrap()) == "lava";
         let state = st(if lava { "lava" } else { "water" });
         let falling = c["state"]["Properties"]["falling"] == "true";
-        let state = if falling {
-            seti(state, "level", 0)
-        } else {
-            state
-        };
+        let state = if falling { seti(state, "level", 0) } else { state };
         let or = |k: &str, d: i32| c[k].as_i64().map_or(d, |v| v as i32);
         Spring {
             state,
@@ -70,13 +66,7 @@ impl Spring {
 }
 
 /// `LakeFeature`.
-pub fn lake(
-    l: &mut dyn WorldGenLevel,
-    r: Rand,
-    p: BlockPos,
-    fluid: &StateP,
-    barrier: &StateP,
-) -> bool {
+pub fn lake(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos, fluid: &StateP, barrier: &StateP) -> bool {
     if p.y <= l.min_y() + 4 {
         return false;
     }
@@ -194,8 +184,7 @@ pub fn freeze_top_layer(l: &mut dyn WorldGenLevel, p: BlockPos) -> bool {
             if should_freeze(l, b, below) {
                 l.set_block(below, st("ice"), 2);
             }
-            let snows =
-                info(b).has_precipitation && !biome::warm_enough_to_rain(b, top, l.sea_level());
+            let snows = info(b).has_precipitation && !biome::warm_enough_to_rain(b, top, l.sea_level());
             if snows && (l.min_y()..=l.max_y()).contains(&top.y) {
                 let s = l.get_block(top);
                 if (blocks::is_air(s) || bname(s) == "snow") && can_survive(l, top, snow) {
@@ -270,13 +259,7 @@ impl Disk {
 }
 
 /// `SimpleBlockFeature`.
-pub fn simple_block(
-    l: &mut dyn WorldGenLevel,
-    r: Rand,
-    p: BlockPos,
-    state: &StateP,
-    schedule: bool,
-) -> bool {
+pub fn simple_block(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos, state: &StateP, schedule: bool) -> bool {
     let s = state.state(r, p);
     if !can_survive(l, p, s) {
         return false;
@@ -289,11 +272,7 @@ pub fn simple_block(
         for (q, half) in [(p, "lower"), (a, "upper")] {
             let mut t = set(s, "half", half);
             if prop(t, "waterlogged").is_some() {
-                t = setb(
-                    t,
-                    "waterlogged",
-                    state_bits::fluid_kind(l.get_block(q)) == 1,
-                );
+                t = setb(t, "waterlogged", state_bits::fluid_kind(l.get_block(q)) == 1);
             }
             l.set_block(q, t, 2);
         }
@@ -403,11 +382,7 @@ pub fn block_pile(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos, state: &State
         if ((dx * dx + dz * dz) as f32) <= limit || (r.next_f32() as f64) < 0.031 {
             if empty(l, q) {
                 let below = l.get_block(up(q, -1));
-                let ok = if bname(below) == "dirt_path" {
-                    r.next_bool()
-                } else {
-                    face_sturdy(below, Dir::Up)
-                };
+                let ok = if bname(below) == "dirt_path" { r.next_bool() } else { face_sturdy(below, Dir::Up) };
                 if ok {
                     let s = state.state(r, q);
                     l.set_block(q, s, 260);
@@ -513,13 +488,7 @@ impl HugeMushroom {
                         if y >= h || ex != ez {
                             let s = faces(
                                 self.cap.state(r, p),
-                                &[
-                                    ("up", y >= h - 1),
-                                    ("west", x < -m),
-                                    ("east", x > m),
-                                    ("north", z < -m),
-                                    ("south", z > m),
-                                ],
+                                &[("up", y >= h - 1), ("west", x < -m), ("east", x > m), ("north", z < -m), ("south", z > m)],
                             );
                             put(l, off(p, x, y, z), s);
                         }
@@ -624,12 +593,7 @@ pub fn desert_well(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos) -> bool {
             }
         }
     }
-    let (sand, slab, stone, water) = (
-        st("sand"),
-        st("sandstone_slab"),
-        st("sandstone"),
-        st("water"),
-    );
+    let (sand, slab, stone, water) = (st("sand"), st("sandstone_slab"), st("sandstone"), st("water"));
     for y in -2..=0 {
         for x in -2..=2 {
             for z in -2..=2 {
@@ -658,11 +622,7 @@ pub fn desert_well(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos) -> bool {
     }
     for x in -1..=1 {
         for z in -1..=1 {
-            l.set_block(
-                off(p, x, 4, z),
-                if x == 0 && z == 0 { stone } else { slab },
-                2,
-            );
+            l.set_block(off(p, x, 4, z), if x == 0 && z == 0 { stone } else { slab }, 2);
         }
     }
     for y in 1..=3 {
@@ -670,23 +630,14 @@ pub fn desert_well(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos) -> bool {
             l.set_block(off(p, x, y, z), stone, 2);
         }
     }
-    let spots = [
-        p,
-        rel(p, Dir::East),
-        rel(p, Dir::South),
-        rel(p, Dir::West),
-        rel(p, Dir::North),
-    ];
+    let spots = [p, rel(p, Dir::East), rel(p, Dir::South), rel(p, Dir::West), rel(p, Dir::North)];
     for y in 1..=2 {
         let q = up(spots[r.next_int(5) as usize], -y);
         l.set_block(q, st("suspicious_sand"), 3);
         l.set_block_entity(
             q,
             "minecraft:brushable_block",
-            format!(
-                "{{LootTable:\"minecraft:archaeology/desert_well\",LootTableSeed:{}L}}",
-                block_pos_long(q)
-            ),
+            format!("{{LootTable:\"minecraft:archaeology/desert_well\",LootTableSeed:{}L}}", block_pos_long(q)),
         );
     }
     true
@@ -706,20 +657,14 @@ pub fn bonus_chest(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos) -> bool {
     shuffle(&mut zs, r);
     for x in xs {
         for z in &zs {
-            let q = BlockPos::new(
-                x,
-                l.height(HeightmapKind::MotionBlockingNoLeaves, x, *z),
-                *z,
-            );
+            let q = BlockPos::new(x, l.height(HeightmapKind::MotionBlockingNoLeaves, x, *z), *z);
             if empty(l, q) || atomic_data::collision_boxes(l.get_block(q)).is_empty() {
                 l.set_block(q, st("chest"), 2);
                 let seed = r.next_i64();
                 l.set_block_entity(
                     q,
                     "minecraft:chest",
-                    format!(
-                        "{{LootTable:\"minecraft:chests/spawn_bonus_chest\",LootTableSeed:{seed}L}}"
-                    ),
+                    format!("{{LootTable:\"minecraft:chests/spawn_bonus_chest\",LootTableSeed:{seed}L}}"),
                 );
                 let torch = st("torch");
                 for d in Dir::HORIZONTAL {
@@ -746,13 +691,7 @@ pub struct Fossil {
 
 impl Fossil {
     pub fn parse(c: &'static Value) -> Self {
-        let list = |k: &str| {
-            c[k].as_array()
-                .unwrap()
-                .iter()
-                .map(super::super::data::str_of)
-                .collect()
-        };
+        let list = |k: &str| c[k].as_array().unwrap().iter().map(super::super::data::str_of).collect();
         Fossil {
             bones: list("fossil_structures"),
             overlays: list("overlay_structures"),
@@ -763,9 +702,7 @@ impl Fossil {
     }
 
     pub fn place(&self, l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos) -> bool {
-        use super::super::template::{
-            BoundingBox, Mirror, Rotation, Settings, processors, template,
-        };
+        use super::super::template::{processors, template, BoundingBox, Mirror, Rotation, Settings};
         let rot = Rotation::random(r);
         let i = r.next_int(self.bones.len() as i32) as usize;
         let (bone, overlay) = (template(self.bones[i]), template(self.overlays[i]));
@@ -805,3 +742,4 @@ impl Fossil {
 pub(crate) fn floor_f(v: f32) -> i32 {
     floor(v as f64)
 }
+

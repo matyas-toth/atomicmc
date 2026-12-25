@@ -42,51 +42,12 @@ pub fn make_box(x: i32, y: i32, z: i32, d: Dir, w: i32, h: i32, l: i32) -> Bound
 
 /// `BoundingBox.orientBox`.
 #[allow(clippy::too_many_arguments)]
-pub fn orient_box(
-    x: i32,
-    y: i32,
-    z: i32,
-    ox: i32,
-    oy: i32,
-    oz: i32,
-    w: i32,
-    h: i32,
-    l: i32,
-    d: Dir,
-) -> BoundingBox {
+pub fn orient_box(x: i32, y: i32, z: i32, ox: i32, oy: i32, oz: i32, w: i32, h: i32, l: i32, d: Dir) -> BoundingBox {
     match d {
-        Dir::North => BoundingBox::new(
-            x + ox,
-            y + oy,
-            z - l + 1 + oz,
-            x + w - 1 + ox,
-            y + h - 1 + oy,
-            z + oz,
-        ),
-        Dir::West => BoundingBox::new(
-            x - l + 1 + oz,
-            y + oy,
-            z + ox,
-            x + oz,
-            y + h - 1 + oy,
-            z + w - 1 + ox,
-        ),
-        Dir::East => BoundingBox::new(
-            x + oz,
-            y + oy,
-            z + ox,
-            x + l - 1 + oz,
-            y + h - 1 + oy,
-            z + w - 1 + ox,
-        ),
-        _ => BoundingBox::new(
-            x + ox,
-            y + oy,
-            z + oz,
-            x + w - 1 + ox,
-            y + h - 1 + oy,
-            z + l - 1 + oz,
-        ),
+        Dir::North => BoundingBox::new(x + ox, y + oy, z - l + 1 + oz, x + w - 1 + ox, y + h - 1 + oy, z + oz),
+        Dir::West => BoundingBox::new(x - l + 1 + oz, y + oy, z + ox, x + oz, y + h - 1 + oy, z + w - 1 + ox),
+        Dir::East => BoundingBox::new(x + oz, y + oy, z + ox, x + l - 1 + oz, y + h - 1 + oy, z + w - 1 + ox),
+        _ => BoundingBox::new(x + ox, y + oy, z + oz, x + w - 1 + ox, y + h - 1 + oy, z + l - 1 + oz),
     }
 }
 
@@ -128,14 +89,7 @@ impl<'p, 'a> Draw<'p, 'a> {
             Some(Dir::East) => (Mirror::None, Rotation::Cw90),
             _ => (Mirror::None, Rotation::None),
         };
-        Draw {
-            p,
-            bb,
-            ori,
-            mirror,
-            rotation,
-            can_replace: |_| true,
-        }
+        Draw { p, bb, ori, mirror, rotation, can_replace: |_| true }
     }
 
     pub fn r(&mut self) -> &mut dyn RandomSource {
@@ -155,11 +109,7 @@ impl<'p, 'a> Draw<'p, 'a> {
     /// `getBlock`: air outside the chunk.
     pub fn get(&self, x: i32, y: i32, z: i32) -> u16 {
         let q = self.pos(x, y, z);
-        if self.inside(q) {
-            self.p.l.get_block(q)
-        } else {
-            0
-        }
+        if self.inside(q) { self.p.l.get_block(q) } else { 0 }
     }
 
     /// `placeBlock`.
@@ -221,9 +171,7 @@ impl<'p, 'a> Draw<'p, 'a> {
 
     /// `generateBox` in world coordinates given as a box (pieces without orientation).
     pub fn fill_bb(&mut self, b: &BoundingBox, edge: u16, inside: u16, existing: bool) {
-        self.fill(
-            b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z, edge, inside, existing,
-        );
+        self.fill(b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z, edge, inside, existing);
     }
 
     /// `generateBox` with a `BlockSelector(random, wall)`.
@@ -299,22 +247,8 @@ impl<'p, 'a> Draw<'p, 'a> {
 
     /// `generateUpperHalfSphere`.
     #[allow(clippy::too_many_arguments)]
-    pub fn half_sphere(
-        &mut self,
-        x0: i32,
-        y0: i32,
-        z0: i32,
-        x1: i32,
-        y1: i32,
-        z1: i32,
-        s: u16,
-        existing: bool,
-    ) {
-        let (w, h, l) = (
-            (x1 - x0 + 1) as f32,
-            (y1 - y0 + 1) as f32,
-            (z1 - z0 + 1) as f32,
-        );
+    pub fn half_sphere(&mut self, x0: i32, y0: i32, z0: i32, x1: i32, y1: i32, z1: i32, s: u16, existing: bool) {
+        let (w, h, l) = ((x1 - x0 + 1) as f32, (y1 - y0 + 1) as f32, (z1 - z0 + 1) as f32);
         let (cx, cz) = (x0 as f32 + w / 2.0, z0 as f32 + l / 2.0);
         for y in y0..=y1 {
             let b = (y - y0) as f32 / h;
@@ -373,10 +307,7 @@ impl<'p, 'a> Draw<'p, 'a> {
         if !self.inside(q) || self.p.l.get_block(q).is("dispenser") {
             return false;
         }
-        let s = self.rotation.state(
-            self.mirror
-                .state(st("dispenser").with("facing", facing.name())),
-        );
+        let s = self.rotation.state(self.mirror.state(st("dispenser").with("facing", facing.name())));
         self.p.l.set_block(q, s, 2);
         self.loot(q, "dispenser", loot);
         true
@@ -387,9 +318,7 @@ impl<'p, 'a> Draw<'p, 'a> {
         let q = self.pos(x, y, z);
         if self.inside(q) {
             self.p.l.set_block(q, st("spawner"), 2);
-            self.p
-                .l
-                .set_block_entity(q, "minecraft:mob_spawner", spawner_nbt(mob));
+            self.p.l.set_block_entity(q, "minecraft:mob_spawner", spawner_nbt(mob));
         }
     }
 
@@ -397,9 +326,7 @@ impl<'p, 'a> Draw<'p, 'a> {
     pub fn loot(&mut self, q: BlockPos, id: &str, loot: &str) {
         let seed = self.p.r.next_i64();
         let nbt = format!("{{LootTable:\"minecraft:chests/{loot}\",LootTableSeed:{seed}L}}");
-        self.p
-            .l
-            .set_block_entity(q, &format!("minecraft:{id}"), nbt);
+        self.p.l.set_block_entity(q, &format!("minecraft:{id}"), nbt);
     }
 
     /// State as it would be written (orientation applied).
@@ -419,18 +346,10 @@ impl<'p, 'a> Draw<'p, 'a> {
 
 /// `isReplaceableByStructures`.
 pub fn replaceable(s: u16) -> bool {
-    s.air()
-        || matches!(
-            bname(s),
-            "water" | "lava" | "glow_lichen" | "seagrass" | "tall_seagrass"
-        )
+    s.air() || matches!(bname(s), "water" | "lava" | "glow_lichen" | "seagrass" | "tall_seagrass")
 }
 
 /// Mob placed with a structure (`setPersistenceRequired`).
 pub fn persistent_mob(p: &mut Placing, id: &str, at: [f64; 3], extra: &str) {
-    p.l.add_entity(
-        &format!("minecraft:{id}"),
-        at,
-        format!("{{PersistenceRequired:1b{extra}}}"),
-    );
+    p.l.add_entity(&format!("minecraft:{id}"), at, format!("{{PersistenceRequired:1b{extra}}}"));
 }

@@ -14,9 +14,7 @@ pub struct PosSet {
 }
 
 fn pos_hash(p: BlockPos) -> u32 {
-    let h = (p.y.wrapping_add(p.z.wrapping_mul(31)))
-        .wrapping_mul(31)
-        .wrapping_add(p.x) as u32;
+    let h = (p.y.wrapping_add(p.z.wrapping_mul(31))).wrapping_mul(31).wrapping_add(p.x) as u32;
     h ^ (h >> 16)
 }
 
@@ -47,10 +45,7 @@ impl PosSet {
         self.len += 1;
         if let Some((_, t)) = self.trees.iter_mut().find(|t| t.0 == b) {
             // `putTreeVal`: the new node follows its tree parent, then the root moves to the front.
-            match t
-                .insert(p)
-                .and_then(|parent| list.iter().position(|q| *q == parent))
-            {
+            match t.insert(p).and_then(|parent| list.iter().position(|q| *q == parent)) {
                 Some(at) => list.insert(at + 1, p),
                 None => list.push(p),
             }
@@ -84,9 +79,7 @@ impl PosSet {
                 self.buckets[b].push(p);
             }
             // `TreeNode.split`
-            let Some(t) = trees.iter().position(|t| t.0 == i) else {
-                continue;
-            };
+            let Some(t) = trees.iter().position(|t| t.0 == i) else { continue };
             let whole = trees.swap_remove(t).1;
             if self.buckets[i].is_empty() || self.buckets[i + n].is_empty() {
                 let b = if self.buckets[i].is_empty() { i + n } else { i };
@@ -144,10 +137,7 @@ fn root_to_front(list: &mut [BlockPos], t: &Tree) {
 
 /// `TreeNode.treeify` in list order.
 fn treeify(list: &mut [BlockPos]) -> Tree {
-    let mut t = Tree {
-        nodes: Vec::with_capacity(list.len() + 4),
-        root: NIL,
-    };
+    let mut t = Tree { nodes: Vec::with_capacity(list.len() + 4), root: NIL };
     for p in list.iter() {
         t.insert(*p);
     }
@@ -208,13 +198,7 @@ impl Tree {
     fn insert(&mut self, pos: BlockPos) -> Option<BlockPos> {
         let hash = pos_hash(pos) as i32;
         let x = self.nodes.len();
-        self.nodes.push(Node {
-            pos,
-            hash,
-            parent: NIL,
-            kids: [NIL; 2],
-            red: true,
-        });
+        self.nodes.push(Node { pos, hash, parent: NIL, kids: [NIL; 2], red: true });
         if self.root == NIL {
             self.nodes[x].red = false;
             self.root = x;
@@ -274,9 +258,7 @@ impl Tree {
 
     /// `removeTreeNode` without moving the root (iterator removal).
     fn remove(&mut self, pos: BlockPos) {
-        let Some(p) = self.nodes.iter().position(|n| n.pos == pos) else {
-            return;
-        };
+        let Some(p) = self.nodes.iter().position(|n| n.pos == pos) else { return };
         let [pl, pr] = self.nodes[p].kids;
         if pl != NIL && pr != NIL {
             // Swap places with the successor, colours included.
@@ -375,11 +357,7 @@ impl Tree {
                 self.nodes[xp].red = true;
                 self.rotate(xp, side);
                 xp = self.nodes[x].parent;
-                w = if xp == NIL {
-                    NIL
-                } else {
-                    self.nodes[xp].kids[1 - side]
-                };
+                w = if xp == NIL { NIL } else { self.nodes[xp].kids[1 - side] };
             }
             if w == NIL {
                 x = xp;
@@ -398,11 +376,7 @@ impl Tree {
                 self.nodes[w].red = true;
                 self.rotate(w, 1 - side);
                 xp = self.nodes[x].parent;
-                w = if xp == NIL {
-                    NIL
-                } else {
-                    self.nodes[xp].kids[1 - side]
-                };
+                w = if xp == NIL { NIL } else { self.nodes[xp].kids[1 - side] };
             }
             if w != NIL {
                 self.nodes[w].red = xp != NIL && self.nodes[xp].red;

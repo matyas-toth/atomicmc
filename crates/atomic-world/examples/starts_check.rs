@@ -15,11 +15,7 @@ fn flat(b: &BoundingBox) -> Vec<i32> {
 fn main() {
     let only = std::env::var("ONLY").ok();
     for path in std::env::args().skip(1) {
-        let stem = std::path::Path::new(&path)
-            .file_stem()
-            .unwrap()
-            .to_string_lossy()
-            .into_owned();
+        let stem = std::path::Path::new(&path).file_stem().unwrap().to_string_lossy().into_owned();
         let p: Vec<&str> = stem.split('_').collect();
         let dim = match p[0] {
             "overworld" => Dimension::Overworld,
@@ -32,25 +28,13 @@ fn main() {
         let mut last = None;
         for l in std::fs::read_to_string(&path).unwrap().lines() {
             let f: Vec<&str> = l.split(' ').collect();
-            let nums = |a: usize| {
-                f[a..a + 6]
-                    .iter()
-                    .map(|v| v.parse().unwrap())
-                    .collect::<Vec<i32>>()
-            };
+            let nums = |a: usize| f[a..a + 6].iter().map(|v| v.parse().unwrap()).collect::<Vec<i32>>();
             if f[0] == "S" {
-                let k = (
-                    f[3].to_string(),
-                    f[1].parse().unwrap(),
-                    f[2].parse().unwrap(),
-                );
+                let k = (f[3].to_string(), f[1].parse().unwrap(), f[2].parse().unwrap());
                 want.insert(k.clone(), (nums(4), Vec::new()));
                 last = Some(k);
             } else {
-                want.get_mut(last.as_ref().unwrap())
-                    .unwrap()
-                    .1
-                    .push(nums(1));
+                want.get_mut(last.as_ref().unwrap()).unwrap().1.push(nums(1));
             }
         }
         let t = std::time::Instant::now();
@@ -73,16 +57,8 @@ fn main() {
             if !w.is_empty() || !g.is_empty() {
                 let extra = g.iter().filter(|e| !want.contains_key(e.0)).count();
                 let missing = w.iter().filter(|e| !got.contains_key(e.0)).count();
-                let bad = if same == w.len() && extra == 0 {
-                    ""
-                } else {
-                    "  <<<"
-                };
-                println!(
-                    "  {:24} {:5} want {same:5} same {missing:4} missing {extra:4} extra{bad}",
-                    d.name,
-                    w.len()
-                );
+                let bad = if same == w.len() && extra == 0 { "" } else { "  <<<" };
+                println!("  {:24} {:5} want {same:5} same {missing:4} missing {extra:4} extra{bad}", d.name, w.len());
             }
             if only.as_deref() == Some(d.name) {
                 for e in g.iter().filter(|e| !want.contains_key(e.0)) {

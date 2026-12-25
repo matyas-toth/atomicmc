@@ -1,18 +1,14 @@
 //! Infer the decoration order of neighbouring chunks in a reference dump: where two chunks wrote
 //! different blocks to the same position, the reference holds the later write.
-use atomic_world::Dimension;
 use atomic_world::worldgen::pipeline::Generator;
 use atomic_world::worldgen::proto::Proto;
+use atomic_world::Dimension;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 fn main() {
     let path = std::env::args().nth(1).unwrap();
-    let stem = std::path::Path::new(&path)
-        .file_stem()
-        .unwrap()
-        .to_string_lossy()
-        .into_owned();
+    let stem = std::path::Path::new(&path).file_stem().unwrap().to_string_lossy().into_owned();
     let p: Vec<&str> = stem.split('_').collect();
     let dim = match p[0] {
         "overworld" => Dimension::Overworld,
@@ -35,13 +31,7 @@ fn main() {
     let mut writes: HashMap<(i32, i32), HashMap<(i32, i32, i32), u16>> = HashMap::new();
     for k in world.keys() {
         let d = g.decoration(k.0, k.1);
-        writes.insert(
-            *k,
-            d.blocks
-                .iter()
-                .map(|(p, s)| ((p.x, p.y, p.z), *s))
-                .collect(),
-        );
+        writes.insert(*k, d.blocks.iter().map(|(p, s)| ((p.x, p.y, p.z), *s)).collect());
     }
     let state_at = |p: (i32, i32, i32)| -> Option<u16> {
         let o = world.get(&(p.0 >> 4, p.2 >> 4))?;
@@ -55,24 +45,9 @@ fn main() {
         let mut before: HashMap<(i32, i32), Vec<(i32, i32)>> = HashMap::new();
         let mut votes: BTreeMap<(i32, i32), (usize, usize)> = BTreeMap::new();
         for a in &keys {
-            for d in [
-                (1, 0),
-                (0, 1),
-                (1, 1),
-                (1, -1),
-                (2, 0),
-                (0, 2),
-                (2, 1),
-                (1, 2),
-                (2, -1),
-                (1, -2),
-                (2, 2),
-                (2, -2),
-            ] {
+            for d in [(1, 0), (0, 1), (1, 1), (1, -1), (2, 0), (0, 2), (2, 1), (1, 2), (2, -1), (1, -2), (2, 2), (2, -2)] {
                 let b = (a.0 + d.0, a.1 + d.1);
-                let (wa, Some(wb)) = (&writes[a], writes.get(&b)) else {
-                    continue;
-                };
+                let (wa, Some(wb)) = (&writes[a], writes.get(&b)) else { continue };
                 let (mut later, mut earlier) = (0, 0);
                 for (p, sa) in wa {
                     let Some(sb) = wb.get(p) else { continue };
@@ -129,12 +104,7 @@ fn main() {
             for dx in -1..=1 {
                 for dz in -1..=1 {
                     let k = (cx + dx, cz + dz);
-                    near.push(
-                        chunks
-                            .entry(k)
-                            .or_insert_with(|| g.carved(k.0, k.1))
-                            .clone(),
-                    );
+                    near.push(chunks.entry(k).or_insert_with(|| g.carved(k.0, k.1)).clone());
                 }
             }
             let (d, trace) = g.decorate_with(*cx, *cz, near, true);
@@ -146,13 +116,7 @@ fn main() {
                 c.final_heightmaps = true;
                 c.set(p.x, p.y, p.z, *s);
             }
-            writes.insert(
-                (*cx, *cz),
-                d.blocks
-                    .iter()
-                    .map(|(p, s)| ((p.x, p.y, p.z), *s))
-                    .collect(),
-            );
+            writes.insert((*cx, *cz), d.blocks.iter().map(|(p, s)| ((p.x, p.y, p.z), *s)).collect());
         }
         let (x0, x1) = (keys[0].0, keys[keys.len() - 1].0);
         let (z0, z1) = (keys[0].1, keys[keys.len() - 1].1);
@@ -166,33 +130,21 @@ fn main() {
             n += 1;
             let mut bad = 0;
             for i in 0..vol {
-                let p = (
-                    k.0 * 16 + (i & 15) as i32,
-                    (i >> 8) as i32 + dim.min_y(),
-                    k.1 * 16 + (i >> 4 & 15) as i32,
-                );
+                let p = (k.0 * 16 + (i & 15) as i32, (i >> 8) as i32 + dim.min_y(), k.1 * 16 + (i >> 4 & 15) as i32);
                 let want = state_at(p).unwrap();
                 if want != c.blocks[i] {
                     bad += 1;
-                    let e = stats.entry(by.get(&p).copied().unwrap_or("-")).or_insert((
-                        0,
-                        p,
-                        want,
-                        c.blocks[i],
-                    ));
+                    let e = stats.entry(by.get(&p).copied().unwrap_or("-")).or_insert((0, p, want, c.blocks[i]));
                     e.0 += 1;
                 }
             }
             wrong += bad;
             exact += (bad == 0) as usize;
         }
-        println!(
-            "round {round}: inner chunks {n}, exact {exact}, wrong {wrong} ({:.4}%)",
-            100.0 - 100.0 * wrong as f64 / (n * vol) as f64
-        );
+        println!("round {round}: inner chunks {n}, exact {exact}, wrong {wrong} ({:.4}%)", 100.0 - 100.0 * wrong as f64 / (n * vol) as f64);
         if round == 3 || std::env::var("VERBOSE").is_ok() {
             let mut v: Vec<_> = stats.into_iter().collect();
-            v.sort_by_key(|e| std::cmp::Reverse(e.1.0));
+            v.sort_by_key(|e| std::cmp::Reverse(e.1 .0));
             for (f, (n, p, w, s)) in v.into_iter().take(30) {
                 let st = atomic_data::block_state::state_to_string;
                 println!("  {f:32} {n:6} {p:?} want {} got {}", st(w), st(s));

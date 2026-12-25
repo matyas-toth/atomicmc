@@ -41,13 +41,7 @@ impl Shape for Scattered {
         on_top(c, HeightmapKind::WorldSurfaceWg, move |c| {
             let facing = random_horizontal(&mut c.r);
             let bb = make_box(c.cx * 16, 64, c.cz * 16, facing, w, h, l);
-            vec![Piece {
-                bb,
-                body: Box::new(ScatteredPiece {
-                    kind: *self,
-                    facing,
-                }),
-            }]
+            vec![Piece { bb, body: Box::new(ScatteredPiece { kind: *self, facing }) }]
         })
     }
 
@@ -122,40 +116,10 @@ impl Body for ScatteredPiece {
 fn desert_pyramid(d: &mut Draw) {
     const W: i32 = 21;
     const L: i32 = 21;
-    d.fill(
-        0,
-        -4,
-        0,
-        W - 1,
-        0,
-        L - 1,
-        st("sandstone"),
-        st("sandstone"),
-        false,
-    );
+    d.fill(0, -4, 0, W - 1, 0, L - 1, st("sandstone"), st("sandstone"), false);
     for i in 1..=9 {
-        d.fill(
-            i,
-            i,
-            i,
-            W - 1 - i,
-            i,
-            L - 1 - i,
-            st("sandstone"),
-            st("sandstone"),
-            false,
-        );
-        d.fill(
-            i + 1,
-            i,
-            i + 1,
-            W - 2 - i,
-            i,
-            L - 2 - i,
-            st("air"),
-            st("air"),
-            false,
-        );
+        d.fill(i, i, i, W - 1 - i, i, L - 1 - i, st("sandstone"), st("sandstone"), false);
+        d.fill(i + 1, i, i + 1, W - 2 - i, i, L - 2 - i, st("air"), st("air"), false);
     }
     for i in 0..W {
         for i1 in 0..L {
@@ -173,17 +137,7 @@ fn desert_pyramid(d: &mut Draw) {
     d.put(state2, 0, 10, 2);
     d.put(state3, 4, 10, 2);
     d.fill(W - 5, 0, 0, W - 1, 9, 4, st("sandstone"), st("air"), false);
-    d.fill(
-        W - 4,
-        10,
-        1,
-        W - 2,
-        10,
-        3,
-        st("sandstone"),
-        st("sandstone"),
-        false,
-    );
+    d.fill(W - 4, 10, 1, W - 2, 10, 3, st("sandstone"), st("sandstone"), false);
     d.put(state, W - 3, 10, 0);
     d.put(state1, W - 3, 10, 4);
     d.put(state2, W - 5, 10, 2);
@@ -201,108 +155,18 @@ fn desert_pyramid(d: &mut Draw) {
     d.fill(4, 1, 2, 8, 2, 2, st("air"), st("air"), false);
     d.fill(12, 1, 1, 16, 3, 3, st("sandstone"), st("air"), false);
     d.fill(12, 1, 2, 16, 2, 2, st("air"), st("air"), false);
-    d.fill(
-        5,
-        4,
-        5,
-        W - 6,
-        4,
-        L - 6,
-        st("sandstone"),
-        st("sandstone"),
-        false,
-    );
+    d.fill(5, 4, 5, W - 6, 4, L - 6, st("sandstone"), st("sandstone"), false);
     d.fill(9, 4, 9, 11, 4, 11, st("air"), st("air"), false);
-    d.fill(
-        8,
-        1,
-        8,
-        8,
-        3,
-        8,
-        st("cut_sandstone"),
-        st("cut_sandstone"),
-        false,
-    );
-    d.fill(
-        12,
-        1,
-        8,
-        12,
-        3,
-        8,
-        st("cut_sandstone"),
-        st("cut_sandstone"),
-        false,
-    );
-    d.fill(
-        8,
-        1,
-        12,
-        8,
-        3,
-        12,
-        st("cut_sandstone"),
-        st("cut_sandstone"),
-        false,
-    );
-    d.fill(
-        12,
-        1,
-        12,
-        12,
-        3,
-        12,
-        st("cut_sandstone"),
-        st("cut_sandstone"),
-        false,
-    );
+    d.fill(8, 1, 8, 8, 3, 8, st("cut_sandstone"), st("cut_sandstone"), false);
+    d.fill(12, 1, 8, 12, 3, 8, st("cut_sandstone"), st("cut_sandstone"), false);
+    d.fill(8, 1, 12, 8, 3, 12, st("cut_sandstone"), st("cut_sandstone"), false);
+    d.fill(12, 1, 12, 12, 3, 12, st("cut_sandstone"), st("cut_sandstone"), false);
     d.fill(1, 1, 5, 4, 4, 11, st("sandstone"), st("sandstone"), false);
-    d.fill(
-        W - 5,
-        1,
-        5,
-        W - 2,
-        4,
-        11,
-        st("sandstone"),
-        st("sandstone"),
-        false,
-    );
+    d.fill(W - 5, 1, 5, W - 2, 4, 11, st("sandstone"), st("sandstone"), false);
     d.fill(6, 7, 9, 6, 7, 11, st("sandstone"), st("sandstone"), false);
-    d.fill(
-        W - 7,
-        7,
-        9,
-        W - 7,
-        7,
-        11,
-        st("sandstone"),
-        st("sandstone"),
-        false,
-    );
-    d.fill(
-        5,
-        5,
-        9,
-        5,
-        7,
-        11,
-        st("cut_sandstone"),
-        st("cut_sandstone"),
-        false,
-    );
-    d.fill(
-        W - 6,
-        5,
-        9,
-        W - 6,
-        7,
-        11,
-        st("cut_sandstone"),
-        st("cut_sandstone"),
-        false,
-    );
+    d.fill(W - 7, 7, 9, W - 7, 7, 11, st("sandstone"), st("sandstone"), false);
+    d.fill(5, 5, 9, 5, 7, 11, st("cut_sandstone"), st("cut_sandstone"), false);
+    d.fill(W - 6, 5, 9, W - 6, 7, 11, st("cut_sandstone"), st("cut_sandstone"), false);
     d.put(st("air"), 5, 5, 10);
     d.put(st("air"), 5, 6, 10);
     d.put(st("air"), 6, 6, 10);
@@ -316,17 +180,7 @@ fn desert_pyramid(d: &mut Draw) {
     d.put(state, W - 3, 4, 5);
     d.put(state, W - 3, 3, 4);
     d.fill(1, 1, 3, 2, 2, 3, st("sandstone"), st("sandstone"), false);
-    d.fill(
-        W - 3,
-        1,
-        3,
-        W - 2,
-        2,
-        3,
-        st("sandstone"),
-        st("sandstone"),
-        false,
-    );
+    d.fill(W - 3, 1, 3, W - 2, 2, 3, st("sandstone"), st("sandstone"), false);
     d.put(st("sandstone"), 1, 1, 2);
     d.put(st("sandstone"), W - 2, 1, 2);
     d.put(st("sandstone_slab"), 1, 2, 2);
@@ -334,17 +188,7 @@ fn desert_pyramid(d: &mut Draw) {
     d.put(state3, 2, 1, 2);
     d.put(state2, W - 3, 1, 2);
     d.fill(4, 3, 5, 4, 3, 17, st("sandstone"), st("sandstone"), false);
-    d.fill(
-        W - 5,
-        3,
-        5,
-        W - 5,
-        3,
-        17,
-        st("sandstone"),
-        st("sandstone"),
-        false,
-    );
+    d.fill(W - 5, 3, 5, W - 5, 3, 17, st("sandstone"), st("sandstone"), false);
     d.fill(3, 1, 5, 4, 2, 16, st("air"), st("air"), false);
     d.fill(W - 6, 1, 5, W - 5, 2, 16, st("air"), st("air"), false);
     for i3 in (5..=17).step_by(2) {
@@ -412,66 +256,16 @@ fn desert_pyramid(d: &mut Draw) {
         d.put(st("cut_sandstone"), i3, 8, 0);
         d.put(st("cut_sandstone"), i3 + 1, 8, 0);
     }
-    d.fill(
-        8,
-        4,
-        0,
-        12,
-        6,
-        0,
-        st("cut_sandstone"),
-        st("cut_sandstone"),
-        false,
-    );
+    d.fill(8, 4, 0, 12, 6, 0, st("cut_sandstone"), st("cut_sandstone"), false);
     d.put(st("air"), 8, 6, 0);
     d.put(st("air"), 12, 6, 0);
     d.put(st("orange_terracotta"), 9, 5, 0);
     d.put(st("chiseled_sandstone"), 10, 5, 0);
     d.put(st("orange_terracotta"), 11, 5, 0);
-    d.fill(
-        8,
-        -14,
-        8,
-        12,
-        -11,
-        12,
-        st("cut_sandstone"),
-        st("cut_sandstone"),
-        false,
-    );
-    d.fill(
-        8,
-        -10,
-        8,
-        12,
-        -10,
-        12,
-        st("chiseled_sandstone"),
-        st("chiseled_sandstone"),
-        false,
-    );
-    d.fill(
-        8,
-        -9,
-        8,
-        12,
-        -9,
-        12,
-        st("cut_sandstone"),
-        st("cut_sandstone"),
-        false,
-    );
-    d.fill(
-        8,
-        -8,
-        8,
-        12,
-        -1,
-        12,
-        st("sandstone"),
-        st("sandstone"),
-        false,
-    );
+    d.fill(8, -14, 8, 12, -11, 12, st("cut_sandstone"), st("cut_sandstone"), false);
+    d.fill(8, -10, 8, 12, -10, 12, st("chiseled_sandstone"), st("chiseled_sandstone"), false);
+    d.fill(8, -9, 8, 12, -9, 12, st("cut_sandstone"), st("cut_sandstone"), false);
+    d.fill(8, -8, 8, 12, -1, 12, st("sandstone"), st("sandstone"), false);
     d.fill(9, -11, 9, 11, -1, 11, st("air"), st("air"), false);
     d.put(st("stone_pressure_plate"), 10, -11, 10);
     d.fill(9, -13, 9, 11, -13, 11, st("tnt"), st("air"), false);
@@ -517,18 +311,8 @@ fn cellar_stairs(d: &mut Draw) {
     d.put(state1, x - 1, y + 4, z + 4);
     d.put(state1, x, y + 4, z + 4);
     d.put(state1, x - 2, y + 3, z + 4);
-    d.put(
-        if random_boolean { state1 } else { state2 },
-        x - 1,
-        y + 3,
-        z + 4,
-    );
-    d.put(
-        if random_boolean { state2 } else { state1 },
-        x,
-        y + 3,
-        z + 4,
-    );
+    d.put(if random_boolean { state1 } else { state2 }, x - 1, y + 3, z + 4);
+    d.put(if random_boolean { state2 } else { state1 }, x, y + 3, z + 4);
     d.put(state1, x - 1, y + 2, z + 4);
     d.put(state2, x, y + 2, z + 4);
     d.put(state1, x, y + 1, z + 4);
@@ -542,50 +326,10 @@ fn cellar_room(d: &mut Draw) {
     d.fill(x + 3, y + 1, z - 3, x + 3, y + 1, z + 2, state, state, true);
     d.fill(x - 3, y + 1, z - 3, x + 3, y + 1, z - 2, state, state, true);
     d.fill(x - 3, y + 1, z + 3, x + 3, y + 1, z + 3, state, state, true);
-    d.fill(
-        x - 3,
-        y + 2,
-        z - 3,
-        x - 3,
-        y + 2,
-        z + 2,
-        state1,
-        state1,
-        true,
-    );
-    d.fill(
-        x + 3,
-        y + 2,
-        z - 3,
-        x + 3,
-        y + 2,
-        z + 2,
-        state1,
-        state1,
-        true,
-    );
-    d.fill(
-        x - 3,
-        y + 2,
-        z - 3,
-        x + 3,
-        y + 2,
-        z - 2,
-        state1,
-        state1,
-        true,
-    );
-    d.fill(
-        x - 3,
-        y + 2,
-        z + 3,
-        x + 3,
-        y + 2,
-        z + 3,
-        state1,
-        state1,
-        true,
-    );
+    d.fill(x - 3, y + 2, z - 3, x - 3, y + 2, z + 2, state1, state1, true);
+    d.fill(x + 3, y + 2, z - 3, x + 3, y + 2, z + 2, state1, state1, true);
+    d.fill(x - 3, y + 2, z - 3, x + 3, y + 2, z - 2, state1, state1, true);
+    d.fill(x - 3, y + 2, z + 3, x + 3, y + 2, z + 3, state1, state1, true);
     d.fill(x - 3, -1, z - 3, x - 3, -1, z + 2, state, state, true);
     d.fill(x + 3, -1, z - 3, x + 3, -1, z + 2, state, state, true);
     d.fill(x - 3, -1, z - 3, x + 3, -1, z - 2, state, state, true);
@@ -618,11 +362,7 @@ fn cellar_room(d: &mut Draw) {
 fn collapsed_roof(d: &mut Draw, x0: i32, y: i32, z0: i32, x1: i32, z1: i32) {
     for x in x0..=x1 {
         for z in z0..=z1 {
-            let s = if d.p.l.level_random().next_f32() < 0.33 {
-                "sandstone"
-            } else {
-                "sand"
-            };
+            let s = if d.p.l.level_random().next_f32() < 0.33 { "sandstone" } else { "sand" };
             d.put(st(s), x, y, z);
         }
     }
@@ -661,10 +401,8 @@ fn suspicious_sand(p: &mut Placing, bb: BoundingBox, facing: Dir) {
     let bury = |p: &mut Placing, q: BlockPos| {
         if p.area.contains(q) {
             p.l.set_block(q, st("suspicious_sand"), 2);
-            let nbt = format!(
-                "{{LootTable:\"minecraft:archaeology/desert_pyramid\",LootTableSeed:{}L}}",
-                q.to_packed()
-            );
+            let nbt =
+                format!("{{LootTable:\"minecraft:archaeology/desert_pyramid\",LootTableSeed:{}L}}", q.to_packed());
             p.l.set_block_entity(q, "minecraft:brushable_block", nbt);
         }
     };
@@ -686,11 +424,7 @@ fn suspicious_sand(p: &mut Placing, bb: BoundingBox, facing: Dir) {
 
 /// `MossStoneSelector`.
 fn stone(r: Rand, _wall: bool) -> u16 {
-    st(if r.next_f32() < 0.4 {
-        "cobblestone"
-    } else {
-        "mossy_cobblestone"
-    })
+    st(if r.next_f32() < 0.4 { "cobblestone" } else { "mossy_cobblestone" })
 }
 
 fn jungle_temple(d: &mut Draw) {
@@ -787,135 +521,30 @@ fn jungle_temple(d: &mut Draw) {
     d.select(7, -2, 1, 9, -2, 1, false, stone);
     d.select(6, -3, 1, 6, -3, 1, false, stone);
     d.select(6, -1, 1, 6, -1, 1, false, stone);
-    d.put(
-        st("tripwire_hook")
-            .with("facing", "east")
-            .with("attached", "true"),
-        1,
-        -3,
-        8,
-    );
-    d.put(
-        st("tripwire_hook")
-            .with("facing", "west")
-            .with("attached", "true"),
-        4,
-        -3,
-        8,
-    );
-    d.put(
-        st("tripwire")
-            .with("east", "true")
-            .with("west", "true")
-            .with("attached", "true"),
-        2,
-        -3,
-        8,
-    );
-    d.put(
-        st("tripwire")
-            .with("east", "true")
-            .with("west", "true")
-            .with("attached", "true"),
-        3,
-        -3,
-        8,
-    );
-    let state4 = st("redstone_wire")
-        .with("north", "side")
-        .with("south", "side");
+    d.put(st("tripwire_hook").with("facing", "east").with("attached", "true"), 1, -3, 8);
+    d.put(st("tripwire_hook").with("facing", "west").with("attached", "true"), 4, -3, 8);
+    d.put(st("tripwire").with("east", "true").with("west", "true").with("attached", "true"), 2, -3, 8);
+    d.put(st("tripwire").with("east", "true").with("west", "true").with("attached", "true"), 3, -3, 8);
+    let state4 = st("redstone_wire").with("north", "side").with("south", "side");
     d.put(state4, 5, -3, 7);
     d.put(state4, 5, -3, 6);
     d.put(state4, 5, -3, 5);
     d.put(state4, 5, -3, 4);
     d.put(state4, 5, -3, 3);
     d.put(state4, 5, -3, 2);
-    d.put(
-        st("redstone_wire")
-            .with("north", "side")
-            .with("west", "side"),
-        5,
-        -3,
-        1,
-    );
-    d.put(
-        st("redstone_wire")
-            .with("east", "side")
-            .with("west", "side"),
-        4,
-        -3,
-        1,
-    );
+    d.put(st("redstone_wire").with("north", "side").with("west", "side"), 5, -3, 1);
+    d.put(st("redstone_wire").with("east", "side").with("west", "side"), 4, -3, 1);
     d.put(st("mossy_cobblestone"), 3, -3, 1);
     d.dispenser(3, -2, 1, Dir::North, "jungle_temple_dispenser");
     d.put(st("vine").with("south", "true"), 3, -2, 2);
-    d.put(
-        st("tripwire_hook")
-            .with("facing", "north")
-            .with("attached", "true"),
-        7,
-        -3,
-        1,
-    );
-    d.put(
-        st("tripwire_hook")
-            .with("facing", "south")
-            .with("attached", "true"),
-        7,
-        -3,
-        5,
-    );
-    d.put(
-        st("tripwire")
-            .with("north", "true")
-            .with("south", "true")
-            .with("attached", "true"),
-        7,
-        -3,
-        2,
-    );
-    d.put(
-        st("tripwire")
-            .with("north", "true")
-            .with("south", "true")
-            .with("attached", "true"),
-        7,
-        -3,
-        3,
-    );
-    d.put(
-        st("tripwire")
-            .with("north", "true")
-            .with("south", "true")
-            .with("attached", "true"),
-        7,
-        -3,
-        4,
-    );
-    d.put(
-        st("redstone_wire")
-            .with("east", "side")
-            .with("west", "side"),
-        8,
-        -3,
-        6,
-    );
-    d.put(
-        st("redstone_wire")
-            .with("west", "side")
-            .with("south", "side"),
-        9,
-        -3,
-        6,
-    );
-    d.put(
-        st("redstone_wire")
-            .with("north", "side")
-            .with("south", "up"),
-        9,
-        -3,
-        5,
-    );
+    d.put(st("tripwire_hook").with("facing", "north").with("attached", "true"), 7, -3, 1);
+    d.put(st("tripwire_hook").with("facing", "south").with("attached", "true"), 7, -3, 5);
+    d.put(st("tripwire").with("north", "true").with("south", "true").with("attached", "true"), 7, -3, 2);
+    d.put(st("tripwire").with("north", "true").with("south", "true").with("attached", "true"), 7, -3, 3);
+    d.put(st("tripwire").with("north", "true").with("south", "true").with("attached", "true"), 7, -3, 4);
+    d.put(st("redstone_wire").with("east", "side").with("west", "side"), 8, -3, 6);
+    d.put(st("redstone_wire").with("west", "side").with("south", "side"), 9, -3, 6);
+    d.put(st("redstone_wire").with("north", "side").with("south", "up"), 9, -3, 5);
     d.put(st("mossy_cobblestone"), 9, -3, 4);
     d.put(state4, 9, -2, 4);
     d.dispenser(9, -2, 3, Dir::West, "jungle_temple_dispenser");
@@ -946,11 +575,7 @@ fn jungle_temple(d: &mut Draw) {
     d.put(state4, 8, -2, 9);
     d.put(state4, 8, -2, 10);
     d.put(
-        st("redstone_wire")
-            .with("north", "side")
-            .with("south", "side")
-            .with("east", "side")
-            .with("west", "side"),
+        st("redstone_wire").with("north", "side").with("south", "side").with("east", "side").with("west", "side"),
         10,
         -1,
         9,
@@ -963,83 +588,13 @@ fn jungle_temple(d: &mut Draw) {
 }
 
 fn swamp_hut(d: &mut Draw) {
-    d.fill(
-        1,
-        1,
-        1,
-        5,
-        1,
-        7,
-        st("spruce_planks"),
-        st("spruce_planks"),
-        false,
-    );
-    d.fill(
-        1,
-        4,
-        2,
-        5,
-        4,
-        7,
-        st("spruce_planks"),
-        st("spruce_planks"),
-        false,
-    );
-    d.fill(
-        2,
-        1,
-        0,
-        4,
-        1,
-        0,
-        st("spruce_planks"),
-        st("spruce_planks"),
-        false,
-    );
-    d.fill(
-        2,
-        2,
-        2,
-        3,
-        3,
-        2,
-        st("spruce_planks"),
-        st("spruce_planks"),
-        false,
-    );
-    d.fill(
-        1,
-        2,
-        3,
-        1,
-        3,
-        6,
-        st("spruce_planks"),
-        st("spruce_planks"),
-        false,
-    );
-    d.fill(
-        5,
-        2,
-        3,
-        5,
-        3,
-        6,
-        st("spruce_planks"),
-        st("spruce_planks"),
-        false,
-    );
-    d.fill(
-        2,
-        2,
-        7,
-        4,
-        3,
-        7,
-        st("spruce_planks"),
-        st("spruce_planks"),
-        false,
-    );
+    d.fill(1, 1, 1, 5, 1, 7, st("spruce_planks"), st("spruce_planks"), false);
+    d.fill(1, 4, 2, 5, 4, 7, st("spruce_planks"), st("spruce_planks"), false);
+    d.fill(2, 1, 0, 4, 1, 0, st("spruce_planks"), st("spruce_planks"), false);
+    d.fill(2, 2, 2, 3, 3, 2, st("spruce_planks"), st("spruce_planks"), false);
+    d.fill(1, 2, 3, 1, 3, 6, st("spruce_planks"), st("spruce_planks"), false);
+    d.fill(5, 2, 3, 5, 3, 6, st("spruce_planks"), st("spruce_planks"), false);
+    d.fill(2, 2, 7, 4, 3, 7, st("spruce_planks"), st("spruce_planks"), false);
     d.fill(1, 0, 2, 1, 3, 2, st("oak_log"), st("oak_log"), false);
     d.fill(5, 0, 2, 5, 3, 2, st("oak_log"), st("oak_log"), false);
     d.fill(1, 0, 7, 1, 3, 7, st("oak_log"), st("oak_log"), false);

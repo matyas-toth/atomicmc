@@ -1,14 +1,14 @@
 //! `SculkPatchFeature` with the worldgen `SculkSpreader`.
 
 use super::super::data::{f32_of, i32_of};
-use super::super::level::{Rand, WorldGenLevel, between, manhattan, off, shuffle, up};
+use super::super::level::{between, manhattan, off, shuffle, up, Rand, WorldGenLevel};
 use super::super::providers::IntP;
 use super::cave::multiface_state;
 use super::config::BlockSet;
 use super::st;
 use crate::behavior;
 use crate::blocks;
-use crate::vredstone::{Dir, bname, face_sturdy, flag, prop, rel, setb, tagged};
+use crate::vredstone::{bname, face_sturdy, flag, prop, rel, setb, tagged, Dir};
 use atomic_data::state_bits;
 use atomic_protocol::types::BlockPos;
 use rustc_hash::FxHashMap;
@@ -60,8 +60,7 @@ impl SculkPatch {
         let s = l.get_block(p);
         let source = bname(s) == "water" && state_bits::fluid_source(s);
         let can = is_sculk(s)
-            || (blocks::is_air(s) || source)
-                && Dir::ALL.iter().any(|d| full(l.get_block(rel(p, *d))));
+            || (blocks::is_air(s) || source) && Dir::ALL.iter().any(|d| full(l.get_block(rel(p, *d))));
         if !can {
             return false;
         }
@@ -73,13 +72,7 @@ impl SculkPatch {
                 while charge > 0 {
                     let m = charge.min(1000);
                     if cursors.len() < 32 {
-                        cursors.push(Cursor {
-                            pos: p,
-                            charge: m,
-                            decay: 1,
-                            delay: 0,
-                            faces: None,
-                        });
+                        cursors.push(Cursor { pos: p, charge: m, decay: 1, delay: 0, faces: None });
                     }
                     charge -= m;
                 }
@@ -104,24 +97,14 @@ impl SculkPatch {
     }
 }
 
-fn update_cursors(
-    l: &mut dyn WorldGenLevel,
-    r: Rand,
-    origin: BlockPos,
-    cursors: &mut Vec<Cursor>,
-    convert: bool,
-    rep: &BlockSet,
-) {
+fn update_cursors(l: &mut dyn WorldGenLevel, r: Rand, origin: BlockPos, cursors: &mut Vec<Cursor>, convert: bool, rep: &BlockSet) {
     if cursors.is_empty() {
         return;
     }
     let mut keep: Vec<Cursor> = Vec::new();
     let mut at: FxHashMap<BlockPos, i32> = FxHashMap::default();
     for mut c in cursors.drain(..) {
-        let far = (c.pos.x - origin.x)
-            .abs()
-            .max((c.pos.y - origin.y).abs())
-            .max((c.pos.z - origin.z).abs());
+        let far = (c.pos.x - origin.x).abs().max((c.pos.y - origin.y).abs()).max((c.pos.z - origin.z).abs());
         if far > 1024 {
             continue;
         }
@@ -136,14 +119,7 @@ fn update_cursors(
 }
 
 impl Cursor {
-    fn update(
-        &mut self,
-        l: &mut dyn WorldGenLevel,
-        r: Rand,
-        origin: BlockPos,
-        convert: bool,
-        rep: &BlockSet,
-    ) {
+    fn update(&mut self, l: &mut dyn WorldGenLevel, r: Rand, origin: BlockPos, convert: bool, rep: &BlockSet) {
         if self.charge <= 0 {
             return;
         }
@@ -174,23 +150,11 @@ impl Cursor {
         if is_sculk(s) {
             self.faces = Some(available_faces(s));
         }
-        self.decay = if is_sculk(s) {
-            1
-        } else {
-            (self.decay - 1).max(0)
-        };
+        self.decay = if is_sculk(s) { 1 } else { (self.decay - 1).max(0) };
         self.delay = 1;
     }
 
-    fn use_charge(
-        &self,
-        l: &mut dyn WorldGenLevel,
-        r: Rand,
-        s: u16,
-        origin: BlockPos,
-        convert: bool,
-        rep: &BlockSet,
-    ) -> i32 {
+    fn use_charge(&self, l: &mut dyn WorldGenLevel, r: Rand, s: u16, origin: BlockPos, convert: bool, rep: &BlockSet) -> i32 {
         let charge = self.charge;
         match bname(s) {
             "sculk" => {
@@ -198,11 +162,7 @@ impl Cursor {
                     return charge;
                 }
                 let p = self.pos;
-                let (dx, dy, dz) = (
-                    (p.x - origin.x) as f64,
-                    (p.y - origin.y) as f64,
-                    (p.z - origin.z) as f64,
-                );
+                let (dx, dy, dz) = ((p.x - origin.x) as f64, (p.y - origin.y) as f64, (p.z - origin.z) as f64);
                 let dist = dx * dx + dy * dy + dz * dz;
                 let near = dist < 1.0;
                 if !near && can_grow(l, p) {
@@ -317,11 +277,7 @@ fn discharged(l: &mut dyn WorldGenLevel, s: u16, p: BlockPos) {
         }
     }
     if !Dir::ALL.iter().any(|d| flag(s, d.name())) {
-        s = if state_bits::fluid_kind(l.get_block(p)) == 0 {
-            0
-        } else {
-            st("water")
-        };
+        s = if state_bits::fluid_kind(l.get_block(p)) == 0 { 0 } else { st("water") };
     }
     l.set_block(p, s, 3);
 }
@@ -337,8 +293,7 @@ fn spread_vein(l: &mut dyn WorldGenLevel, p: BlockPos, s: u16, faces: &Option<Ve
             spread_all(l, p, s, true)
         }
         Some(f) if !f.is_empty() => {
-            if !(blocks::is_air(s) || state_bits::fluid_kind(s) == 1 && state_bits::fluid_source(s))
-            {
+            if !(blocks::is_air(s) || state_bits::fluid_kind(s) == 1 && state_bits::fluid_source(s)) {
                 return false;
             }
             // SculkVeinBlock.regrow
@@ -372,20 +327,13 @@ fn spread_all(l: &mut dyn WorldGenLevel, p: BlockPos, s: u16, same_space: bool) 
             continue;
         }
         for face in Dir::ALL {
-            if face.axis() == from.axis()
-                || !(other || flag(s, from.name()) && !flag(s, face.name()))
-            {
+            if face.axis() == from.axis() || !(other || flag(s, from.name()) && !flag(s, face.name())) {
                 continue;
             }
-            let kinds = [
-                (p, face),
-                (rel(p, face), from),
-                (rel(rel(p, face), from), face.opposite()),
-            ];
+            let kinds = [(p, face), (rel(p, face), from), (rel(rel(p, face), from), face.opposite())];
             for (q, f) in kinds.into_iter().take(if same_space { 1 } else { 3 }) {
                 let c = l.get_block(q);
-                if !vein_replaceable(l, p, q, f, c) || bname(c) == "sculk_vein" && flag(c, f.name())
-                {
+                if !vein_replaceable(l, p, q, f, c) || bname(c) == "sculk_vein" && flag(c, f.name()) {
                     continue;
                 }
                 if !behavior::multiface_can_attach(l, q, f) {
@@ -405,10 +353,7 @@ fn spread_all(l: &mut dyn WorldGenLevel, p: BlockPos, s: u16, same_space: bool) 
 
 /// `SculkVeinSpreaderConfig.stateCanBeReplaced`.
 fn vein_replaceable(l: &dyn WorldGenLevel, p: BlockPos, q: BlockPos, f: Dir, c: u16) -> bool {
-    if matches!(
-        bname(l.get_block(rel(q, f))),
-        "sculk" | "sculk_catalyst" | "moving_piston"
-    ) {
+    if matches!(bname(l.get_block(rel(q, f))), "sculk" | "sculk_catalyst" | "moving_piston") {
         return false;
     }
     if manhattan(p, q) == 2 && face_sturdy(l.get_block(rel(p, f.opposite())), f) {
@@ -433,9 +378,9 @@ fn next_pos(l: &dyn WorldGenLevel, r: Rand, p: BlockPos) -> Option<BlockPos> {
         if is_sculk(s) && unobstructed(l, p, q) {
             found = Some(q);
             let substrate = bname(s) == "sculk_vein"
-                && Dir::ALL.iter().any(|d| {
-                    flag(s, d.name()) && tagged(l.get_block(rel(q, *d)), "sculk_replaceable")
-                });
+                && Dir::ALL
+                    .iter()
+                    .any(|d| flag(s, d.name()) && tagged(l.get_block(rel(q, *d)), "sculk_replaceable"));
             if substrate {
                 break;
             }

@@ -2,9 +2,7 @@
 
 use super::biome::{self, BiomeSource, ParameterList};
 use super::data::{self, block_state, i32_of, strip};
-use super::density::{
-    Builder, FlatCaches, Graph, LANES, Lanes, NodeId, cell_lerp_xyz, cell_lerp_yxz,
-};
+use super::density::{cell_lerp_xyz, cell_lerp_yxz, Builder, FlatCaches, Graph, Lanes, NodeId, LANES};
 use super::noise::{clamped_map, map};
 use super::proto::Proto;
 use super::random::{LegacyRandom, PositionalRandom, RandomSource, Xoroshiro};
@@ -63,10 +61,7 @@ struct Veins {
 impl NoiseState {
     pub fn new(dim: Dimension, seed: i64) -> Self {
         let (settings, biomes) = match dim {
-            Dimension::Overworld => (
-                "overworld",
-                BiomeSource::MultiNoise(ParameterList::overworld()),
-            ),
+            Dimension::Overworld => ("overworld", BiomeSource::MultiNoise(ParameterList::overworld())),
             Dimension::TheNether => ("nether", BiomeSource::MultiNoise(ParameterList::nether())),
             Dimension::TheEnd => ("end", BiomeSource::End),
         };
@@ -76,29 +71,17 @@ impl NoiseState {
     pub fn with_settings(dim: Dimension, seed: i64, settings: &str, biomes: BiomeSource) -> Self {
         let s = data::require(&format!("worldgen/noise_settings/{settings}"));
         let legacy = s["legacy_random_source"].as_bool().unwrap_or(false);
-        let random = if legacy {
-            LegacyRandom::new(seed).fork_positional()
-        } else {
-            Xoroshiro::new(seed).fork_positional()
-        };
+        let random =
+            if legacy { LegacyRandom::new(seed).fork_positional() } else { Xoroshiro::new(seed).fork_positional() };
         let mut b = Builder::new(random, seed, legacy);
         let r = &s["noise_router"];
         let mut n = |k: &str| b.build(&r[k]);
         let final_density = n("final_density");
         let initial_density = n("initial_density_without_jaggedness");
-        let (vein_toggle, vein_ridged, vein_gap) =
-            (n("vein_toggle"), n("vein_ridged"), n("vein_gap"));
+        let (vein_toggle, vein_ridged, vein_gap) = (n("vein_toggle"), n("vein_ridged"), n("vein_gap"));
         let (barrier, floodedness) = (n("barrier"), n("fluid_level_floodedness"));
         let (spread, lava) = (n("fluid_level_spread"), n("lava"));
-        let climate = [
-            "temperature",
-            "vegetation",
-            "continents",
-            "erosion",
-            "depth",
-            "ridges",
-        ]
-        .map(n);
+        let climate = ["temperature", "vegetation", "continents", "erosion", "depth", "ridges"].map(n);
         let noise = &s["noise"];
         let spawn_target = s["spawn_target"]
             .as_array()
@@ -106,16 +89,8 @@ impl NoiseState {
                 a.iter()
                     .map(|p| {
                         let mut o = [(0, 0); 7];
-                        for (i, k) in [
-                            "temperature",
-                            "humidity",
-                            "continentalness",
-                            "erosion",
-                            "depth",
-                            "weirdness",
-                        ]
-                        .iter()
-                        .enumerate()
+                        for (i, k) in
+                            ["temperature", "humidity", "continentalness", "erosion", "depth", "weirdness"].iter().enumerate()
                         {
                             let q = |v: &Value| biome::quantize(data::f32_of(v));
                             o[i] = match &p[*k] {
@@ -177,15 +152,9 @@ impl NoiseState {
     #[inline]
     fn global_fluid(&self, y: i32) -> Fluid {
         if y < (-54).min(self.sea_level) {
-            Fluid {
-                level: -54,
-                state: self.lava_state,
-            }
+            Fluid { level: -54, state: self.lava_state }
         } else {
-            Fluid {
-                level: self.sea_level,
-                state: self.default_fluid,
-            }
+            Fluid { level: self.sea_level, state: self.default_fluid }
         }
     }
 
@@ -259,11 +228,7 @@ impl NoiseState {
         let mut targets = vec![[0i64; 7]; out.len()];
         for qz in 0..4 {
             for qx in 0..4 {
-                lanes.set_column(
-                    (cx * 4 + qx) << 2,
-                    (cz * 4 + qz) << 2,
-                    (0..ny as i32).map(|i| (q0 + i) << 2),
-                );
+                lanes.set_column((cx * 4 + qx) << 2, (cz * 4 + qz) << 2, (0..ny as i32).map(|i| (q0 + i) << 2));
                 let all = lanes.all();
                 for (i, c) in self.climate.into_iter().enumerate() {
                     lanes.eval(&self.graph, c, all);
@@ -397,17 +362,9 @@ impl<'a> NoiseChunk<'a> {
     pub fn new(st: &'a NoiseState, cx: i32, cz: i32) -> Self {
         let (x0, z0) = (cx * 16, cz * 16);
         let grid_min = (cx - 1, st.min_y.div_euclid(12) - 1, cz - 1);
-        let grid_size = (
-            3,
-            (st.min_y + st.height).div_euclid(12) + 1 - grid_min.1 + 1,
-            3,
-        );
+        let grid_size = (3, (st.min_y + st.height).div_euclid(12) + 1 - grid_min.1 + 1, 3);
         debug_assert_eq!((x0 + 15).div_euclid(16), cx);
-        let n = if st.aquifers {
-            (grid_size.0 * grid_size.1 * grid_size.2) as usize
-        } else {
-            0
-        };
+        let n = if st.aquifers { (grid_size.0 * grid_size.1 * grid_size.2) as usize } else { 0 };
         NoiseChunk {
             st,
             cx,
@@ -437,8 +394,7 @@ impl<'a> NoiseChunk<'a> {
         let st = self.st;
         let n = st.height / st.cell_h;
         let top = st.min_y + st.height;
-        self.lanes
-            .set_column(key.0, key.1, (0..=n).map(|i| top - i * st.cell_h));
+        self.lanes.set_column(key.0, key.1, (0..=n).map(|i| top - i * st.cell_h));
         let all = self.lanes.all();
         self.lanes.eval(&st.graph, st.initial_density, all);
         let v = self
@@ -453,11 +409,7 @@ impl<'a> NoiseChunk<'a> {
 
     #[inline]
     fn grid_index(&self, gx: i32, gy: i32, gz: i32) -> usize {
-        let (i, j, k) = (
-            gx - self.grid_min.0,
-            gy - self.grid_min.1,
-            gz - self.grid_min.2,
-        );
+        let (i, j, k) = (gx - self.grid_min.0, gy - self.grid_min.1, gz - self.grid_min.2);
         ((j * self.grid_size.2 + k) * self.grid_size.0 + i) as usize
     }
 
@@ -476,11 +428,7 @@ impl<'a> NoiseChunk<'a> {
             return Some(lava);
         }
         const FLOWING: f64 = 1.0 - (144 - 100) as f64 / 25.0;
-        let (gx, gy, gz) = (
-            (x - 5).div_euclid(16),
-            (y + 1).div_euclid(12),
-            (z - 5).div_euclid(16),
-        );
+        let (gx, gy, gz) = ((x - 5).div_euclid(16), (y + 1).div_euclid(12), (z - 5).div_euclid(16));
         let mut dist = [i32::MAX; 4];
         let mut pos = [BlockPos::new(0, 0, 0); 4];
         for i in 0..=1 {
@@ -543,9 +491,7 @@ impl<'a> NoiseChunk<'a> {
         self.schedule_fluid = f0 != f1
             || (d3 >= FLOWING && f1 != f2)
             || (d2 >= FLOWING && f0 != f2)
-            || (d2 >= FLOWING
-                && similarity(dist[0], dist[3]) >= FLOWING
-                && f0 != self.aquifer_status(pos[3]));
+            || (d2 >= FLOWING && similarity(dist[0], dist[3]) >= FLOWING && f0 != self.aquifer_status(pos[3]));
         Some(state)
     }
 
@@ -621,12 +567,7 @@ impl<'a> NoiseChunk<'a> {
         let level = self.fluid_surface_level(x, y, z, global, lowest, present);
         let mut state = global.state;
         if level <= -10 && level != -32512 && state != st.lava_state {
-            let d = self.point(
-                st.lava,
-                x.div_euclid(64),
-                y.div_euclid(40),
-                z.div_euclid(64),
-            );
+            let d = self.point(st.lava, x.div_euclid(64), y.div_euclid(40), z.div_euclid(64));
             if d.abs() > 0.3 {
                 state = st.lava_state;
             }
@@ -634,30 +575,16 @@ impl<'a> NoiseChunk<'a> {
         Fluid { level, state }
     }
 
-    fn fluid_surface_level(
-        &mut self,
-        x: i32,
-        y: i32,
-        z: i32,
-        global: Fluid,
-        lowest: i32,
-        present: bool,
-    ) -> i32 {
+    fn fluid_surface_level(&mut self, x: i32, y: i32, z: i32, global: Fluid, lowest: i32, present: bool) -> i32 {
         let st = self.st;
         let (a, b);
         // OverworldBiomeBuilder.isDeepDarkRegion
-        if self.point(st.climate[3], x, y, z) < -0.225f32 as f64
-            && self.point(st.climate[4], x, y, z) > 0.9f32 as f64
-        {
+        if self.point(st.climate[3], x, y, z) < -0.225f32 as f64 && self.point(st.climate[4], x, y, z) > 0.9f32 as f64 {
             a = -1.0;
             b = -1.0;
         } else {
             let i = lowest.wrapping_add(8).wrapping_sub(y);
-            let d2 = if present {
-                clamped_map(i as f64, 0.0, 64.0, 1.0, 0.0)
-            } else {
-                0.0
-            };
+            let d2 = if present { clamped_map(i as f64, 0.0, 64.0, 1.0, 0.0) } else { 0.0 };
             let d3 = self.point(st.floodedness, x, y, z).clamp(-1.0, 1.0);
             let d4 = map(d2, 1.0, 0.0, -0.3, 0.8);
             let d5 = map(d2, 1.0, 0.0, -0.8, 0.4);
@@ -687,8 +614,7 @@ impl<'a> NoiseChunk<'a> {
         let stride_x = (nxz + 1) * stride_y;
         let (x0, z0) = (self.cx * 16, self.cz * 16);
         // Cell corner values of every interpolated function.
-        let mut corners: Vec<Vec<f64>> =
-            vec![vec![0.0; (nxz + 1) * stride_x]; g.interpolated.len()];
+        let mut corners: Vec<Vec<f64>> = vec![vec![0.0; (nxz + 1) * stride_x]; g.interpolated.len()];
         let inputs: Vec<NodeId> = g
             .interpolated
             .iter()
@@ -724,32 +650,16 @@ impl<'a> NoiseChunk<'a> {
                         let c = &corners[slot];
                         let a = i * stride_x + k * stride_y + j;
                         let (dx, dz) = (stride_x, stride_y);
-                        [
-                            c[a],
-                            c[a + dx],
-                            c[a + 1],
-                            c[a + dx + 1],
-                            c[a + dz],
-                            c[a + dx + dz],
-                            c[a + dz + 1],
-                            c[a + dx + dz + 1],
-                        ]
+                        [c[a], c[a + dx], c[a + 1], c[a + dx + 1], c[a + dz], c[a + dx + dz], c[a + dz + 1], c[a + dx + dz + 1]]
                     };
-                    let (bx, by, bz) = (
-                        x0 + i as i32 * cw,
-                        st.min_y + j as i32 * ch,
-                        z0 + k as i32 * cw,
-                    );
+                    let (bx, by, bz) = (x0 + i as i32 * cw, st.min_y + j as i32 * ch, z0 + k as i32 * cw);
                     let mut hi = ch;
                     while hi > 0 {
                         let lo = hi - layers;
                         let positions = move || {
-                            (lo..hi).rev().flat_map(move |dy| {
-                                (0..cw).flat_map(move |dx| (0..cw).map(move |dz| (dx, dy, dz)))
-                            })
+                            (lo..hi).rev().flat_map(move |dy| (0..cw).flat_map(move |dx| (0..cw).map(move |dz| (dx, dy, dz))))
                         };
-                        self.lanes
-                            .set_cell(positions().map(|(dx, dy, dz)| (bx + dx, by + dy, bz + dz)));
+                        self.lanes.set_cell(positions().map(|(dx, dy, dz)| (bx + dx, by + dy, bz + dz)));
                         for slot in &final_slots {
                             let c = corner(*slot);
                             let out = self.lanes.preset(g.interpolated[*slot]);
@@ -802,9 +712,7 @@ impl<'a> NoiseChunk<'a> {
                                     }
                                     s
                                 }
-                                None if veins => self
-                                    .vein(x, y, z, toggle[l], ridged[l])
-                                    .unwrap_or(st.default_block),
+                                None if veins => self.vein(x, y, z, toggle[l], ridged[l]).unwrap_or(st.default_block),
                                 None => st.default_block,
                             };
                             if state != AIR {
@@ -909,15 +817,8 @@ impl<'a> NoiseChunk<'a> {
                 | Node::AddConst { input, .. }
                 | Node::MulConst { input, .. }
                 | Node::FlatCache { input, .. } => stack.push(*input),
-                Node::RangeChoice {
-                    input,
-                    inside,
-                    outside,
-                    ..
-                } => stack.extend([input, inside, outside]),
-                Node::Add(a, b) | Node::Mul(a, b) | Node::Min(a, b) | Node::Max(a, b) => {
-                    stack.extend([a, b])
-                }
+                Node::RangeChoice { input, inside, outside, .. } => stack.extend([input, inside, outside]),
+                Node::Add(a, b) | Node::Mul(a, b) | Node::Min(a, b) | Node::Max(a, b) => stack.extend([a, b]),
                 _ => {}
             }
         }
@@ -926,11 +827,8 @@ impl<'a> NoiseChunk<'a> {
 
     /// `OreVeinifier`.
     fn vein(&mut self, x: i32, y: i32, z: i32, toggle: f64, ridged: f64) -> Option<u16> {
-        let (blocks, lo, hi) = if toggle > 0.0 {
-            (&self.st.vein.copper, 0, 50)
-        } else {
-            (&self.st.vein.iron, -60, -8)
-        };
+        let (blocks, lo, hi) =
+            if toggle > 0.0 { (&self.st.vein.copper, 0, 50) } else { (&self.st.vein.iron, -60, -8) };
         let (a, b) = (hi - y, y - lo);
         if a < 0 || b < 0 {
             return None;
@@ -944,19 +842,9 @@ impl<'a> NoiseChunk<'a> {
         if r.next_f32() > 0.7 || ridged >= 0.0 {
             return None;
         }
-        let d2 = clamped_map(
-            abs,
-            0.4f32 as f64,
-            0.6f32 as f64,
-            0.1f32 as f64,
-            0.3f32 as f64,
-        );
+        let d2 = clamped_map(abs, 0.4f32 as f64, 0.6f32 as f64, 0.1f32 as f64, 0.3f32 as f64);
         if (r.next_f32() as f64) < d2 && self.point(self.st.vein_gap, x, y, z) > -0.3f32 as f64 {
-            Some(if r.next_f32() < 0.02 {
-                blocks[1]
-            } else {
-                blocks[0]
-            })
+            Some(if r.next_f32() < 0.02 { blocks[1] } else { blocks[0] })
         } else {
             Some(blocks[2])
         }

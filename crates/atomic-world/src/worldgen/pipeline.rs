@@ -3,7 +3,7 @@
 use super::biome;
 use super::carver::{Carver, Target};
 use super::density::{Graph, Lanes};
-use super::feature::{Registry, features_per_step};
+use super::feature::{features_per_step, Registry};
 use super::noise_chunk::{Beard, NoiseChunk, NoiseState};
 use super::proto::Proto;
 use super::random::{PositionalRandom, RandomSource, WorldgenRandom};
@@ -45,10 +45,7 @@ impl BiomeRegion<'_> {
         let dim = self.source.noise.dim;
         let y = (qy - (dim.min_y() >> 2)).clamp(0, (dim.height() >> 2) - 1);
         let key = (qx >> 2, qz >> 2);
-        let c = self
-            .chunks
-            .entry(key)
-            .or_insert_with(|| self.source.biomes(key.0, key.1));
+        let c = self.chunks.entry(key).or_insert_with(|| self.source.biomes(key.0, key.1));
         c[((y << 4) | ((qz & 3) << 2) | (qx & 3)) as usize]
     }
 
@@ -65,12 +62,7 @@ const BIOME_CACHE: usize = 2048;
 const TERRAIN_CACHE: usize = 128;
 const DECORATION_CACHE: usize = 1024;
 
-fn cached<T: Clone>(
-    m: &Mutex<FxHashMap<(i32, i32), T>>,
-    key: (i32, i32),
-    max: usize,
-    make: impl FnOnce() -> T,
-) -> T {
+fn cached<T: Clone>(m: &Mutex<FxHashMap<(i32, i32), T>>, key: (i32, i32), max: usize, make: impl FnOnce() -> T) -> T {
     if let Some(v) = m.lock().get(&key) {
         return v.clone();
     }
@@ -98,17 +90,10 @@ impl Generator {
         for name in ["cave", "cave_extra_underground", "canyon", "nether_cave"] {
             carvers.insert(name, Carver::parse(name, noise.min_y, noise.height));
         }
-        let name = if dim == Dimension::Overworld {
-            "overworld"
-        } else {
-            "nether"
-        };
+        let name = if dim == Dimension::Overworld { "overworld" } else { "nether" };
         let steps = features_per_step(&noise.biomes.possible(name));
         let structures = Structures::new(&noise, structures);
-        let region_random = noise
-            .random
-            .from_hash_of("minecraft:worldgen_region_random")
-            .fork_positional();
+        let region_random = noise.random.from_hash_of("minecraft:worldgen_region_random").fork_positional();
         Generator {
             noise,
             carvers,
@@ -126,8 +111,7 @@ impl Generator {
         if let Some(b) = self.biome_cache.lock().get(&(cx, cz)) {
             return b.clone();
         }
-        let b: Arc<[u8]> =
-            with_lanes(&self.noise.graph, |l| self.noise.fill_biomes(l, cx, cz)).into();
+        let b: Arc<[u8]> = with_lanes(&self.noise.graph, |l| self.noise.fill_biomes(l, cx, cz)).into();
         let mut c = self.biome_cache.lock();
         if c.len() >= BIOME_CACHE {
             c.clear();
@@ -146,12 +130,8 @@ impl Generator {
         if stage == Stage::Noise {
             return chunk;
         }
-        let mut region = BiomeRegion {
-            source: self,
-            chunks: FxHashMap::default(),
-        };
-        st.surface
-            .build(&mut nc, &mut chunk, &mut |p| region.block(p));
+        let mut region = BiomeRegion { source: self, chunks: FxHashMap::default() };
+        st.surface.build(&mut nc, &mut chunk, &mut |p| region.block(p));
         if stage == Stage::Surface {
             return chunk;
         }
@@ -178,9 +158,7 @@ impl Generator {
     /// `ChunkGenerator.applyBiomeDecoration` of one chunk against its carved neighbourhood.
     pub fn decoration(&self, cx: i32, cz: i32) -> Arc<Decoration> {
         cached(&self.decoration_cache, (cx, cz), DECORATION_CACHE, || {
-            let chunks = (-1..=1)
-                .flat_map(|x| (-1..=1).map(move |z| (x, z)))
-                .map(|(x, z)| self.carved(cx + x, cz + z));
+            let chunks = (-1..=1).flat_map(|x| (-1..=1).map(move |z| (x, z))).map(|(x, z)| self.carved(cx + x, cz + z));
             let mut region = Region::new(self, cx, cz, chunks.collect());
             self.decorate(&mut region, cx, cz);
             Arc::new(region.into_decoration())
@@ -188,13 +166,7 @@ impl Generator {
     }
 
     /// Decorate one chunk against explicit neighbour chunks (diagnostics, order experiments).
-    pub fn decorate_with(
-        &self,
-        cx: i32,
-        cz: i32,
-        chunks: Vec<Arc<Proto>>,
-        trace: bool,
-    ) -> (Decoration, Vec<TraceEntry>) {
+    pub fn decorate_with(&self, cx: i32, cz: i32, chunks: Vec<Arc<Proto>>, trace: bool) -> (Decoration, Vec<TraceEntry>) {
         let mut region = Region::new(self, cx, cz, chunks);
         region.trace = trace.then(Vec::new);
         self.decorate(&mut region, cx, cz);
@@ -204,9 +176,7 @@ impl Generator {
 
     /// Every block write of decorating a chunk with the feature that made it (diagnostics).
     pub fn trace(&self, cx: i32, cz: i32) -> Vec<TraceEntry> {
-        let chunks = (-1..=1)
-            .flat_map(|x| (-1..=1).map(move |z| (x, z)))
-            .map(|(x, z)| self.carved(cx + x, cz + z));
+        let chunks = (-1..=1).flat_map(|x| (-1..=1).map(move |z| (x, z))).map(|(x, z)| self.carved(cx + x, cz + z));
         let mut region = Region::new(self, cx, cz, chunks.collect());
         region.trace = Some(Vec::new());
         self.decorate(&mut region, cx, cz);
@@ -257,11 +227,7 @@ impl Generator {
             let features = self.steps.get(step).unwrap_or(&none);
             for (i, name) in features.iter().enumerate() {
                 let used = (0..biome::BIOME_COUNT as u8).any(|b| {
-                    present >> b & 1 != 0
-                        && biome::info(b)
-                            .features
-                            .get(step)
-                            .is_some_and(|f| f.contains(name))
+                    present >> b & 1 != 0 && biome::info(b).features.get(step).is_some_and(|f| f.contains(name))
                 });
                 if used {
                     l.current = name;
@@ -284,23 +250,16 @@ impl Generator {
                     c.set(p.x, p.y, p.z, *st);
                     c.block_entities.retain(|b| b.pos != *p);
                 }
-                c.block_entities
-                    .extend(d.block_entities.iter().filter(|b| mine(&b.pos)).cloned());
+                c.block_entities.extend(d.block_entities.iter().filter(|b| mine(&b.pos)).cloned());
                 c.entities.extend(
                     d.entities
                         .iter()
-                        .filter(|e| {
-                            (e.pos[0].floor() as i32) >> 4 == cx
-                                && (e.pos[2].floor() as i32) >> 4 == cz
-                        })
+                        .filter(|e| (e.pos[0].floor() as i32) >> 4 == cx && (e.pos[2].floor() as i32) >> 4 == cz)
                         .cloned(),
                 );
-                c.post_process
-                    .extend(d.post_process.iter().filter(|p| mine(p)));
-                c.fluid_ticks
-                    .extend(d.fluid_ticks.iter().filter(|t| mine(&t.0)));
-                c.block_ticks
-                    .extend(d.block_ticks.iter().filter(|t| mine(&t.0)));
+                c.post_process.extend(d.post_process.iter().filter(|p| mine(p)));
+                c.fluid_ticks.extend(d.fluid_ticks.iter().filter(|t| mine(&t.0)));
+                c.block_ticks.extend(d.block_ticks.iter().filter(|t| mine(&t.0)));
             }
         }
         c

@@ -20,23 +20,11 @@ pub struct Weight<K> {
 
 impl<K: Copy> Weight<K> {
     pub const fn new(kind: K, weight: i32, max: i32) -> Self {
-        Weight {
-            kind,
-            weight,
-            max,
-            placed: 0,
-            row: false,
-        }
+        Weight { kind, weight, max, placed: 0, row: false }
     }
 
     pub const fn in_row(self) -> Self {
-        Weight {
-            kind: self.kind,
-            weight: self.weight,
-            max: self.max,
-            placed: self.placed,
-            row: true,
-        }
+        Weight { kind: self.kind, weight: self.weight, max: self.max, placed: self.placed, row: true }
     }
 
     pub fn valid(&self) -> bool {
@@ -50,14 +38,8 @@ impl<K: Copy> Weight<K> {
 }
 
 /// `findCollisionPiece`: index of the first intersecting box.
-pub fn collision<'a>(
-    boxes: impl Iterator<Item = &'a BoundingBox>,
-    b: &BoundingBox,
-) -> Option<usize> {
-    boxes
-        .enumerate()
-        .find(|(_, o)| o.intersects(b))
-        .map(|e| e.0)
+pub fn collision<'a>(boxes: impl Iterator<Item = &'a BoundingBox>, b: &BoundingBox) -> Option<usize> {
+    boxes.enumerate().find(|(_, o)| o.intersects(b)).map(|e| e.0)
 }
 
 type Exit = ((i32, i32, i32), Dir);

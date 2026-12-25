@@ -1,7 +1,7 @@
 //! Content-addressed Copy-on-Write 16x16x16 ChunkSections with global cross-tenant deduplication.
 
-use crate::SECTION_VOLUME;
 use crate::blocks;
+use crate::SECTION_VOLUME;
 use atomic_protocol::types::PacketWriter;
 use dashmap::DashMap;
 use rustc_hash::FxBuildHasher;
@@ -130,11 +130,7 @@ impl ChunkSection {
         let idx = Self::block_index(lx, ly, lz);
         match &self.storage {
             SectionStorage::Uniform(b) => *b,
-            SectionStorage::Paletted {
-                bits,
-                palette,
-                data,
-            } => {
+            SectionStorage::Paletted { bits, palette, data } => {
                 let per_word = 64 / (*bits as usize);
                 let word = idx / per_word;
                 let shift = (idx % per_word) * (*bits as usize);
@@ -162,11 +158,7 @@ impl ChunkSection {
     pub fn to_dense(&self) -> [u16; SECTION_VOLUME] {
         match &self.storage {
             SectionStorage::Uniform(b) => [*b; SECTION_VOLUME],
-            SectionStorage::Paletted {
-                bits,
-                palette,
-                data,
-            } => {
+            SectionStorage::Paletted { bits, palette, data } => {
                 let mut out = [0u16; SECTION_VOLUME];
                 let per_word = 64 / (*bits as usize);
                 let mask = (1u64 << *bits) - 1;
@@ -185,7 +177,9 @@ impl ChunkSection {
     pub fn heap_bytes(&self) -> usize {
         match &self.storage {
             SectionStorage::Uniform(_) => 0,
-            SectionStorage::Paletted { palette, data, .. } => palette.len() * 2 + data.len() * 8,
+            SectionStorage::Paletted { palette, data, .. } => {
+                palette.len() * 2 + data.len() * 8
+            }
             SectionStorage::Direct(_) => SECTION_VOLUME * 2,
         }
     }
@@ -199,11 +193,7 @@ impl ChunkSection {
                 buf.push(0);
                 buf.extend_from_slice(&b.to_le_bytes());
             }
-            SectionStorage::Paletted {
-                bits,
-                palette,
-                data,
-            } => {
+            SectionStorage::Paletted { bits, palette, data } => {
                 buf.push(1);
                 buf.push(*bits);
                 for &p in palette.iter() {
@@ -235,11 +225,7 @@ impl ChunkSection {
                 // Wait: in 1.21.5+ / 1.21.8 (proto 772), PalettedContainer writes ONLY data_array longs without length prefix!
                 // Wait: for bits_per_entry == 0, 0 longs are written!
             }
-            SectionStorage::Paletted {
-                bits,
-                palette,
-                data,
-            } => {
+            SectionStorage::Paletted { bits, palette, data } => {
                 let wire_bits = (*bits).max(4); // MC indirect block palette min bits = 4
                 w.write_u8(wire_bits);
                 w.write_varint(palette.len() as i32);

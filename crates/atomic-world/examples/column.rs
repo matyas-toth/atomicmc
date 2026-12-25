@@ -1,14 +1,10 @@
 //! Print reference vs generated blocks of columns. Usage: column <dump> x,z,y0,y1 ...
-use atomic_world::Dimension;
 use atomic_world::worldgen::pipeline::Generator;
+use atomic_world::Dimension;
 
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
-    let stem = std::path::Path::new(&a[0])
-        .file_stem()
-        .unwrap()
-        .to_string_lossy()
-        .into_owned();
+    let stem = std::path::Path::new(&a[0]).file_stem().unwrap().to_string_lossy().into_owned();
     let p: Vec<&str> = stem.split('_').collect();
     let dim = match p[0] {
         "overworld" => Dimension::Overworld,
@@ -45,14 +41,7 @@ fn main() {
                         }
                     }
                     let got = c.blocks[k];
-                    println!(
-                        "{} {y:4} {} | {} | {} | {}",
-                        if want == got { ' ' } else { '*' },
-                        n(want),
-                        n(got),
-                        n(t.blocks[k]),
-                        by.join(" ")
-                    );
+                    println!("{} {y:4} {} | {} | {} | {}", if want == got { ' ' } else { '*' }, n(want), n(got), n(t.blocks[k]), by.join(" "));
                 }
             }
             at += vol * 2;

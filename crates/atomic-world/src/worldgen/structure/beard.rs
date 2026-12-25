@@ -26,20 +26,13 @@ impl Beardifier {
     /// `forStructuresInChunk`.
     pub fn new(refs: &References, cx: i32, cz: i32) -> Self {
         let (x0, z0) = (cx * 16, cz * 16);
-        let mut b = Beardifier {
-            rigids: Vec::new(),
-            junctions: Vec::new(),
-            y: (i32::MAX, i32::MIN),
-        };
+        let mut b = Beardifier { rigids: Vec::new(), junctions: Vec::new(), y: (i32::MAX, i32::MIN) };
         for (def, starts) in refs {
             if def.adapt == Adapt::None {
                 continue;
             }
             for piece in starts.iter().flat_map(|s| &s.pieces) {
-                if !piece
-                    .bb
-                    .intersects_xz(x0 - 12, z0 - 12, x0 + 15 + 12, z0 + 15 + 12)
-                {
+                if !piece.bb.intersects_xz(x0 - 12, z0 - 12, x0 + 15 + 12, z0 + 15 + 12) {
                     continue;
                 }
                 match piece.body.pool() {
@@ -63,11 +56,7 @@ impl Beardifier {
 
     fn rigid(&mut self, bb: BoundingBox, adapt: Adapt, delta: i32) {
         self.y = (self.y.0.min(bb.min.y - 13), self.y.1.max(bb.max.y + 13));
-        self.rigids.push(Rigid {
-            bb,
-            adapt,
-            ground: bb.min.y + delta,
-        });
+        self.rigids.push(Rigid { bb, adapt, ground: bb.min.y + delta });
     }
 }
 

@@ -119,14 +119,7 @@ impl<'a> Ctx<'a> {
     pub fn new(source: &'a Generator, cx: i32, cz: i32) -> Self {
         let mut r = WorldgenRandom::legacy(0);
         r.set_large_feature_seed(source.noise.seed, cx, cz);
-        Ctx {
-            source,
-            cx,
-            cz,
-            r,
-            columns: FxHashMap::default(),
-            chunks: FxHashMap::default(),
-        }
+        Ctx { source, cx, cz, r, columns: FxHashMap::default(), chunks: FxHashMap::default() }
     }
 
     pub fn noise(&self) -> &'a NoiseState {
@@ -152,10 +145,7 @@ impl<'a> Ctx<'a> {
             return c.clone();
         }
         let st = &self.source.noise;
-        let n = self
-            .chunks
-            .entry((x >> 4, z >> 4))
-            .or_insert_with(|| NoiseChunk::new(st, x >> 4, z >> 4));
+        let n = self.chunks.entry((x >> 4, z >> 4)).or_insert_with(|| NoiseChunk::new(st, x >> 4, z >> 4));
         let c = Rc::new(n.column(x, z));
         self.columns.insert((x, z), c.clone());
         c
@@ -165,11 +155,7 @@ impl<'a> Ctx<'a> {
     pub fn column_block(&mut self, x: i32, y: i32, z: i32) -> u16 {
         let i = y - self.source.noise.min_y;
         let c = self.column(x, z);
-        if i < 0 {
-            0
-        } else {
-            c.get(i as usize).copied().unwrap_or(0)
-        }
+        if i < 0 { 0 } else { c.get(i as usize).copied().unwrap_or(0) }
     }
 
     /// `getFirstFreeHeight` (= `getBaseHeight`).
@@ -208,9 +194,7 @@ impl<'a> Ctx<'a> {
     }
 
     pub fn biome(&self, p: BlockPos) -> u8 {
-        self.source
-            .noise
-            .biome_at_quart(p.x >> 2, p.y >> 2, p.z >> 2)
+        self.source.noise.biome_at_quart(p.x >> 2, p.y >> 2, p.z >> 2)
     }
 
     /// `ChunkPos.getMiddleBlockX/Z`.
@@ -264,23 +248,14 @@ pub fn defs() -> &'static [Def] {
                     "encapsulate" => Adapt::Encapsulate,
                     _ => Adapt::None,
                 };
-                Some(Def {
-                    name,
-                    step,
-                    index,
-                    adapt,
-                    biomes: biome_mask(&v["biomes"]),
-                    shape: shape(v)?,
-                })
+                Some(Def { name, step, index, adapt, biomes: biome_mask(&v["biomes"]), shape: shape(v)? })
             })
             .collect()
     })
 }
 
 fn biome_mask(v: &'static Value) -> u128 {
-    holder_set("worldgen/biome", v)
-        .into_iter()
-        .fold(0, |m, b| m | 1 << biome::biome_id(b))
+    holder_set("worldgen/biome", v).into_iter().fold(0, |m, b| m | 1 << biome::biome_id(b))
 }
 
 fn shape(v: &'static Value) -> Option<Box<dyn Shape>> {
@@ -290,16 +265,12 @@ fn shape(v: &'static Value) -> Option<Box<dyn Shape>> {
         "igloo" => Box::new(templates::Igloo),
         "nether_fossil" => Box::new(templates::NetherFossil(v)),
         "ocean_ruin" => Box::new(templates::OceanRuin::parse(v)),
-        "shipwreck" => Box::new(templates::Shipwreck {
-            beached: v["is_beached"].as_bool().unwrap_or(false),
-        }),
+        "shipwreck" => Box::new(templates::Shipwreck { beached: v["is_beached"].as_bool().unwrap_or(false) }),
         "ruined_portal" => Box::new(templates::RuinedPortal::parse(v)),
         "end_city" => Box::new(templates::EndCity),
         "desert_pyramid" => Box::new(scattered::Scattered::DesertPyramid),
         "jungle_temple" => Box::new(scattered::Scattered::JungleTemple),
-        "mineshaft" => Box::new(mineshaft::Mineshaft {
-            mesa: str_of(&v["mineshaft_type"]) == "mesa",
-        }),
+        "mineshaft" => Box::new(mineshaft::Mineshaft { mesa: str_of(&v["mineshaft_type"]) == "mesa" }),
         "fortress" => Box::new(fortress::Fortress),
         "ocean_monument" => Box::new(monument::Monument),
         "stronghold" => Box::new(stronghold::Stronghold),
@@ -309,17 +280,8 @@ fn shape(v: &'static Value) -> Option<Box<dyn Shape>> {
 }
 
 enum Placement {
-    Spread {
-        spacing: i32,
-        separation: i32,
-        triangular: bool,
-    },
-    Rings {
-        distance: i32,
-        spread: i32,
-        count: i32,
-        biomes: u128,
-    },
+    Spread { spacing: i32, separation: i32, triangular: bool },
+    Rings { distance: i32, spread: i32, count: i32, biomes: u128 },
 }
 
 enum Reducer {
@@ -373,19 +335,14 @@ fn sets() -> &'static [Set] {
                         "legacy_type_3" => Reducer::Type3,
                         _ => Reducer::Default,
                     },
-                    exclusion: p
-                        .get("exclusion_zone")
-                        .map(|e| (str_of(&e["other_set"]), i32_of(&e["chunk_count"]))),
+                    exclusion: p.get("exclusion_zone").map(|e| (str_of(&e["other_set"]), i32_of(&e["chunk_count"]))),
                     entries: v["structures"]
                         .as_array()
                         .unwrap()
                         .iter()
                         .filter_map(|e| {
                             let n = str_of(&e["structure"]);
-                            Some((
-                                defs().iter().position(|d| d.name == n)?,
-                                i32_of(&e["weight"]),
-                            ))
+                            Some((defs().iter().position(|d| d.name == n)?, i32_of(&e["weight"])))
                         })
                         .collect(),
                 }
@@ -422,44 +379,23 @@ pub type References = Vec<(&'static Def, Vec<Arc<Start>>)>;
 impl Structures {
     pub fn new(st: &NoiseState, enabled: bool) -> Self {
         let name = match &st.biomes {
-            BiomeSource::MultiNoise(p)
-                if std::ptr::eq(*p, super::biome::ParameterList::nether()) =>
-            {
-                "nether"
-            }
+            BiomeSource::MultiNoise(p) if std::ptr::eq(*p, super::biome::ParameterList::nether()) => "nether",
             _ => "overworld",
         };
-        let possible = st
-            .biomes
-            .possible(name)
-            .into_iter()
-            .fold(0u128, |m, b| m | 1 << b);
+        let possible = st.biomes.possible(name).into_iter().fold(0u128, |m, b| m | 1 << b);
         let sets: Vec<&'static Set> = if enabled {
-            sets()
-                .iter()
-                .filter(|s| s.entries.iter().any(|e| defs()[e.0].biomes & possible != 0))
-                .collect()
+            sets().iter().filter(|s| s.entries.iter().any(|e| defs()[e.0].biomes & possible != 0)).collect()
         } else {
             Vec::new()
         };
         let rings = sets
             .iter()
             .find_map(|s| match s.placement {
-                Placement::Rings {
-                    distance,
-                    spread,
-                    count,
-                    ..
-                } => Some(ring_slots(st.seed, distance, spread, count)),
+                Placement::Rings { distance, spread, count, .. } => Some(ring_slots(st.seed, distance, spread, count)),
                 _ => None,
             })
             .unwrap_or_default();
-        Structures {
-            seed: st.seed,
-            sets,
-            rings: Mutex::new(rings),
-            starts: Mutex::default(),
-        }
+        Structures { seed: st.seed, sets, rings: Mutex::new(rings), starts: Mutex::default() }
     }
 
     pub fn enabled(&self) -> bool {
@@ -480,11 +416,7 @@ impl Structures {
 
     fn in_grid(&self, g: &NoiseState, s: &Set, x: i32, z: i32) -> bool {
         match s.placement {
-            Placement::Spread {
-                spacing,
-                separation,
-                ..
-            } => {
+            Placement::Spread { spacing, separation, .. } => {
                 if spacing == 1 && separation == 0 {
                     return true;
                 }
@@ -612,9 +544,7 @@ impl Structures {
         for x in cx - 8..=cx + 8 {
             for z in cz - 8..=cz + 8 {
                 for s in self.starts(g, x, z).iter() {
-                    if s.bb
-                        .intersects_xz(cx * 16, cz * 16, cx * 16 + 15, cz * 16 + 15)
-                    {
+                    if s.bb.intersects_xz(cx * 16, cz * 16, cx * 16 + 15, cz * 16 + 15) {
                         found.push(s.clone());
                     }
                 }
@@ -622,23 +552,10 @@ impl Structures {
         }
         let mut out: References = Vec::new();
         for d in defs() {
-            let v: Vec<Arc<Start>> = found
-                .iter()
-                .filter(|s| std::ptr::eq(s.def, d))
-                .cloned()
-                .collect();
+            let v: Vec<Arc<Start>> = found.iter().filter(|s| std::ptr::eq(s.def, d)).cloned().collect();
             if !v.is_empty() {
-                let keys: Vec<i64> = v
-                    .iter()
-                    .map(|s| s.cx as u32 as i64 | (s.cz as i64) << 32)
-                    .collect();
-                out.push((
-                    d,
-                    long_set_order(&keys)
-                        .into_iter()
-                        .map(|i| v[i].clone())
-                        .collect(),
-                ));
+                let keys: Vec<i64> = v.iter().map(|s| s.cx as u32 as i64 | (s.cz as i64) << 32).collect();
+                out.push((d, long_set_order(&keys).into_iter().map(|i| v[i].clone()).collect()));
             }
         }
         out
@@ -668,11 +585,7 @@ impl Structures {
                     let f = self.resolve(&g.noise, r, biomes);
                     let p = BlockPos::new(f.0 * 16 + 8, 32, f.1 * 16 + 8);
                     if best.is_none_or(|b| dist(p) < b.0) {
-                        best = Some((
-                            dist(p),
-                            BlockPos::new(f.0 * 16, 0, f.1 * 16),
-                            defs()[s.entries[0].0].name,
-                        ));
+                        best = Some((dist(p), BlockPos::new(f.0 * 16, 0, f.1 * 16), defs()[s.entries[0].0].name));
                     }
                 }
             }
@@ -691,12 +604,7 @@ impl Structures {
                             continue;
                         }
                         let (qx, qz) = (cx + spacing * i, cz + spacing * k);
-                        let (sx, sz) = spread_chunk(
-                            self.seed,
-                            s,
-                            qx.div_euclid(spacing),
-                            qz.div_euclid(spacing),
-                        );
+                        let (sx, sz) = spread_chunk(self.seed, s, qx.div_euclid(spacing), qz.div_euclid(spacing));
                         if !self.is_start(&g.noise, s, sx, sz) {
                             continue;
                         }
@@ -724,23 +632,14 @@ impl Structures {
 
 /// `RandomSpreadStructurePlacement.getPotentialStructureChunk` for a grid region.
 fn spread_chunk(seed: i64, s: &Set, rx: i32, rz: i32) -> (i32, i32) {
-    let Placement::Spread {
-        spacing,
-        separation,
-        triangular,
-    } = s.placement
-    else {
+    let Placement::Spread { spacing, separation, triangular } = s.placement else {
         return (i32::MIN, i32::MIN);
     };
     let mut r = WorldgenRandom::legacy(0);
     r.set_large_feature_with_salt(seed, rx, rz, s.salt);
     let n = spacing - separation;
     let mut eval = || {
-        if triangular {
-            (r.next_int(n) + r.next_int(n)) / 2
-        } else {
-            r.next_int(n)
-        }
+        if triangular { (r.next_int(n) + r.next_int(n)) / 2 } else { r.next_int(n) }
     };
     let (a, b) = (eval(), eval());
     (rx * spacing + a, rz * spacing + b)
@@ -754,16 +653,11 @@ fn ring_slots(seed: i64, distance: i32, mut spread: i32, count: i32) -> Vec<Ring
     let (mut i, mut ring) = (0, 0);
     let mut out = Vec::with_capacity(count as usize);
     for n in 0..count {
-        let d1 = (4 * distance + distance * ring * 6) as f64
-            + (r.next_f64() - 0.5) * (distance as f64 * 2.5);
+        let d1 = (4 * distance + distance * ring * 6) as f64 + (r.next_f64() - 0.5) * (distance as f64 * 2.5);
         // Math.round
         let x = (d.cos() * d1 + 0.5).floor() as i32;
         let z = (d.sin() * d1 + 0.5).floor() as i32;
-        out.push(Ring {
-            chunk: (x, z),
-            random: r.fork(),
-            found: None,
-        });
+        out.push(Ring { chunk: (x, z), random: r.fork(), found: None });
         d += PI * 2.0 / spread as f64;
         i += 1;
         if i == spread {
@@ -786,18 +680,8 @@ fn generate(g: &Generator, d: &'static Def, cx: i32, cz: i32) -> Option<Arc<Star
     }
     let pieces = build(&mut c);
     let bb = BoundingBox::union(pieces.iter().map(|p| &p.bb))?;
-    let bb = if d.adapt == Adapt::None {
-        bb
-    } else {
-        bb.inflated(12, 12, 12)
-    };
-    Some(Arc::new(Start {
-        def: d,
-        cx,
-        cz,
-        pieces,
-        bb,
-    }))
+    let bb = if d.adapt == Adapt::None { bb } else { bb.inflated(12, 12, 12) };
+    Some(Arc::new(Start { def: d, cx, cz, pieces, bb }))
 }
 
 /// Iteration order of a fastutil `LongOpenHashSet` after inserting `keys` in order.
@@ -838,7 +722,5 @@ fn long_set_order(keys: &[i64]) -> Vec<usize> {
             }
         }
     }
-    zero.into_iter()
-        .chain(table.into_iter().rev().filter(|i| *i != EMPTY))
-        .collect()
+    zero.into_iter().chain(table.into_iter().rev().filter(|i| *i != EMPTY)).collect()
 }

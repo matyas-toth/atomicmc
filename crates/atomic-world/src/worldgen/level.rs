@@ -86,9 +86,7 @@ pub fn between(a: BlockPos, b: BlockPos) -> impl Iterator<Item = BlockPos> {
         BlockPos::new(a.x.min(b.x), a.y.min(b.y), a.z.min(b.z)),
         BlockPos::new(a.x.max(b.x), a.y.max(b.y), a.z.max(b.z)),
     );
-    (lo.z..=hi.z).flat_map(move |z| {
-        (lo.y..=hi.y).flat_map(move |y| (lo.x..=hi.x).map(move |x| BlockPos::new(x, y, z)))
-    })
+    (lo.z..=hi.z).flat_map(move |z| (lo.y..=hi.y).flat_map(move |y| (lo.x..=hi.x).map(move |x| BlockPos::new(x, y, z))))
 }
 
 /// `BlockPos.withinManhattan`.

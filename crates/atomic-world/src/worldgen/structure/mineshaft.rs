@@ -72,12 +72,7 @@ impl Builder {
             if !self.free(&bb) {
                 return None;
             }
-            (
-                Part::Crossing {
-                    tall: bb.span()[1] > 3,
-                },
-                bb,
-            )
+            (Part::Crossing { tall: bb.span()[1] > 3 }, bb)
         } else if n >= 70 {
             // findStairs
             let bb = boxed(
@@ -111,22 +106,9 @@ impl Builder {
             let rails = r.next_int(3) == 0;
             let spider = !rails && r.next_int(23) == 0;
             let s = bb.span();
-            (
-                Part::Corridor {
-                    rails,
-                    spider,
-                    sections: if d.axis() == 2 { s[2] } else { s[0] } / 5,
-                },
-                bb,
-            )
+            (Part::Corridor { rails, spider, sections: if d.axis() == 2 { s[2] } else { s[0] } / 5 }, bb)
         };
-        Some(Shaft {
-            mesa: self.mesa,
-            part,
-            bb,
-            facing: d,
-            depth,
-        })
+        Some(Shaft { mesa: self.mesa, part, bb, facing: d, depth })
     }
 
     /// `generateAndAddPiece`; returns the box of the new piece.
@@ -144,25 +126,14 @@ impl Builder {
 
     /// `addChildren`.
     fn children(&mut self, r: Rand, i: usize) {
-        let Shaft {
-            part,
-            bb,
-            facing,
-            depth,
-            ..
-        } = self.parts[i].clone();
+        let Shaft { part, bb, facing, depth, .. } = self.parts[i].clone();
         let (a, b) = (bb.min, bb.max);
         match part {
             Part::Room(_) => {
                 let s = bb.span();
                 let h = (s[1] - 4).max(1);
                 let mut boxes = Vec::new();
-                for (d, len) in [
-                    (Dir::North, s[0]),
-                    (Dir::South, s[0]),
-                    (Dir::West, s[2]),
-                    (Dir::East, s[2]),
-                ] {
+                for (d, len) in [(Dir::North, s[0]), (Dir::South, s[0]), (Dir::West, s[2]), (Dir::East, s[2])] {
                     let mut n = 0;
                     while n < len {
                         n += r.next_int(len);
@@ -211,11 +182,7 @@ impl Builder {
                 self.add(r, at, d, depth);
                 if depth < 8 {
                     let along_x = facing.axis() == 0;
-                    let (mut i, end) = if along_x {
-                        (a.x + 3, b.x)
-                    } else {
-                        (a.z + 3, b.z)
-                    };
+                    let (mut i, end) = if along_x { (a.x + 3, b.x) } else { (a.z + 3, b.z) };
                     while i + 3 <= end {
                         let n = r.next_int(5);
                         if along_x {
@@ -282,21 +249,14 @@ impl Shape for Mineshaft {
             facing: Dir::North,
             depth: 0,
         };
-        let mut b = Builder {
-            mesa: self.mesa,
-            parts: vec![room],
-        };
+        let mut b = Builder { mesa: self.mesa, parts: vec![room] };
         b.children(&mut c.r, 0);
         let all = BoundingBox::union(b.parts.iter().map(|p| &p.bb)).unwrap();
         let dy = if self.mesa {
             let m = all.center();
             let sea = c.sea_level();
             let h = c.first_free(m.x, m.z, HeightmapKind::WorldSurfaceWg);
-            let y = if h <= sea {
-                sea
-            } else {
-                c.r.next_between(sea, h)
-            };
+            let y = if h <= sea { sea } else { c.r.next_between(sea, h) };
             y - m.y
         } else {
             below_sea_level(&all, c, 10)
@@ -310,10 +270,7 @@ impl Shape for Mineshaft {
                     if let Part::Room(e) = &mut p.part {
                         e.iter_mut().for_each(|e| *e = e.moved(0, dy, 0));
                     }
-                    Piece {
-                        bb: p.bb,
-                        body: Box::new(p) as Box<dyn Body>,
-                    }
+                    Piece { bb: p.bb, body: Box::new(p) as Box<dyn Body> }
                 })
                 .collect()
         };
@@ -326,44 +283,23 @@ impl Shaft {
         st(if self.mesa { "dark_oak_log" } else { "oak_log" })
     }
     fn planks(&self) -> u16 {
-        st(if self.mesa {
-            "dark_oak_planks"
-        } else {
-            "oak_planks"
-        })
+        st(if self.mesa { "dark_oak_planks" } else { "oak_planks" })
     }
     fn fence(&self) -> u16 {
-        st(if self.mesa {
-            "dark_oak_fence"
-        } else {
-            "oak_fence"
-        })
+        st(if self.mesa { "dark_oak_fence" } else { "oak_fence" })
     }
 }
 
 /// `isInInvalidLocation`.
 fn invalid(d: &mut Draw) -> bool {
     let (b, o) = (d.bb, d.p.area);
-    let lo = BlockPos::new(
-        (b.min.x - 1).max(o.min.x),
-        (b.min.y - 1).max(o.min.y),
-        (b.min.z - 1).max(o.min.z),
-    );
-    let hi = BlockPos::new(
-        (b.max.x + 1).min(o.max.x),
-        (b.max.y + 1).min(o.max.y),
-        (b.max.z + 1).min(o.max.z),
-    );
+    let lo = BlockPos::new((b.min.x - 1).max(o.min.x), (b.min.y - 1).max(o.min.y), (b.min.z - 1).max(o.min.z));
+    let hi = BlockPos::new((b.max.x + 1).min(o.max.x), (b.max.y + 1).min(o.max.y), (b.max.z + 1).min(o.max.z));
     let c = BlockPos::new((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, (lo.z + hi.z) / 2);
     if super::super::biome::biome_name(d.p.l.biome(c)) == "deep_dark" {
         return true;
     }
-    let wet = |x: i32, y: i32, z: i32| {
-        matches!(
-            bname(d.p.l.get_block(BlockPos::new(x, y, z))),
-            "water" | "lava"
-        )
-    };
+    let wet = |x: i32, y: i32, z: i32| matches!(bname(d.p.l.get_block(BlockPos::new(x, y, z))), "water" | "lava");
     (lo.x..=hi.x).any(|x| (lo.z..=hi.z).any(|z| wet(x, lo.y, z) || wet(x, hi.y, z)))
         || (lo.x..=hi.x).any(|x| (lo.y..=hi.y).any(|y| wet(x, y, lo.z) || wet(x, y, hi.z)))
         || (lo.z..=hi.z).any(|z| (lo.y..=hi.y).any(|y| wet(lo.x, y, z) || wet(hi.x, y, z)))
@@ -420,29 +356,9 @@ impl Body for Shaft {
         let (a, b) = (bb.min, bb.max);
         match &self.part {
             Part::Room(entrances) => {
-                d.fill(
-                    a.x,
-                    a.y + 1,
-                    a.z,
-                    b.x,
-                    (a.y + 3).min(b.y),
-                    b.z,
-                    air,
-                    air,
-                    false,
-                );
+                d.fill(a.x, a.y + 1, a.z, b.x, (a.y + 3).min(b.y), b.z, air, air, false);
                 for e in entrances {
-                    d.fill(
-                        e.min.x,
-                        e.max.y - 2,
-                        e.min.z,
-                        e.max.x,
-                        e.max.y,
-                        e.max.z,
-                        air,
-                        air,
-                        false,
-                    );
+                    d.fill(e.min.x, e.max.y - 2, e.min.z, e.max.x, e.max.y, e.max.z, air, air, false);
                 }
                 d.half_sphere(a.x, a.y + 4, a.z, b.x, b.y, b.z, air, false);
             }
@@ -452,28 +368,13 @@ impl Body for Shaft {
                     d.fill(a.x, a.y, a.z + 1, b.x, a.y + 2, b.z - 1, air, air, false);
                     d.fill(a.x + 1, b.y - 2, a.z, b.x - 1, b.y, b.z, air, air, false);
                     d.fill(a.x, b.y - 2, a.z + 1, b.x, b.y, b.z - 1, air, air, false);
-                    d.fill(
-                        a.x + 1,
-                        a.y + 3,
-                        a.z + 1,
-                        b.x - 1,
-                        a.y + 3,
-                        b.z - 1,
-                        air,
-                        air,
-                        false,
-                    );
+                    d.fill(a.x + 1, a.y + 3, a.z + 1, b.x - 1, a.y + 3, b.z - 1, air, air, false);
                 } else {
                     d.fill(a.x + 1, a.y, a.z, b.x - 1, b.y, b.z, air, air, false);
                     d.fill(a.x, a.y, a.z + 1, b.x, b.y, b.z - 1, air, air, false);
                 }
                 let planks = self.planks();
-                for (x, z) in [
-                    (a.x + 1, a.z + 1),
-                    (a.x + 1, b.z - 1),
-                    (b.x - 1, a.z + 1),
-                    (b.x - 1, b.z - 1),
-                ] {
+                for (x, z) in [(a.x + 1, a.z + 1), (a.x + 1, b.z - 1), (b.x - 1, a.z + 1), (b.x - 1, b.z - 1)] {
                     // placeSupportPillar
                     if !d.get(x, b.y + 1, z).air() {
                         d.fill(x, a.y, z, x, b.y, z, planks, air, false);
@@ -489,24 +390,10 @@ impl Body for Shaft {
                 d.fill(0, 5, 0, 2, 7, 1, air, air, false);
                 d.fill(0, 0, 7, 2, 2, 8, air, air, false);
                 for i in 0..5 {
-                    d.fill(
-                        0,
-                        5 - i - (i < 4) as i32,
-                        2 + i,
-                        2,
-                        7 - i,
-                        2 + i,
-                        air,
-                        air,
-                        false,
-                    );
+                    d.fill(0, 5 - i - (i < 4) as i32, 2 + i, 2, 7 - i, 2 + i, air, air, false);
                 }
             }
-            Part::Corridor {
-                rails,
-                spider,
-                sections,
-            } => self.corridor(d, *rails, *spider, *sections),
+            Part::Corridor { rails, spider, sections } => self.corridor(d, *rails, *spider, *sections),
         }
     }
 }
@@ -576,11 +463,7 @@ impl Shaft {
         if !d.inside(q) || !d.p.l.get_block(q).air() || d.p.l.get_block(up(q, -1)).air() {
             return;
         }
-        let shape = if d.r().next_bool() {
-            "north_south"
-        } else {
-            "east_west"
-        };
+        let shape = if d.r().next_bool() { "north_south" } else { "east_west" };
         d.put(st("rail").with("shape", shape), x, y, z);
         let seed = d.r().next_i64();
         d.p.l.add_entity(

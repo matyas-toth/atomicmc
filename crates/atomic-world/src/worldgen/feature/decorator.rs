@@ -1,12 +1,12 @@
 //! `TreeDecorator`s.
 
 use super::super::data::{f32_of, i32_of, strip};
-use super::super::level::{HeightmapKind, PosSet, Rand, WorldGenLevel, between, off, shuffle, up};
+use super::super::level::{between, off, shuffle, up, HeightmapKind, PosSet, Rand, WorldGenLevel};
 use super::config::StateP;
 use super::tree::{is_dirt, is_log};
-use super::{Registry, st};
+use super::{st, Registry};
 use crate::blocks;
-use crate::vredstone::{Dir, bname, rel, set, setb, seti};
+use crate::vredstone::{bname, rel, set, setb, seti, Dir};
 use atomic_data::state_bits;
 use atomic_protocol::types::BlockPos;
 use rustc_hash::FxHashSet;
@@ -18,31 +18,11 @@ pub enum Decorator {
     TrunkVine,
     LeaveVine(f32),
     AlterGround(StateP),
-    AttachedToLeaves {
-        chance: f32,
-        xz: i32,
-        y: i32,
-        state: StateP,
-        empty: i32,
-        dirs: Vec<Dir>,
-    },
-    AttachedToLogs {
-        chance: f32,
-        state: StateP,
-        dirs: Vec<Dir>,
-    },
-    PlaceOnGround {
-        tries: i32,
-        radius: i32,
-        height: i32,
-        state: StateP,
-    },
+    AttachedToLeaves { chance: f32, xz: i32, y: i32, state: StateP, empty: i32, dirs: Vec<Dir> },
+    AttachedToLogs { chance: f32, state: StateP, dirs: Vec<Dir> },
+    PlaceOnGround { tries: i32, radius: i32, height: i32, state: StateP },
     CreakingHeart(f32),
-    PaleMoss {
-        leaves: f32,
-        trunk: f32,
-        ground: f32,
-    },
+    PaleMoss { leaves: f32, trunk: f32, ground: f32 },
 }
 
 /// `TreeDecorator.Context`: positions sorted by height, ties in `HashSet` order.
@@ -56,26 +36,13 @@ pub struct Context<'a> {
 }
 
 impl<'a> Context<'a> {
-    pub fn new(
-        l: &'a mut dyn WorldGenLevel,
-        r: Rand<'a>,
-        logs: &PosSet,
-        leaves: &PosSet,
-        roots: &PosSet,
-    ) -> Self {
+    pub fn new(l: &'a mut dyn WorldGenLevel, r: Rand<'a>, logs: &PosSet, leaves: &PosSet, roots: &PosSet) -> Self {
         let sorted = |s: &PosSet| {
             let mut v = s.iter_order();
             v.sort_by_key(|p| p.y);
             v
         };
-        Context {
-            l,
-            r,
-            logs: sorted(logs),
-            leaves: sorted(leaves),
-            roots: sorted(roots),
-            placed: Vec::new(),
-        }
+        Context { l, r, logs: sorted(logs), leaves: sorted(leaves), roots: sorted(roots), placed: Vec::new() }
     }
 
     fn set(&mut self, p: BlockPos, s: u16) {
@@ -104,11 +71,7 @@ impl<'a> Context<'a> {
 }
 
 fn dirs(v: &Value) -> Vec<Dir> {
-    v.as_array()
-        .unwrap()
-        .iter()
-        .filter_map(|d| Dir::from_name(d.as_str()?))
-        .collect()
+    v.as_array().unwrap().iter().filter_map(|d| Dir::from_name(d.as_str()?)).collect()
 }
 
 impl Decorator {
@@ -202,9 +165,7 @@ impl Decorator {
             }
             Decorator::AlterGround(state) => {
                 let low = c.lowest();
-                let Some(y) = low.first().map(|p| p.y) else {
-                    return;
-                };
+                let Some(y) = low.first().map(|p| p.y) else { return };
                 for p in low.into_iter().filter(|p| p.y == y) {
                     for (x, z) in [(-1, -1), (2, -1), (-1, 2), (2, 2)] {
                         ground_circle(c, off(p, x, 0, z), state);
@@ -218,14 +179,7 @@ impl Decorator {
                     }
                 }
             }
-            Decorator::AttachedToLeaves {
-                chance,
-                xz,
-                y,
-                state,
-                empty,
-                dirs,
-            } => {
+            Decorator::AttachedToLeaves { chance, xz, y, state, empty, dirs } => {
                 let mut blocked: FxHashSet<BlockPos> = FxHashSet::default();
                 let mut leaves = c.leaves.clone();
                 shuffle(&mut leaves, c.r);
@@ -244,11 +198,7 @@ impl Decorator {
                     c.set(q, s);
                 }
             }
-            Decorator::AttachedToLogs {
-                chance,
-                state,
-                dirs,
-            } => {
+            Decorator::AttachedToLogs { chance, state, dirs } => {
                 let mut logs = c.logs.clone();
                 shuffle(&mut logs, c.r);
                 for p in logs {
@@ -260,16 +210,9 @@ impl Decorator {
                     }
                 }
             }
-            Decorator::PlaceOnGround {
-                tries,
-                radius,
-                height,
-                state,
-            } => {
+            Decorator::PlaceOnGround { tries, radius, height, state } => {
                 let low = c.lowest();
-                let Some(f) = low.first().copied() else {
-                    return;
-                };
+                let Some(f) = low.first().copied() else { return };
                 let (mut x0, mut x1, mut z0, mut z1) = (f.x, f.x, f.z, f.z);
                 for p in low.iter().filter(|p| p.y == f.y) {
                     x0 = x0.min(p.x);
@@ -299,28 +242,16 @@ impl Decorator {
                 }
                 let mut logs = c.logs.clone();
                 shuffle(&mut logs, c.r);
-                let hit = logs
-                    .into_iter()
-                    .find(|p| Dir::ALL.iter().all(|d| is_log(c.l.get_block(rel(*p, *d)))));
+                let hit = logs.into_iter().find(|p| Dir::ALL.iter().all(|d| is_log(c.l.get_block(rel(*p, *d)))));
                 if let Some(p) = hit {
-                    let s = setb(
-                        set(st("creaking_heart"), "creaking_heart_state", "dormant"),
-                        "natural",
-                        true,
-                    );
+                    let s = setb(set(st("creaking_heart"), "creaking_heart_state", "dormant"), "natural", true);
                     c.set(p, s);
                 }
             }
-            Decorator::PaleMoss {
-                leaves,
-                trunk,
-                ground,
-            } => {
+            Decorator::PaleMoss { leaves, trunk, ground } => {
                 let mut logs = c.logs.clone();
                 shuffle(&mut logs, c.r);
-                let Some(mut low) = logs.first().copied() else {
-                    return;
-                };
+                let Some(mut low) = logs.first().copied() else { return };
                 for p in &logs {
                     if p.y < low.y {
                         low = *p;
@@ -391,12 +322,7 @@ fn beehive(c: &mut Context, chance: f32) {
         return;
     }
     shuffle(&mut spots, c.r);
-    let Some(p) = spots
-        .into_iter()
-        .find(|p| c.air(*p) && c.air(rel(*p, Dir::South)))
-    else {
-        return;
-    };
+    let Some(p) = spots.into_iter().find(|p| c.air(*p) && c.air(rel(*p, Dir::South))) else { return };
     c.set(p, set(st("bee_nest"), "facing", "south"));
     let n = 2 + c.r.next_int(2);
     let bees: Vec<String> = (0..n)
@@ -407,9 +333,5 @@ fn beehive(c: &mut Context, chance: f32) {
             )
         })
         .collect();
-    c.l.set_block_entity(
-        p,
-        "minecraft:beehive",
-        format!("{{bees:[{}]}}", bees.join(",")),
-    );
+    c.l.set_block_entity(p, "minecraft:beehive", format!("{{bees:[{}]}}", bees.join(",")));
 }

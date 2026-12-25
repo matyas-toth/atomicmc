@@ -2,11 +2,11 @@
 
 use super::super::data::{self, block_state, f32_of, f64_of, i32_of, strip};
 use super::super::level::{Rand, WorldGenLevel};
-use super::super::noise::{NormalNoise, clamped_map};
+use super::super::noise::{clamped_map, NormalNoise};
 use super::super::providers::{IntP, Weighted};
 use super::super::random::WorldgenRandom;
 use crate::behavior;
-use crate::vredstone::{Dir, face_sturdy, set, seti};
+use crate::vredstone::{face_sturdy, set, seti, Dir};
 use atomic_data::state_bits;
 use atomic_protocol::types::BlockPos;
 use serde_json::Value;
@@ -44,9 +44,7 @@ impl BlockSet {
 type Off = [i32; 3];
 
 fn offset(v: &Value) -> Off {
-    v["offset"]
-        .as_array()
-        .map_or([0; 3], |a| [i32_of(&a[0]), i32_of(&a[1]), i32_of(&a[2])])
+    v["offset"].as_array().map_or([0; 3], |a| [i32_of(&a[0]), i32_of(&a[1]), i32_of(&a[2])])
 }
 
 /// `BlockPredicate`.
@@ -69,14 +67,7 @@ pub enum Predicate {
 
 impl Predicate {
     pub fn parse(v: &'static Value) -> Self {
-        let list = || {
-            v["predicates"]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(Predicate::parse)
-                .collect()
-        };
+        let list = || v["predicates"].as_array().unwrap().iter().map(Predicate::parse).collect();
         let o = offset(v);
         match strip(v["type"].as_str().unwrap_or("true")) {
             "true" => Predicate::True,
@@ -100,10 +91,9 @@ impl Predicate {
             "solid" => Predicate::Solid(o),
             "replaceable" => Predicate::Replaceable(o),
             "would_survive" => Predicate::WouldSurvive(o, block_state(&v["state"])),
-            "has_sturdy_face" => Predicate::SturdyFace(
-                o,
-                Dir::from_name(v["direction"].as_str().unwrap()).unwrap_or(Dir::Up),
-            ),
+            "has_sturdy_face" => {
+                Predicate::SturdyFace(o, Dir::from_name(v["direction"].as_str().unwrap()).unwrap_or(Dir::Up))
+            }
             "inside_world_bounds" => Predicate::InsideWorld(o),
             "unobstructed" => Predicate::Unobstructed,
             "not" => Predicate::Not(Box::new(Predicate::parse(&v["predicate"]))),
@@ -143,17 +133,8 @@ impl Predicate {
 }
 
 fn noise(v: &Value, seed: &Value) -> NormalNoise {
-    let amps: Vec<f64> = v["amplitudes"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(f64_of)
-        .collect();
-    NormalNoise::new(
-        &mut WorldgenRandom::legacy(seed.as_i64().unwrap_or(0)),
-        i32_of(&v["firstOctave"]),
-        &amps,
-    )
+    let amps: Vec<f64> = v["amplitudes"].as_array().unwrap().iter().map(f64_of).collect();
+    NormalNoise::new(&mut WorldgenRandom::legacy(seed.as_i64().unwrap_or(0)), i32_of(&v["firstOctave"]), &amps)
 }
 
 fn states(v: &Value) -> Vec<u16> {
@@ -165,34 +146,11 @@ fn states(v: &Value) -> Vec<u16> {
 pub enum StateP {
     Simple(u16),
     Weighted(Weighted<u16>),
-    RandomInt {
-        source: Box<StateP>,
-        property: &'static str,
-        values: IntP,
-    },
+    RandomInt { source: Box<StateP>, property: &'static str, values: IntP },
     Rotated(u16),
-    Noise {
-        noise: Box<NormalNoise>,
-        scale: f32,
-        states: Vec<u16>,
-    },
-    DualNoise {
-        noise: Box<NormalNoise>,
-        scale: f32,
-        states: Vec<u16>,
-        slow: Box<NormalNoise>,
-        slow_scale: f32,
-        variety: (i32, i32),
-    },
-    Threshold {
-        noise: Box<NormalNoise>,
-        scale: f32,
-        threshold: f32,
-        high_chance: f32,
-        default: u16,
-        low: Vec<u16>,
-        high: Vec<u16>,
-    },
+    Noise { noise: Box<NormalNoise>, scale: f32, states: Vec<u16> },
+    DualNoise { noise: Box<NormalNoise>, scale: f32, states: Vec<u16>, slow: Box<NormalNoise>, slow_scale: f32, variety: (i32, i32) },
+    Threshold { noise: Box<NormalNoise>, scale: f32, threshold: f32, high_chance: f32, default: u16, low: Vec<u16>, high: Vec<u16> },
 }
 
 fn pick_noise(states: &[u16], v: f64) -> u16 {
@@ -205,20 +163,16 @@ impl StateP {
         let scale = f32_of(&v["scale"]);
         match strip(v["type"].as_str().unwrap_or("")) {
             "simple_state_provider" => StateP::Simple(block_state(&v["state"])),
-            "weighted_state_provider" => {
-                StateP::Weighted(Weighted::parse(&v["entries"], block_state))
-            }
+            "weighted_state_provider" => StateP::Weighted(Weighted::parse(&v["entries"], block_state)),
             "randomized_int_state_provider" => StateP::RandomInt {
                 source: Box::new(StateP::parse(&v["source"])),
                 property: v["property"].as_str().unwrap(),
                 values: IntP::parse(&v["values"]),
             },
             "rotated_block_provider" => StateP::Rotated(block_state(&v["state"])),
-            "noise_provider" => StateP::Noise {
-                noise: Box::new(noise(&v["noise"], &v["seed"])),
-                scale,
-                states: states(&v["states"]),
-            },
+            "noise_provider" => {
+                StateP::Noise { noise: Box::new(noise(&v["noise"], &v["seed"])), scale, states: states(&v["states"]) }
+            }
             "dual_noise_provider" => {
                 let r = &v["variety"];
                 let variety = match r.as_array() {
@@ -248,24 +202,14 @@ impl StateP {
     }
 
     pub fn state(&self, r: Rand, p: BlockPos) -> u16 {
-        let sample = |n: &NormalNoise, s: f64, p: BlockPos| {
-            n.get(p.x as f64 * s, p.y as f64 * s, p.z as f64 * s)
-        };
+        let sample = |n: &NormalNoise, s: f64, p: BlockPos| n.get(p.x as f64 * s, p.y as f64 * s, p.z as f64 * s);
         let samplef = |n: &NormalNoise, s: f32, p: BlockPos| {
-            n.get(
-                (p.x as f32 * s) as f64,
-                (p.y as f32 * s) as f64,
-                (p.z as f32 * s) as f64,
-            )
+            n.get((p.x as f32 * s) as f64, (p.y as f32 * s) as f64, (p.z as f32 * s) as f64)
         };
         match self {
             StateP::Simple(s) => *s,
             StateP::Weighted(w) => w.pick(r).copied().unwrap_or(0),
-            StateP::RandomInt {
-                source,
-                property,
-                values,
-            } => {
+            StateP::RandomInt { source, property, values } => {
                 let s = source.state(r, p);
                 if crate::vredstone::prop(s, property).is_none() {
                     return s;
@@ -273,19 +217,8 @@ impl StateP {
                 seti(s, property, values.sample(r) as u8)
             }
             StateP::Rotated(s) => set(*s, "axis", ["x", "y", "z"][r.next_int(3) as usize]),
-            StateP::Noise {
-                noise,
-                scale,
-                states,
-            } => pick_noise(states, sample(noise, *scale as f64, p)),
-            StateP::DualNoise {
-                noise,
-                scale,
-                states,
-                slow,
-                slow_scale,
-                variety,
-            } => {
+            StateP::Noise { noise, scale, states } => pick_noise(states, sample(noise, *scale as f64, p)),
+            StateP::DualNoise { noise, scale, states, slow, slow_scale, variety } => {
                 let v = samplef(slow, *slow_scale, p);
                 let n = clamped_map(v, -1.0, 1.0, variety.0 as f64, (variety.1 + 1) as f64) as i32;
                 let list: Vec<u16> = (0..n)
@@ -296,15 +229,7 @@ impl StateP {
                     .collect();
                 pick_noise(&list, sample(noise, *scale as f64, p))
             }
-            StateP::Threshold {
-                noise,
-                scale,
-                threshold,
-                high_chance,
-                default,
-                low,
-                high,
-            } => {
+            StateP::Threshold { noise, scale, threshold, high_chance, default, low, high } => {
                 if sample(noise, *scale as f64, p) < *threshold as f64 {
                     low[r.next_int(low.len() as i32) as usize]
                 } else if r.next_f32() < *high_chance {
@@ -331,18 +256,14 @@ impl RuleTest {
     pub fn parse(v: &'static Value) -> Self {
         match strip(v["predicate_type"].as_str().unwrap_or("")) {
             "always_true" => RuleTest::True,
-            "block_match" => {
-                RuleTest::Blocks(BlockSet::from_names([strip(v["block"].as_str().unwrap())]))
-            }
+            "block_match" => RuleTest::Blocks(BlockSet::from_names([strip(v["block"].as_str().unwrap())])),
             "blockstate_match" => RuleTest::State(block_state(&v["block_state"])),
             "tag_match" => RuleTest::Blocks(BlockSet::tag(v["tag"].as_str().unwrap())),
             "random_block_match" => RuleTest::RandomBlock(
                 BlockSet::from_names([strip(v["block"].as_str().unwrap())]),
                 f32_of(&v["probability"]),
             ),
-            "random_blockstate_match" => {
-                RuleTest::RandomState(block_state(&v["block_state"]), f32_of(&v["probability"]))
-            }
+            "random_blockstate_match" => RuleTest::RandomState(block_state(&v["block_state"]), f32_of(&v["probability"])),
             t => panic!("unknown rule test {t}"),
         }
     }
