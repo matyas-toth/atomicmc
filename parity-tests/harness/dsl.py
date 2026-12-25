@@ -305,6 +305,9 @@ class ScenarioContext:
         self.cmd("time set 6000", wait=0.02)
         self.cmd("weather clear", wait=0.02)
 
+        # Clear what the previous scenario left while its chunks are still loaded: the fresh player
+        # would otherwise pick up old experience orbs on arrival.
+        self._clear_entities()
         # Teleport player(s) to fresh arena cell and wait for chunk to load BEFORE filling floor!
         self.fresh_player(self.bot)
         if self.bot2 is not None:
@@ -318,9 +321,7 @@ class ScenarioContext:
             # Build clean 17x17 stone floor at y-1 and clear air box above it so arenas are 100% identical
             self.cmd(f"fill {self.ox - 8} {self.oy - 2} {self.oz - 8} {self.ox + 8} {self.oy - 1} {self.oz + 8} stone", wait=0.06)
             self.cmd(f"fill {self.ox - 8} {self.oy} {self.oz - 8} {self.ox + 8} {self.oy + 12} {self.oz + 8} air", wait=0.06)
-        # Teleport leftover mobs into the void first so `/kill` never drops ghost XP orbs/items!
-        self.cmd(f"tp @e[type=!player,x={self.ox},y={self.oy},z={self.oz},distance=..28] {self.ox} -200 {self.oz}", wait=0.04)
-        self.cmd(f"kill @e[type=!player,x={self.ox},y={self.oy},z={self.oz},distance=..28]", wait=0.05)
+        self._clear_entities()
         self.reset_player(self.bot, self.ox + 0.5, float(self.oy), self.oz + 0.5)
         if self.bot2 is not None:
             self.reset_player(self.bot2, self.ox + 2.5, float(self.oy), self.oz + 0.5)
@@ -336,6 +337,12 @@ class ScenarioContext:
         self.bot.clear_capture()
         if self.bot2 is not None:
             self.bot2.clear_capture()
+
+    def _clear_entities(self) -> None:
+        # Teleport leftover mobs into the void first so `/kill` never drops ghost XP orbs/items!
+        near = f"@e[type=!player,x={self.ox},y={self.oy},z={self.oz},distance=..28]"
+        self.cmd(f"tp {near} {self.ox} -200 {self.oz}", wait=0.04)
+        self.cmd(f"kill {near}", wait=0.05)
 
     def respawn_if_dead(self, bot: ProtocolClient | None = None) -> None:
         b = bot or self.bot
