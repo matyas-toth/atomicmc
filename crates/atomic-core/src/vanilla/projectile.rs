@@ -654,18 +654,10 @@ impl TenantRuntime {
 
     /// `LivingEntity.addEffect` for a player or mob.
     pub(crate) fn add_effect(&self, g: &mut TenantInner, eid: i32, effect: u8, amp: u8, ticks: i32) {
-        let comp = self.compression;
         if let Some(p) = g.players.get_mut(&eid) {
             p.vitals.apply_status_effect(effect, amp, ticks);
-            for ev in p.vitals.effects.take_sync_events() {
-                if let crate::combat::EffectSyncEvent::Add { effect_id, amplifier, duration_ticks } = ev {
-                    let _ = p.tx.try_send(encode_update_mob_effect(eid, effect_id, amplifier, duration_ticks, 0x06, comp));
-                }
-            }
         } else if let Some(m) = g.mobs.iter_mut().find(|m| m.entity_id == eid) {
-            let dim = m.dimension;
             m.ext_mut().effects.add(effect, amp, ticks);
-            g.broadcast_dim(dim, encode_update_mob_effect(eid, effect, amp, ticks, 0x06, comp));
         }
     }
 
@@ -676,27 +668,18 @@ impl TenantRuntime {
             g.mobs.iter().filter(|m| m.ext.as_ref().is_some_and(|x| !x.effects.list.is_empty())).map(|m| m.entity_id).collect();
         for eid in ids {
             let Some(m) = g.mobs.iter_mut().find(|m| m.entity_id == eid) else { continue };
-            let (dim, max) = (m.dimension, m.max_health());
+            let max = m.max_health();
             let mut due: Vec<(u8, u8)> = Vec::new();
-            let mut ended: Vec<u8> = Vec::new();
-            for e in &mut m.ext_mut().effects.list {
-                if super::living::should_apply(e.effect_id, e.duration_ticks, e.amplifier) {
+            let age = m.ai.as_ref().map_or(0, |a| a.tick_count);
+            for e in &m.ext_mut().effects.list {
+                let t = if e.duration_ticks == -1 { age as i32 } else { e.duration_ticks };
+                if super::living::should_apply(e.effect_id, t, e.amplifier) {
                     due.push((e.effect_id, e.amplifier));
                 }
-                if e.duration_ticks > 0 {
-                    e.duration_ticks -= 1;
-                    if e.duration_ticks == 0 {
-                        ended.push(e.effect_id);
-                    }
-                }
             }
-            for id in &ended {
-                m.ext_mut().effects.remove(*id);
-            }
+            // Clients learn about a mob's effects from its entity data.
+            m.ext_mut().effects.count_down();
             m.ext_mut().effects.pending_sync.clear();
-            for id in ended {
-                g.broadcast_dim(dim, encode_remove_mob_effect(eid, id, self.compression));
-            }
             for (id, amp) in due {
                 let Some(i) = g.mobs.iter().position(|m| m.entity_id == eid) else { break };
                 let undead = atomic_data::entity_tag_id_by_name("ignores_poison_and_regen")

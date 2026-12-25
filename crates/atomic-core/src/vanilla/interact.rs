@@ -863,13 +863,11 @@ impl TenantRuntime {
     }
 
     fn eat_cake(&self, g: &mut TenantInner, c: &Click, st: u16, interner: &SectionInterner) -> Use {
-        let comp = self.compression;
         let Some(p) = g.players.get_mut(&c.eid) else { return Use::Pass };
         if p.vitals.food >= 20 && p.gamemode != 1 {
             return Use::Pass;
         }
         super::living::food_add(&mut p.vitals, 2, 0.4);
-        let _ = p.tx.try_send(encode_set_health(p.vitals.health, p.vitals.food, p.vitals.saturation, comp));
         let bites = int(st, "bites");
         let ns = if bites < 6 { with(st, "bites", &(bites + 1).to_string()) } else { blocks::AIR };
         self.set_state(g, c.dim, interner, c.pos, ns, 3);
@@ -932,24 +930,54 @@ impl TenantRuntime {
         }
     }
 
-    /// `CampfireBlockEntity.placeFood`.
-    fn campfire_place_food(&self, g: &mut TenantInner, c: &Click, stack: &ItemStack) -> bool {
-        for i in 0..4 {
-            let key = format!("item{i}");
-            if self.be_item(g, c.dim, c.pos, &key).is_empty() {
-                let mut one = *stack;
-                one.count = 1;
-                let time = atomic_data::match_cooking(3, stack.item_id.max(0) as u16).map_or(600, |r| r.cook_ticks as i32);
-                self.be_set_item(g, c.dim, c.pos, &key, one);
-                if let Some(e) = g.block_entity_extra.get_mut(&(c.dim, c.pos)) {
-                    e.put(format!("time{i}"), Tag::Int(0));
-                    e.put(format!("total{i}"), Tag::Int(time));
+    /// The four items over a campfire with their cooking times.
+    fn campfire_food(&self, g: &TenantInner, dim: Dimension, pos: BlockPos) -> [(ItemStack, i32, i32); 4] {
+        let mut out = [(ItemStack::EMPTY, 0, 0); 4];
+        let Some(e) = g.block_entity_extra.get(&(dim, pos)) else { return out };
+        if let Some(Tag::List(l)) = e.get("Items") {
+            for i in l.iter().filter_map(Tag::as_compound) {
+                let k = i.get("Slot").and_then(Tag::as_f64).unwrap_or(0.0) as usize;
+                if let (Some(s), Some(item)) = (out.get_mut(k), super::cmd_data::item_from_nbt(i)) {
+                    s.0 = item;
                 }
-                g.campfires.insert((c.dim, c.pos));
-                return true;
             }
         }
-        false
+        let times = |k: &str| if let Some(Tag::IntArray(a)) = e.get(k) { a.clone() } else { Vec::new() };
+        for (i, t) in times("CookingTimes").into_iter().take(4).enumerate() {
+            out[i].1 = t;
+        }
+        for (i, t) in times("CookingTotalTimes").into_iter().take(4).enumerate() {
+            out[i].2 = t;
+        }
+        out
+    }
+
+    fn set_campfire_food(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos, food: &[(ItemStack, i32, i32); 4]) {
+        let items = food.iter().enumerate().filter(|(_, f)| !f.0.is_empty()).map(|(k, f)| {
+            let mut c = super::entity_nbt::item_nbt(&f.0);
+            c.put("Slot", Tag::Byte(k as i8));
+            Tag::Compound(c)
+        });
+        let items = Tag::List(items.collect());
+        let e = g.block_entity_extra.entry((dim, pos)).or_insert_with(Compound::new);
+        e.put("Items", items);
+        e.put("CookingTimes", Tag::IntArray(food.iter().map(|f| f.1).collect()));
+        e.put("CookingTotalTimes", Tag::IntArray(food.iter().map(|f| f.2).collect()));
+        g.block_entities.entry((dim, pos)).or_insert(crate::inventory::BlockEntityState::Generic);
+        g.survival_dirty = true;
+    }
+
+    /// `CampfireBlockEntity.placeFood`.
+    fn campfire_place_food(&self, g: &mut TenantInner, c: &Click, stack: &ItemStack) -> bool {
+        let mut food = self.campfire_food(g, c.dim, c.pos);
+        let Some(slot) = food.iter_mut().find(|f| f.0.is_empty()) else { return false };
+        let mut one = *stack;
+        one.count = 1;
+        *slot = (one, 0, atomic_data::match_cooking(3, stack.item_id.max(0) as u16).map_or(600, |r| r.cook_ticks as i32));
+        self.set_campfire_food(g, c.dim, c.pos, &food);
+        g.campfires.insert((c.dim, c.pos));
+        g.block_changed(c.dim, c.pos);
+        true
     }
 
     /// `CampfireBlockEntity.cookTick` / `cooldownTick` for every campfire holding food.
@@ -966,31 +994,32 @@ impl TenantRuntime {
             }
             let lit = flag(st, "lit");
             let mut any = false;
+            let mut slots = self.campfire_food(g, dim, pos);
             for i in 0..4 {
-                let key = format!("item{i}");
-                let food = self.be_item(g, dim, pos, &key);
+                let (food, mut t, total) = slots[i];
                 if food.is_empty() {
                     continue;
                 }
                 any = true;
-                let Some(e) = g.block_entity_extra.get_mut(&(dim, pos)) else { continue };
-                let get = |e: &Compound, k: String| e.get(&k).and_then(Tag::as_f64).unwrap_or(0.0) as i32;
-                let (mut t, total) = (get(e, format!("time{i}")), get(e, format!("total{i}")));
                 if lit {
                     t += 1;
                 } else {
                     t = (t - 2).clamp(0, total);
                 }
-                e.put(format!("time{i}"), Tag::Int(t));
+                slots[i].1 = t;
                 if lit && t >= total {
                     let out = atomic_data::match_cooking(3, food.item_id.max(0) as u16).map_or(food, |r| ItemStack::new(r.output_id as i32, 1));
-                    self.be_set_item(g, dim, pos, &key, ItemStack::EMPTY);
+                    slots[i].0 = ItemStack::EMPTY;
                     // Containers.dropItemStack
                     let w = g.world_for_mut(dim);
                     let (a, b, d) = (w.rand_f64() * 0.75 + 0.125, w.rand_f64() * 0.75, w.rand_f64() * 0.75 + 0.125);
                     self.spawn_dropped_item_locked(g, dim, out, pos.x as f64 + a, pos.y as f64 + b, pos.z as f64 + d);
+                    g.block_changed(dim, pos);
                     let _ = interner;
                 }
+            }
+            if any {
+                self.set_campfire_food(g, dim, pos, &slots);
             }
             if !any {
                 g.campfires.remove(&(dim, pos));
@@ -1155,6 +1184,7 @@ impl TenantRuntime {
             return Use::TryEmpty;
         };
         g.survival_dirty = true;
+        g.block_changed(c.dim, c.pos);
         match snd {
             Some(s) => self.block_sound(g, c.dim, c.pos, s, 1.0, 1.0, None),
             None => g.broadcast_dim(c.dim, encode_level_event(3003, c.pos, 0, false, self.compression)),
@@ -1170,9 +1200,49 @@ impl TenantRuntime {
             return;
         }
         let front = self.sign_front(g, c, st);
-        if let Some(p) = g.players.get(&c.eid) {
+        let at = Some((c.dim, c.pos));
+        if g.players.values().any(|p| p.entity_id != c.eid && p.editing_sign == at) {
+            return;
+        }
+        if let Some(p) = g.players.get_mut(&c.eid) {
+            p.editing_sign = at;
+            let _ = p.tx.try_send(encode_block_update(c.pos, st as i32, self.compression));
             let _ = p.tx.try_send(encode_open_sign_editor(c.pos, front, self.compression));
         }
+    }
+
+    /// `SignBlockEntity.updateSignText`
+    pub fn handle_sign_update(&self, eid: i32, pos: BlockPos, front: bool, lines: [String; 4]) {
+        let g = &mut *self.inner.lock();
+        let Some(p) = g.players.get_mut(&eid) else { return };
+        let dim = p.dimension;
+        if p.editing_sign.take() != Some((dim, pos)) || !is_instance(g.world_for_mut(dim).get_block(pos), C::SignBlock) {
+            return;
+        }
+        let e = g.block_entity_extra.entry((dim, pos)).or_insert_with(Compound::new);
+        if e.get("is_waxed").and_then(Tag::as_f64).is_some_and(|v| v != 0.0) {
+            return;
+        }
+        let side = if front { "front_text" } else { "back_text" };
+        let mut text = e.get(side).and_then(Tag::as_compound).cloned().unwrap_or_default();
+        // ChatFormatting.stripFormatting, 384 characters at most
+        let clean = |s: &String| {
+            let mut out = String::new();
+            let mut it = s.chars().take(384);
+            while let Some(c) = it.next() {
+                if c == '\u{a7}' {
+                    it.next();
+                } else if c >= ' ' && c != '\u{7f}' {
+                    out.push(c);
+                }
+            }
+            Tag::String(out)
+        };
+        text.put("messages", Tag::List(lines.iter().map(clean).collect()));
+        e.put(side, Tag::Compound(text));
+        g.block_entities.entry((dim, pos)).or_insert(crate::inventory::BlockEntityState::Generic);
+        g.survival_dirty = true;
+        g.block_changed(dim, pos);
     }
 
     // -----------------------------------------------------------------------------------------

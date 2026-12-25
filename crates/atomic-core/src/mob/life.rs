@@ -327,7 +327,7 @@ impl TenantRuntime {
         let comp = self.compression();
         let mut put = |p: BlockPos, st: u16| {
             let _ = g.world_for_mut(dim).set_block_raw(p, st, interner);
-            g.broadcast_dim(dim, encode_block_update(p, st as i32, comp));
+            g.block_changed(dim, p);
         };
         if let Some(egg) = atomic_data::default_state_by_name("dragon_egg") {
             put(BlockPos::new(0, 68, 0), egg);

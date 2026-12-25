@@ -3,30 +3,33 @@
 
 use super::special::Special;
 use super::Cx;
-use crate::combat::effect_id;
+use crate::combat::{effect_flag, effect_id, ActiveEffects};
 use crate::mob_ai::{MobExtra, WorldMob};
 use crate::tenant::TenantRuntime;
 use atomic_protocol::ids::play_cb;
 use atomic_protocol::items::ItemStack;
 use atomic_protocol::packets::*;
 use atomic_protocol::types::{build_packet, PacketWriter};
+use crate::vanilla::attributes::{self as at, AttrHolder};
+use super::Sent;
 use bytes::Bytes;
 
-const BYTE: u8 = 0;
-const INT: u8 = 1;
-const FLOAT: u8 = 3;
+pub const BYTE: u8 = 0;
+pub const INT: u8 = 1;
+pub const FLOAT: u8 = 3;
+const PARTICLES: u8 = 18;
 const BOOL: u8 = 8;
 const OPT_STATE: u8 = 15;
 
 /// `(index, serializer, value)`; the same type of mob always lists the same indices.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Meta {
-    e: [(u8, u8, i32); 14],
+    e: [(u8, u8, i32); 16],
     n: u8,
 }
 
 impl Meta {
-    fn add(&mut self, index: u8, kind: u8, v: i32) {
+    pub fn add(&mut self, index: u8, kind: u8, v: i32) {
         self.e[self.n as usize] = (index, kind, v);
         self.n += 1;
     }
@@ -34,6 +37,16 @@ impl Meta {
     pub fn entries(&self) -> &[(u8, u8, i32)] {
         &self.e[..self.n as usize]
     }
+}
+
+/// `DATA_EFFECT_PARTICLES` and `DATA_EFFECT_AMBIENCE_ID`.
+pub fn add_effects(o: &mut Meta, e: &ActiveEffects) {
+    let mut h = 0i32;
+    for x in e.list.iter().filter(|x| x.flags & effect_flag::VISIBLE != 0) {
+        h = h.wrapping_mul(31).wrapping_add((x.effect_id as i32) << 1 | (x.flags & effect_flag::AMBIENT) as i32 | 0x100);
+    }
+    o.add(10, PARTICLES, h);
+    o.add(11, BOOL, (!e.list.is_empty() && e.list.iter().all(|x| x.flags & effect_flag::AMBIENT != 0)) as i32);
 }
 
 /// Has `DATA_BABY_ID` at index 16.
@@ -61,6 +74,10 @@ pub fn meta(m: &WorldMob) -> Meta {
     o.add(7, INT, ai.map_or(0, |a| a.frozen_ticks));
     o.add(8, BYTE, ai.is_some_and(|a| a.using > 0) as i32);
     o.add(9, FLOAT, m.health.max(0.0).to_bits() as i32);
+    match ext {
+        Some(x) => add_effects(&mut o, &x.effects),
+        None => add_effects(&mut o, &ActiveEffects::default()),
+    }
     o.add(15, BYTE, m.no_ai() as i32 | (ai.is_some_and(|a| a.aggressive) as i32) << 2);
     if ageable(name, m) {
         o.add(16, BOOL, m.is_baby as i32);
@@ -122,13 +139,17 @@ fn default_of(e: &(u8, u8, i32), name: &str) -> i32 {
     }
 }
 
-fn write_entry(w: &mut PacketWriter, e: &(u8, u8, i32)) {
+pub fn write_entry(w: &mut PacketWriter, e: &(u8, u8, i32), effects: Option<&ActiveEffects>) {
     w.write_u8(e.0);
     w.write_varint(e.1 as i32);
     match e.1 {
         BYTE => w.write_u8(e.2 as u8),
         BOOL => w.write_bool(e.2 != 0),
         FLOAT => w.write_f32(f32::from_bits(e.2 as u32)),
+        PARTICLES => match effects {
+            Some(x) => crate::vanilla::player_sync::write_effect_particles(w, x),
+            None => w.write_varint(0),
+        },
         _ => w.write_varint(e.2),
     }
 }
@@ -144,7 +165,7 @@ pub fn encode_equipment(id: i32, items: &[(u8, ItemStack)], comp: Option<usize>)
     })
 }
 
-fn angle(v: f32) -> i8 {
+pub fn angle(v: f32) -> i8 {
     (v * 256.0 / 360.0).floor() as i32 as i8
 }
 
@@ -153,7 +174,9 @@ impl TenantRuntime {
     pub(crate) fn mob_spawn_packets(&self, m: &WorldMob) -> Vec<Bytes> {
         let comp = self.compression();
         let pitch = m.ai.as_ref().map_or(0.0, |a| a.pitch);
-        let mut out = vec![encode_spawn_entity(m.entity_id, m.uuid, m.entity_type(), m.x, m.y, m.z, m.yaw, pitch, comp)];
+        // Relative moves build on the position sent last.
+        let [x, y, z] = m.ai.as_ref().map_or([m.x, m.y, m.z], |a| a.sent.pos);
+        let mut out = vec![encode_spawn_entity(m.entity_id, m.uuid, m.entity_type(), x, y, z, m.yaw, pitch, comp)];
         let data = meta(m);
         let name = m.def().name;
         let custom = m.custom_name();
@@ -167,10 +190,13 @@ impl TenantRuntime {
                     w.write_bool(true);
                     w.write_nbt_text(n);
                 }
-                entries().for_each(|e| write_entry(w, e));
+                let fx = m.ext.as_deref().map(|x| &x.effects);
+                entries().for_each(|e| write_entry(w, e, fx));
                 w.write_u8(0xFF);
             }));
         }
+        let h = AttrHolder::Mob(m.entity_type_id);
+        out.push(at::encode_attributes(m.entity_id, h, &synced_attributes(m), comp));
         if let Some(e) = &m.equipment {
             let items: Vec<(u8, ItemStack)> = e.iter().enumerate().filter(|(_, i)| !i.is_empty()).map(|(k, i)| (k as u8, *i)).collect();
             if !items.is_empty() {
@@ -179,6 +205,117 @@ impl TenantRuntime {
         }
         out
     }
+}
+
+/// Attributes clients are told about: health, speed and everything modified.
+pub fn synced_attributes(m: &WorldMob) -> Vec<at::AttrOverride> {
+    let mut l = crate::vanilla::equipment::mob_attributes(m);
+    l.retain(|o| at::syncable(o.attr));
+    for a in [at::attr::MOVEMENT_SPEED, at::attr::MAX_HEALTH] {
+        at::get_mut(&mut l, a);
+    }
+    l
+}
+
+/// Key of everything [`synced_attributes`] depends on, and the bits of the attributes in it.
+pub fn attribute_state(m: &WorldMob) -> (u64, u64) {
+    use std::hash::{Hash, Hasher};
+    if m.ext.is_none() && m.equipment.is_none() {
+        return (0, 0);
+    }
+    let mut h = rustc_hash::FxHasher::default();
+    if let Some(e) = &m.ext {
+        e.effects.list.iter().for_each(|e| (e.effect_id, e.amplifier).hash(&mut h));
+        for o in &e.attributes {
+            (o.attr, o.base.map(f64::to_bits)).hash(&mut h);
+            o.modifiers.iter().for_each(|m| (&m.id, m.amount.to_bits(), m.op as u8).hash(&mut h));
+        }
+    }
+    if let Some(e) = &m.equipment {
+        e.iter().for_each(|i| (i.item_id, i.enchant_bits).hash(&mut h));
+    }
+    let mask = synced_attributes(m).iter().fold(0, |b, o| b | 1u64 << o.attr);
+    (h.finish(), mask)
+}
+
+/// Where an entity is right now, as `ServerEntity` sees it.
+pub struct Now {
+    pub pos: [f64; 3],
+    pub vel: [f64; 3],
+    pub yaw: f32,
+    pub pitch: f32,
+    pub head: f32,
+    pub on_ground: bool,
+}
+
+impl Sent {
+    /// Take over the current state without telling anyone (nobody watches).
+    pub fn rest_at(&mut self, now: &Now) {
+        self.pos = now.pos;
+        self.vel = now.vel;
+        self.rot = (angle(now.yaw), angle(now.pitch));
+        self.head = angle(now.head);
+        self.on_ground = now.on_ground;
+        self.since_teleport = 0;
+    }
+}
+
+/// The movement part of `ServerEntity.sendChanges`: position, rotation and head.
+pub fn move_packets(id: i32, s: &mut Sent, now: &Now, refresh: bool, riding: bool, comp: Option<usize>) -> Vec<Bytes> {
+    let mut out = Vec::new();
+    s.since_teleport += 1;
+    let p = now.pos;
+    let rot = (angle(now.yaw), angle(now.pitch));
+    let turned = rot != s.rot;
+    let d2 = (0..3).map(|i| (p[i] - s.pos[i]).powi(2)).sum::<f64>();
+    let moved = !riding && (d2 >= 7.629_394_531_25e-6 || refresh);
+    let enc = |v: f64| (v * 4096.0).round() as i64;
+    let d = [0, 1, 2].map(|i| enc(p[i]) - enc(s.pos[i]));
+    let far = d.iter().any(|d| !(-32768..=32767).contains(d));
+    if !riding && (far || s.since_teleport > 400 || now.on_ground != s.on_ground) {
+        s.on_ground = now.on_ground;
+        s.since_teleport = 0;
+        out.push(build_packet(play_cb::ENTITY_POSITION_SYNC, comp, |w| {
+            w.write_varint(id);
+            p.iter().chain(&now.vel).for_each(|v| w.write_f64(*v));
+            w.write_f32(now.yaw);
+            w.write_f32(now.pitch);
+            w.write_bool(now.on_ground);
+        }));
+        (s.pos, s.rot) = (p, rot);
+    } else if moved || turned {
+        let kind = match (moved, turned) {
+            (true, true) => play_cb::MOVE_ENTITY_POS_ROT,
+            (true, false) => play_cb::MOVE_ENTITY_POS,
+            _ => play_cb::MOVE_ENTITY_ROT,
+        };
+        out.push(build_packet(kind, comp, |w| {
+            w.write_varint(id);
+            if moved {
+                d.iter().for_each(|d| w.write_i16(*d as i16));
+            }
+            if turned {
+                w.write_i8(rot.0);
+                w.write_i8(rot.1);
+            }
+            w.write_bool(now.on_ground);
+        }));
+        if moved {
+            s.pos = p;
+        }
+        if turned {
+            s.rot = rot;
+        }
+    }
+    if riding {
+        s.pos = p;
+    }
+    let h = angle(now.head);
+    if h != s.head {
+        out.push(encode_rotate_head(id, now.head, comp));
+        s.head = h;
+    }
+    out
 }
 
 /// `ServerEntity.sendChanges`, every tick of an active mob.
@@ -193,75 +330,37 @@ pub fn send_changes(c: &mut Cx) {
     let mut out: Vec<Bytes> = Vec::new();
     let dirty = data != s.data;
     if n % 3 == 0 || dirty || a.impulse {
-        s.since_teleport += 1;
-        let rot = (angle(yaw), angle(pitch));
-        let turned = rot != s.rot;
-        let d2 = (0..3).map(|i| (p[i] - s.pos[i]).powi(2)).sum::<f64>();
-        let moved = d2 >= 7.629_394_531_25e-6 || n % 60 == 0;
-        let enc = |v: f64| (v * 4096.0).round() as i64;
-        let d = [0, 1, 2].map(|i| enc(p[i]) - enc(s.pos[i]));
-        let far = d.iter().any(|d| !(-32768..=32767).contains(d));
-        let (mut sent_pos, mut sent_rot) = (false, false);
-        let mut packet = None;
-        if far || s.since_teleport > 400 || on_ground != s.on_ground {
-            s.on_ground = on_ground;
-            s.since_teleport = 0;
-            packet = Some(build_packet(play_cb::ENTITY_POSITION_SYNC, comp, |w| {
-                w.write_varint(id);
-                p.iter().chain(&v).for_each(|v| w.write_f64(*v));
-                w.write_f32(yaw);
-                w.write_f32(pitch);
-                w.write_bool(on_ground);
-            }));
-            (sent_pos, sent_rot) = (true, true);
-        } else if moved || turned {
-            (sent_pos, sent_rot) = (moved, turned);
-            let kind = match (moved, turned) {
-                (true, true) => play_cb::MOVE_ENTITY_POS_ROT,
-                (true, false) => play_cb::MOVE_ENTITY_POS,
-                _ => play_cb::MOVE_ENTITY_ROT,
-            };
-            packet = Some(build_packet(kind, comp, |w| {
-                w.write_varint(id);
-                if moved {
-                    d.iter().for_each(|d| w.write_i16(*d as i16));
-                }
-                if turned {
-                    w.write_i8(rot.0);
-                    w.write_i8(rot.1);
-                }
-                w.write_bool(on_ground);
-            }));
-        }
         let dv: f64 = (0..3).map(|i| (v[i] - s.vel[i]).powi(2)).sum();
         if dv > 1.0e-7 || dv > 0.0 && v == [0.0; 3] {
             out.push(encode_set_entity_motion(id, v[0], v[1], v[2], comp));
             s.vel = v;
         }
-        out.extend(packet);
+        let now = Now { pos: p, vel: v, yaw, pitch, head, on_ground };
+        out.extend(move_packets(id, &mut s, &now, n % 60 == 0, false, comp));
+        if n % 3 == 0 {
+            let m = c.m();
+            let state = attribute_state(m);
+            if state.0 != s.attributes.0 {
+                let mut l = synced_attributes(m);
+                let gone = s.attributes.1 & !state.1;
+                l.extend((0..64).filter(|a| gone >> a & 1 != 0).map(|a| at::AttrOverride { attr: a, base: None, modifiers: Vec::new() }));
+                out.push(at::encode_attributes(id, AttrHolder::Mob(m.entity_type_id), &l, comp));
+                s.attributes = state;
+            }
+        }
         if dirty {
             let old = s.data;
+            let fx = c.m().ext.as_deref().map(|x| &x.effects);
             out.push(build_packet(play_cb::SET_ENTITY_DATA, comp, |w| {
                 w.write_varint(id);
                 for (k, e) in data.entries().iter().enumerate() {
                     if old.entries().get(k) != Some(e) {
-                        write_entry(w, e);
+                        write_entry(w, e, fx);
                     }
                 }
                 w.write_u8(0xFF);
             }));
             s.data = data;
-        }
-        if sent_pos {
-            s.pos = p;
-        }
-        if sent_rot {
-            s.rot = rot;
-        }
-        let h = angle(head);
-        if h != s.head {
-            out.push(encode_rotate_head(id, head, comp));
-            s.head = h;
         }
     }
     c.aim().sent = s;

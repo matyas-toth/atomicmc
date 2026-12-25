@@ -86,6 +86,8 @@ pub mod rule {
     pub const SEND_COMMAND_FEEDBACK: usize = 15;
     pub const DO_WEATHER_CYCLE: usize = 22;
     pub const DO_INSOMNIA: usize = 29;
+    pub const REDUCED_DEBUG_INFO: usize = 16;
+    pub const DO_LIMITED_CRAFTING: usize = 23;
     pub const DO_IMMEDIATE_RESPAWN: usize = 30;
     pub const PLAYERS_SLEEPING_PERCENTAGE: usize = 42;
     pub const SPAWN_RADIUS: usize = 18;

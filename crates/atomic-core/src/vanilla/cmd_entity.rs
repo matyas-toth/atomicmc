@@ -132,13 +132,6 @@ impl TenantRuntime {
                     }
                     let _ = p.tx.try_send(encode_sync_player_position(2, pos.0, pos.1, pos.2, p.yaw, p.pitch, comp));
                 }
-                let (yaw, pitch) = g.players.get(&e.eid).map(|p| (p.yaw, p.pitch)).unwrap_or((0.0, 0.0));
-                let pkt = encode_teleport_entity(e.eid, pos.0, pos.1, pos.2, yaw, pitch, false, comp);
-                for (eid, p) in g.players.iter() {
-                    if *eid != e.eid && p.dimension == e.dim {
-                        let _ = p.tx.try_send(pkt.clone());
-                    }
-                }
             }
             _ => {
                 let mut yaw_out = rot.map(|r| r.0).unwrap_or(0.0);
@@ -153,6 +146,9 @@ impl TenantRuntime {
                                 m.yaw = yaw;
                             }
                             yaw_out = m.yaw;
+                            if let Some(a) = &mut m.ai {
+                                a.sent.pos = [pos.0, pos.1, pos.2];
+                            }
                         }
                     }
                     EntityKind::Vehicle => {
@@ -410,24 +406,8 @@ impl TenantRuntime {
         let comp = self.compression;
         let mode_text = Text::tr(format!("gameMode.{}", gamemode_name(gm)), vec![]);
         for t in targets {
-            let changed = match g.players.get_mut(&t.eid) {
-                Some(p) if p.gamemode != gm => {
-                    p.gamemode = gm;
-                    let _ = p.tx.try_send(encode_game_event(3, gm as f32, comp));
-                    let ab = match gm {
-                        1 => 0x0D,
-                        3 => 0x07,
-                        _ => 0x00,
-                    };
-                    let _ = p.tx.try_send(encode_player_abilities(ab, 0.05, 0.1, comp));
-                    Some(p.uuid)
-                }
-                _ => None,
-            };
-            let Some(uuid) = changed else { continue };
-            let info = encode_player_info_gamemode(uuid, gm, comp);
-            for p in g.players.values() {
-                let _ = p.tx.try_send(info.clone());
+            if !self.set_gamemode(g, t.eid, gm) {
+                continue;
             }
             if Some(t.eid) == src.entity {
                 self.cmd_success(g, src_eid, Text::tr("commands.gamemode.success.self", vec![mode_text.clone()]), true);
@@ -566,7 +546,6 @@ impl TenantRuntime {
     }
 
     fn cmd_effect(&self, g: &mut TenantInner, src_eid: i32, src: &Source, line: &str, a: &[&str]) {
-        let comp = self.compression;
         match a {
             ["clear"] | ["clear", _] | ["clear", _, _] => {
                 let targets: Vec<EntityView> = match a.get(1) {
@@ -591,23 +570,20 @@ impl TenantRuntime {
                 };
                 let mut count = 0usize;
                 for t in &targets {
-                    let Some(p) = g.players.get_mut(&t.eid) else { continue };
-                    let had = match specific {
-                        Some(d) => {
-                            let had = p.vitals.effects.has(d.id);
-                            p.vitals.effects.remove(d.id);
-                            had
-                        }
-                        None => {
-                            let had = !p.vitals.effects.list.is_empty();
-                            p.vitals.effects.clear();
-                            had
-                        }
+                    let e = match g.players.get_mut(&t.eid) {
+                        Some(p) => &mut p.vitals.effects,
+                        None => match g.mobs.iter_mut().find(|m| m.entity_id == t.eid) {
+                            Some(m) if m.ext.is_some() => &mut m.ext_mut().effects,
+                            _ => continue,
+                        },
                     };
-                    for ev in p.vitals.effects.take_sync_events() {
-                        if let crate::combat::EffectSyncEvent::Remove { effect_id } = ev {
-                            let _ = p.tx.try_send(encode_remove_mob_effect(t.eid, effect_id, comp));
-                        }
+                    let had = match specific {
+                        Some(d) => e.has(d.id),
+                        None => !e.list.is_empty(),
+                    };
+                    match specific {
+                        Some(d) => e.remove(d.id),
+                        None => e.clear(),
                     }
                     if had {
                         count += 1;
@@ -664,46 +640,18 @@ impl TenantRuntime {
                         }
                     },
                 };
+                let hide = rest.get(2) == Some(&"true");
+                let flags = if hide { 0 } else { crate::combat::effect_flag::SHOWN };
+                let new = crate::combat::ActiveEffect { effect_id: def.id, amplifier: amp, duration_ticks: duration, flags };
                 let mut applied = 0usize;
                 for t in &targets {
                     if let Some(p) = g.players.get_mut(&t.eid) {
-                        let before: Option<(u8, i32)> = p
-                            .vitals
-                            .effects
-                            .list
-                            .iter()
-                            .find(|e| e.effect_id == def.id)
-                            .map(|e| (e.amplifier, e.duration_ticks));
-                        if instant {
-                            // Vanilla `addEffect`: instantaneous effects apply on the next entity tick.
-                            p.vitals.effects.add(def.id, amp, duration);
-                        } else {
-                            p.vitals.apply_status_effect(def.id, amp, duration);
-                        }
-                        let after: Option<(u8, i32)> = p
-                            .vitals
-                            .effects
-                            .list
-                            .iter()
-                            .find(|e| e.effect_id == def.id)
-                            .map(|e| (e.amplifier, e.duration_ticks));
-                        if instant || before != after {
-                            applied += 1;
-                        }
-                        for ev in p.vitals.effects.take_sync_events() {
-                            if let crate::combat::EffectSyncEvent::Add { effect_id, amplifier, duration_ticks } = ev {
-                                let flags = if rest.get(2) == Some(&"true") { 0x04 } else { 0x06 };
-                                let _ = p.tx.try_send(encode_update_mob_effect(t.eid, effect_id, amplifier, duration_ticks, flags, comp));
-                            }
+                        applied += p.vitals.effects.add_effect(new) as usize;
+                        if !instant && def.id == crate::combat::effect_id::ABSORPTION {
+                            p.vitals.absorption = p.vitals.absorption.max(4.0 * (amp as f32 + 1.0));
                         }
                     } else if let Some(m) = g.mobs.iter_mut().find(|m| m.entity_id == t.eid) {
-                        // Mobs: only instant health/damage are modelled for now.
-                        match en {
-                            "instant_health" => m.health = (m.health + (4 << amp.min(4)) as f32).min(m.def().max_health),
-                            "instant_damage" => m.health -= (6 << amp.min(4)) as f32,
-                            _ => {}
-                        }
-                        applied += 1;
+                        applied += m.ext_mut().effects.add_effect(new) as usize;
                     }
                 }
                 if applied == 0 {

@@ -100,18 +100,11 @@ pub fn tick_player(v: &mut PlayerVitals, env: &TickEnv) -> Vec<DamageRequest> {
 
     // LivingEntity.tickEffects (apply-then-decrement, instant effects on their single tick).
     if !v.effects.list.is_empty() {
-        let mut expired = Vec::new();
         let mut actions: Vec<(u8, u8)> = Vec::new();
-        for e in &mut v.effects.list {
+        for e in &v.effects.list {
             let t = if e.duration_ticks == -1 { tc } else { e.duration_ticks };
             if e.duration_ticks != 0 && should_apply(e.effect_id, t, e.amplifier) {
                 actions.push((e.effect_id, e.amplifier));
-            }
-            if e.duration_ticks > 0 {
-                e.duration_ticks -= 1;
-            }
-            if e.duration_ticks == 0 {
-                expired.push(e.effect_id);
             }
         }
         for (id, amp) in actions {
@@ -139,11 +132,8 @@ pub fn tick_player(v: &mut PlayerVitals, env: &TickEnv) -> Vec<DamageRequest> {
                 _ => {}
             }
         }
-        for id in expired {
-            if id == effect_id::ABSORPTION {
-                v.absorption = 0.0;
-            }
-            v.effects.remove(id);
+        if v.effects.count_down().contains(&effect_id::ABSORPTION) {
+            v.absorption = 0.0;
         }
     }
 
@@ -333,19 +323,40 @@ pub fn hurt_player(v: &mut PlayerVitals, amount: f32, dtype: i32, ctx: &HurtCtx)
 /// Effective `max_health` attribute of a player: base/modifiers from `/attribute` plus the
 /// `minecraft:effect.health_boost` modifier (`+4 * (amplifier + 1)`).
 pub fn player_max_health(p: &crate::tenant::ConnectedPlayer) -> f32 {
-    use super::attributes::{self as at, AttrHolder};
-    let effs: Vec<(u8, u8)> = p.vitals.effects.list.iter().map(|x| (x.effect_id, x.amplifier)).collect();
-    let ov = at::with_effect_modifiers(&p.attributes, &effs);
-    at::compute_value(AttrHolder::Player, at::attr::MAX_HEALTH, at::get(&ov, at::attr::MAX_HEALTH)) as f32
+    if p.attributes.is_empty() && !p.vitals.effects.has(effect_id::HEALTH_BOOST) {
+        return 20.0;
+    }
+    player_attribute(p, "max_health") as f32
 }
 
-/// Current value of a player attribute (with status-effect modifiers).
+/// Everything that changes a player's attributes: own values, effects, equipment, sprinting,
+/// creative mode and sneaking.
+pub fn player_attributes(p: &crate::tenant::ConnectedPlayer) -> Vec<super::attributes::AttrOverride> {
+    use super::attributes::{self as at, attr, Modifier, Op};
+    let effs: Vec<(u8, u8)> = p.vitals.effects.list.iter().map(|x| (x.effect_id, x.amplifier)).collect();
+    let mut ov = at::with_effect_modifiers(&p.attributes, &effs);
+    super::equipment::add_modifiers(&mut ov, &super::equipment::of_player(p));
+    let mut add = |a: u8, id: &str, amount: f64, op: Op| {
+        at::get_mut(&mut ov, a).modifiers.push(Modifier { id: format!("minecraft:{id}"), amount, op });
+    };
+    if p.vitals.is_sprinting {
+        add(attr::MOVEMENT_SPEED, "sprinting", 0.3f32 as f64, Op::AddMultipliedTotal);
+    }
+    if p.gamemode == 1 {
+        add(attr::BLOCK_INTERACTION_RANGE, "creative_mode_block_range", 0.5, Op::AddValue);
+        add(attr::ENTITY_INTERACTION_RANGE, "creative_mode_entity_range", 2.0, Op::AddValue);
+    }
+    if p.pose == 5 {
+        add(attr::WAYPOINT_TRANSMIT_RANGE, "waypoint_transmit_range_crouch", -1.0, Op::AddMultipliedTotal);
+    }
+    ov
+}
+
+/// Current value of a player attribute.
 pub fn player_attribute(p: &crate::tenant::ConnectedPlayer, name: &str) -> f64 {
     use super::attributes::{self as at, AttrHolder};
     let Some(id) = at::attr_id(name) else { return 0.0 };
-    let effs: Vec<(u8, u8)> = p.vitals.effects.list.iter().map(|x| (x.effect_id, x.amplifier)).collect();
-    let ov = at::with_effect_modifiers(&p.attributes, &effs);
-    at::compute_value(AttrHolder::Player, id, at::get(&ov, id))
+    at::compute_value(AttrHolder::Player, id, at::get(&player_attributes(p), id))
 }
 
 /// `Block.fallOn` -> `LivingEntity.causeFallDamage` amount for a player landing on `state`

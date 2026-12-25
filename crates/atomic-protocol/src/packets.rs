@@ -248,76 +248,102 @@ pub fn encode_finish_configuration_sb(compression: Option<usize>) -> Bytes {
     build_packet(config_sb::FINISH_CONFIGURATION, compression, |_| {})
 }
 
-pub fn encode_empty_update_tags(compression: Option<usize>) -> Bytes {
-    build_packet(config_cb::UPDATE_TAGS, compression, |w| {
-        w.write_varint(0);
-    })
-}
-
 // ======================== PLAY CLIENTBOUND ========================
 
-pub fn encode_login_play(
-    entity_id: i32,
-    max_players: i32,
-    view_distance: i32,
-    simulation_distance: i32,
-    seed_hash: i64,
-    gamemode: u8,
-    compression: Option<usize>,
-) -> Bytes {
-    encode_login_play_dim(
-        entity_id,
-        false,
-        dimension_type_id::OVERWORLD,
-        "minecraft:overworld",
-        63,
-        max_players,
-        view_distance,
-        simulation_distance,
-        seed_hash,
-        gamemode,
-        compression,
-    )
+/// `CommonPlayerSpawnInfo`
+pub struct SpawnInfo<'a> {
+    pub dim_type_id: i32,
+    pub dim_name: &'a str,
+    pub hashed_seed: i64,
+    pub gamemode: u8,
+    /// -1 for none.
+    pub prev_gamemode: i8,
+    pub flat: bool,
+    pub last_death: Option<(&'a str, BlockPos)>,
+    pub portal_cooldown: i32,
+    pub sea_level: i32,
 }
 
-#[allow(clippy::too_many_arguments)]
-pub fn encode_login_play_dim(
-    entity_id: i32,
-    is_hardcore: bool,
-    dim_type_id: i32,
-    dim_name: &str,
-    sea_level: i32,
-    max_players: i32,
-    view_distance: i32,
-    simulation_distance: i32,
-    seed_hash: i64,
-    gamemode: u8,
-    compression: Option<usize>,
-) -> Bytes {
+impl SpawnInfo<'_> {
+    fn write(&self, w: &mut PacketWriter) {
+        w.write_varint(self.dim_type_id);
+        w.write_str(self.dim_name);
+        w.write_i64(self.hashed_seed);
+        w.write_u8(self.gamemode);
+        w.write_i8(self.prev_gamemode);
+        w.write_bool(false); // is_debug
+        w.write_bool(self.flat);
+        w.write_bool(self.last_death.is_some());
+        if let Some((dim, pos)) = self.last_death {
+            w.write_str(dim);
+            w.write_position(pos);
+        }
+        w.write_varint(self.portal_cooldown);
+        w.write_varint(self.sea_level);
+    }
+}
+
+/// `ClientboundLoginPacket` apart from the spawn info.
+pub struct LoginInfo {
+    pub entity_id: i32,
+    pub hardcore: bool,
+    pub max_players: i32,
+    pub view_distance: i32,
+    pub simulation_distance: i32,
+    pub reduced_debug_info: bool,
+    pub respawn_screen: bool,
+    pub limited_crafting: bool,
+}
+
+pub fn encode_login_play(l: &LoginInfo, spawn: &SpawnInfo, compression: Option<usize>) -> Bytes {
     build_packet(play_cb::LOGIN, compression, |w| {
-        w.write_i32(entity_id);
-        w.write_bool(is_hardcore);
+        w.write_i32(l.entity_id);
+        w.write_bool(l.hardcore);
         w.write_varint(3); // Overworld, Nether, End
         w.write_str("minecraft:overworld");
         w.write_str("minecraft:the_nether");
         w.write_str("minecraft:the_end");
-        w.write_varint(max_players);
-        w.write_varint(view_distance);
-        w.write_varint(simulation_distance);
-        w.write_bool(false); // reduced_debug_info
-        w.write_bool(true); // enable_respawn_screen
-        w.write_bool(false); // do_limited_crafting
-        w.write_varint(dim_type_id);
-        w.write_str(dim_name);
-        w.write_i64(seed_hash);
-        w.write_u8(gamemode);
-        w.write_i8(-1); // previous_gamemode
-        w.write_bool(false); // is_debug
-        w.write_bool(false); // is_flat
-        w.write_bool(false); // has_death_location
-        w.write_varint(0); // portal_cooldown
-        w.write_varint(sea_level);
+        w.write_varint(l.max_players);
+        w.write_varint(l.view_distance);
+        w.write_varint(l.simulation_distance);
+        w.write_bool(l.reduced_debug_info);
+        w.write_bool(l.respawn_screen);
+        w.write_bool(l.limited_crafting);
+        spawn.write(w);
         w.write_bool(false); // enforces_secure_chat
+    })
+}
+
+pub fn encode_set_simulation_distance(d: i32, compression: Option<usize>) -> Bytes {
+    build_packet(play_cb::SET_SIMULATION_DISTANCE, compression, |w| w.write_varint(d))
+}
+
+/// `ClientboundServerDataPacket` without an icon.
+pub fn encode_server_data(motd: &crate::text::Text, compression: Option<usize>) -> Bytes {
+    build_packet(play_cb::SERVER_DATA, compression, |w| {
+        motd.write_nbt(w);
+        w.write_bool(false);
+    })
+}
+
+/// `ClientboundSectionBlocksUpdatePacket`: `blocks` holds section-relative positions
+/// (`x << 8 | z << 4 | y`) and states.
+pub fn encode_section_blocks(section: (i32, i32, i32), blocks: &[(u16, u16)], compression: Option<usize>) -> Bytes {
+    build_packet(play_cb::SECTION_BLOCKS_UPDATE, compression, |w| {
+        let (x, y, z) = (section.0 as i64 & 0x3F_FFFF, section.1 as i64 & 0xF_FFFF, section.2 as i64 & 0x3F_FFFF);
+        w.write_i64(x << 42 | z << 20 | y);
+        w.write_varint(blocks.len() as i32);
+        blocks.iter().for_each(|(p, s)| w.write_varlong((*s as i64) << 12 | *p as i64));
+    })
+}
+
+/// `ClientboundBlockEntityDataPacket`; `nbt` is the payload of the compound.
+pub fn encode_block_entity_data(pos: BlockPos, kind: u8, nbt: &[u8], compression: Option<usize>) -> Bytes {
+    build_packet(play_cb::BLOCK_ENTITY_DATA, compression, |w| {
+        w.write_position(pos);
+        w.write_varint(kind as i32);
+        w.write_u8(0x0A);
+        w.write_bytes(nbt);
     })
 }
 
@@ -526,27 +552,67 @@ pub fn encode_play_disconnect(reason: &str, compression: Option<usize>) -> Bytes
     })
 }
 
-pub fn encode_player_info_add(
-    players: &[(Uuid, &str, u8)],
-    compression: Option<usize>,
-) -> Bytes {
-    // Actions bitmask: 0x01 ADD_PLAYER | 0x04 UPDATE_GAME_MODE | 0x08 UPDATE_LISTED | 0x10 UPDATE_LATENCY
-    const ACTIONS: u8 = 0x01 | 0x04 | 0x08 | 0x10;
+/// Name, value and signature of profile properties (skins).
+pub type ProfileProperties = Vec<(String, String, Option<String>)>;
+
+/// A player as others list it.
+pub struct ListedPlayer<'a> {
+    pub uuid: Uuid,
+    pub name: &'a str,
+    pub gamemode: u8,
+    /// Milliseconds.
+    pub latency: i32,
+    pub properties: &'a ProfileProperties,
+    pub hat: bool,
+}
+
+/// `ClientboundPlayerInfoUpdatePacket.createPlayerInitializing`
+pub fn encode_player_info_add(players: &[ListedPlayer], compression: Option<usize>) -> Bytes {
     build_packet(play_cb::PLAYER_INFO_UPDATE, compression, |w| {
-        w.write_u8(ACTIONS);
+        w.write_u8(0xFF);
         w.write_varint(players.len() as i32);
-        for (uuid, name, gamemode) in players {
-            w.write_uuid(*uuid);
-            // ADD_PLAYER
-            w.write_str(name);
-            w.write_varint(0); // 0 properties
-            // UPDATE_GAME_MODE
-            w.write_varint(*gamemode as i32);
-            // UPDATE_LISTED
-            w.write_bool(true);
-            // UPDATE_LATENCY
-            w.write_varint(1);
+        for p in players {
+            w.write_uuid(p.uuid);
+            w.write_str(p.name);
+            w.write_varint(p.properties.len() as i32);
+            for (name, value, signature) in p.properties {
+                w.write_str(name);
+                w.write_str(value);
+                w.write_bool(signature.is_some());
+                if let Some(s) = signature {
+                    w.write_str(s);
+                }
+            }
+            w.write_bool(false); // chat session
+            w.write_varint(p.gamemode as i32);
+            w.write_bool(true); // listed
+            w.write_varint(p.latency);
+            w.write_bool(false); // display name
+            w.write_varint(0); // list order
+            w.write_bool(p.hat);
         }
+    })
+}
+
+/// `PlayerInfoUpdate` with only `UPDATE_LATENCY` (0x10).
+pub fn encode_player_info_latency(players: &[(Uuid, i32)], compression: Option<usize>) -> Bytes {
+    build_packet(play_cb::PLAYER_INFO_UPDATE, compression, |w| {
+        w.write_u8(0x10);
+        w.write_varint(players.len() as i32);
+        for (uuid, ms) in players {
+            w.write_uuid(*uuid);
+            w.write_varint(*ms);
+        }
+    })
+}
+
+/// `PlayerInfoUpdate` with only `UPDATE_HAT` (0x80).
+pub fn encode_player_info_hat(uuid: Uuid, hat: bool, compression: Option<usize>) -> Bytes {
+    build_packet(play_cb::PLAYER_INFO_UPDATE, compression, |w| {
+        w.write_u8(0x80);
+        w.write_varint(1);
+        w.write_uuid(uuid);
+        w.write_bool(hat);
     })
 }
 
@@ -1328,28 +1394,11 @@ pub fn encode_change_difficulty(
 }
 
 #[allow(clippy::too_many_arguments)]
-pub fn encode_respawn(
-    dim_type_id: i32,
-    dim_name: &str,
-    hashed_seed: i64,
-    gamemode: u8,
-    prev_gamemode: i8,
-    sea_level: i32,
-    data_kept: u8,
-    compression: Option<usize>,
-) -> Bytes {
+/// `data_kept`: 1 attributes, 2 entity data.
+pub fn encode_respawn(spawn: &SpawnInfo, data_kept: u8, compression: Option<usize>) -> Bytes {
     build_packet(play_cb::RESPAWN, compression, |w| {
-        w.write_varint(dim_type_id);
-        w.write_str(dim_name);
-        w.write_i64(hashed_seed);
-        w.write_u8(gamemode);
-        w.write_i8(prev_gamemode);
-        w.write_bool(false); // is_debug
-        w.write_bool(false); // is_flat
-        w.write_bool(false); // has_death_location
-        w.write_varint(0); // portal_cooldown
-        w.write_varint(sea_level);
-        w.write_u8(data_kept); // LAST field in Protocol 772!
+        spawn.write(w);
+        w.write_u8(data_kept);
     })
 }
 
@@ -1382,7 +1431,7 @@ pub fn encode_entity_pose_flags(
         w.write_varint(0); // Serializer BYTE = 0
         w.write_u8(shared_flags);
         w.write_u8(6); // Entity DATA_POSE = 6
-        w.write_varint(20); // Serializer POSE = 20 (MC 1.21.8)
+        w.write_varint(21); // POSE
         w.write_varint(pose);
         w.write_u8(0xFF); // End of metadata
     })

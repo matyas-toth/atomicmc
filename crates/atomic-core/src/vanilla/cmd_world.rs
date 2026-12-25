@@ -256,7 +256,7 @@ impl TenantRuntime {
                     let ev = g.world_for_mut(dim).command_update_neighbours(pos, old, tick, interner);
                     self.broadcast_world_events_locked(g, dim, ev);
                 } else {
-                    g.broadcast_dim(dim, atomic_protocol::packets::encode_block_update(pos, placed as i32, self.compression));
+                    g.block_changed(dim, pos);
                 }
                 if let Some(d) = &data {
                     self.set_block_entity(g, dim, pos, d);
@@ -384,9 +384,9 @@ impl TenantRuntime {
                 }
             }
         }
-        for (pos, old, new) in changed {
+        for (pos, old, _) in changed {
             if strict {
-                g.broadcast_dim(dim, atomic_protocol::packets::encode_block_update(pos, new as i32, self.compression));
+                g.block_changed(dim, pos);
             } else {
                 let ev = g.world_for_mut(dim).command_update_neighbours(pos, old, tick, interner);
                 self.broadcast_world_events_locked(g, dim, ev);

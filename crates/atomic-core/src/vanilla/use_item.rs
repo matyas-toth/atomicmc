@@ -573,15 +573,7 @@ impl TenantRuntime {
             }
         }
         if let Some(p) = g.players.get_mut(&eid) {
-            for ev in p.vitals.effects.take_sync_events() {
-                use crate::combat::EffectSyncEvent as E;
-                let pkt = match ev {
-                    E::Add { effect_id, amplifier, duration_ticks } => encode_update_mob_effect(eid, effect_id, amplifier, duration_ticks, 0x06, comp),
-                    E::Remove { effect_id } => encode_remove_mob_effect(eid, effect_id, comp),
-                };
-                let _ = p.tx.try_send(pkt);
-            }
-            let _ = p.tx.try_send(encode_set_health(p.vitals.health, p.vitals.food, p.vitals.saturation, comp));
+            p.vitals.sent_health.1 = -1;
         }
         if !is_drink(n) {
             let r = g.world_for_mut(dim).rand_f32();

@@ -49,6 +49,8 @@ pub mod attr {
     pub const ATTACK_DAMAGE: u8 = 2;
     pub const ATTACK_KNOCKBACK: u8 = 3;
     pub const ATTACK_SPEED: u8 = 4;
+    pub const BLOCK_INTERACTION_RANGE: u8 = 6;
+    pub const ENTITY_INTERACTION_RANGE: u8 = 10;
     pub const FALL_DAMAGE_MULTIPLIER: u8 = 11;
     pub const FLYING_SPEED: u8 = 12;
     pub const FOLLOW_RANGE: u8 = 13;
@@ -63,6 +65,7 @@ pub mod attr {
     pub const STEP_HEIGHT: u8 = 28;
     pub const TEMPT_RANGE: u8 = 31;
     pub const WATER_MOVEMENT_EFFICIENCY: u8 = 32;
+    pub const WAYPOINT_TRANSMIT_RANGE: u8 = 33;
 }
 
 /// `LivingEntity.createLivingAttributes()` set (documentation; data comes from the runtime dump).
@@ -142,6 +145,29 @@ fn supplier(h: AttrHolder) -> Option<&'static [(u8, f64)]> {
 /// default attribute suppliers dumped from the Paper runtime.
 pub fn has_attribute(h: AttrHolder, attr: u8) -> bool {
     supplier(h).is_some_and(|s| s.iter().any(|&(a, _)| a == attr))
+}
+
+/// `Attribute.isClientSyncable`
+pub fn syncable(attr: u8) -> bool {
+    !matches!(attr, 2 | 3 | 13 | 16 | 27 | 31 | 33 | 34)
+}
+
+/// `ClientboundUpdateAttributesPacket`
+pub fn encode_attributes(eid: i32, h: AttrHolder, list: &[AttrOverride], comp: Option<usize>) -> bytes::Bytes {
+    atomic_protocol::types::build_packet(atomic_protocol::ids::play_cb::UPDATE_ATTRIBUTES, comp, |w| {
+        w.write_varint(eid);
+        w.write_varint(list.len() as i32);
+        for o in list {
+            w.write_varint(o.attr as i32);
+            w.write_f64(o.base.unwrap_or_else(|| default_base(h, o.attr)));
+            w.write_varint(o.modifiers.len() as i32);
+            for m in &o.modifiers {
+                w.write_str(&m.id);
+                w.write_f64(m.amount);
+                w.write_varint(m.op as i32);
+            }
+        }
+    })
 }
 
 /// Type default base value (`AttributeSupplier.getBaseValue`).

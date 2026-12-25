@@ -30,6 +30,15 @@ if __name__ == "__main__":
         for path, p in files(os.path.join(DATA, *d.split("/")), ".json"):
             with open(p, encoding="utf8") as f:
                 entries.append((path, json.dumps(strip(json.load(f)), separators=(",", ":")).encode()))
+    # Attribute modifiers of items: [attribute, amount, operation, id, slot]
+    with open(os.path.join(DATA, "..", "..", "..", "paper-reports", "gen", "reports", "items.json"), encoding="utf8") as f:
+        items = json.load(f)
+    mods = {}
+    for name, d in items.items():
+        l = d["components"].get("minecraft:attribute_modifiers")
+        if l:
+            mods[strip(name)] = [[strip(m["type"]), m["amount"], m["operation"], m["id"], m["slot"]] for m in l]
+    entries.append(("item_attributes", json.dumps(mods, separators=(",", ":")).encode()))
     raw = records(entries)
     body = zlib.compress(raw, 9)
     with open(OUT, "wb") as f:

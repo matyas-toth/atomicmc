@@ -30,8 +30,20 @@ pub mod effect_id {
     pub const SATURATION: u8 = 22;
     pub const INVISIBILITY: u8 = 13;
     pub const LEVITATION: u8 = 24;
+    pub const HEALTH_BOOST: u8 = 20;
+    pub const CONDUIT_POWER: u8 = 28;
     pub const DOLPHINS_GRACE: u8 = 29;
     pub const SLOW_FALLING: u8 = 27;
+}
+
+/// `MobEffectInstance` display flags.
+pub mod effect_flag {
+    pub const AMBIENT: u8 = 1;
+    pub const VISIBLE: u8 = 2;
+    pub const ICON: u8 = 4;
+    pub const SHOWN: u8 = VISIBLE | ICON;
+    /// Only in packets: fade the effect in.
+    pub const BLEND: u8 = 8;
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,18 +51,32 @@ pub struct ActiveEffect {
     pub effect_id: u8,
     pub amplifier: u8,
     pub duration_ticks: i32,
+    pub flags: u8,
+}
+
+impl ActiveEffect {
+    fn shorter_than(&self, o: &Self) -> bool {
+        self.duration_ticks != -1 && (self.duration_ticks < o.duration_ticks || o.duration_ticks == -1)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EffectSyncEvent {
-    Add {
-        effect_id: u8,
-        amplifier: u8,
-        duration_ticks: i32,
-    },
+    Add(ActiveEffect),
     Remove {
         effect_id: u8,
     },
+}
+
+impl EffectSyncEvent {
+    pub fn packet(&self, eid: i32, comp: Option<usize>) -> bytes::Bytes {
+        match self {
+            EffectSyncEvent::Add(e) => {
+                atomic_protocol::packets::encode_update_mob_effect(eid, e.effect_id, e.amplifier, e.duration_ticks, e.flags, comp)
+            }
+            EffectSyncEvent::Remove { effect_id } => atomic_protocol::packets::encode_remove_mob_effect(eid, *effect_id, comp),
+        }
+    }
 }
 
 /// Zero-heap-when-empty status effect container with O(1) `u64` presence bitmask.
@@ -58,6 +84,8 @@ pub enum EffectSyncEvent {
 pub struct ActiveEffects {
     pub mask: u64,
     pub list: Vec<ActiveEffect>,
+    /// Weaker, longer effects waiting below an active one (`hiddenEffect`), strongest first.
+    pub hidden: Vec<ActiveEffect>,
     pub pending_sync: Vec<EffectSyncEvent>,
 }
 
@@ -79,32 +107,95 @@ impl ActiveEffects {
             .unwrap_or(0)
     }
 
-    pub fn add(&mut self, effect_id: u8, amplifier: u8, duration_ticks: i32) {
-        // `-1` = infinite duration (vanilla `MobEffectInstance.INFINITE_DURATION`).
-        if effect_id >= 64 || (duration_ticks <= 0 && duration_ticks != -1) {
-            return;
+    pub fn add(&mut self, effect_id: u8, amplifier: u8, duration_ticks: i32) -> bool {
+        self.add_effect(ActiveEffect { effect_id, amplifier, duration_ticks, flags: effect_flag::SHOWN })
+    }
+
+    /// `LivingEntity.addEffect`: true when anything changed. A duration of -1 is infinite.
+    pub fn add_effect(&mut self, new: ActiveEffect) -> bool {
+        let id = new.effect_id;
+        if id >= 64 || (new.duration_ticks <= 0 && new.duration_ticks != -1) {
+            return false;
         }
-        let longer = |new: i32, old: i32| old != -1 && (new == -1 || new > old);
-        if let Some(existing) = self.list.iter_mut().find(|e| e.effect_id == effect_id) {
-            if amplifier > existing.amplifier
-                || (amplifier == existing.amplifier && longer(duration_ticks, existing.duration_ticks))
-            {
-                existing.amplifier = amplifier;
-                existing.duration_ticks = duration_ticks;
+        let Some(k) = self.list.iter().position(|e| e.effect_id == id) else {
+            self.mask |= 1u64 << id;
+            self.list.push(new);
+            self.pending_sync.push(EffectSyncEvent::Add(ActiveEffect { flags: new.flags | effect_flag::BLEND, ..new }));
+            return true;
+        };
+        let mut chain = vec![self.list[k]];
+        chain.extend(self.hidden.iter().filter(|e| e.effect_id == id));
+        let changed = Self::update(&mut chain, 0, new);
+        self.list[k] = chain[0];
+        if chain.len() > 1 || self.hidden.iter().any(|e| e.effect_id == id) {
+            self.hidden.retain(|e| e.effect_id != id);
+            self.hidden.extend(&chain[1..]);
+        }
+        if changed {
+            self.pending_sync.push(EffectSyncEvent::Add(chain[0]));
+        }
+        changed
+    }
+
+    /// `MobEffectInstance.update` of the `i`th effect in a chain of hidden effects.
+    fn update(chain: &mut Vec<ActiveEffect>, i: usize, o: ActiveEffect) -> bool {
+        let me = chain[i];
+        let mut flag = false;
+        if o.amplifier > me.amplifier {
+            if o.shorter_than(&me) {
+                chain.insert(i + 1, me);
             }
-        } else {
-            self.mask |= 1u64 << effect_id;
-            self.list.push(ActiveEffect {
-                effect_id,
-                amplifier,
-                duration_ticks,
-            });
+            chain[i].amplifier = o.amplifier;
+            chain[i].duration_ticks = o.duration_ticks;
+            flag = true;
+        } else if me.shorter_than(&o) {
+            if o.amplifier == me.amplifier {
+                chain[i].duration_ticks = o.duration_ticks;
+                flag = true;
+            } else if i + 1 >= chain.len() {
+                chain.push(o);
+            } else {
+                Self::update(chain, i + 1, o);
+            }
         }
-        self.pending_sync.push(EffectSyncEvent::Add {
-            effect_id,
-            amplifier,
-            duration_ticks,
-        });
+        use effect_flag::*;
+        if o.flags & AMBIENT == 0 && me.flags & AMBIENT != 0 || flag {
+            chain[i].flags = chain[i].flags & !AMBIENT | o.flags & AMBIENT;
+            flag = true;
+        }
+        if (o.flags ^ me.flags) & SHOWN != 0 {
+            chain[i].flags = chain[i].flags & !SHOWN | o.flags & SHOWN;
+            flag = true;
+        }
+        flag
+    }
+
+    /// `tickDownDuration`: count every effect down one tick; the ones that ran out give way to the
+    /// effect they were hiding or end. Returns the ended effects.
+    pub fn count_down(&mut self) -> Vec<u8> {
+        for e in self.list.iter_mut().chain(&mut self.hidden) {
+            if e.duration_ticks > 0 {
+                e.duration_ticks -= 1;
+            }
+        }
+        let mut ended = Vec::new();
+        for k in 0..self.list.len() {
+            if self.list[k].duration_ticks != 0 {
+                continue;
+            }
+            let id = self.list[k].effect_id;
+            match self.hidden.iter().position(|e| e.effect_id == id) {
+                Some(h) => {
+                    self.list[k] = self.hidden.remove(h);
+                    self.pending_sync.push(EffectSyncEvent::Add(self.list[k]));
+                }
+                None => ended.push(id),
+            }
+        }
+        for id in &ended {
+            self.remove(*id);
+        }
+        ended
     }
 
     pub fn remove(&mut self, effect_id: u8) {
@@ -113,6 +204,7 @@ impl ActiveEffects {
         }
         self.mask &= !(1u64 << effect_id);
         self.list.retain(|e| e.effect_id != effect_id);
+        self.hidden.retain(|e| e.effect_id != effect_id);
         self.pending_sync.push(EffectSyncEvent::Remove { effect_id });
     }
 
@@ -126,6 +218,7 @@ impl ActiveEffects {
             });
         }
         self.mask = 0;
+        self.hidden.clear();
     }
 
     pub fn take_sync_events(&mut self) -> Vec<EffectSyncEvent> {
@@ -163,6 +256,8 @@ pub struct PlayerVitals {
     pub effects: ActiveEffects,
     /// Entity `tickCount` (periodic regen, infinite-effect timing).
     pub tick_count: u32,
+    /// `Player.DATA_SCORE_ID`
+    pub score: i32,
     /// `Player.takeXpDelay` (ticks until the next orb can be absorbed).
     pub take_xp_delay: u8,
 }
@@ -193,6 +288,7 @@ impl Default for PlayerVitals {
             effects: ActiveEffects::default(),
             tick_count: 0,
             take_xp_delay: 0,
+            score: 0,
         }
     }
 }
@@ -601,6 +697,7 @@ impl PlayerVitals {
 
     /// Vanilla `Player.giveExperiencePoints`.
     pub fn give_experience_points(&mut self, amount: i32) {
+        self.score = self.score.wrapping_add(amount);
         self.xp_progress += amount as f32 / self.xp_needed_for_next_level() as f32;
         self.xp_total = (self.xp_total as i64 + amount as i64).clamp(0, i32::MAX as i64) as i32;
         while self.xp_progress < 0.0 {

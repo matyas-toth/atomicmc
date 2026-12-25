@@ -96,10 +96,10 @@ pub fn syntax_error(raw: Text, input: &str, cursor: usize) -> Text {
     }
     ctx.push(Text::lit(&input[min.saturating_sub(10)..min]));
     if min < input.len() {
-        ctx.push(Text::lit(&input[min..]));
+        ctx.push(Text::lit(&input[min..]).color("red").flag("underlined"));
     }
-    ctx.push(Text::tr("command.context.here", vec![]));
-    Text::Concat(vec![raw, Text::lit("\n"), Text::Concat(ctx)])
+    ctx.push(Text::tr("command.context.here", vec![]).color("red").flag("italic"));
+    Text::Concat(vec![raw, Text::lit("\n"), Text::Concat(ctx).color("gray").suggest(&format!("/{input}"))])
 }
 
 impl TenantRuntime {
@@ -115,7 +115,7 @@ impl TenantRuntime {
         }
         if broadcast {
             let name = g.players.get(&src).map(|p| p.username.clone()).unwrap_or_default();
-            let admin = Text::tr("chat.type.admin", vec![Text::lit(name), msg]);
+            let admin = Text::tr("chat.type.admin", vec![Text::lit(name), msg]).color("gray").flag("italic");
             let pkt = encode_system_chat_text(&admin, false, comp);
             for (eid, p) in g.players.iter() {
                 if *eid != src {
@@ -128,6 +128,7 @@ impl TenantRuntime {
     /// `CommandSourceStack.sendFailure(message)`.
     pub fn cmd_failure(&self, g: &mut TenantInner, src: i32, msg: Text) {
         if let Some(p) = g.players.get(&src) {
+            let msg = Text::Concat(vec![msg]).color("red");
             let _ = p.tx.try_send(encode_system_chat_text(&msg, false, self.compression));
         }
     }
@@ -173,6 +174,11 @@ impl TenantRuntime {
             return false;
         };
         let args: Vec<&str> = toks.iter().skip(1).map(String::as_str).collect();
+        // Commands of permission level 0; the rest does not exist for others than operators.
+        let open = matches!(root, "list" | "me" | "msg" | "tell" | "w" | "teammsg" | "tm" | "trigger" | "random");
+        if !open && !g.players.get(&src).is_some_and(|p| g.is_op(&p.username)) {
+            return false;
+        }
         match root {
             "loot" => self.cmd_loot(g, src, line, &args, interner),
             "tick" => self.cmd_tick(g, src, line, &args),
@@ -348,6 +354,16 @@ impl TenantRuntime {
                 if g.gamerules.set_from_str(idx, raw).is_err() {
                     self.unknown_or_incomplete(g, src, line, line.len());
                     return;
+                }
+                let on = g.gamerules.get_bool(idx);
+                let comp = self.compression;
+                for p in g.players.values() {
+                    let _ = p.tx.try_send(match RULES[idx].0 {
+                        "doImmediateRespawn" => encode_game_event(11, on as u8 as f32, comp),
+                        "doLimitedCrafting" => encode_game_event(12, on as u8 as f32, comp),
+                        "reducedDebugInfo" => encode_entity_event(p.entity_id, if on { 22 } else { 23 }, comp),
+                        _ => break,
+                    });
                 }
                 if idx == rule::DO_DAYLIGHT_CYCLE {
                     self.sync_time(g);

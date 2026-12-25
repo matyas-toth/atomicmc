@@ -46,18 +46,31 @@ pub struct EntityView {
     /// Translation key used for the display name when there is no custom/player name
     /// (item entities use their item's description id).
     pub display_key: Option<String>,
-    /// Prefix and suffix of the entity's team.
-    pub affix: Option<Box<(Text, Text)>>,
+    /// Prefix, suffix and colour of the entity's team.
+    pub affix: Option<Box<(Text, Text, Option<&'static str>)>>,
 }
 
 impl EntityView {
     /// Vanilla `getDisplayName()` flattened: player name, custom name, else `entity.minecraft.<type>`.
     pub fn display_name(&self) -> Text {
         let plain = self.plain_name();
-        match self.affix.as_deref() {
+        let name = match self.affix.as_deref() {
             // PlayerTeam.formatNameForTeam
-            Some((p, s)) => Text::Concat(vec![p.clone(), plain, s.clone()]),
-            None => plain,
+            Some((p, s, color)) => {
+                let t = Text::Concat(vec![p.clone(), plain.clone(), s.clone()]);
+                match color {
+                    Some(c) => t.color(c),
+                    None => t,
+                }
+            }
+            None => plain.clone(),
+        };
+        match (self.kind, &self.name) {
+            // Player.decorateDisplayNameComponent
+            (EntityKind::Player, Some(n)) => {
+                name.suggest(&format!("/tell {n} ")).hover_entity(self.type_name, self.uuid, &plain).insertion(n)
+            }
+            _ => name.hover_entity(self.type_name, self.uuid, &plain).insertion(&self.uuid.to_string()),
         }
     }
 
@@ -326,7 +339,9 @@ impl TenantInner {
         if !self.state.teams.is_empty() {
             for e in &mut out {
                 let id = if e.kind == EntityKind::Player { e.name.clone().unwrap_or_default() } else { e.uuid.to_string() };
-                e.affix = self.state.team_of(&id).map(|t| Box::new((t.prefix.text(), t.suffix.text())));
+                e.affix = self.state.team_of(&id).map(|t| {
+                    Box::new((t.prefix.text(), t.suffix.text(), super::server_state::FORMATS.get(t.color as usize).copied().filter(|c| *c != "reset")))
+                });
             }
         }
         out

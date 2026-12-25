@@ -66,6 +66,7 @@ def _items(ctx: ScenarioContext) -> list[Any]:
 
 def _setup(ctx: ScenarioContext) -> None:
     ctx.cmd("random reset * 4711 true true")
+    ctx.ask("time set 18000")  # undead mobs would catch fire
     ctx.cmd(f"gamemode creative {ctx.bot.username}")
     ctx.cmd(f"tp {ctx.bot.username} {ctx.ox + 0.5} {ctx.oy} {ctx.oz - 7.5}")
 

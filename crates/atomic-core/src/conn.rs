@@ -101,6 +101,9 @@ pub async fn handle_connection(mut stream: TcpStream, hv: Arc<Hypervisor>) {
     let mut username = String::new();
     let mut player_uuid = Uuid::nil();
     let mut client_vd: i32 = hv.config.max_view_distance;
+    let mut client_info = crate::vanilla::player_sync::ClientInfo::default();
+    // Skin and cape of the verified profile.
+    let mut profile_props: ProfileProperties = Vec::new();
     let mut pending_verify_token: Option<[u8; 4]> = None;
 
     let mut tenant_opt: Option<Arc<TenantRuntime>> = None;
@@ -251,6 +254,7 @@ pub async fn handle_connection(mut stream: TcpStream, hv: Arc<Hypervisor>) {
                             .into_iter()
                             .map(|p| (p.name, p.value, p.signature))
                             .collect();
+                        profile_props = props.clone();
 
                         if let Some(thresh) = comp_cfg {
                             let pkt = encode_set_compression(thresh as i32);
@@ -299,10 +303,9 @@ pub async fn handle_connection(mut stream: TcpStream, hv: Arc<Hypervisor>) {
                 ConnState::Configuration => match pkt_id {
                     config_sb::CLIENT_INFORMATION => {
                         let mut r = PacketReader::new(&payload);
-                        if r.read_str(32).is_ok() {
-                            if let Ok(vd) = r.read_i8() {
-                                client_vd = (vd as i32).clamp(2, hv.config.max_view_distance);
-                            }
+                        if let Some((info, vd)) = read_client_info(&mut r) {
+                            client_info = info;
+                            client_vd = vd.clamp(2, hv.config.max_view_distance);
                         }
                     }
                     config_sb::SELECT_KNOWN_PACKS => {
@@ -326,6 +329,10 @@ pub async fn handle_connection(mut stream: TcpStream, hv: Arc<Hypervisor>) {
                             &hv.protocol_assets.registry_packets_full
                         };
 
+                        let features = &hv.protocol_assets.update_enabled_features;
+                        if write_encrypted(&mut stream, &mut cipher, features).await.is_err() {
+                            return;
+                        }
                         for pkt in reg_pkts {
                             if write_encrypted(&mut stream, &mut cipher, pkt).await.is_err() {
                                 return;
@@ -388,10 +395,11 @@ pub async fn handle_connection(mut stream: TcpStream, hv: Arc<Hypervisor>) {
     let plan = match tenant.add_player(
         player_uuid,
         username.clone(),
+        client_info,
+        profile_props,
         client_vd,
         hv.config.max_view_distance,
         tx.clone(),
-        hv.protocol_assets.game_event_start_chunks.clone(),
     ) {
         Ok(plan) => plan,
         Err(reason) => {
@@ -440,6 +448,9 @@ pub async fn handle_connection(mut stream: TcpStream, hv: Arc<Hypervisor>) {
             burst.extend_from_slice(&p);
         }
         for p in core_pkts {
+            burst.extend_from_slice(&p);
+        }
+        for p in plan.after_chunks {
             burst.extend_from_slice(&p);
         }
         burst.extend_from_slice(&plan.spawn_sync_packet);
@@ -518,6 +529,17 @@ pub async fn handle_connection(mut stream: TcpStream, hv: Arc<Hypervisor>) {
             }
         }
     }
+}
+
+/// `ClientInformation`: what others see of it and the view distance.
+fn read_client_info(r: &mut PacketReader) -> Option<(crate::vanilla::player_sync::ClientInfo, i32)> {
+    r.read_str(16).ok()?;
+    let vd = r.read_i8().ok()? as i32;
+    let _chat_visibility = r.read_varint().ok()?;
+    let _chat_colors = r.read_bool().ok()?;
+    let skin = r.read_u8().ok()?;
+    let left_handed = r.read_varint().ok()? == 0;
+    Some((crate::vanilla::player_sync::ClientInfo { skin, left_handed }, vd))
 }
 
 fn disconnect_player(hv: &Hypervisor, tenant: &TenantRuntime, entity_id: i32) {
@@ -738,18 +760,47 @@ fn dispatch_play_packet(
                 tenant.handle_chat(entity_id, &msg);
             }
         }
-        play_sb::CHAT_COMMAND => {
+        play_sb::CHAT_COMMAND | play_sb::CHAT_COMMAND_SIGNED => {
             if let Ok(cmd) = decode_chat_command_sb(payload) {
-                let tick = tenant.game_time.load(Ordering::Relaxed);
-                tenant.handle_command(entity_id, &cmd, tick, &hv.interner, &hv.wire_cache);
+                tenant.handle_command(entity_id, &cmd, &hv.interner, &hv.wire_cache);
             }
         }
         play_sb::PLAYER_LOADED => tenant.handle_player_loaded(entity_id),
-        play_sb::ACCEPT_TELEPORTATION
-        | play_sb::KEEP_ALIVE
-        | play_sb::SWING
-        | play_sb::MOVE_PLAYER_STATUS_ONLY
-        | play_sb::CLIENT_TICK_END => {}
+        play_sb::KEEP_ALIVE => {
+            if let Ok(id) = PacketReader::new(payload).read_i64() {
+                tenant.handle_keep_alive(entity_id, id);
+            }
+        }
+        play_sb::SWING => tenant.handle_swing(entity_id, payload.first() == Some(&1)),
+        play_sb::MOVE_PLAYER_STATUS_ONLY => {
+            let on_ground = payload.first().is_some_and(|f| f & 1 != 0);
+            tenant.handle_move(entity_id, None, None, None, None, None, on_ground, &hv.interner, &hv.wire_cache);
+        }
+        play_sb::CLIENT_INFORMATION => {
+            if let Some((info, vd)) = read_client_info(&mut PacketReader::new(payload)) {
+                tenant.handle_client_info(entity_id, info, vd.clamp(2, hv.config.max_view_distance));
+            }
+        }
+        play_sb::PLAYER_ABILITIES => tenant.handle_abilities(entity_id, payload.first().is_some_and(|f| f & 2 != 0)),
+        play_sb::SIGN_UPDATE => {
+            let mut r = PacketReader::new(payload);
+            if let (Ok(pos), Ok(front)) = (r.read_position(), r.read_bool()) {
+                let lines: Vec<String> = (0..4).map_while(|_| r.read_str(384).ok()).collect();
+                if let Ok(lines) = lines.try_into() {
+                    tenant.handle_sign_update(entity_id, pos, front, lines);
+                }
+            }
+        }
+        play_sb::PING_REQUEST => {
+            if let Ok(t) = PacketReader::new(payload).read_i64() {
+                tenant.handle_ping_request(entity_id, t);
+            }
+        }
+        play_sb::CHANGE_GAME_MODE => {
+            if let Ok(m) = PacketReader::new(payload).read_varint() {
+                tenant.handle_change_gamemode(entity_id, m);
+            }
+        }
         _ => {}
     }
 }

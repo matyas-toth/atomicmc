@@ -41,6 +41,7 @@ pub mod config_cb {
     pub const FINISH_CONFIGURATION: i32 = 0x03;
     pub const KEEP_ALIVE: i32 = 0x04;
     pub const REGISTRY_DATA: i32 = 0x07;
+    pub const UPDATE_ENABLED_FEATURES: i32 = 0x0C;
     pub const UPDATE_TAGS: i32 = 0x0D;
     pub const SELECT_KNOWN_PACKS: i32 = 0x0E;
 }
@@ -55,6 +56,7 @@ pub mod play_sb {
     pub const CONTAINER_BUTTON_CLICK: i32 = 0x10;
     pub const CONTAINER_CLICK: i32 = 0x11;
     pub const CONTAINER_CLOSE: i32 = 0x12;
+    pub const CLIENT_INFORMATION: i32 = 0x0D;
     pub const EDIT_BOOK: i32 = 0x17;
     pub const INTERACT: i32 = 0x19;
     pub const KEEP_ALIVE: i32 = 0x1B;
@@ -75,6 +77,13 @@ pub mod play_sb {
     pub const SET_CARRIED_ITEM: i32 = 0x34;
     pub const SET_CREATIVE_MODE_SLOT: i32 = 0x37;
     pub const SWING: i32 = 0x3C;
+    pub const SIGN_UPDATE: i32 = 0x3B;
+    pub const PICK_ITEM_FROM_BLOCK: i32 = 0x23;
+    pub const PICK_ITEM_FROM_ENTITY: i32 = 0x24;
+    pub const PLAYER_ABILITIES: i32 = 0x27;
+    pub const CHAT_COMMAND_SIGNED: i32 = 0x07;
+    pub const CHANGE_GAME_MODE: i32 = 0x04;
+    pub const PING_REQUEST: i32 = 0x25;
     pub const USE_ITEM_ON: i32 = 0x3F;
     pub const USE_ITEM: i32 = 0x40;
 }
@@ -103,6 +112,13 @@ pub mod play_cb {
     pub const ENTITY_POSITION_SYNC: i32 = 0x1F;
     pub const EXPLODE: i32 = 0x20;
     pub const FORGET_LEVEL_CHUNK: i32 = 0x21;
+    pub const COMMANDS: i32 = 0x10;
+    pub const PONG_RESPONSE: i32 = 0x37;
+    pub const RECIPE_BOOK_ADD: i32 = 0x43;
+    pub const RECIPE_BOOK_SETTINGS: i32 = 0x45;
+    pub const SERVER_DATA: i32 = 0x4F;
+    pub const SET_SIMULATION_DISTANCE: i32 = 0x68;
+    pub const UPDATE_RECIPES: i32 = 0x7E;
     pub const GAME_EVENT: i32 = 0x22;
     pub const HURT_ANIMATION: i32 = 0x24;
     pub const KEEP_ALIVE: i32 = 0x26;

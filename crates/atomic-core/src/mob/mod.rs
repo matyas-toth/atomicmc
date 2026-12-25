@@ -180,6 +180,8 @@ pub struct Sent {
     pub on_ground: bool,
     pub since_teleport: u16,
     pub data: meta::Meta,
+    /// What the attributes were made of and which have been sent.
+    pub attributes: (u64, u64),
 }
 
 /// A living entity seen by the AI.
@@ -555,7 +557,13 @@ impl TenantRuntime {
                 m.active_until = now + living::immunity(m);
             }
             if m.ai.is_none() {
-                m.ai = Some(Box::new(kinds::create_ai(m, now)));
+                let mut ai = kinds::create_ai(m, now);
+                // Clients have been shown the mob as it stands.
+                let at = meta::Now { pos: [m.x, m.y, m.z], vel: [0.0; 3], yaw: m.yaw, pitch: 0.0, head: m.yaw, on_ground: false };
+                ai.sent.rest_at(&at);
+                ai.sent.data = meta::meta(m);
+                ai.sent.attributes = meta::attribute_state(m);
+                m.ai = Some(Box::new(ai));
             }
             let mut c = Cx { rt: self, g: &mut *g, interner, id, i, dim, now };
             c.g.world_for_mut(dim);

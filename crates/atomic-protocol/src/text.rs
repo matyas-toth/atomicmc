@@ -13,6 +13,8 @@ pub enum Text {
     Concat(Vec<Text>),
     /// Any other component: the NBT fields of its compound, without the end tag.
     Raw { body: Vec<u8>, plain: String },
+    /// A component with style fields (their NBT entries).
+    Styled(Box<Text>, Vec<u8>),
 }
 
 impl Text {
@@ -26,6 +28,83 @@ impl Text {
         Text::Translate { key: key.into(), args }
     }
 
+    fn styled(self, field: impl FnOnce(&mut PacketWriter)) -> Self {
+        let mut w = PacketWriter::new();
+        field(&mut w);
+        match self {
+            Text::Styled(t, mut b) => {
+                b.extend(w.into_bytes());
+                Text::Styled(t, b)
+            }
+            t => Text::Styled(Box::new(t), w.into_bytes()),
+        }
+    }
+
+    pub fn color(self, c: &str) -> Self {
+        self.styled(|w| write_string_tag(w, "color", c))
+    }
+
+    /// `bold`, `italic`, `underlined`, ...
+    pub fn flag(self, name: &str) -> Self {
+        self.styled(|w| {
+            w.write_u8(0x01);
+            write_name(w, name);
+            w.write_u8(1);
+        })
+    }
+
+    pub fn insertion(self, s: &str) -> Self {
+        self.styled(|w| write_string_tag(w, "insertion", s))
+    }
+
+    /// `ClickEvent.SuggestCommand`
+    pub fn suggest(self, command: &str) -> Self {
+        self.styled(|w| {
+            w.write_u8(0x0A);
+            write_name(w, "click_event");
+            write_string_tag(w, "action", "suggest_command");
+            write_string_tag(w, "command", command);
+            w.write_u8(0);
+        })
+    }
+
+    /// `HoverEvent.ShowEntity`
+    pub fn hover_entity(self, kind: &str, uuid: uuid::Uuid, name: &Text) -> Self {
+        self.styled(|w| {
+            w.write_u8(0x0A);
+            write_name(w, "hover_event");
+            write_string_tag(w, "action", "show_entity");
+            write_string_tag(w, "id", &format!("minecraft:{kind}"));
+            w.write_u8(0x0B);
+            write_name(w, "uuid");
+            w.write_i32(4);
+            w.write_bytes(uuid.as_bytes());
+            name.write_field(w, "name");
+            w.write_u8(0);
+        })
+    }
+
+    /// `HoverEvent.ShowItem`; `components` is the payload of the component compound, if any.
+    pub fn hover_item(self, id: &str, count: i32, components: Option<&[u8]>) -> Self {
+        self.styled(|w| {
+            w.write_u8(0x0A);
+            write_name(w, "hover_event");
+            write_string_tag(w, "action", "show_item");
+            write_string_tag(w, "id", id);
+            if count != 1 {
+                w.write_u8(0x03);
+                write_name(w, "count");
+                w.write_i32(count);
+            }
+            if let Some(c) = components {
+                w.write_u8(0x0A);
+                write_name(w, "components");
+                w.write_bytes(c);
+            }
+            w.write_u8(0);
+        })
+    }
+
     /// Plain-text rendering (`key(arg, ...)` for translatables) for logs/console.
     pub fn to_plain(&self) -> String {
         match self {
@@ -37,46 +116,77 @@ impl Text {
             }
             Text::Concat(parts) => parts.iter().map(Text::to_plain).collect(),
             Text::Raw { plain, .. } => plain.clone(),
+            Text::Styled(t, _) => t.to_plain(),
         }
     }
 
-    /// Write as an unnamed network-NBT root compound.
+    /// Write as an unnamed network-NBT root tag.
     pub fn write_nbt(&self, w: &mut PacketWriter) {
+        if let Text::Literal(s) = self {
+            w.write_u8(0x08);
+            return write_string(w, s);
+        }
         w.write_u8(0x0A);
         self.write_compound_body(w);
     }
 
-    fn write_compound_body(&self, w: &mut PacketWriter) {
+    /// As a named entry of a compound.
+    fn write_field(&self, w: &mut PacketWriter, name: &str) {
+        if let Text::Literal(s) = self {
+            return write_string_tag(w, name, s);
+        }
+        w.write_u8(0x0A);
+        write_name(w, name);
+        self.write_compound_body(w);
+    }
+
+    /// A list of components: strings only when all are plain, else compounds with the plain ones
+    /// wrapped (`NbtOps`' mixed lists).
+    fn write_list(w: &mut PacketWriter, name: &str, list: &[Text]) {
+        w.write_u8(0x09);
+        write_name(w, name);
+        let plain = list.iter().all(|t| matches!(t, Text::Literal(_)));
+        w.write_u8(if plain { 0x08 } else { 0x0A });
+        w.write_i32(list.len() as i32);
+        for t in list {
+            match t {
+                Text::Literal(s) if plain => write_string(w, s),
+                Text::Literal(s) => {
+                    write_string_tag(w, "", s);
+                    w.write_u8(0);
+                }
+                t => t.write_compound_body(w),
+            }
+        }
+    }
+
+    fn write_fields(&self, w: &mut PacketWriter) {
         match self {
             Text::Literal(s) => {
                 write_string_tag(w, "text", s);
+            }
+            Text::Styled(t, style) => {
+                t.write_fields(w);
+                w.write_bytes(style);
             }
             Text::Raw { body, .. } => w.write_bytes(body),
             Text::Translate { key, args } => {
                 write_string_tag(w, "translate", key);
                 if !args.is_empty() {
-                    w.write_u8(0x09); // TAG_List
-                    write_name(w, "with");
-                    w.write_u8(0x0A); // element type: compound
-                    w.write_i32(args.len() as i32);
-                    for a in args {
-                        a.write_compound_body(w);
-                    }
+                    Self::write_list(w, "with", args);
                 }
             }
             Text::Concat(parts) => {
                 write_string_tag(w, "text", "");
                 if !parts.is_empty() {
-                    w.write_u8(0x09);
-                    write_name(w, "extra");
-                    w.write_u8(0x0A);
-                    w.write_i32(parts.len() as i32);
-                    for a in parts {
-                        a.write_compound_body(w);
-                    }
+                    Self::write_list(w, "extra", parts);
                 }
             }
         }
+    }
+
+    fn write_compound_body(&self, w: &mut PacketWriter) {
+        self.write_fields(w);
         w.write_u8(0x00); // TAG_End
     }
 }
@@ -89,6 +199,10 @@ fn write_name(w: &mut PacketWriter, name: &str) {
 fn write_string_tag(w: &mut PacketWriter, name: &str, value: &str) {
     w.write_u8(0x08);
     write_name(w, name);
+    write_string(w, value);
+}
+
+fn write_string(w: &mut PacketWriter, value: &str) {
     let mut bytes = java_mutf8(value);
     bytes.truncate(u16::MAX as usize);
     w.write_u16(bytes.len() as u16);

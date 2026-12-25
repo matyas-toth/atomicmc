@@ -1188,8 +1188,10 @@ impl Cmd<'_> {
                     }
                     any = true;
                     let level = if has { 24 } else { 28 };
+                    let tree = self.rt.assets.commands(!has);
                     if let Some(p) = self.g.players.values().find(|p| p.username.eq_ignore_ascii_case(&name)) {
                         let _ = p.tx.try_send(encode_entity_event(p.entity_id, level, self.comp()));
+                        let _ = p.tx.try_send(tree);
                     }
                     self.ok(&format!("commands.{root}.success"), vec![Text::lit(name)], true);
                 }
@@ -1342,7 +1344,7 @@ fn facing(from: (f64, f64, f64), to: (f64, f64, f64)) -> (f32, f32) {
     (crate::mob::wrap_degrees((dz.atan2(dx) * deg) as f32 - 90.0), crate::mob::wrap_degrees(-(dy.atan2(h) * deg) as f32))
 }
 
-fn particle_id(name: &str) -> Option<i32> {
+pub fn particle_id(name: &str) -> Option<i32> {
     PARTICLES.iter().position(|p| *p == name).map(|i| i as i32)
 }
 
