@@ -296,16 +296,18 @@ pub fn match_crafting_recipe(grid_w: usize, grid_h: usize, grid: &[ItemStack]) -
                 continue;
             }
             let name = atomic_data::item_def(g.item_id as u16).name;
-            if let Some((_, effs)) = SUSPICIOUS_STEW_RECIPES.iter().find(|(f, _)| *f == name) {
-                let list: Vec<(u8, i32)> = effs
-                    .iter()
-                    .filter_map(|(e, d)| atomic_data::status_effect_by_name(e).map(|def| (def.id, *d)))
-                    .collect();
+            if let Some(list) = stew_effects(name) {
                 out.modify_extra(|x| x.stew_effects = list);
             }
         }
     }
     Some(out)
+}
+
+/// `SuspiciousEffectHolder`: what a flower does in a stew.
+pub fn stew_effects(flower: &str) -> Option<Vec<(u8, i32)>> {
+    let (_, effs) = SUSPICIOUS_STEW_RECIPES.iter().find(|(f, _)| *f == flower)?;
+    Some(effs.iter().filter_map(|(e, d)| atomic_data::status_effect_by_name(e).map(|def| (def.id, *d))).collect())
 }
 
 /// `suspicious_stew_from_*` recipe result components (vanilla data pack): flower -> effects.

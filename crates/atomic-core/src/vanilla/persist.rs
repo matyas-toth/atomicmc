@@ -193,7 +193,7 @@ pub fn restore_entities(g: &mut TenantInner, saved: &[String], mut alloc: impl F
                         container,
                         phys: Default::default(),
                     });
-                } else if def.is_some_and(|d| d.flags & atomic_data::entity_flags::MOB != 0) {
+                } else if def.is_some_and(|d| d.flags & atomic_data::entity_flags::MOB != 0 || d.name == "armor_stand") {
                     let mut mob = WorldMob::new(eid, uuid, etype, dim, pos.0, pos.1, pos.2);
                     apply_mob_nbt(&mut mob, &c);
                     g.mobs.push(mob);

@@ -1477,7 +1477,7 @@ impl Cx<'_> {
     }
 
     pub fn ridden(&self) -> bool {
-        matches!(self.m().extra, crate::mob_ai::MobExtra::Saddled { rider_eid: Some(_), .. })
+        self.m().rider.is_some()
     }
 
     /// Any helmet keeps the sun away.

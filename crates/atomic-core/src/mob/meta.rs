@@ -11,6 +11,7 @@ use atomic_protocol::items::ItemStack;
 use atomic_protocol::packets::*;
 use atomic_protocol::types::{build_packet, PacketWriter};
 use crate::vanilla::entity_data::VANILLA_ENTITY_TYPES;
+use crate::vanilla::armor_stand;
 use crate::vanilla::attributes::{self as at, AttrHolder};
 use super::Sent;
 use bytes::Bytes;
@@ -18,6 +19,7 @@ use bytes::Bytes;
 pub const BYTE: u8 = 0;
 pub const INT: u8 = 1;
 pub const FLOAT: u8 = 3;
+const ROTATIONS: u8 = 9;
 const PARTICLES: u8 = 18;
 const BOOL: u8 = 8;
 const OPT_STATE: u8 = 15;
@@ -25,7 +27,7 @@ const OPT_STATE: u8 = 15;
 /// `(index, serializer, value)`; the same type of mob always lists the same indices.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Meta {
-    e: [(u8, u8, i32); 16],
+    e: [(u8, u8, i32); 20],
     n: u8,
 }
 
@@ -64,7 +66,9 @@ pub fn meta(m: &WorldMob) -> Meta {
     let ext = m.ext.as_deref();
     let has = |e: u8| ext.is_some_and(|x| x.effects.has(e));
     let glowing = ext.is_some_and(|e| e.glowing) || has(effect_id::GLOWING);
-    let shared = (m.fire_ticks > 0) as i32 | (has(effect_id::INVISIBILITY) as i32) << 5 | (glowing as i32) << 6;
+    let stand = armor_stand::stand(m);
+    let hidden = has(effect_id::INVISIBILITY) || stand.is_some_and(|s| s.invisible);
+    let shared = (m.fire_ticks > 0) as i32 | (hidden as i32) << 5 | (glowing as i32) << 6;
     let ai = m.ai.as_deref();
     let special = ai.map_or(&Special::None, |a| &a.special);
     o.add(0, BYTE, shared);
@@ -78,6 +82,14 @@ pub fn meta(m: &WorldMob) -> Meta {
     match ext {
         Some(x) => add_effects(&mut o, &x.effects),
         None => add_effects(&mut o, &ActiveEffects::default()),
+    }
+    if let Some(s) = stand {
+        o.add(15, BYTE, s.flags as i32);
+        for i in 0..6 {
+            let h = s.pose[i].iter().fold(1i32, |h, v| h.wrapping_mul(31).wrapping_add(v.to_bits() as i32));
+            o.add(16 + i as u8, ROTATIONS, if s.pose_changed(i) { h | 1 } else { 0 });
+        }
+        return o;
     }
     o.add(15, BYTE, m.no_ai() as i32 | (ai.is_some_and(|a| a.aggressive) as i32) << 2);
     if ageable(name, m) {
@@ -129,6 +141,7 @@ fn default_of(e: &(u8, u8, i32), name: &str) -> i32 {
     match e.0 {
         1 => 300,
         9 => 1f32.to_bits() as i32,
+        _ if e.1 == ROTATIONS => 0,
         16 if e.1 == INT => {
             if name == "creeper" {
                 -1
@@ -137,6 +150,18 @@ fn default_of(e: &(u8, u8, i32), name: &str) -> i32 {
             }
         }
         _ => 0,
+    }
+}
+
+/// An entry of a mob; what does not fit into its number is looked up.
+fn write_mob_entry(w: &mut PacketWriter, e: &(u8, u8, i32), m: &WorldMob) {
+    if e.1 == ROTATIONS {
+        w.write_u8(e.0);
+        w.write_varint(ROTATIONS as i32);
+        let r = armor_stand::stand(m).map_or([0.0; 3], |s| s.pose[(e.0 - 16) as usize]);
+        r.iter().for_each(|v| w.write_f32(*v));
+    } else {
+        write_entry(w, e, m.ext.as_deref().map(|x| &x.effects));
     }
 }
 
@@ -191,8 +216,7 @@ impl TenantRuntime {
                     w.write_bool(true);
                     w.write_nbt_text(n);
                 }
-                let fx = m.ext.as_deref().map(|x| &x.effects);
-                entries().for_each(|e| write_entry(w, e, fx));
+                entries().for_each(|e| write_mob_entry(w, e, m));
                 w.write_u8(0xFF);
             }));
         }
@@ -339,7 +363,7 @@ pub fn send_changes(c: &mut Cx) {
             s.vel = v;
         }
         let now = Now { pos: p, vel: v, yaw, pitch, head, on_ground };
-        out.extend(move_packets(id, &mut s, &now, n % 60 == 0, false, comp));
+        out.extend(move_packets(id, &mut s, &now, n % 60 == 0, c.m().vehicle.is_some(), comp));
         if n % interval == 0 {
             let m = c.m();
             let state = attribute_state(m);
@@ -353,12 +377,12 @@ pub fn send_changes(c: &mut Cx) {
         }
         if dirty {
             let old = s.data;
-            let fx = c.m().ext.as_deref().map(|x| &x.effects);
+            let m = c.m();
             out.push(build_packet(play_cb::SET_ENTITY_DATA, comp, |w| {
                 w.write_varint(id);
                 for (k, e) in data.entries().iter().enumerate() {
                     if old.entries().get(k) != Some(e) {
-                        write_entry(w, e, fx);
+                        write_mob_entry(w, e, m);
                     }
                 }
                 w.write_u8(0xFF);

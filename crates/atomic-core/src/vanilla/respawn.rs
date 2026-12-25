@@ -351,8 +351,8 @@ impl TenantRuntime {
         }
         // LivingEntity.startSleeping
         self.set_state(g, c.dim, interner, pos, with(st, "occupied", "true"), 3);
+        self.leave_vehicle(g, c.eid);
         if let Some(p) = g.players.get_mut(&c.eid) {
-            p.riding_vehicle = None;
             p.x = pos.x as f64 + 0.5;
             p.y = pos.y as f64 + 0.6875;
             p.z = pos.z as f64 + 0.5;
@@ -604,7 +604,6 @@ impl TenantRuntime {
         p.pose = 0;
         p.is_gliding = false;
         p.sleep = Sleep::default();
-        p.riding_vehicle = None;
         p.client_wait = CLIENT_LOAD_TIMEOUT;
         p.center_chunk = center;
         let vd = p.view_distance;

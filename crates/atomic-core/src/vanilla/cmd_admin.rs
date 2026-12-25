@@ -1312,7 +1312,7 @@ impl Cmd<'_> {
         match a {
             [who, "dismount"] => {
                 let Some(l) = self.targets(who, Want::SingleEntity) else { return Some(()) };
-                let Some(v) = self.g.players.get(&l[0].eid).and_then(|p| p.riding_vehicle) else {
+                let Some(v) = self.g.vehicle_of(l[0].eid) else {
                     return self.fail("commands.ride.not_riding", vec![l[0].display_name()]);
                 };
                 let shown = self.g.entity_views().into_iter().find(|e| e.eid == v).map_or(Text::lit(""), |e| e.display_name());
@@ -1323,7 +1323,7 @@ impl Cmd<'_> {
                 let Some(l) = self.targets(who, Want::SingleEntity) else { return Some(()) };
                 let Some(v) = self.targets(vehicle, Want::SingleEntity) else { return Some(()) };
                 let names = vec![l[0].display_name(), v[0].display_name()];
-                if let Some(cur) = self.g.players.get(&l[0].eid).and_then(|p| p.riding_vehicle) {
+                if let Some(cur) = self.g.vehicle_of(l[0].eid) {
                     let on = self.g.entity_views().into_iter().find(|e| e.eid == cur).map_or(Text::lit(""), |e| e.display_name());
                     return self.fail("commands.ride.already_riding", vec![names[0].clone(), on]);
                 }
@@ -1333,10 +1333,11 @@ impl Cmd<'_> {
                 if v[0].dim != l[0].dim {
                     return self.fail("commands.ride.mount.failure.wrong_dimension", vec![]);
                 }
-                if l[0].eid == v[0].eid {
+                let loops = l[0].eid == v[0].eid || self.g.root_vehicle(v[0].eid) == l[0].eid;
+                if loops {
                     return self.fail("commands.ride.mount.failure.loop", vec![]);
                 }
-                if !self.rt.start_riding(self.g, l[0].eid, v[0].eid) {
+                if !self.rt.start_riding(self.g, l[0].eid, v[0].eid, true) {
                     return self.fail("commands.ride.mount.failure.generic", names);
                 }
                 self.ok("commands.ride.mount.success", names, true)

@@ -120,16 +120,13 @@ pub fn apply_mob_nbt(mob: &mut WorldMob, nbt: &Compound) {
         }
     }
     if let Some(Tag::Compound(e)) = nbt.get("equipment") {
-        let mut items = [ItemStack::EMPTY; 6];
-        for (k, slot) in ["mainhand", "offhand", "feet", "legs", "chest", "head"].iter().enumerate() {
+        let mut items = [ItemStack::EMPTY; 8];
+        for (k, slot) in ["mainhand", "offhand", "feet", "legs", "chest", "head", "body", "saddle"].iter().enumerate() {
             if let Some(s) = e.get(slot).and_then(Tag::as_compound).and_then(item_from_nbt) {
                 items[k] = s;
             }
         }
         mob.equipment = items.iter().any(|i| !i.is_empty()).then(|| Box::new(items));
-        if e.get("saddle").is_some() {
-            mob.extra = MobExtra::Saddled { owner_eid: None, rider_eid: None };
-        }
     }
     if let Some(Tag::List(l)) = nbt.get("attributes") {
         use super::attributes as at;
@@ -161,6 +158,7 @@ pub fn apply_mob_nbt(mob: &mut WorldMob, nbt: &Compound) {
             mob.ext_mut().effects.add(def.id, n("amplifier", 0.0) as u8, n("duration", 0.0) as i32);
         }
     }
+    super::armor_stand::load(mob, nbt);
     let flag = |k: &str| nbt.get(k).and_then(Tag::as_f64).map(|v| v != 0.0);
     let keys = ["NoAI", "PersistenceRequired", "Silent", "NoGravity", "Glowing", "Invulnerable", "CustomNameVisible"];
     if keys.iter().any(|k| nbt.get(k).is_some()) || nbt.get("CustomName").is_some() || nbt.get("Tags").is_some() {
@@ -574,7 +572,7 @@ impl TenantRuntime {
                 if !summonable {
                     return None;
                 }
-                let is_mob = def.is_some_and(|d| d.flags & atomic_data::entity_flags::MOB != 0);
+                let is_mob = def.is_some_and(|d| d.flags & atomic_data::entity_flags::MOB != 0 || d.name == "armor_stand");
                 let is_vehicle = tname.ends_with("_boat")
                     || tname.ends_with("_raft")
                     || matches!(tname, "minecart" | "chest_minecart" | "hopper_minecart");

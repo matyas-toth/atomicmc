@@ -1,12 +1,1102 @@
-//! `Mob.mobInteract`: what happens when a player uses something on a mob.
+//! Using things on entities: `Player.interactOn`, `Mob.mobInteract` of every kind, item uses on
+//! living entities (`interactLivingEntity`), shearing and taming.
 
+use super::container::one;
 use super::drops::mob_who;
-use crate::mob_ai::{MobExtra, WorldMob};
+use super::menus;
+use super::nbt::Compound;
+use crate::mob_ai::{MobExtra, VehicleKind, WorldMob};
 use crate::tenant::{TenantInner, TenantRuntime};
-use atomic_protocol::items::ItemStack;
+use atomic_protocol::items::{item_name, ItemStack};
+use atomic_protocol::packets::*;
+use atomic_protocol::text::Text;
 use atomic_protocol::types::BlockPos;
+use atomic_world::section::SectionInterner;
+use atomic_world::{vdata, Dimension};
+
+/// `InteractionResult`; with `Server` the server also swings the arm.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum R {
+    Pass,
+    Consume,
+    Success,
+    Server,
+    Fail,
+}
+
+impl R {
+    fn consumes(self) -> bool {
+        matches!(self, R::Consume | R::Success | R::Server)
+    }
+}
+
+const DYES: [&str; 16] = [
+    "white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue", "brown", "green", "red",
+    "black",
+];
+
+fn name(s: &ItemStack) -> &'static str {
+    if s.is_empty() {
+        "air"
+    } else {
+        item_name(s.item_id)
+    }
+}
+
+fn dye(s: &ItemStack) -> Option<u8> {
+    let c = name(s).strip_suffix("_dye")?;
+    DYES.iter().position(|d| *d == c).map(|i| i as u8)
+}
+
+fn item(n: &str) -> ItemStack {
+    atomic_data::item_id_by_name(n).map_or(ItemStack::EMPTY, |i| ItemStack::new(i as i32, 1))
+}
+
+/// `Animal.isFood`
+fn is_food(kind: &str, s: &ItemStack) -> bool {
+    let kind = match kind {
+        "mooshroom" => "cow",
+        "donkey" | "mule" | "zombie_horse" | "skeleton_horse" => "horse",
+        "trader_llama" => "llama",
+        k => k,
+    };
+    !s.is_empty() && vdata::tag("item", &format!("{kind}_food")).contains(&name(s))
+}
+
+/// Slot of [`WorldMob::equipment`] an item goes into on its own, if this kind of mob may wear it.
+pub(crate) fn slot_for(kind: &str, s: &ItemStack) -> Option<usize> {
+    let e = &vdata::require("item_equip")[name(s)];
+    let slot = e[0].as_str()?;
+    if let Some(l) = e[2].as_array() {
+        if !l.iter().any(|v| v.as_str() == Some(kind)) {
+            return None;
+        }
+    }
+    super::equipment::SLOT_NAMES.iter().position(|n| *n == slot)
+}
+
+fn nutrition(s: &ItemStack) -> f32 {
+    let d = atomic_data::item_def(s.item_id.max(0) as u16);
+    if d.flags & atomic_data::item_flags::FOOD != 0 {
+        d.food_nutrition as f32
+    } else {
+        1.0
+    }
+}
+
+fn horse(kind: &str) -> bool {
+    matches!(kind, "horse" | "donkey" | "mule" | "llama" | "trader_llama" | "skeleton_horse" | "zombie_horse" | "camel")
+}
+
+/// `AbstractHorse.getMaxTemper`
+pub fn max_temper(kind: &str) -> i32 {
+    if matches!(kind, "llama" | "trader_llama") {
+        30
+    } else {
+        100
+    }
+}
+
+/// `setJumping(false)`, `navigation.stop()`, `setTarget(null)`
+fn stand_still(m: &mut WorldMob) {
+    if let Some(a) = m.ai.as_mut() {
+        a.jumping = false;
+        a.nav.stop();
+        a.target = None;
+    }
+}
+
+/// Everything about one use of an item on a mob.
+struct Use<'a> {
+    g: &'a mut TenantInner,
+    eid: i32,
+    id: i32,
+    hand: u8,
+    /// The item in that hand.
+    s: ItemStack,
+    sneaking: bool,
+}
+
+impl Use<'_> {
+    fn i(&self) -> usize {
+        self.g.mobs.iter().position(|m| m.entity_id == self.id).unwrap_or(0)
+    }
+    fn m(&self) -> &WorldMob {
+        &self.g.mobs[self.i()]
+    }
+    fn mm(&mut self) -> &mut WorldMob {
+        let i = self.i();
+        &mut self.g.mobs[i]
+    }
+    fn kind(&self) -> &'static str {
+        self.m().def().name
+    }
+    fn dim(&self) -> Dimension {
+        self.m().dimension
+    }
+    fn at(&self) -> (f64, f64, f64) {
+        let m = self.m();
+        (m.x, m.y, m.z)
+    }
+    fn rand(&mut self, n: u32) -> i32 {
+        let d = self.dim();
+        self.g.world_for_mut(d).rand_int(n) as i32
+    }
+    fn randf(&mut self) -> f32 {
+        let d = self.dim();
+        self.g.world_for_mut(d).rand_f32()
+    }
+    fn owned(&self) -> bool {
+        self.m().owner_uuid.is_some() && self.m().owner_uuid == self.g.players.get(&self.eid).map(|p| p.uuid)
+    }
+    fn hurt(&self) -> bool {
+        self.m().health < crate::mob::living::max_health(self.m())
+    }
+    fn heal(&mut self, n: f32) {
+        let max = crate::mob::living::max_health(self.m());
+        let m = self.mm();
+        m.health = (m.health + n).min(max);
+    }
+}
 
 impl TenantRuntime {
+    /// `ServerboundInteractPacket` other than an attack: action 0 on the entity, 2 at a point of it.
+    pub(crate) fn interact(&self, g: &mut TenantInner, eid: i32, pkt: &InteractPacket, interner: &SectionInterner) {
+        let _ = interner;
+        let hand = (pkt.hand & 1) as u8;
+        let Some(p) = g.players.get_mut(&eid) else { return };
+        p.vitals.is_sneaking = pkt.sneaking;
+        let (dim, mode) = (p.dimension, p.gamemode);
+        let eye = [p.x, p.y + super::player_move::dims(p).2, p.z];
+        let reach = super::living::player_attribute(p, "entity_interaction_range") + 3.0;
+        let near = |b: &atomic_world::physics::Aabb| {
+            let d = |k: usize| (b.min[k] - eye[k]).max(eye[k] - b.max[k]).max(0.0);
+            d(0).powi(2) + d(1).powi(2) + d(2).powi(2) < reach * reach
+        };
+        let s = self.hand_item(g, eid, hand);
+        let r = if let Some(v) = g.vehicles.iter().find(|v| v.entity_id == pkt.entity_id && v.dimension == dim) {
+            let d = atomic_data::entity_def(v.entity_type_id).map_or((1.0, 1.0), |d| (d.width as f64, d.height as f64));
+            if !near(&atomic_world::physics::Aabb::of_entity(v.x, v.y, v.z, d.0, d.1)) || pkt.action != 0 {
+                return;
+            }
+            if mode == 3 && v.container.is_none() {
+                return;
+            }
+            self.use_vehicle(g, eid, pkt.entity_id, pkt.sneaking)
+        } else if let Some(m) = g.mobs.iter().find(|m| m.entity_id == pkt.entity_id && m.dimension == dim && m.health > 0.0) {
+            if !near(&super::dispenser::mob_box(m)) || mode == 3 {
+                return;
+            }
+            if m.def().name == "armor_stand" {
+                let at = pkt.target.map_or(0.0, |t| t[1] as f64);
+                if pkt.action != 2 {
+                    return;
+                }
+                self.use_armor_stand(g, eid, pkt.entity_id, hand, at)
+            } else if pkt.action != 0 {
+                return;
+            } else {
+                let mut u = Use { g: &mut *g, eid, id: pkt.entity_id, hand, s, sneaking: pkt.sneaking };
+                let r = self.use_on_mob(&mut u);
+                if r.consumes() {
+                    r
+                } else {
+                    self.item_on_living(&mut u)
+                }
+            }
+        } else {
+            return;
+        };
+        // Player.interactOn: creative players get back what was used up
+        if r.consumes() && mode == 1 {
+            let now = self.hand_item(g, eid, hand);
+            if now.is_empty() && !s.is_empty() && s.count == 1 || now.can_stack_with(&s) && now.count < s.count {
+                self.set_hand_item(g, eid, hand, s);
+            }
+        }
+        if r == R::Server {
+            self.swing(g, eid, hand, true);
+        }
+        if r.consumes() {
+            g.survival_dirty = true;
+        }
+    }
+
+    fn use_vehicle(&self, g: &mut TenantInner, eid: i32, id: i32, sneaking: bool) -> R {
+        let Some(v) = g.vehicles.iter().find(|v| v.entity_id == id) else { return R::Pass };
+        let kind = atomic_data::entity_def(v.entity_type_id).map_or("", |d| d.name);
+        let boat = v.kind == VehicleKind::Boat;
+        let storage = v.container.is_some();
+        // AbstractChestBoat.interact: a seat first, the chest when sneaking or taken
+        if boat && !sneaking && self.start_riding(g, eid, id, false) {
+            return R::Success;
+        }
+        if storage {
+            let title = Text::tr(format!("entity.minecraft.{kind}"), vec![]);
+            self.open_menu(g, eid, menus::Kind::Storage(vec![menus::Store::Vehicle(id)]), &title);
+            return R::Success;
+        }
+        if !boat && kind == "minecart" && !sneaking && self.start_riding(g, eid, id, false) {
+            return R::Consume;
+        }
+        R::Pass
+    }
+
+    // -----------------------------------------------------------------------------------------
+    // Shared parts
+    // -----------------------------------------------------------------------------------------
+
+    /// `Mob.interact`
+    fn use_on_mob(&self, u: &mut Use) -> R {
+        // checkAndHandleImportantInteractions
+        if name(&u.s) == "name_tag" {
+            let r = self.item_on_living(u);
+            if r.consumes() {
+                return r;
+            }
+        }
+        if let Some(k) = name(&u.s).strip_suffix("_spawn_egg") {
+            if k == u.kind() && self.offspring_from_egg(u) {
+                return R::Server;
+            }
+            if k == u.kind() {
+                return R::Pass;
+            }
+        }
+        // Entity.interact: taking off saddles, armor and carpets
+        if name(&u.s) == "shears" && !u.sneaking && self.can_shear_equipment(u) && self.shear_equipment(u) {
+            return R::Success;
+        }
+        let r = self.mob_interact(u);
+        if matches!(u.kind(), "cat" | "hoglin") && r.consumes() && u.g.mobs.iter().any(|m| m.entity_id == u.id) {
+            u.mm().ext_mut().persistence_required = true;
+        }
+        r
+    }
+
+    fn use_up(&self, u: &mut Use) {
+        self.consume_hand(u.g, u.eid, u.hand);
+    }
+
+    /// `ItemUtils.createFilledResult` into the hand.
+    fn fill(&self, u: &mut Use, with: ItemStack) {
+        self.fill_result(u.g, u.eid, u.hand, with);
+    }
+
+    fn wear_down(&self, u: &mut Use, n: u16) {
+        self.hurt_hand(u.g, u.eid, u.hand, n);
+    }
+
+    fn mob_voice(&self, u: &Use, sound: &str, volume: f32, pitch: f32) {
+        if u.m().ext.as_ref().is_some_and(|e| e.silent) {
+            return;
+        }
+        let source = if u.m().is_hostile() { 5 } else { 6 };
+        u.g.play_sound(u.dim(), u.at(), sound, source, volume, pitch, None, self.compression());
+    }
+
+    fn mob_event(&self, u: &Use, event: u8) {
+        u.g.to_watchers(u.id, encode_entity_event(u.id, event, self.compression()));
+    }
+
+    /// `AgeableMob.ageUp`
+    fn age_up(&self, u: &mut Use, seconds: i32, forced: bool) {
+        let m = u.mm();
+        let old = m.age;
+        m.age = (old + seconds * 20).min(0);
+        let gained = m.age - old;
+        if forced {
+            m.keep_mut().forced_age += gained;
+        }
+        if m.age == 0 {
+            m.age = m.keep.as_ref().map_or(0, |k| k.forced_age);
+        }
+        m.is_baby = m.age < 0;
+        // forcedAgeTimer: hearts for a while
+        let at = [u.at().0, u.at().1 + 0.5, u.at().2];
+        self.send_particles(u.g, u.dim(), "happy_villager", at, 1, [0.2, 0.2, 0.2], 0.0);
+    }
+
+    /// `Animal.setInLove`
+    fn fall_in_love(&self, u: &mut Use) {
+        u.mm().love_ticks = 600;
+        self.mob_event(u, 18);
+    }
+
+    fn eating_sound(&self, u: &mut Use) {
+        let kind = u.kind();
+        let vary = 0.8 + u.randf() * 0.4;
+        match kind {
+            "cat" | "fox" | "armadillo" => self.mob_voice(u, &format!("entity.{kind}.eat"), 1.0, 1.0),
+            "frog" => self.mob_voice(u, "entity.frog.eat", 2.0, 1.0),
+            "goat" | "sniffer" => self.mob_voice(u, &format!("entity.{kind}.eat"), 1.0, vary),
+            _ => {}
+        }
+    }
+
+    /// `Animal.mobInteract`: feeding.
+    fn feed(&self, u: &mut Use) -> R {
+        let kind = u.kind();
+        if !is_food(kind, &u.s) {
+            return R::Pass;
+        }
+        let m = u.m();
+        let (age, love) = (m.age, m.love_ticks);
+        let give = |rt: &Self, u: &mut Use| {
+            if kind == "axolotl" && name(&u.s) == "tropical_fish_bucket" {
+                rt.fill(u, item("water_bucket"));
+            } else {
+                rt.use_up(u);
+            }
+        };
+        if age == 0 && !m.is_baby && love == 0 {
+            give(self, u);
+            self.fall_in_love(u);
+            self.eating_sound(u);
+            return R::Server;
+        }
+        if m.is_baby {
+            give(self, u);
+            self.age_up(u, (-age / 20) / 10, true);
+            self.eating_sound(u);
+            return R::Success;
+        }
+        R::Pass
+    }
+
+    fn offspring_from_egg(&self, u: &mut Use) -> bool {
+        let m = u.m();
+        let ageable = atomic_data::MobCategory::Creature == m.def().category
+            || matches!(u.kind(), "zombie" | "husk" | "drowned" | "zombie_villager" | "zombified_piglin" | "piglin" | "zoglin" | "hoglin" | "villager" | "axolotl");
+        if !ageable || matches!(u.kind(), "parrot" | "bat") {
+            return false;
+        }
+        let mut b = WorldMob::new(self.alloc_entity_id(), uuid::Uuid::new_v4(), m.entity_type_id, m.dimension, m.x, m.y, m.z);
+        (b.color, b.variant) = (m.color, m.variant);
+        b.is_baby = true;
+        if !m.is_hostile() || u.kind() == "hoglin" {
+            b.age = -24000;
+        }
+        self.add_mob(u.g, b);
+        self.use_up(u);
+        true
+    }
+
+    /// `ItemStack.interactLivingEntity`
+    fn item_on_living(&self, u: &mut Use) -> R {
+        let kind = u.kind();
+        if name(&u.s) == "name_tag" {
+            let Some(n) = u.s.custom_name() else { return R::Pass };
+            let x = u.mm().ext_mut();
+            x.custom_name = Some(n);
+            x.persistence_required = true;
+            self.use_up(u);
+            return R::Success;
+        }
+        if let (Some(c), "sheep") = (dye(&u.s), kind) {
+            let m = u.m();
+            if matches!(m.extra, MobExtra::Sheep { sheared: false }) && m.color != c {
+                u.g.play_sound(u.dim(), u.at(), "item.dye.use", 7, 1.0, 1.0, Some(u.eid), self.compression());
+                u.mm().color = c;
+                self.use_up(u);
+                return R::Success;
+            }
+            return R::Pass;
+        }
+        // Equippable.equipOnTarget: saddles and harnesses
+        if vdata::require("item_equip")[name(&u.s)][5].as_bool() == Some(true) {
+            return self.equip_on(u);
+        }
+        R::Pass
+    }
+
+    fn can_use_slot(&self, u: &Use, slot: usize) -> bool {
+        let m = u.m();
+        match (slot, u.kind()) {
+            (7, k) if horse(k) => !m.is_baby && (m.tame() || k == "camel"),
+            (7, "pig" | "strider") | (6, "happy_ghast") => !m.is_baby,
+            _ => true,
+        }
+    }
+
+    fn equip_on(&self, u: &mut Use) -> R {
+        let Some(slot) = slot_for(u.kind(), &u.s) else { return R::Pass };
+        if !self.can_use_slot(u, slot) || !u.m().worn(slot).is_empty() {
+            return R::Pass;
+        }
+        let s = one(&u.s);
+        self.dress(u, slot, s);
+        self.use_up(u);
+        R::Success
+    }
+
+    /// `setItemSlot` with the sound of putting it on.
+    fn dress(&self, u: &mut Use, slot: usize, s: ItemStack) {
+        u.mm().wear(slot, s);
+        self.equip_sound(u.g, u.id, slot, &s);
+    }
+
+    /// `LivingEntity.onEquipItem`
+    pub(crate) fn equip_sound(&self, g: &TenantInner, id: i32, slot: usize, s: &ItemStack) {
+        let Some(m) = g.mobs.iter().find(|m| m.entity_id == id) else { return };
+        if m.ext.as_ref().is_some_and(|e| e.silent) {
+            return;
+        }
+        let equip = vdata::require("item_equip")[name(s)][1].as_str();
+        // getEquipSound of the saddled ones
+        let sound = match (slot, m.def().name) {
+            (7, "camel") => "entity.camel.saddle",
+            (7, "pig") => "entity.pig.saddle",
+            (7, "strider") => "entity.strider.saddle",
+            _ => equip.unwrap_or("item.armor.equip_generic"),
+        };
+        let source = if m.is_hostile() { 5 } else { 6 };
+        g.play_sound(m.dimension, (m.x, m.y, m.z), sound, source, 1.0, 1.0, None, self.compression());
+    }
+
+    /// `Mob.canShearEquipment`
+    fn can_shear_equipment(&self, u: &Use) -> bool {
+        match u.kind() {
+            "wolf" => u.owned(),
+            _ => u.m().rider.is_none(),
+        }
+    }
+
+    /// `Entity.attemptToShearEquipment`
+    fn shear_equipment(&self, u: &mut Use) -> bool {
+        for slot in 0..8 {
+            let s = u.m().worn(slot);
+            if s.is_empty() || vdata::require("item_equip")[name(&s)][3].as_bool() != Some(true) {
+                continue;
+            }
+            let creative = u.g.players.get(&u.eid).is_some_and(|p| p.gamemode == 1);
+            if s.enchant_level_by_name("binding_curse") > 0 && !creative {
+                continue;
+            }
+            self.wear_down(u, 1);
+            u.mm().wear(slot, ItemStack::EMPTY);
+            let sound = vdata::require("item_equip")[name(&s)][4].as_str().unwrap_or("item.shears.snip");
+            self.mob_voice(u, sound, 1.0, 1.0);
+            let (at, h) = (u.at(), crate::mob::dims(u.m()).1);
+            self.spawn_dropped_item_locked(u.g, u.dim(), s, at.0, at.1 + h, at.2);
+            return true;
+        }
+        false
+    }
+
+    // -----------------------------------------------------------------------------------------
+    // Mob.mobInteract
+    // -----------------------------------------------------------------------------------------
+
+    fn mob_interact(&self, u: &mut Use) -> R {
+        let kind = u.kind();
+        let n = name(&u.s);
+        match kind {
+            "wolf" => self.use_wolf(u),
+            "cat" => self.use_cat(u),
+            "parrot" => self.use_parrot(u),
+            "ocelot" => {
+                let m = u.m();
+                let near = u.g.players.get(&u.eid).is_some_and(|p| (p.x - m.x).powi(2) + (p.y - m.y).powi(2) + (p.z - m.z).powi(2) < 9.0);
+                if m.keep.as_ref().is_some_and(|k| k.trusting) || !is_food(kind, &u.s) || !near {
+                    return self.feed(u);
+                }
+                self.use_up(u);
+                let ok = u.rand(3) == 0;
+                if ok {
+                    u.mm().keep_mut().trusting = true;
+                }
+                self.mob_event(u, if ok { 41 } else { 40 });
+                R::Success
+            }
+            "horse" | "donkey" | "mule" | "llama" | "trader_llama" | "skeleton_horse" | "zombie_horse" | "camel" => self.use_horse(u),
+            "pig" | "strider" => {
+                let food = is_food(kind, &u.s);
+                if !food && u.m().saddled() && u.m().rider.is_none() && !u.sneaking {
+                    self.start_riding(u.g, u.eid, u.id, false);
+                    return R::Success;
+                }
+                let r = self.feed(u);
+                if !r.consumes() {
+                    return if slot_for(kind, &u.s) == Some(7) { self.equip_on(u) } else { R::Pass };
+                }
+                if kind == "strider" && food {
+                    let p = 1.0 + (u.randf() - u.randf()) * 0.2;
+                    self.mob_voice(u, "entity.strider.eat", 1.0, p);
+                }
+                r
+            }
+            "cow" | "goat" if n == "bucket" && !u.m().is_baby => {
+                self.player_sound(u.g, u.eid, &format!("entity.{kind}.milk"), 7, 1.0, 1.0, true);
+                self.fill(u, item("milk_bucket"));
+                R::Success
+            }
+            "mooshroom" => self.use_mooshroom(u),
+            "sheep" if n == "shears" => {
+                if !self.can_shear(u.m()) {
+                    return R::Consume;
+                }
+                self.shear(u.g, u.id, 7, u.s, Some(u.eid));
+                self.wear_down(u, 1);
+                R::Server
+            }
+            "snow_golem" | "bogged" if n == "shears" && self.can_shear(u.m()) => {
+                self.shear(u.g, u.id, 7, u.s, Some(u.eid));
+                self.wear_down(u, 1);
+                R::Success
+            }
+            "iron_golem" => {
+                if n != "iron_ingot" || !u.hurt() {
+                    return R::Pass;
+                }
+                u.heal(25.0);
+                let p = 1.0 + (u.randf() - u.randf()) * 0.2;
+                self.mob_voice(u, "entity.iron_golem.repair", 1.0, p);
+                self.use_up(u);
+                R::Success
+            }
+            "armadillo" => {
+                if n == "brush" && !u.m().is_baby {
+                    self.brush_armadillo(u.g, u.id);
+                    self.wear_down(u, 16);
+                    return R::Success;
+                }
+                self.feed(u)
+            }
+            "axolotl" | "cod" | "salmon" | "pufferfish" | "tropical_fish" | "tadpole" => {
+                if kind == "tadpole" && is_food(kind, &u.s) {
+                    let left = -u.m().age;
+                    self.use_up(u);
+                    self.age_up(u, (left / 20) / 10, false);
+                    return R::Success;
+                }
+                if n == "water_bucket" {
+                    return self.scoop_up(u);
+                }
+                self.feed(u)
+            }
+            "dolphin" => {
+                if !vdata::tag("item", "fishes").contains(&n) {
+                    return R::Pass;
+                }
+                self.mob_voice(u, "entity.dolphin.eat", 1.0, 1.0);
+                self.use_up(u);
+                if u.m().is_baby {
+                    let left = -u.m().age;
+                    self.age_up(u, (left / 20) / 10, true);
+                } else {
+                    u.mm().keep_mut().got_fish = true;
+                }
+                R::Success
+            }
+            "creeper" => {
+                if !vdata::tag("item", "creeper_igniters").contains(&n) {
+                    return R::Pass;
+                }
+                let snd = if n == "fire_charge" { "item.firecharge.use" } else { "item.flintandsteel.use" };
+                let p = u.randf() * 0.4 + 0.8;
+                u.g.play_sound(u.dim(), u.at(), snd, 5, 1.0, p, Some(u.eid), self.compression());
+                crate::mob::special::light_creeper(u.mm());
+                if u.s.max_damage() == 0 {
+                    self.use_up(u);
+                } else {
+                    self.wear_down(u, 1);
+                }
+                R::Success
+            }
+            "zombie_villager" => {
+                if n != "golden_apple" {
+                    return R::Pass;
+                }
+                let weak = u.m().ext.as_ref().is_some_and(|e| e.effects.has(crate::combat::effect_id::WEAKNESS));
+                if !weak {
+                    return R::Consume;
+                }
+                self.use_up(u);
+                let t = u.rand(2401) + 3600;
+                let (by, level) = (u.g.players.get(&u.eid).map(|p| p.uuid), (u.g.settings.difficulty as i32 - 1).min(0));
+                let m = u.mm();
+                let k = m.keep_mut();
+                (k.converting, k.converter) = (t, by);
+                let fx = &mut m.ext_mut().effects;
+                fx.remove(crate::combat::effect_id::WEAKNESS);
+                fx.add(crate::combat::effect_id::STRENGTH, level.max(0) as u8, t);
+                self.mob_event(u, 16);
+                R::Server
+            }
+            "villager" | "wandering_trader" => self.use_villager(u.g, u.eid, u.id, u.hand),
+            "allay" => {
+                let has = u.m().worn(0);
+                if has.is_empty() && !u.s.is_empty() {
+                    let s = one(&u.s);
+                    let who = u.g.players.get(&u.eid).map(|p| p.uuid);
+                    u.mm().wear(0, s);
+                    u.mm().owner_uuid = who;
+                    self.use_up(u);
+                    u.g.play_sound(u.dim(), u.at(), "entity.allay.item_given", 6, 2.0, 1.0, Some(u.eid), self.compression());
+                    return R::Success;
+                }
+                if !has.is_empty() && u.hand == 0 && u.s.is_empty() {
+                    u.mm().wear(0, ItemStack::EMPTY);
+                    u.mm().owner_uuid = None;
+                    u.g.play_sound(u.dim(), u.at(), "entity.allay.item_taken", 6, 2.0, 1.0, Some(u.eid), self.compression());
+                    self.give_or_drop(u.g, u.eid, has);
+                    return R::Success;
+                }
+                R::Pass
+            }
+            "panda" => {
+                if u.m().sitting && !is_food(kind, &u.s) {
+                    return R::Pass;
+                }
+                let r = self.feed(u);
+                if r == R::Success {
+                    R::Server
+                } else {
+                    r
+                }
+            }
+            "piglin" => {
+                let busy = u.m().keep.as_ref().is_some_and(|k| k.admiring > 0);
+                if n != "gold_ingot" || u.m().is_baby || busy {
+                    return R::Pass;
+                }
+                let old = u.m().worn(1);
+                if !old.is_empty() {
+                    let at = u.at();
+                    self.spawn_dropped_item_locked(u.g, u.dim(), old, at.0, at.1, at.2);
+                }
+                let s = one(&u.s);
+                self.use_up(u);
+                u.mm().wear(1, s);
+                u.mm().keep_mut().admiring = 119;
+                stand_still(u.mm());
+                R::Success
+            }
+            "happy_ghast" => {
+                if u.m().is_baby {
+                    return self.feed(u);
+                }
+                let r = self.item_on_living(u);
+                if r.consumes() {
+                    return r;
+                }
+                if !u.m().worn(6).is_empty() && !u.sneaking {
+                    self.start_riding(u.g, u.eid, u.id, false);
+                    return R::Success;
+                }
+                self.feed(u)
+            }
+            _ => self.feed(u),
+        }
+    }
+
+    /// `TamableAnimal.tame`
+    fn tame(&self, u: &mut Use) {
+        let who = u.g.players.get(&u.eid).map(|p| p.uuid);
+        let eid = u.eid;
+        let m = u.mm();
+        m.extra = MobExtra::Tamed { owner_eid: eid };
+        m.owner_uuid = who;
+        if m.def().name == "wolf" {
+            // Wolf.applyTamingSideEffects
+            let x = m.ext_mut();
+            super::attributes::get_mut(&mut x.attributes, super::attributes::attr::MAX_HEALTH).base = Some(40.0);
+            m.health = 40.0;
+        }
+    }
+
+    fn use_wolf(&self, u: &mut Use) -> R {
+        let n = name(&u.s);
+        if !u.m().tame() {
+            if n == "bone" && u.m().anger_ticks == 0 {
+                self.use_up(u);
+                if u.rand(3) == 0 {
+                    self.tame(u);
+                    u.mm().sitting = true;
+                    stand_still(u.mm());
+                    self.mob_event(u, 7);
+                } else {
+                    self.mob_event(u, 6);
+                }
+                return R::Server;
+            }
+            return self.feed(u);
+        }
+        if is_food("wolf", &u.s) && u.hurt() {
+            let n = 2.0 * nutrition(&u.s);
+            self.use_up(u);
+            u.heal(n);
+            return R::Success;
+        }
+        if let (Some(c), true) = (dye(&u.s), u.owned()) {
+            if c != u.m().color {
+                u.mm().color = c;
+                self.use_up(u);
+                return R::Success;
+            }
+            return self.feed(u);
+        }
+        let own = u.owned();
+        if n == "wolf_armor" && u.m().worn(6).is_empty() && own && !u.m().is_baby {
+            let s = one(&u.s);
+            self.dress(u, 6, s);
+            self.use_up(u);
+            return R::Success;
+        }
+        let armor = u.m().worn(6);
+        if u.m().sitting && !armor.is_empty() && own && armor.damage > 0 && n == "armadillo_scute" {
+            self.use_up(u);
+            self.mob_voice(u, "item.wolf_armor.repair", 1.0, 1.0);
+            let mut a = armor;
+            a.damage = a.damage.saturating_sub((a.max_damage() as f32 * 0.125) as u16);
+            u.mm().wear(6, a);
+            return R::Success;
+        }
+        let r = self.feed(u);
+        if !r.consumes() && own {
+            let m = u.mm();
+            m.sitting = !m.sitting;
+            stand_still(m);
+            return R::Success;
+        }
+        r
+    }
+
+    fn use_cat(&self, u: &mut Use) -> R {
+        if u.m().tame() {
+            if !u.owned() {
+                return self.feed(u);
+            }
+            if let Some(c) = dye(&u.s) {
+                if c != u.m().color {
+                    u.mm().color = c;
+                    self.use_up(u);
+                    return R::Success;
+                }
+            } else if is_food("cat", &u.s) && u.hurt() {
+                let n = nutrition(&u.s);
+                self.use_up(u);
+                u.heal(n);
+                self.eating_sound(u);
+                return R::Success;
+            }
+            let r = self.feed(u);
+            if !r.consumes() {
+                let m = u.mm();
+                m.sitting = !m.sitting;
+                return R::Success;
+            }
+            return r;
+        }
+        if is_food("cat", &u.s) {
+            self.use_up(u);
+            if u.rand(3) == 0 {
+                self.tame(u);
+                u.mm().sitting = true;
+                self.mob_event(u, 7);
+            } else {
+                self.mob_event(u, 6);
+            }
+            self.eating_sound(u);
+            return R::Success;
+        }
+        self.feed(u)
+    }
+
+    fn use_parrot(&self, u: &mut Use) -> R {
+        let n = name(&u.s);
+        if !u.m().tame() && vdata::tag("item", "parrot_food").contains(&n) {
+            self.use_up(u);
+            let p = 1.0 + (u.randf() - u.randf()) * 0.2;
+            self.mob_voice(u, "entity.parrot.eat", 1.0, p);
+            if u.rand(10) == 0 {
+                self.tame(u);
+                self.mob_event(u, 7);
+            } else {
+                self.mob_event(u, 6);
+            }
+            return R::Success;
+        }
+        if vdata::tag("item", "parrot_poisonous_food").contains(&n) {
+            self.use_up(u);
+            let at = u.at();
+            let i = u.i();
+            let r = self.hurt_mob_at(u.g, i, f32::MAX, super::living::damage_id("player_attack"), Some((u.eid, at.0, at.2)));
+            if r.died {
+                let now = u.g.meta.world_age as u64;
+                let interner = self.interner.clone();
+                self.kill_mob_locked(u.g, i, Some(u.eid), 0, now, &interner);
+            }
+            return R::Success;
+        }
+        let grounded = u.m().ai.as_ref().is_none_or(|a| a.on_ground);
+        if grounded && u.m().tame() && u.owned() {
+            let m = u.mm();
+            m.sitting = !m.sitting;
+            return R::Success;
+        }
+        R::Pass
+    }
+
+    /// `Bucketable.bucketMobPickup`
+    fn scoop_up(&self, u: &mut Use) -> R {
+        let kind = u.kind();
+        let mut b = item(&format!("{kind}_bucket"));
+        if let Some(n) = u.m().custom_name() {
+            b.set_custom_name(Some(n.to_string()));
+        }
+        // saveToBucketTag
+        let m = u.m();
+        let mut c = Compound::new();
+        use super::nbt::Tag;
+        if m.no_ai() {
+            c.put("NoAI", Tag::Byte(1));
+        }
+        c.put("Health", Tag::Float(m.health));
+        if kind == "axolotl" || kind == "tadpole" {
+            c.put("Age", Tag::Int(m.age));
+        }
+        b.set_component("bucket_entity_data", &super::nbt::to_snbt(&Tag::Compound(c)));
+        let sound = match kind {
+            "axolotl" => "item.bucket.fill_axolotl",
+            "tadpole" => "item.bucket.fill_tadpole",
+            _ => "item.bucket.fill_fish",
+        };
+        self.mob_voice(u, sound, 1.0, 1.0);
+        self.fill(u, b);
+        let i = u.i();
+        u.g.mobs.remove(i);
+        R::Success
+    }
+
+    fn use_mooshroom(&self, u: &mut Use) -> R {
+        let n = name(&u.s);
+        if n == "bowl" && !u.m().is_baby {
+            let stew = std::mem::take(&mut u.mm().keep_mut().stew);
+            let (out, snd) = if stew.is_empty() {
+                (item("mushroom_stew"), "entity.mooshroom.milk")
+            } else {
+                let mut s = item("suspicious_stew");
+                s.modify_extra(|e| e.stew_effects = stew);
+                (s, "entity.mooshroom.suspicious_milk")
+            };
+            self.fill(u, out);
+            self.mob_voice(u, snd, 1.0, 1.0);
+            return R::Success;
+        }
+        if n == "shears" && self.can_shear(u.m()) {
+            self.shear(u.g, u.id, 7, u.s, Some(u.eid));
+            self.wear_down(u, 1);
+            return R::Success;
+        }
+        if u.m().variant == 1 {
+            if let Some(fx) = flower_effects(n) {
+                if u.m().keep.as_ref().is_none_or(|k| k.stew.is_empty()) {
+                    self.use_up(u);
+                    u.mm().keep_mut().stew = fx;
+                    self.mob_voice(u, "entity.mooshroom.eat", 2.0, 1.0);
+                }
+                return R::Success;
+            }
+        }
+        if n == "bucket" && !u.m().is_baby {
+            self.player_sound(u.g, u.eid, "entity.cow.milk", 7, 1.0, 1.0, true);
+            self.fill(u, item("milk_bucket"));
+            return R::Success;
+        }
+        self.feed(u)
+    }
+
+    // -----------------------------------------------------------------------------------------
+    // Horses
+    // -----------------------------------------------------------------------------------------
+
+    fn use_horse(&self, u: &mut Use) -> R {
+        let kind = u.kind();
+        let m = u.m();
+        let (baby, tame, ridden) = (m.is_baby, m.tame(), m.rider.is_some());
+        if matches!(kind, "skeleton_horse" | "zombie_horse") && !tame {
+            return R::Pass;
+        }
+        if kind == "camel" {
+            if u.sneaking && !baby {
+                self.open_horse(u);
+                return R::Success;
+            }
+            let r = self.item_on_living(u);
+            if r.consumes() {
+                return r;
+            }
+            if is_food(kind, &u.s) {
+                return self.feed_horse(u);
+            }
+            if u.g.riding.passengers(u.id).len() < 2 && !baby {
+                self.start_riding(u.g, u.eid, u.id, false);
+            }
+            return R::Success;
+        }
+        let menu = !baby && tame && u.sneaking;
+        if !ridden && !menu && !u.s.is_empty() && !matches!(kind, "skeleton_horse" | "zombie_horse") {
+            if is_food(kind, &u.s) {
+                return self.feed_horse(u);
+            }
+            if !tame {
+                self.make_mad(u);
+                return R::Success;
+            }
+            let chested = matches!(kind, "donkey" | "mule" | "llama" | "trader_llama");
+            if chested && name(&u.s) == "chest" && !u.m().keep.as_ref().is_some_and(|k| k.chest) {
+                let size = if kind.contains("llama") { u.m().strength() as usize * 3 } else { 15 };
+                let k = u.mm().keep_mut();
+                k.chest = true;
+                k.items = vec![ItemStack::EMPTY; size];
+                let p = (u.randf() - u.randf()) * 0.2 + 1.0;
+                self.mob_voice(u, if kind.contains("llama") { "entity.llama.chest" } else { "entity.donkey.chest" }, 1.0, p);
+                self.use_up(u);
+                return R::Success;
+            }
+        }
+        // AbstractHorse.mobInteract
+        if ridden || baby {
+            return self.feed(u);
+        }
+        if tame && u.sneaking {
+            self.open_horse(u);
+            return R::Success;
+        }
+        if !u.s.is_empty() {
+            let r = self.item_on_living(u);
+            if r.consumes() {
+                return r;
+            }
+            if slot_for(kind, &u.s) == Some(6) && u.m().worn(6).is_empty() {
+                let s = one(&u.s);
+                self.dress(u, 6, s);
+                self.use_up(u);
+                return R::Success;
+            }
+        }
+        if let Some(p) = u.g.players.get_mut(&u.eid) {
+            let m = u.g.mobs.iter().find(|m| m.entity_id == u.id);
+            (p.yaw, p.pitch) = (m.map_or(p.yaw, |m| m.yaw), 0.0);
+        }
+        self.start_riding(u.g, u.eid, u.id, false);
+        R::Success
+    }
+
+    /// `AbstractHorse.fedFood` and the `handleEating` of horses, llamas and camels.
+    fn feed_horse(&self, u: &mut Use) -> R {
+        let kind = u.kind();
+        let n = name(&u.s);
+        let m = u.m();
+        let (tame, grown, idle) = (m.tame(), m.age == 0 && !m.is_baby, m.love_ticks == 0);
+        // health, seconds of growth, temper, whether it breeds
+        let (heal, grow, temper, breeds) = if kind == "camel" {
+            (2.0, 10, 0, true)
+        } else if kind.contains("llama") {
+            match n {
+                "wheat" => (2.0, 10, 3, false),
+                "hay_block" => (10.0, 90, 6, true),
+                _ => return R::Pass,
+            }
+        } else {
+            match n {
+                "wheat" => (2.0, 20, 3, false),
+                "sugar" => (1.0, 30, 3, false),
+                "hay_block" => (20.0, 180, 0, false),
+                "apple" | "carrot" => (3.0, 60, 3, false),
+                "golden_carrot" => (4.0, 60, 5, true),
+                "golden_apple" | "enchanted_golden_apple" => (10.0, 240, 10, true),
+                _ => (0.0, 0, 0, false),
+            }
+        };
+        let mut ate = false;
+        if breeds && (tame || kind == "camel") && grown && idle {
+            self.fall_in_love(u);
+            ate = true;
+        }
+        if u.hurt() && heal > 0.0 {
+            u.heal(heal);
+            ate = true;
+        }
+        if u.m().is_baby && grow > 0 {
+            self.age_up(u, grow, false);
+            ate = true;
+        }
+        let had = u.m().keep.as_ref().map_or(0, |k| k.temper);
+        if temper > 0 && (ate || !tame) && had < max_temper(kind) {
+            u.mm().keep_mut().temper = (had + temper).min(max_temper(kind));
+            ate = true;
+        }
+        if !ate {
+            return R::Pass;
+        }
+        let sound = match kind {
+            "horse" => Some("entity.horse.eat"),
+            "donkey" => Some("entity.donkey.eat"),
+            "mule" => Some("entity.mule.eat"),
+            "llama" | "trader_llama" => Some("entity.llama.eat"),
+            "camel" => Some("entity.camel.eat"),
+            _ => None,
+        };
+        if let Some(s) = sound {
+            let p = 1.0 + (u.randf() - u.randf()) * 0.2;
+            self.mob_voice(u, s, 1.0, p);
+        }
+        self.use_up(u);
+        R::Server
+    }
+
+    /// `AbstractHorse.makeMad`
+    fn make_mad(&self, u: &mut Use) {
+        let kind = u.kind();
+        self.horse_angry(u.g, u.id, kind);
+    }
+
+    pub(crate) fn horse_angry(&self, g: &TenantInner, id: i32, kind: &str) {
+        let Some(m) = g.mobs.iter().find(|m| m.entity_id == id) else { return };
+        if m.ext.as_ref().is_some_and(|e| e.silent) || matches!(kind, "camel" | "skeleton_horse" | "zombie_horse") {
+            return;
+        }
+        let k = if kind == "trader_llama" { "llama" } else { kind };
+        g.play_sound(m.dimension, (m.x, m.y, m.z), &format!("entity.{k}.angry"), 6, 0.8, 1.0, None, self.compression());
+    }
+
+    /// `RunAroundLikeCrazyGoal.tick`: every now and then an untamed horse decides about its rider.
+    pub(crate) fn try_horse(&self, g: &mut TenantInner, id: i32) {
+        let Some(rider) = g.riding.passengers(id).first().copied() else { return };
+        let Some(i) = g.mobs.iter().position(|m| m.entity_id == id) else { return };
+        let (kind, dim) = (g.mobs[i].def().name, g.mobs[i].dimension);
+        if let Some(who) = g.players.get(&rider).map(|p| p.uuid) {
+            let max = max_temper(kind);
+            let temper = g.mobs[i].keep.as_ref().map_or(0, |k| k.temper);
+            if (g.world_for_mut(dim).rand_int(max as u32) as i32) < temper {
+                let m = &mut g.mobs[i];
+                m.owner_uuid = Some(who);
+                m.extra = MobExtra::Tamed { owner_eid: rider };
+                g.to_watchers(id, encode_entity_event(id, 7, self.compression()));
+                return;
+            }
+            g.mobs[i].keep_mut().temper = (temper + 5).min(max);
+        }
+        self.eject_passengers(g, id);
+        self.horse_angry(g, id, kind);
+        g.to_watchers(id, encode_entity_event(id, 6, self.compression()));
+    }
+
+    fn open_horse(&self, u: &mut Use) {
+        let m = u.m();
+        let aboard = u.g.riding.passengers(u.id).contains(&u.eid);
+        if (m.rider.is_none() || aboard) && (m.tame() || u.kind() == "camel") {
+            self.open_menu(u.g, u.eid, menus::Kind::Horse(u.id), &Text::lit(""));
+        }
+    }
+
+    // -----------------------------------------------------------------------------------------
+    // Shearing
+    // -----------------------------------------------------------------------------------------
+
     /// `Shearable.readyForShearing`
     pub(crate) fn can_shear(&self, m: &WorldMob) -> bool {
         let sheared = m.keep.as_ref().is_some_and(|k| k.sheared);
@@ -30,8 +1120,11 @@ impl TenantRuntime {
         g.play_sound(dim, at, &format!("entity.{kind}.shear"), source, 1.0, 1.0, None, self.compression());
         match kind {
             "sheep" => g.mobs[i].extra = MobExtra::Sheep { sheared: true },
-            "mooshroom" => self.mooshroom_to_cow(g, i),
-            _ => g.mobs[i].keep.get_or_insert_with(Default::default).sheared = true,
+            "mooshroom" => {
+                self.convert_mob(g, i, "cow");
+                self.send_particles(g, dim, "explosion", [at.0, at.1 + h * 0.5, at.2], 1, [0.0; 3], 0.0);
+            }
+            _ => g.mobs[i].keep_mut().sheared = true,
         }
         let up = match kind {
             "sheep" => 1.0,
@@ -52,25 +1145,130 @@ impl TenantRuntime {
         g.survival_dirty = true;
     }
 
-    /// `MushroomCow.shear`: `convertTo(EntityType.COW)`
-    fn mooshroom_to_cow(&self, g: &mut TenantInner, i: usize) {
-        let m = &g.mobs[i];
-        let (dim, at) = (m.dimension, [m.x, m.y + m.def().height as f64 * 0.5, m.z]);
-        let Some(kind) = atomic_data::entity_id_by_name("cow") else { return };
-        let mut cow = WorldMob::new(self.alloc_entity_id(), uuid::Uuid::new_v4(), kind, dim, m.x, m.y, m.z);
-        (cow.yaw, cow.health, cow.age, cow.ext) = (m.yaw, m.health, m.age, m.ext.clone());
-        g.mobs.remove(i);
-        self.add_mob(g, cow);
-        self.send_particles(g, dim, "explosion", at, 1, [0.0; 3], 0.0);
+    /// `Mob.convertTo`: another kind of mob in its place, with name, age and gear.
+    pub(crate) fn convert_mob(&self, g: &mut TenantInner, i: usize, into: &str) -> Option<i32> {
+        let kind = atomic_data::entity_id_by_name(into)?;
+        let m = g.mobs.remove(i);
+        let mut n = WorldMob::new(self.alloc_entity_id(), uuid::Uuid::new_v4(), kind, m.dimension, m.x, m.y, m.z);
+        (n.yaw, n.age, n.is_baby, n.vx, n.vy, n.vz) = (m.yaw, m.age, m.is_baby, m.vx, m.vy, m.vz);
+        if let Some(e) = &m.ext {
+            let x = n.ext_mut();
+            (x.custom_name, x.custom_name_visible) = (e.custom_name.clone(), e.custom_name_visible);
+            (x.no_ai, x.persistence_required, x.silent) = (e.no_ai, e.persistence_required, e.silent);
+            (x.invulnerable, x.no_gravity, x.tags) = (e.invulnerable, e.no_gravity, e.tags.clone());
+        }
+        n.equipment = m.equipment.clone();
+        Some(self.add_mob(g, n))
     }
 
     /// `Armadillo.brushOffScute`
     pub(crate) fn brush_armadillo(&self, g: &mut TenantInner, id: i32) {
         let Some(m) = g.mobs.iter().find(|m| m.entity_id == id) else { return };
         let (dim, at) = (m.dimension, (m.x, m.y, m.z));
-        if let Some(s) = atomic_data::item_id_by_name("armadillo_scute") {
-            self.spawn_dropped_item_locked(g, dim, ItemStack::new(s as i32, 1), at.0, at.1, at.2);
-        }
+        self.spawn_dropped_item_locked(g, dim, item("armadillo_scute"), at.0, at.1, at.2);
         g.play_sound(dim, at, "entity.armadillo.brush", 6, 1.0, 1.0, None, self.compression());
     }
+
+    /// Timers of things players started: piglins looking at gold, villagers being cured.
+    pub(crate) fn tick_kept(&self, g: &mut TenantInner, id: i32) {
+        let Some(i) = g.mobs.iter().position(|m| m.entity_id == id) else { return };
+        let Some(k) = g.mobs[i].keep.as_mut() else { return };
+        if k.admiring > 0 {
+            k.admiring -= 1;
+            if k.admiring == 0 {
+                self.barter(g, i);
+            }
+            return;
+        }
+        if k.converting <= 0 {
+            return;
+        }
+        // ZombieVillager.getConversionProgress: beds and bars nearby help
+        let m = &g.mobs[i];
+        let (dim, at) = (m.dimension, BlockPos::new(m.x.floor() as i32, m.y.floor() as i32, m.z.floor() as i32));
+        let mut step = 1;
+        let w = g.world_for_mut(dim);
+        if w.rand_f32() < 0.01 {
+            let mut found = 0;
+            'scan: for x in -4..4 {
+                for y in -4..4 {
+                    for z in -4..4 {
+                        let n = atomic_data::block_def_for_state(w.get_block(BlockPos::new(at.x + x, at.y + y, at.z + z))).name;
+                        if n == "iron_bars" || n.ends_with("_bed") {
+                            if w.rand_f32() < 0.3 {
+                                step += 1;
+                            }
+                            found += 1;
+                            if found >= 14 {
+                                break 'scan;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        let k = g.mobs[i].keep_mut();
+        k.converting -= step;
+        if k.converting <= 0 {
+            // finishConversion
+            k.converting = 0;
+            let who = k.converter.take();
+            let kept = g.mobs[i].keep.clone();
+            let baby = g.mobs[i].is_baby;
+            if let Some(n) = self.convert_mob(g, i, "villager") {
+                if let Some(m) = g.mobs.iter_mut().find(|m| m.entity_id == n) {
+                    m.keep = kept;
+                    m.equipment = None;
+                    if baby {
+                        m.age = -24000;
+                    }
+                    if let Some(p) = who {
+                        super::villager::cured(m, p);
+                    }
+                    let nausea = atomic_data::status_effect_by_name("nausea").map_or(9, |d| d.id);
+                    m.ext_mut().effects.add(nausea, 0, 200);
+                    let at = BlockPos::new(m.x.floor() as i32, m.y.floor() as i32, m.z.floor() as i32);
+                    g.level_event(dim, 1027, at, 0, false, self.compression());
+                }
+            }
+        }
+    }
+
+    /// `PiglinAi.stopHoldingOffHandItem` after admiring gold.
+    fn barter(&self, g: &mut TenantInner, i: usize) {
+        let m = &mut g.mobs[i];
+        let held = m.worn(1);
+        m.wear(1, ItemStack::EMPTY);
+        if name(&held) != "gold_ingot" {
+            return;
+        }
+        let m = &g.mobs[i];
+        let (dim, at, eye) = (m.dimension, [m.x, m.y, m.z], crate::mob::dims(m).2);
+        let pos = BlockPos::new(at[0].floor() as i32, at[1].floor() as i32, at[2].floor() as i32);
+        let items = self.roll_at(g, "gameplay/piglin_bartering", dim, pos, mob_who(m), ItemStack::EMPTY);
+        let near = g
+            .players
+            .values()
+            .filter(|p| p.dimension == dim && p.gamemode != 3)
+            .map(|p| ([p.x, p.y, p.z], (p.x - at[0]).powi(2) + (p.y - at[1]).powi(2) + (p.z - at[2]).powi(2)))
+            .filter(|p| p.1 < 256.0)
+            .min_by(|a, b| a.1.total_cmp(&b.1))
+            .map(|p| p.0);
+        // BehaviorUtils.throwItem
+        for s in items {
+            let to = near.unwrap_or([at[0], at[1], at[2] + 1.0]);
+            let y = at[1] + eye - 0.3f32 as f64;
+            let d = [to[0] - at[0], to[1] + 1.0 - at[1], to[2] - at[2]];
+            let l = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt().max(1.0e-4);
+            self.spawn_dropped_item_locked(g, dim, s, at[0], y, at[2]);
+            if let Some(e) = g.dropped_items.last_mut() {
+                (e.vx, e.vy, e.vz) = (d[0] / l * 0.3, d[1] / l * 0.3, d[2] / l * 0.3);
+            }
+        }
+    }
+}
+
+/// `SuspiciousEffectHolder` of flowers
+pub fn flower_effects(flower: &str) -> Option<Vec<(u8, i32)>> {
+    crate::inventory::stew_effects(flower)
 }

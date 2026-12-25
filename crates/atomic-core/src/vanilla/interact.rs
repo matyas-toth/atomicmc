@@ -265,7 +265,7 @@ impl TenantRuntime {
     }
 
     /// `ItemUtils.createFilledResult(stack, player, filled)`.
-    fn fill_result(&self, g: &mut TenantInner, eid: i32, hand: u8, filled: ItemStack) {
+    pub(crate) fn fill_result(&self, g: &mut TenantInner, eid: i32, hand: u8, filled: ItemStack) {
         if Self::creative(g, eid) {
             let has = g.players.get(&eid).is_some_and(|p| p.inventory.slots.iter().any(|s| s.can_stack_with(&filled)));
             if !has {

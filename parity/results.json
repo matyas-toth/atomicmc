@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-25T10:27:18.006276+00:00",
+  "generated_at": "2026-12-25T10:50:19.965373+00:00",
   "target": "atomic",
   "reference_server": "PaperMC 1.21.8",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
@@ -11,14 +11,14 @@
   },
   "summary": {
     "scenarios_total": 388,
-    "scenarios_passed": 382,
+    "scenarios_passed": 383,
     "checks_total": 5743,
-    "checks_passed": 5731,
-    "checks_failed": 12,
-    "overall_match_pct": 99.79,
+    "checks_passed": 5734,
+    "checks_failed": 9,
+    "overall_match_pct": 99.84,
     "hand_written_checks_total": 1452,
-    "hand_written_checks_passed": 1440,
-    "hand_written_match_pct": 99.17,
+    "hand_written_checks_passed": 1443,
+    "hand_written_match_pct": 99.38,
     "generated_checks_total": 4291,
     "generated_checks_passed": 4291,
     "generated_match_pct": 100.0
@@ -196,23 +196,23 @@
     },
     "loot": {
       "scenarios_total": 10,
-      "scenarios_passed": 10,
+      "scenarios_passed": 9,
       "checks_total": 132,
-      "checks_passed": 132,
-      "checks_failed": 0,
+      "checks_passed": 131,
+      "checks_failed": 1,
       "generated_checks_total": 0,
       "generated_checks_passed": 0,
-      "match_pct": 100.0
+      "match_pct": 99.24
     },
     "machines": {
       "scenarios_total": 79,
-      "scenarios_passed": 75,
+      "scenarios_passed": 77,
       "checks_total": 353,
-      "checks_passed": 343,
-      "checks_failed": 10,
+      "checks_passed": 347,
+      "checks_failed": 6,
       "generated_checks_total": 0,
       "generated_checks_passed": 0,
-      "match_pct": 97.17
+      "match_pct": 98.3
     },
     "mob_behavior": {
       "scenarios_total": 10,
@@ -432,7 +432,7 @@
       "heightmap_total": 1024,
       "heightmap_match_pct": 100.0,
       "heightmap_mae_blocks": 0.0,
-      "structures_matched": 2,
+      "structures_matched": 3,
       "structures_total": 4,
       "structures": {
         "mineshaft": {
@@ -462,8 +462,11 @@
             1712,
             768
           ],
-          "actual": "<NO_RESPONSE>",
-          "matched": false
+          "actual": [
+            1712,
+            768
+          ],
+          "matched": true
         },
         "village_plains": {
           "expected": [
@@ -569,7 +572,7 @@
       "heightmap_total": 1024,
       "heightmap_match_pct": 99.9023,
       "heightmap_mae_blocks": 0.002,
-      "structures_matched": 2,
+      "structures_matched": 3,
       "structures_total": 4,
       "structures": {
         "mineshaft": {
@@ -599,8 +602,11 @@
             -1312,
             -2032
           ],
-          "actual": "<NO_RESPONSE>",
-          "matched": false
+          "actual": [
+            -1312,
+            -2032
+          ],
+          "matched": true
         },
         "village_plains": {
           "expected": [
@@ -846,7 +852,7 @@
       "heightmap_total": 1024,
       "heightmap_match_pct": 100.0,
       "heightmap_mae_blocks": 0.0,
-      "structures_matched": 2,
+      "structures_matched": 3,
       "structures_total": 4,
       "structures": {
         "mineshaft": {
@@ -876,8 +882,11 @@
             2080,
             -64
           ],
-          "actual": "<NO_RESPONSE>",
-          "matched": false
+          "actual": [
+            2080,
+            -64
+          ],
+          "matched": true
         },
         "village_plains": {
           "expected": [
@@ -981,6 +990,46 @@
       "repro": "python parity-tests/run.py --target atomic --compare --filter client_view_equipment"
     },
     {
+      "category": "loot",
+      "scenario_id": "loot_blocks_3",
+      "check": "turtle_egg[eggs=2]",
+      "kind": "exact",
+      "expected": {
+        "diamond_pickaxe": [],
+        "diamond_pickaxe[enchantments={fortune:3}]": [],
+        "diamond_pickaxe[enchantments={silk_touch:1}]": [
+          [
+            "turtle_egg",
+            1,
+            []
+          ]
+        ],
+        "hand": [],
+        "shears": []
+      },
+      "actual": {
+        "diamond_pickaxe": [],
+        "diamond_pickaxe[enchantments={fortune:3}]": [],
+        "diamond_pickaxe[enchantments={silk_touch:1}]": [
+          [
+            "turtle_egg",
+            1,
+            []
+          ]
+        ],
+        "hand": [
+          [
+            "redstone",
+            1,
+            []
+          ]
+        ],
+        "shears": []
+      },
+      "diff": "$.hand: len mismatch expected=0 actual=1",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter loot_blocks_3"
+    },
+    {
       "category": "machines",
       "scenario_id": "machine_beacon",
       "check": "after_1_1t",
@@ -1049,46 +1098,6 @@
       "actual": "{\"blocks\": {}, \"data get block ~0 ~0 ~0 Items\": [\"commands.data.block.query(160, 120, 0, [])\"], \"events\": [[\"level_event\", \"000003ec00002800000000780000000000\"], [\"level_event\", \"000007d000002800000000780000000500\"]], \"execute as @e[type...",
       "diff": "$.events: len mismatch expected=3 actual=2",
       "repro": "python parity-tests/run.py --target atomic --compare --filter machine_dispenser_firework"
-    },
-    {
-      "category": "machines",
-      "scenario_id": "machine_dispenser_armor_stand",
-      "check": "after_2_1t",
-      "kind": "exact",
-      "expected": "{\"blocks\": {}, \"data get block ~0 ~0 ~0 Items\": [\"commands.data.block.query(160, 120, 0, [])\"], \"events\": [], \"execute as @e[type=!item,type=!player,distance=..40] run data get entity @s OnGround\": [\"commands.data.entity.query(entity.min...",
-      "actual": "{\"blocks\": {}, \"data get block ~0 ~0 ~0 Items\": [\"commands.data.block.query(160, 120, 0, [])\"], \"events\": [], \"execute as @e[type=!item,type=!player,distance=..40] run data get entity @s OnGround\": [\"commands.data.entity.query(entity.min...",
-      "diff": "$.execute as @e[type=!item,type=!player,distance=..40] run data get entity @s OnGround[0]: expected='commands.data.entity.query(entity.minecraft.armor_stand, 1b)' actual='commands.data.entity.query(entity.minecraft.armor_stand, 0b)'",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter machine_dispenser_armor_stand"
-    },
-    {
-      "category": "machines",
-      "scenario_id": "machine_dispenser_helmet_stand",
-      "check": "after_0_3t",
-      "kind": "exact",
-      "expected": "{\"blocks\": {\"160,120,0\": 568, \"160,121,0\": 10032}, \"data get block ~0 ~0 ~0 Items\": [\"commands.data.block.query(160, 120, 0, [{Slot: 4b, id: \\\"minecraft:diamond_helmet\\\", count: 1}])\"], \"events\": [], \"execute as @e[type=!item,type=!playe...",
-      "actual": "{\"blocks\": {\"160,120,0\": 568, \"160,121,0\": 10032}, \"data get block ~0 ~0 ~0 Items\": [\"commands.data.block.query(160, 120, 0, [{Slot: 4b, id: \\\"minecraft:diamond_helmet\\\", count: 1}])\"], \"events\": [], \"execute as @e[type=!item,type=!playe...",
-      "diff": "$.execute as @e[type=!item,type=!player,distance=..40] run data get entity @s OnGround[0]: expected='commands.data.entity.query(entity.minecraft.armor_stand, 1b)' actual='commands.data.entity.query(entity.minecraft.armor_stand, 0b)'",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter machine_dispenser_helmet_stand"
-    },
-    {
-      "category": "machines",
-      "scenario_id": "machine_dispenser_helmet_stand",
-      "check": "after_1_1t",
-      "kind": "exact",
-      "expected": "{\"blocks\": {}, \"data get block ~0 ~0 ~0 Items\": [\"commands.data.block.query(160, 120, 0, [])\"], \"events\": [[\"level_event\", \"000003e800002800000000780000000000\"], [\"level_event\", \"000007d000002800000000780000000500\"], [\"sound\", 69, 6, [16...",
-      "actual": "{\"blocks\": {}, \"data get block ~0 ~0 ~0 Items\": [\"commands.data.block.query(160, 120, 0, [])\"], \"events\": [[\"level_event\", \"000003e800002800000000780000000000\"], [\"level_event\", \"000007d000002800000000780000000500\"]], \"execute as @e[type...",
-      "diff": "$.events: len mismatch expected=3 actual=2",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter machine_dispenser_helmet_stand"
-    },
-    {
-      "category": "machines",
-      "scenario_id": "machine_dispenser_helmet_stand",
-      "check": "after_2_1t",
-      "kind": "exact",
-      "expected": "{\"blocks\": {}, \"data get block ~0 ~0 ~0 Items\": [\"commands.data.block.query(160, 120, 0, [])\"], \"events\": [], \"execute as @e[type=!item,type=!player,distance=..40] run data get entity @s OnGround\": [\"commands.data.entity.query(entity.min...",
-      "actual": "{\"blocks\": {}, \"data get block ~0 ~0 ~0 Items\": [\"commands.data.block.query(160, 120, 0, [])\"], \"events\": [], \"execute as @e[type=!item,type=!player,distance=..40] run data get entity @s OnGround\": [\"commands.data.entity.query(entity.min...",
-      "diff": "$.execute as @e[type=!item,type=!player,distance=..40] run data get entity @s OnGround[0]: expected='commands.data.entity.query(entity.minecraft.armor_stand, 1b)' actual='commands.data.entity.query(entity.minecraft.armor_stand, 0b)'",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter machine_dispenser_helmet_stand"
     }
   ],
   "all_scenarios": [
@@ -3031,9 +3040,9 @@
       "scenario_id": "loot_blocks_3",
       "category": "loot",
       "generated": false,
-      "passed": true,
+      "passed": false,
       "checks_total": 10,
-      "checks_passed": 10,
+      "checks_passed": 9,
       "error": null
     },
     {
@@ -3625,9 +3634,9 @@
       "scenario_id": "machine_dispenser_armor_stand",
       "category": "machines",
       "generated": false,
-      "passed": false,
+      "passed": true,
       "checks_total": 4,
-      "checks_passed": 3,
+      "checks_passed": 4,
       "error": null
     },
     {
@@ -3940,9 +3949,9 @@
       "scenario_id": "machine_dispenser_helmet_stand",
       "category": "machines",
       "generated": false,
-      "passed": false,
+      "passed": true,
       "checks_total": 4,
-      "checks_passed": 1,
+      "checks_passed": 4,
       "error": null
     },
     {

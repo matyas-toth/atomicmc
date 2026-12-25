@@ -135,12 +135,6 @@ fn generic_data(name: &str, nbt: Option<&super::nbt::Compound>) -> Vec<u8> {
                 }
             }
         }
-        "armor_stand" => {
-            let b = flag("Small") as u8 | (flag("ShowArms") as u8) << 2 | (flag("NoBasePlate") as u8) << 3 | (flag("Marker") as u8) << 4;
-            if b != 0 {
-                put(15, 0, &mut |w| w.write_u8(b));
-            }
-        }
         "end_crystal" => {
             if n.get("ShowBottom").is_some() && !flag("ShowBottom") {
                 put(9, 8, &mut |w| w.write_bool(false));
@@ -443,13 +437,19 @@ impl TenantRuntime {
                 if !e.data.is_empty() {
                     send(data_packet(e.id, &e.data, comp));
                 }
-                if let Some(r) = g.vehicles.iter().find(|x| x.entity_id == *id).and_then(|x| x.passenger_eid) {
-                    send(encode_set_passengers(*id, &[r], comp));
-                }
             } else if let Some(m) = g.mobs.iter().find(|m| m.entity_id == *id) {
                 self.mob_spawn_packets(m).into_iter().for_each(send);
             } else if let Some(o) = g.players.get(id) {
                 player_spawn_packets(o, comp).into_iter().for_each(send);
+            }
+            // sendPairingData: who sits on it and what it sits on
+            for v in [Some(*id), g.vehicle_of(*id)].into_iter().flatten() {
+                let l = g.riding.passengers(v);
+                if !l.is_empty() {
+                    if let Some(p) = g.players.get(&eid) {
+                        let _ = p.tx.try_send(encode_set_passengers(v, l, comp));
+                    }
+                }
             }
         }
         if let Some(p) = g.players.get_mut(&eid) {

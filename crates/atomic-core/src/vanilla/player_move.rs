@@ -42,6 +42,15 @@ pub struct Moves {
 }
 
 impl Moves {
+    /// Carried here by a vehicle: what comes next is measured from this place.
+    pub fn rest_at(&mut self, p: [f64; 3]) {
+        (self.first_good, self.last_good, self.old) = (p, p, p);
+    }
+
+    pub fn is_awaiting(&self) -> bool {
+        self.awaiting.is_some()
+    }
+
     pub fn at(p: [f64; 3]) -> Self {
         Moves {
             first_good: p,
@@ -431,7 +440,7 @@ impl TenantRuntime {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn particles(&self, g: &TenantInner, dim: Dimension, kind: (&str, Option<i32>), at: [f64; 3], count: i32, delta: [f32; 3], speed: f32) {
+    pub(crate) fn particles(&self, g: &TenantInner, dim: Dimension, kind: (&str, Option<i32>), at: [f64; 3], count: i32, delta: [f32; 3], speed: f32) {
         let id = super::cmd_admin::particle_id(kind.0).unwrap_or(0);
         let pkt = build_packet(play_cb::LEVEL_PARTICLES, self.compression(), |w| {
             w.write_bool(false);

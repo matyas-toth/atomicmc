@@ -6,6 +6,7 @@ use super::special::Special;
 use super::{cos, sin, Cx, Ent, RAD};
 use crate::combat::effect_id;
 use crate::mob_ai::{MobExtra, WorldMob};
+use crate::vanilla::armor_stand;
 use crate::vanilla::attributes::attr;
 use crate::vanilla::entity_tick::{lava_push, WATER_PUSH};
 use crate::vanilla::living::damage_id;
@@ -76,11 +77,18 @@ pub fn tick(c: &mut Cx, no_ai: bool) {
     if !base_tick(c) {
         return;
     }
-    super::life::sun_burn(c);
-    if !ai_step(c, no_ai) {
+    let stand = armor_stand::is_stand(c.m());
+    if !stand {
+        super::life::sun_burn(c);
+    }
+    if !ai_step(c, no_ai || stand, stand) {
         return;
     }
-    if !no_ai {
+    if stand {
+        let yaw = c.m().yaw;
+        let a = c.aim();
+        (a.head_yaw, a.body_yaw) = (yaw, yaw);
+    } else if !no_ai {
         c.tick_body();
         if !super::special::after_tick(c) {
             return;
@@ -207,7 +215,9 @@ fn update_fluids(c: &mut Cx) {
 }
 
 /// `LivingEntity.aiStep`
-fn ai_step(c: &mut Cx, no_ai: bool) -> bool {
+fn ai_step(c: &mut Cx, no_ai: bool, stand: bool) -> bool {
+    // ArmorStand.hasPhysics
+    let falls = stand && armor_stand::stand(c.m()).is_some_and(|s| !s.marker()) && !c.m().ext.as_ref().is_some_and(|e| e.no_gravity);
     let a = c.aim();
     a.no_jump_delay = a.no_jump_delay.saturating_sub(1);
     let m = c.mm();
@@ -248,7 +258,12 @@ fn ai_step(c: &mut Cx, no_ai: bool) -> bool {
     if slow {
         c.aim().fall_distance = 0.0;
     }
-    if !no_ai && !travel(c) || !block_effects(c) {
+    // A player at the reins: the client moves it and tells.
+    let driven = c.m().rider.is_some() && c.g.driver(c.id).is_some();
+    if driven {
+        c.set_vel([0.0; 3]);
+    }
+    if (!no_ai || falls) && !driven && !travel(c) || !block_effects(c) {
         return false;
     }
     // Freezing
@@ -261,7 +276,9 @@ fn ai_step(c: &mut Cx, no_ai: bool) -> bool {
             return false;
         }
     }
-    push_entities(c);
+    if !stand {
+        push_entities(c);
+    }
     if !c.sync() {
         return false;
     }
@@ -911,7 +928,13 @@ fn push_entities(c: &mut Cx) {
         return;
     }
     let bb = c.bb();
-    let near: Vec<Ent> = c.mobs_in(&bb).chain(c.players().filter(|p| !p.spectator() && p.alive && p.bb().intersects(&bb))).take(32).collect();
+    let near: Vec<Ent> = c.mobs_in(&bb).filter(|e| !e.stand()).chain(c.players().filter(|p| !p.spectator() && p.alive && p.bb().intersects(&bb))).take(32).collect();
+    let near: Vec<Ent> = if c.m().rider.is_some() || c.m().vehicle.is_some() {
+        let root = c.g.root_vehicle(c.id);
+        near.into_iter().filter(|e| c.g.root_vehicle(e.id) != root).collect()
+    } else {
+        near
+    };
     if near.is_empty() {
         return;
     }
@@ -930,7 +953,7 @@ fn push_entities(c: &mut Cx) {
         if let Some((x, z)) = push_apart((c.m().x, c.m().z), (e.x, e.z)) {
             // entity.push(this): the other one moves away, this one back
             if !e.player {
-                if let Some(i) = super::index_of(c.g, e.id) {
+                if let Some(i) = super::index_of(c.g, e.id).filter(|i| c.g.mobs[*i].rider.is_none()) {
                     let m = &mut c.g.mobs[i];
                     m.vx += x;
                     m.vz += z;
@@ -939,10 +962,12 @@ fn push_entities(c: &mut Cx) {
                     }
                 }
             }
-            let m = c.mm();
-            m.vx -= x;
-            m.vz -= z;
-            c.aim().impulse = true;
+            if c.m().rider.is_none() {
+                let m = c.mm();
+                m.vx -= x;
+                m.vz -= z;
+                c.aim().impulse = true;
+            }
         }
         if e.player {
             super::special::touch_player(c, &e);

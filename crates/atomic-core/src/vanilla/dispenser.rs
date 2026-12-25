@@ -478,11 +478,13 @@ impl TenantRuntime {
             let stand = g.mobs.iter_mut().find(|m| {
                 m.dimension == src.dim
                     && m.def().name == "armor_stand"
-                    && m.equipment.as_ref().is_none_or(|q| q[k].is_empty())
+                    && m.worn(k).is_empty()
                     && mob_box(m).intersects(&b)
             });
             if let Some(m) = stand {
-                m.equipment.get_or_insert_with(|| Box::new([ItemStack::EMPTY; 6]))[k] = one(s);
+                m.wear(k, one(s));
+                let id = m.entity_id;
+                self.equip_sound(g, id, k, s);
                 return (shrunk(s, 1), 1000);
             }
         }

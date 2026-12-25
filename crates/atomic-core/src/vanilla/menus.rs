@@ -46,6 +46,8 @@ pub enum Kind {
     Cartography { pos: BlockPos, sound: i64 },
     Enchanting { pos: BlockPos, costs: [i32; 3], clues: [i32; 3], levels: [i32; 3] },
     Merchant { eid: i32, hint: i32, offers: Vec<MerchantOfferWire>, active: Option<usize> },
+    /// The inventory of a horse, donkey, llama or camel.
+    Horse(i32),
 }
 
 /// `RemoteSlot`: what the client has in a slot, or says it has.
@@ -765,6 +767,14 @@ impl TenantRuntime {
             Kind::Cartography { .. } => MenuType::Cartography,
             Kind::Enchanting { .. } => MenuType::Enchanting,
             Kind::Merchant { .. } => MenuType::Merchant,
+            Kind::Horse(id) => match g.mobs.iter().find(|m| m.entity_id == *id) {
+                Some(m) => {
+                    let size = m.keep.as_ref().map_or(0, |k| k.items.len()) as u8;
+                    let kind = m.def().name;
+                    MenuType::Horse { kind, size, saddle: !m.is_baby && (m.tame() || kind == "camel") }
+                }
+                None => MenuType::Horse { kind: "horse", size: 0, saddle: false },
+            },
         }
     }
 
@@ -856,6 +866,14 @@ impl TenantRuntime {
                 _ => vec![ItemStack::EMPTY; 5],
             },
             Kind::Lectern(pos) => return vec![self.be_item(g, dim, *pos, "Book")],
+            Kind::Horse(id) => match g.mobs.iter().find(|m| m.entity_id == *id) {
+                Some(m) => {
+                    let mut v = vec![m.worn(7), m.worn(6)];
+                    v.extend(m.keep.iter().flat_map(|k| k.items.iter()));
+                    v
+                }
+                None => vec![ItemStack::EMPTY; 2],
+            },
             Kind::Crafter(pos) => {
                 let mut v = self.nbt_items(g, dim, *pos, 9);
                 let result = match_crafting_recipe(3, 3, &v).unwrap_or(ItemStack::EMPTY);
@@ -990,6 +1008,26 @@ impl TenantRuntime {
                 return;
             }
             Kind::Lectern(_) => return,
+            Kind::Horse(id) => {
+                let id = *id;
+                let n = s.len() - 36;
+                if let Some(m) = g.mobs.iter_mut().find(|m| m.entity_id == id) {
+                    for (i, slot) in [(0, 7), (1, 6)] {
+                        if s[i] != old[i] {
+                            m.wear(slot, s[i]);
+                        }
+                    }
+                    if let Some(k) = m.keep.as_mut().filter(|k| k.items.len() == n - 2) {
+                        k.items.copy_from_slice(&s[2..n]);
+                    }
+                }
+                for (i, slot) in [(0, 7), (1, 6)] {
+                    if s[i] != old[i] && !s[i].is_empty() {
+                        self.equip_sound(g, id, slot, &s[i]);
+                    }
+                }
+                n
+            }
             _ => {
                 let n = m.local.len();
                 m.local.copy_from_slice(&s[..n]);
@@ -1046,11 +1084,17 @@ impl TenantRuntime {
             Kind::Cartography { .. } => 23,
             Kind::Enchanting { .. } => 13,
             Kind::Merchant { .. } => 19,
+            Kind::Horse(_) => -1,
         };
+        let size = if let MenuType::Horse { size, .. } = self.menu_type(g, dim, &kind) { size } else { 0 };
         let Some(p) = g.players.get_mut(&eid) else { return };
         p.next_window_id = p.next_window_id % 100 + 1;
         let id = p.next_window_id;
-        let _ = p.tx.try_send(encode_open_screen(id, shown, title, comp));
+        let _ = p.tx.try_send(if let Kind::Horse(horse) = kind {
+            encode_horse_screen_open(id, size as i32 / 3, horse, comp)
+        } else {
+            encode_open_screen(id, shown, title, comp)
+        });
         let mut m = Box::new(Menu::new(id, kind));
         let env = self.menu_env(g, eid, &m.kind);
         let mut s = self.menu_slots(g, eid, &m);
@@ -1181,6 +1225,18 @@ impl TenantRuntime {
             Kind::Loom { pos, .. } => is(pos, &|n| n == "loom"),
             Kind::Cartography { pos, .. } => is(pos, &|n| n == "cartography_table"),
             Kind::Enchanting { pos, .. } => is(pos, &|n| n == "enchanting_table"),
+            Kind::Horse(id) => g.mobs.iter().any(|v| {
+                let r = player_attribute(p, "entity_interaction_range") + 4.0;
+                let b = super::dispenser::mob_box(v);
+                let eye = [p.x, p.y + super::player_move::dims(p).2, p.z];
+                let d = |k: usize| (b.min[k] - eye[k]).max(eye[k] - b.max[k]).max(0.0);
+                let size = v.keep.as_ref().map_or(0, |k| k.items.len());
+                v.entity_id == *id
+                    && v.health > 0.0
+                    && v.dimension == p.dimension
+                    && (m.remote.is_empty() || m.remote.len() == size + 38)
+                    && d(0).powi(2) + d(1).powi(2) + d(2).powi(2) < r * r
+            }),
             Kind::Merchant { eid: mob, .. } => g.mobs.iter().any(|v| {
                 v.entity_id == *mob && v.health > 0.0 && (v.x - p.x).powi(2) + (v.y - p.y).powi(2) + (v.z - p.z).powi(2) < 64.0
             }),

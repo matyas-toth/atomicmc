@@ -75,6 +75,8 @@ pub enum SpecialGoal {
     TurtleHome { speed: f64, stuck: bool },
     ToLava { speed: f64, at: Option<BlockPos>, tries: i32 },
     BeeWander,
+    /// `RunAroundLikeCrazyGoal`
+    Crazy { to: [f64; 3] },
     Sonic { time: i32 },
     /// Golems walk about their village more slowly and stay near players.
     WitherIdle,
@@ -101,7 +103,7 @@ impl SpecialGoal {
             PhantomStrategy { .. } => (0, false),
             PhantomCircle { .. } | PhantomSweep => (MOVE, false),
             SilverfishMerge { .. } => (MOVE, false),
-            ToWater { .. } | TurtleHome { .. } | ToLava { .. } | BeeWander => (MOVE, false),
+            ToWater { .. } | TurtleHome { .. } | ToLava { .. } | BeeWander | Crazy { .. } => (MOVE, false),
             Sonic { .. } => (LOOK, true),
             WitherIdle => (MOVE | JUMP | LOOK, false),
         }
@@ -122,7 +124,7 @@ pub fn wants_to_attack(c: &Cx, t: &Ent, owner: i32) -> bool {
         return t.id != owner;
     }
     !matches!(n, "creeper" | "ghast" | "armor_stand")
-        && !super::index_of(c.g, t.id).is_some_and(|i| c.g.mobs[i].owner() == Some(owner) || matches!(c.g.mobs[i].extra, MobExtra::Saddled { .. }))
+        && !super::index_of(c.g, t.id).is_some_and(|i| c.g.mobs[i].owner() == Some(owner) || c.g.mobs[i].saddled())
 }
 
 /// `getLightLevelDependentMagicValue`
@@ -451,6 +453,13 @@ pub fn creeper_fell(c: &mut Cx, dist: f64) {
     }
 }
 
+/// `Creeper.ignite`
+pub fn light_creeper(m: &mut crate::mob_ai::WorldMob) {
+    if let Some(Special::Creeper { ignited, .. }) = m.ai.as_mut().map(|a| &mut a.special) {
+        *ignited = true;
+    }
+}
+
 pub fn drowned_swims(c: &Cx) -> bool {
     matches!(c.ai().special, Special::Drowned { searching: true }) || c.target().is_some_and(|t| t.in_water)
 }
@@ -745,6 +754,14 @@ pub fn can_use(c: &mut Cx, g: &mut SpecialGoal, _every: bool) -> bool {
             *tries = 0;
             at.is_some()
         }
+        Crazy { to } => {
+            if c.m().tame() || c.m().rider.is_none() {
+                return false;
+            }
+            let p = c.random_pos(5, 4);
+            *to = p.unwrap_or(*to);
+            p.is_some()
+        }
         BeeWander => c.ai().nav.done() && c.rng().int(10) == 0,
         Sonic { .. } => {
             let ready = matches!(c.ai().special, Special::Warden { sonic: 0 });
@@ -796,6 +813,7 @@ pub fn continues(c: &mut Cx, g: &mut SpecialGoal, every: bool) -> bool {
             !*stuck && c.dist2(bottom_center(home)) > 49.0
         }
         BeeWander => !c.ai().nav.done(),
+        Crazy { .. } => !c.m().tame() && !c.ai().nav.done() && c.m().rider.is_some(),
         Sonic { time } => *time < 60 && c.target().is_some(),
         _ => can_use(c, g, every),
     }
@@ -892,6 +910,10 @@ pub fn start(c: &mut Cx, g: &mut SpecialGoal, _every: bool) {
             if let Special::Turtle { going_home, .. } = &mut c.aim().special {
                 *going_home = true;
             }
+        }
+        Crazy { to } => {
+            let to = *to;
+            c.go_to(to, 1.2);
         }
         BeeWander => {
             let yaw = c.m().yaw * RAD;
@@ -1431,6 +1453,12 @@ pub fn tick(c: &mut Cx, g: &mut SpecialGoal, every: bool) {
             if c.dist2(to) > 1.0 && *tries % if c.name() == "turtle" { 160 } else { 40 } == 0 {
                 let v = *speed;
                 c.go_to(to, v);
+            }
+        }
+        Crazy { .. } => {
+            if !c.m().tame() && c.rng().int(delay(50)) == 0 {
+                let id = c.id;
+                c.rt.try_horse(c.g, id);
             }
         }
         TurtleHome { speed, stuck } => {

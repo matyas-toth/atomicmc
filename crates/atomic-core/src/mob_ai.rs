@@ -20,7 +20,6 @@ pub enum MobExtra {
     Warden { sonic_cd: u8 },
     Enderman { tp_cd: u8 },
     Tamed { owner_eid: i32 },
-    Saddled { owner_eid: Option<i32>, rider_eid: Option<i32> },
     Dragon { phase: u8, phase_ticks: u16 },
     Villager { profession: u8, level: u8, xp: u16 },
 }
@@ -49,6 +48,28 @@ pub struct MobExt {
 pub struct Keep {
     /// Bogged without mushrooms, snow golem without its pumpkin.
     pub sheared: bool,
+    /// Donkeys and llamas with a chest, and what is in it.
+    pub chest: bool,
+    pub items: Vec<ItemStack>,
+    /// Growth players fed, given back when a baby is grown (`AgeableMob.forcedAge`).
+    pub forced_age: i32,
+    /// Ocelots that trust players.
+    pub trusting: bool,
+    /// `AbstractHorse.temper`
+    pub temper: i32,
+    /// `Llama.strength` - 1
+    pub strength: u8,
+    /// Effects of the next stew from a brown mooshroom.
+    pub stew: Vec<(u8, i32)>,
+    /// `ZombieVillager.villagerConversionTime` and who started it.
+    pub converting: i32,
+    pub converter: Option<Uuid>,
+    /// Ticks a piglin still looks at gold.
+    pub admiring: i32,
+    /// `Dolphin.gotFish`
+    pub got_fish: bool,
+    /// What makes an armor stand.
+    pub stand: Option<Box<crate::vanilla::armor_stand::Stand>>,
 }
 
 pub struct WorldMob {
@@ -91,8 +112,11 @@ pub struct WorldMob {
     pub hurt_by_player: Option<(i32, u64)>,
     /// Last damage type and when.
     pub last_damage: Option<(i32, u64)>,
-    /// Main hand, off hand, feet, legs, chest, head.
-    pub equipment: Option<Box<[ItemStack; 6]>>,
+    /// Main hand, off hand, feet, legs, chest, head, body, saddle.
+    pub equipment: Option<Box<[ItemStack; 8]>>,
+    /// First passenger and what this one sits on (see `vanilla::riding`).
+    pub rider: Option<i32>,
+    pub vehicle: Option<i32>,
     pub sitting: bool,
     /// Block an enderman carries.
     pub carried: u16,
@@ -186,6 +210,7 @@ impl WorldMob {
             SpecialHook::Villager => MobExtra::Villager { profession: 0, level: 1, xp: 0 },
             _ => MobExtra::None,
         };
+        let keep = def.is_some_and(|d| d.name == "armor_stand").then(|| Box::new(Keep { stand: Some(Default::default()), ..Default::default() }));
         Self {
             entity_id,
             uuid,
@@ -206,7 +231,7 @@ impl WorldMob {
             anger_target: None,
             love_ticks: 0,
             offers: None,
-            keep: None,
+            keep,
             is_baby: false,
             extra,
             ext: None,
@@ -218,6 +243,8 @@ impl WorldMob {
             hurt_by_player: None,
             last_damage: None,
             equipment: None,
+            rider: None,
+            vehicle: None,
             sitting: false,
             carried: 0,
             charged: false,
@@ -294,6 +321,31 @@ impl WorldMob {
     pub fn def(&self) -> &'static EntityTypeDef {
         atomic_data::entity_def(self.entity_type_id)
             .unwrap_or(&atomic_data::ENTITY_TYPES[0])
+    }
+
+    pub fn keep_mut(&mut self) -> &mut Keep {
+        self.keep.get_or_insert_with(Default::default)
+    }
+
+    /// `Llama.getStrength`
+    pub fn strength(&self) -> u8 {
+        self.keep.as_ref().map_or(0, |k| k.strength) + 1
+    }
+
+    pub fn worn(&self, slot: usize) -> ItemStack {
+        self.equipment.as_ref().map_or(ItemStack::EMPTY, |e| e[slot])
+    }
+
+    pub fn wear(&mut self, slot: usize, s: ItemStack) {
+        self.equipment.get_or_insert_with(|| Box::new([ItemStack::EMPTY; 8]))[slot] = s;
+    }
+
+    pub fn saddled(&self) -> bool {
+        !self.worn(7).is_empty()
+    }
+
+    pub fn tame(&self) -> bool {
+        matches!(self.extra, MobExtra::Tamed { .. })
     }
 
     #[inline]

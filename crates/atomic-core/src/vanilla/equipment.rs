@@ -27,7 +27,7 @@ struct ItemMod {
 /// `EquipmentSlotGroup`
 fn slot_mask(group: &str) -> u8 {
     match group {
-        "any" => 0x3F,
+        "any" => 0xFF,
         "mainhand" => 1,
         "offhand" => 2,
         "hand" => 3,
@@ -35,7 +35,9 @@ fn slot_mask(group: &str) -> u8 {
         "legs" => 8,
         "chest" => 16,
         "head" => 32,
-        "armor" => 60,
+        "armor" => 60 | 64,
+        "body" => 64,
+        "saddle" => 128,
         _ => 0,
     }
 }
@@ -106,7 +108,8 @@ fn level_value(v: &Value, level: i32) -> f32 {
     }
 }
 
-const SLOT_NAMES: [&str; 6] = ["mainhand", "offhand", "feet", "legs", "chest", "head"];
+/// Slots of [`WorldMob::equipment`].
+pub const SLOT_NAMES: [&str; 8] = ["mainhand", "offhand", "feet", "legs", "chest", "head", "body", "saddle"];
 
 struct EnchantMod {
     enchantment: &'static str,
@@ -139,7 +142,7 @@ fn enchant_modifiers() -> &'static [EnchantMod] {
 }
 
 /// Add the modifiers of everything worn or held.
-pub fn add_modifiers(list: &mut Vec<AttrOverride>, equipment: &Equipment) {
+pub fn add_modifiers(list: &mut Vec<AttrOverride>, equipment: &[ItemStack]) {
     let mut put = |attr: u8, m: Modifier| {
         let o = at::get_mut(list, attr);
         o.modifiers.retain(|x| x.id != m.id);
@@ -176,7 +179,7 @@ pub fn mob_attributes(m: &WorldMob) -> Vec<AttrOverride> {
         None => Vec::new(),
     };
     if let Some(e) = &m.equipment {
-        add_modifiers(&mut out, e);
+        add_modifiers(&mut out, &e[..]);
     }
     out
 }

@@ -41,6 +41,8 @@ pub enum MenuType {
     Crafter { disabled: u16 },
     /// `LecternMenu`: only the book, which cannot be moved.
     Lectern,
+    /// `HorseInventoryMenu`: 0 saddle, 1 armor or carpet, then the chest of `size`.
+    Horse { kind: &'static str, size: u8, saddle: bool },
 }
 
 impl MenuType {
@@ -53,6 +55,7 @@ impl MenuType {
             MenuType::Loom | MenuType::Smithing => 4,
             MenuType::Crafter { .. } => 9,
             MenuType::Lectern => 1,
+            MenuType::Horse { size, .. } => size as usize + 2,
             MenuType::Brewing => 5,
             MenuType::Combiner { inputs } => inputs as usize + 1,
             MenuType::Stonecutter => 2,
@@ -101,6 +104,7 @@ impl MenuType {
             MenuType::Brewing if i <= 2 => 1,
             MenuType::Enchanting if i == 0 => 1,
             MenuType::Beacon if i == 0 => 1,
+            MenuType::Horse { .. } if i < 2 => 1,
             _ => 99,
         }
     }
@@ -123,6 +127,9 @@ impl MenuType {
         match self {
             MenuType::PlayerInventory if (5..=8).contains(&i) => {
                 atomic_protocol::items::armor_slot_index(item.item_id) == Some(i)
+            }
+            MenuType::Horse { kind, saddle, .. } if i < 2 => {
+                super::mob_interact::slot_for(kind, item) == Some(7 - i) && (i == 1 || saddle)
             }
             MenuType::Container { shulker: true, .. } if i < self.container_len() => {
                 !name.ends_with("shulker_box")
@@ -353,6 +360,27 @@ fn quick_move_stack(mt: MenuType, slots: &mut [ItemStack], index: usize, hooks: 
             }
         }
         MenuType::Lectern => false,
+        MenuType::Horse { size, .. } => {
+            let s = size as usize + 2;
+            if index < s {
+                move_item_stack_to(mt, slots, &mut item, s, s + 36, true)
+            } else if mt.may_place(1, &item) && slots[1].is_empty() {
+                move_item_stack_to(mt, slots, &mut item, 1, 2, false)
+            } else if mt.may_place(0, &item) && slots[0].is_empty() {
+                move_item_stack_to(mt, slots, &mut item, 0, 1, false)
+            } else if size == 0 || !move_item_stack_to(mt, slots, &mut item, 2, s, false) {
+                if index >= hot {
+                    move_item_stack_to(mt, slots, &mut item, s, hot, false);
+                } else {
+                    move_item_stack_to(mt, slots, &mut item, hot, end, false);
+                }
+                // The rest stays where it is, and nothing is reported as moved.
+                slots[index] = item;
+                return ItemStack::EMPTY;
+            } else {
+                true
+            }
+        }
         MenuType::Merchant => {
             if index == 2 {
                 move_item_stack_to(mt, slots, &mut item, 3, 39, true)

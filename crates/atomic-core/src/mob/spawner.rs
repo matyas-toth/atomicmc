@@ -835,7 +835,9 @@ pub fn finalize(m: &mut WorldMob, difficulty: u8, like: Option<&WorldMob>, r: &m
         }
     }
     if equip.iter().any(|e| !e.is_empty()) {
-        m.equipment = Some(Box::new(equip));
+        let mut all = [ItemStack::EMPTY; 8];
+        all[..6].copy_from_slice(&equip);
+        m.equipment = Some(Box::new(all));
     }
     if n == "chicken" {
         m.egg_time = 6000 + r.int(6000);

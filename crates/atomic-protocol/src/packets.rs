@@ -1536,6 +1536,9 @@ impl ContainerClickPacket {
 pub struct InteractPacket {
     pub entity_id: i32,
     pub action: i32, // 0=Interact, 1=Attack, 2=InteractAt
+    /// Point of the entity, for InteractAt.
+    pub target: Option<[f32; 3]>,
+    pub hand: i32,
     pub sneaking: bool,
 }
 
@@ -1544,18 +1547,14 @@ impl InteractPacket {
         let mut r = PacketReader::new(data);
         let entity_id = r.read_varint()?;
         let action = r.read_varint()?;
-        if action == 2 {
-            let _ = r.read_f32()?;
-            let _ = r.read_f32()?;
-            let _ = r.read_f32()?;
-        }
-        if action == 0 || action == 2 {
-            let _ = r.read_varint()?; // hand
-        }
+        let target = if action == 2 { Some([r.read_f32()?, r.read_f32()?, r.read_f32()?]) } else { None };
+        let hand = if action == 0 || action == 2 { r.read_varint()? } else { 0 };
         let sneaking = r.read_bool()?;
         Ok(Self {
             entity_id,
             action,
+            target,
+            hand,
             sneaking,
         })
     }
@@ -1725,6 +1724,15 @@ pub fn decode_select_trade(data: &[u8]) -> ProtoResult<i32> {
 pub fn encode_select_trade(slot: i32, compression: Option<usize>) -> Bytes {
     build_packet(play_sb::SELECT_TRADE, compression, |w| {
         w.write_varint(slot);
+    })
+}
+
+/// `ClientboundHorseScreenOpenPacket`
+pub fn encode_horse_screen_open(window: i32, columns: i32, horse: i32, compression: Option<usize>) -> Bytes {
+    build_packet(play_cb::HORSE_SCREEN_OPEN, compression, |w| {
+        w.write_varint(window);
+        w.write_varint(columns);
+        w.write_i32(horse);
     })
 }
 

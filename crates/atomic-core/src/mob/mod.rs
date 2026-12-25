@@ -218,6 +218,9 @@ pub struct Ent {
 }
 
 impl Ent {
+    pub fn stand(&self) -> bool {
+        !self.player && atomic_data::entity_def(self.kind).is_some_and(|d| d.name == "armor_stand")
+    }
     pub fn pos(&self) -> [f64; 3] {
         [self.x, self.y, self.z]
     }
@@ -244,6 +247,9 @@ impl Ent {
 
 /// Width, height and eye height including age and size.
 pub fn dims(m: &WorldMob) -> (f64, f64, f64) {
+    if crate::vanilla::armor_stand::stand(m).is_some_and(|s| s.marker()) {
+        return (0.0, 0.0, 0.0);
+    }
     let d = m.def();
     let mut s = attribute(m, attr::SCALE);
     if let MobExtra::Slime { size } = m.extra {
@@ -534,7 +540,8 @@ impl TenantRuntime {
             let Some(m) = g.mobs.get(i).filter(|m| m.entity_id <= last) else { break };
             let id = m.entity_id;
             next = id.saturating_add(1);
-            if m.health <= 0.0 {
+            // Passengers tick with their vehicle.
+            if m.health <= 0.0 || m.vehicle.is_some() {
                 continue;
             }
             let near = |r: f64| players.iter().any(|p| p.0 == m.dimension && (p.1 - m.x).abs() <= r && (p.3 - m.z).abs() <= r);
@@ -542,43 +549,56 @@ impl TenantRuntime {
             if !near(10.0 * 16.0) || self.check_despawn(g, i, &players, now) {
                 continue;
             }
-            let m = &g.mobs[i];
-            let near = |r: f64| players.iter().any(|p| p.0 == m.dimension && (p.1 - m.x).abs() <= r && (p.3 - m.z).abs() <= r);
-            if matches!(m.extra, MobExtra::Dragon { .. }) {
-                if !m.no_ai() {
-                    self.tick_dragon(g, i, now);
+            self.tick_mob(g, i, now, interner);
+            self.tick_passengers(g, id, now, interner);
+        }
+    }
+
+    /// One tick of a mob, unless it sleeps outside of its activation range.
+    pub(crate) fn tick_mob(&self, g: &mut TenantInner, i: usize, now: u64, interner: &SectionInterner) {
+        let m = &g.mobs[i];
+        let id = m.entity_id;
+        if matches!(m.extra, MobExtra::Dragon { .. }) {
+            if !m.no_ai() {
+                self.tick_dragon(g, i, now);
+            }
+            return;
+        }
+        let r = activation_range(m) + 0.3;
+        let close = g
+            .players
+            .values()
+            .any(|p| p.gamemode != 3 && !p.vitals.is_dead && p.dimension == m.dimension && (p.x - m.x).abs() <= r && (p.z - m.z).abs() <= r);
+        let dim = m.dimension;
+        let no_ai = m.no_ai();
+        let m = &mut g.mobs[i];
+        if close {
+            m.active_until = now + 1;
+        } else if m.active_until <= now {
+            // Asleep; look every second whether something keeps it going.
+            if (now - m.active_until) % 20 != 0 {
+                if m.age != 0 {
+                    m.age -= m.age.signum();
+                    m.is_baby = m.age < 0;
                 }
-                continue;
+                return;
             }
-            let close = near(activation_range(m) + 0.3);
-            let dim = m.dimension;
-            let no_ai = m.no_ai();
-            let m = &mut g.mobs[i];
-            if close {
-                m.active_until = now + 1;
-            } else if m.active_until <= now {
-                // Asleep; look every second whether something keeps it going.
-                if (now - m.active_until) % 20 != 0 {
-                    if m.age != 0 {
-                        m.age -= m.age.signum();
-                        m.is_baby = m.age < 0;
-                    }
-                    continue;
-                }
-                m.active_until = now + living::immunity(m);
-            }
-            if m.ai.is_none() {
-                let mut ai = kinds::create_ai(m, now);
-                // Clients have been shown the mob as it stands.
-                let at = meta::Now { pos: [m.x, m.y, m.z], vel: [0.0; 3], yaw: m.yaw, pitch: 0.0, head: m.yaw, on_ground: false };
-                ai.sent.rest_at(&at);
-                ai.sent.data = meta::meta(m);
-                ai.sent.attributes = meta::attribute_state(m);
-                m.ai = Some(Box::new(ai));
-            }
-            let mut c = Cx { rt: self, g: &mut *g, interner, id, i, dim, now };
-            c.g.world_for_mut(dim);
-            living::tick(&mut c, no_ai);
+            m.active_until = now + living::immunity(m);
+        }
+        if m.ai.is_none() {
+            let mut ai = kinds::create_ai(m, now);
+            // Clients have been shown the mob as it stands.
+            let at = meta::Now { pos: [m.x, m.y, m.z], vel: [0.0; 3], yaw: m.yaw, pitch: 0.0, head: m.yaw, on_ground: false };
+            ai.sent.rest_at(&at);
+            ai.sent.data = meta::meta(m);
+            ai.sent.attributes = meta::attribute_state(m);
+            m.ai = Some(Box::new(ai));
+        }
+        let mut c = Cx { rt: self, g: &mut *g, interner, id, i, dim, now };
+        c.g.world_for_mut(dim);
+        living::tick(&mut c, no_ai);
+        if g.mobs.get(i).is_some_and(|m| m.entity_id == id && m.keep.is_some()) {
+            self.tick_kept(g, id);
         }
     }
 }

@@ -223,14 +223,16 @@ pub fn entity_nbt(g: &TenantInner, e: &EntityView) -> Compound {
             c.put("DeathTime", Tag::Short(0));
             c.put("AbsorptionAmount", Tag::Float(0.0));
             c.put("FallFlying", Tag::Byte(0));
-            c.put("CanPickUpLoot", Tag::Byte(0));
-            c.put(
-                "PersistenceRequired",
-                Tag::Byte(m.ext.as_ref().is_some_and(|x| x.persistence_required) as i8),
-            );
-            c.put("LeftHanded", Tag::Byte(0));
-            if m.no_ai() {
-                c.put("NoAI", Tag::Byte(1));
+            if !super::armor_stand::is_stand(m) {
+                c.put("CanPickUpLoot", Tag::Byte(0));
+                c.put(
+                    "PersistenceRequired",
+                    Tag::Byte(m.ext.as_ref().is_some_and(|x| x.persistence_required) as i8),
+                );
+                c.put("LeftHanded", Tag::Byte(0));
+                if m.no_ai() {
+                    c.put("NoAI", Tag::Byte(1));
+                }
             }
             mob_extras(&mut c, m);
         }
@@ -524,21 +526,15 @@ fn mob_extras(c: &mut Compound, m: &crate::mob_ai::WorldMob) {
     if m.is_baby && m.age == 0 {
         c.put("IsBaby", Tag::Byte(1));
     }
-    let saddled = matches!(m.extra, MobExtra::Saddled { .. });
-    if m.equipment.is_some() || saddled {
+    if m.equipment.as_ref().is_some_and(|e| e.iter().any(|i| !i.is_empty())) {
         let mut o = Compound::new();
-        let slots = ["mainhand", "offhand", "feet", "legs", "chest", "head"];
+        let slots = ["mainhand", "offhand", "feet", "legs", "chest", "head", "body", "saddle"];
         for (k, i) in m.equipment.iter().flat_map(|e| e.iter()).enumerate().filter(|(_, i)| !i.is_empty()) {
             o.put(slots[k], Tag::Compound(item_nbt(i)));
         }
-        if saddled {
-            let mut s = Compound::new();
-            s.put("id", id("saddle"));
-            s.put("count", Tag::Int(1));
-            o.put("saddle", Tag::Compound(s));
-        }
         c.put("equipment", Tag::Compound(o));
     }
+    super::armor_stand::save(m, c);
     match m.extra {
         MobExtra::Sheep { sheared } => {
             c.put("Sheared", Tag::Byte(sheared as i8));

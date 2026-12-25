@@ -2,6 +2,7 @@
 
 pub mod anvil_export;
 pub mod args;
+pub mod armor_stand;
 pub mod attributes;
 pub mod be_nbt;
 pub mod blast;
@@ -38,6 +39,7 @@ pub mod projectile;
 pub mod player_move;
 pub mod player_sync;
 pub mod respawn;
+pub mod riding;
 pub mod selector;
 pub mod server_state;
 pub mod tick_rate;
@@ -45,3 +47,4 @@ pub mod tracker;
 pub mod use_item;
 pub mod waypoints;
 pub mod vehicle;
+pub mod villager;

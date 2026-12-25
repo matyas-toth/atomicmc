@@ -39,10 +39,10 @@ if __name__ == "__main__":
         if l:
             mods[strip(name)] = [[strip(m["type"]), m["amount"], m["operation"], m["id"], m["slot"]] for m in l]
     entries.append(("item_attributes", json.dumps(mods, separators=(",", ":")).encode()))
-    def tag_values(ref):
-        with open(os.path.join(DATA, "tags", "item", strip(ref.lstrip("#")) + ".json"), encoding="utf8") as f:
+    def tag_values(ref, reg="item"):
+        with open(os.path.join(DATA, "tags", *reg.split("/"), strip(ref.lstrip("#")) + ".json"), encoding="utf8") as f:
             vals = [v if isinstance(v, str) else v["id"] for v in json.load(f)["values"]]
-        return [x for v in vals for x in (tag_values(v) if v.startswith("#") else [strip(v)])]
+        return [x for v in vals for x in (tag_values(v, reg) if v.startswith("#") else [strip(v)])]
 
     # What an anvil accepts, patterns for the loom, armor trims and the English names items have on a server.
     repair, patterns, trims = {}, {}, {}
@@ -76,7 +76,12 @@ if __name__ == "__main__":
     for name, d in items.items():
         c = d["components"]
         if e := c.get("minecraft:equippable"):
-            equip[strip(name)] = [e["slot"], strip(e.get("equip_sound", "minecraft:item.armor.equip_generic"))]
+            # slot, sound, who may wear it, can be sheared, sound of that, put on by using it on a mob
+            who = e.get("allowed_entities")
+            if isinstance(who, str):
+                who = tag_values(who, "entity_type") if who.startswith("#") else [who]
+            equip[strip(name)] = [e["slot"], strip(e.get("equip_sound", "minecraft:item.armor.equip_generic")), who and strip(who),
+                                  e.get("can_be_sheared", False), strip(e.get("shearing_sound", "minecraft:item.shears.snip")), e.get("equip_on_interact", False)]
         if c.get("minecraft:rarity", "common") != "common":
             rarity[strip(name)] = c["minecraft:rarity"]
     entries.append(("item_equip", json.dumps(equip, separators=(",", ":")).encode()))

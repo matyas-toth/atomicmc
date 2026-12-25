@@ -184,9 +184,6 @@ pub fn player_spawn_packets(p: &ConnectedPlayer, comp: Option<usize>) -> Vec<Byt
     if !worn.is_empty() {
         out.push(encode_equipment(p.entity_id, &worn, comp));
     }
-    if let Some(v) = p.riding_vehicle {
-        out.push(encode_set_passengers(v, &[p.entity_id], comp));
-    }
     out
 }
 
@@ -383,7 +380,11 @@ impl TenantRuntime {
 
     /// `handleAnimate` / `LivingEntity.swing`
     pub fn handle_swing(&self, eid: i32, off_hand: bool) {
-        let g = &mut *self.inner.lock();
+        self.swing(&mut self.inner.lock(), eid, off_hand as u8, false);
+    }
+
+    /// `LivingEntity.swing`; with `own` the player sees it too.
+    pub(crate) fn swing(&self, g: &mut TenantInner, eid: i32, hand: u8, own: bool) {
         let now = g.tick_rate.server_ticks as i64;
         let Some(p) = g.players.get_mut(&eid) else { return };
         let fx = &p.vitals.effects;
@@ -400,10 +401,12 @@ impl TenantRuntime {
         p.pending.swing = now;
         let pkt = build_packet(play_cb::ANIMATE, self.compression(), |w| {
             w.write_varint(eid);
-            w.write_u8(if off_hand { 3 } else { 0 });
+            w.write_u8(if hand == 1 { 3 } else { 0 });
         });
-        for o in g.players.values().filter(|o| o.tracks(eid)) {
-            let _ = o.tx.try_send(pkt.clone());
+        for (id, o) in &g.players {
+            if o.tracks(eid) || own && *id == eid {
+                let _ = o.tx.try_send(pkt.clone());
+            }
         }
     }
 

@@ -4,6 +4,7 @@ use super::{attribute, index_of, Cx, Rng};
 use crate::combat::effect_id;
 use crate::mob_ai::{MobExtra, WorldMob};
 use crate::tenant::{TenantInner, TenantRuntime};
+use crate::vanilla::armor_stand;
 use crate::vanilla::attributes::attr;
 use crate::vanilla::cmd_misc::{mob_knockback, mob_on_ground, MobHurt};
 use crate::vanilla::damage_data::tag;
@@ -34,7 +35,7 @@ fn removed_when_far(m: &WorldMob) -> bool {
         "cat" | "ocelot" => !matches!(m.extra, MobExtra::Tamed { .. }) && m.ai.as_ref().is_some_and(|a| a.tick_count > 2400),
         "chicken" | "iron_golem" | "shulker" | "snow_golem" | "allay" | "villager" | "wandering_trader" | "warden" | "ender_dragon"
         | "zoglin" | "wither" => false,
-        "strider" => false,
+        "strider" | "armor_stand" => false,
         "hoglin" | "piglin" => true,
         _ => m.def().category as u8 != MobCategory::Creature as u8,
     }
@@ -82,6 +83,9 @@ impl TenantRuntime {
     pub(crate) fn hurt_mob_at(&self, g: &mut TenantInner, idx: usize, amount: f32, dtype: i32, attacker: Option<(i32, f64, f64)>) -> MobHurt {
         let none = MobHurt::default();
         let tags = damage_tags(dtype);
+        if armor_stand::is_stand(&g.mobs[idx]) {
+            return self.hurt_stand(g, idx, tags, attacker.map(|a| a.0));
+        }
         let is = |t: u64| tags & t != 0;
         let on_ground = mob_on_ground(g, idx);
         let now = g.meta.world_age.max(0) as u64;
@@ -119,7 +123,7 @@ impl TenantRuntime {
         if !is(tag::BYPASSES_ARMOR) {
             let (mut armor, mut tough) = (attribute(m, attr::ARMOR) as f32, attribute(m, attr::ARMOR_TOUGHNESS) as f32);
             if let Some(e) = &m.equipment {
-                for i in &e[2..] {
+                for i in &e[2..6] {
                     let (a, t) = items::armor_stats(i.item_id);
                     armor += a;
                     tough += t;
@@ -210,6 +214,10 @@ impl TenantRuntime {
         let (dim, id, name) = (dead.dimension, dead.entity_id, dead.def().name);
         let mut r = Rng(seed ^ 0x5DEE_CE66);
         g.survival_dirty = true;
+        if armor_stand::is_stand(&dead) {
+            self.drop_stand(g, &dead);
+            return;
+        }
 
         let by_player = attacker.is_some_and(|a| g.players.contains_key(&a)) || dead.hurt_by_player.is_some_and(|(_, t)| now.saturating_sub(t) < 100);
         let at = [dead.x, dead.y, dead.z];
@@ -231,7 +239,7 @@ impl TenantRuntime {
         }
         // Mob.dropCustomDeathLoot: worn and held items with their 8.5% chance
         if loot {
-            for i in dead.equipment.iter().flat_map(|e| e.iter()).filter(|i| !i.is_empty()) {
+            for i in dead.equipment.iter().flat_map(|e| e[..6].iter()).filter(|i| !i.is_empty()) {
                 if by_player && r.f32() - looting as f32 * 0.01 < 0.085 {
                     let mut i = *i;
                     if i.max_damage() > 0 {
@@ -245,8 +253,16 @@ impl TenantRuntime {
                 let item = atomic_data::block_def_for_state(dead.carried).item_id;
                 self.spawn_dropped_item_locked(g, dim, ItemStack::new(item as i32, 1), at[0], at[1], at[2]);
             }
-            if let (MobExtra::Saddled { .. }, Some(s)) = (dead.extra, atomic_data::item_id_by_name("saddle")) {
-                self.spawn_dropped_item_locked(g, dim, ItemStack::new(s as i32, 1), at[0], at[1], at[2]);
+            // What players put on an animal always comes off again.
+            for i in dead.equipment.iter().flat_map(|e| e[6..].iter()).chain(dead.keep.iter().flat_map(|k| k.items.iter())) {
+                if !i.is_empty() {
+                    self.spawn_dropped_item_locked(g, dim, *i, at[0], at[1], at[2]);
+                }
+            }
+            if dead.keep.as_ref().is_some_and(|k| k.chest) {
+                if let Some(c) = atomic_data::item_id_by_name("chest") {
+                    self.spawn_dropped_item_locked(g, dim, ItemStack::new(c as i32, 1), at[0], at[1], at[2]);
+                }
             }
         }
         if by_player && loot && (!dead.is_baby || hostile) {

@@ -16,8 +16,7 @@ use crate::combat::{
     armor_enchant_mitigation, attack_cooldown_multiplier, knockback_vector, weapon_enchant_bonuses,
     PlayerVitals,
 };
-use crate::vanilla::menus;
-use crate::inventory::{default_villager_offers, PlayerInventory};
+use crate::inventory::PlayerInventory;
 use crate::vanilla::drops::Drop;
 use crate::mob_ai::{
     ActiveRaid,
@@ -338,6 +337,7 @@ pub struct TenantInner {
     pub changed: crate::vanilla::block_sync::Changed,
     pub waypoints: Vec<crate::vanilla::waypoints::Waypoint>,
     pub tracked: FxHashMap<i32, crate::vanilla::tracker::Tracked>,
+    pub riding: crate::vanilla::riding::Riding,
     /// Positions of the players when their waypoints were last checked.
     pub waypoint_ends: Vec<(i32, ([u64; 3], bool))>,
 }
@@ -737,6 +737,7 @@ impl TenantRuntime {
                 changed: Default::default(),
                 waypoints: Vec::new(),
                 tracked: FxHashMap::default(),
+                riding: Default::default(),
                 waypoint_ends: Vec::new(),
             }),
         });
@@ -2135,7 +2136,6 @@ impl TenantRuntime {
     /// Handle melee combat (`INTERACT` action=1 Attack) AND mob interaction (action=0 feeding/breeding/shearing).
     pub fn handle_interact(&self, attacker_eid: i32, pkt: &InteractPacket, interner: &SectionInterner) {
         let mut guard = self.inner.lock();
-        let comp = self.compression;
         let now_tick = guard.meta.world_age.max(0) as u64;
         let Some((dim, ax, ay, az, held_item, held_slot, gamemode, sprinting, falling, is_dead, last_atk, melee_eff)) =
             guard.players.get(&attacker_eid).map(|p| {
@@ -2161,210 +2161,8 @@ impl TenantRuntime {
             return;
         }
 
-        // Action 0 / 2: Right-click Vehicle (mount), Villager (trading), or Mob (feeding/breeding/shearing)
         if pkt.action == 0 || pkt.action == 2 {
-            // 0a. Mount VehicleEntity (Boat / Minecart) or Open Mobile Container (ChestMinecart / HopperMinecart)!
-            if let Some(vidx) = guard
-                .vehicles
-                .iter()
-                .position(|v| v.entity_id == pkt.entity_id && v.dimension == dim)
-            {
-                let vkind = guard.vehicles[vidx].kind;
-                if matches!(vkind, VehicleKind::ChestMinecart | VehicleKind::HopperMinecart) {
-                    let vid = guard.vehicles[vidx].entity_id;
-                    let name = if vkind == VehicleKind::HopperMinecart { "hopper_minecart" } else { "chest_minecart" };
-                    let title = Text::tr(format!("entity.minecraft.{name}"), vec![]);
-                    self.open_menu(&mut guard, attacker_eid, menus::Kind::Storage(vec![menus::Store::Vehicle(vid)]), &title);
-                    return;
-                }
-                let can_board = guard.vehicles[vidx].passenger_eid.is_none()
-                    || guard.vehicles[vidx].passenger_eid == Some(attacker_eid);
-                if can_board {
-                    let (vid, vx, vy, vz) = {
-                        let v = &mut guard.vehicles[vidx];
-                        v.passenger_eid = Some(attacker_eid);
-                        (v.entity_id, v.x, v.y, v.z)
-                    };
-                    if let Some(p) = guard.players.get_mut(&attacker_eid) {
-                        p.riding_vehicle = Some(vid);
-                        p.x = vx;
-                        p.y = vy + 0.35;
-                        p.z = vz;
-                        p.vitals.fall_distance = 0.0;
-                    }
-                    guard.to_watchers(vid, encode_set_passengers(vid, &[attacker_eid], comp));
-                }
-                return;
-            }
-
-            if let Some(idx) = guard
-                .mobs
-                .iter()
-                .position(|m| m.entity_id == pkt.entity_id && m.dimension == dim)
-            {
-                // 0b. Villager / Wandering Trader -> open Merchant trading UI + send MERCHANT_OFFERS (0x2D)!
-                let mname = guard.mobs[idx].def().name;
-                if mname == "villager" || mname == "wandering_trader" {
-                    let meid = guard.mobs[idx].entity_id;
-                    let title = if mname == "wandering_trader" {
-                        "Wandering Trader"
-                    } else {
-                        // Scan 5x3x5 around Villager to claim nearby vanilla job workstation!
-                        let vbp = BlockPos::new(
-                            guard.mobs[idx].x.floor() as i32,
-                            guard.mobs[idx].y.floor() as i32,
-                            guard.mobs[idx].z.floor() as i32,
-                        );
-                        let mut claimed_prof: Option<(u8, &'static str)> = None;
-                        if let Some(w) = guard.world_for(dim) {
-                            'ws_scan: for dx in -4..=4 {
-                                for dy in -1..=2 {
-                                    for dz in -4..=4 {
-                                        let bn = atomic_data::block_def_for_state(
-                                            w.get_block(BlockPos::new(vbp.x + dx, vbp.y + dy, vbp.z + dz)),
-                                        )
-                                        .name;
-                                        let p = match bn {
-                                            "composter" => Some((1, "Farmer")),
-                                            "lectern" => Some((2, "Librarian")),
-                                            "brewing_stand" => Some((3, "Cleric")),
-                                            "blast_furnace" => Some((4, "Armorer")),
-                                            "grindstone" => Some((5, "Weaponsmith")),
-                                            "smithing_table" => Some((6, "Toolsmith")),
-                                            "stonecutter" => Some((7, "Mason")),
-                                            "loom" => Some((8, "Shepherd")),
-                                            "cartography_table" => Some((9, "Cartographer")),
-                                            _ => None,
-                                        };
-                                        if p.is_some() {
-                                            claimed_prof = p;
-                                            break 'ws_scan;
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                        if let Some((pid, pname)) = claimed_prof {
-                            if let MobExtra::Villager { profession, .. } = &mut guard.mobs[idx].extra {
-                                *profession = pid;
-                            }
-                            pname
-                        } else {
-                            "Villager"
-                        }
-                    };
-                    let offers = guard.mobs[idx].offers.get_or_insert_with(|| Box::new(default_villager_offers())).to_vec();
-                    let kind = menus::Kind::Merchant { eid: meid, hint: 0, offers: offers.clone(), active: None };
-                    self.open_menu(&mut guard, attacker_eid, kind, &Text::lit(title));
-                    if let Some(p) = guard.players.get(&attacker_eid) {
-                        let id = p.menu.as_ref().map_or(0, |m| m.id);
-                        let _ = p.tx.try_send(encode_merchant_offers(id, &offers, 1, 0, true, true, comp));
-                    }
-                    return;
-                }
-
-                // 0c. Horse / Donkey / Mule / Pig / Strider Saddle Equip & Riding!
-                let held_name = items::item_name(held_item.item_id);
-                let is_mountable = matches!(mname, "horse" | "donkey" | "mule" | "pig" | "strider");
-                if is_mountable && held_name == "saddle" && !matches!(guard.mobs[idx].extra, MobExtra::Saddled { .. }) {
-                    guard.mobs[idx].extra = MobExtra::Saddled {
-                        owner_eid: Some(attacker_eid),
-                        rider_eid: None,
-                    };
-                    if gamemode == 0 {
-                        if let Some(p) = guard.players.get_mut(&attacker_eid) {
-                            p.inventory.consume_held(held_slot, 1);
-                        }
-                    }
-                    guard.to_watchers(guard.mobs[idx].entity_id, encode_entity_event(guard.mobs[idx].entity_id, 7, comp));
-                    return;
-                }
-                if is_mountable {
-                    let is_equine = matches!(mname, "horse" | "donkey" | "mule");
-                    let can_mount = matches!(guard.mobs[idx].extra, MobExtra::Saddled { rider_eid: None, .. })
-                        || (is_equine && held_item.is_empty());
-                    if can_mount {
-                        let prev_owner = match guard.mobs[idx].extra {
-                            MobExtra::Saddled { owner_eid, .. } => owner_eid,
-                            MobExtra::Tamed { owner_eid } => Some(owner_eid),
-                            _ => None,
-                        };
-                        guard.mobs[idx].extra = MobExtra::Saddled {
-                            owner_eid: prev_owner,
-                            rider_eid: Some(attacker_eid),
-                        };
-                        let meid = guard.mobs[idx].entity_id;
-                        let (mx, my, mz) = (guard.mobs[idx].x, guard.mobs[idx].y, guard.mobs[idx].z);
-                        if let Some(p) = guard.players.get_mut(&attacker_eid) {
-                            p.riding_vehicle = Some(meid);
-                            p.x = mx;
-                            p.y = my + 0.6;
-                            p.z = mz;
-                        }
-                        guard.to_watchers(meid, encode_set_passengers(meid, &[attacker_eid], comp));
-                        return;
-                    }
-                }
-
-                // 0c2. Armadillo Brushing -> drop armadillo_scute!
-                if mname == "armadillo" && held_name == "brush" {
-                    let (mx, my, mz) = (guard.mobs[idx].x, guard.mobs[idx].y, guard.mobs[idx].z);
-                    if let Some(scute_id) = atomic_data::item_id_by_name("armadillo_scute") {
-                        self.spawn_dropped_item_locked(&mut guard, dim, ItemStack::new(scute_id as i32, 1), mx, my + 0.4, mz);
-                    }
-                    return;
-                }
-
-                // 0d. Wolf / Cat / Horse Taming (Bone -> Wolf, Cod/Salmon -> Cat, Apple/Wheat -> Horse)!
-                let is_tame_item = (mname == "wolf" && held_name == "bone")
-                    || (mname == "cat" && matches!(held_name, "cod" | "salmon"))
-                    || (mname == "horse" && matches!(held_name, "apple" | "golden_apple" | "wheat"));
-                if is_tame_item && !matches!(guard.mobs[idx].extra, MobExtra::Tamed { .. }) {
-                    guard.mobs[idx].extra = MobExtra::Tamed { owner_eid: attacker_eid };
-                    guard.mobs[idx].owner_uuid = guard.players.get(&attacker_eid).map(|p| p.uuid);
-                    let meid = guard.mobs[idx].entity_id;
-                    if gamemode == 0 {
-                        if let Some(p) = guard.players.get_mut(&attacker_eid) {
-                            p.inventory.consume_held(held_slot, 1);
-                        }
-                    }
-                    guard.to_watchers(meid, encode_entity_event(meid, 7, comp)); // taming hearts!
-                    return;
-                }
-
-                let (mx, my, mz, can_feed, is_sheep_shear) = {
-                    let m = &guard.mobs[idx];
-                    let shear = held_item.item_id == items::SHEARS
-                        && matches!(m.extra, MobExtra::Sheep { sheared: false });
-                    (
-                        m.x,
-                        m.y,
-                        m.z,
-                        m.is_tempted_by(held_item.item_id) && m.love_ticks == 0,
-                        shear,
-                    )
-                };
-                if is_sheep_shear {
-                    guard.mobs[idx].extra = MobExtra::Sheep { sheared: true };
-                    self.spawn_dropped_item_locked(
-                        &mut guard,
-                        dim,
-                        ItemStack::new(items::WHITE_WOOL, 2),
-                        mx,
-                        my + 0.5,
-                        mz,
-                    );
-                    return;
-                }
-                if can_feed {
-                    guard.mobs[idx].love_ticks = 600;
-                    if gamemode == 0 {
-                        if let Some(p) = guard.players.get_mut(&attacker_eid) {
-                            p.inventory.consume_held(held_slot, 1);
-                        }
-                    }
-                }
-            }
+            self.interact(&mut guard, attacker_eid, pkt, interner);
             return;
         }
 
@@ -2433,13 +2231,8 @@ impl TenantRuntime {
             .position(|v| v.entity_id == pkt.entity_id && v.dimension == dim)
         {
             let v = guard.vehicles.remove(vidx);
-            if let Some(peid) = v.passenger_eid {
-                if let Some(p) = guard.players.get_mut(&peid) {
-                    if p.riding_vehicle == Some(v.entity_id) {
-                        p.riding_vehicle = None;
-                    }
-                }
-                guard.to_watchers(v.entity_id, encode_set_passengers(v.entity_id, &[], comp));
+            for r in guard.riding.passengers(v.entity_id).to_vec() {
+                self.stop_riding(&mut guard, r);
             }
             let drop_name = atomic_data::entity_def(v.entity_type_id)
                 .map(|d| d.name)
@@ -2881,44 +2674,6 @@ impl TenantRuntime {
         }
     }
 
-    pub fn handle_move_vehicle(&self, entity_id: i32, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) {
-        let mut guard = self.inner.lock();
-        let comp = self.compression;
-        let Some((vid, dim)) = guard
-            .players
-            .get(&entity_id)
-            .and_then(|p| p.riding_vehicle.map(|v| (v, p.dimension)))
-        else {
-            return;
-        };
-        if let Some(v) = guard.vehicles.iter_mut().find(|v| v.entity_id == vid && v.dimension == dim) {
-            v.x = x;
-            v.y = y;
-            v.z = z;
-            v.yaw = yaw;
-            v.pitch = pitch;
-        } else if let Some(m) = guard.mobs.iter_mut().find(|m| m.entity_id == vid && m.dimension == dim) {
-            m.x = x;
-            m.y = y;
-            m.z = z;
-            m.yaw = yaw;
-        }
-        if let Some(p) = guard.players.get_mut(&entity_id) {
-            p.x = x;
-            p.y = y + 0.35;
-            p.z = z;
-            p.yaw = yaw;
-            p.pitch = pitch;
-            p.vitals.fall_distance = 0.0;
-        }
-        let tp = encode_teleport_entity(vid, x, y, z, yaw, pitch, true, comp);
-        for other in guard.players.values() {
-            if other.entity_id != entity_id && other.dimension == dim {
-                let _ = other.tx.try_send(tp.clone());
-            }
-        }
-    }
-
     pub fn handle_player_command(&self, entity_id: i32, action: i32, jump_boost: i32) {
         let mut guard = self.inner.lock();
         let comp = self.compression;
@@ -3008,58 +2763,14 @@ impl TenantRuntime {
         }
     }
 
-    /// `Entity.stopRiding` of a player.
-    pub(crate) fn stop_riding(&self, guard: &mut TenantInner, eid: i32) {
-        let Some(vid) = guard.players.get_mut(&eid).and_then(|p| p.riding_vehicle.take()) else { return };
-        if let Some(v) = guard.vehicles.iter_mut().find(|v| v.entity_id == vid) {
-            v.passenger_eid = None;
-        } else if let Some(m) = guard.mobs.iter_mut().find(|m| m.entity_id == vid) {
-            if let MobExtra::Saddled { owner_eid, .. } = m.extra {
-                m.extra = MobExtra::Saddled { owner_eid, rider_eid: None };
-            }
-        }
-        guard.to_watchers(vid, encode_set_passengers(vid, &[], self.compression));
-    }
-
-    /// `Entity.startRiding` of a player.
-    pub(crate) fn start_riding(&self, guard: &mut TenantInner, eid: i32, vid: i32) -> bool {
-        let at = if let Some(v) = guard.vehicles.iter_mut().find(|v| v.entity_id == vid && v.passenger_eid.is_none()) {
-            v.passenger_eid = Some(eid);
-            [v.x, v.y + 0.35, v.z]
-        } else if let Some(m) = guard.mobs.iter_mut().find(|m| m.entity_id == vid) {
-            let owner_eid = match m.extra {
-                MobExtra::Saddled { rider_eid: Some(_), .. } => return false,
-                MobExtra::Saddled { owner_eid, .. } => owner_eid,
-                MobExtra::Tamed { owner_eid } => Some(owner_eid),
-                _ => None,
-            };
-            m.extra = MobExtra::Saddled { owner_eid, rider_eid: Some(eid) };
-            [m.x, m.y + m.def().height as f64 * 0.75, m.z]
-        } else {
-            return false;
-        };
-        let Some(p) = guard.players.get_mut(&eid) else { return false };
-        p.riding_vehicle = Some(vid);
-        (p.x, p.y, p.z) = (at[0], at[1], at[2]);
-        guard.to_watchers(vid, encode_set_passengers(vid, &[eid], self.compression));
-        true
-    }
-
     pub fn handle_player_input(&self, entity_id: i32, flags: u8) {
         let mut guard = self.inner.lock();
-        let mut dismount = false;
         if let Some(p) = guard.players.get_mut(&entity_id) {
             let sneak = (flags & 0x20) != 0;
             p.vitals.is_sneaking = sneak;
             if (flags & 0x40) != 0 {
                 p.vitals.is_sprinting = true;
             }
-            if sneak {
-                dismount = p.riding_vehicle.is_some();
-            }
-        }
-        if dismount {
-            self.stop_riding(&mut guard, entity_id);
         }
         self.sync_player_pose_locked(&mut guard, entity_id);
     }
@@ -3509,41 +3220,39 @@ impl TenantRuntime {
 
             // 5a. Boats and minecarts (AbstractBoat.tick / OldMinecartBehavior)
             if !guard.vehicles.is_empty() {
-                let mut veh_ejects: Vec<(i32, i32)> = Vec::new();
                 let mut veh_detectors: Vec<(Dimension, BlockPos)> = Vec::new();
-                for vi in 0..guard.vehicles.len() {
+                let ids: Vec<i32> = guard.vehicles.iter().map(|v| v.entity_id).collect();
+                for id in ids {
+                    let Some(vi) = guard.vehicles.iter().position(|v| v.entity_id == id) else { continue };
                     let vdim = guard.vehicles[vi].dimension;
                     let boat = guard.vehicles[vi].kind == VehicleKind::Boat;
+                    let mut eject = false;
                     // A boat with a player at the oars is moved by that client (MOVE_VEHICLE).
-                    if boat && guard.vehicles[vi].passenger_eid.is_some() {
-                        continue;
-                    }
-                    guard.world_for_mut(vdim);
-                    let g = &mut *guard;
-                    let w = match vdim {
-                        Dimension::Overworld => Some(&g.world),
-                        Dimension::TheNether => g.nether_world.as_deref(),
-                        Dimension::TheEnd => g.end_world.as_deref(),
-                    };
-                    let Some(w) = w else { continue };
-                    let v = &mut g.vehicles[vi];
-                    let step = if boat { crate::vanilla::vehicle::tick_boat(w, v) } else { crate::vanilla::vehicle::tick_minecart(w, v) };
-                    if step.eject {
-                        if let Some(peid) = v.passenger_eid.take() {
-                            veh_ejects.push((v.entity_id, peid));
+                    if !boat || guard.driver(id).is_none() {
+                        guard.world_for_mut(vdim);
+                        let g = &mut *guard;
+                        let w = match vdim {
+                            Dimension::Overworld => Some(&g.world),
+                            Dimension::TheNether => g.nether_world.as_deref(),
+                            Dimension::TheEnd => g.end_world.as_deref(),
+                        };
+                        let Some(w) = w else { continue };
+                        let v = &mut g.vehicles[vi];
+                        let step = if boat { crate::vanilla::vehicle::tick_boat(w, v) } else { crate::vanilla::vehicle::tick_minecart(w, v) };
+                        eject = step.eject;
+                        if let Some(dp) = step.detector {
+                            veh_detectors.push((vdim, dp));
                         }
                     }
-                    if let Some(dp) = step.detector {
-                        veh_detectors.push((vdim, dp));
+                    if eject {
+                        self.eject_passengers(&mut guard, id);
                     }
-                }
-                for (vid, peid) in veh_ejects {
-                    if let Some(p) = guard.players.get_mut(&peid) {
-                        if p.riding_vehicle == Some(vid) {
-                            p.riding_vehicle = None;
-                        }
+                    if boat {
+                        self.board_boat(&mut guard, id);
+                    } else {
+                        self.board_minecart(&mut guard, id);
                     }
-                    guard.to_watchers(vid, encode_set_passengers(vid, &[], comp));
+                    self.tick_passengers(&mut guard, id, global_tick, interner);
                 }
                 for (dim, dp) in veh_detectors {
                     // DetectorRailBlock.entityInside: only an unpowered rail re-checks
@@ -3554,6 +3263,7 @@ impl TenantRuntime {
                 }
                 self.tick_hopper_minecarts(&mut guard);
             }
+            self.tidy_riding(&mut guard);
             timings.mob_ai_ns += t0.elapsed().as_nanos() as u64;
         }
 

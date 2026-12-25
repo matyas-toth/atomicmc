@@ -175,6 +175,10 @@ impl TenantRuntime {
         let mobs: Vec<i32> = g.mobs.iter().filter(|m| m.dimension == dim && m.health > 0.0 && Some(m.entity_id) != b.source).map(|m| m.entity_id).collect();
         for eid in mobs {
             let Some(i) = g.mobs.iter().position(|m| m.entity_id == eid) else { continue };
+            // ArmorStand.ignoreExplosion
+            if super::armor_stand::stand(&g.mobs[i]).is_some_and(|s| s.invisible) {
+                continue;
+            }
             let (x, y, z) = (g.mobs[i].x, g.mobs[i].y, g.mobs[i].z);
             let d = reach(x, y, z);
             if d > 1.0 {

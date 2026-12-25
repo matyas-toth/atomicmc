@@ -278,11 +278,14 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
                 .g(6, stroll(0.7))
                 .g(7, look_at(Class::Player, 6.0))
                 .g(8, look_around())
-                .g(0, Goal::Float)
-                .g(3, tempt_goal(1.25, Tempt::Tag("horse_tempt_items"), false));
+                .s(1, S::Crazy { to: [0.0; 3] });
+            if !matches!(name, "skeleton_horse" | "zombie_horse") {
+                b.g(0, Goal::Float).g(3, tempt_goal(1.25, Tempt::Tag("horse_tempt_items"), false));
+            }
         }
         "llama" | "trader_llama" => {
             b.g(0, Goal::Float)
+                .s(1, S::Crazy { to: [0.0; 3] })
                 .g(3, ranged(1.25, 40, 20.0))
                 .g(3, panic_goal(1.2))
                 .g(4, breed_goal(1.0))

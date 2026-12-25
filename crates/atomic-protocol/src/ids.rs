@@ -123,6 +123,7 @@ pub mod play_cb {
     pub const SET_SIMULATION_DISTANCE: i32 = 0x68;
     pub const UPDATE_RECIPES: i32 = 0x7E;
     pub const GAME_EVENT: i32 = 0x22;
+    pub const HORSE_SCREEN_OPEN: i32 = 0x23;
     pub const HURT_ANIMATION: i32 = 0x24;
     pub const KEEP_ALIVE: i32 = 0x26;
     pub const LEVEL_CHUNK_WITH_LIGHT: i32 = 0x27;
