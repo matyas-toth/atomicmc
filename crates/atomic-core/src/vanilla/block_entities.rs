@@ -40,6 +40,8 @@ pub struct BlockEntities {
     crafting: Vec<(Key, u8)>,
     /// Jukeboxes with a song: ticks played so far.
     songs: Vec<(Key, u32)>,
+    /// Gateways that were used lately, and until when they rest.
+    pub resting: FxHashMap<Key, i64>,
     conduits: FxHashMap<Key, Conduit>,
 }
 
@@ -91,6 +93,7 @@ impl BlockEntities {
     }
 
     pub fn remove(&mut self, k: &Key) -> Option<BlockEntityState> {
+        self.resting.remove(k);
         let old = self.map.remove(k)?;
         self.tickers.retain(|t| t.0 != *k);
         self.fresh.retain(|t| t != k);

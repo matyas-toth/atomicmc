@@ -404,7 +404,7 @@
   "content_sha256": "5a32be751a7671a8c1be01e3864406dad1151be0ec3848dc45dfeac69cbd8fd1",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T19:53:03.826688+00:00",
+  "recorded_at": "2026-12-25T20:29:57.682416+00:00",
   "scenario_id": "light_door_opened",
   "scenario_sha256": "5269364cbe06411f5cec5928df41e5cdae094bb3ef214d8fdf17c13e62dfe255",
   "schema_version": 1

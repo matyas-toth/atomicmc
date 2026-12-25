@@ -31,17 +31,17 @@ impl Riding {
 
 /// What riding needs to know about an entity of any kind.
 #[derive(Clone, Copy)]
-struct Body {
-    dim: Dimension,
-    pos: [f64; 3],
-    yaw: f32,
-    w: f64,
-    h: f64,
+pub(crate) struct Body {
+    pub dim: Dimension,
+    pub pos: [f64; 3],
+    pub yaw: f32,
+    pub w: f64,
+    pub h: f64,
     kind: &'static str,
     /// Size compared with the type's normal one.
     scale: f64,
     player: bool,
-    living: bool,
+    pub living: bool,
 }
 
 impl Body {
@@ -50,7 +50,7 @@ impl Body {
     }
 }
 
-fn body(g: &TenantInner, id: i32) -> Option<Body> {
+pub(crate) fn body(g: &TenantInner, id: i32) -> Option<Body> {
     if let Some(p) = g.players.get(&id) {
         let (w, h, _) = super::player_move::dims(p);
         return Some(Body { dim: p.dimension, pos: [p.x, p.y, p.z], yaw: p.yaw, w, h, kind: "player", scale: 1.0, player: true, living: true });

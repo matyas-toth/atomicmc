@@ -86,7 +86,7 @@ impl Default for TenantSettings {
             enable_command_block: true,
             spawn_monsters: true,
             spawn_animals: true,
-            allow_nether: false,
+            allow_nether: true,
         }
     }
 }

@@ -259,6 +259,25 @@ fn others(g: &TenantInner, only: Option<i32>) -> Vec<Seen> {
         // What hangs somewhere is told by its block.
         let hung = matches!(t.name, "item_frame" | "glow_item_frame" | "painting" | "leash_knot");
         let at = [e.x, e.y, e.z];
+        if let Some(h) = g.hooks.iter().find(|h| h.id == e.entity_id) {
+            out.push(Seen {
+                id: e.entity_id,
+                uuid: e.uuid,
+                kind: e.entity_type_id,
+                dim: e.dimension,
+                now: Now { pos: at, vel: e.vel, yaw: e.yaw, pitch: e.pitch, head: 0.0, on_ground: false },
+                extra: h.owner,
+                data: data(&mut |w| {
+                    if let Some(t) = h.hooked {
+                        w.put(8, 1, |w| w.write_varint(t + 1));
+                    }
+                    if h.biting {
+                        w.put(9, 8, |w| w.write_bool(true));
+                    }
+                }),
+            });
+            continue;
+        }
         out.push(Seen {
             id: e.entity_id,
             uuid: e.uuid,

@@ -1,0 +1,24 @@
+{
+  "category": "fishing",
+  "checks": {
+    "back": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "wear": {
+      "kind": "exact",
+      "value": [
+        "arguments.nbtpath.nothing_found(SelectedItem.components)"
+      ]
+    }
+  },
+  "content_sha256": "eeea66855c04a3d9dbdbe6a6fc0bab5593a15907d8317a24a662f525520f8c04",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T21:10:34.724666+00:00",
+  "scenario_id": "fishing_in_the_air",
+  "scenario_sha256": "52c889d0cc014e1b6a8a1f7d9df7a48cc36d660a8aab2c93a5904ccd7315e8b2",
+  "schema_version": 1
+}

@@ -136,6 +136,8 @@ fn tree() -> &'static Tree {
 /// What a player has achieved (`PlayerAdvancements`).
 #[derive(Debug, Default, Clone)]
 pub struct Progress {
+    /// `ServerPlayer.seenCredits`
+    pub seen_credits: bool,
     /// Advancement, criterion and when it was met (milliseconds since 1970), sorted.
     got: Vec<(u16, u8, i64)>,
     /// Advancements the client has been shown.

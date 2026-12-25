@@ -1,0 +1,16 @@
+{
+  "category": "portals",
+  "checks": {
+    "at_once": {
+      "kind": "exact",
+      "value": "minecraft:the_nether"
+    }
+  },
+  "content_sha256": "c4a3ae9c2ae13d0594a4ab5fbfa4a110fa76c3dc52b2671045636c8ef64f5e37",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T20:53:52.933137+00:00",
+  "scenario_id": "portal_creative",
+  "scenario_sha256": "ffc92ba0751d5f7d9335f87305974df24a4447d2e9556aa985ef0cd4841e68f7",
+  "schema_version": 1
+}

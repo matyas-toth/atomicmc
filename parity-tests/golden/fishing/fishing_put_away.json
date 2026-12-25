@@ -1,0 +1,18 @@
+{
+  "category": "fishing",
+  "checks": {
+    "gone": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    }
+  },
+  "content_sha256": "9218db947df2b43b52745f3a68eb14c4a23a64030849c272bd58ff276df9e185",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T21:10:34.730173+00:00",
+  "scenario_id": "fishing_put_away",
+  "scenario_sha256": "8604d3283061a44a1e4987b50b8bf70769ecccefd1d62d0db41fec31ea6b33a8",
+  "schema_version": 1
+}

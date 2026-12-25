@@ -1,0 +1,40 @@
+{
+  "category": "fishing",
+  "checks": {
+    "back": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "cast": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass_count(1)"
+      ]
+    },
+    "lands_on_the_floor": {
+      "kind": "exact",
+      "value": [
+        120.0
+      ]
+    },
+    "not_far": {
+      "kind": "exact",
+      "value": true
+    },
+    "wear": {
+      "kind": "exact",
+      "value": [
+        "arguments.nbtpath.nothing_found(SelectedItem.components)"
+      ]
+    }
+  },
+  "content_sha256": "74c0ebc9a054808ea25a4153531ba21c442489846cbabd36bf42ebf9b7cecc05",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T21:10:34.723666+00:00",
+  "scenario_id": "fishing_on_land",
+  "scenario_sha256": "da5de79e40687484198d6ad0fbd2d712825caca7c0f894c026fb72486a48590d",
+  "schema_version": 1
+}

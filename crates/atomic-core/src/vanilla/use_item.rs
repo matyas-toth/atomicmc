@@ -12,7 +12,7 @@ use super::projectile::{PICKUP_ALLOWED, PICKUP_CREATIVE};
 use crate::mob_ai::{ArrowProjectile, ProjectileKind};
 use crate::tenant::{shoot_from_rotation, TenantInner, TenantRuntime};
 
-fn name_of(s: &ItemStack) -> &'static str {
+pub(crate) fn name_of(s: &ItemStack) -> &'static str {
     if s.is_empty() {
         "air"
     } else {
@@ -206,6 +206,7 @@ impl TenantRuntime {
                     self.consume_hand(g, eid, hand);
                 }
             }
+            "fishing_rod" => self.use_fishing_rod(g, eid, hand, s),
             "goat_horn" => {
                 self.start_using(g, eid, hand);
                 self.player_sound(g, eid, "item.goat_horn.sound.0", 2, 16.0, 1.0, false);

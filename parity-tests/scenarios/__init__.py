@@ -13,6 +13,7 @@ from .commands import get_scenarios as get_commands
 from .crafting import get_scenarios as get_crafting
 from .entities_physics import get_scenarios as get_entities_physics
 from .entities import get_scenarios as get_entities
+from .fishing import get_scenarios as get_fishing
 from .fluids import get_scenarios as get_fluids
 from .inventory import get_scenarios as get_inventory
 from .light import get_scenarios as get_light
@@ -21,6 +22,7 @@ from .machines import get_scenarios as get_machines
 from .mob_behavior import get_scenarios as get_mob_behavior
 from .mob_physics import get_scenarios as get_mob_physics
 from .persistence import get_scenarios as get_persistence
+from .portals import get_scenarios as get_portals
 from .progress import get_scenarios as get_progress
 from .redstone import get_scenarios as get_redstone
 from .villagers import get_scenarios as get_villagers
@@ -54,4 +56,6 @@ def get_handwritten_scenarios() -> list[Scenario]:
     out.extend(get_machines())
     out.extend(get_entities())
     out.extend(get_progress())
+    out.extend(get_portals())
+    out.extend(get_fishing())
     return out

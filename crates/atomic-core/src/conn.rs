@@ -595,7 +595,6 @@ fn dispatch_play_packet(
                     None,
                     (flags & 1) != 0,
                     &hv.interner,
-                    &hv.wire_cache,
                 );
             }
         }
@@ -618,7 +617,6 @@ fn dispatch_play_packet(
                     Some(pitch),
                     (flags & 1) != 0,
                     &hv.interner,
-                    &hv.wire_cache,
                 );
             }
         }
@@ -634,7 +632,6 @@ fn dispatch_play_packet(
                     Some(pitch),
                     (flags & 1) != 0,
                     &hv.interner,
-                    &hv.wire_cache,
                 );
             }
         }
@@ -773,7 +770,7 @@ fn dispatch_play_packet(
         }
         play_sb::CHAT_COMMAND | play_sb::CHAT_COMMAND_SIGNED => {
             if let Ok(cmd) = decode_chat_command_sb(payload) {
-                tenant.handle_command(entity_id, &cmd, &hv.interner, &hv.wire_cache);
+                tenant.handle_command(entity_id, &cmd, &hv.interner);
             }
         }
         play_sb::PLACE_RECIPE => {
@@ -814,7 +811,7 @@ fn dispatch_play_packet(
         play_sb::SWING => tenant.handle_swing(entity_id, payload.first() == Some(&1)),
         play_sb::MOVE_PLAYER_STATUS_ONLY => {
             let on_ground = payload.first().is_some_and(|f| f & 1 != 0);
-            tenant.handle_move(entity_id, None, None, None, None, None, on_ground, &hv.interner, &hv.wire_cache);
+            tenant.handle_move(entity_id, None, None, None, None, None, on_ground, &hv.interner);
         }
         play_sb::CLIENT_INFORMATION => {
             if let Some((info, vd)) = read_client_info(&mut PacketReader::new(payload)) {

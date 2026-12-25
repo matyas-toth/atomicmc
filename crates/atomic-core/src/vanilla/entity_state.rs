@@ -375,6 +375,9 @@ impl TenantInner {
         if let Some(t) = self.leash_tag(e.eid) {
             c.put("leash", t);
         }
+        if let Some(x) = self.portals.crossings.get(&e.eid).filter(|x| x.cooldown > 0) {
+            c.put("PortalCooldown", Tag::Int(x.cooldown));
+        }
         if short {
             c.0.retain(|(k, v)| s.defaults.get(k) != Some(v));
         }
@@ -730,7 +733,7 @@ fn save_player(p: &crate::tenant::ConnectedPlayer, c: &mut Compound) {
     c.put("Dimension", Tag::String(p.dimension.registry_name().to_string()));
     c.put("current_impulse_context_reset_grace_time", i(0));
     c.put("ignore_fall_damage_from_current_explosion", b(false));
-    c.put("seenCredits", b(false));
+    c.put("seenCredits", b(p.adv.seen_credits));
     c.put("spawn_extra_particles_on_fall", b(false));
     let mut a = Compound::new();
     a.put("walkSpeed", Tag::Float(0.1));
@@ -1229,6 +1232,10 @@ impl TenantRuntime {
                     self.start_riding(g, r, eid, true);
                 }
             }
+        }
+        let wait = num("PortalCooldown", 0.0) as i32;
+        if wait > 0 {
+            g.portals.crossings.entry(eid).or_default().cooldown = wait;
         }
         g.last_entity = eid;
         if !g.unseen {

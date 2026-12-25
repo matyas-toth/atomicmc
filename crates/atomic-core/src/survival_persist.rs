@@ -51,6 +51,8 @@ pub struct SavedPlayerSurvival {
     pub advancements: Vec<(String, String, i64)>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub recipes: Vec<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub seen_credits: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -508,5 +510,6 @@ pub fn build_player_survival_record(
         tags: tags.to_vec(),
         advancements: adv.save(),
         recipes: adv.recipes.iter().map(|r| r.to_string()).collect(),
+        seen_credits: adv.seen_credits,
     }
 }

@@ -421,7 +421,7 @@
   "content_sha256": "84639d1c42fddb38bba3f0ce42f49eea005ee58aa269ebe3db1050c5a670434f",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T19:53:03.823702+00:00",
+  "recorded_at": "2026-12-25T20:29:57.678403+00:00",
   "scenario_id": "light_torch_in_room",
   "scenario_sha256": "b425439642c19d0c7ddba54dc86be0466e668668594f1c356b732eb48ca7e485",
   "schema_version": 1

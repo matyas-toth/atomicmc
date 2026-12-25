@@ -1,0 +1,31 @@
+{
+  "category": "portals",
+  "checks": {
+    "not_yet": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, \"minecraft:overworld\")"
+      ]
+    },
+    "still_not": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, \"minecraft:overworld\")"
+      ]
+    },
+    "then": {
+      "kind": "exact",
+      "value": [
+        "chat.type.advancement.task(OracleA, chat.square_brackets(advancements.story.enter_the_nether.title))",
+        "commands.data.entity.query(OracleA, \"minecraft:the_nether\")"
+      ]
+    }
+  },
+  "content_sha256": "782a8c489f3a1d7a6eb97b78c2dfc108c4face3852d1d2580a81fca1b0cbcd58",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T20:53:52.934138+00:00",
+  "scenario_id": "portal_delay",
+  "scenario_sha256": "6277bbeec2b1254f4e27b2a37eb3f2c89a23afd62d04897347de6ddb5c3e1588",
+  "schema_version": 1
+}

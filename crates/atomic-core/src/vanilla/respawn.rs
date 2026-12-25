@@ -526,7 +526,7 @@ impl TenantRuntime {
     }
 
     /// `ServerPlayer.findRespawnPositionAndUseSpawnBlock`: `(dimension, position, yaw, block missing)`.
-    fn find_respawn(&self, g: &mut TenantInner, eid: i32, interner: &SectionInterner) -> (Dimension, [f64; 3], f32, bool) {
+    pub(crate) fn find_respawn(&self, g: &mut TenantInner, eid: i32, interner: &SectionInterner) -> (Dimension, [f64; 3], f32, bool) {
         let config = g.players.get(&eid).and_then(|p| p.respawn);
         if let Some(c) = config {
             let (dim, pos) = (Dimension::from_u8(c.dim), c.block());
@@ -564,12 +564,14 @@ impl TenantRuntime {
         (Dimension::Overworld, [p.x as f64 + 0.5, p.y as f64, p.z as f64 + 0.5], g.spawn_angle(), config.is_some())
     }
 
-    /// `PlayerList.respawn` after a death.
+    /// `PlayerList.respawn` after a death or the end credits, which leave everything as it was.
     pub(crate) fn respawn_player(&self, g: &mut TenantInner, eid: i32, interner: &SectionInterner) {
         let comp = self.compression;
-        if !g.players.get(&eid).is_some_and(|p| p.vitals.is_dead) {
+        let won = g.players.get_mut(&eid).is_some_and(|p| std::mem::take(&mut p.won));
+        if !won && !g.players.get(&eid).is_some_and(|p| p.vitals.is_dead) {
             return;
         }
+        let left = g.players.get(&eid).map(|p| (p.dimension, [p.x, p.y, p.z]));
         let (dim, at, yaw, missing) = self.find_respawn(g, eid, interner);
         g.world_for_mut(dim);
         // Everyone who still sees the body loses it; the player starts over.
@@ -584,12 +586,14 @@ impl TenantRuntime {
         self.forget_chunks(g, eid);
         let center = ChunkPos::from_block(at[0].floor() as i32, at[2].floor() as i32);
         let Some(p) = g.players.get_mut(&eid) else { return };
-        p.vitals.reset_for_respawn();
-        p.vitals.death_time = 0;
-        p.vitals.health = super::living::player_max_health(p);
+        if !won {
+            p.vitals.reset_for_respawn();
+            p.vitals.death_time = 0;
+            p.vitals.health = super::living::player_max_health(p);
+        }
         p.vitals.sent_health.1 = -1;
         // ServerPlayer.restoreFrom: experience survives death only with keepInventory
-        if !keep {
+        if !keep && !won {
             p.vitals.xp_level = 0;
             p.vitals.xp_progress = 0.0;
             p.vitals.xp_total = 0;
@@ -620,7 +624,7 @@ impl TenantRuntime {
         let p = &g.players[&eid];
         let info = spawn_info(g, dim, p.gamemode, p.prev_gamemode, p.last_death, 0);
         let mut out = vec![
-            encode_respawn(&info, 0, comp),
+            encode_respawn(&info, won as u8, comp),
             encode_set_render_distance(vd, comp),
             encode_set_simulation_distance(g.settings.view_distance.clamp(2, 10), comp),
             encode_set_center_chunk(center.x, center.z, comp),
@@ -640,6 +644,9 @@ impl TenantRuntime {
             super::player_sync::mark_sent(p);
         }
         g.unpin_unseen();
+        if let Some((from, at)) = left.filter(|_| won) {
+            self.changed_dimension(g, eid, from, at);
+        }
         self.update_sleeping_players(g);
     }
 

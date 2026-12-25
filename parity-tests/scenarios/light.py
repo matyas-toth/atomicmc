@@ -62,7 +62,8 @@ def rows(layer: bytes | None) -> object:
 # Whatever others left behind casts shadows too.
 CLEAN = [
     "gamemode spectator",
-    *(f"fill {x} {y} -36 {x + 28} {y + 7} 50 air" for y in range(96, 320, 8) for x in (125, 154, 183)),
+    *(f"fill {x} {y} -36 {x + 28} {min(y + 7, 319)} 50 air" for y in range(-60, 320, 8) for x in (125, 154, 183)),
+    *(f"fill {x} {y} -36 {x + 28} {y} 50 {b}" for y, b in ((-61, "grass_block"), (-62, "dirt"), (-63, "dirt")) for x in (125, 154, 183)),
     "fill 152 118 -8 168 119 8 stone",
     "setblock 167 -63 7 dirt",
     "gamemode survival",

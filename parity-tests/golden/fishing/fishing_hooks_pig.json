@@ -1,0 +1,28 @@
+{
+  "category": "fishing",
+  "checks": {
+    "hooked": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass_count(1)"
+      ]
+    },
+    "pulled": {
+      "kind": "exact",
+      "value": true
+    },
+    "wear": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, {\"minecraft:damage\": 5})"
+      ]
+    }
+  },
+  "content_sha256": "add891cbe2c7efa69bb89d2b3e52e021297b66a70c1ce29302a34c2ff0126fde",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T21:10:34.725667+00:00",
+  "scenario_id": "fishing_hooks_pig",
+  "scenario_sha256": "68a802d0e2a155f6f9de24416f057423a17ed57b70c70157fb7082df86e071a7",
+  "schema_version": 1
+}

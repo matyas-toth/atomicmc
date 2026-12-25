@@ -1,0 +1,100 @@
+{
+  "category": "portals",
+  "checks": {
+    "back_dimension": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, \"minecraft:overworld\")"
+      ]
+    },
+    "back_pos": {
+      "eps": 0.02,
+      "kind": "tolerance",
+      "value": [
+        2003.8,
+        120.0,
+        2003.5
+      ]
+    },
+    "facing": {
+      "eps": 0.02,
+      "kind": "tolerance",
+      "value": [
+        30.0,
+        10.0
+      ]
+    },
+    "made": {
+      "kind": "exact",
+      "value": [
+        "236 115 255 obsidian",
+        "236 116 255 obsidian",
+        "236 117 255 obsidian",
+        "236 118 255 obsidian",
+        "236 119 255 obsidian",
+        "237 115 255 obsidian",
+        "237 116 255 nether_portal[axis=x]",
+        "237 117 255 nether_portal[axis=x]",
+        "237 118 255 nether_portal[axis=x]",
+        "237 119 255 obsidian",
+        "238 115 255 obsidian",
+        "238 116 255 nether_portal[axis=x]",
+        "238 117 255 nether_portal[axis=x]",
+        "238 118 255 nether_portal[axis=x]",
+        "238 119 255 obsidian",
+        "239 115 255 obsidian",
+        "239 116 255 obsidian",
+        "239 117 255 obsidian",
+        "239 118 255 obsidian",
+        "239 119 255 obsidian"
+      ]
+    },
+    "still_one": {
+      "kind": "exact",
+      "value": [
+        "2002 119 2003 obsidian",
+        "2002 120 2003 obsidian",
+        "2002 121 2003 obsidian",
+        "2002 122 2003 obsidian",
+        "2002 123 2003 obsidian",
+        "2003 119 2003 obsidian",
+        "2003 120 2003 nether_portal[axis=x]",
+        "2003 121 2003 nether_portal[axis=x]",
+        "2003 122 2003 nether_portal[axis=x]",
+        "2003 123 2003 obsidian",
+        "2004 119 2003 obsidian",
+        "2004 120 2003 nether_portal[axis=x]",
+        "2004 121 2003 nether_portal[axis=x]",
+        "2004 122 2003 nether_portal[axis=x]",
+        "2004 123 2003 obsidian",
+        "2005 119 2003 obsidian",
+        "2005 120 2003 obsidian",
+        "2005 121 2003 obsidian",
+        "2005 122 2003 obsidian",
+        "2005 123 2003 obsidian"
+      ]
+    },
+    "there_dimension": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, \"minecraft:the_nether\")"
+      ]
+    },
+    "there_pos": {
+      "eps": 0.02,
+      "kind": "tolerance",
+      "value": [
+        237.8,
+        116.0,
+        255.5
+      ]
+    }
+  },
+  "content_sha256": "ebbf53f9198198ec605359ccbd7475c267640b06e19e233ca56728fee4accd3f",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T20:53:52.931131+00:00",
+  "scenario_id": "portal_walk_x",
+  "scenario_sha256": "bad5ab6e1daf5f997c4940db039067b8ab3a31b7c05b38a8ffc5eaf05438cfa7",
+  "schema_version": 1
+}

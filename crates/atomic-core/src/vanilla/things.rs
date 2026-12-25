@@ -332,6 +332,7 @@ impl TenantRuntime {
                 "firework_rocket" => self.tick_firework(g, i, interner),
                 "lightning_bolt" => self.tick_lightning(g, i, interner),
                 "evoker_fangs" => self.tick_fangs(g, i, interner),
+                "fishing_bobber" => self.tick_hook(g, i),
                 "area_effect_cloud" => {
                     let e = &mut g.generic_entities[i];
                     let age = e.value("Age") as i32 + 1;

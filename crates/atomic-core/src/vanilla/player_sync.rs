@@ -46,7 +46,7 @@ pub struct PlayerSent {
 impl ConnectedPlayer {
     /// `ServerPlayer.broadcastToPlayer`: spectators are only visible to each other.
     pub fn sees(&self, other: &ConnectedPlayer) -> bool {
-        (self.gamemode == 3 || other.gamemode != 3) && other.vitals.death_time < 20 && self.vitals.death_time < 20
+        (self.gamemode == 3 || other.gamemode != 3) && !other.won && other.vitals.death_time < 20 && self.vitals.death_time < 20
     }
 }
 

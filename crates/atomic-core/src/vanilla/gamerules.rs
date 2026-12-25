@@ -91,6 +91,8 @@ pub mod rule {
     pub const REDUCED_DEBUG_INFO: usize = 16;
     pub const DO_LIMITED_CRAFTING: usize = 23;
     pub const DO_IMMEDIATE_RESPAWN: usize = 30;
+    pub const PLAYERS_NETHER_PORTAL_DEFAULT_DELAY: usize = 31;
+    pub const PLAYERS_NETHER_PORTAL_CREATIVE_DELAY: usize = 32;
     pub const PLAYERS_SLEEPING_PERCENTAGE: usize = 42;
     pub const SPAWN_RADIUS: usize = 18;
     pub const MAX_ENTITY_CRAMMING: usize = 21;
@@ -202,6 +204,8 @@ mod tests {
             (DO_WEATHER_CYCLE, "doWeatherCycle"),
             (DO_INSOMNIA, "doInsomnia"),
             (DO_IMMEDIATE_RESPAWN, "doImmediateRespawn"),
+            (PLAYERS_NETHER_PORTAL_DEFAULT_DELAY, "playersNetherPortalDefaultDelay"),
+            (PLAYERS_NETHER_PORTAL_CREATIVE_DELAY, "playersNetherPortalCreativeDelay"),
             (SNOW_ACCUMULATION_HEIGHT, "snowAccumulationHeight"),
             (DROWNING_DAMAGE, "drowningDamage"),
             (FALL_DAMAGE, "fallDamage"),

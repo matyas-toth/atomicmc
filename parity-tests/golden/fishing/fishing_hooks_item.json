@@ -1,0 +1,28 @@
+{
+  "category": "fishing",
+  "checks": {
+    "hooked": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass_count(1)"
+      ]
+    },
+    "pulled": {
+      "kind": "exact",
+      "value": true
+    },
+    "wear": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, {\"minecraft:damage\": 3})"
+      ]
+    }
+  },
+  "content_sha256": "6ac036cb769abaa9b659f90b72b84a423011f1c4c5aba04021484ad81438177e",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T21:10:34.728666+00:00",
+  "scenario_id": "fishing_hooks_item",
+  "scenario_sha256": "ff5e9d169e1ec6d39fd0450c670c3e0f6b732330ca7a3336eaefba7973902631",
+  "schema_version": 1
+}

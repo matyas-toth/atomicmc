@@ -1,0 +1,90 @@
+{
+  "category": "portals",
+  "checks": {
+    "experience_orb_there": {
+      "eps": 0.3,
+      "kind": "tolerance",
+      "value": [
+        746.446,
+        81.002,
+        747.459
+      ]
+    },
+    "experience_orb_waits": {
+      "kind": "exact",
+      "value": "long"
+    },
+    "item_there": {
+      "eps": 0.3,
+      "kind": "tolerance",
+      "value": [
+        746.5,
+        81.0,
+        747.5
+      ]
+    },
+    "item_waits": {
+      "kind": "exact",
+      "value": "long"
+    },
+    "minecart_there": {
+      "eps": 0.3,
+      "kind": "tolerance",
+      "value": [
+        746.5,
+        81.0,
+        747.5
+      ]
+    },
+    "minecart_waits": {
+      "kind": "exact",
+      "value": "short"
+    },
+    "pig_there": {
+      "eps": 0.3,
+      "kind": "tolerance",
+      "value": [
+        746.5,
+        81.2,
+        747.5
+      ]
+    },
+    "pig_waits": {
+      "kind": "exact",
+      "value": "long"
+    },
+    "tnt_there": {
+      "eps": 0.3,
+      "kind": "tolerance",
+      "value": [
+        746.5,
+        81.0,
+        747.5
+      ]
+    },
+    "tnt_waits": {
+      "kind": "exact",
+      "value": "long"
+    },
+    "zombie_there": {
+      "eps": 0.3,
+      "kind": "tolerance",
+      "value": [
+        746.5,
+        81.2,
+        747.5
+      ]
+    },
+    "zombie_waits": {
+      "kind": "exact",
+      "value": "long"
+    }
+  },
+  "content_sha256": "b5497c614f274dc9d59003d353ed50e973272f2afe432fffd493384cf5b6ea12",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T20:53:52.935137+00:00",
+  "scenario_id": "portal_others",
+  "scenario_sha256": "4c8454c42e98d80b826440e49a043b7dc09c94cdd0ac6effaeb5daae4e8c530d",
+  "schema_version": 1
+}

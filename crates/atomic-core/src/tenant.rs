@@ -38,7 +38,6 @@ use atomic_protocol::types::BlockPos;
 use atomic_storage::{PersistedPlayerState, PersistedTenantMeta};
 use atomic_world::blocks;
 use atomic_world::source::{LevelType, WorldSource};
-use atomic_world::worldgen::level::HeightmapKind;
 use crate::vanilla::blast::{Blast, Interaction};
 use atomic_world::overlay::{
     encode_chunk_from_snapshot, ChunkSnapshot, SharedChunkWireCache, TenantWorld,
@@ -104,6 +103,8 @@ pub struct ConnectedPlayer {
     pub own: Box<crate::vanilla::menus::Menu>,
     pub next_window_id: i32,
     pub portal_cooldown: u16,
+    /// `wonGame`: watching the end credits.
+    pub won: bool,
     /// -1 until the game mode first changes.
     pub prev_gamemode: i8,
     pub flying: bool,
@@ -278,17 +279,6 @@ impl ChunkSender {
     }
 }
 
-/// Lowest walkable spot of a column above the lava sea (portal arrival).
-fn safe_floor(w: &TenantWorld, x: i32, z: i32) -> i32 {
-    if w.dimension != Dimension::TheNether {
-        return if w.dimension == Dimension::TheEnd { 64 } else { w.height(HeightmapKind::MotionBlockingNoLeaves, x, z) };
-    }
-    let at = |y: i32| w.get_block(BlockPos::new(x, y, z));
-    (33..90)
-        .find(|y| blocks::is_solid_collision(at(y - 1)) && blocks::is_air(at(*y)) && blocks::is_air(at(y + 1)))
-        .unwrap_or(64)
-}
-
 pub struct TenantInner {
     pub meta: PersistedTenantMeta,
     pub settings: TenantSettings,
@@ -366,6 +356,10 @@ pub struct TenantInner {
     pub changed: crate::vanilla::block_sync::Changed,
     pub waypoints: Vec<crate::vanilla::waypoints::Waypoint>,
     pub tracked: FxHashMap<i32, crate::vanilla::tracker::Tracked>,
+    /// Bobbers of fishing rods.
+    pub hooks: Vec<crate::vanilla::fishing::Hook>,
+    /// Who is on the way to another dimension.
+    pub portals: crate::vanilla::portals::Portals,
     pub riding: crate::vanilla::riding::Riding,
     /// Positions of the players when their waypoints were last checked.
     pub waypoint_ends: Vec<(i32, ([u64; 3], bool))>,
@@ -794,6 +788,8 @@ impl TenantRuntime {
                 waypoints: Vec::new(),
                 tracked: FxHashMap::default(),
                 riding: Default::default(),
+                portals: Default::default(),
+                hooks: Vec::new(),
                 waypoint_ends: Vec::new(),
             }),
         });
@@ -930,6 +926,7 @@ impl TenantRuntime {
             restored_attributes = sv.attributes.clone();
             restored_tags = sv.tags.clone();
             adv = crate::vanilla::advancements::Progress::load(&sv.advancements, &sv.recipes);
+            adv.seen_credits = sv.seen_credits;
             restored_respawn = sv.respawn;
         }
 
@@ -1014,7 +1011,8 @@ impl TenantRuntime {
                 menu: None,
                 own: Box::new(crate::vanilla::menus::Menu::inventory()),
                 next_window_id: 0,
-                portal_cooldown: 40,
+                portal_cooldown: 0,
+                won: false,
                 prev_gamemode: -1,
                 camera: None,
                 locator: None,
@@ -1441,10 +1439,8 @@ impl TenantRuntime {
         pitch: Option<f32>,
         on_ground: bool,
         interner: &SectionInterner,
-        wire_cache: &SharedChunkWireCache,
     ) {
         let mut guard = self.inner.lock();
-        let mut trigger_portal_to: Option<Dimension> = None;
         if !self.move_player(&mut guard, entity_id, [x, y, z], yaw.zip(pitch), on_ground) {
             self.sync_player_pose_locked(&mut guard, entity_id);
             return;
@@ -1467,37 +1463,9 @@ impl TenantRuntime {
             self.broadcast_world_events_locked(&mut guard, dim, ev);
         }
 
-        if blocks::is_portal(foot_block) && (foot_block == blocks::END_PORTAL || guard.settings.allow_nether) {
-            let can_tp = guard
-                .players
-                .get(&entity_id)
-                .map(|p| p.portal_cooldown == 0)
-                .unwrap_or(false);
-            if can_tp {
-                trigger_portal_to = Some(if foot_block == blocks::END_PORTAL {
-                    match dim {
-                        Dimension::TheEnd => Dimension::Overworld,
-                        _ => Dimension::TheEnd,
-                    }
-                } else {
-                    match dim {
-                        Dimension::Overworld => Dimension::TheNether,
-                        Dimension::TheNether | Dimension::TheEnd => Dimension::Overworld,
-                    }
-                });
-            }
-        }
-
         self.sync_player_pose_locked(&mut guard, entity_id);
 
-        if trigger_portal_to.is_none() {
-            self.follow_player(&mut guard, entity_id);
-        }
-        drop(guard);
-
-        if let Some(target_dim) = trigger_portal_to {
-            self.switch_dimension(entity_id, target_dim, interner, wire_cache);
-        }
+        self.follow_player(&mut guard, entity_id);
     }
 
     /// Load and forget chunks after a player's center or view distance changed.
@@ -1525,145 +1493,86 @@ impl TenantRuntime {
         }
     }
 
-    /// Real Minecraft 1.21.8 dimension travel via `RESPAWN (0x4B)` with 8:1 Overworld <-> Nether scaling!
-    pub fn switch_dimension(
-        &self,
-        entity_id: i32,
-        target_dim: Dimension,
-        interner: &SectionInterner,
-        wire_cache: &SharedChunkWireCache,
-    ) {
-        self.switch_dimension_to(entity_id, target_dim, None, interner, wire_cache);
-    }
-
-    /// Move a player to another dimension. `explicit = Some((pos, rot))` is a command teleport
-    /// (exact destination, no portal scaling or platform); `None` uses portal travel rules.
-    pub fn switch_dimension_to(
-        &self,
-        entity_id: i32,
-        target_dim: Dimension,
-        explicit: Option<((f64, f64, f64), (f32, f32))>,
-        interner: &SectionInterner,
-        wire_cache: &SharedChunkWireCache,
-    ) {
+    /// `ServerPlayer.teleport` into another dimension. `rel` has the [`relative`] flags of the
+    /// position packet.
+    pub(crate) fn change_dimension(&self, guard: &mut TenantInner, entity_id: i32, target_dim: Dimension, pos: [f64; 3], rot: (f32, f32), rel: u32) {
         let comp = self.compression;
-        let tx = {
-            let mut guard = self.inner.lock();
-            let Some((old_dim, old_x, old_z, gm, vd, tx)) = guard
-                .players
-                .get(&entity_id)
-                .map(|p| (p.dimension, p.x, p.z, p.gamemode, p.view_distance, p.tx.clone()))
-            else {
-                return;
-            };
-            if old_dim == target_dim {
-                return;
-            }
-            let (nx, nz) = match (old_dim, target_dim) {
-                (Dimension::Overworld, Dimension::TheNether) => ((old_x / 8.0).floor() + 0.5, (old_z / 8.0).floor() + 0.5),
-                (Dimension::TheNether, Dimension::Overworld) => ((old_x * 8.0).floor() + 0.5, (old_z * 8.0).floor() + 0.5),
-                (_, Dimension::TheEnd) => (0.5, 0.5),
-                _ => (0.5, 0.5),
-            };
-            let (nx, ny, nz, rot) = match explicit {
-                Some(((x, y, z), r)) => (x, y, z, r),
-                None => {
-                    // Portal travel waits until the terrain on the other side exists.
-                    let source = guard.source_for(target_dim);
-                    if source.request(ChunkPos::from_block(nx.floor() as i32, nz.floor() as i32)).is_none() {
-                        return;
-                    }
-                    let (x, z) = (nx.floor() as i32, nz.floor() as i32);
-                    (nx, safe_floor(guard.world_for_mut(target_dim), x, z) as f64, nz, (0.0, 0.0))
-                }
-            };
-
-            // Ensure safe obsidian platform in Nether/End (portal travel only)
-            if target_dim != Dimension::Overworld && explicit.is_none() {
-                let w = guard.world_for_mut(target_dim);
-                let bx = nx.floor() as i32;
-                let by = ny.floor() as i32;
-                let bz = nz.floor() as i32;
-                for dx in -1..=1 {
-                    for dz in -1..=1 {
-                        w.set_block_raw(BlockPos::new(bx + dx, by - 1, bz + dz), blocks::OBSIDIAN, interner);
-                        w.set_block_raw(BlockPos::new(bx + dx, by, bz + dz), blocks::AIR, interner);
-                        w.set_block_raw(BlockPos::new(bx + dx, by + 1, bz + dz), blocks::AIR, interner);
-                    }
-                }
-            }
-
-            self.close_menu(&mut guard, entity_id, true, false);
-            // ServerPlayer.teleport: the respawn packet comes first, then everything is forgotten.
-            let info = {
-                let p = &guard.players[&entity_id];
-                crate::vanilla::player_sync::spawn_info(&guard, target_dim, gm, p.prev_gamemode, p.last_death, p.portal_cooldown)
-            };
-            let _ = tx.try_send(encode_respawn(&info, 3, comp));
-            let _ = tx.try_send(encode_change_difficulty(guard.settings.difficulty, false, comp));
-            for b in self.permission_packets(&guard, &guard.players[&entity_id]) {
-                let _ = tx.try_send(b);
-            }
-            self.forget_chunks(&mut guard, entity_id);
-            self.forget_entities(&mut guard, entity_id, true);
-
-            let nc = ChunkPos::from_block(nx.floor() as i32, nz.floor() as i32);
-            let mut loaded = FxHashSet::default();
-            let mut coords = Vec::new();
-            for dz in -vd..=vd {
-                for dx in -vd..=vd {
-                    let c = ChunkPos::new(nc.x + dx, nc.z + dz);
-                    loaded.insert(c);
-                    coords.push(c);
-                }
-            }
-
-            let left = guard.players.get(&entity_id).map(|p| (p.dimension, [p.x, p.y, p.z]));
-            if let Some(p) = guard.players.get_mut(&entity_id) {
-                // The new dimension's chunks stream through the paced sender.
-                p.chunk_sender.pending.clear();
-                p.chunk_sender.waiting = coords;
-                p.dimension = target_dim;
-                p.x = nx;
-                p.y = ny;
-                p.z = nz;
-                p.center_chunk = nc;
-                p.loaded_chunks = loaded;
-                p.portal_cooldown = 80;
-                p.vitals.fall_distance = 0.0;
-                p.client_wait = crate::vanilla::respawn::CLIENT_LOAD_TIMEOUT;
-            }
-            guard.survival_dirty = true;
-            guard.unpin_unseen();
-            if let Some((from, at)) = left {
-                self.changed_dimension(&mut guard, entity_id, from, at);
-            }
-
-            let _ = tx.try_send(encode_set_center_chunk(nc.x, nc.z, comp));
-            let _ = tx.try_send(encode_set_render_distance(vd, comp));
-            if let Some(p) = guard.players.get_mut(&entity_id) {
-                crate::vanilla::player_move::send_teleport(p, [nx, ny, nz], rot, 0, comp);
-            }
-
-            if let Some(p) = guard.players.get_mut(&entity_id) {
-                p.use_item_start_tick = None;
-                p.sent = Default::default();
-                p.vitals.sent_health.1 = -1;
-                p.vitals.dirty_xp = true;
-            }
-            let p = &guard.players[&entity_id];
-            let mut out = vec![encode_player_abilities(crate::vanilla::player_sync::ability_flags(gm, p.flying), 0.05, 0.1, comp)];
-            out.extend(self.level_info(&guard));
-            out.extend(self.player_info(&guard, p, true));
-            for b in out {
-                let _ = tx.try_send(b);
-            }
-            if let Some(p) = guard.players.get_mut(&entity_id) {
-                crate::vanilla::player_sync::mark_sent(p);
-            }
-            tx
+        let Some((old_dim, gm, vd, tx)) = guard.players.get(&entity_id).map(|p| (p.dimension, p.gamemode, p.view_distance, p.tx.clone())) else {
+            return;
         };
-        let _ = (interner, wire_cache, tx);
+        if old_dim == target_dim {
+            return;
+        }
+        let [nx, ny, nz] = pos;
+        guard.world_for_mut(target_dim);
+        self.close_menu(guard, entity_id, true, false);
+        // ServerPlayer.teleport: the respawn packet comes first, then everything is forgotten.
+        let info = {
+            let p = &guard.players[&entity_id];
+            crate::vanilla::player_sync::spawn_info(guard, target_dim, gm, p.prev_gamemode, p.last_death, p.portal_cooldown)
+        };
+        let _ = tx.try_send(encode_respawn(&info, 3, comp));
+        let _ = tx.try_send(encode_change_difficulty(guard.settings.difficulty, false, comp));
+        for b in self.permission_packets(guard, &guard.players[&entity_id]) {
+            let _ = tx.try_send(b);
+        }
+        self.forget_chunks(guard, entity_id);
+        self.forget_entities(guard, entity_id, true);
+
+        let nc = ChunkPos::from_block(nx.floor() as i32, nz.floor() as i32);
+        let mut loaded = FxHashSet::default();
+        let mut coords = Vec::new();
+        for dz in -vd..=vd {
+            for dx in -vd..=vd {
+                let c = ChunkPos::new(nc.x + dx, nc.z + dz);
+                loaded.insert(c);
+                coords.push(c);
+            }
+        }
+
+        let left = guard.players.get(&entity_id).map(|p| (p.dimension, [p.x, p.y, p.z]));
+        if let Some(p) = guard.players.get_mut(&entity_id) {
+            // The new dimension's chunks stream through the paced sender.
+            p.chunk_sender.pending.clear();
+            p.chunk_sender.waiting = coords;
+            p.dimension = target_dim;
+            p.x = nx;
+            p.y = ny;
+            p.z = nz;
+            p.center_chunk = nc;
+            p.loaded_chunks = loaded;
+            p.vitals.fall_distance = 0.0;
+            p.client_wait = crate::vanilla::respawn::CLIENT_LOAD_TIMEOUT;
+        }
+        guard.survival_dirty = true;
+        guard.unpin_unseen();
+        if let Some((from, at)) = left {
+            self.changed_dimension(guard, entity_id, from, at);
+        }
+
+        let _ = tx.try_send(encode_set_center_chunk(nc.x, nc.z, comp));
+        let _ = tx.try_send(encode_set_render_distance(vd, comp));
+        if let Some(p) = guard.players.get_mut(&entity_id) {
+            crate::vanilla::player_move::send_teleport(p, [nx, ny, nz], rot, rel, comp);
+        }
+
+        if let Some(p) = guard.players.get_mut(&entity_id) {
+            p.use_item_start_tick = None;
+            p.sent = Default::default();
+            p.vitals.sent_health.1 = -1;
+            p.vitals.dirty_xp = true;
+        }
+        let p = &guard.players[&entity_id];
+        let mut out = vec![encode_player_abilities(crate::vanilla::player_sync::ability_flags(gm, p.flying), 0.05, 0.1, comp)];
+        out.extend(self.level_info(guard));
+        out.extend(self.player_info(guard, p, true));
+        for b in out {
+            let _ = tx.try_send(b);
+        }
+        if let Some(p) = guard.players.get_mut(&entity_id) {
+            crate::vanilla::player_sync::mark_sent(p);
+        }
+
     }
 
     pub fn handle_dig(
@@ -2645,7 +2554,6 @@ impl TenantRuntime {
         entity_id: i32,
         cmd_line: &str,
         interner: &SectionInterner,
-        wire_cache: &SharedChunkWireCache,
     ) {
         if cmd_line.trim().is_empty() {
             return;
@@ -2663,10 +2571,8 @@ impl TenantRuntime {
         }
         if self.vanilla_command(&mut guard, entity_id, cmd_line, interner) {
             guard.exec_source = None;
-            let pending = std::mem::take(&mut guard.pending_dim_teleports);
-            drop(guard);
-            for (eid, dim, pos, rot) in pending {
-                self.switch_dimension_to(eid, dim, Some((pos, rot)), interner, wire_cache);
+            for (eid, dim, pos, rot) in std::mem::take(&mut guard.pending_dim_teleports) {
+                self.change_dimension(&mut guard, eid, dim, [pos.0, pos.1, pos.2], rot, 0);
             }
             return;
         }
@@ -2897,16 +2803,13 @@ impl TenantRuntime {
                 let void_y = dim.min_y() as f64 - 64.0;
 
                 if let Some(p) = guard.players.get_mut(&eid) {
-                    if p.portal_cooldown > 0 {
-                        p.portal_cooldown -= 1;
-                    }
                     if y < void_y {
                         env_hits.push((eid, 4.0, damage_type_id::OUT_OF_WORLD));
                     }
                     if in_wall && !p.vitals.is_dead {
                         env_hits.push((eid, 1.0, crate::vanilla::living::damage_id("in_wall")));
                     }
-                    p.client_wait = p.client_wait.saturating_sub(1);
+                    p.client_wait = if p.won { p.client_wait.max(1) } else { p.client_wait.saturating_sub(1) };
                     // Vanilla player tick (ServerPlayer.tick / baseTick / tickEffects / FoodData).
                     let max_health = crate::vanilla::living::player_max_health(p);
                     let absorbing = !p.attributes.is_empty() || p.vitals.effects.has(crate::combat::effect_id::ABSORPTION);
@@ -3167,6 +3070,7 @@ impl TenantRuntime {
         // 5b. Projectiles
         self.tick_projectiles(&mut guard, interner);
         self.tick_things(&mut guard, interner);
+        self.tick_portals(&mut guard, interner);
         self.tick_minecarts(&mut guard, interner);
         if global_tick % 600 == 0 {
             guard.tidy_extras();

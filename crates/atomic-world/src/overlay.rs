@@ -698,7 +698,7 @@ impl TenantWorld {
         &mut self,
         pos: BlockPos,
         new_state: u16,
-        interner: &SectionInterner,
+        _interner: &SectionInterner,
     ) -> Option<u16> {
         let min_y = self.dimension.min_y();
         let max_y = self.dimension.max_y();
@@ -998,6 +998,38 @@ pub enum ChunkOverlaySnapshot {
 }
 
 impl TenantWorld {
+    /// `PortalForcer.findClosestPortalPosition`: the nearest nether portal block in a square, the
+    /// lowest of several. Portals are never generated, so only changed chunks are looked at.
+    pub fn closest_portal(&self, at: BlockPos, radius: i32, ok: impl Fn(BlockPos) -> bool) -> Option<BlockPos> {
+        let (a, b) = (ChunkPos::from_block(at.x - radius, at.z - radius), ChunkPos::from_block(at.x + radius, at.z + radius));
+        let min_y = self.dimension.min_y();
+        let mut best: Option<(i64, i32, BlockPos)> = None;
+        let states: Vec<u16> =
+            (0..atomic_data::state_count() as u16).filter(|s| crate::poi::type_of(*s) == Some(crate::poi::NETHER_PORTAL)).collect();
+        for x in a.x..=b.x {
+            for z in a.z..=b.z {
+                let deltas = match self.chunks.get(&ChunkPos::new(x, z)) {
+                    Some(ChunkOverlay::Sparse(m)) => m,
+                    Some(ChunkOverlay::Materialized { deltas, .. }) => deltas,
+                    None => continue,
+                };
+                for (k, _) in deltas.iter().filter(|d| states.contains(d.1)) {
+                    let (lx, y, lz) = unpack_local_pos(*k, min_y);
+                    let p = BlockPos::new(x * 16 + lx as i32, y, z * 16 + lz as i32);
+                    let d = |a: i32, b: i32| ((a - b) as i64).pow(2);
+                    if (p.x - at.x).abs() > radius || (p.z - at.z).abs() > radius || !ok(p) {
+                        continue;
+                    }
+                    let key = (d(p.x, at.x) + d(p.y, at.y) + d(p.z, at.z), p.y, p);
+                    if best.is_none_or(|b| (key.0, key.1) < (b.0, b.1)) {
+                        best = Some(key);
+                    }
+                }
+            }
+        }
+        best.map(|b| b.2)
+    }
+
     /// What a client gets to see of a chunk.
     pub fn snapshot(&mut self, pos: ChunkPos) -> ChunkSnapshot {
         let blocks = self.snapshot_chunk_overlay(pos);

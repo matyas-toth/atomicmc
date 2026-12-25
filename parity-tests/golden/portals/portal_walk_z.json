@@ -1,0 +1,100 @@
+{
+  "category": "portals",
+  "checks": {
+    "back_dimension": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, \"minecraft:overworld\")"
+      ]
+    },
+    "back_pos": {
+      "eps": 0.02,
+      "kind": "tolerance",
+      "value": [
+        3003.5,
+        120.0,
+        3003.8
+      ]
+    },
+    "facing": {
+      "eps": 0.02,
+      "kind": "tolerance",
+      "value": [
+        30.0,
+        10.0
+      ]
+    },
+    "made": {
+      "kind": "exact",
+      "value": [
+        "390 113 386 obsidian",
+        "390 113 387 obsidian",
+        "390 113 388 obsidian",
+        "390 113 389 obsidian",
+        "390 114 386 obsidian",
+        "390 114 387 nether_portal[axis=z]",
+        "390 114 388 nether_portal[axis=z]",
+        "390 114 389 obsidian",
+        "390 115 386 obsidian",
+        "390 115 387 nether_portal[axis=z]",
+        "390 115 388 nether_portal[axis=z]",
+        "390 115 389 obsidian",
+        "390 116 386 obsidian",
+        "390 116 387 nether_portal[axis=z]",
+        "390 116 388 nether_portal[axis=z]",
+        "390 116 389 obsidian",
+        "390 117 386 obsidian",
+        "390 117 387 obsidian",
+        "390 117 388 obsidian",
+        "390 117 389 obsidian"
+      ]
+    },
+    "still_one": {
+      "kind": "exact",
+      "value": [
+        "3003 119 3002 obsidian",
+        "3003 119 3003 obsidian",
+        "3003 119 3004 obsidian",
+        "3003 119 3005 obsidian",
+        "3003 120 3002 obsidian",
+        "3003 120 3003 nether_portal[axis=z]",
+        "3003 120 3004 nether_portal[axis=z]",
+        "3003 120 3005 obsidian",
+        "3003 121 3002 obsidian",
+        "3003 121 3003 nether_portal[axis=z]",
+        "3003 121 3004 nether_portal[axis=z]",
+        "3003 121 3005 obsidian",
+        "3003 122 3002 obsidian",
+        "3003 122 3003 nether_portal[axis=z]",
+        "3003 122 3004 nether_portal[axis=z]",
+        "3003 122 3005 obsidian",
+        "3003 123 3002 obsidian",
+        "3003 123 3003 obsidian",
+        "3003 123 3004 obsidian",
+        "3003 123 3005 obsidian"
+      ]
+    },
+    "there_dimension": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, \"minecraft:the_nether\")"
+      ]
+    },
+    "there_pos": {
+      "eps": 0.02,
+      "kind": "tolerance",
+      "value": [
+        390.5,
+        114.0,
+        387.8
+      ]
+    }
+  },
+  "content_sha256": "093a982aa9d4d982629f4f57655ee25d6dc6cbf2915f6794dbee5e0b9cb4b93e",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T20:53:52.932137+00:00",
+  "scenario_id": "portal_walk_z",
+  "scenario_sha256": "c38c7764df58cb0fc5141fd97ced5ee8d9ead1c52534f45a7db717956d9a019f",
+  "schema_version": 1
+}

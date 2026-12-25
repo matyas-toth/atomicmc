@@ -1,0 +1,46 @@
+{
+  "category": "portals",
+  "checks": {
+    "cooldown": {
+      "kind": "exact",
+      "value": "long"
+    },
+    "exact_dimension": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, \"minecraft:overworld\")"
+      ]
+    },
+    "exact_pos": {
+      "eps": 0.02,
+      "kind": "tolerance",
+      "value": [
+        155.5,
+        120.0,
+        -4.5
+      ]
+    },
+    "near_dimension": {
+      "kind": "exact",
+      "value": [
+        "arguments.nbtpath.nothing_found(Dimension)"
+      ]
+    },
+    "near_pos": {
+      "eps": 0.02,
+      "kind": "tolerance",
+      "value": [
+        155.5,
+        126.0,
+        -4.5
+      ]
+    }
+  },
+  "content_sha256": "0c408eb7e20143af05e55c8eb234135cd475e69a943beea287d75f6b6aecdee7",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T20:53:52.937139+00:00",
+  "scenario_id": "portal_gateway",
+  "scenario_sha256": "558b08348148dade9dfc486f0150a8779810cf56c54b3718b198a36ffccc45f3",
+  "schema_version": 1
+}

@@ -1,0 +1,44 @@
+{
+  "category": "fishing",
+  "checks": {
+    "bites": {
+      "kind": "exact",
+      "value": true
+    },
+    "experience": {
+      "kind": "exact",
+      "value": true
+    },
+    "floats": {
+      "kind": "exact",
+      "value": true
+    },
+    "gone": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "in_the_bag": {
+      "kind": "exact",
+      "value": 1
+    },
+    "one_thing": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass_count(1)"
+      ]
+    },
+    "wear": {
+      "kind": "exact",
+      "value": "['commands.data.entity.query(OracleA, {\"minecraft:enchantments\": {\"minecraft:lure\": 3}, \"minecraft:damage\": 1})']"
+    }
+  },
+  "content_sha256": "0fdea38ac4818fd9bbccd3b42672537cc9138a37b854f14a95155ad6f28e2b75",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T21:10:34.732192+00:00",
+  "scenario_id": "fishing_catch",
+  "scenario_sha256": "93d37fdb2ad3ea328013629c73b76341cb5fe01e3c810f3f64e09ad235eb3ac4",
+  "schema_version": 1
+}

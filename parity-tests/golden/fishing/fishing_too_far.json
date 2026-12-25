@@ -1,0 +1,18 @@
+{
+  "category": "fishing",
+  "checks": {
+    "gone": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    }
+  },
+  "content_sha256": "9218db947df2b43b52745f3a68eb14c4a23a64030849c272bd58ff276df9e185",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T21:10:34.731181+00:00",
+  "scenario_id": "fishing_too_far",
+  "scenario_sha256": "a5dd4ef6a0a5bfd861aa34b4774b6e07296762664795bc644956b026a373a637",
+  "schema_version": 1
+}
