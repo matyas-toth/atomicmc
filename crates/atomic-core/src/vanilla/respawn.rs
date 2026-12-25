@@ -675,7 +675,9 @@ impl TenantRuntime {
             let _ = me.tx.try_send(encode_spawn_player(o.entity_id, o.uuid, o.x, o.y, o.z, o.yaw, o.pitch, comp));
         }
         for m in g.mobs.iter().filter(|m| m.dimension == me.dimension) {
-            let _ = me.tx.try_send(encode_spawn_entity(m.entity_id, m.uuid, m.entity_type(), m.x, m.y, m.z, m.yaw, 0.0, comp));
+            for b in self.mob_spawn_packets(m) {
+                let _ = me.tx.try_send(b);
+            }
         }
         for i in g.dropped_items.iter().filter(|i| i.dimension == me.dimension) {
             let t = atomic_protocol::ITEM_ENTITY_TYPE_ID;

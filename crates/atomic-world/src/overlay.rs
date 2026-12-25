@@ -392,6 +392,18 @@ impl TenantWorld {
         }
     }
 
+    /// `Level.getBiome`
+    pub fn biome(&self, p: BlockPos) -> u8 {
+        let (qx, qy, qz) = match self.source.generator() {
+            Some(g) => crate::worldgen::biome::zoom(g.noise.zoom_seed, p),
+            None => (p.x >> 2, p.y >> 2, p.z >> 2),
+        };
+        let base = self.base(ChunkPos::new(qx >> 2, qz >> 2));
+        let min = self.dimension.min_y() >> 2;
+        let q = (qy - min).clamp(0, base.sections.len() as i32 * 4 - 1) as usize;
+        base.sections[q >> 2].biomes.get((qx & 3) as usize, q & 3, (qz & 3) as usize)
+    }
+
     /// Whether reading the chunk is instant.
     pub fn is_ready(&self, pos: ChunkPos) -> bool {
         self.pinned.contains_key(&pos)

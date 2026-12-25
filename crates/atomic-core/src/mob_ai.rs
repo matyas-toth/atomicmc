@@ -4,23 +4,11 @@
 //! `entity_flags`, compositional `goal_flags`, `SpecialHook`, `breed_tag`, and compiled loot table
 //! directly from `atomic_data::ENTITY_TYPES` in `.rodata` (0 bytes/tenant RAM).
 
-use atomic_data::{entity_flags, goal_flags, EntityTypeDef, SpecialHook};
+use atomic_data::{entity_flags, EntityTypeDef, SpecialHook};
 use atomic_protocol::items::ItemStack;
 use atomic_protocol::types::BlockPos;
-use atomic_world::blocks;
-use atomic_world::overlay::TenantWorld;
 use atomic_world::Dimension;
 use uuid::Uuid;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum AiGoal {
-    Idle,
-    Wander,
-    PanicFlee { ticks_left: u16 },
-    TemptFollow { target_eid: i32 },
-    ChasePlayer { target_eid: i32 },
-    ChaseMob { target_eid: i32 },
-}
 
 /// Compact extra runtime state only for entities with genuinely unique stateful mechanics.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -76,13 +64,38 @@ pub struct WorldMob {
     pub anger_target: Option<i32>,
     pub love_ticks: u16,
     pub is_baby: bool,
-    pub move_timer: u16,
-    pub goal: AiGoal,
     pub extra: MobExtra,
-    /// Bounded A* obstacle-avoidance waypoint cache (empty when idle -> 0 heap bytes!).
-    pub path: Vec<BlockPos>,
-    pub path_cooldown: u8,
     pub ext: Option<Box<MobExt>>,
+    /// AI and physics; only mobs that have been near a player have it.
+    pub ai: Option<Box<crate::mob::MobAi>>,
+    /// Growing up below 0, breeding cooldown above.
+    pub age: i32,
+    /// Outside the activation range the mob still ticks until this game time.
+    pub active_until: u64,
+    /// `noActionTime`
+    pub no_action: i32,
+    /// `lastHurtByMob` and when.
+    pub last_hurt_by: Option<(i32, u64)>,
+    /// `lastHurtByPlayer` and when.
+    pub hurt_by_player: Option<(i32, u64)>,
+    /// Last damage type and when.
+    pub last_damage: Option<(i32, u64)>,
+    /// Main hand, off hand, feet, legs, chest, head.
+    pub equipment: Option<Box<[ItemStack; 6]>>,
+    pub sitting: bool,
+    /// Block an enderman carries.
+    pub carried: u16,
+    /// Creeper hit by lightning.
+    pub charged: bool,
+    /// Ticks until a chicken lays its next egg.
+    pub egg_time: i32,
+    pub player_created: bool,
+    /// Sheep wool colour.
+    pub color: u8,
+    /// Owner of a tamed animal, also while offline.
+    pub owner_uuid: Option<Uuid>,
+    /// `restrictTo(pos, radius)`
+    pub home: Option<(BlockPos, i32)>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -162,12 +175,24 @@ impl WorldMob {
             anger_target: None,
             love_ticks: 0,
             is_baby: false,
-            move_timer: 20,
-            goal: AiGoal::Idle,
             extra,
-            path: Vec::new(),
-            path_cooldown: 0,
             ext: None,
+            ai: None,
+            age: 0,
+            active_until: 0,
+            no_action: 0,
+            last_hurt_by: None,
+            hurt_by_player: None,
+            last_damage: None,
+            equipment: None,
+            sitting: false,
+            carried: 0,
+            charged: false,
+            egg_time: 6000,
+            player_created: false,
+            color: 0,
+            owner_uuid: None,
+            home: None,
         }
     }
 
@@ -184,6 +209,25 @@ impl WorldMob {
     #[inline]
     pub fn no_ai(&self) -> bool {
         self.ext.as_ref().is_some_and(|e| e.no_ai)
+    }
+
+    pub fn home(&self) -> Option<(BlockPos, i32)> {
+        self.home
+    }
+
+    pub fn owner(&self) -> Option<i32> {
+        match self.extra {
+            MobExtra::Tamed { owner_eid } => Some(owner_eid),
+            _ => None,
+        }
+    }
+
+    /// What later members of a spawn group copy from the first.
+    pub fn clone_look(m: &WorldMob) -> WorldMob {
+        let mut c = WorldMob::new(0, m.uuid, m.entity_type_id, m.dimension, m.x, m.y, m.z);
+        c.color = m.color;
+        c.is_baby = m.is_baby;
+        c
     }
 
     #[inline]
@@ -246,61 +290,6 @@ impl WorldMob {
         }
     }
 
-    /// Vanilla difficulty-scaled melee attack damage derived directly from `EntityTypeDef`.
-    #[inline]
-    pub fn melee_damage(&self, difficulty: u8) -> f32 {
-        if difficulty == 0 {
-            return 0.0;
-        }
-        let base = match self.extra {
-            MobExtra::Slime { size } => size as f32,
-            _ => self.def().attack_damage,
-        };
-        if base <= 0.0 {
-            return 0.0;
-        }
-        match difficulty {
-            1 => (base * 0.5 + 1.0).min(base),
-            2 => base,
-            _ => base * 1.5,
-        }
-    }
-
-    /// Per-2-tick step speed scaled from vanilla `movement_speed` attribute.
-    #[inline]
-    pub fn step_speed(&self) -> f64 {
-        let base = self.def().move_speed as f64;
-        // Vanilla movement_speed is ~0.20..0.35 -> map to blocks per 2-tick AI step
-        (base * 0.72).clamp(0.10, 0.38)
-    }
-
-    /// React to taking damage (compositional trait dispatch: panic flee, neutral anger, Enderman teleport).
-    pub fn on_damaged(&mut self, attacker_eid: Option<i32>, rng_seed: u64) {
-        let def = self.def();
-        if (def.goals & goal_flags::ENDERMAN_TELEPORT) != 0 {
-            // Enderman teleports up to 8 blocks away when hurt!
-            let h = rng_seed.wrapping_mul(6364136223846793005) ^ (self.entity_id as u64);
-            let angle = ((h & 0xFF) as f64 / 256.0) * std::f64::consts::TAU;
-            let dist = 4.0 + ((h >> 8) % 5) as f64;
-            self.x += angle.cos() * dist;
-            self.z += angle.sin() * dist;
-        }
-        if let Some(aid) = attacker_eid {
-            if (def.flags & entity_flags::HOSTILE) != 0
-                || (def.goals & goal_flags::NEUTRAL_ANGER) != 0
-                || (def.goals & goal_flags::IRON_GOLEM_DEFEND) != 0
-            {
-                self.anger_ticks = 600;
-                self.anger_target = Some(aid);
-                self.goal = AiGoal::ChasePlayer { target_eid: aid };
-                return;
-            }
-        }
-        if (def.goals & goal_flags::PANIC_FLEE) != 0 {
-            self.goal = AiGoal::PanicFlee { ticks_left: 60 };
-        }
-    }
-
     /// Evaluate compiled vanilla entity loot table + XP reward.
     pub fn roll_death_drops(
         &self,
@@ -333,394 +322,6 @@ impl WorldMob {
         let tag = self.def().breed_tag;
         tag != u16::MAX && item_id > 0 && atomic_data::item_has_tag(tag, item_id as u16)
     }
-}
-
-/// Snapshot of a player for lock-free compositional AI evaluation.
-#[derive(Debug, Clone, Copy)]
-pub struct AiPlayerTarget {
-    pub entity_id: i32,
-    pub dimension: Dimension,
-    pub x: f64,
-    pub y: f64,
-    pub z: f64,
-    pub held_item_id: i32,
-    pub valid_survival: bool,
-}
-
-/// Action emitted by a single compositional AI step (executed cleanly by TenantRuntime).
-#[derive(Debug, Clone)]
-pub enum MobStepEvent {
-    HurtAnim { entity_id: i32, dim: Dimension },
-    MeleePlayer { mob_eid: i32, player_eid: i32, damage: f32, kb: (f64, f64, f64) },
-    RangedShot { mob_eid: i32, dim: Dimension, x: f64, y: f64, z: f64, vx: f64, vy: f64, vz: f64, damage: f32 },
-    WitherSkullShot { mob_eid: i32, dim: Dimension, x: f64, y: f64, z: f64, vx: f64, vy: f64, vz: f64, blue: bool },
-    WindChargeShot { mob_eid: i32, dim: Dimension, x: f64, y: f64, z: f64, vx: f64, vy: f64, vz: f64 },
-    DragonBreath { dim: Dimension, x: f64, y: f64, z: f64 },
-    CreeperExplode { mob_idx: usize, dim: Dimension, pos: BlockPos },
-    WardenSonicBoom { mob_eid: i32, player_eid: i32, damage: f32 },
-    DiedNatural { mob_idx: usize },
-}
-
-/// Execute one compositional AI tick (runs at 10 Hz / every 2 ticks) for a single mob using its
-/// `EntityTypeDef` flags, goals, and `SpecialHook`. Zero per-mob match-statement bloat!
-#[allow(clippy::too_many_arguments)]
-pub fn step_mob_compositional(
-    mob_idx: usize,
-    mob: &mut WorldMob,
-    players: &[AiPlayerTarget],
-    difficulty: u8,
-    is_night: bool,
-    global_tick: u64,
-    seed: u64,
-    in_water: bool,
-    sky_exposed: bool,
-    events: &mut Vec<MobStepEvent>,
-) -> bool {
-    let def = mob.def();
-    let flags = def.flags;
-    let goals = def.goals;
-
-    if mob.attack_cooldown > 0 {
-        mob.attack_cooldown = mob.attack_cooldown.saturating_sub(2);
-    }
-    if mob.anger_ticks > 0 {
-        mob.anger_ticks = mob.anger_ticks.saturating_sub(2);
-        if mob.anger_ticks == 0 {
-            mob.anger_target = None;
-        }
-    }
-    if mob.love_ticks > 0 {
-        mob.love_ticks = mob.love_ticks.saturating_sub(2);
-    }
-
-    // Fire (Entity.baseTick) and daylight ignition (Mob.isSunBurnTick) run every tick for all
-    // mobs in `TenantRuntime::mob_base_tick_locked`.
-    let _ = (is_night, sky_exposed);
-
-    // 3. Environmental trait: Water sensitivity (Enderman, Blaze, Snow Golem, Strider)
-    if in_water && (flags & entity_flags::WATER_SENSITIVE) != 0 && global_tick % 20 == 0 {
-        mob.health -= 1.0;
-        events.push(MobStepEvent::HurtAnim {
-            entity_id: mob.entity_id,
-            dim: mob.dimension,
-        });
-        if (goals & goal_flags::ENDERMAN_TELEPORT) != 0 {
-            mob.on_damaged(None, global_tick ^ seed);
-        }
-        if mob.health <= 0.0 {
-            events.push(MobStepEvent::DiedNatural { mob_idx });
-            return false;
-        }
-    }
-
-    // 4. Aggressive / Neutral-Angered Target Acquisition
-    let wants_hostile_target = ((flags & entity_flags::HOSTILE) != 0 && difficulty > 0)
-        || (mob.anger_ticks > 0 && mob.anger_target.is_some());
-    let follow_r = (def.follow_range as f64).clamp(12.0, 40.0);
-    let follow_r2 = follow_r * follow_r;
-
-    if wants_hostile_target {
-        let mut best: Option<(i32, f64, f64, f64, f64)> = None;
-        for pt in players {
-            if !pt.valid_survival || pt.dimension != mob.dimension {
-                continue;
-            }
-            if (flags & entity_flags::HOSTILE) == 0 && mob.anger_target != Some(pt.entity_id) {
-                continue;
-            }
-            let d2 = (pt.x - mob.x).powi(2) + (pt.y - mob.y).powi(2) + (pt.z - mob.z).powi(2);
-            if d2 <= follow_r2 && best.map(|b| d2 < b.4).unwrap_or(true) {
-                best = Some((pt.entity_id, pt.x, pt.y, pt.z, d2));
-            }
-        }
-
-        if let Some((pid, px, py, pz, d2)) = best {
-            mob.goal = AiGoal::ChasePlayer { target_eid: pid };
-            let dx = px - mob.x;
-            let dz = pz - mob.z;
-            let dist = (dx * dx + dz * dz).sqrt().max(1e-4);
-            mob.yaw = (-dx).atan2(dz).to_degrees() as f32;
-
-            // Compositional Attack Behaviors:
-            // A. Creeper swell & explode
-            if (goals & goal_flags::SWELL_EXPLODE) != 0 {
-                if let MobExtra::Creeper { fuse } = &mut mob.extra {
-                    if d2 <= 10.24 {
-                        *fuse = fuse.saturating_add(2);
-                        if *fuse >= 30 {
-                            events.push(MobStepEvent::CreeperExplode {
-                                mob_idx,
-                                dim: mob.dimension,
-                                pos: BlockPos::new(
-                                    mob.x.floor() as i32,
-                                    mob.y.floor() as i32,
-                                    mob.z.floor() as i32,
-                                ),
-                            });
-                            return false;
-                        }
-                    } else {
-                        *fuse = fuse.saturating_sub(2);
-                    }
-                }
-            }
-            // B. Warden Sonic Boom (bypasses walls & armor, 15-block range)
-            else if (goals & goal_flags::SONIC_BOOM) != 0 && d2 > 9.0 && d2 <= 225.0 {
-                if let MobExtra::Warden { sonic_cd } = &mut mob.extra {
-                    if *sonic_cd == 0 {
-                        *sonic_cd = 60;
-                        events.push(MobStepEvent::WardenSonicBoom {
-                            mob_eid: mob.entity_id,
-                            player_eid: pid,
-                            damage: if difficulty >= 3 { 15.0 } else { 10.0 },
-                        });
-                    } else {
-                        *sonic_cd = sonic_cd.saturating_sub(2);
-                    }
-                }
-            }
-            // C. Ranged Combat (Bow / Crossbow / Trident / Fireball / Wind / Boss Wither)
-            else if (goals
-                & (goal_flags::RANGED_BOW
-                    | goal_flags::RANGED_CROSSBOW
-                    | goal_flags::RANGED_TRIDENT
-                    | goal_flags::RANGED_FIREBALL
-                    | goal_flags::RANGED_WIND
-                    | goal_flags::BOSS_WITHER))
-                != 0
-                && d2 <= 256.0
-                && mob.attack_cooldown == 0
-            {
-                let (cd, spd, dmg) = if (goals & goal_flags::RANGED_FIREBALL) != 0 {
-                    (48, 1.3, 5.0)
-                } else if (goals & goal_flags::BOSS_WITHER) != 0 {
-                    (32, 1.5, 8.0)
-                } else if (goals & goal_flags::RANGED_TRIDENT) != 0 {
-                    (40, 1.6, 8.0)
-                } else if (goals & goal_flags::RANGED_WIND) != 0 {
-                    (36, 1.5, 2.0)
-                } else {
-                    (40, 1.6, 4.0)
-                };
-                mob.attack_cooldown = cd;
-                let vx = (dx / dist) * spd;
-                let vz = (dz / dist) * spd;
-                let vy = ((py + 1.0 - (mob.y + def.eye_height as f64)) / dist) * spd + 0.10;
-                if (goals & goal_flags::BOSS_WITHER) != 0 {
-                    events.push(MobStepEvent::WitherSkullShot {
-                        mob_eid: mob.entity_id,
-                        dim: mob.dimension,
-                        x: mob.x,
-                        y: mob.y + def.eye_height as f64,
-                        z: mob.z,
-                        vx,
-                        vy,
-                        vz,
-                        blue: (global_tick % 128) == 0,
-                    });
-                } else if (goals & goal_flags::RANGED_WIND) != 0 {
-                    events.push(MobStepEvent::WindChargeShot {
-                        mob_eid: mob.entity_id,
-                        dim: mob.dimension,
-                        x: mob.x,
-                        y: mob.y + def.eye_height as f64,
-                        z: mob.z,
-                        vx,
-                        vy,
-                        vz,
-                    });
-                } else {
-                    events.push(MobStepEvent::RangedShot {
-                        mob_eid: mob.entity_id,
-                        dim: mob.dimension,
-                        x: mob.x,
-                        y: mob.y + def.eye_height as f64,
-                        z: mob.z,
-                        vx,
-                        vy,
-                        vz,
-                        damage: dmg,
-                    });
-                }
-            }
-            // C2. Ender Dragon multi-phase controller (0=Circling, 1=Strafing, 2=Perching at End Fountain + Dragon Breath!)
-            if let MobExtra::Dragon { phase, phase_ticks } = &mut mob.extra {
-                *phase_ticks = phase_ticks.saturating_sub(2);
-                if *phase_ticks == 0 {
-                    *phase = (*phase + 1) % 3;
-                    *phase_ticks = match *phase {
-                        0 => 160,
-                        1 => 100,
-                        _ => 120,
-                    };
-                }
-                match *phase {
-                    0 => {
-                        let a = (global_tick as f64 * 0.04) % std::f64::consts::TAU;
-                        let tx = a.cos() * 28.0;
-                        let tz = a.sin() * 28.0;
-                        mob.vx = ((tx - mob.x) * 0.08).clamp(-0.6, 0.6);
-                        mob.vz = ((tz - mob.z) * 0.08).clamp(-0.6, 0.6);
-                        mob.vy = ((76.0 - mob.y) * 0.08).clamp(-0.3, 0.3);
-                    }
-                    2 => {
-                        // Perch over End Fountain (0, 66, 0) & emit Dragon Breath cloud!
-                        mob.vx = ((0.5 - mob.x) * 0.1).clamp(-0.4, 0.4);
-                        mob.vz = ((0.5 - mob.z) * 0.1).clamp(-0.4, 0.4);
-                        mob.vy = ((66.0 - mob.y) * 0.1).clamp(-0.3, 0.3);
-                        if mob.x * mob.x + mob.z * mob.z < 16.0 && *phase_ticks % 40 == 0 {
-                            events.push(MobStepEvent::DragonBreath {
-                                dim: mob.dimension,
-                                x: px,
-                                y: py,
-                                z: pz,
-                            });
-                        }
-                    }
-                    _ => {}
-                }
-            }
-            // D. Melee Combat (including Spider leap & Slime/Boss contact)
-            if (goals
-                & (goal_flags::MELEE_ATTACK
-                    | goal_flags::SLIME_HOP_SPLIT
-                    | goal_flags::BOSS_DRAGON
-                    | goal_flags::IRON_GOLEM_DEFEND))
-                != 0
-                && d2 <= 4.5
-                && mob.attack_cooldown == 0
-            {
-                let dmg = mob.melee_damage(difficulty);
-                if dmg > 0.0 {
-                    mob.attack_cooldown = 20;
-                    let kb = crate::combat::knockback_vector(mob.x, mob.z, px, pz, false);
-                    events.push(MobStepEvent::MeleePlayer {
-                        mob_eid: mob.entity_id,
-                        player_eid: pid,
-                        damage: dmg,
-                        kb,
-                    });
-                }
-            }
-
-            // Approach / Hover / Strafe movement
-            let keep_dist2 = if (flags & entity_flags::RANGED) != 0 { 64.0 } else { 2.25 };
-            let spd = mob.step_speed();
-            if d2 > keep_dist2 {
-                mob.vx = (dx / dist) * spd;
-                mob.vz = (dz / dist) * spd;
-            } else {
-                mob.vx = 0.0;
-                mob.vz = 0.0;
-            }
-            if (flags & entity_flags::FLYING) != 0 {
-                let desired_y = py + 3.0;
-                mob.vy = ((desired_y - mob.y) * 0.12).clamp(-0.25, 0.25);
-            }
-            return true;
-        } else {
-            if let MobExtra::Creeper { fuse } = &mut mob.extra {
-                *fuse = 0;
-            }
-            mob.goal = AiGoal::Wander;
-        }
-    }
-
-    // 4b. Tamed companion (Wolf / Cat / Horse) follows its owner when > 3.5 blocks away!
-    if let MobExtra::Tamed { owner_eid } = mob.extra {
-        if let Some(owner) = players
-            .iter()
-            .find(|pt| pt.entity_id == owner_eid && pt.dimension == mob.dimension)
-        {
-            let dx = owner.x - mob.x;
-            let dz = owner.z - mob.z;
-            let d2 = dx * dx + dz * dz;
-            mob.yaw = (-dx).atan2(dz).to_degrees() as f32;
-            if d2 > 12.25 {
-                let dist = d2.sqrt().max(1e-4);
-                let spd = mob.step_speed() * 1.25;
-                mob.vx = (dx / dist) * spd;
-                mob.vz = (dz / dist) * spd;
-            } else {
-                mob.vx = 0.0;
-                mob.vz = 0.0;
-            }
-            return true;
-        }
-    }
-
-    // 5. Passive Tempt Goal (follow survival player holding food in `def.breed_tag`!)
-    if (goals & goal_flags::TEMPT_FOOD) != 0 && !matches!(mob.goal, AiGoal::PanicFlee { .. }) {
-        let mut tempted: Option<(i32, f64, f64, f64)> = None;
-        for pt in players {
-            if pt.dimension != mob.dimension || !mob.is_tempted_by(pt.held_item_id) {
-                continue;
-            }
-            let d2 = (pt.x - mob.x).powi(2) + (pt.z - mob.z).powi(2);
-            if d2 <= 100.0 && tempted.map(|t| d2 < t.3).unwrap_or(true) {
-                tempted = Some((pt.entity_id, pt.x, pt.z, d2));
-            }
-        }
-        if let Some((pid, px, pz, d2)) = tempted {
-            mob.goal = AiGoal::TemptFollow { target_eid: pid };
-            let dx = px - mob.x;
-            let dz = pz - mob.z;
-            let dist = (dx * dx + dz * dz).sqrt().max(1e-4);
-            mob.yaw = (-dx).atan2(dz).to_degrees() as f32;
-            if d2 > 4.0 {
-                let spd = mob.step_speed() * 1.1;
-                mob.vx = (dx / dist) * spd;
-                mob.vz = (dz / dist) * spd;
-            } else {
-                mob.vx = 0.0;
-                mob.vz = 0.0;
-            }
-            return true;
-        } else if matches!(mob.goal, AiGoal::TemptFollow { .. }) {
-            mob.goal = AiGoal::Wander;
-        }
-    }
-
-    // 6. Panic Flee / Random Stroll / Flying 3D Wander / Aquatic Swim
-    match mob.goal {
-        AiGoal::PanicFlee { ticks_left } => {
-            let cur_spd = (mob.vx * mob.vx + mob.vz * mob.vz).sqrt();
-            let flee_spd = mob.step_speed() * 1.4;
-            if cur_spd > flee_spd {
-                let scale = flee_spd / cur_spd;
-                mob.vx *= scale;
-                mob.vz *= scale;
-            }
-            if ticks_left <= 2 {
-                mob.goal = AiGoal::Wander;
-            } else {
-                mob.goal = AiGoal::PanicFlee {
-                    ticks_left: ticks_left - 2,
-                };
-            }
-        }
-        AiGoal::Idle | AiGoal::Wander | AiGoal::ChasePlayer { .. } | AiGoal::ChaseMob { .. } | AiGoal::TemptFollow { .. } => {
-            if mob.move_timer == 0 {
-                let h = (global_tick.wrapping_mul(6364136223846793005) ^ (mob.entity_id as u64))
-                    .wrapping_add(seed);
-                let angle = ((h & 0xFF) as f64 / 256.0) * std::f64::consts::TAU;
-                let spd = mob.step_speed();
-                mob.vx = angle.cos() * spd;
-                mob.vz = angle.sin() * spd;
-                if (flags & entity_flags::FLYING) != 0 || (goals & goal_flags::FLY_WANDER) != 0 {
-                    mob.vy = ((((h >> 16) % 5) as i64 - 2) as f64) * 0.08;
-                } else {
-                    mob.vy = 0.0;
-                }
-                mob.yaw = angle.to_degrees() as f32;
-                mob.move_timer = 15 + ((h >> 8) % 25) as u16;
-            } else {
-                mob.move_timer = mob.move_timer.saturating_sub(1);
-            }
-        }
-    }
-
-    true
 }
 
 pub struct DroppedItemEntity {
@@ -987,24 +588,4 @@ pub struct ActiveRaid {
     pub wave: u8,
     pub max_waves: u8,
     pub raider_eids: Vec<i32>,
-}
-
-/// Find solid standing Y near `(x, cur_y, z)` so mobs step cleanly over 1-block ledges and caves.
-pub fn resolve_mob_ground_y(world: &TenantWorld, x: f64, cur_y: f64, z: f64) -> Option<f64> {
-    let bx = x.floor() as i32;
-    let bz = z.floor() as i32;
-    let by = cur_y.floor() as i32;
-    for dy in [0, 1, -1, -2] {
-        let foot = by + dy;
-        let below = world.get_block(BlockPos::new(bx, foot - 1, bz));
-        let at = world.get_block(BlockPos::new(bx, foot, bz));
-        let head = world.get_block(BlockPos::new(bx, foot + 1, bz));
-        if blocks::is_solid_collision(below)
-            && !blocks::is_solid_collision(at)
-            && !blocks::is_solid_collision(head)
-        {
-            return Some(foot as f64);
-        }
-    }
-    None
 }

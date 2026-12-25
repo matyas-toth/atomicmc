@@ -134,6 +134,9 @@ pub struct TenantSurvivalSave {
     pub gamerules: Vec<(String, i32)>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub world_spawn: Option<(i32, i32, i32, f32)>,
+    /// Chunks that got their first mobs: 32x32 bit maps.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub populated: Vec<(u8, i32, i32, Vec<u32>)>,
 }
 
 pub fn load_survival_state(data_dir: &Path, host: &str) -> Option<TenantSurvivalSave> {

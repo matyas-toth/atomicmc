@@ -88,7 +88,10 @@ pub mod rule {
     pub const DO_INSOMNIA: usize = 29;
     pub const DO_IMMEDIATE_RESPAWN: usize = 30;
     pub const PLAYERS_SLEEPING_PERCENTAGE: usize = 42;
-    pub const SPAWN_RADIUS: usize = 17;
+    pub const SPAWN_RADIUS: usize = 18;
+    pub const MAX_ENTITY_CRAMMING: usize = 21;
+    pub const FORGIVE_DEAD_PLAYERS: usize = 40;
+    pub const UNIVERSAL_ANGER: usize = 41;
     pub const DROWNING_DAMAGE: usize = 33;
     pub const FALL_DAMAGE: usize = 34;
     pub const FIRE_DAMAGE: usize = 35;

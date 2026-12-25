@@ -90,3 +90,17 @@ pub static DAMAGE_SEMANTICS: [(&str, u8, f32, u64); 49] = [
     ("wither", 1, 0.0, 0x0000000030003080),
     ("wither_skull", 1, 0.1, 0x0000000021000002),
 ];
+
+/// Whether a damage type is in one of the vanilla damage type tags.
+pub fn has_tag(kind: i32, name: &str) -> bool {
+    let bit = match name {
+        "panic_causes" => tag::PANIC_CAUSES,
+        "panic_environmental_causes" => tag::PANIC_ENVIRONMENTAL_CAUSES,
+        "no_anger" => tag::NO_ANGER,
+        "always_triggers_silverfish" => tag::ALWAYS_TRIGGERS_SILVERFISH,
+        "is_fire" => tag::IS_FIRE,
+        "is_projectile" => tag::IS_PROJECTILE,
+        _ => return false,
+    };
+    DAMAGE_SEMANTICS.get(kind as usize).is_some_and(|d| d.3 & bit != 0)
+}

@@ -28,6 +28,9 @@ pub mod effect_id {
     pub const WITHER: u8 = 19;
     pub const ABSORPTION: u8 = 21;
     pub const SATURATION: u8 = 22;
+    pub const INVISIBILITY: u8 = 13;
+    pub const LEVITATION: u8 = 24;
+    pub const DOLPHINS_GRACE: u8 = 29;
     pub const SLOW_FALLING: u8 = 27;
 }
 

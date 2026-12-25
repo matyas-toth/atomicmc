@@ -1,0 +1,563 @@
+//! Mobs: vanilla's living entity physics, controls, navigation and goal selectors.
+//!
+//! [`WorldMob`] keeps what every mob needs. Everything the AI works with lives in a boxed
+//! [`MobAi`] that is created when the mob first gets close to a player, so mobs in quiet parts of
+//! a world stay small.
+
+pub mod control;
+pub mod goals;
+pub mod kinds;
+pub mod life;
+pub mod living;
+pub mod meta;
+pub mod nav;
+pub mod path;
+pub mod spawner;
+pub mod special;
+pub mod wander;
+
+use atomic_data::BlockClass;
+use atomic_protocol::types::BlockPos;
+use atomic_world::overlay::TenantWorld;
+use atomic_world::physics::{clip_blocks, Aabb};
+use atomic_world::section::SectionInterner;
+use atomic_world::Dimension;
+
+use crate::mob_ai::{MobExtra, WorldMob};
+use crate::tenant::{TenantInner, TenantRuntime};
+use crate::vanilla::attributes::{self, attr, AttrHolder};
+
+/// Per-entity random source (`RandomSource.create()` is seeded from the clock in vanilla).
+#[derive(Debug, Clone, Copy)]
+pub struct Rng(pub u64);
+
+impl Rng {
+    pub fn next(&mut self) -> u64 {
+        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+
+    /// `nextInt(n)`
+    pub fn int(&mut self, n: i32) -> i32 {
+        (((self.next() >> 32) * n.max(1) as u64) >> 32) as i32
+    }
+
+    /// `nextFloat()`
+    pub fn f32(&mut self) -> f32 {
+        (self.next() >> 40) as f32 * (1.0 / (1u32 << 24) as f32)
+    }
+
+    /// `nextDouble()`
+    pub fn f64(&mut self) -> f64 {
+        (self.next() >> 11) as f64 * (1.0 / (1u64 << 53) as f64)
+    }
+
+    pub fn bool(&mut self) -> bool {
+        self.next() >> 63 != 0
+    }
+
+    pub fn gaussian(&mut self) -> f64 {
+        loop {
+            let (a, b) = (self.f64() * 2.0 - 1.0, self.f64() * 2.0 - 1.0);
+            let s = a * a + b * b;
+            if s < 1.0 && s != 0.0 {
+                return a * (-2.0 * s.ln() / s).sqrt();
+            }
+        }
+    }
+}
+
+pub fn wrap_degrees(v: f32) -> f32 {
+    let f = v % 360.0;
+    if f >= 180.0 {
+        f - 360.0
+    } else if f < -180.0 {
+        f + 360.0
+    } else {
+        f
+    }
+}
+
+/// `Mth.rotateIfNecessary`
+pub fn rotate_if_necessary(from: f32, to: f32, max: f32) -> f32 {
+    to - wrap_degrees(to - from).clamp(-max, max)
+}
+
+/// `Control.rotateTowards`
+pub fn rotate_towards(from: f32, to: f32, max: f32) -> f32 {
+    from + wrap_degrees(to - from).clamp(-max, max)
+}
+
+/// `Mth.sin`: a table of 65536 entries.
+pub fn sin(v: f32) -> f32 {
+    table()[(v * 10430.378) as i32 as usize & 65535]
+}
+
+pub fn cos(v: f32) -> f32 {
+    table()[(v * 10430.378 + 16384.0) as i32 as usize & 65535]
+}
+
+fn table() -> &'static [f32; 65536] {
+    static T: std::sync::OnceLock<Box<[f32; 65536]>> = std::sync::OnceLock::new();
+    T.get_or_init(|| {
+        let v: Vec<f32> = (0..65536).map(|i| (i as f64 * std::f64::consts::PI * 2.0 / 65536.0).sin() as f32).collect();
+        v.into_boxed_slice().try_into().unwrap()
+    })
+}
+
+pub const RAD: f32 = std::f32::consts::PI / 180.0;
+
+/// Yaw looking along `(dx, dz)`.
+pub fn yaw_to(dx: f64, dz: f64) -> f32 {
+    (dz.atan2(dx) * 180.0 / std::f32::consts::PI as f64) as f32 - 90.0
+}
+
+/// AI and physics state of an active mob.
+#[derive(Debug, Clone)]
+pub struct MobAi {
+    pub rng: Rng,
+    pub tick_count: u32,
+    pub pitch: f32,
+    pub head_yaw: f32,
+    pub body_yaw: f32,
+    pub on_ground: bool,
+    pub h_collision: bool,
+    pub in_water: bool,
+    pub in_lava: bool,
+    pub eye_in_water: bool,
+    pub water_h: f64,
+    pub lava_h: f64,
+    pub fall_distance: f64,
+    /// `stuckSpeedMultiplier` (cobweb, berry bushes, powder snow).
+    pub stuck: [f64; 3],
+    pub in_powder_snow: bool,
+    pub was_in_powder_snow: bool,
+    pub frozen_ticks: i32,
+    pub air: i16,
+    pub xxa: f32,
+    pub yya: f32,
+    pub zza: f32,
+    pub speed: f32,
+    pub jumping: bool,
+    pub no_jump_delay: u8,
+    pub no_physics: bool,
+    /// Last position (`xo`, `zo`).
+    pub old: [f64; 3],
+    /// Attack animation time left (`swinging`).
+    pub swing: u8,
+    pub mv: control::Move,
+    pub look: control::Look,
+    pub body: control::Body,
+    pub jump: bool,
+    pub nav: nav::Nav,
+    pub goals: Vec<goals::Slot>,
+    pub targets: Vec<goals::Slot>,
+    /// Goal flags switched off (`setControlFlag`).
+    pub disabled: u8,
+    pub target: Option<i32>,
+    pub aggressive: bool,
+    /// Ticks an item has been used for (bows, crossbows); 0 = not using.
+    pub using: u16,
+    /// `Sensing`: line of sight results of this tick.
+    pub seen: Vec<(i32, bool)>,
+    pub malus: path::Malus,
+    pub special: special::Special,
+    pub sent: Sent,
+}
+
+/// What clients know about the mob's movement (`ServerEntity`).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Sent {
+    pub pos: [f64; 3],
+    pub rot: (i8, i8),
+    pub head: i8,
+    pub vel: [f64; 3],
+    pub on_ground: bool,
+    pub since_teleport: u16,
+    pub data: meta::Meta,
+}
+
+/// A living entity seen by the AI.
+#[derive(Debug, Clone, Copy)]
+pub struct Ent {
+    pub id: i32,
+    pub kind: u16,
+    pub player: bool,
+    pub x: f64,
+    pub y: f64,
+    pub z: f64,
+    pub vel: [f64; 3],
+    pub w: f64,
+    pub h: f64,
+    pub eye: f64,
+    pub yaw: f32,
+    pub pitch: f32,
+    pub alive: bool,
+    pub gamemode: u8,
+    pub baby: bool,
+    pub on_ground: bool,
+    pub sneaking: bool,
+    pub invisible: bool,
+    pub invulnerable: bool,
+    pub in_water: bool,
+}
+
+impl Ent {
+    pub fn pos(&self) -> [f64; 3] {
+        [self.x, self.y, self.z]
+    }
+    pub fn eye_y(&self) -> f64 {
+        self.y + self.eye
+    }
+    pub fn block(&self) -> BlockPos {
+        BlockPos::new(self.x.floor() as i32, self.y.floor() as i32, self.z.floor() as i32)
+    }
+    pub fn bb(&self) -> Aabb {
+        Aabb::of_entity(self.x, self.y, self.z, self.w, self.h)
+    }
+    pub fn dist2(&self, p: [f64; 3]) -> f64 {
+        (self.x - p[0]).powi(2) + (self.y - p[1]).powi(2) + (self.z - p[2]).powi(2)
+    }
+    pub fn spectator(&self) -> bool {
+        self.player && self.gamemode == 3
+    }
+    /// `EntitySelector.NO_CREATIVE_OR_SPECTATOR`
+    pub fn vulnerable_player(&self) -> bool {
+        !self.player || self.gamemode != 1 && self.gamemode != 3
+    }
+}
+
+/// Width, height and eye height including age and size.
+pub fn dims(m: &WorldMob) -> (f64, f64, f64) {
+    let d = m.def();
+    let mut s = attribute(m, attr::SCALE);
+    if let MobExtra::Slime { size } = m.extra {
+        s *= size as f64;
+    }
+    if m.is_baby {
+        s *= match d.name {
+            "turtle" => 0.3,
+            "happy_ghast" => 0.2375,
+            _ => 0.5,
+        };
+    }
+    (d.width as f64 * s, d.height as f64 * s, d.eye_height as f64 * s)
+}
+
+/// Current attribute value of a mob.
+pub fn attribute(m: &WorldMob, a: u8) -> f64 {
+    let ov = m.ext.as_ref().and_then(|e| attributes::get(&e.attributes, a));
+    let base = attributes::compute_value(AttrHolder::Mob(m.entity_type_id), a, ov);
+    let Some(e) = m.ext.as_ref().filter(|e| !e.effects.list.is_empty()) else { return base };
+    let mods: Vec<(u8, u8)> = e.effects.list.iter().map(|e| (e.effect_id, e.amplifier)).collect();
+    let all = attributes::with_effect_modifiers(&e.attributes, &mods);
+    attributes::compute_value(AttrHolder::Mob(m.entity_type_id), a, attributes::get(&all, a))
+}
+
+/// One mob being ticked, with everything around it.
+pub struct Cx<'a> {
+    pub rt: &'a TenantRuntime,
+    pub g: &'a mut TenantInner,
+    pub interner: &'a SectionInterner,
+    pub id: i32,
+    pub i: usize,
+    pub dim: Dimension,
+    pub now: u64,
+}
+
+pub fn index_of(g: &TenantInner, id: i32) -> Option<usize> {
+    g.mobs.binary_search_by_key(&id, |m| m.entity_id).ok()
+}
+
+impl Cx<'_> {
+    pub fn m(&self) -> &WorldMob {
+        &self.g.mobs[self.i]
+    }
+    pub fn mm(&mut self) -> &mut WorldMob {
+        &mut self.g.mobs[self.i]
+    }
+    pub fn ai(&self) -> &MobAi {
+        self.g.mobs[self.i].ai.as_ref().expect("active mob")
+    }
+    pub fn aim(&mut self) -> &mut MobAi {
+        self.g.mobs[self.i].ai.as_mut().expect("active mob")
+    }
+    pub fn rng(&mut self) -> &mut Rng {
+        &mut self.aim().rng
+    }
+    /// After something that may have removed mobs; false when this one is gone.
+    pub fn sync(&mut self) -> bool {
+        if self.g.mobs.get(self.i).is_some_and(|m| m.entity_id == self.id) {
+            return self.m().health > 0.0;
+        }
+        match index_of(self.g, self.id) {
+            Some(i) => {
+                self.i = i;
+                self.m().health > 0.0
+            }
+            None => false,
+        }
+    }
+    pub fn w(&self) -> &TenantWorld {
+        self.g.world_for(self.dim).expect("world of an active mob")
+    }
+    pub fn name(&self) -> &'static str {
+        self.m().def().name
+    }
+    pub fn pos(&self) -> [f64; 3] {
+        let m = self.m();
+        [m.x, m.y, m.z]
+    }
+    pub fn block(&self) -> BlockPos {
+        let m = self.m();
+        BlockPos::new(m.x.floor() as i32, m.y.floor() as i32, m.z.floor() as i32)
+    }
+    pub fn dims(&self) -> (f64, f64, f64) {
+        dims(self.m())
+    }
+    pub fn bb(&self) -> Aabb {
+        let (w, h, _) = self.dims();
+        let m = self.m();
+        Aabb::of_entity(m.x, m.y, m.z, w, h)
+    }
+    pub fn eye_y(&self) -> f64 {
+        self.m().y + self.dims().2
+    }
+    pub fn vel(&self) -> [f64; 3] {
+        let m = self.m();
+        [m.vx, m.vy, m.vz]
+    }
+    pub fn set_vel(&mut self, v: [f64; 3]) {
+        let m = self.mm();
+        (m.vx, m.vy, m.vz) = (v[0], v[1], v[2]);
+    }
+    pub fn attr(&self, a: u8) -> f64 {
+        attribute(self.m(), a)
+    }
+    pub fn state(&self, p: BlockPos) -> u16 {
+        self.w().get_block(p)
+    }
+    pub fn has_block(&self, p: BlockPos, c: BlockClass) -> bool {
+        atomic_data::is_instance(self.state(p), c)
+    }
+    pub fn dist2(&self, p: [f64; 3]) -> f64 {
+        let m = self.m();
+        (m.x - p[0]).powi(2) + (m.y - p[1]).powi(2) + (m.z - p[2]).powi(2)
+    }
+    pub fn dist2_to(&self, e: &Ent) -> f64 {
+        self.dist2(e.pos())
+    }
+    pub fn difficulty(&self) -> u8 {
+        self.g.settings.difficulty
+    }
+    pub fn mob_griefing(&self) -> bool {
+        self.g.gamerules.get_bool(crate::vanilla::gamerules::rule::MOB_GRIEFING)
+    }
+    /// `Level.isBrightOutside`
+    pub fn bright_outside(&self) -> bool {
+        self.dim == Dimension::Overworld && crate::tenant::sky_darken_and_angle(self.g).0 < 4
+    }
+
+    pub fn ent(&self, id: i32) -> Option<Ent> {
+        ent(self.g, id).filter(|e| self.same_dim(e))
+    }
+    fn same_dim(&self, e: &Ent) -> bool {
+        if e.player {
+            self.g.players.get(&e.id).is_some_and(|p| p.dimension == self.dim)
+        } else {
+            index_of(self.g, e.id).is_some_and(|i| self.g.mobs[i].dimension == self.dim)
+        }
+    }
+    /// `getTarget()`
+    pub fn target(&self) -> Option<Ent> {
+        self.ai().target.and_then(|t| self.ent(t))
+    }
+    pub fn set_target(&mut self, t: Option<i32>) {
+        self.aim().target = t;
+    }
+
+    /// `Sensing.hasLineOfSight`
+    pub fn sees(&mut self, e: &Ent) -> bool {
+        if let Some(s) = self.ai().seen.iter().find(|s| s.0 == e.id) {
+            return s.1;
+        }
+        let m = self.m();
+        let from = [m.x, self.eye_y(), m.z];
+        let to = [e.x, e.eye_y(), e.z];
+        let d2 = (from[0] - to[0]).powi(2) + (from[1] - to[1]).powi(2) + (from[2] - to[2]).powi(2);
+        let r = d2 <= 16384.0 && clip_blocks(self.w(), from, to).is_none();
+        self.aim().seen.push((e.id, r));
+        r
+    }
+
+    pub fn players(&self) -> impl Iterator<Item = Ent> + '_ {
+        self.g.players.values().filter(|p| p.dimension == self.dim).map(|p| player_ent(p))
+    }
+
+    /// Other living mobs whose box touches `b`.
+    pub fn mobs_in<'b>(&'b self, b: &'b Aabb) -> impl Iterator<Item = Ent> + 'b {
+        self.g
+            .mobs
+            .iter()
+            .filter(|m| m.dimension == self.dim && m.entity_id != self.id && m.health > 0.0)
+            .filter(move |m| (m.x - b.min[0]).abs() < 64.0 + b.max[0] - b.min[0])
+            .map(mob_ent)
+            .filter(move |e| e.bb().intersects(b))
+    }
+
+    pub fn sound(&mut self, name: &str, vol: f32, pitch: f32) {
+        let source = if self.m().is_hostile() { 5 } else { 6 };
+        let p = self.pos();
+        self.g.play_sound(self.dim, (p[0], p[1], p[2]), name, source, vol, pitch, None, self.rt.compression());
+    }
+
+    /// `level.broadcastEntityEvent(this, id)`
+    pub fn event(&mut self, id: u8) {
+        let p = atomic_protocol::packets::encode_entity_event(self.id, id, self.rt.compression());
+        self.g.broadcast_dim(self.dim, p);
+    }
+
+    pub fn set_block(&mut self, p: BlockPos, st: u16, flags: u32) -> bool {
+        self.rt.set_state(self.g, self.dim, self.interner, p, st, flags)
+    }
+}
+
+pub fn player_ent(p: &crate::tenant::ConnectedPlayer) -> Ent {
+    let (h, eye) = match p.pose {
+        1 | 3 => (0.6, 0.4),
+        2 => (0.2, 0.2),
+        5 => (1.5, 1.27),
+        _ => (1.8, 1.62),
+    };
+    Ent {
+        id: p.entity_id,
+        kind: atomic_protocol::PLAYER_ENTITY_TYPE_ID as u16,
+        player: true,
+        x: p.x,
+        y: p.y,
+        z: p.z,
+        vel: [0.0; 3],
+        w: 0.6,
+        h,
+        eye,
+        yaw: p.yaw,
+        pitch: p.pitch,
+        alive: !p.vitals.is_dead,
+        gamemode: p.gamemode,
+        baby: false,
+        on_ground: p.on_ground,
+        sneaking: p.vitals.is_sneaking,
+        invisible: p.vitals.effects.has(crate::combat::effect_id::INVISIBILITY),
+        invulnerable: p.gamemode == 1,
+        in_water: false,
+    }
+}
+
+pub fn mob_ent(m: &WorldMob) -> Ent {
+    let (w, h, eye) = dims(m);
+    let ext = m.ext.as_ref();
+    Ent {
+        id: m.entity_id,
+        kind: m.entity_type_id,
+        player: false,
+        x: m.x,
+        y: m.y,
+        z: m.z,
+        vel: [m.vx, m.vy, m.vz],
+        w,
+        h,
+        eye,
+        yaw: m.yaw,
+        pitch: m.ai.as_ref().map_or(0.0, |a| a.pitch),
+        alive: m.health > 0.0,
+        gamemode: 0,
+        baby: m.is_baby,
+        on_ground: m.ai.as_ref().is_none_or(|a| a.on_ground),
+        sneaking: false,
+        invisible: ext.is_some_and(|e| e.effects.has(crate::combat::effect_id::INVISIBILITY)),
+        invulnerable: ext.is_some_and(|e| e.invulnerable),
+        in_water: m.ai.as_ref().is_some_and(|a| a.in_water),
+    }
+}
+
+pub fn ent(g: &TenantInner, id: i32) -> Option<Ent> {
+    if let Some(p) = g.players.get(&id) {
+        return Some(player_ent(p));
+    }
+    index_of(g, id).map(|i| mob_ent(&g.mobs[i]))
+}
+
+/// Spigot's activation range: how far from a player mobs of a category keep ticking.
+fn activation_range(m: &WorldMob) -> f64 {
+    use atomic_data::MobCategory::*;
+    match m.def().category {
+        Monster if matches!(m.def().name, "pillager" | "vindicator" | "evoker" | "illusioner" | "ravager" | "witch") => 64.0,
+        Monster | Creature => 32.0,
+        _ => 16.0,
+    }
+}
+
+impl TenantRuntime {
+    /// `ServerLevel.tick`: every mob near a player.
+    pub(crate) fn tick_mobs(&self, g: &mut TenantInner, now: u64, interner: &SectionInterner) {
+        self.tick_dying(g, now);
+        if g.mobs.is_empty() {
+            return;
+        }
+        if !g.mobs.is_sorted_by_key(|m| m.entity_id) {
+            g.mobs.sort_by_key(|m| m.entity_id);
+        }
+        let players: Vec<(Dimension, f64, f64, f64)> =
+            g.players.values().filter(|p| p.gamemode != 3 && !p.vitals.is_dead).map(|p| (p.dimension, p.x, p.y, p.z)).collect();
+        let last = g.mobs.last().map_or(0, |m| m.entity_id);
+        let mut next = i32::MIN;
+        loop {
+            let i = g.mobs.partition_point(|m| m.entity_id < next);
+            let Some(m) = g.mobs.get(i).filter(|m| m.entity_id <= last) else { break };
+            let id = m.entity_id;
+            next = id.saturating_add(1);
+            if m.health <= 0.0 {
+                continue;
+            }
+            let near = |r: f64| players.iter().any(|p| p.0 == m.dimension && (p.1 - m.x).abs() <= r && (p.3 - m.z).abs() <= r);
+            // Entities further away than the simulation distance do not tick at all.
+            if !near(10.0 * 16.0) || self.check_despawn(g, i, &players, now) {
+                continue;
+            }
+            let m = &g.mobs[i];
+            let near = |r: f64| players.iter().any(|p| p.0 == m.dimension && (p.1 - m.x).abs() <= r && (p.3 - m.z).abs() <= r);
+            if matches!(m.extra, MobExtra::Dragon { .. }) {
+                if !m.no_ai() {
+                    self.tick_dragon(g, i, now);
+                }
+                continue;
+            }
+            let close = near(activation_range(m) + 0.3);
+            let dim = m.dimension;
+            let no_ai = m.no_ai();
+            let m = &mut g.mobs[i];
+            if close {
+                m.active_until = now + 1;
+            } else if m.active_until <= now {
+                // Asleep; look every second whether something keeps it going.
+                if (now - m.active_until) % 20 != 0 {
+                    if m.age != 0 {
+                        m.age -= m.age.signum();
+                        m.is_baby = m.age < 0;
+                    }
+                    continue;
+                }
+                m.active_until = now + living::immunity(m);
+            }
+            if m.ai.is_none() {
+                m.ai = Some(Box::new(kinds::create_ai(m, now)));
+            }
+            let mut c = Cx { rt: self, g: &mut *g, interner, id, i, dim, now };
+            c.g.world_for_mut(dim);
+            living::tick(&mut c, no_ai);
+        }
+    }
+}

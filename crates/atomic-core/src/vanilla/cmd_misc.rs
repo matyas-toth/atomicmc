@@ -315,51 +315,6 @@ impl TenantRuntime {
         r.hurt
     }
 
-    /// `LivingEntity.hurtServer` core on `g.mobs[idx]` (the caller handles death): i-frames,
-    /// armor, damage event, and the 0.4 knockback away from `attacker = (eid, x, z)` on a fresh hit.
-    pub(crate) fn hurt_mob_at(&self, g: &mut TenantInner, idx: usize, amount: f32, dtype: i32, attacker: Option<(i32, f64, f64)>) -> MobHurt {
-        let flags = atomic_data::damage_type_def(dtype).map(|d| d.tag_mask).unwrap_or(0);
-        let bypass_invul = flags & atomic_data::damage_flags::BYPASSES_INVULNERABILITY != 0;
-        let bypass_armor = flags & atomic_data::damage_flags::BYPASSES_ARMOR != 0;
-        let on_ground = mob_on_ground(g, idx);
-        let m = &mut g.mobs[idx];
-        if m.health <= 0.0 || (m.ext.as_ref().is_some_and(|x| x.invulnerable) && !bypass_invul) {
-            return MobHurt::default();
-        }
-        let mut dealt = amount;
-        let fresh;
-        if m.invulnerable_ticks > 10 && !bypass_invul {
-            let last = m.ext.as_ref().map(|x| x.last_hurt).unwrap_or(0.0);
-            if amount <= last {
-                return MobHurt::default();
-            }
-            dealt = amount - last;
-            m.ext_mut().last_hurt = amount;
-            fresh = false;
-        } else {
-            m.ext_mut().last_hurt = amount;
-            m.invulnerable_ticks = 20;
-            fresh = true;
-        }
-        if !bypass_armor {
-            dealt = crate::combat::apply_armor_reduction(dealt, m.def().armor, 0.0);
-        }
-        m.health -= dealt;
-        let (eid, dim) = (m.entity_id, m.dimension);
-        if fresh {
-            if let Some((aeid, ax, az)) = attacker {
-                if flags & atomic_data::damage_flags::NO_KNOCKBACK == 0 {
-                    mob_knockback(m, on_ground, 0.4, ax - m.x, az - m.z);
-                }
-                m.on_damaged(Some(aeid), g.meta.world_age as u64 ^ eid as u64);
-            }
-            let src = attacker.map(|a| a.0);
-            g.broadcast_dim(dim, encode_damage_event(eid, dtype, src, src, self.compression));
-        }
-        g.broadcast_dim(dim, encode_hurt_animation(eid, 0.0, self.compression));
-        MobHurt { hurt: true, fresh, died: g.mobs[idx].health <= 0.0 }
-    }
-
     /// Send the mob's current velocity (`hurtMarked` -> `ClientboundSetEntityMotionPacket`).
     pub(crate) fn sync_mob_motion(&self, g: &mut TenantInner, idx: usize) {
         if let Some(m) = g.mobs.get(idx) {

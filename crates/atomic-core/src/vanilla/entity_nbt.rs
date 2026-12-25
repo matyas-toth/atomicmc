@@ -171,7 +171,9 @@ pub fn entity_nbt(g: &TenantInner, e: &EntityView) -> Compound {
         }
         EntityKind::Mob => {
             let Some(m) = g.mobs.iter().find(|m| m.entity_id == e.eid) else { return c };
-            base_entity(&mut c, e, [m.vx, m.vy, m.vz], [m.yaw, 0.0], m.fire_ticks as i16, 300, true);
+            let ai = m.ai.as_deref();
+            let (pitch, air, ground) = ai.map_or((0.0, 300, true), |a| (a.pitch, a.air, a.on_ground));
+            base_entity(&mut c, e, [m.vx, m.vy, m.vz], [m.yaw, pitch], m.fire_ticks as i16, air, ground);
             if let Some(ext) = &m.ext {
                 if let Some(n) = &ext.custom_name {
                     c.put("CustomName", Tag::String(n.clone()));
@@ -207,13 +209,7 @@ pub fn entity_nbt(g: &TenantInner, e: &EntityView) -> Compound {
             if m.no_ai() {
                 c.put("NoAI", Tag::Byte(1));
             }
-            if m.is_baby || m.love_ticks > 0 {
-                c.put("Age", Tag::Int(if m.is_baby { -24000 } else { 0 }));
-                c.put("InLove", Tag::Int(m.love_ticks as i32));
-            }
-            if let crate::mob_ai::MobExtra::Sheep { sheared } = m.extra {
-                c.put("Sheared", Tag::Byte(sheared as i8));
-            }
+            mob_extras(&mut c, m);
         }
         EntityKind::Item => {
             let Some(it) = g.dropped_items.iter().find(|i| i.entity_id == e.eid) else { return c };
@@ -363,4 +359,104 @@ pub fn block_entity_nbt(be: &BlockEntityState) -> Compound {
         BlockEntityState::Generic => {}
     }
     c
+}
+
+/// State particular to kinds of mobs, plus attributes, effects and equipment.
+fn mob_extras(c: &mut Compound, m: &crate::mob_ai::WorldMob) {
+    use crate::mob_ai::MobExtra;
+    let name = m.def().name;
+    let id = |n: &str| Tag::String(format!("minecraft:{n}"));
+    if let Some(x) = &m.ext {
+        if !x.attributes.is_empty() {
+            let list = x.attributes.iter().map(|a| {
+                let mut o = Compound::new();
+                o.put("id", id(super::attributes::ATTRIBUTES[a.attr as usize].0));
+                let holder = super::attributes::AttrHolder::Mob(m.entity_type_id);
+                o.put("base", Tag::Double(a.base.unwrap_or_else(|| super::attributes::default_base(holder, a.attr))));
+                if !a.modifiers.is_empty() {
+                    let ms = a.modifiers.iter().map(|m| {
+                        use super::attributes::Op;
+                        let mut o = Compound::new();
+                        o.put("id", Tag::String(m.id.clone()));
+                        o.put("amount", Tag::Double(m.amount));
+                        let op = match m.op {
+                            Op::AddValue => "add_value",
+                            Op::AddMultipliedBase => "add_multiplied_base",
+                            Op::AddMultipliedTotal => "add_multiplied_total",
+                        };
+                        o.put("operation", Tag::String(op.into()));
+                        Tag::Compound(o)
+                    });
+                    o.put("modifiers", Tag::List(ms.collect()));
+                }
+                Tag::Compound(o)
+            });
+            c.put("attributes", Tag::List(list.collect()));
+        }
+        if !x.effects.list.is_empty() {
+            let list = x.effects.list.iter().map(|e| {
+                let mut o = Compound::new();
+                let def = atomic_data::STATUS_EFFECTS.iter().find(|d| d.id == e.effect_id);
+                o.put("id", id(def.map_or("", |d| d.name)));
+                if e.amplifier > 0 {
+                    o.put("amplifier", Tag::Byte(e.amplifier as i8));
+                }
+                o.put("duration", Tag::Int(e.duration_ticks));
+                o.put("show_icon", Tag::Byte(1));
+                Tag::Compound(o)
+            });
+            c.put("active_effects", Tag::List(list.collect()));
+        }
+    }
+    if m.age != 0 || m.love_ticks > 0 {
+        c.put("Age", Tag::Int(m.age));
+        c.put("InLove", Tag::Int(m.love_ticks as i32));
+    }
+    if m.is_baby && m.age == 0 {
+        c.put("IsBaby", Tag::Byte(1));
+    }
+    let saddled = matches!(m.extra, MobExtra::Saddled { .. });
+    if m.equipment.is_some() || saddled {
+        let mut o = Compound::new();
+        let slots = ["mainhand", "offhand", "feet", "legs", "chest", "head"];
+        for (k, i) in m.equipment.iter().flat_map(|e| e.iter()).enumerate().filter(|(_, i)| !i.is_empty()) {
+            o.put(slots[k], Tag::Compound(item_nbt(i)));
+        }
+        if saddled {
+            let mut s = Compound::new();
+            s.put("id", id("saddle"));
+            s.put("count", Tag::Int(1));
+            o.put("saddle", Tag::Compound(s));
+        }
+        c.put("equipment", Tag::Compound(o));
+    }
+    match m.extra {
+        MobExtra::Sheep { sheared } => {
+            c.put("Sheared", Tag::Byte(sheared as i8));
+            c.put("Color", Tag::Byte(m.color as i8));
+        }
+        MobExtra::Slime { size } => {
+            c.put("Size", Tag::Int(size as i32 - 1));
+        }
+        _ => {}
+    }
+    if let Some(u) = m.owner_uuid {
+        c.put("Owner", uuid_tag(u));
+        c.put("Sitting", Tag::Byte(m.sitting as i8));
+    }
+    if m.charged {
+        c.put("powered", Tag::Byte(1));
+    }
+    if m.carried != 0 {
+        c.put("carriedBlockState", Tag::Compound(block_state_nbt(m.carried)));
+    }
+    if m.player_created {
+        c.put("PlayerCreated", Tag::Byte(1));
+    }
+    if name == "chicken" {
+        c.put("EggLayTime", Tag::Int(m.egg_time));
+    }
+    if m.anger_ticks > 0 {
+        c.put("AngerTime", Tag::Int(m.anger_ticks as i32));
+    }
 }

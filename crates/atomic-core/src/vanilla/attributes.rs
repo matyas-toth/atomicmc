@@ -47,11 +47,22 @@ pub mod attr {
     pub const ARMOR: u8 = 0;
     pub const ARMOR_TOUGHNESS: u8 = 1;
     pub const ATTACK_DAMAGE: u8 = 2;
+    pub const ATTACK_KNOCKBACK: u8 = 3;
     pub const ATTACK_SPEED: u8 = 4;
+    pub const FALL_DAMAGE_MULTIPLIER: u8 = 11;
+    pub const FLYING_SPEED: u8 = 12;
     pub const FOLLOW_RANGE: u8 = 13;
+    pub const GRAVITY: u8 = 14;
+    pub const JUMP_STRENGTH: u8 = 15;
     pub const KNOCKBACK_RESISTANCE: u8 = 16;
     pub const MAX_HEALTH: u8 = 19;
+    pub const MOVEMENT_EFFICIENCY: u8 = 21;
     pub const MOVEMENT_SPEED: u8 = 22;
+    pub const SAFE_FALL_DISTANCE: u8 = 24;
+    pub const SCALE: u8 = 25;
+    pub const STEP_HEIGHT: u8 = 28;
+    pub const TEMPT_RANGE: u8 = 31;
+    pub const WATER_MOVEMENT_EFFICIENCY: u8 = 32;
 }
 
 /// `LivingEntity.createLivingAttributes()` set (documentation; data comes from the runtime dump).

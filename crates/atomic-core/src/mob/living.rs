@@ -1,0 +1,1044 @@
+//! `LivingEntity` ticking: fluids, air, input, jumping, travel, collisions, block effects,
+//! pushing and movement packets.
+
+use super::control::MoveKind;
+use super::special::Special;
+use super::{cos, sin, Cx, Ent, RAD};
+use crate::combat::effect_id;
+use crate::mob_ai::{MobExtra, WorldMob};
+use crate::vanilla::attributes::attr;
+use crate::vanilla::entity_tick::{lava_push, WATER_PUSH};
+use crate::vanilla::living::damage_id;
+use atomic_data::{is_instance, state_bits, BlockClass as C};
+use atomic_protocol::packets::*;
+use atomic_protocol::types::BlockPos;
+use atomic_world::blocks;
+use atomic_world::physics::{block_collisions, collide_with_step, fluid_push, Aabb};
+use atomic_world::vredstone::tagged;
+
+fn name_of(st: u16) -> &'static str {
+    atomic_data::block_def_for_state(st).name
+}
+
+fn prop(st: u16, name: &str) -> Option<&'static str> {
+    atomic_data::block_state::get_property(st, name)
+}
+
+pub fn max_health(m: &WorldMob) -> f32 {
+    match m.extra {
+        MobExtra::Slime { size } => (size as f32 * size as f32).max(1.0),
+        _ => super::attribute(m, attr::MAX_HEALTH) as f32,
+    }
+}
+
+/// `ActivationRange.checkEntityImmunities`: ticks a mob outside the activation range stays awake.
+pub fn immunity(m: &WorldMob) -> u64 {
+    let Some(a) = &m.ai else { return 1 };
+    if m.fire_ticks > 0 {
+        return 2;
+    }
+    if a.in_water && m.def().category as u8 != 3 || !a.on_ground || m.vx * m.vx + m.vz * m.vz > 9.999_999_747_378_752e-6 {
+        return 100;
+    }
+    if a.jumping || m.invulnerable_ticks > 10 || m.ext.as_ref().is_some_and(|e| !e.effects.list.is_empty()) {
+        return 1;
+    }
+    if a.target.is_some() {
+        return 20;
+    }
+    if m.is_baby || m.love_ticks > 0 {
+        return 5;
+    }
+    1
+}
+
+fn has_tag(m: &WorldMob, tag: &str) -> bool {
+    atomic_data::entity_tag_id_by_name(tag).is_some_and(|t| atomic_data::entity_has_tag(t, m.entity_type_id))
+}
+
+fn water_animal(name: &str) -> bool {
+    matches!(name, "cod" | "salmon" | "pufferfish" | "tropical_fish" | "tadpole" | "squid" | "glow_squid" | "dolphin")
+}
+
+/// Mobs that ignore falls (`checkFallDamage` is empty).
+fn never_falls(name: &str) -> bool {
+    matches!(name, "bat" | "allay" | "bee" | "parrot" | "ghast" | "happy_ghast" | "phantom" | "vex")
+}
+
+pub fn tick(c: &mut Cx, no_ai: bool) {
+    let p = c.pos();
+    let a = c.aim();
+    a.tick_count += 1;
+    a.old = p;
+    if a.swing > 0 {
+        a.swing -= 1;
+    }
+    if !base_tick(c) {
+        return;
+    }
+    super::life::sun_burn(c);
+    if !ai_step(c, no_ai) {
+        return;
+    }
+    if !no_ai {
+        c.tick_body();
+        if !super::special::after_tick(c) {
+            return;
+        }
+    }
+    super::meta::send_changes(c);
+}
+
+/// `LivingEntity.baseTick`; false when the mob died.
+fn base_tick(c: &mut Cx) -> bool {
+    let first = c.ai().tick_count == 1;
+    let a = c.aim();
+    a.was_in_powder_snow = a.in_powder_snow;
+    a.in_powder_snow = false;
+    update_fluids(c);
+    let eye = [c.m().x, c.eye_y(), c.m().z];
+    let eb = BlockPos::new(eye[0].floor() as i32, eye[1].floor() as i32, eye[2].floor() as i32);
+    let est = c.state(eb);
+    let in_water = state_bits::fluid_kind(est) == 1 && {
+        let above = state_bits::fluid_kind(c.state(BlockPos::new(eb.x, eb.y + 1, eb.z))) == 1;
+        let h = if above { 1.0 } else { state_bits::fluid_amount(est) as f64 / 9.0 };
+        eb.y as f64 + h > eye[1]
+    };
+    if !super::life::burn(c) {
+        return false;
+    }
+    let a = c.aim();
+    a.eye_in_water = in_water;
+    if a.in_lava {
+        a.fall_distance *= 0.5;
+    }
+    let name = c.name();
+    if !first && in_wall(c) && !c.hurt_me(1.0, "in_wall") {
+        return false;
+    }
+    // Air
+    let bubble = blocks::is_bubble_column(est);
+    let breathes = has_tag(c.m(), "can_breathe_under_water")
+        || matches!(name, "iron_golem" | "happy_ghast")
+        || c.m().ext.as_ref().is_some_and(|e| e.effects.has(effect_id::WATER_BREATHING));
+    let water_animal = water_animal(name);
+    let drowns = if water_animal { !c.ai().in_water } else { in_water && !bubble && !breathes };
+    let a = c.aim();
+    if drowns {
+        a.air -= 1;
+        if a.air == -20 {
+            a.air = 0;
+            if !water_animal {
+                c.event(67);
+            }
+            if !c.hurt_me(2.0, "drown") {
+                return false;
+            }
+        }
+    } else if water_animal {
+        a.air = 300;
+    } else if a.air < 300 {
+        a.air = (a.air + 4).min(300);
+    }
+    // lastHurtByMob is forgotten after 100 ticks or with the attacker's death.
+    if let Some((id, t)) = c.m().last_hurt_by {
+        if c.now.saturating_sub(t) > 100 || !c.ent(id).is_some_and(|e| e.alive) {
+            c.mm().last_hurt_by = None;
+        }
+    }
+    let m = c.mm();
+    if m.age != 0 {
+        m.age -= m.age.signum();
+        m.is_baby = m.age < 0;
+        m.love_ticks = 0;
+    }
+    if m.love_ticks > 0 {
+        m.love_ticks -= 1;
+    }
+    true
+}
+
+fn in_wall(c: &Cx) -> bool {
+    let (w, _, _) = c.dims();
+    let half = w as f32 as f64 * 0.8 / 2.0;
+    let (x, y, z) = (c.m().x, c.eye_y(), c.m().z);
+    let b = Aabb { min: [x - half, y - 5.0e-7, z - half], max: [x + half, y + 5.0e-7, z + half] };
+    for bx in b.min[0].floor() as i32..=b.max[0].floor() as i32 {
+        for by in b.min[1].floor() as i32..=b.max[1].floor() as i32 {
+            for bz in b.min[2].floor() as i32..=b.max[2].floor() as i32 {
+                let st = c.state(BlockPos::new(bx, by, bz));
+                if state_bits::suffocating(st)
+                    && atomic_data::collision_boxes(st).iter().any(|s| {
+                        Aabb {
+                            min: [bx as f64 + s[0], by as f64 + s[1], bz as f64 + s[2]],
+                            max: [bx as f64 + s[3], by as f64 + s[4], bz as f64 + s[5]],
+                        }
+                        .intersects(&b)
+                    })
+                {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
+/// `updateInWaterStateAndDoFluidPushing`
+fn update_fluids(c: &mut Cx) {
+    let bb = c.bb();
+    let name = c.name();
+    let pushed = !(water_animal(name)
+        || matches!(name, "axolotl" | "frog" | "turtle")
+        || matches!(c.ai().special, Special::Drowned { .. }) && c.ai().eye_in_water);
+    let mut v = c.vel();
+    let w = fluid_push(c.w(), &bb, &mut v, true, WATER_PUSH, pushed, false);
+    let l = fluid_push(c.w(), &bb, &mut v, false, lava_push(c.dim), pushed, false);
+    c.set_vel(v);
+    let a = c.aim();
+    a.in_water = w.touching;
+    a.water_h = w.height;
+    a.lava_h = l.height;
+    a.in_lava = l.height > 0.0 && a.tick_count > 1;
+    if w.touching {
+        a.fall_distance = 0.0;
+    }
+}
+
+/// `LivingEntity.aiStep`
+fn ai_step(c: &mut Cx, no_ai: bool) -> bool {
+    let a = c.aim();
+    a.no_jump_delay = a.no_jump_delay.saturating_sub(1);
+    let m = c.mm();
+    for v in [&mut m.vx, &mut m.vy, &mut m.vz] {
+        if v.abs() < 0.003 {
+            *v = 0.0;
+        }
+    }
+    let a = c.aim();
+    a.xxa *= 0.98;
+    a.zza *= 0.98;
+    if no_ai {
+        (a.jumping, a.xxa, a.zza) = (false, 0.0, 0.0);
+    } else {
+        server_ai_step(c);
+    }
+    if !c.sync() {
+        return false;
+    }
+    // Jumping
+    if c.ai().jumping {
+        let threshold = if c.name() == "breeze" { 0.4 } else if c.dims().2 < 0.4 { 0.0 } else { 0.4 };
+        let a = c.ai();
+        let h = if a.in_lava { a.lava_h } else { a.water_h };
+        let water = a.in_water && h > 0.0;
+        if water && !(a.on_ground && h <= threshold) {
+            jump_in_liquid(c);
+        } else if a.in_lava && !(a.on_ground && h <= threshold) {
+            jump_in_liquid(c);
+        } else if (a.on_ground || water && h <= threshold) && a.no_jump_delay == 0 {
+            jump_from_ground(c);
+            c.aim().no_jump_delay = 10;
+        }
+    } else {
+        c.aim().no_jump_delay = 0;
+    }
+    let slow = c.m().ext.as_ref().is_some_and(|e| e.effects.has(effect_id::SLOW_FALLING) || e.effects.has(effect_id::LEVITATION));
+    if slow {
+        c.aim().fall_distance = 0.0;
+    }
+    if !no_ai && !travel(c) || !block_effects(c) {
+        return false;
+    }
+    // Freezing
+    let a = c.aim();
+    if !a.in_powder_snow {
+        a.frozen_ticks = (a.frozen_ticks - 2).max(0);
+    }
+    if a.tick_count % 40 == 0 && a.frozen_ticks >= 140 {
+        if !c.hurt_me(1.0, "freeze") {
+            return false;
+        }
+    }
+    push_entities(c);
+    if !c.sync() {
+        return false;
+    }
+    // Water hurts blazes, endermen, striders and snow golems.
+    if matches!(c.name(), "blaze" | "enderman" | "strider" | "snow_golem") && (c.ai().in_water || c.in_rain()) {
+        return c.hurt_me(1.0, "drown");
+    }
+    true
+}
+
+/// `Mob.serverAiStep`
+fn server_ai_step(c: &mut Cx) {
+    let a = c.aim();
+    a.seen.clear();
+    let full = a.tick_count <= 1 || (a.tick_count as i64 + c.id as i64) % 2 == 0;
+    let hostile = matches!(c.m().def().category, atomic_data::MobCategory::Monster);
+    c.mm().no_action += 1;
+    if hostile && c.ai().tick_count % 4 == 0 {
+        let p = c.pos();
+        let eye = BlockPos::new(p[0].floor() as i32, c.eye_y().floor() as i32, p[2].floor() as i32);
+        if c.light_cost(eye) > 0.0 {
+            c.mm().no_action += 8;
+        }
+    }
+    c.tick_selector(true, full);
+    if !c.sync() {
+        return;
+    }
+    c.tick_selector(false, full);
+    if !c.sync() {
+        return;
+    }
+    c.tick_nav();
+    super::special::server_step(c);
+    if !c.sync() {
+        return;
+    }
+    c.tick_move();
+    c.tick_look();
+    // JumpControl.tick
+    let a = c.aim();
+    if !matches!(a.special, Special::Rabbit { .. }) {
+        a.jumping = std::mem::take(&mut a.jump);
+    } else if a.jump {
+        super::special::rabbit_start_jump(c);
+    }
+}
+
+fn jump_in_liquid(c: &mut Cx) {
+    let a = c.ai();
+    let magma = c.name() == "magma_cube" && a.in_lava;
+    // Mob.jumpInLiquid: mobs that cannot float in water jump harder
+    let up = if magma {
+        let size = if let MobExtra::Slime { size } = c.m().extra { size as f64 } else { 1.0 };
+        c.mm().vy = 0.22 + size * 0.05;
+        return;
+    } else if a.nav.can_float || a.in_lava && c.name() == "bee" {
+        0.04f32 as f64
+    } else if c.name() == "bee" {
+        0.01
+    } else {
+        0.3
+    };
+    c.mm().vy += up;
+}
+
+/// `getJumpPower(multiplier)`
+fn jump_power(c: &Cx, mult: f32) -> f32 {
+    let factor = |p: BlockPos| if name_of(c.state(p)) == "honey_block" { 0.5 } else { 1.0 };
+    let f = factor(c.block());
+    let f = if f == 1.0 { factor(affecting_block(c)) } else { f };
+    let boost = c.m().ext.as_ref().map_or(0, |e| e.effects.level(effect_id::JUMP_BOOST));
+    c.attr(attr::JUMP_STRENGTH) as f32 * mult * f + 0.1 * boost as f32
+}
+
+pub fn jump_from_ground(c: &mut Cx) {
+    let mut mult = 1.0;
+    let rabbit = matches!(c.ai().special, Special::Rabbit { .. });
+    if rabbit {
+        let a = c.ai();
+        let mut f = if a.mv.speed <= 0.6 { 0.2 } else { 0.3 };
+        let y = c.m().y;
+        if a.nav.path.as_ref().is_some_and(|p| !p.done() && p.nodes[p.next].y as f64 > y + 0.5) {
+            f = 0.5;
+        }
+        if a.h_collision || a.jumping && a.mv.y > y + 0.5 {
+            f = 0.5;
+        }
+        mult = f / 0.42f32;
+    }
+    let pow = jump_power(c, mult);
+    if pow <= 1.0e-5 {
+        return;
+    }
+    let slime = matches!(c.m().extra, MobExtra::Slime { .. });
+    let magma = c.name() == "magma_cube";
+    let size = if let MobExtra::Slime { size } = c.m().extra { size as f32 } else { 0.0 };
+    let m = c.mm();
+    m.vy = if magma { (pow + size * 0.1) as f64 } else if slime { pow as f64 } else { m.vy.max(pow as f64) };
+    if rabbit {
+        if c.ai().mv.speed > 0.0 {
+            let v = c.vel();
+            if v[0] * v[0] + v[2] * v[2] < 0.01 {
+                move_relative(c, 0.1, [0.0, 0.0, 1.0]);
+            }
+        }
+        c.event(1);
+    }
+}
+
+/// `getOnPos(offset)`: the supporting block is the one under the centre, or whichever holds the mob.
+fn on_pos(c: &Cx, off: f64) -> BlockPos {
+    let p = c.pos();
+    let y = (p[1] - off).floor() as i32;
+    let centre = BlockPos::new(p[0].floor() as i32, y, p[2].floor() as i32);
+    if !c.ai().on_ground || !blocks::is_air(c.state(centre)) {
+        return centre;
+    }
+    // findSupportingBlock: the closest colliding block under the feet
+    let (w, _, _) = c.dims();
+    let h = w / 2.0;
+    let feet = Aabb { min: [p[0] - h, p[1] - 1.0e-6, p[2] - h], max: [p[0] + h, p[1], p[2] + h] };
+    let mut best: Option<(f64, BlockPos)> = None;
+    for x in feet.min[0].floor() as i32..=feet.max[0].floor() as i32 {
+        for z in feet.min[2].floor() as i32..=feet.max[2].floor() as i32 {
+            let q = BlockPos::new(x, (p[1] - 1.0e-6).floor() as i32, z);
+            let hit = atomic_data::collision_boxes(c.state(q)).iter().any(|s| {
+                Aabb {
+                    min: [x as f64 + s[0], q.y as f64 + s[1], z as f64 + s[2]],
+                    max: [x as f64 + s[3], q.y as f64 + s[4], z as f64 + s[5]],
+                }
+                .intersects(&feet)
+            });
+            if hit {
+                let d = (x as f64 + 0.5 - p[0]).powi(2) + (q.y as f64 + 0.5 - p[1]).powi(2) + (z as f64 + 0.5 - p[2]).powi(2);
+                if best.is_none_or(|b| d < b.0) {
+                    best = Some((d, q));
+                }
+            }
+        }
+    }
+    match best {
+        Some((_, q)) => {
+            let st = c.state(q);
+            let tall = tagged(st, "walls") || is_instance(st, C::FenceGateBlock) || off <= 0.5 && tagged(st, "fences");
+            if tall || off <= 1.0e-5 { q } else { BlockPos::new(q.x, y, q.z) }
+        }
+        None => centre,
+    }
+}
+
+/// `getBlockPosBelowThatAffectsMyMovement`
+fn affecting_block(c: &Cx) -> BlockPos {
+    on_pos(c, 0.500_001f32 as f64)
+}
+
+/// `Entity.moveRelative`
+pub fn move_relative(c: &mut Cx, amount: f32, input: [f64; 3]) {
+    let d = input[0] * input[0] + input[1] * input[1] + input[2] * input[2];
+    if d < 1.0e-7 {
+        return;
+    }
+    let k = if d > 1.0 { amount as f64 / d.sqrt() } else { amount as f64 };
+    let v = input.map(|x| x * k);
+    let yaw = c.m().yaw * RAD;
+    let (s, co) = (sin(yaw) as f64, cos(yaw) as f64);
+    let m = c.mm();
+    m.vx += v[0] * co - v[2] * s;
+    m.vy += v[1];
+    m.vz += v[2] * co + v[0] * s;
+}
+
+pub fn on_climbable(c: &Cx) -> bool {
+    match c.ai().special {
+        Special::Spider => return c.ai().h_collision,
+        _ if matches!(c.name(), "ghast" | "happy_ghast" | "phantom") => return false,
+        _ => {}
+    }
+    let p = c.block();
+    let st = c.state(p);
+    if tagged(st, "climbable") {
+        return true;
+    }
+    // trapdoorUsableAsLadder
+    is_instance(st, C::TrapDoorBlock) && prop(st, "open") == Some("true") && {
+        let below = c.state(BlockPos::new(p.x, p.y - 1, p.z));
+        name_of(below) == "ladder" && prop(below, "facing") == prop(st, "facing")
+    }
+}
+
+/// `Entity.move(SELF, delta)` with step-up and fall handling; false when the fall killed the mob.
+pub fn do_move(c: &mut Cx) -> bool {
+    let mut mv = c.vel();
+    if c.ai().no_physics {
+        let m = c.mm();
+        m.x += mv[0];
+        m.y += mv[1];
+        m.z += mv[2];
+        return true;
+    }
+    let stuck = c.ai().stuck;
+    if stuck[0] * stuck[0] + stuck[1] * stuck[1] + stuck[2] * stuck[2] > 1.0e-7 {
+        mv = [mv[0] * stuck[0], mv[1] * stuck[1], mv[2] * stuck[2]];
+        c.aim().stuck = [0.0; 3];
+        c.set_vel([0.0; 3]);
+    }
+    let bb = c.bb();
+    let step = c.attr(attr::STEP_HEIGHT);
+    let v = if mv == [0.0; 3] { mv } else { collide_with_step(c.w(), &bb, mv, c.ai().on_ground, step) };
+    let d = v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
+    let full = mv[0] * mv[0] + mv[1] * mv[1] + mv[2] * mv[2];
+    if d > 1.0e-7 || full - d < 1.0e-7 {
+        let m = c.mm();
+        m.x += v[0];
+        m.y += v[1];
+        m.z += v[2];
+    }
+    let (hx, hz) = ((mv[0] - v[0]).abs() >= 1.0e-5, (mv[2] - v[2]).abs() >= 1.0e-5);
+    let vertical = mv[1] != v[1];
+    let a = c.aim();
+    a.h_collision = hx || hz;
+    if mv[1].abs() > 0.0 {
+        a.on_ground = vertical && mv[1] < 0.0;
+    }
+    let on_ground = a.on_ground;
+    let legacy = on_pos(c, 0.2f32 as f64);
+    let st = c.state(legacy);
+    if !never_falls(c.name()) && !fall(c, v[1], on_ground, st) {
+        return false;
+    }
+    let m = c.mm();
+    if hx {
+        m.vx = 0.0;
+    }
+    if hz {
+        m.vz = 0.0;
+    }
+    if vertical {
+        match name_of(st) {
+            "slime_block" if m.vy < 0.0 => m.vy = -m.vy,
+            n if n.ends_with("_bed") && m.vy < 0.0 => m.vy = -m.vy * 0.66f32 as f64,
+            _ => m.vy = 0.0,
+        }
+    }
+    // getBlockSpeedFactor with MOVEMENT_EFFICIENCY
+    let factor = |st: u16| if matches!(name_of(st), "soul_sand" | "honey_block") { 0.4f32 } else { 1.0 };
+    let here = c.state(c.block());
+    let mut f = factor(here);
+    if f == 1.0 && !matches!(name_of(here), "water" | "bubble_column") {
+        f = factor(c.state(affecting_block(c)));
+    }
+    if f != 1.0 {
+        let e = c.attr(attr::MOVEMENT_EFFICIENCY) as f32;
+        let f = (f + e * (1.0 - f)) as f64;
+        let m = c.mm();
+        m.vx *= f;
+        m.vz *= f;
+    }
+    true
+}
+
+/// `Entity.checkFallDamage` and `Block.fallOn`.
+fn fall(c: &mut Cx, dy: f64, on_ground: bool, st: u16) -> bool {
+    if !c.ai().in_water && dy < 0.0 {
+        c.aim().fall_distance -= dy as f32 as f64;
+    }
+    if !on_ground {
+        return true;
+    }
+    let dist = std::mem::take(&mut c.aim().fall_distance);
+    if dist <= 0.0 {
+        return true;
+    }
+    let mult = match name_of(st) {
+        "hay_block" | "honey_block" => 0.2,
+        "slime_block" | "powder_snow" => 0.0,
+        n if n.ends_with("_bed") => return hit_ground(c, dist * 0.5, 1.0),
+        "pointed_dripstone" if prop(st, "vertical_direction") == Some("up") && prop(st, "thickness") == Some("tip") => {
+            return hit_ground_as(c, dist + 2.5, 2.0, "stalagmite");
+        }
+        _ => 1.0,
+    };
+    hit_ground(c, dist, mult)
+}
+
+fn hit_ground(c: &mut Cx, dist: f64, mult: f32) -> bool {
+    hit_ground_as(c, dist, mult, "fall")
+}
+
+fn hit_ground_as(c: &mut Cx, dist: f64, mult: f32, source: &str) -> bool {
+    let name = c.name();
+    if matches!(name, "breeze") || has_tag(c.m(), "fall_damage_immune") {
+        return true;
+    }
+    let safe = c.attr(attr::SAFE_FALL_DISTANCE);
+    let mut d = (dist + 1.0e-6 - safe) * mult as f64 * c.attr(attr::FALL_DAMAGE_MULTIPLIER);
+    match name {
+        "goat" => d -= 10.0,
+        "frog" => d -= 5.0,
+        _ => {}
+    }
+    let n = d.floor() as i32;
+    if n <= 0 {
+        return true;
+    }
+    if name == "creeper" {
+        super::special::creeper_fell(c, dist);
+    }
+    c.sound(if n > 4 { "entity.generic.big_fall" } else { "entity.generic.small_fall" }, 1.0, 1.0);
+    c.hurt_me(n as f32, source)
+}
+
+fn travel(c: &mut Cx) -> bool {
+    let name = c.name();
+    let a = c.ai();
+    let input = [a.xxa as f64, a.yya as f64, a.zza as f64];
+    let speed = a.speed;
+    let water = a.in_water;
+    let idle_sink = |c: &mut Cx| {
+        if c.ai().target.is_none() {
+            c.mm().vy -= 0.005;
+        }
+    };
+    match name {
+        "cod" | "salmon" | "pufferfish" | "tropical_fish" | "tadpole" if water => {
+            return glide(c, 0.01, input) && {
+                idle_sink(c);
+                true
+            }
+        }
+        "dolphin" if water => {
+            return glide(c, speed, input) && {
+                idle_sink(c);
+                true
+            }
+        }
+        "axolotl" | "frog" if water => return glide(c, speed, input),
+        "turtle" if water => {
+            return glide(c, 0.1, input) && {
+                if !matches!(c.ai().special, Special::Turtle { going_home: true, .. }) {
+                    idle_sink(c);
+                }
+                true
+            }
+        }
+        "guardian" | "elder_guardian" if water => {
+            return glide(c, 0.1, input) && {
+                if c.ai().mv.op != super::control::Op::MoveTo || c.ai().nav.done() {
+                    idle_sink(c);
+                }
+                true
+            }
+        }
+        "drowned" if a.eye_in_water && a.mv.kind == MoveKind::Drowned && super::special::drowned_swims(c) => return glide(c, 0.01, input),
+        "squid" | "glow_squid" => return do_move(c),
+        "ghast" => return fly(c, 0.02, input),
+        "phantom" => return fly_in(c, 0.02, 0.02, 0.2, input),
+        "allay" => return fly_in(c, 0.02, 0.02, speed, input),
+        "happy_ghast" => {
+            let f = c.attr(attr::FLYING_SPEED) as f32 * 5.0 / 3.0;
+            return fly_in(c, f, f, f, input);
+        }
+        _ => {}
+    }
+    let feet = c.state(c.block());
+    let stands = name == "strider" && state_bits::fluid_kind(feet) == 2;
+    if (c.ai().in_water || c.ai().in_lava) && !stands {
+        travel_fluid(c, input)
+    } else {
+        travel_air(c, input)
+    }
+}
+
+/// Swimmers: accelerate, move, lose a tenth of the speed.
+fn glide(c: &mut Cx, amount: f32, input: [f64; 3]) -> bool {
+    move_relative(c, amount, input);
+    if !do_move(c) {
+        return false;
+    }
+    let v = c.vel();
+    c.set_vel(v.map(|x| x * 0.9));
+    true
+}
+
+fn fly(c: &mut Cx, amount: f32, input: [f64; 3]) -> bool {
+    fly_in(c, 0.02, 0.02, amount, input)
+}
+
+/// `travelFlying`
+fn fly_in(c: &mut Cx, water: f32, lava: f32, air: f32, input: [f64; 3]) -> bool {
+    let (amount, keep) = if c.ai().in_water {
+        (water, 0.8f32 as f64)
+    } else if c.ai().in_lava {
+        (lava, 0.5)
+    } else {
+        (air, 0.91f32 as f64)
+    };
+    move_relative(c, amount, input);
+    if !do_move(c) {
+        return false;
+    }
+    let v = c.vel();
+    c.set_vel(v.map(|x| x * keep));
+    true
+}
+
+fn gravity(c: &Cx) -> f64 {
+    let m = c.m();
+    if m.ext.as_ref().is_some_and(|e| e.no_gravity) {
+        return 0.0;
+    }
+    let g = c.attr(attr::GRAVITY);
+    if m.vy <= 0.0 && m.ext.as_ref().is_some_and(|e| e.effects.has(effect_id::SLOW_FALLING)) {
+        g.min(0.01)
+    } else {
+        g
+    }
+}
+
+fn travel_air(c: &mut Cx, input: [f64; 3]) -> bool {
+    let friction = if c.ai().on_ground { atomic_data::block_def_for_state(c.state(affecting_block(c))).slipperiness } else { 1.0 };
+    let f1 = friction * 0.91f32;
+    let on_ground = c.ai().on_ground;
+    let speed = c.ai().speed;
+    let amount = if on_ground { speed * (0.216_000_02f32 / (friction * friction * friction)) } else { 0.02 };
+    move_relative(c, amount, input);
+    let climbing = on_climbable(c);
+    if climbing {
+        c.aim().fall_distance = 0.0;
+        let k = 0.15f32 as f64;
+        let m = c.mm();
+        m.vx = m.vx.clamp(-k, k);
+        m.vz = m.vz.clamp(-k, k);
+        m.vy = m.vy.max(-k);
+    }
+    if !do_move(c) {
+        return false;
+    }
+    let a = c.ai();
+    if (a.h_collision || a.jumping) && (on_climbable(c) || a.was_in_powder_snow && has_tag(c.m(), "powder_snow_walkable_mobs")) {
+        c.mm().vy = 0.2;
+    }
+    let lev = c.m().ext.as_ref().map_or(0, |e| e.effects.level(effect_id::LEVITATION));
+    let g = gravity(c);
+    let flying = matches!(c.name(), "bee" | "parrot" | "happy_ghast");
+    let m = c.mm();
+    let mut y = m.vy;
+    if lev > 0 {
+        y += (0.05 * lev as f64 - y) * 0.2;
+    } else {
+        y -= g;
+    }
+    m.vx *= f1 as f64;
+    m.vz *= f1 as f64;
+    m.vy = y * if flying { f1 as f64 } else { 0.98f32 as f64 };
+    true
+}
+
+fn travel_fluid(c: &mut Cx, input: [f64; 3]) -> bool {
+    let falling = c.m().vy <= 0.0;
+    let y0 = c.m().y;
+    let g = gravity(c);
+    let sink = |c: &mut Cx| {
+        if g != 0.0 {
+            let m = c.mm();
+            m.vy = if falling && (m.vy - 0.005).abs() >= 0.003 && (m.vy - g / 16.0).abs() < 0.003 { -0.003 } else { m.vy - g / 16.0 };
+        }
+    };
+    if c.ai().in_water {
+        let mut f = match c.name() {
+            "skeleton_horse" => 0.96,
+            "polar_bear" => 0.98,
+            _ => 0.8f32,
+        };
+        let mut f1 = 0.02f32;
+        let mut e = c.attr(attr::WATER_MOVEMENT_EFFICIENCY) as f32;
+        if !c.ai().on_ground {
+            e *= 0.5;
+        }
+        if e > 0.0 {
+            f += (0.546_000_06 - f) * e;
+            f1 += (c.ai().speed - f1) * e;
+        }
+        if c.m().ext.as_ref().is_some_and(|e| e.effects.has(effect_id::DOLPHINS_GRACE)) {
+            f = 0.96;
+        }
+        move_relative(c, f1, input);
+        if !do_move(c) {
+            return false;
+        }
+        if c.ai().h_collision && on_climbable(c) {
+            c.mm().vy = 0.2;
+        }
+        let m = c.mm();
+        m.vx *= f as f64;
+        m.vy *= 0.8f32 as f64;
+        m.vz *= f as f64;
+        sink(c);
+    } else {
+        move_relative(c, 0.02, input);
+        if !do_move(c) {
+            return false;
+        }
+        let threshold = if c.dims().2 < 0.4 { 0.0 } else { 0.4 };
+        let m = c.mm();
+        m.vx *= 0.5;
+        m.vz *= 0.5;
+        if c.ai().lava_h <= threshold {
+            c.mm().vy *= 0.8f32 as f64;
+            sink(c);
+        } else {
+            c.mm().vy *= 0.5;
+        }
+        c.mm().vy -= g / 4.0;
+    }
+    if c.ai().h_collision {
+        // isFree: nothing solid or liquid where the mob would climb out
+        let v = c.vel();
+        let b = c.bb().moved([v[0], v[1] + 0.6f32 as f64 - c.m().y + y0, v[2]]);
+        if block_collisions(c.w(), &b).is_empty() && !liquid_in(c, &b) {
+            c.mm().vy = 0.3f32 as f64;
+        }
+    }
+    true
+}
+
+pub fn liquid_in(c: &Cx, b: &Aabb) -> bool {
+    let r = |lo: f64, hi: f64| lo.floor() as i32..=(hi.ceil() as i32 - 1);
+    r(b.min[0], b.max[0]).any(|x| {
+        r(b.min[1], b.max[1]).any(|y| r(b.min[2], b.max[2]).any(|z| state_bits::fluid_kind(c.state(BlockPos::new(x, y, z))) != 0))
+    })
+}
+
+/// `applyEffectsFromBlocks`: stepping on and being inside blocks.
+fn block_effects(c: &mut Cx) -> bool {
+    let name = c.name();
+    let fire_immune = c.m().def().flags & atomic_data::entity_flags::FIRE_IMMUNE != 0;
+    if c.ai().on_ground {
+        let st = c.state(on_pos(c, 0.2f32 as f64));
+        if name_of(st) == "magma_block" && !fire_immune && !c.hurt_me(1.0, "hot_floor") {
+            return false;
+        }
+    }
+    let b = c.bb().deflate(1.0e-5);
+    let (lo, hi) = (b.min.map(|v| v.floor() as i32), b.max.map(|v| v.floor() as i32));
+    let old = c.ai().old;
+    let p = c.pos();
+    let mut seen = 0u32;
+    for x in lo[0]..=hi[0] {
+        for y in lo[1]..=hi[1] {
+            for z in lo[2]..=hi[2] {
+                let q = BlockPos::new(x, y, z);
+                let st = c.state(q);
+                if blocks::is_air(st) {
+                    continue;
+                }
+                let n = name_of(st);
+                let bit = |i: u32| 1u32 << i;
+                match n {
+                    "cobweb" if name != "spider" && name != "cave_spider" && name != "wither" => {
+                        c.stuck([0.25, 0.05f32 as f64, 0.25]);
+                    }
+                    "sweet_berry_bush" if !matches!(name, "fox" | "bee") => {
+                        c.stuck([0.8f32 as f64, 0.75, 0.8f32 as f64]);
+                        let (dx, dz) = ((old[0] - p[0]).abs(), (old[2] - p[2]).abs());
+                        if prop(st, "age") != Some("0") && (dx >= 0.003f32 as f64 || dz >= 0.003f32 as f64) {
+                            seen |= bit(0);
+                        }
+                    }
+                    "powder_snow" => {
+                        if name_of(c.state(c.block())) == "powder_snow" {
+                            c.stuck([0.9f32 as f64, 1.5, 0.9f32 as f64]);
+                        }
+                        let immune = has_tag(c.m(), "freeze_immune_entity_types");
+                        let a = c.aim();
+                        a.in_powder_snow = true;
+                        if !immune && seen & bit(1) == 0 {
+                            a.frozen_ticks = (a.frozen_ticks + 1).min(140 + 1);
+                        }
+                        seen |= bit(1);
+                    }
+                    "cactus" => seen |= bit(2),
+                    "fire" => seen |= bit(3),
+                    "soul_fire" => seen |= bit(4),
+                    "campfire" if prop(st, "lit") == Some("true") => seen |= bit(5),
+                    "soul_campfire" if prop(st, "lit") == Some("true") => seen |= bit(6),
+                    "wither_rose" => seen |= bit(7),
+                    "bubble_column" => {
+                        let drag = prop(st, "drag") == Some("true");
+                        let open = blocks::is_air(c.state(BlockPos::new(x, y + 1, z)));
+                        let m = c.mm();
+                        m.vy = match (open, drag) {
+                            (true, true) => (m.vy - 0.03).max(-0.9),
+                            (true, false) => (m.vy + 0.1).min(1.8),
+                            (false, true) => (m.vy - 0.03).max(-0.3),
+                            (false, false) => (m.vy + 0.06).min(0.7),
+                        };
+                        c.aim().fall_distance = 0.0;
+                    }
+                    _ if state_bits::fluid_kind(st) == 2 => {
+                        let top = y as f64 + state_bits::fluid_amount(st) as f64 / 9.0;
+                        if top > b.min[1] {
+                            seen |= bit(8);
+                        }
+                    }
+                    _ => {}
+                }
+            }
+        }
+    }
+    if seen == 0 {
+        return true;
+    }
+    let on = |i: u32| seen >> i & 1 != 0;
+    if on(0) && !c.hurt_me(1.0, "sweet_berry_bush") || on(2) && !c.hurt_me(1.0, "cactus") {
+        return false;
+    }
+    if !fire_immune {
+        let m = c.mm();
+        if on(3) || on(4) {
+            m.fire_ticks = m.fire_ticks.max(160);
+        }
+        if on(8) {
+            m.fire_ticks = m.fire_ticks.max(300);
+        }
+        for (i, dmg, kind) in [(3, 1.0, "in_fire"), (4, 2.0, "in_fire"), (5, 1.0, "campfire"), (6, 2.0, "campfire"), (8, 4.0, "lava")] {
+            if on(i) && !c.hurt_me(dmg, kind) {
+                return false;
+            }
+        }
+    }
+    if on(7) && c.difficulty() != 0 && !matches!(name, "wither" | "wither_skeleton") {
+        let (id, now) = (c.id, c.now);
+        let _ = now;
+        c.rt.add_effect(c.g, id, effect_id::WITHER, 0, 40);
+    }
+    true
+}
+
+/// `LivingEntity.pushEntities`
+fn push_entities(c: &mut Cx) {
+    let name = c.name();
+    if matches!(name, "bat") || matches!(name, "creaking" | "warden") && !matches!(c.ai().special, Special::None) {
+        return;
+    }
+    let bb = c.bb();
+    let near: Vec<Ent> = c.mobs_in(&bb).chain(c.players().filter(|p| !p.spectator() && p.alive && p.bb().intersects(&bb))).take(32).collect();
+    if near.is_empty() {
+        return;
+    }
+    let cram = c.g.gamerules.get_int(crate::vanilla::gamerules::rule::MAX_ENTITY_CRAMMING);
+    if cram > 0 && near.len() as i32 > cram - 1 && c.rng().int(4) == 0 && !c.hurt_me(6.0, "cramming") {
+        return;
+    }
+    // Paper: at most 8 collisions per entity and tick
+    for e in near.into_iter().take(8) {
+        if e.player && matches!(name, "parrot") {
+            continue;
+        }
+        if name == "iron_golem" && !e.player {
+            super::special::golem_bump(c, &e);
+        }
+        let (mut dx, mut dz) = (c.m().x - e.x, c.m().z - e.z);
+        let max = dx.abs().max(dz.abs());
+        if max >= 0.01f32 as f64 {
+            let d = max.sqrt();
+            dx /= d;
+            dz /= d;
+            let k = (1.0 / d).min(1.0) * 0.05f32 as f64;
+            dx *= k;
+            dz *= k;
+            // entity.push(this): the other one moves away, this one back
+            if !e.player {
+                if let Some(i) = super::index_of(c.g, e.id) {
+                    c.g.mobs[i].vx -= dx;
+                    c.g.mobs[i].vz -= dz;
+                }
+            }
+            let m = c.mm();
+            m.vx += dx;
+            m.vz += dz;
+        }
+        if e.player {
+            super::special::touch_player(c, &e);
+            if !c.sync() {
+                return;
+            }
+        }
+    }
+}
+
+impl Cx<'_> {
+    /// `makeStuckInBlock`
+    pub fn stuck(&mut self, by: [f64; 3]) {
+        let a = self.aim();
+        a.fall_distance = 0.0;
+        a.stuck = by;
+    }
+
+    /// Damage without an attacker; false when it killed the mob.
+    pub fn hurt_me(&mut self, amount: f32, kind: &str) -> bool {
+        let r = self.rt.hurt_mob_at(self.g, self.i, amount, damage_id(kind), None);
+        if r.died {
+            let seed = self.rng().next();
+            self.rt.kill_mob_locked(self.g, self.i, None, 0, seed, self.interner);
+            return false;
+        }
+        true
+    }
+
+    /// `isInRain`: raining on the feet or the head.
+    pub fn in_rain(&self) -> bool {
+        self.g.raining && self.dim == atomic_world::Dimension::Overworld && {
+            let b = self.block();
+            self.sky(b) || self.sky(BlockPos::new(b.x, (self.m().y + self.dims().1).floor() as i32, b.z))
+        }
+    }
+
+    /// Hit another living entity; true when it took damage.
+    pub fn hurt(&mut self, e: &Ent, amount: f32, kind: &str) -> bool {
+        let p = self.pos();
+        if e.player {
+            let (dx, dz) = (e.x - p[0], e.z - p[2]);
+            let len = (dx * dx + dz * dz).sqrt().max(1.0e-4);
+            let kb = (dx / len * 0.4, 0.4, dz / len * 0.4);
+            return self.rt.damage_player_locked(self.g, e.id, amount, damage_id(kind), Some(self.id), Some(kb));
+        }
+        let Some(i) = super::index_of(self.g, e.id) else { return false };
+        let r = self.rt.hurt_mob_at(self.g, i, amount, damage_id(kind), Some((self.id, p[0], p[2])));
+        if r.died {
+            let seed = self.rng().next();
+            self.rt.kill_mob_locked(self.g, i, Some(self.id), 0, seed, self.interner);
+            self.sync();
+        }
+        r.hurt
+    }
+
+    /// `Mob.doHurtTarget`
+    pub fn attack(&mut self, e: &Ent) -> bool {
+        let mut f = self.attr(attr::ATTACK_DAMAGE) as f32;
+        if let MobExtra::Slime { size } = self.m().extra {
+            f = size as f32;
+        }
+        let kind = if self.name() == "bee" { "sting" } else { "mob_attack" };
+        if !self.hurt(e, f, kind) {
+            return false;
+        }
+        let kb = self.attr(attr::ATTACK_KNOCKBACK);
+        if kb > 0.0 {
+            let yaw = self.m().yaw * RAD;
+            self.knock(e.id, kb * 0.5, sin(yaw) as f64, -cos(yaw) as f64);
+            let m = self.mm();
+            m.vx *= 0.6;
+            m.vz *= 0.6;
+        }
+        true
+    }
+
+    /// `LivingEntity.knockback` on another entity.
+    pub fn knock(&mut self, id: i32, strength: f64, x: f64, z: f64) {
+        if let Some(i) = super::index_of(self.g, id) {
+            let on_ground = self.g.mobs[i].ai.as_ref().is_none_or(|a| a.on_ground);
+            crate::vanilla::cmd_misc::mob_knockback(&mut self.g.mobs[i], on_ground, strength, x, z);
+        } else if let Some(p) = self.g.players.get(&id) {
+            let len = (x * x + z * z).sqrt().max(1.0e-5);
+            let (vx, vz) = (-x / len * strength, -z / len * strength);
+            let _ = p.tx.try_send(encode_set_entity_motion(id, vx, if p.on_ground { strength.min(0.4) } else { 0.0 }, vz, self.rt.compression()));
+        }
+    }
+
+    /// `swing(MAIN_HAND)`
+    pub fn swing(&mut self) {
+        let id = self.id;
+        self.aim().swing = 6;
+        let p = atomic_protocol::types::build_packet(atomic_protocol::ids::play_cb::ANIMATE, self.rt.compression(), |w| {
+            w.write_varint(id);
+            w.write_u8(0);
+        });
+        self.g.broadcast_dim(self.dim, p);
+    }
+}

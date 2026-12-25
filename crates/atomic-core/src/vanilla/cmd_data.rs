@@ -68,11 +68,85 @@ pub fn apply_mob_nbt(mob: &mut WorldMob, nbt: &Compound) {
     if let Some(h) = nbt.get("Health").and_then(Tag::as_f64) {
         mob.health = h as f32;
     }
-    if let Some(age) = nbt.get("Age").and_then(Tag::as_f64) {
+    let num = |k: &str| nbt.get(k).and_then(Tag::as_f64);
+    let on = |k: &str| num(k).is_some_and(|v| v != 0.0);
+    if let Some(age) = num("Age") {
+        mob.age = age as i32;
         mob.is_baby = age < 0.0;
     }
-    if let (Some(sh), MobExtra::Sheep { sheared }) = (nbt.get("Sheared").and_then(Tag::as_f64), &mut mob.extra) {
+    mob.is_baby |= on("IsBaby");
+    if let Some(v) = num("InLove") {
+        mob.love_ticks = v.clamp(0.0, 65535.0) as u16;
+    }
+    if let (Some(sh), MobExtra::Sheep { sheared }) = (num("Sheared"), &mut mob.extra) {
         *sheared = sh != 0.0;
+    }
+    if let Some(v) = num("Color") {
+        mob.color = v as u8 & 15;
+    }
+    if let Some(v) = num("Fire") {
+        mob.fire_ticks = v.clamp(0.0, 32767.0) as u16;
+    }
+    if let Some(v) = num("AngerTime") {
+        mob.anger_ticks = v.clamp(0.0, 32767.0) as u16;
+    }
+    if let Some(v) = num("EggLayTime") {
+        mob.egg_time = v as i32;
+    }
+    mob.sitting |= on("Sitting");
+    mob.charged |= on("powered");
+    mob.player_created |= on("PlayerCreated");
+    if let Some(s) = nbt.get("carriedBlockState").and_then(Tag::as_compound).and_then(super::entity_nbt::block_state_from_nbt) {
+        mob.carried = s;
+    }
+    if let Some(Tag::IntArray(a)) = nbt.get("Owner") {
+        if a.len() == 4 {
+            let u = a.iter().fold(0u128, |u, v| u << 32 | *v as u32 as u128);
+            mob.owner_uuid = Some(Uuid::from_u128(u));
+            mob.extra = MobExtra::Tamed { owner_eid: -1 };
+        }
+    }
+    if let Some(Tag::Compound(e)) = nbt.get("equipment") {
+        let mut items = [ItemStack::EMPTY; 6];
+        for (k, slot) in ["mainhand", "offhand", "feet", "legs", "chest", "head"].iter().enumerate() {
+            if let Some(s) = e.get(slot).and_then(Tag::as_compound).and_then(item_from_nbt) {
+                items[k] = s;
+            }
+        }
+        mob.equipment = items.iter().any(|i| !i.is_empty()).then(|| Box::new(items));
+        if e.get("saddle").is_some() {
+            mob.extra = MobExtra::Saddled { owner_eid: None, rider_eid: None };
+        }
+    }
+    if let Some(Tag::List(l)) = nbt.get("attributes") {
+        use super::attributes as at;
+        for a in l.iter().filter_map(Tag::as_compound) {
+            let Some(id) = a.get("id").and_then(Tag::as_str).and_then(at::attr_id) else { continue };
+            let o = at::get_mut(&mut mob.ext_mut().attributes, id);
+            o.base = a.get("base").and_then(Tag::as_f64).or(o.base);
+            if let Some(Tag::List(ms)) = a.get("modifiers") {
+                o.modifiers = ms
+                    .iter()
+                    .filter_map(Tag::as_compound)
+                    .filter_map(|m| {
+                        Some(at::Modifier {
+                            id: m.get("id")?.as_str()?.to_string(),
+                            amount: m.get("amount")?.as_f64()?,
+                            op: at::Op::parse(m.get("operation")?.as_str()?)?,
+                        })
+                    })
+                    .collect();
+            }
+        }
+    }
+    if let Some(Tag::List(l)) = nbt.get("active_effects") {
+        for e in l.iter().filter_map(Tag::as_compound) {
+            let Some(name) = e.get("id").and_then(Tag::as_str) else { continue };
+            let name = name.strip_prefix("minecraft:").unwrap_or(name);
+            let Some(def) = atomic_data::STATUS_EFFECTS.iter().find(|d| d.name == name) else { continue };
+            let n = |k: &str, d: f64| e.get(k).and_then(Tag::as_f64).unwrap_or(d);
+            mob.ext_mut().effects.add(def.id, n("amplifier", 0.0) as u8, n("duration", 0.0) as i32);
+        }
     }
     let flag = |k: &str| nbt.get(k).and_then(Tag::as_f64).map(|v| v != 0.0);
     let keys = ["NoAI", "PersistenceRequired", "Silent", "NoGravity", "Glowing", "Invulnerable", "CustomNameVisible"];
@@ -589,12 +663,16 @@ impl TenantRuntime {
                 mob.vy = motion.1;
                 mob.vz = motion.2;
                 apply_mob_nbt(&mut mob, nbt);
-                g.broadcast_dim(dim, encode_spawn_entity(eid, uuid, mob.entity_type(), pos.0, pos.1, pos.2, mob.yaw, 0.0, comp));
+                // SummonCommand: finalizeSpawn unless there is any NBT
+                if nbt.is_empty() {
+                    let mut r = crate::mob::Rng(uuid.as_u128() as u64);
+                    crate::mob::spawner::finalize(&mut mob, g.settings.difficulty, None, &mut r);
+                }
                 display = match mob.custom_name() {
                     Some(n) => Text::lit(n.to_string()),
                     None => Text::tr(format!("entity.minecraft.{tname}"), vec![]),
                 };
-                g.mobs.push(mob);
+                self.add_mob(g, mob);
             }
         }
         Some(display)

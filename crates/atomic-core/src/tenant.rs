@@ -23,11 +23,10 @@ use crate::inventory::{
     FurnaceState, HopperState, MerchantSession, OpenWindow, OpenWindowKind, PlayerInventory,
 };
 use crate::mob_ai::{
-    resolve_mob_ground_y, step_mob_compositional, ActiveRaid, AiGoal, AiPlayerTarget,
-    AreaEffectCloud, ArrowProjectile, DroppedItemEntity, MobExtra, MobStepEvent, PrimedTntEntity,
+    ActiveRaid,
+    AreaEffectCloud, ArrowProjectile, DroppedItemEntity, MobExtra, PrimedTntEntity,
     ProjectileKind, VehicleEntity, VehicleKind, WorldMob,
 };
-use crate::pathfinding;
 use crate::panel::{now_epoch, AccessLists, ConsoleLine, TenantSettings};
 use crate::survival_persist::{
     build_player_survival_record, hydrate_block_entities, serialize_block_entities,
@@ -101,6 +100,9 @@ pub struct ConnectedPlayer {
     pub portal_cooldown: u16,
     pub respawn: Option<crate::vanilla::respawn::RespawnConfig>,
     pub sleep: crate::vanilla::respawn::Sleep,
+    /// `lastHurtByMob` and `lastHurtMob` with their times.
+    pub last_hurt_by: Option<(i32, u64)>,
+    pub last_hurt_mob: Option<(i32, u64)>,
     /// Ticks left until a silent client counts as loaded (`clientLoadedTimeoutTimer`, 0 = loaded).
     pub client_wait: u8,
     pub last_attack_tick: u64,
@@ -297,8 +299,6 @@ pub struct TenantInner {
     pub exec_source: Option<crate::vanilla::args::Source>,
     /// Cross-dimension player teleports requested by commands; applied after the lock is released.
     pub pending_dim_teleports: Vec<(i32, Dimension, (f64, f64, f64), (f32, f32))>,
-    /// Ambient animals still to be placed around spawn when the first player joins.
-    pub ambient_pending: bool,
     /// Vanilla scoreboard (empty = no heap).
     pub scoreboard: crate::vanilla::cmd_misc::Scoreboard,
     /// Vanilla block-entity NBT AtomicMC has no dedicated field for (custom names, locks).
@@ -307,6 +307,9 @@ pub struct TenantInner {
     pub campfires: FxHashSet<(Dimension, BlockPos)>,
     /// Entities of types without a dedicated simulation (see [`crate::mob_ai::GenericEntity`]).
     pub generic_entities: Vec<crate::mob_ai::GenericEntity>,
+    /// Chunks whose first animals and structure mobs have been placed.
+    pub populated: crate::mob::spawner::Populated,
+    pub dying: Vec<crate::mob::life::Dying>,
 }
 
 impl TenantInner {
@@ -475,6 +478,7 @@ impl TenantInner {
                 .collect(),
             gamerules: self.gamerules.non_default(),
             world_spawn: self.world_spawn,
+            populated: self.populated.save(),
         }
     }
 }
@@ -570,6 +574,10 @@ impl TenantRuntime {
         let mut block_entities = FxHashMap::default();
         let mut offline_survival = FxHashMap::default();
         let world_spawn = survival_save.as_ref().and_then(|s| s.world_spawn);
+        let populated = crate::mob::spawner::Populated::load(
+            spawn_ambient_mobs && settings.ambient_mobs,
+            survival_save.as_ref().map_or(&[], |s| &s.populated),
+        );
 
         if let Some(sv) = survival_save {
             block_entities = hydrate_block_entities(&sv.block_entities);
@@ -600,10 +608,6 @@ impl TenantRuntime {
             }
         }
 
-        let ambient_pending = spawn_ambient_mobs
-            && settings.ambient_mobs
-            && settings.spawn_animals
-            && saved_entities.is_empty();
         let mobs = Vec::new();
 
         let host = meta.host.clone();
@@ -666,7 +670,8 @@ impl TenantRuntime {
                 block_entity_extra: FxHashMap::default(),
                 campfires: FxHashSet::default(),
                 generic_entities: Vec::new(),
-                ambient_pending,
+                populated,
+                dying: Vec::new(),
             }),
         });
         if !saved_entities.is_empty() || !saved_be_extra.is_empty() || !saved_rules.is_empty() {
@@ -679,6 +684,10 @@ impl TenantRuntime {
 
     pub fn online_players(&self) -> usize {
         self.online_count.load(Ordering::Relaxed) as usize
+    }
+
+    pub(crate) fn compression(&self) -> Option<usize> {
+        self.compression
     }
 
     pub(crate) fn alloc_entity_id(&self) -> i32 {
@@ -704,24 +713,6 @@ impl TenantRuntime {
         let w = guard.world_for_mut(source.dim);
         for (c, b) in core.into_iter().zip(bases) {
             w.pinned.insert(c, b);
-        }
-        if std::mem::take(&mut guard.ambient_pending) {
-            for (i, name) in ["pig", "cow"].into_iter().enumerate() {
-                let (x, z) = (spawn.x + i as i32 * 6 - 3, spawn.z + 4);
-                let y = guard.world.height(HeightmapKind::MotionBlockingNoLeaves, x, z);
-                let key = format!("{}:mob:{i}", self.tenant_hash);
-                let mut mob = WorldMob::new(
-                    self.alloc_entity_id(),
-                    Uuid::new_v3(&Uuid::NAMESPACE_OID, key.as_bytes()),
-                    atomic_data::entity_id_by_name(name).unwrap_or(95),
-                    Dimension::Overworld,
-                    x as f64 + 0.5,
-                    y as f64,
-                    z as f64 + 0.5,
-                );
-                mob.move_timer = (20 + i * 17) as u16;
-                guard.mobs.push(mob);
-            }
         }
     }
 
@@ -904,17 +895,7 @@ impl TenantRuntime {
 
         for mob in &guard.mobs {
             if mob.dimension == dimension {
-                header_packets.push(encode_spawn_entity(
-                    mob.entity_id,
-                    mob.uuid,
-                    mob.entity_type(),
-                    mob.x,
-                    mob.y,
-                    mob.z,
-                    mob.yaw,
-                    0.0,
-                    comp,
-                ));
+                header_packets.extend(self.mob_spawn_packets(mob));
             }
         }
 
@@ -985,6 +966,11 @@ impl TenantRuntime {
             "INFO",
             format!("{username} joined {} (entity #{entity_id})", dimension.registry_name()),
         );
+        for m in guard.mobs.iter_mut().filter(|m| m.owner_uuid == Some(uuid)) {
+            if let MobExtra::Tamed { owner_eid } = &mut m.extra {
+                *owner_eid = entity_id;
+            }
+        }
         guard.players.insert(
             entity_id,
             ConnectedPlayer {
@@ -1010,6 +996,8 @@ impl TenantRuntime {
                 portal_cooldown: 40,
                 respawn: restored_respawn,
                 sleep: Default::default(),
+                last_hurt_by: None,
+                last_hurt_mob: None,
                 client_wait: crate::vanilla::respawn::CLIENT_LOAD_TIMEOUT,
                 last_attack_tick: 0,
                 dig: DigState::default(),
@@ -2803,7 +2791,7 @@ impl TenantRuntime {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn spawn_projectile_locked(
+    pub(crate) fn spawn_projectile_locked(
         &self,
         guard: &mut TenantInner,
         shooter_id: i32,
@@ -4078,6 +4066,9 @@ impl TenantRuntime {
         if !outcome.applied {
             return false;
         }
+        if let (Some(a), Some(p)) = (attacker_eid, guard.players.get_mut(&target_eid)) {
+            p.last_hurt_by = Some((a, now));
+        }
         if guard.players.get(&target_eid).is_some_and(|p| p.sleep.bed.is_some()) {
             let interner = self.interner.clone();
             self.wake_up(guard, target_eid, true, true, &interner);
@@ -4485,6 +4476,7 @@ impl TenantRuntime {
                     || (mname == "horse" && matches!(held_name, "apple" | "golden_apple" | "wheat"));
                 if is_tame_item && !matches!(guard.mobs[idx].extra, MobExtra::Tamed { .. }) {
                     guard.mobs[idx].extra = MobExtra::Tamed { owner_eid: attacker_eid };
+                    guard.mobs[idx].owner_uuid = guard.players.get(&attacker_eid).map(|p| p.uuid);
                     let meid = guard.mobs[idx].entity_id;
                     if gamemode == 0 {
                         if let Some(p) = guard.players.get_mut(&attacker_eid) {
@@ -4504,12 +4496,11 @@ impl TenantRuntime {
                     return;
                 }
 
-                let (etype, mx, my, mz, can_feed, is_sheep_shear) = {
+                let (mx, my, mz, can_feed, is_sheep_shear) = {
                     let m = &guard.mobs[idx];
                     let shear = held_item.item_id == items::SHEARS
                         && matches!(m.extra, MobExtra::Sheep { sheared: false });
                     (
-                        m.entity_type_id,
                         m.x,
                         m.y,
                         m.z,
@@ -4544,27 +4535,6 @@ impl TenantRuntime {
                                 comp,
                             ));
                         }
-                    }
-                    // Look for a nearby partner of the same entity_type_id in love -> spawn baby!
-                    let partner_idx = guard.mobs.iter().enumerate().position(|(i, other)| {
-                        i != idx
-                            && other.dimension == dim
-                            && other.entity_type_id == etype
-                            && other.love_ticks > 0
-                            && (other.x - mx).powi(2) + (other.z - mz).powi(2) <= 64.0
-                    });
-                    if let Some(pidx) = partner_idx {
-                        guard.mobs[idx].love_ticks = 0;
-                        guard.mobs[pidx].love_ticks = 0;
-                        let eid = self.alloc_entity_id();
-                        let uuid = Uuid::new_v4();
-                        let mut baby = WorldMob::new(eid, uuid, etype, dim, mx, my, mz);
-                        baby.is_baby = true;
-                        guard.broadcast_dim(
-                            dim,
-                            encode_spawn_entity(eid, uuid, baby.entity_type(), mx, my, mz, 0.0, 0.0, comp),
-                        );
-                        guard.mobs.push(baby);
                     }
                 }
             }
@@ -4820,105 +4790,6 @@ impl TenantRuntime {
 
     /// Vanilla mob death: death event, loot (gated by `doMobLoot`), XP to the killing player,
     /// slime splitting and boss specials. `attacker` is `None` for `/kill` and environmental deaths.
-    pub(crate) fn kill_mob_locked(
-        &self,
-        guard: &mut TenantInner,
-        idx: usize,
-        attacker: Option<i32>,
-        looting_lvl: u8,
-        dmg_seed: u64,
-        interner: &SectionInterner,
-    ) {
-        let comp = self.compression;
-        let do_mob_loot = guard.gamerules.get_bool(crate::vanilla::gamerules::rule::DO_MOB_LOOT);
-        let dead = guard.mobs.remove(idx);
-        let dim = dead.dimension;
-            guard.broadcast_dim(dim, encode_entity_event(dead.entity_id, 3, comp));
-            guard.broadcast_dim(dim, encode_remove_entities(&[dead.entity_id], comp));
-            // Ender Dragon death: place Dragon Egg on End Fountain + activate End Exit Portal + 12,000 XP!
-            if dead.def().name == "ender_dragon" {
-                if let Some(egg_st) = atomic_data::default_state_by_name("dragon_egg") {
-                    let egg_pos = BlockPos::new(0, 68, 0);
-                    let _ = guard.world_for_mut(dim).set_block_raw(egg_pos, egg_st, interner);
-                    guard.broadcast_dim(dim, encode_block_update(egg_pos, egg_st as i32, comp));
-                }
-                for dx in -1..=1 {
-                    for dz in -1..=1 {
-                        if dx == 0 && dz == 0 {
-                            continue;
-                        }
-                        let ep = BlockPos::new(dx, 64, dz);
-                        let _ = guard.world_for_mut(dim).set_block_raw(ep, blocks::END_PORTAL, interner);
-                        guard.broadcast_dim(dim, encode_block_update(ep, blocks::END_PORTAL as i32, comp));
-                    }
-                }
-                if let Some(p) = attacker.and_then(|a| guard.players.get_mut(&a)) {
-                    p.vitals.add_xp(12_000);
-                    let _ = p.tx.try_send(encode_set_experience(
-                        p.vitals.xp_progress,
-                        p.vitals.xp_level,
-                        p.vitals.xp_total,
-                        comp,
-                    ));
-                }
-            } else if dead.def().name == "wither" {
-                if let Some(ns_id) = atomic_data::item_id_by_name("nether_star") {
-                    self.spawn_dropped_item_locked(
-                        guard,
-                        dim,
-                        ItemStack::new(ns_id as i32, 1),
-                        dead.x,
-                        dead.y + 0.5,
-                        dead.z,
-                    );
-                }
-            }
-            // Slime / Magma Cube death splitting!
-            if let MobExtra::Slime { size } = dead.extra {
-                if size > 1 {
-                    let child_size = size / 2;
-                    for off in [-0.5f64, 0.5f64] {
-                        let ceid = self.alloc_entity_id();
-                        let cuuid = Uuid::new_v4();
-                        let child = WorldMob::new_slime_child(
-                            ceid,
-                            cuuid,
-                            dead.entity_type_id,
-                            dim,
-                            dead.x + off,
-                            dead.y + 0.2,
-                            dead.z - off,
-                            child_size,
-                        );
-                        guard.broadcast_dim(
-                            dim,
-                            encode_spawn_entity(
-                                ceid,
-                                cuuid,
-                                child.entity_type(),
-                                child.x,
-                                child.y,
-                                child.z,
-                                0.0,
-                                0.0,
-                                comp,
-                            ),
-                        );
-                        guard.mobs.push(child);
-                    }
-                }
-            }
-            let (drops, xp) = dead.roll_death_drops(attacker.is_some(), looting_lvl, dmg_seed);
-            let drops = if do_mob_loot { drops } else { Vec::new() };
-            for drop_item in drops {
-                self.spawn_dropped_item_locked(guard, dim, drop_item, dead.x, dead.y + 0.3, dead.z);
-            }
-            // LivingEntity.dropExperience: orbs at the mob (killed by a player, doMobLoot)
-            if attacker.is_some_and(|a| guard.players.contains_key(&a)) && do_mob_loot && xp > 0 {
-                self.award_xp_locked(guard, dim, (dead.x, dead.y, dead.z), xp);
-            }
-    }
-
     /// Handle `CLIENT_COMMAND (0x0B)`: action 0 = PerformRespawn!
     pub fn handle_client_command(&self, entity_id: i32, action: i32) {
         if action != 0 {
@@ -5563,114 +5434,6 @@ impl TenantRuntime {
                     i += 1;
                 }
             }
-        }
-    }
-
-    /// `Entity.baseTick` fire handling for mobs: water extinguishes, fire-immune mobs shed 4
-    /// ticks per tick, others take 1.0 `on_fire` damage every 20 ticks of fire.
-    fn mob_fire_tick_locked(&self, guard: &mut TenantInner, tick: u64, interner: &SectionInterner) {
-        let burning: Vec<i32> = guard.mobs.iter().filter(|m| m.fire_ticks > 0).map(|m| m.entity_id).collect();
-        for eid in burning {
-            let Some(i) = guard.mobs.iter().position(|m| m.entity_id == eid) else { continue };
-            let (x, y, z, dim, immune) = {
-                let m = &guard.mobs[i];
-                (m.x, m.y, m.z, m.dimension, m.def().flags & entity_flags::FIRE_IMMUNE != 0)
-            };
-            let feet = guard
-                .world_for(dim)
-                .map(|w| w.get_block(BlockPos::new(x.floor() as i32, y.floor() as i32, z.floor() as i32)))
-                .unwrap_or(blocks::AIR);
-            if blocks::is_water_or_waterlogged(feet) {
-                guard.mobs[i].fire_ticks = 0;
-                continue;
-            }
-            if immune {
-                let m = &mut guard.mobs[i];
-                m.fire_ticks = m.fire_ticks.saturating_sub(4);
-                continue;
-            }
-            let ft = guard.mobs[i].fire_ticks;
-            if ft % 20 == 0 && !blocks::is_lava(feet) {
-                let r = self.hurt_mob_at(guard, i, 1.0, damage_type_id::ON_FIRE, None);
-                if r.died {
-                    self.kill_mob_locked(guard, i, None, 0, tick ^ eid as u64, interner);
-                    continue;
-                }
-            }
-            guard.mobs[i].fire_ticks = ft - 1;
-        }
-    }
-
-    /// Per-tick mob checks that vanilla runs for every mob regardless of `NoAI`:
-    /// `Mob.checkDespawn` (non-persistent mobs > 128 blocks from every player) and the
-    /// daylight ignition of sun-sensitive undead (`Mob.isSunBurnTick` -> `igniteForSeconds(8)`).
-    fn despawn_and_sunburn_locked(&self, guard: &mut TenantInner, tick: u64) {
-        if guard.mobs.is_empty() {
-            return;
-        }
-        let comp = self.compression;
-        let players: Vec<(Dimension, f64, f64, f64)> = guard
-            .players
-            .values()
-            .filter(|p| p.gamemode != 3)
-            .map(|p| (p.dimension, p.x, p.y, p.z))
-            .collect();
-        let mut despawned: Vec<(Dimension, i32)> = Vec::new();
-        guard.mobs.retain(|m| {
-            let persistent = m.ext.as_ref().is_some_and(|x| x.persistence_required);
-            if persistent {
-                return true;
-            }
-            let nearest = players
-                .iter()
-                .filter(|p| p.0 == m.dimension)
-                .map(|p| (p.1 - m.x).powi(2) + (p.2 - m.y).powi(2) + (p.3 - m.z).powi(2))
-                .fold(f64::INFINITY, f64::min);
-            if nearest.is_finite() && nearest > 128.0 * 128.0 && remove_when_far_away(m) {
-                despawned.push((m.dimension, m.entity_id));
-                return false;
-            }
-            true
-        });
-        for (dim, eid) in despawned {
-            guard.broadcast_dim(dim, encode_remove_entities(&[eid], comp));
-        }
-
-        // Level.isBrightOutside: skyDarken < 4 (Level.updateSkyBrightness)
-        let (sky_darken, _) = sky_darken_and_angle(guard);
-        let rain = if guard.raining { 1.0 } else { 0.0 };
-        if sky_darken >= 4 {
-            return;
-        }
-        let TenantInner { mobs, world, .. } = &mut *guard;
-        for m in mobs.iter_mut() {
-            if m.dimension != Dimension::Overworld
-                || m.def().flags & entity_flags::BURNS_IN_DAYLIGHT == 0
-                || m.health <= 0.0
-            {
-                continue;
-            }
-            // getLightLevelDependentMagicValue at the eye with an open sky column
-            let raw = (15 - sky_darken).max(0) as f32 / 15.0;
-            let f = raw / (4.0 - 3.0 * raw);
-            let roll = rnd_unit(tick ^ ((m.entity_id as u64) << 21) ^ 0x50_4E) as f32;
-            if !(f > 0.5 && roll * 30.0 < (f - 0.4) * 2.0) {
-                continue;
-            }
-            let eye_y = m.y + m.def().eye_height as f64 * if m.is_baby { 0.5 } else { 1.0 };
-            let eye = BlockPos::new(m.x.floor() as i32, eye_y.floor() as i32, m.z.floor() as i32);
-            let here = world.get_block(eye);
-            if blocks::is_water_or_waterlogged(here) {
-                continue;
-            }
-            // LevelReader.canSeeSky: sky light 15 at the eye (fully transparent column above)
-            let top = Dimension::Overworld.max_y();
-            let open = ((eye.y + 1)..=top).all(|y| atomic_world::lighting::light_opacity(world.get_block(BlockPos::new(eye.x, y, eye.z))) == 0);
-            if !open || guard_raining_at(rain) {
-                continue;
-            }
-            // A helmet takes the damage instead (not tracked on AtomicMC mobs yet).
-            m.fire_ticks = m.fire_ticks.max(160);
         }
     }
 
@@ -6442,7 +6205,8 @@ impl TenantRuntime {
         let server_tick = guard.tick_rate.server_ticks;
         // ServerGamePacketListenerImpl.tick -> PlayerChunkSender.sendNextChunks (every server tick)
         {
-            let TenantInner { players, world, nether_world, end_world, .. } = &mut *guard;
+            let mut fresh: Vec<(Dimension, ChunkPos)> = Vec::new();
+            let TenantInner { players, world, nether_world, end_world, populated, .. } = &mut *guard;
             for p in players.values_mut() {
                 if p.chunk_sender.pending.is_empty() && p.chunk_sender.waiting.is_empty() {
                     continue;
@@ -6460,8 +6224,12 @@ impl TenantRuntime {
                 };
                 p.chunk_sender.poll_generation(p.center_chunk, w);
                 let Some(batch) = p.chunk_sender.next_batch(p.center_chunk) else { continue };
+                fresh.extend(batch.iter().filter(|c| !populated.has(p.dimension, **c)).map(|c| (p.dimension, *c)));
                 let snaps = batch.into_iter().map(|c| (c, w.snapshot_chunk_overlay(c))).collect();
                 chunk_jobs.push((p.tx.clone(), w.source.clone(), snaps));
+            }
+            for (dim, c) in fresh {
+                self.populate_chunk(&mut guard, dim, c);
             }
         }
         self.tick_night_skip(&mut guard, interner);
@@ -6520,6 +6288,8 @@ impl TenantRuntime {
                 }
             }
         }
+
+        self.tick_spawning(&mut guard, global_tick);
 
         self.tick_campfires(&mut guard, interner);
         self.tick_using(&mut guard, interner);
@@ -6885,9 +6655,6 @@ impl TenantRuntime {
                 m.invulnerable_ticks -= 1;
             }
         }
-        // Entity.baseTick fire, Mob.checkDespawn (hard range 128) and Mob.isSunBurnTick.
-        self.mob_fire_tick_locked(&mut guard, global_tick, interner);
-        self.despawn_and_sunburn_locked(&mut guard, global_tick);
         // Entity.checkBelowWorld: living entities below minY - 64 take 4.0 out_of_world damage
         // per tick; everything else is discarded.
         {
@@ -6913,353 +6680,10 @@ impl TenantRuntime {
             }
         }
 
-        // 5. Compositional Data-Driven Mob AI (ALL 151 MC 1.21.8 entity types via EntityTypeDef flags + goals!)
+        // 5. Mobs, then vehicles
         {
             let t0 = Instant::now();
-            let diff = guard.settings.difficulty;
-            let tod = guard.meta.time_of_day.rem_euclid(24_000);
-            let is_night = (13_000..=23_000).contains(&tod);
-
-            // Nighttime hostile spawning near survival players (capped at 6 mobs/tenant for density!)
-            if is_night
-                && diff > 0
-                && guard.settings.spawn_monsters
-                && guard.mobs.len() < 6
-                && global_tick % 200 == 0
-            {
-                if let Some((dim, px, pz)) = guard
-                    .players
-                    .values()
-                    .find(|p| p.gamemode == 0 && p.dimension == Dimension::Overworld)
-                    .map(|p| (p.dimension, p.x, p.z))
-                {
-                    let h = global_tick.wrapping_mul(6364136223846793005) ^ self.tenant_hash;
-                    let pool = ["zombie", "skeleton", "creeper", "spider", "enderman", "witch"];
-                    let chosen_name = pool[(h as usize) % pool.len()];
-                    if let Some(etype_id) = atomic_data::entity_id_by_name(chosen_name) {
-                        let angle = ((h >> 8) & 0xFF) as f64 / 256.0 * std::f64::consts::TAU;
-                        let mx = px + angle.cos() * 14.0;
-                        let mz = pz + angle.sin() * 14.0;
-                        let (bx, bz) = (mx.floor() as i32, mz.floor() as i32);
-                        let my = guard.world.height(HeightmapKind::MotionBlockingNoLeaves, bx, bz) as f64;
-                        let spawn_bp = BlockPos::new(mx.floor() as i32, my.floor() as i32, mz.floor() as i32);
-                        let blk_light = guard
-                            .world_for(dim)
-                            .map(|w| atomic_world::lighting::sample_light_at(w, spawn_bp).1)
-                            .unwrap_or(0);
-                        if blk_light == 0 && my > dim.min_y() as f64 {
-                            let eid = self.alloc_entity_id();
-                            let uuid = Uuid::new_v4();
-                            let mob = WorldMob::new(eid, uuid, etype_id, dim, mx, my, mz);
-                            guard.broadcast_dim(
-                                dim,
-                                encode_spawn_entity(eid, uuid, mob.entity_type(), mx, my, mz, 0.0, 0.0, comp),
-                            );
-                            guard.mobs.push(mob);
-                        }
-                    }
-                }
-            }
-
-            if !guard.mobs.is_empty() && (global_tick % 2 == 0) {
-                let player_targets: Vec<AiPlayerTarget> = guard
-                    .players
-                    .values()
-                    .map(|p| AiPlayerTarget {
-                        entity_id: p.entity_id,
-                        dimension: p.dimension,
-                        x: p.x,
-                        y: p.y,
-                        z: p.z,
-                        held_item_id: p.inventory.hotbar_slot(p.held_slot).item_id,
-                        valid_survival: p.gamemode == 0 && !p.vitals.is_dead,
-                    })
-                    .collect();
-
-                let mut mob_pkts: Vec<(Dimension, Bytes)> = Vec::new();
-                let mut ai_events: Vec<MobStepEvent> = Vec::new();
-                let seed = guard.meta.seed;
-
-                for idx in 0..guard.mobs.len() {
-                    // Vanilla `NoAI`: no goals/navigation (physics are handled separately).
-                    if guard.mobs[idx].no_ai() {
-                        continue;
-                    }
-                    let (dim, mx, my, mz, is_flying, is_aquatic) = {
-                        let m = &guard.mobs[idx];
-                        let fl = m.def().flags;
-                        (
-                            m.dimension,
-                            m.x,
-                            m.y,
-                            m.z,
-                            (fl & entity_flags::FLYING) != 0,
-                            (fl & entity_flags::AQUATIC) != 0,
-                        )
-                    };
-                    let foot_bp = BlockPos::new(mx.floor() as i32, my.floor() as i32, mz.floor() as i32);
-                    let foot_blk = guard
-                        .world_for(dim)
-                        .map(|w| w.get_block(foot_bp))
-                        .unwrap_or(blocks::AIR);
-                    let in_water = blocks::is_water(foot_blk);
-                    let sky_exposed = if !is_night
-                        && global_tick % 20 == 0
-                        && (guard.mobs[idx].def().flags & entity_flags::BURNS_IN_DAYLIGHT) != 0
-                    {
-                        guard
-                            .world_for(dim)
-                            .map(|w| atomic_world::lighting::sample_light_at(w, foot_bp).0 >= 15)
-                            .unwrap_or(true)
-                    } else {
-                        false
-                    };
-
-                    let alive = step_mob_compositional(
-                        idx,
-                        &mut guard.mobs[idx],
-                        &player_targets,
-                        diff,
-                        is_night,
-                        global_tick,
-                        seed,
-                        in_water,
-                        sky_exposed,
-                        &mut ai_events,
-                    );
-                    if !alive {
-                        continue;
-                    }
-
-                    let (vx, vy, vz, goal_target) = {
-                        let m = &guard.mobs[idx];
-                        let tgt = match m.goal {
-                            AiGoal::ChasePlayer { target_eid } => player_targets
-                                .iter()
-                                .find(|pt| pt.entity_id == target_eid && pt.dimension == dim)
-                                .map(|pt| (pt.x, pt.y, pt.z)),
-                            _ => None,
-                        };
-                        (m.vx, m.vy, m.vz, tgt)
-                    };
-                    if vx.abs() > 1e-4 || vz.abs() > 1e-4 || (is_flying && vy.abs() > 1e-4) {
-                        // Ground mobs chasing a player use bounded A* pathfinding around walls/lava
-                        // + swept axis-separated AABB collision resolution!
-                        let (step_vx, step_vz) = if !is_flying && !is_aquatic {
-                            let mut svx = vx;
-                            let mut svz = vz;
-                            if let Some((tx, ty, tz)) = goal_target {
-                                let cur_bp = BlockPos::new(mx.floor() as i32, my.floor() as i32, mz.floor() as i32);
-                                let tgt_bp = BlockPos::new(tx.floor() as i32, ty.floor() as i32, tz.floor() as i32);
-                                let direct_blocked = guard
-                                    .world_for(dim)
-                                    .map(|w| {
-                                        let probe = BlockPos::new(
-                                            (mx + vx * 2.5).floor() as i32,
-                                            my.floor() as i32,
-                                            (mz + vz * 2.5).floor() as i32,
-                                        );
-                                        let st = w.get_block(probe);
-                                        blocks::is_solid_collision(st) || blocks::is_lava(st)
-                                    })
-                                    .unwrap_or(false);
-                                if guard.mobs[idx].path_cooldown > 0 {
-                                    guard.mobs[idx].path_cooldown -= 1;
-                                }
-                                if (direct_blocked || !guard.mobs[idx].path.is_empty())
-                                    && guard.mobs[idx].path_cooldown == 0
-                                    && cur_bp != tgt_bp
-                                {
-                                    let clearance = (guard.mobs[idx].def().height.ceil() as i32).clamp(1, 3);
-                                    let fire_imm = (guard.mobs[idx].def().flags & entity_flags::FIRE_IMMUNE) != 0;
-                                    guard.mobs[idx].path_cooldown = 20;
-                                    if let Some(w) = guard.world_for(dim) {
-                                        let nodes = pathfinding::find_walk_path(w, cur_bp, tgt_bp, clearance, fire_imm, 64);
-                                        if !nodes.is_empty() {
-                                            guard.mobs[idx].path = nodes;
-                                        }
-                                    }
-                                }
-                                // Pop waypoints already reached
-                                while let Some(&wp) = guard.mobs[idx].path.first() {
-                                    let dx = wp.x as f64 + 0.5 - mx;
-                                    let dz = wp.z as f64 + 0.5 - mz;
-                                    if dx * dx + dz * dz < 0.35 {
-                                        guard.mobs[idx].path.remove(0);
-                                    } else {
-                                        break;
-                                    }
-                                }
-                                if let Some(&wp) = guard.mobs[idx].path.first() {
-                                    let speed = (vx * vx + vz * vz).sqrt().max(0.12);
-                                    let dx = wp.x as f64 + 0.5 - mx;
-                                    let dz = wp.z as f64 + 0.5 - mz;
-                                    let d = (dx * dx + dz * dz).sqrt().max(1e-4);
-                                    svx = (dx / d) * speed;
-                                    svz = (dz / d) * speed;
-                                    guard.mobs[idx].yaw = (-dx).atan2(dz).to_degrees() as f32;
-                                }
-                            } else if !guard.mobs[idx].path.is_empty() {
-                                guard.mobs[idx].path.clear();
-                            }
-                            (svx, svz)
-                        } else {
-                            (vx, vz)
-                        };
-
-                        let (nx, new_y, nz) = if is_flying {
-                            (mx + step_vx, (my + vy).clamp(dim.min_y() as f64 + 2.0, 220.0), mz + step_vz)
-                        } else if is_aquatic && in_water {
-                            (mx + step_vx, my, mz + step_vz)
-                        } else if let Some(w) = guard.world_for(dim) {
-                            let cand_x = mx + step_vx;
-                            let cand_z = mz + step_vz;
-                            let cbx = cand_x.floor() as i32;
-                            let cby = my.floor() as i32;
-                            let cbz = cand_z.floor() as i32;
-                            // Fast-path open-ground check (2 block lookups); only invoke full 3D swept AABB when adjacent to solid obstacle!
-                            let open_ahead = !blocks::is_solid_collision(w.get_block(BlockPos::new(cbx, cby, cbz)))
-                                && !blocks::is_solid_collision(w.get_block(BlockPos::new(cbx, cby + 1, cbz)));
-                            if open_ahead {
-                                let gy = resolve_mob_ground_y(w, cand_x, my, cand_z).unwrap_or(my);
-                                (cand_x, gy, cand_z)
-                            } else {
-                                let width = (guard.mobs[idx].def().width as f64).clamp(0.4, 1.8);
-                                let h = (guard.mobs[idx].def().height as f64).clamp(0.5, 2.9);
-                                let res = pathfinding::step_aabb_physics(
-                                    w,
-                                    mx,
-                                    my,
-                                    mz,
-                                    step_vx,
-                                    vy,
-                                    step_vz,
-                                    width,
-                                    h,
-                                    0.08,
-                                    0.91,
-                                );
-                                let gy = resolve_mob_ground_y(w, res.x, res.y, res.z).unwrap_or(res.y);
-                                (res.x, gy, res.z)
-                            }
-                        } else {
-                            let rx = mx + step_vx;
-                            let rz = mz + step_vz;
-                            let gy = guard
-                                .world_for(dim)
-                                .map_or(my, |w| w.height(HeightmapKind::MotionBlockingNoLeaves, rx.floor() as i32, rz.floor() as i32) as f64);
-                            (rx, gy, rz)
-                        };
-                        let mob = &mut guard.mobs[idx];
-                        mob.x = nx;
-                        mob.y = new_y;
-                        mob.z = nz;
-                        mob_pkts.push((
-                            dim,
-                            encode_teleport_entity(mob.entity_id, mob.x, mob.y, mob.z, mob.yaw, 0.0, !is_flying, comp),
-                        ));
-                    }
-                }
-
-                for (dim, pkt) in mob_pkts {
-                    guard.broadcast_dim(dim, pkt);
-                }
-
-                let mut to_remove: Vec<usize> = Vec::new();
-                let mut creeper_blasts: Vec<(Dimension, BlockPos)> = Vec::new();
-
-                for ev in ai_events {
-                    match ev {
-                        MobStepEvent::HurtAnim { entity_id, dim } => {
-                            guard.broadcast_dim(dim, encode_hurt_animation(entity_id, 0.0, comp));
-                        }
-                        MobStepEvent::MeleePlayer { mob_eid, player_eid, damage, kb } => {
-                            self.damage_player_locked(
-                                &mut guard,
-                                player_eid,
-                                damage,
-                                damage_type_id::MOB_ATTACK,
-                                Some(mob_eid),
-                                Some(kb),
-                            );
-                        }
-                        MobStepEvent::WardenSonicBoom { mob_eid, player_eid, damage } => {
-                            self.damage_player_locked(
-                                &mut guard,
-                                player_eid,
-                                damage,
-                                damage_type_id::SONIC_BOOM,
-                                Some(mob_eid),
-                                None,
-                            );
-                        }
-                        MobStepEvent::RangedShot { mob_eid, dim, x, y, z, vx, vy, vz, damage } => {
-                            self.spawn_arrow_locked(&mut guard, mob_eid, dim, x, y, z, vx, vy, vz, damage);
-                        }
-                        MobStepEvent::WitherSkullShot { mob_eid, dim, x, y, z, vx, vy, vz, blue } => {
-                            self.spawn_projectile_locked(
-                                &mut guard,
-                                mob_eid,
-                                dim,
-                                x,
-                                y,
-                                z,
-                                vx,
-                                vy,
-                                vz,
-                                8.0,
-                                ProjectileKind::WitherSkull { blue },
-                            );
-                        }
-                        MobStepEvent::WindChargeShot { mob_eid, dim, x, y, z, vx, vy, vz } => {
-                            self.spawn_projectile_locked(
-                                &mut guard,
-                                mob_eid,
-                                dim,
-                                x,
-                                y,
-                                z,
-                                vx,
-                                vy,
-                                vz,
-                                1.0,
-                                ProjectileKind::WindCharge,
-                            );
-                        }
-                        MobStepEvent::DragonBreath { dim, x, y, z } => {
-                            let harm_id = atomic_data::STATUS_EFFECTS
-                                .iter()
-                                .find(|e| e.name == "instant_damage")
-                                .map(|e| e.id)
-                                .unwrap_or(6);
-                            self.spawn_area_cloud_locked(&mut guard, dim, x, y, z, 3.0, harm_id, 0, 1, 160);
-                        }
-                        MobStepEvent::CreeperExplode { mob_idx, dim, pos } => {
-                            to_remove.push(mob_idx);
-                            creeper_blasts.push((dim, pos));
-                        }
-                        MobStepEvent::DiedNatural { mob_idx } => {
-                            to_remove.push(mob_idx);
-                        }
-                    }
-                }
-
-                to_remove.sort_unstable();
-                to_remove.dedup();
-                for idx in to_remove.into_iter().rev() {
-                    if idx < guard.mobs.len() {
-                        let dead = guard.mobs.remove(idx);
-                        if matches!(dead.def().name, "ender_dragon" | "wither") {
-                            guard.broadcast_dim(dead.dimension, encode_boss_event_remove(dead.uuid, comp));
-                        }
-                        guard.broadcast_dim(dead.dimension, encode_remove_entities(&[dead.entity_id], comp));
-                    }
-                }
-                for (dim, pos) in creeper_blasts {
-                    let c = (pos.x as f64 + 0.5, pos.y as f64, pos.z as f64 + 0.5);
-                    self.explode(&mut guard, dim, c, Blast::new(3.0, Interaction::Mob), interner);
-                }
-            }
+            self.tick_mobs(&mut guard, global_tick, interner);
 
             // 5a. Boats and minecarts (AbstractBoat.tick / OldMinecartBehavior)
             if !guard.vehicles.is_empty() {
@@ -7353,84 +6777,6 @@ impl TenantRuntime {
                 }
             }
             timings.mob_ai_ns += t0.elapsed().as_nanos() as u64;
-        }
-
-        // 5d. End Crystal Dragon Healing + Sniffer Seed-Digging + Allay Item Delivery (every 20 ticks, O(1) skip when absent!)
-        if global_tick % 20 == 0 && !guard.mobs.is_empty() {
-            let mut crystal_heals: Vec<(usize, Dimension, Uuid, f32)> = Vec::new();
-            let mut sniffer_drops: Vec<(Dimension, ItemStack, f64, f64, f64)> = Vec::new();
-            let mut allay_delivers: Vec<(usize, i32)> = Vec::new();
-
-            let crystal_positions: Vec<(Dimension, f64, f64, f64)> = guard
-                .mobs
-                .iter()
-                .filter(|m| m.def().name == "end_crystal")
-                .map(|m| (m.dimension, m.x, m.y, m.z))
-                .collect();
-
-            for (mi, m) in guard.mobs.iter().enumerate() {
-                let mname = m.def().name;
-                if mname == "ender_dragon" && !crystal_positions.is_empty() {
-                    if crystal_positions.iter().any(|&(cdim, cx, cy, cz)| {
-                        cdim == m.dimension && (cx - m.x).powi(2) + (cy - m.y).powi(2) + (cz - m.z).powi(2) <= 1024.0
-                    }) {
-                        let max_hp = m.max_health();
-                        if m.health < max_hp {
-                            let new_hp = (m.health + 10.0).min(max_hp);
-                            crystal_heals.push((mi, m.dimension, m.uuid, new_hp));
-                        }
-                    }
-                } else if mname == "sniffer" && ((global_tick ^ (m.entity_id as u64)) % 200 == 0) {
-                    let seed_name = if (global_tick / 200) % 2 == 0 {
-                        "torchflower_seeds"
-                    } else {
-                        "pitcher_pod"
-                    };
-                    if let Some(iid) = atomic_data::item_id_by_name(seed_name) {
-                        sniffer_drops.push((m.dimension, ItemStack::new(iid as i32, 1), m.x, m.y + 0.3, m.z));
-                    }
-                } else if mname == "allay" && !guard.dropped_items.is_empty() {
-                    if let Some(di) = guard.dropped_items.iter().position(|it| {
-                        it.dimension == m.dimension && (it.x - m.x).powi(2) + (it.z - m.z).powi(2) <= 64.0
-                    }) {
-                        if let Some(p) = guard.players.values().find(|p| p.dimension == m.dimension && !p.vitals.is_dead) {
-                            allay_delivers.push((di, p.entity_id));
-                        }
-                    }
-                }
-            }
-            for (mi, dim, uuid, new_hp) in crystal_heals {
-                if let Some(m) = guard.mobs.get_mut(mi) {
-                    m.health = new_hp;
-                    let frac = (new_hp / m.max_health().max(1.0)).clamp(0.0, 1.0);
-                    guard.broadcast_dim(dim, encode_boss_event_health(uuid, frac, comp));
-                }
-            }
-            for (dim, st, x, y, z) in sniffer_drops {
-                self.spawn_dropped_item_locked(&mut guard, dim, st, x, y, z);
-            }
-            allay_delivers.sort_by_key(|&(di, _)| di);
-            allay_delivers.dedup_by_key(|x| x.0);
-            for (di, peid) in allay_delivers.into_iter().rev() {
-                if di < guard.dropped_items.len() {
-                    let it = guard.dropped_items[di].item;
-                    let delivered = if let Some(p) = guard.players.get_mut(&peid) {
-                        if p.inventory.add_item(it.item_id, it.count) == 0 {
-                            let sid = p.inventory.next_state_id();
-                            let _ = p.tx.try_send(encode_container_set_content(0, sid, &p.inventory.slots, p.inventory.cursor, comp));
-                            true
-                        } else {
-                            false
-                        }
-                    } else {
-                        false
-                    };
-                    if delivered {
-                        let rem = guard.dropped_items.remove(di);
-                        guard.broadcast_dim(rem.dimension, encode_remove_entities(&[rem.entity_id], comp));
-                    }
-                }
-            }
         }
 
         // 5b. Projectiles
@@ -8050,11 +7396,6 @@ pub(crate) fn rnd_unit(seed: u64) -> f64 {
     (z >> 11) as f64 / (1u64 << 53) as f64
 }
 
-/// Rain at an open-sky position makes the entity wet (`isInWaterOrRain`).
-fn guard_raining_at(rain: f64) -> bool {
-    rain > 0.0
-}
-
 /// `BlockState.getDestroyProgress(player)`: `Player.getDestroySpeed / hardness / (30 | 100)`.
 pub(crate) fn player_destroy_progress(g: &TenantInner, p: &ConnectedPlayer, state: u16) -> f32 {
     let hardness = atomic_data::block_def_for_state(state).hardness;
@@ -8093,27 +7434,6 @@ pub(crate) fn player_destroy_progress(g: &TenantInner, p: &ConnectedPlayer, stat
         f *= 0.2;
     }
     f / hardness / if harvest { 30.0 } else { 100.0 }
-}
-
-/// Effective `Mob.removeWhenFarAway` per entity class (state the server does not track yet,
-/// such as bucket origin, taming or jockeys, takes the freshly-summoned default).
-fn remove_when_far_away(m: &WorldMob) -> bool {
-    let named = m.ext.as_ref().is_some_and(|x| x.custom_name.is_some());
-    match m.def().name {
-        // Animal subclasses
-        "armadillo" | "bee" | "camel" | "cow" | "donkey" | "fox" | "frog" | "happy_ghast" | "goat" | "horse"
-        | "llama" | "mooshroom" | "mule" | "panda" | "parrot" | "pig" | "polar_bear" | "rabbit" | "sheep"
-        | "skeleton_horse" | "sniffer" | "strider" | "trader_llama" | "turtle" | "wolf" | "zombie_horse" => false,
-        // AbstractGolem, Allay, Villager, WanderingTrader, Warden
-        "iron_golem" | "shulker" | "snow_golem" | "allay" | "villager" | "wandering_trader" | "warden" => false,
-        // AbstractFish / Axolotl: !fromBucket && !hasCustomName
-        "cod" | "pufferfish" | "salmon" | "tadpole" | "tropical_fish" | "axolotl" => !named,
-        // Cat / Ocelot: untamed and tickCount > 2400 (age not tracked: treated as young)
-        "cat" | "ocelot" => false,
-        // Chicken: only chicken jockeys
-        "chicken" => false,
-        _ => true,
-    }
 }
 
 /// Mutable item slots of a container block entity (None for non-containers).

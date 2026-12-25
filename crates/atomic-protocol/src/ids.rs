@@ -100,6 +100,7 @@ pub mod play_cb {
     pub const COOLDOWN: i32 = 0x16;
     pub const DISCONNECT: i32 = 0x1C;
     pub const ENTITY_EVENT: i32 = 0x1E;
+    pub const ENTITY_POSITION_SYNC: i32 = 0x1F;
     pub const EXPLODE: i32 = 0x20;
     pub const FORGET_LEVEL_CHUNK: i32 = 0x21;
     pub const GAME_EVENT: i32 = 0x22;
@@ -131,6 +132,7 @@ pub mod play_cb {
     pub const SET_DEFAULT_SPAWN_POSITION: i32 = 0x5A;
     pub const SET_ENTITY_DATA: i32 = 0x5C;
     pub const SET_ENTITY_MOTION: i32 = 0x5E;
+    pub const SET_EQUIPMENT: i32 = 0x5F;
     pub const SET_EXPERIENCE: i32 = 0x60;
     pub const SET_HEALTH: i32 = 0x61;
     pub const SET_HELD_SLOT: i32 = 0x62;
