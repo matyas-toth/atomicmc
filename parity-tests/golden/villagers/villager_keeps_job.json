@@ -1,0 +1,32 @@
+{
+  "category": "villagers",
+  "checks": {
+    "data": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.librarian, {type: \"minecraft:plains\", profession: \"minecraft:librarian\", level: 1})"
+    },
+    "job_site": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.librarian, {pos: [I; 156, 120, -4], dimension: \"minecraft:overworld\"})"
+    },
+    "memory": {
+      "kind": "exact",
+      "value": "arguments.nbtpath.nothing_found(Brain.memories.minecraft:job_site)"
+    },
+    "not_interested": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.librarian, {type: \"minecraft:plains\", profession: \"minecraft:librarian\", level: 1})"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "4dfb84d3b3bbad3c9e8a77b6b580c7c38fd1f7f2ad01cb45e4b7d718fd07ab5d",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:58:04.168329+00:00",
+  "scenario_id": "villager_keeps_job",
+  "scenario_sha256": "0cf8928e056f5d0b9cb107b563c13f92d74dc1075cc3f4e82a27add7bb6e3a8f",
+  "schema_version": 1
+}

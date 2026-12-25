@@ -58,5 +58,6 @@ pub mod tick_rate;
 pub mod tracker;
 pub mod use_item;
 pub mod waypoints;
+pub mod weather;
 pub mod vehicle;
 pub mod villager;

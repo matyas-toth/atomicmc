@@ -1,0 +1,30 @@
+{
+  "category": "weather",
+  "checks": {
+    "thing_a": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "thing_b": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass_count(1)"
+      ]
+    },
+    "thing_d": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    }
+  },
+  "content_sha256": "4e32d4b2943a20f8cefa53fabfa5d9655d1ba83086dd99146b5d28a3f0f76a52",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:53:03.858623+00:00",
+  "scenario_id": "weather_lightning_on_things",
+  "scenario_sha256": "516e210e027bf1cf41a4b9d3e3a6d93709d14c60e44ea67c5a4c7dc30b8d2830",
+  "schema_version": 1
+}

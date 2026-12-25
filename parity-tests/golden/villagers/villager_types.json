@@ -1,0 +1,56 @@
+{
+  "category": "villagers",
+  "checks": {
+    "badlands": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.none, {type: \"minecraft:desert\", profession: \"minecraft:none\", level: 1})"
+    },
+    "beach": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.none, {type: \"minecraft:plains\", profession: \"minecraft:none\", level: 1})"
+    },
+    "desert": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.none, {type: \"minecraft:desert\", profession: \"minecraft:none\", level: 1})"
+    },
+    "grove": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.none, {type: \"minecraft:snow\", profession: \"minecraft:none\", level: 1})"
+    },
+    "jungle": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.none, {type: \"minecraft:jungle\", profession: \"minecraft:none\", level: 1})"
+    },
+    "plains": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.none, {type: \"minecraft:plains\", profession: \"minecraft:none\", level: 1})"
+    },
+    "savanna": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.none, {type: \"minecraft:savanna\", profession: \"minecraft:none\", level: 1})"
+    },
+    "snowy_plains": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.none, {type: \"minecraft:snow\", profession: \"minecraft:none\", level: 1})"
+    },
+    "swamp": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.none, {type: \"minecraft:swamp\", profession: \"minecraft:none\", level: 1})"
+    },
+    "taiga": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.none, {type: \"minecraft:taiga\", profession: \"minecraft:none\", level: 1})"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "26fd23645c1b7e5e6f2beb0dd593ebea3d8fa3c52afef0cede0fc4047a5307a6",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:58:04.193154+00:00",
+  "scenario_id": "villager_types",
+  "scenario_sha256": "03f7b41a5f79eb41aa4e8a6364f6a4014a2e471629749d7a868aa229fed47fba",
+  "schema_version": 1
+}

@@ -511,6 +511,34 @@ def decode_chunk_packet(
     }
 
 
+def decode_chunk_light(payload: bytes) -> dict[str, dict[int, bytes | None]]:
+    """Light layers of `LEVEL_CHUNK_WITH_LIGHT` by index (0 is below the world): 2048 bytes, `None` for an
+    empty one; layers the packet does not mention are left out."""
+    r = PacketReader(payload)
+    r.read_bytes(8)
+    for _ in range(r.read_varint()):
+        r.read_varint()
+        r.read_bytes(8 * r.read_varint())
+    r.read_bytes(r.read_varint())
+    for _ in range(r.read_varint()):
+        r.read_bytes(3)
+        r.read_varint()
+        r.read_nbt()
+
+    def bits() -> list[int]:
+        longs = [r.read_i64() & 0xFFFFFFFFFFFFFFFF for _ in range(r.read_varint())]
+        return [i * 64 + b for i, v in enumerate(longs) for b in range(64) if v >> b & 1]
+
+    sky, block, no_sky, no_block = bits(), bits(), bits(), bits()
+    out: dict[str, dict[int, bytes | None]] = {"sky": dict.fromkeys(no_sky), "block": dict.fromkeys(no_block)}
+    for name, layers in (("sky", sky), ("block", block)):
+        n = r.read_varint()
+        assert n == len(layers)
+        for i in layers:
+            out[name][i] = bytes(r.read_bytes(r.read_varint()))
+    return out
+
+
 class LazyChunk(dict):
     """A decoded `LEVEL_CHUNK_WITH_LIGHT` that is parsed on first access.
 
@@ -519,11 +547,12 @@ class LazyChunk(dict):
     identical to `decode_chunk_packet`'s result for every target.
     """
 
-    __slots__ = ("_payload", "_num_sections", "_min_y")
+    __slots__ = ("_payload", "_num_sections", "_min_y", "raw")
 
     def __init__(self, payload: bytes, num_sections: int, min_y: int) -> None:
         super().__init__()
         self._payload: bytes | None = bytes(payload)
+        self.raw = self._payload
         self._num_sections = num_sections
         self._min_y = min_y
 

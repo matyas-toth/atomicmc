@@ -1,0 +1,32 @@
+{
+  "category": "villagers",
+  "checks": {
+    "data": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.cartographer, {type: \"minecraft:plains\", profession: \"minecraft:cartographer\", level: 1})"
+    },
+    "data_without_station": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.none, {type: \"minecraft:plains\", profession: \"minecraft:none\", level: 1})"
+    },
+    "job_site": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.cartographer, {pos: [I; 164, 120, 4], dimension: \"minecraft:overworld\"})"
+    },
+    "memory_without_station": {
+      "kind": "exact",
+      "value": "arguments.nbtpath.nothing_found(Brain.memories.minecraft:job_site)"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "a9ef3e69f23496fbd8e0cf65fade9d5b0e7605eb114cd87787ce77a615b7e2c6",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:58:04.156305+00:00",
+  "scenario_id": "villager_becomes_cartographer",
+  "scenario_sha256": "b34c220f7f669fcd3787f0335a14e0f8343337f750f6acd78c16c28d6d3400c5",
+  "schema_version": 1
+}

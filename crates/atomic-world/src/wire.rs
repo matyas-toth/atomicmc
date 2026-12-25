@@ -1,6 +1,6 @@
 //! `ClientboundLevelChunkWithLightPacket` and light update encoding.
 
-use crate::lighting::ChunkLightData;
+use crate::lighting::ChunkLight;
 use crate::section::ChunkSection;
 use crate::source::{BaseChunk, Heightmaps};
 use crate::{ChunkPos, Dimension};
@@ -81,7 +81,9 @@ pub struct ChunkView<'a> {
     pub heights: &'a Heightmaps,
     /// Generated data behind the sections (spawner contents).
     pub base: Option<&'a BaseChunk>,
-    pub light: &'a ChunkLightData,
+    pub light: &'a ChunkLight,
+    /// Light layers to send.
+    pub stored: u32,
 }
 
 pub fn encode_chunk(v: &ChunkView, compression: Option<usize>) -> Bytes {
@@ -112,14 +114,14 @@ pub fn encode_chunk(v: &ChunkView, compression: Option<usize>) -> Bytes {
             w.write_u8(0); // no tag
         }
     }
-    v.light.write_wire(&mut w);
+    v.light.write_wire(&mut w, v.stored, v.stored);
     w.frame(compression)
 }
 
-pub fn encode_light_update(pos: ChunkPos, light: &ChunkLightData, compression: Option<usize>) -> Bytes {
+pub fn encode_light_update(pos: ChunkPos, light: &ChunkLight, layers: (u32, u32), compression: Option<usize>) -> Bytes {
     atomic_protocol::types::build_packet(atomic_protocol::ids::play_cb::LIGHT_UPDATE, compression, |w| {
         w.write_varint(pos.x);
         w.write_varint(pos.z);
-        light.write_wire(w);
+        light.write_wire(w, layers.0, layers.1);
     })
 }

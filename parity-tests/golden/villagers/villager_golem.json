@@ -1,0 +1,28 @@
+{
+  "category": "villagers",
+  "checks": {
+    "golems": {
+      "kind": "exact",
+      "value": 1
+    },
+    "made_by_a_player": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.iron_golem, 0b)"
+    },
+    "remembered": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.none, 1b)"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "af9da71f5ba7cac5ad2b2f4e8ff5922663cfbd6b3d51de669ebbec22d9c1c286",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:58:04.186627+00:00",
+  "scenario_id": "villager_golem",
+  "scenario_sha256": "7d588180a63f5aa164199aba70db09c20064be0fc888917015848aa64d9a74ef",
+  "schema_version": 1
+}

@@ -1,0 +1,24 @@
+{
+  "category": "villagers",
+  "checks": {
+    "librarians": {
+      "kind": "exact",
+      "value": 1
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "unemployed": {
+      "kind": "exact",
+      "value": 1
+    }
+  },
+  "content_sha256": "f292f769d5dad195b11edae61e29576a64722c6c8a3c2272ba730965fa9cc1b0",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:58:04.171574+00:00",
+  "scenario_id": "villager_one_job_for_two",
+  "scenario_sha256": "e75e3d7de81ae5f4d40430d0a4374f3190b42f87dc34ce7c51d6edba9bcea553",
+  "schema_version": 1
+}

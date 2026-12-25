@@ -1,0 +1,24 @@
+{
+  "category": "villagers",
+  "checks": {
+    "offer": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.librarian, {buy: {id: \"minecraft:paper\", count: 24}, sell: {id: \"minecraft:emerald\", count: 1}, demand: -2, priceMultiplier: 0.05f, maxUses: 16})"
+    },
+    "restocks": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.librarian, 1)"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "e604bbf961bc3ba7c11a29fdc66732b4f115e560c3ab363c6ab6747fda9e574d",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:58:04.181630+00:00",
+  "scenario_id": "villager_restock",
+  "scenario_sha256": "b52a3a45e841d59e0314b47c7b3bfc22c5219b7d5c7a3b58445eaa020c381529",
+  "schema_version": 1
+}

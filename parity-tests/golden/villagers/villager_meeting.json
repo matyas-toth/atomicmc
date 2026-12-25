@@ -1,0 +1,24 @@
+{
+  "category": "villagers",
+  "checks": {
+    "came": {
+      "kind": "exact",
+      "value": true
+    },
+    "meeting_point": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.none, {pos: [I; 165, 120, 5], dimension: \"minecraft:overworld\"})"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "5f0d6a4471f89726eed7ef66105b1085714852e39ca395047bcb72f1bbe4fe13",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:58:04.175580+00:00",
+  "scenario_id": "villager_meeting",
+  "scenario_sha256": "429138034685ce1ba021ef7bd264c5a77a45326c0d7202b8a6085a851c40aeaa",
+  "schema_version": 1
+}

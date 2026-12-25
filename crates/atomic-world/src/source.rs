@@ -7,18 +7,22 @@
 //! nothing.
 
 use crate::blocks;
+use crate::lighting::ChunkLight;
 use crate::section::{ChunkSection, SectionBiomes, SectionInterner, SectionStorage};
 use crate::worldgen::level::HeightmapKind;
 use crate::worldgen::pipeline::Generator;
-use crate::worldgen::proto::{is_opaque, Proto, ProtoBlockEntity, ProtoEntity};
-use crate::{ChunkPos, Dimension, SECTION_VOLUME};
+use crate::worldgen::proto::{is_opaque, no_blocks, Blocks, Column, ProtoBlockEntity, ProtoEntity};
+use crate::{chunk_store, ChunkPos, Dimension, SECTION_VOLUME};
 use atomic_data::state_bits;
 use atomic_protocol::types::BlockPos;
 use dashmap::DashMap;
 use parking_lot::Mutex;
-use rustc_hash::{FxBuildHasher, FxHashSet};
+use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
+use std::cell::Cell;
+use std::collections::VecDeque;
 use std::sync::atomic::{AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock, Weak};
+use std::time::{Duration, Instant};
 
 /// `level-type`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
@@ -61,6 +65,16 @@ pub struct Heightmaps {
 }
 
 impl Heightmaps {
+    /// Every map with the number of its kind.
+    pub fn maps(&mut self) -> [(usize, &mut [i16; 256]); 4] {
+        [
+            (HeightmapKind::WorldSurface as usize, &mut self.world_surface),
+            (HeightmapKind::OceanFloor as usize, &mut self.ocean_floor),
+            (HeightmapKind::MotionBlocking as usize, &mut self.motion_blocking),
+            (HeightmapKind::MotionBlockingNoLeaves as usize, &mut self.motion_blocking_no_leaves),
+        ]
+    }
+
     pub fn get(&self, kind: HeightmapKind) -> &[i16; 256] {
         match kind {
             HeightmapKind::WorldSurface | HeightmapKind::WorldSurfaceWg => &self.world_surface,
@@ -119,12 +133,20 @@ impl Heightmaps {
 }
 
 /// A finished chunk as generated: never changes, shared by all tenants.
+#[derive(Clone)]
 pub struct BaseChunk {
     pub sections: Box<[Arc<ChunkSection>]>,
     pub heights: Box<Heightmaps>,
     /// Generated block entities with their data (loot tables, spawners, ...).
     pub block_entities: Box<[ProtoBlockEntity]>,
     pub entities: Box<[ProtoEntity]>,
+    pub light: Arc<ChunkLight>,
+}
+
+/// Light of chunks that are not finished.
+fn no_light() -> Arc<ChunkLight> {
+    static L: OnceLock<Arc<ChunkLight>> = OnceLock::new();
+    L.get_or_init(|| Arc::new(ChunkLight { sky: Box::default(), block: Box::default(), lowest: Box::new([0; 256]), stored: 0 })).clone()
 }
 
 impl BaseChunk {
@@ -149,38 +171,46 @@ impl BaseChunk {
         let data: usize = self.block_entities.iter().map(|b| 80 + b.id.len() + b.nbt.len()).sum::<usize>()
             + self.entities.iter().map(|e| 80 + e.id.len() + e.nbt.len()).sum::<usize>();
         std::mem::size_of::<Self>()
+            + self.light.heap_bytes()
             + std::mem::size_of::<Heightmaps>()
             + self.sections.len() * 8
             + sections
             + data
     }
 
-    pub(crate) fn from_proto(p: &Proto, interner: &SectionInterner) -> Self {
-        let n = p.dim.num_sections();
-        let mut sections = Vec::with_capacity(n);
-        for i in 0..n {
-            let quarts: &[u8; 64] = p.biomes[i * 64..(i + 1) * 64].try_into().unwrap();
-            let biomes = SectionBiomes::from_quarts(quarts);
-            let blocks: &[u16; SECTION_VOLUME] =
-                p.blocks[i * SECTION_VOLUME..(i + 1) * SECTION_VOLUME].try_into().unwrap();
-            sections.push(interner.intern(ChunkSection::from_dense(blocks, biomes)));
-        }
-        let map = |k: usize| -> [i16; 256] { std::array::from_fn(|c| p.heights[k][c] as i16 + p.min_y as i16) };
+    pub(crate) fn assemble(
+        min_y: i32,
+        c: &Column,
+        biomes: &[u8],
+        block_entities: Vec<ProtoBlockEntity>,
+        entities: Vec<ProtoEntity>,
+        interner: &SectionInterner,
+    ) -> Self {
+        let section = |(i, blocks): (usize, &Blocks)| {
+            let biomes = SectionBiomes::from_quarts(biomes[i * 64..(i + 1) * 64].try_into().unwrap());
+            interner.intern(if Arc::ptr_eq(blocks, no_blocks()) {
+                ChunkSection::new_empty(biomes)
+            } else {
+                ChunkSection::from_dense(blocks, biomes)
+            })
+        };
+        let map = |k: usize| -> [i16; 256] { std::array::from_fn(|i| c.heights[k][i] as i16 + min_y as i16) };
         BaseChunk {
-            sections: sections.into_boxed_slice(),
+            sections: c.sections.iter().enumerate().map(section).collect(),
             heights: Box::new(Heightmaps {
                 world_surface: map(1),
                 ocean_floor: map(3),
                 motion_blocking: map(4),
                 motion_blocking_no_leaves: map(5),
             }),
-            block_entities: p.block_entities.clone().into_boxed_slice(),
-            entities: p.entities.clone().into_boxed_slice(),
+            block_entities: block_entities.into_boxed_slice(),
+            entities: entities.into_boxed_slice(),
+            light: no_light(),
         }
     }
 
     /// The chunk with some blocks changed.
-    pub(crate) fn with_changes(self: &Arc<Self>, min_y: i32, changes: impl Iterator<Item = (BlockPos, u16)>) -> Arc<Self> {
+    pub(crate) fn with_changes(self: &Arc<Self>, min_y: i32, changes: impl Iterator<Item = (BlockPos, u16)>, light: Arc<ChunkLight>) -> Arc<Self> {
         let mut sections: Option<Vec<Arc<ChunkSection>>> = None;
         let mut touched = 0u32;
         let mut columns = [false; 256];
@@ -201,11 +231,15 @@ impl BaseChunk {
                 gone.push(p);
             }
         }
-        let Some(mut sections) = sections.filter(|_| touched != 0) else { return self.clone() };
+        let Some(mut sections) = sections.filter(|_| touched != 0) else {
+            return Arc::new(BaseChunk { light, ..(**self).clone() });
+        };
         let interner = SectionInterner::global();
         for (i, s) in sections.iter_mut().enumerate() {
             if touched >> i & 1 != 0 {
-                *s = interner.intern((**s).clone());
+                let mut own = (**s).clone();
+                own.compact();
+                *s = interner.intern(own);
             }
         }
         let mut heights = self.heights.clone();
@@ -227,6 +261,7 @@ impl BaseChunk {
             heights,
             block_entities: self.block_entities.iter().filter(|b| !gone.contains(&b.pos)).cloned().collect(),
             entities: self.entities.clone(),
+            light,
         })
     }
 
@@ -243,6 +278,7 @@ impl BaseChunk {
         while sections.len() < dim.num_sections() {
             sections.push(interner.intern(ChunkSection::new_uniform(blocks::AIR, plains)));
         }
+        let light = Arc::new(ChunkLight::compute_alone(dim, &sections));
         let top = [(dim.min_y() + layers.len() as i32) as i16; 256];
         BaseChunk {
             sections: sections.into_boxed_slice(),
@@ -254,6 +290,16 @@ impl BaseChunk {
             }),
             block_entities: Box::default(),
             entities: Box::default(),
+            light,
+        }
+    }
+}
+
+impl Drop for WorldSource {
+    fn drop(&mut self) {
+        // Nobody can ask for these any more.
+        if self.generator.get().is_some() {
+            cache().map.retain(|k, _| k.0 != self.id);
         }
     }
 }
@@ -326,12 +372,213 @@ fn pool() -> &'static rayon::ThreadPool {
     })
 }
 
+thread_local! {
+    /// Set while a world is ticking: how many chunks were asked for that are not there yet.
+    static LIVE: Cell<Option<u32>> = const { Cell::new(None) };
+}
+
+/// While this exists, the current thread never waits for terrain: chunks that are not there are
+/// asked for in the background and look empty until then. Ticks and packets run like this, or one
+/// player at the edge of the known world would hold up everybody else.
+pub struct Live(Option<u32>);
+
+impl Live {
+    pub fn enter() -> Self {
+        Live(LIVE.replace(Some(0)))
+    }
+
+    /// Wait for terrain again (commands).
+    pub fn pause() -> Self {
+        Live(LIVE.replace(None))
+    }
+
+    pub fn is_on() -> bool {
+        LIVE.get().is_some()
+    }
+
+    /// Chunks that were missing so far.
+    pub fn misses() -> u32 {
+        LIVE.get().unwrap_or(0)
+    }
+}
+
+impl Drop for Live {
+    fn drop(&mut self) {
+        LIVE.set(self.0);
+    }
+}
+
+/// What a chunk looks like that is not there yet.
+fn nothing(dim: Dimension) -> Arc<BaseChunk> {
+    static N: OnceLock<Vec<Arc<BaseChunk>>> = OnceLock::new();
+    let make = |dim: Dimension| {
+        let bottom = [dim.min_y() as i16; 256];
+        let empty = vec![SectionInterner::global().intern(ChunkSection::new_empty(SectionBiomes::Uniform(0))); dim.num_sections()];
+        Arc::new(BaseChunk {
+            light: Arc::new(ChunkLight::compute_alone(dim, &empty)),
+            sections: empty.clone().into(),
+            heights: Box::new(Heightmaps {
+                world_surface: bottom,
+                ocean_floor: bottom,
+                motion_blocking: bottom,
+                motion_blocking_no_leaves: bottom,
+            }),
+            block_entities: Box::default(),
+            entities: Box::default(),
+        })
+    };
+    N.get_or_init(|| [Dimension::Overworld, Dimension::TheNether, Dimension::TheEnd].map(make).into())[dim as usize].clone()
+}
+
+/// Generators keep a lot of working data while they run. Only so many worlds have some at a time;
+/// the others wait for their turn.
+#[derive(Default)]
+struct Schedule {
+    worlds: FxHashMap<u64, Work>,
+    /// Worlds with something to do, next one first.
+    turn: VecDeque<u64>,
+    open: usize,
+}
+
+struct Work {
+    source: Weak<WorldSource>,
+    jobs: VecDeque<ChunkPos>,
+    running: u32,
+    /// Has working data.
+    open: bool,
+    idle_since: Instant,
+}
+
+fn schedule() -> &'static Mutex<Schedule> {
+    static S: OnceLock<Mutex<Schedule>> = OnceLock::new();
+    S.get_or_init(Default::default)
+}
+
+fn max_open() -> usize {
+    pool().current_num_threads().max(4)
+}
+
+impl Schedule {
+    fn work(&mut self, s: &WorldSource) -> &mut Work {
+        self.worlds.entry(s.id).or_insert_with(|| Work {
+            source: s.me.clone(),
+            jobs: VecDeque::new(),
+            running: 0,
+            open: false,
+            idle_since: Instant::now(),
+        })
+    }
+
+    /// Next chunk to generate. Worlds take turns.
+    fn next(&mut self) -> Option<(Arc<WorldSource>, ChunkPos)> {
+        for _ in 0..self.turn.len() {
+            let id = self.turn.pop_front()?;
+            let Some(w) = self.worlds.get_mut(&id) else { continue };
+            let Some(s) = w.source.upgrade().filter(|_| !w.jobs.is_empty()) else {
+                // Nobody is there any more, or nothing is left to do.
+                if w.running == 0 && w.source.strong_count() == 0 {
+                    self.open -= w.open as usize;
+                    self.worlds.remove(&id);
+                }
+                continue;
+            };
+            if !w.open {
+                if self.open >= max_open() && !self.close_idle(Duration::ZERO, 1) {
+                    self.turn.push_back(id);
+                    continue;
+                }
+                self.open += 1;
+            }
+            let w = self.worlds.get_mut(&id)?;
+            w.open = true;
+            w.running += 1;
+            let c = w.jobs.pop_front()?;
+            if !w.jobs.is_empty() {
+                self.turn.push_back(id);
+            }
+            return Some((s, c));
+        }
+        None
+    }
+
+    /// Drop the working data of up to `n` worlds that did nothing for some time.
+    fn close_idle(&mut self, after: Duration, n: usize) -> bool {
+        let mut l: Vec<(Instant, u64)> = self
+            .worlds
+            .iter()
+            .filter(|(_, w)| w.open && w.running == 0 && w.jobs.is_empty() && w.idle_since.elapsed() >= after)
+            .map(|(k, w)| (w.idle_since, *k))
+            .collect();
+        l.sort_unstable();
+        l.truncate(n);
+        for (_, id) in &l {
+            if let Some(s) = self.worlds.remove(id).and_then(|w| w.source.upgrade()) {
+                s.trim();
+            }
+            self.open -= 1;
+        }
+        !l.is_empty()
+    }
+}
+
+/// A world that is generating right now; its working data stays until this is over.
+struct Busy(u64);
+
+impl Busy {
+    fn new(s: &WorldSource) -> Self {
+        let mut q = schedule().lock();
+        let w = q.work(s);
+        w.running += 1;
+        let new = !std::mem::replace(&mut w.open, true);
+        q.open += new as usize;
+        if q.open > max_open() {
+            q.close_idle(Duration::ZERO, 1);
+        }
+        Busy(s.id)
+    }
+}
+
+impl Drop for Busy {
+    fn drop(&mut self) {
+        let mut q = schedule().lock();
+        let Some(w) = q.worlds.get_mut(&self.0) else { return };
+        w.running -= 1;
+        if w.running > 0 {
+            return;
+        }
+        w.idle_since = Instant::now();
+        if w.source.strong_count() == 0 {
+            q.worlds.remove(&self.0);
+            q.open -= 1;
+        }
+        // Somebody may have waited for this one to finish.
+        let waiting = q.turn.len().min(pool().current_num_threads());
+        drop(q);
+        (0..waiting).for_each(|_| pool().spawn(generate_next));
+    }
+}
+
+fn generate_next() {
+    let Some((s, c)) = ({ schedule().lock().next() }) else { return };
+    let done = Busy(s.id);
+    s.chunk(c);
+    s.in_flight.lock().remove(&c);
+    drop(s);
+    drop(done);
+}
+
+/// Free working data nobody used for a while. To be called now and then.
+pub fn trim_idle() {
+    schedule().lock().close_idle(Duration::from_secs(5), usize::MAX);
+}
+
 fn registry() -> &'static DashMap<Key, Weak<WorldSource>, FxBuildHasher> {
     static R: OnceLock<DashMap<Key, Weak<WorldSource>, FxBuildHasher>> = OnceLock::new();
     R.get_or_init(DashMap::default)
 }
 
 pub struct WorldSource {
+    me: Weak<WorldSource>,
     pub dim: Dimension,
     pub seed: u64,
     pub level: LevelType,
@@ -353,7 +600,8 @@ impl WorldSource {
         if let Some(s) = e.value().upgrade() {
             return s;
         }
-        let s = Arc::new(WorldSource {
+        let s = Arc::new_cyclic(|me| WorldSource {
+            me: me.clone(),
             dim,
             seed,
             level,
@@ -385,8 +633,10 @@ impl WorldSource {
                 }),
                 block_entities: Box::default(),
                 entities: Box::default(),
+                light: no_light(),
             };
             Arc::new(WorldSource {
+                me: Weak::new(),
                 dim,
                 seed: 0,
                 level: LevelType::Flat,
@@ -424,42 +674,79 @@ impl WorldSource {
         cache().get(&self.key(p))
     }
 
+    /// A finished chunk from memory or disk.
+    fn known(&self, p: ChunkPos) -> Option<Arc<BaseChunk>> {
+        if self.is_flat() {
+            return Some(self.chunk(p));
+        }
+        let key = self.key(p);
+        if let Some(c) = cache().get(&key) {
+            return Some(c);
+        }
+        let c = Arc::new(chunk_store::load((self.dim, self.seed, self.level), p)?);
+        cache().put(key, c.clone());
+        Some(c)
+    }
+
     /// The chunk, generated on the calling thread if needed.
     pub fn chunk(&self, p: ChunkPos) -> Arc<BaseChunk> {
         let Some(g) = self.generator() else {
             return self.flat.get_or_init(|| Arc::new(BaseChunk::flat(self.dim, SectionInterner::global()))).clone();
         };
-        let key = self.key(p);
-        if let Some(c) = cache().get(&key) {
+        if let Some(c) = self.known(p) {
             return c;
         }
+        let _busy = Busy::new(self);
         let c = g.finished(p.x, p.z);
-        cache().put(key, c.clone());
+        chunk_store::save((self.dim, self.seed, self.level), p, &c);
+        cache().put(self.key(p), c.clone());
         c
     }
 
+    /// The chunk for the simulation: see [`Live`].
+    pub fn chunk_now(&self, p: ChunkPos) -> Arc<BaseChunk> {
+        let Some(n) = LIVE.get() else { return self.chunk(p) };
+        if let Some(c) = self.request(p) {
+            return c;
+        }
+        LIVE.set(Some(n + 1));
+        nothing(self.dim)
+    }
+
     /// Start generating a chunk in the background; the chunk itself if it is already there.
-    pub fn request(self: &Arc<Self>, p: ChunkPos) -> Option<Arc<BaseChunk>> {
+    pub fn request(&self, p: ChunkPos) -> Option<Arc<BaseChunk>> {
         if let Some(c) = self.cached(p) {
             return Some(c);
         }
         if self.in_flight.lock().insert(p) {
-            let me = self.clone();
-            pool().spawn(move || {
-                me.chunk(p);
-                me.in_flight.lock().remove(&p);
-            });
+            {
+                let mut q = schedule().lock();
+                let w = q.work(self);
+                w.jobs.push_back(p);
+                if w.jobs.len() == 1 {
+                    q.turn.push_back(self.id);
+                }
+            }
+            pool().spawn(generate_next);
         }
         None
     }
 
     /// Generate several chunks in parallel and wait for them.
-    pub fn chunks(self: &Arc<Self>, list: &[ChunkPos]) -> Vec<Arc<BaseChunk>> {
+    pub fn chunks(&self, list: &[ChunkPos]) -> Vec<Arc<BaseChunk>> {
         use rayon::prelude::*;
-        if list.iter().all(|p| self.cached(*p).is_some()) {
-            return list.iter().map(|p| self.chunk(*p)).collect();
+        let known: Vec<Option<Arc<BaseChunk>>> = list.iter().map(|p| self.known(*p)).collect();
+        let missing: Vec<ChunkPos> = list.iter().zip(&known).filter(|c| c.1.is_none()).map(|c| *c.0).collect();
+        if missing.is_empty() {
+            return known.into_iter().flatten().collect();
         }
-        pool().install(|| list.par_iter().map(|p| self.chunk(*p)).collect())
+        let _busy = Busy::new(self);
+        pool().install(|| {
+            if let Some(g) = self.generator() {
+                g.prepare(&missing.iter().map(|p| (p.x, p.z)).collect::<Vec<_>>());
+            }
+            list.par_iter().map(|p| self.chunk(*p)).collect()
+        })
     }
 
     /// Free the generator's working caches (finished chunks stay in the process wide cache).
@@ -490,6 +777,19 @@ impl WorldSource {
     /// Initial world spawn (`MinecraftServer.setInitialSpawn`).
     pub fn spawn(&self) -> BlockPos {
         *self.spawn.get_or_init(|| {
+            let world = (self.dim, self.seed, self.level);
+            if self.is_flat() {
+                return self.find_spawn();
+            }
+            chunk_store::load_spawn(world).unwrap_or_else(|| {
+                let p = self.find_spawn();
+                chunk_store::save_spawn(world, p);
+                p
+            })
+        })
+    }
+
+    fn find_spawn(&self) -> BlockPos {
             let centre = match self.generator() {
                 Some(g) if self.dim == Dimension::Overworld => {
                     let (x, z) = g.noise.find_spawn_position();
@@ -513,12 +813,11 @@ impl WorldSource {
             }
             let (x, z) = (centre.x * 16 + 8, centre.z * 16 + 8);
             BlockPos::new(x, self.height(HeightmapKind::WorldSurface, x, z), z)
-        })
     }
 
     /// `PlayerRespawnLogic.getSpawnPosInChunk`.
     fn spawn_in_chunk(&self, c: ChunkPos) -> Option<BlockPos> {
-        let base = self.chunk(c);
+        let base = self.chunks(&[c]).swap_remove(0);
         (0..16).find_map(|x| {
             (0..16).find_map(|z| {
                 surface_spawn(&base.heights, self.dim, x, z, |y| {

@@ -330,6 +330,7 @@ impl TenantRuntime {
             let kind = g.generic_entities[i].kind();
             let keep = match kind {
                 "firework_rocket" => self.tick_firework(g, i, interner),
+                "lightning_bolt" => self.tick_lightning(g, i, interner),
                 "evoker_fangs" => self.tick_fangs(g, i, interner),
                 "area_effect_cloud" => {
                     let e = &mut g.generic_entities[i];

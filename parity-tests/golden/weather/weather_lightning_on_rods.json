@@ -1,0 +1,28 @@
+{
+  "category": "weather",
+  "checks": {
+    "oxidized": {
+      "kind": "exact",
+      "value": "minecraft:copper_block"
+    },
+    "rod": {
+      "kind": "exact",
+      "value": "minecraft:lightning_rod[facing=up,powered=false,waterlogged=false]"
+    },
+    "waxed": {
+      "kind": "exact",
+      "value": "minecraft:waxed_oxidized_copper"
+    },
+    "without_rod": {
+      "kind": "exact",
+      "value": "minecraft:cut_copper"
+    }
+  },
+  "content_sha256": "d0f85d776469daa00214009485836ae7aac077ab0a32c5724c642a7ebddd9487",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:53:03.858623+00:00",
+  "scenario_id": "weather_lightning_on_rods",
+  "scenario_sha256": "eaddb2957dcdd45672945cd0462b341561c97ac2f3eb3ec1e262b5af81cda847",
+  "schema_version": 1
+}

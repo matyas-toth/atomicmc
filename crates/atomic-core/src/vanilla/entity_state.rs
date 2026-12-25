@@ -1389,6 +1389,7 @@ impl TenantRuntime {
                     pitch,
                     vel: [vx, vy, vz],
                     age: 0,
+                    state: [0; 5],
                     collided: false,
                     nbt: extra.map(|mut e| {
                         e.remove("block_pos");

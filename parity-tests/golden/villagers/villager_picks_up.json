@@ -1,0 +1,31 @@
+{
+  "category": "villagers",
+  "checks": {
+    "may_not": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.none, [])"
+    },
+    "taken": {
+      "kind": "exact",
+      "value": {
+        "beetroot": true,
+        "bone_meal": false,
+        "bread": true,
+        "stone": false,
+        "torchflower_seeds": true,
+        "wheat_seeds": true
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "b5d35fb53da9b3e1f61e9c960951798e5047d1cec59ebc8eefdf54930c80cdda",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:58:04.183628+00:00",
+  "scenario_id": "villager_picks_up",
+  "scenario_sha256": "8af9bf9b98c600125558f730df25831797ef69c425908ef32592c9494093a0b6",
+  "schema_version": 1
+}

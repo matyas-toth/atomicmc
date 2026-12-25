@@ -3,7 +3,7 @@
 use super::biome;
 use super::level::{HeightmapKind, Rand, WorldGenLevel};
 use super::pipeline::Generator;
-use super::proto::{is_opaque, Proto, ProtoBlockEntity, ProtoEntity};
+use super::proto::{Carved, Column, ProtoBlockEntity, ProtoEntity};
 use super::random::Rng;
 use crate::view::{BlockView, ShapeLevel};
 use crate::vredstone::bname;
@@ -22,14 +22,6 @@ pub struct Decoration {
     pub post_process: Vec<BlockPos>,
     pub fluid_ticks: Vec<(BlockPos, u16)>,
     pub block_ticks: Vec<(BlockPos, u16, u32)>,
-}
-
-/// Blocks and heightmaps of one chunk column of the region, copied on first write.
-struct Column {
-    base: Arc<Proto>,
-    /// Overwritten blocks by index.
-    blocks: Option<Vec<u16>>,
-    heights: [[u16; 256]; 6],
 }
 
 pub struct Region<'a> {
@@ -54,10 +46,10 @@ pub struct Region<'a> {
 
 impl<'a> Region<'a> {
     /// `chunks` are the nine carved chunks, x major (`(dx + 1) * 3 + dz + 1`).
-    pub fn new(source: &'a Generator, cx: i32, cz: i32, chunks: Vec<Arc<Proto>>) -> Self {
+    pub fn new(source: &'a Generator, cx: i32, cz: i32, chunks: &[Arc<Carved>]) -> Self {
         let dim = source.noise.dim;
         let random = source.region_random.at(cx * 16, 0, cz * 16);
-        let columns = chunks.into_iter().map(|base| Column { heights: base.heights, base, blocks: None }).collect();
+        let columns = chunks.iter().map(|c| c.column.clone()).collect();
         Region {
             source,
             cx,
@@ -89,28 +81,7 @@ impl<'a> Region<'a> {
     /// Block and heightmap write; the old state.
     fn write(&mut self, ci: usize, p: BlockPos, st: u16) -> u16 {
         let i = self.index(p);
-        let c = &mut self.columns[ci];
-        let base = &c.base;
-        let blocks = c.blocks.get_or_insert_with(|| base.blocks.clone());
-        let old = std::mem::replace(&mut blocks[i], st);
-        // Heightmap.update for the final heightmaps
-        let col = i & 255;
-        let ry = (i >> 8) as i32;
-        for k in [1usize, 3, 4, 5] {
-            let first = c.heights[k][col] as i32;
-            if ry <= first - 2 {
-                continue;
-            }
-            if is_opaque(k, st) {
-                if ry >= first {
-                    c.heights[k][col] = ry as u16 + 1;
-                }
-            } else if first - 1 == ry {
-                let h = (0..ry).rev().find(|y| is_opaque(k, blocks[((*y as usize) << 8) | col]));
-                c.heights[k][col] = h.map_or(0, |y| y as u16 + 1);
-            }
-        }
-        old
+        self.columns[ci].set(i, st)
     }
 
     #[inline]
@@ -141,7 +112,7 @@ impl<'a> Region<'a> {
                 &self.columns[(dx * 3 + dz) as usize]
             };
             let i = (((p.y - self.min_y) << 8) | ((p.z & 15) << 4) | (p.x & 15)) as usize;
-            let now = c.blocks.as_ref().map_or(original, |b| b[i]);
+            let now = c.get(i);
             if now != original {
                 out.blocks.push((p, now));
             }
@@ -160,12 +131,7 @@ impl BlockView for Region<'_> {
             return 0;
         }
         let Some(c) = self.column(p.x, p.z) else { return 0 };
-        let i = self.index(p);
-        let c = &self.columns[c];
-        match &c.blocks {
-            Some(b) => b[i],
-            None => c.base.blocks[i],
-        }
+        self.columns[c].get(self.index(p))
     }
 
     fn dimension(&self) -> Dimension {

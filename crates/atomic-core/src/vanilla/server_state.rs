@@ -296,6 +296,8 @@ pub struct ServerState {
     pub scores: Vec<(String, String, i32)>,
     #[serde(default)]
     pub board: super::scoreboard::Scoreboard,
+    #[serde(default)]
+    pub weather: super::weather::Weather,
     /// Biomes changed by commands: dimension, chunk, section, one name or 64.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub painted: Vec<(u8, i32, i32, u8, Vec<String>)>,
@@ -334,6 +336,7 @@ impl ServerState {
             && self.scores.is_empty()
             && self.board.is_empty()
             && self.painted.is_empty()
+            && self.weather == Default::default()
             && self.storage.is_empty()
     }
 }

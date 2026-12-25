@@ -72,6 +72,10 @@ struct Args {
     #[arg(long, default_value_t = 8192)]
     chunk_cache: usize,
 
+    /// Megabytes of generated chunks to keep on disk, so that worlds wake without generating again
+    #[arg(long, default_value_t = 4096)]
+    chunk_disk_mb: u64,
+
     /// Disable ambient mobs per tenant
     #[arg(long, default_value_t = false)]
     no_mobs: bool,
@@ -145,6 +149,7 @@ fn main() {
         };
 
         atomic_world::source::set_chunk_cache_size(args.chunk_cache);
+        atomic_world::chunk_store::enable(&std::path::Path::new(&args.data_dir).join("chunks"), args.chunk_disk_mb << 20);
         let hv = Hypervisor::new(cfg).expect("failed to initialize AtomicMC hypervisor");
 
         if args.provision_tenants > 0 {

@@ -50,6 +50,9 @@ impl TenantRuntime {
         for id in ids {
             let Some(i) = g.arrows.iter().position(|a| a.entity_id == id) else { continue };
             let dim = g.arrows[i].dimension;
+            if g.world_for(dim).is_some_and(|w| !w.awake(g.arrows[i].x, g.arrows[i].z)) {
+                continue;
+            }
             self.trident_return(g, i);
             let targets = self.projectile_targets(g, i);
             let step = {
@@ -278,7 +281,10 @@ impl TenantRuntime {
                     return false;
                 }
                 if channeling && g.thundering && behavior::raining_at(g.world_for_mut(dim), BlockPos::new(pos.0.floor() as i32, pos.1.floor() as i32, pos.2.floor() as i32)) {
-                    self.summon_entity(g, dim, "lightning_bolt", pos, &super::nbt::Compound::new());
+                    let by = attacker.filter(|a| g.players.contains_key(a));
+                    let at = [pos.0.floor() + 0.5, pos.1.floor(), pos.2.floor() + 0.5];
+                    self.strike(g, dim, at, false, by);
+                    self.play_at(g, dim, pos, "item.trident.thunder", 6, 5.0, 1.0);
                 }
                 self.play_at(g, dim, pos, "item.trident.hit", 6, 1.0, 1.0);
                 self.bounce(g, id, [-0.02, -0.2, -0.02])

@@ -24,6 +24,7 @@ pub const FLOAT: u8 = 3;
 const LONG: u8 = 2;
 const OPT_COMPONENT: u8 = 6;
 const ROTATIONS: u8 = 9;
+const OPT_BLOCK_POS: u8 = 11;
 const DIRECTION: u8 = 12;
 const OPT_LIVING_REF: u8 = 13;
 const VILLAGER_DATA: u8 = 19;
@@ -105,13 +106,17 @@ pub fn meta(m: &WorldMob) -> Meta {
     o.add(4, BOOL, ext.is_some_and(|e| e.silent) as i32);
     o.add(5, BOOL, ext.is_some_and(|e| e.no_gravity) as i32);
     // Camels sit since a negative time.
-    o.add(6, POSE, if name == "camel" && x("LastPoseTick", 0) < 0 { 10 } else { 0 });
+    let asleep = m.sleeping();
+    o.add(6, POSE, if asleep.is_some() { 2 } else if name == "camel" && x("LastPoseTick", 0) < 0 { 10 } else { 0 });
     o.add(7, INT, ai.map_or(0, |a| a.frozen_ticks));
     o.add(8, BYTE, ai.is_some_and(|a| a.using > 0) as i32);
     o.add(9, FLOAT, m.health.max(0.0).to_bits() as i32);
     match ext.filter(|_| stand.is_none()) {
         Some(x) => add_effects(&mut o, &x.effects),
         None => add_effects(&mut o, &ActiveEffects::default()),
+    }
+    if keep.is_some_and(|k| k.brain.is_some()) {
+        o.add(14, OPT_BLOCK_POS, asleep.map_or(0, |p| p.x.wrapping_mul(31).wrapping_add(p.y).wrapping_mul(31).wrapping_add(p.z) | 1));
     }
     if let Some(s) = stand {
         o.add(15, BYTE, s.flags as i32);
@@ -323,7 +328,7 @@ pub fn data_packet(id: i32, l: &[(u8, u8, i32)], m: &WorldMob, comp: Option<usiz
 
 /// An entry of a mob; what does not fit into its number is looked up.
 fn write_mob_entry(w: &mut PacketWriter, e: &(u8, u8, i32), m: &WorldMob) {
-    if !matches!(e.1, ROTATIONS | OPT_COMPONENT | OPT_LIVING_REF | LONG | VILLAGER_DATA) {
+    if !matches!(e.1, ROTATIONS | OPT_COMPONENT | OPT_LIVING_REF | LONG | VILLAGER_DATA | OPT_BLOCK_POS) {
         return write_entry(w, e, m.ext.as_deref().map(|x| &x.effects));
     }
     w.write_u8(e.0);
@@ -352,6 +357,12 @@ fn write_mob_entry(w: &mut PacketWriter, e: &(u8, u8, i32), m: &WorldMob) {
             }
         }
         LONG => w.write_varlong(e.2 as i64),
+        OPT_BLOCK_POS => {
+            w.write_bool(m.sleeping().is_some());
+            if let Some(p) = m.sleeping() {
+                w.write_position(p);
+            }
+        }
         _ => {
             let (t, p, l) = villager_data(m);
             [t, p, l].iter().for_each(|v| w.write_varint(*v));

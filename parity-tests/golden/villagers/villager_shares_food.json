@@ -1,0 +1,20 @@
+{
+  "category": "villagers",
+  "checks": {
+    "given": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "f0b8022ef6fc173b73b18b7abb876f3a532286a6854cabd255563da8768f1779",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T20:14:26.131564+00:00",
+  "scenario_id": "villager_shares_food",
+  "scenario_sha256": "651b1488f91556ce4b023d0393aaa1c2ad5b96d7dbfe66e9d7a2e3a5d849482c",
+  "schema_version": 1
+}

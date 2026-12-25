@@ -161,6 +161,15 @@ pub struct Hypervisor {
     pub sub_items_ns: AtomicU64,
 }
 
+/// See [`Hypervisor::wake_for_join`].
+pub struct JoinGuard(Arc<TenantRuntime>);
+
+impl Drop for JoinGuard {
+    fn drop(&mut self) {
+        self.0.joining.fetch_sub(1, Ordering::Relaxed);
+    }
+}
+
 impl Hypervisor {
     pub fn new(config: HypervisorConfig) -> Result<Arc<Self>, atomic_storage::StorageError> {
         let store = Arc::new(AtomicStore::open(&config.data_dir, config.storage_shards)?);
@@ -294,10 +303,22 @@ impl Hypervisor {
 
     /// Wake a frozen tenant (or auto-provision a new isolated world) in sub-millisecond latency!
     pub fn wake_or_get_tenant(&self, raw_host: &str) -> Arc<TenantRuntime> {
+        self.wake(raw_host, 0)
+    }
+
+    /// Wake a world for somebody who is about to join: until the guard is gone it stays awake,
+    /// however long its terrain takes.
+    pub fn wake_for_join(&self, raw_host: &str) -> (Arc<TenantRuntime>, JoinGuard) {
+        let t = self.wake(raw_host, 1);
+        (t.clone(), JoinGuard(t))
+    }
+
+    fn wake(&self, raw_host: &str, joins: usize) -> Arc<TenantRuntime> {
         let host = self.resolve_host(raw_host);
         let h = AtomicStore::tenant_hash(&host);
 
         if let Some(existing) = self.active_tenants.get(&h) {
+            existing.joining.fetch_add(joins, Ordering::Relaxed);
             return Arc::clone(existing.value());
         }
 
@@ -351,12 +372,12 @@ impl Hypervisor {
         );
 
         // Race-safe insertion: if another player simultaneously woke the same tenant, reuse winner
-        let chosen = self
-            .active_tenants
-            .entry(h)
-            .or_insert_with(|| Arc::clone(&runtime))
-            .value()
-            .clone();
+        let chosen = {
+            let e = self.active_tenants.entry(h).or_insert_with(|| Arc::clone(&runtime));
+            // Counted while the entry is locked: nobody can put it to sleep in between.
+            e.joining.fetch_add(joins, Ordering::Relaxed);
+            e.value().clone()
+        };
 
         let elapsed_ns = t0.elapsed().as_nanos() as u64;
         self.total_wakes.fetch_add(1, Ordering::Relaxed);
@@ -402,6 +423,9 @@ impl Hypervisor {
     pub fn tick_all_active(&self) {
         let tick = self.global_tick.fetch_add(1, Ordering::Relaxed) + 1;
 
+        if tick % 40 == 0 {
+            atomic_world::source::trim_idle();
+        }
         if self.active_tenants.is_empty() {
             // ZERO CPU WHEN NO TENANTS ARE ACTIVE!
             return;
@@ -457,7 +481,7 @@ impl Hypervisor {
             if res.should_hibernate {
                 let removed = self
                     .active_tenants
-                    .remove_if(&h, |_, t| t.online_players() == 0);
+                    .remove_if(&h, |_, t| t.online_players() == 0 && t.joining.load(Ordering::Relaxed) == 0);
                 if removed.is_some() {
                     self.total_hibernations.fetch_add(1, Ordering::Relaxed);
                 }

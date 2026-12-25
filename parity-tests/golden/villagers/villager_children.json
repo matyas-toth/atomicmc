@@ -1,0 +1,32 @@
+{
+  "category": "villagers",
+  "checks": {
+    "bread_left": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.none, [{id: \"minecraft:bread\", count: 3}])"
+    },
+    "has_kids": {
+      "kind": "exact",
+      "value": true
+    },
+    "not_more": {
+      "kind": "exact",
+      "value": 3
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "villagers": {
+      "kind": "exact",
+      "value": 3
+    }
+  },
+  "content_sha256": "39c4dcbe5c0cfbf55aceb948ec4ecc70f65248f27ec8c16c05c78af963d110e8",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:58:04.179619+00:00",
+  "scenario_id": "villager_children",
+  "scenario_sha256": "7645de97ba1a665bccf0f114cc37eb4239b112571116c57094b782d5e58f9726",
+  "schema_version": 1
+}

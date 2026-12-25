@@ -114,20 +114,17 @@ def bench_dormant(count: int, cold_start_samples: int = 50) -> dict:
     idle_cpu_pct = ((m1["cpu_sec"] - m0["cpu_sec"]) / (time.perf_counter() - t_idle)) * 100.0
     hv = get_hv_metrics()
 
-    cs_out = subprocess.check_output(
-        [
-            str(BENCH_BIN), "cold-start",
-            "--addr", "127.0.0.1:25565",
-            "--worlds", str(cold_start_samples),
-            "--prefix", "t",
-            "--view-distance", "4",
-        ],
-        text=True,
-    )
-    cs = json.loads(cs_out)
+    def joins() -> dict:
+        args = ["cold-start", "--addr", "127.0.0.1:25565", "--worlds", str(cold_start_samples), "--prefix", "t", "--view-distance", "4"]
+        return json.loads(subprocess.check_output([str(BENCH_BIN), *args], text=True))
 
+    # The first visit makes the terrain; after that the world slept and has it on disk.
+    cs = joins()
     time.sleep(1.5)
+    ws = joins()
+    time.sleep(6.5)
     hv_post = get_hv_metrics()
+    m2 = get_proc_metrics(proc2.pid)
     stop_atomic(proc2)
 
     res = {
@@ -143,7 +140,9 @@ def bench_dormant(count: int, cold_start_samples: int = 50) -> dict:
         "os_handles": m1["handles"],
         "total_disk_mb": round(hv["storage_disk_bytes"] / (1024 * 1024), 2),
         "bytes_disk_per_world": round(hv["storage_disk_bytes"] / max(1, hv["total_known_tenants"]), 1),
-        "cold_start": cs,
+        "first_visit": cs,
+        "wake": ws,
+        "working_set_mb_after_joins": m2["ws_mb"],
         "post_hibernation_active": hv_post["active_tenants"],
         "sys_free_gb_remaining": m1["sys_free_gb"],
     }

@@ -1,0 +1,20 @@
+{
+  "category": "villagers",
+  "checks": {
+    "got_away": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "02fc63dc98956726f1c7f411d8ce21eba7c70c1b0fd5bcc460b9d0279d9f59d7",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:58:04.189144+00:00",
+  "scenario_id": "villager_flees",
+  "scenario_sha256": "43e601d3a8796b8f1b8a00358e833ac69dee9a0ba2a0b4beea98fe34cd9bec4a",
+  "schema_version": 1
+}

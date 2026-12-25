@@ -1,0 +1,28 @@
+{
+  "category": "villagers",
+  "checks": {
+    "for_paper": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.librarian, {id: \"minecraft:emerald\", count: 1})"
+    },
+    "for_stone": {
+      "kind": "exact",
+      "value": "arguments.nbtpath.nothing_found(equipment)"
+    },
+    "second_for_emeralds": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.librarian, {id: \"minecraft:clock\", count: 1})"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "0396fdbd57901a3ac4c3a132039f399cfe2c6c451cbfd73901b671b6a672aecd",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:58:04.190154+00:00",
+  "scenario_id": "villager_shows_trades",
+  "scenario_sha256": "b4940af98b251d179ad6a97763d35aeaa3a1be336b72a86c99f36ab7b50de042",
+  "schema_version": 1
+}

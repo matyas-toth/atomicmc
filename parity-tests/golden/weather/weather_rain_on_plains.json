@@ -1,0 +1,84 @@
+{
+  "category": "weather",
+  "checks": {
+    "cauldron": {
+      "kind": "exact",
+      "value": "minecraft:water_cauldron[level=3]"
+    },
+    "deeper_snow": {
+      "kind": "exact",
+      "value": "minecraft:snow[layers=3]"
+    },
+    "far_from_the_torch": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "floor": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "next_to_a_torch": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "next_to_glowstone": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "on_a_bottom_slab": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "on_a_path": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "on_a_top_slab": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "on_farmland": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "on_leaves": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "on_the_roof": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "snow_cauldron": {
+      "kind": "exact",
+      "value": "minecraft:powder_snow_cauldron[level=1]"
+    },
+    "under_a_roof": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "water_cauldron": {
+      "kind": "exact",
+      "value": "minecraft:water_cauldron[level=3]"
+    },
+    "water_corner": {
+      "kind": "exact",
+      "value": "minecraft:water[level=0]"
+    },
+    "water_edge": {
+      "kind": "exact",
+      "value": "minecraft:water[level=0]"
+    },
+    "water_middle": {
+      "kind": "exact",
+      "value": "minecraft:water[level=0]"
+    }
+  },
+  "content_sha256": "9c748be2eba44822d232209129b6bdcb1984dcd79109fb47e0dd06953f909f87",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:53:03.853559+00:00",
+  "scenario_id": "weather_rain_on_plains",
+  "scenario_sha256": "f8db58aabdaf0244d70cc6b3f7f61868cd1335ca208d139846ebb1a9a08d2753",
+  "schema_version": 1
+}

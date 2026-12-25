@@ -9,13 +9,14 @@ use atomic_data::{state_bits, MobCategory};
 use atomic_protocol::items::ItemStack;
 use atomic_protocol::packets::*;
 use atomic_protocol::types::BlockPos;
+use atomic_world::source::Live;
 use atomic_world::overlay::TenantWorld;
 use atomic_world::physics::{block_collisions, Aabb};
 use atomic_world::vredstone::{is_conductor, rel, tagged, Dir};
 use atomic_world::worldgen::level::HeightmapKind;
 use atomic_world::worldgen::random::{slime_chunk_random, RandomSource, WorldgenRandom};
 use atomic_world::worldgen::{biome, data};
-use atomic_world::{blocks, lighting, ChunkPos, Dimension};
+use atomic_world::{blocks, ChunkPos, Dimension};
 use rustc_hash::FxHashMap;
 use std::sync::OnceLock;
 use uuid::Uuid;
@@ -49,6 +50,12 @@ impl Populated {
         }
         self.regions.entry((dim as u8, c.x >> 5, c.z >> 5)).or_default()[(c.z & 31) as usize] |= 1 << (c.x & 31);
         true
+    }
+
+    fn remove(&mut self, dim: Dimension, c: ChunkPos) {
+        if let Some(b) = self.regions.get_mut(&(dim as u8, c.x >> 5, c.z >> 5)) {
+            b[(c.z & 31) as usize] &= !(1 << (c.x & 31));
+        }
     }
 }
 
@@ -182,13 +189,13 @@ struct Light {
 }
 
 fn raw(w: &TenantWorld, p: BlockPos, dark: i32) -> i32 {
-    let (s, b) = lighting::sample_light_at(w, p);
+    let (s, b) = w.light_at(p);
     (s as i32 - dark).max(b as i32).max(0)
 }
 
 /// `Monster.isDarkEnoughToSpawn`
 fn dark_enough(w: &TenantWorld, p: BlockPos, l: &Light, r: &mut Rng) -> bool {
-    let (sky, block) = lighting::sample_light_at(w, p);
+    let (sky, block) = w.light_at(p);
     if sky as i32 > r.int(32) {
         return false;
     }
@@ -212,7 +219,7 @@ fn rules(w: &TenantWorld, kind: u16, p: BlockPos, l: &Light, natural: bool, r: &
     let water = |q: BlockPos| state_bits::fluid_kind(w.get_block(q)) == 1;
     let peaceful = l.difficulty == 0;
     let floor = || l.spawner || valid_floor(w.get_block(below), kind);
-    let sky = |q: BlockPos| l.spawner || lighting::sample_light_at(w, q).0 >= 15;
+    let sky = |q: BlockPos| l.spawner || w.light_at(q).0 >= 15;
     let monster = |r: &mut Rng| !peaceful && dark_enough(w, p, l, r) && floor();
     match name(kind) {
         "cod" | "salmon" | "pufferfish" | "tropical_fish" | "squid" | "dolphin" => {
@@ -323,6 +330,44 @@ impl TenantRuntime {
         id
     }
 
+    /// `SpawnUtil.trySpawnMob` of the golem a village calls for.
+    pub(crate) fn summon_golem(&self, g: &mut TenantInner, dim: Dimension, at: BlockPos, r: &mut Rng) -> bool {
+        const NOT_ON: [&str; 13] = [
+            "cobweb", "cactus", "glass_pane", "conduit", "ice", "tnt", "glowstone", "beacon", "sea_lantern", "frosted_ice", "tinted_glass", "glass", "",
+        ];
+        let Some(kind) = atomic_data::entity_id_by_name("iron_golem") else { return false };
+        for _ in 0..10 {
+            let (x, z) = (at.x + r.int(17) - 8, at.z + r.int(17) - 8);
+            let w = g.world_for_mut(dim);
+            let mut above = w.get_block(BlockPos::new(x, at.y + 6, z));
+            let floor = (at.y - 7..at.y + 6).rev().find(|y| {
+                let st = w.get_block(BlockPos::new(x, *y, z));
+                let n = atomic_data::block_def_for_state(st).name;
+                let free = atomic_world::blocks::is_air(above) || state_bits::fluid_kind(above) != 0 && !state_bits::blocks_motion(above);
+                above = st;
+                free && (state_bits::legacy_solid(st) || n == "powder_snow")
+                    && !NOT_ON.contains(&n)
+                    && !n.ends_with("_stained_glass_pane")
+                    && !n.ends_with("_stained_glass")
+                    && !n.ends_with("_leaves")
+            });
+            let Some(y) = floor.map(|y| y + 1) else { continue };
+            // IronGolem.checkSpawnObstruction
+            let st = |dy: i32| w.get_block(BlockPos::new(x, y + dy, z));
+            if !(0..3).all(|dy| empty_enough(st(dy), kind)) || !atomic_data::state_props::face_sturdy(st(-1), 1) {
+                continue;
+            }
+            let mut m = WorldMob::new(self.alloc_entity_id(), Uuid::new_v4(), kind, dim, x as f64 + 0.5, y as f64, z as f64 + 0.5);
+            m.yaw = r.f32() * 360.0;
+            if unobstructed(g, &m) {
+                self.add_mob(g, m);
+                g.survival_dirty = true;
+                return true;
+            }
+        }
+        false
+    }
+
     pub(crate) fn sync_sheep(&self, g: &mut TenantInner, i: usize) {
         let m = &g.mobs[i];
         let MobExtra::Sheep { sheared } = m.extra else { return };
@@ -391,7 +436,7 @@ impl TenantRuntime {
             if !friendly && light.difficulty == 0 {
                 return false;
             }
-            let (sky, block) = lighting::sample_light_at(w, p);
+            let (sky, block) = w.light_at(p);
             let within = |k: &str, v: u8| {
                 use crate::vanilla::nbt::Tag;
                 let n = |t: Option<&Tag>, d: f64| t.and_then(Tag::as_f64).unwrap_or(d);
@@ -583,27 +628,45 @@ impl TenantRuntime {
         if !g.populated.insert(dim, c) {
             return;
         }
+        let missing = Live::misses();
         let light = self.light(g);
         let animals = g.settings.spawn_animals && g.gamerules.get_bool(rule::DO_MOB_SPAWNING);
         let Some(w) = g.world_for(dim) else { return };
         let base = w.base(c);
         let mut out = Vec::new();
-        for e in base.entities.iter() {
-            let Some(kind) = atomic_data::entity_id_by_name(data::strip(&e.id)) else { continue };
-            if atomic_data::entity_def(kind).is_none_or(|d| d.flags & atomic_data::entity_flags::MOB == 0) {
-                continue;
-            }
-            let mut m = WorldMob::new(self.alloc_entity_id(), Uuid::new_v4(), kind, dim, e.pos[0], e.pos[1], e.pos[2]);
-            m.ext_mut().persistence_required = true;
-            let mut r = Rng(m.uuid.as_u128() as u64);
-            finalize(&mut m, light.difficulty, None, &mut r);
-            out.push(m);
-        }
         if animals && dim != Dimension::TheEnd && w.source.generator().is_some() {
             self.chunk_animals(w, c, &light, &mut out);
         }
+        if Live::misses() != missing {
+            // Animals at the edge look at the next chunk, which has just been asked for.
+            g.populated.remove(dim, c);
+            g.unpopulated.push((dim, c));
+            return;
+        }
         for m in out {
             self.add_mob(g, m);
+        }
+        // `StructureTemplate.addEntitiesToWorld` and what pieces of structures add themselves
+        for e in base.entities.iter() {
+            let mut nbt = crate::vanilla::nbt::parse_snbt_compound(&e.nbt).unwrap_or_default();
+            for k in ["UUID", "Pos", "block_pos", "TileX", "TileY", "TileZ"] {
+                nbt.remove(k);
+            }
+            let Some(id) = self.load_entity_quietly(g, data::strip(&e.id), Uuid::new_v4(), dim, e.pos, &nbt) else { continue };
+            let biome = kind_at(g, dim, e.pos);
+            if let Some(m) = g.mobs.iter_mut().rev().find(|m| m.entity_id == id) {
+                m.ext_mut().persistence_required |= m.def().name != "shulker";
+                let mut r = Rng(m.uuid.as_u128() as u64);
+                finalize(m, light.difficulty, None, &mut r);
+                if m.def().name == "villager" {
+                    m.let_pick_up();
+                }
+                match (m.def().name, crate::vanilla::villager::villager_mut(m)) {
+                    ("villager", Some(v)) => v.new_in_village = true,
+                    ("zombie_villager", Some(v)) if nbt.get("VillagerData").is_none() => v.kind = biome,
+                    _ => {}
+                }
+            }
         }
     }
 
@@ -762,6 +825,12 @@ fn mobs_at(w: &TenantWorld, cat: usize, p: BlockPos, r: &mut Rng) -> Option<Vec<
 
 fn stack(item: &str) -> ItemStack {
     ItemStack::new(atomic_data::item_id_by_name(item).unwrap_or(0) as i32, 1)
+}
+
+/// `VillagerType.byBiome` at a place.
+pub fn kind_at(g: &TenantInner, dim: Dimension, p: [f64; 3]) -> u8 {
+    let p = BlockPos::new(p[0].floor() as i32, p[1].floor() as i32, p[2].floor() as i32);
+    g.world_for(dim).map_or(2, |w| super::villagers::kind_of_biome(w.biome(p)))
 }
 
 /// `finalizeSpawn`: babies, sizes, colours and equipment. `like` is the first mob of the group.

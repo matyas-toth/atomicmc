@@ -1,0 +1,32 @@
+{
+  "category": "villagers",
+  "checks": {
+    "data": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.weaponsmith, {type: \"minecraft:plains\", profession: \"minecraft:weaponsmith\", level: 1})"
+    },
+    "data_without_station": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.none, {type: \"minecraft:plains\", profession: \"minecraft:none\", level: 1})"
+    },
+    "job_site": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.weaponsmith, {pos: [I; 164, 120, 4], dimension: \"minecraft:overworld\"})"
+    },
+    "memory_without_station": {
+      "kind": "exact",
+      "value": "arguments.nbtpath.nothing_found(Brain.memories.minecraft:job_site)"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "404845ae15806a72dd354c7d98334b9e30bff6d454e5f43b707ec06d7e550652",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:58:04.167823+00:00",
+  "scenario_id": "villager_becomes_weaponsmith",
+  "scenario_sha256": "59c4f5f32cc8d15ff00d2a5d5668728525d7531f98e9f48df209e85e17af9603",
+  "schema_version": 1
+}

@@ -523,8 +523,9 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
                 .g(4, look_around())
                 .t(1, nearest(Class::Enemy, true));
         }
-        "villager" | "wandering_trader" => {
-            let v = if name == "villager" { 0.5 } else { 0.35 };
+        "villager" => {}
+        "wandering_trader" => {
+            let v = 0.35;
             b.g(0, Goal::Float);
             for (class, dist) in [("zombie", 8.0), ("evoker", 12.0), ("vindicator", 8.0), ("vex", 8.0), ("pillager", 15.0), ("illusioner", 12.0), ("zoglin", 10.0)] {
                 b.g(1, avoid(Class::Is(class), dist, 0.5, 0.5));
@@ -842,7 +843,7 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
     }
     // Baby animals and floaters keep their heads above water.
     let mut n = Nav::new(nav);
-    n.can_float = float || b.goals.iter().any(|s| matches!(s.goal, Goal::Float));
+    n.can_float = float || name == "villager" || b.goals.iter().any(|s| matches!(s.goal, Goal::Float));
     if matches!(name, "wolf" | "villager" | "wandering_trader" | "vindicator" | "piglin" | "piglin_brute") {
         n.open_doors = matches!(name, "villager" | "wandering_trader" | "vindicator" | "piglin" | "piglin_brute");
     }

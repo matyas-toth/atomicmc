@@ -550,6 +550,16 @@ pub fn update_neighbors_at(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, bloc
     add_and_run(w, cx, Update::Multi { source: pos, block, skip: None, idx: 0 });
 }
 
+/// `LightningRodBlock.onLightningStrike`
+pub fn strike_rod(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
+    if flag(st, "powered") {
+        return;
+    }
+    set_block(w, cx, pos, setb(st, "powered", true), UPDATE_ALL, UPDATE_LIMIT);
+    update_neighbors_at(w, cx, rel(pos, facing(st).opposite()), bid(st));
+    schedule_tick(w, cx, pos, bid(st), 8, prio::NORMAL);
+}
+
 pub fn update_neighbors_at_except(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, block: u16, skip: Dir) {
     let mut idx = 0;
     if Dir::UPDATE_ORDER[0] == skip {
@@ -2858,7 +2868,7 @@ pub fn update_daylight_detector(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos,
     if !block_named(st, "daylight_detector") {
         return;
     }
-    let sky = if w.dimension == crate::Dimension::Overworld { crate::lighting::sample_light_at(w, pos).0 as i32 } else { 0 };
+    let sky = if w.dimension == crate::Dimension::Overworld { w.light_at(pos).0 as i32 } else { 0 };
     let mut i = sky - sky_darken;
     if flag(st, "inverted") {
         i = 15 - i;

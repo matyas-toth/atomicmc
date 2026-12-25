@@ -699,6 +699,11 @@ pub fn state_flags(state_id: u16) -> u16 {
     }
 }
 
+/// Number of block states.
+pub fn state_count() -> usize {
+    generated::blocks::STATE_LUM_BYTES.len()
+}
+
 #[inline]
 pub fn state_luminance(state_id: u16) -> u8 {
     generated::blocks::STATE_LUM_BYTES

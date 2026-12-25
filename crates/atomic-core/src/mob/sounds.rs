@@ -88,6 +88,7 @@ pub fn sound(m: &WorldMob, kind: Kind, r: &mut Rng, bright: bool, trading: bool)
         ("enderman", Kind::Ambient) if matches!(ai.map(|a| &a.special), Some(Special::Enderman { stared: true, .. })) => s("scream"),
         ("slime" | "magma_cube", _) if tiny => s(&format!("{what}_small")),
         ("zoglin" | "zombified_piglin" | "hoglin" | "piglin", Kind::Ambient) if angry => s("angry"),
+        ("villager", Kind::Ambient) if m.sleeping().is_some() => None,
         ("villager" | "wandering_trader", Kind::Ambient) if trading => s("trade"),
         ("ender_dragon", Kind::Death) => None,
         ("armor_stand", Kind::Ambient) => None,
@@ -141,6 +142,13 @@ fn pitch(m: &WorldMob, r: &mut Rng) -> f32 {
         _ if m.is_baby => spread + 1.5,
         _ => spread + 1.0,
     }
+}
+
+pub fn voice_pitch(c: &mut Cx) -> f32 {
+    let mut r = c.rng().clone();
+    let p = pitch(c.m(), &mut r);
+    *c.rng() = r;
+    p
 }
 
 fn source(m: &WorldMob) -> i32 {

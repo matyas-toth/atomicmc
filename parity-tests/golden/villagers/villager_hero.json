@@ -1,0 +1,20 @@
+{
+  "category": "villagers",
+  "checks": {
+    "gift": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "761789268fa64e2a9c0324832e61db349e84f675301f89357cab3722ee1b6a5f",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:58:04.191151+00:00",
+  "scenario_id": "villager_hero",
+  "scenario_sha256": "89a41089d3fcfc779ea765a39962ea39456a606a22e889a7f7f2c3393b49a59e",
+  "schema_version": 1
+}

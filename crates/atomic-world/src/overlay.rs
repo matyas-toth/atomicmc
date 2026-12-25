@@ -4,6 +4,7 @@
 //! Tier 1 (Sparse, 1..=128 block mutations): compact FxHashMap<u32, u16>.
 //! Tier 2 (Materialized, >128 block mutations): CoW Vec<Arc<ChunkSection>> with SectionInterner.
 
+use crate::lighting::ChunkLight;
 use crate::blocks;
 use crate::section::{ChunkSection, SectionInterner};
 use crate::source::{BaseChunk, Heightmaps, LevelType, WorldSource};
@@ -189,6 +190,14 @@ pub struct TenantWorld {
     /// Base chunks players of this tenant see, so reads near them never wait for the generator.
     pub pinned: FxHashMap<ChunkPos, Arc<BaseChunk>>,
     pub chunks: FxHashMap<ChunkPos, ChunkOverlay>,
+    /// Heightmaps of changed chunks.
+    tops: FxHashMap<ChunkPos, Box<Heightmaps>>,
+    /// Light of chunks where it is not what was generated.
+    pub lit: FxHashMap<ChunkPos, Arc<ChunkLight>>,
+    /// Chunks whose light is known: that in `lit`, or the generated one.
+    settled: FxHashSet<ChunkPos>,
+    /// Changed blocks the light has not caught up with.
+    pub unlit: FxHashSet<BlockPos>,
     /// Sections whose biomes a command changed.
     pub painted: FxHashMap<(ChunkPos, u8), crate::section::SectionBiomes>,
     pub dirty_deltas: Vec<(BlockPos, u16)>,
@@ -207,12 +216,32 @@ pub struct TenantWorld {
     pub vr: Option<Box<crate::vredstone::VrState>>,
     /// `DaylightDetectorBlockEntity` positions (ticked every 20 game ticks by the server).
     pub daylight_detectors: FxHashSet<BlockPos>,
+    /// Beds, workstations and the like of the chunks somebody asked about.
+    pub pois: crate::poi::Index,
     /// Sections (bit per section) ever modified in each chunk; only these receive random ticks.
     pub touched_sections: FxHashMap<ChunkPos, u32>,
     pub env: LevelEnv,
     /// Random sequences loot tables draw from, shared by the dimensions of a tenant.
     pub loot: Arc<crate::loot::Sequences>,
     rng: u64,
+}
+
+impl crate::lighting::LitWorld for TenantWorld {
+    fn dim(&self) -> Dimension {
+        self.dimension
+    }
+
+    fn state(&self, p: BlockPos) -> u16 {
+        self.get_block(p)
+    }
+
+    fn light(&self, c: ChunkPos) -> Option<&ChunkLight> {
+        self.lit.get(&c).map(|l| &**l)
+    }
+
+    fn light_mut(&mut self, c: ChunkPos) -> Option<&mut ChunkLight> {
+        self.lit.get_mut(&c).map(Arc::make_mut)
+    }
 }
 
 impl TenantWorld {
@@ -237,6 +266,10 @@ impl TenantWorld {
             source,
             pinned: FxHashMap::default(),
             chunks: FxHashMap::default(),
+            tops: FxHashMap::default(),
+            lit: FxHashMap::default(),
+            settled: FxHashSet::default(),
+            unlit: FxHashSet::default(),
             painted: FxHashMap::default(),
             dirty_deltas: Vec::new(),
             total_mutations: 0,
@@ -246,6 +279,7 @@ impl TenantWorld {
             sculk_sensors: FxHashSet::default(),
             vr: None,
             daylight_detectors: FxHashSet::default(),
+            pois: Default::default(),
             touched_sections: FxHashMap::default(),
             env: LevelEnv::default(),
             loot: Arc::new(crate::loot::Sequences::new(seed as i64, &[])),
@@ -423,7 +457,7 @@ impl TenantWorld {
         let (lx, ly, lz) = ((pos.x & 15) as usize, (pos.y - min_y) as usize, (pos.z & 15) as usize);
         match self.pinned.get(&cpos) {
             Some(b) => b.get(lx, ly, lz),
-            None => self.source.chunk(cpos).get(lx, ly, lz),
+            None => self.source.chunk_now(cpos).get(lx, ly, lz),
         }
     }
 
@@ -431,7 +465,7 @@ impl TenantWorld {
     pub fn base(&self, pos: ChunkPos) -> Arc<BaseChunk> {
         match self.pinned.get(&pos) {
             Some(b) => b.clone(),
-            None => self.source.chunk(pos),
+            None => self.source.chunk_now(pos),
         }
     }
 
@@ -450,6 +484,11 @@ impl TenantWorld {
             if let Some(b) = self.painted.get(&(c, (q >> 2) as u8)) {
                 return b.get((qx & 3) as usize, q & 3, (qz & 3) as usize);
             }
+        }
+        if let Some(g) = self.source.generator().filter(|_| !self.is_ready(c)) {
+            // Biomes are known long before the blocks are.
+            let q = (qy - min).clamp(0, (self.dimension.max_y() + 1 - self.dimension.min_y()) / 4 - 1);
+            return g.biomes(c.x, c.z)[(q << 4 | (qz & 3) << 2 | qx & 3) as usize];
         }
         let base = self.base(c);
         let q = (qy - min).clamp(0, base.sections.len() as i32 * 4 - 1) as usize;
@@ -482,6 +521,124 @@ impl TenantWorld {
         })
     }
 
+    /// Sections with something in them.
+    fn filled(&self, c: ChunkPos) -> u32 {
+        let base = self.base(c);
+        let mut n: Vec<i32> = base.sections.iter().map(|s| s.non_air_count as i32).collect();
+        match self.chunks.get(&c) {
+            None => {}
+            Some(ChunkOverlay::Materialized { sections, .. }) => n = sections.iter().map(|s| s.non_air_count as i32).collect(),
+            Some(ChunkOverlay::Sparse(m)) => {
+                for (k, st) in m {
+                    let old = base.get((k & 15) as usize, (k >> 8) as usize, (k >> 4 & 15) as usize);
+                    n[(k >> 12) as usize] += blocks::is_air(old) as i32 - blocks::is_air(*st) as i32;
+                }
+            }
+        }
+        n.iter().enumerate().fold(0, |a, (i, n)| a | ((*n > 0) as u32) << i)
+    }
+
+    /// Sections with the changes of this world.
+    pub fn sections(&self, c: ChunkPos) -> Vec<Arc<ChunkSection>> {
+        snapshot_sections(&self.source, c, &self.snapshot_blocks(c))
+    }
+
+    /// Make sure the light of a chunk is known. What happened here before it was last loaded is
+    /// not remembered, so chunks next to changes are looked at again.
+    fn settle_light(&mut self, c: ChunkPos) {
+        if !self.is_ready(c) {
+            return;
+        }
+        if self.chunks.contains_key(&c) && !self.tops.contains_key(&c) {
+            let t = Heightmaps::compute(&self.sections(c), self.dimension.min_y());
+            self.tops.insert(c, Box::new(t));
+        }
+        if self.settled.contains(&c) {
+            return;
+        }
+        let near = || (-1..=1).flat_map(move |x| (-1..=1).map(move |z| ChunkPos::new(c.x + x, c.z + z)));
+        let known = |n: &ChunkPos| {
+            let pending = self.unlit.iter().filter(|p| ChunkPos::from_block(p.x, p.z) == *n).count();
+            self.chunks.get(n).is_none_or(|o| o.delta_count() <= pending)
+        };
+        if !near().all(|n| known(&n)) {
+            let own = self.sections(c);
+            let all: Vec<Vec<Arc<ChunkSection>>> = near().map(|n| if self.is_ready(n) { self.sections(n) } else { own.clone() }).collect();
+            let light = ChunkLight::compute(self.dimension, &std::array::from_fn(|i| all[i].as_slice()), &[]);
+            self.lit.insert(c, Arc::new(light));
+        }
+        self.settled.insert(c);
+    }
+
+    /// `ThreadedLevelLightEngine` catching up with the changes; which layers are different now.
+    pub fn update_light(&mut self) -> crate::lighting::Changed {
+        if self.unlit.is_empty() {
+            return Default::default();
+        }
+        let places = std::mem::take(&mut self.unlit);
+        let mut around = FxHashSet::default();
+        for p in &places {
+            let c = ChunkPos::from_block(p.x, p.z);
+            around.extend((-1..=1).flat_map(|x| (-1..=1).map(move |z| ChunkPos::new(c.x + x, c.z + z))));
+        }
+        // Generated light is shared until something changes in it.
+        self.unlit = places.clone();
+        for c in &around {
+            self.settle_light(*c);
+        }
+        self.unlit.clear();
+        for c in &around {
+            if self.settled.contains(c) && !self.lit.contains_key(c) {
+                self.lit.insert(*c, self.base(*c).light.clone());
+            }
+        }
+        let changed = crate::lighting::update(self, &places);
+        for c in around {
+            if self.lit.get(&c).is_some_and(|l| Arc::ptr_eq(l, &self.base(c).light)) {
+                self.lit.remove(&c);
+            }
+        }
+        changed
+    }
+
+    /// Sky and block light at a place, as of the last update.
+    pub fn light_at(&self, p: BlockPos) -> (u8, u8) {
+        let y = p.y - self.dimension.min_y() + 16;
+        let sky = if self.dimension == Dimension::Overworld { 15 } else { 0 };
+        if y < 0 {
+            return (0, 0);
+        }
+        let c = ChunkPos::from_block(p.x, p.z);
+        let read = |l: &ChunkLight| match l.sky.get((y >> 4) as usize) {
+            Some(s) => {
+                let i = ((y & 15) << 8 | (p.z & 15) << 4 | p.x & 15) as usize;
+                (s.get(i), l.block[(y >> 4) as usize].get(i))
+            }
+            None => (sky, 0),
+        };
+        match (self.lit.get(&c), self.pinned.get(&c)) {
+            (Some(l), _) => read(l),
+            (None, Some(b)) => read(&b.light),
+            _ => read(&self.source.chunk_now(c).light),
+        }
+    }
+
+    pub fn chunk_light(&mut self, c: ChunkPos) -> Arc<ChunkLight> {
+        self.settle_light(c);
+        self.lit.get(&c).cloned().unwrap_or_else(|| self.base(c).light.clone())
+    }
+
+    /// Forget the light of chunks nobody looks at.
+    pub fn forget_light(&mut self) {
+        let pinned = &self.pinned;
+        self.lit.retain(|c, _| pinned.contains_key(c));
+        self.tops.retain(|c, _| pinned.contains_key(c));
+        self.settled.retain(|c| pinned.contains_key(c));
+        if self.lit.is_empty() {
+            self.lit.shrink_to_fit();
+        }
+    }
+
     /// Whether reading the chunk is instant.
     pub fn is_ready(&self, pos: ChunkPos) -> bool {
         self.pinned.contains_key(&pos)
@@ -489,11 +646,21 @@ impl TenantWorld {
             || self.source.cached(pos).is_some()
     }
 
+    /// Whether whatever is at this place can tick. Asks for the chunk if it is missing.
+    #[inline]
+    pub fn awake(&self, x: f64, z: f64) -> bool {
+        let c = ChunkPos::from_block(x.floor() as i32, z.floor() as i32);
+        self.pinned.contains_key(&c) || !crate::source::Live::is_on() || self.is_ready(c) || self.source.request(c).is_some()
+    }
+
     /// Current first free y (`getHeight(kind, x, z)`), player changes included.
     pub fn height(&self, kind: crate::worldgen::level::HeightmapKind, x: i32, z: i32) -> i32 {
         let cpos = ChunkPos::from_block(x, z);
-        let base = self.base(cpos);
         let c = ((z & 15) << 4 | (x & 15)) as usize;
+        if let Some(t) = self.tops.get(&cpos) {
+            return t.get(kind)[c] as i32;
+        }
+        let base = self.base(cpos);
         let h = base.heights.get(kind)[c] as i32;
         if !self.chunks.contains_key(&cpos) {
             return h;
@@ -503,6 +670,27 @@ impl TenantWorld {
             .rev()
             .find(|y| crate::worldgen::proto::is_opaque(kind as usize, self.get_block(BlockPos::new(x, *y, z))))
             .map_or(min_y, |y| y + 1)
+    }
+
+    /// `Heightmap.update` of the four that live on.
+    fn update_top(&mut self, c: ChunkPos, p: BlockPos, st: u16) {
+        use crate::worldgen::proto::is_opaque;
+        let Some(mut t) = self.tops.remove(&c) else { return };
+        let i = ((p.z & 15) << 4 | (p.x & 15)) as usize;
+        let min_y = self.dimension.min_y();
+        for (kind, map) in t.maps() {
+            let first = map[i] as i32;
+            if p.y <= first - 2 {
+                continue;
+            }
+            if is_opaque(kind, st) {
+                map[i] = (first.max(p.y + 1)) as i16;
+            } else if first - 1 == p.y {
+                let top = (min_y..p.y).rev().find(|y| is_opaque(kind, self.get_block(BlockPos::new(p.x, *y, p.z))));
+                map[i] = top.map_or(min_y, |y| y + 1) as i16;
+            }
+        }
+        self.tops.insert(c, t);
     }
 
     /// Low-level CoW block mutation without re-triggering fluid/redstone cascades.
@@ -521,6 +709,9 @@ impl TenantWorld {
         if old == new_state {
             return None;
         }
+        if crate::lighting::differs(old, new_state) {
+            self.unlit.insert(pos);
+        }
         let dd = daylight_detector_block();
         if atomic_data::state_to_block_id(new_state) == dd {
             self.daylight_detectors.insert(pos);
@@ -528,6 +719,7 @@ impl TenantWorld {
             self.daylight_detectors.remove(&pos);
         }
 
+        self.poi_changed(pos, old, new_state);
         // Sculk sensors are indexed so vibrations cost nothing without one.
         if blocks::sculk_sensor_decode(new_state).is_some() {
             self.sculk_sensors.insert(pos);
@@ -536,6 +728,10 @@ impl TenantWorld {
         }
 
         let cpos = ChunkPos::from_block(pos.x, pos.z);
+        if !self.chunks.contains_key(&cpos) && self.is_ready(cpos) {
+            let heights = self.base(cpos).heights.clone();
+            self.tops.insert(cpos, heights);
+        }
         *self.touched_sections.entry(cpos).or_default() |= 1 << ((pos.y - min_y) >> 4);
         let lx = pos.x.rem_euclid(16) as usize;
         let lz = pos.z.rem_euclid(16) as usize;
@@ -572,9 +768,7 @@ impl TenantWorld {
                     let sec_idx = ((dy - min_y) / 16) as usize;
                     let ly = ((dy - min_y) % 16) as usize;
                     if let Some(sec_arc) = sections.get_mut(sec_idx) {
-                        let mut sec = (**sec_arc).clone();
-                        sec.set(dlx, ly, dlz, st);
-                        *sec_arc = interner.intern(sec);
+                        Arc::make_mut(sec_arc).set(dlx, ly, dlz, st);
                     }
                 }
                 self.chunks.insert(
@@ -586,6 +780,7 @@ impl TenantWorld {
 
         self.dirty_deltas.push((pos, new_state));
         self.total_mutations += 1;
+        self.update_top(cpos, pos, new_state);
         Some(old)
     }
 
@@ -776,17 +971,25 @@ impl TenantWorld {
     }
 
     pub fn encode_chunk_packet(
-        &self,
+        &mut self,
         pos: ChunkPos,
         compression: Option<usize>,
         interner: &SectionInterner,
         wire_cache: &SharedChunkWireCache,
     ) -> Bytes {
-        let snap = self.snapshot_chunk_overlay(pos);
+        let snap = self.snapshot(pos);
         encode_chunk_from_snapshot(&self.source, pos, &snap, compression, interner, wire_cache)
     }
 }
 
+
+/// Blocks and light of a chunk, taken out of the world to be encoded elsewhere.
+pub struct ChunkSnapshot {
+    pub blocks: ChunkOverlaySnapshot,
+    /// Where it differs from what was generated.
+    pub light: Option<Arc<ChunkLight>>,
+    pub stored: Option<u32>,
+}
 
 pub enum ChunkOverlaySnapshot {
     Unmodified,
@@ -795,6 +998,44 @@ pub enum ChunkOverlaySnapshot {
 }
 
 impl TenantWorld {
+    /// What a client gets to see of a chunk.
+    pub fn snapshot(&mut self, pos: ChunkPos) -> ChunkSnapshot {
+        let blocks = self.snapshot_chunk_overlay(pos);
+        let near = (-1..=1).flat_map(|x| (-1..=1).map(move |z| ChunkPos::new(pos.x + x, pos.z + z)));
+        if near.clone().any(|c| self.chunks.contains_key(&c)) {
+            // Its light has to be worked out from the blocks.
+            self.base(pos);
+        }
+        self.settle_light(pos);
+        let stored = near.clone().any(|c| self.chunks.contains_key(&c)).then(|| {
+            let bits = near.filter(|c| self.is_ready(*c)).fold(0, |a, c| a | self.filled(c));
+            crate::lighting::next_to_blocks(bits)
+        });
+        if let Some(f) = std::env::var_os("ATOMIC_CHECK_LIGHT") {
+            self.check_light(pos, f);
+        }
+        ChunkSnapshot { blocks, light: self.lit.get(&pos).cloned(), stored }
+    }
+
+    fn check_light(&mut self, c: ChunkPos, file: std::ffi::OsString) {
+        use std::io::Write;
+        let all: Vec<Vec<Arc<ChunkSection>>> = (-1..=1).flat_map(|x| (-1..=1).map(move |z| ChunkPos::new(c.x + x, c.z + z))).map(|n| self.sections(n)).collect();
+        let want = ChunkLight::compute(self.dimension, &std::array::from_fn(|i| all[i].as_slice()), &[]);
+        let have = self.chunk_light(c);
+        let mut bad = Vec::new();
+        for l in 0..want.sky.len() {
+            for i in 0..4096 {
+                if want.sky[l].get(i) != have.sky[l].get(i) || want.block[l].get(i) != have.block[l].get(i) {
+                    bad.push((l as i32 * 16 - 80 + (i >> 8) as i32, i >> 4 & 15, i & 15, want.sky[l].get(i), have.sky[l].get(i), want.block[l].get(i), have.block[l].get(i)));
+                }
+            }
+        }
+        if !bad.is_empty() {
+            let lows: Vec<_> = (0..256).filter(|i| want.lowest[*i] != have.lowest[*i]).map(|i| (i & 15, i >> 4, want.lowest[i], have.lowest[i])).take(6).collect();
+            let _ = std::fs::OpenOptions::new().append(true).create(true).open(file).map(|mut f| writeln!(f, "{c:?} {} wrong (y z x, sky want have, block want have) {:?} lowest {lows:?} settled {} unlit {}", bad.len(), &bad[..bad.len().min(6)], self.settled.contains(&c), self.unlit.len()));
+        }
+    }
+
     pub fn snapshot_chunk_overlay(&self, pos: ChunkPos) -> ChunkOverlaySnapshot {
         let snap = self.snapshot_blocks(pos);
         if self.painted.is_empty() || !self.painted.keys().any(|k| k.0 == pos) {
@@ -856,19 +1097,20 @@ pub fn snapshot_sections(source: &WorldSource, pos: ChunkPos, snap: &ChunkOverla
 pub fn encode_chunk_from_snapshot(
     source: &WorldSource,
     pos: ChunkPos,
-    snap: &ChunkOverlaySnapshot,
+    snap: &ChunkSnapshot,
     compression: Option<usize>,
     _interner: &SectionInterner,
     wire_cache: &SharedChunkWireCache,
 ) -> Bytes {
-    if let ChunkOverlaySnapshot::Unmodified = snap {
+    if let (ChunkOverlaySnapshot::Unmodified, None, None) = (&snap.blocks, &snap.light, snap.stored) {
         return wire_cache.get_or_encode_unmodified(source, pos, compression);
     }
-    let sections = snapshot_sections(source, pos, snap);
+    let sections = snapshot_sections(source, pos, &snap.blocks);
     let heights = Heightmaps::compute(&sections, source.dim.min_y());
     let base = source.chunk(pos);
-    let light = crate::lighting::compute_chunk_light(source.dim, &sections);
-    let view = ChunkView { dim: source.dim, pos, sections: &sections, heights: &heights, base: Some(&base), light: &light };
+    let light = snap.light.as_ref().unwrap_or(&base.light);
+    let stored = snap.stored.unwrap_or(light.stored);
+    let view = ChunkView { dim: source.dim, pos, sections: &sections, heights: &heights, base: Some(&base), light, stored };
     wire::encode_chunk(&view, compression)
 }
 
@@ -900,14 +1142,14 @@ impl SharedChunkWireCache {
         }
         self.misses.fetch_add(1, Ordering::Relaxed);
         let base = source.chunk(pos);
-        let light = crate::lighting::compute_chunk_light(source.dim, &base.sections);
         let view = ChunkView {
             dim: source.dim,
             pos,
             sections: &base.sections,
             heights: &base.heights,
             base: Some(&base),
-            light: &light,
+            light: &base.light,
+            stored: base.light.stored,
         };
         let pkt = wire::encode_chunk(&view, compression);
         if self.max_entries > 0 {
@@ -1139,6 +1381,7 @@ mod tests {
         world.set_block_raw(BlockPos::new(1, 120, 0), blocks::TORCH, &interner);
         world.set_block_raw(BlockPos::new(0, 121, 0), blocks::GRASS_BLOCK, &interner);
         world.set_block_raw(BlockPos::new(0, 122, 0), blocks::STONE, &interner);
+        world.update_light();
         let mut melted = false;
         let mut decayed = false;
         for t in 1..4000u64 {

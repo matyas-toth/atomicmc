@@ -1,0 +1,44 @@
+{
+  "category": "villagers",
+  "checks": {
+    "awake": {
+      "kind": "exact",
+      "value": "arguments.nbtpath.nothing_found(sleeping_pos)"
+    },
+    "bed": {
+      "kind": "exact",
+      "value": "minecraft:red_bed[facing=south,occupied=true,part=head]"
+    },
+    "bed_after": {
+      "kind": "exact",
+      "value": "minecraft:red_bed[facing=south,occupied=false,part=head]"
+    },
+    "home": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.none, {pos: [I; 164, 120, 5], dimension: \"minecraft:overworld\"})"
+    },
+    "sleeping_pos": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.none, [I; 164, 120, 5])"
+    },
+    "slept": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "woke": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "c0b7c5aefc4f5f926edc9d934859a49a0e0a8b14e128b47b09a2fee684f678a2",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:58:04.171574+00:00",
+  "scenario_id": "villager_sleep",
+  "scenario_sha256": "3bbe40ac44faf7e463a8c619ea2bd802f1ca859dd7a164f90e08dc03e43bffc4",
+  "schema_version": 1
+}

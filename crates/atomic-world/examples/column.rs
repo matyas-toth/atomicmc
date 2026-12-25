@@ -41,7 +41,7 @@ fn main() {
                         }
                     }
                     let got = c.blocks[k];
-                    println!("{} {y:4} {} | {} | {} | {}", if want == got { ' ' } else { '*' }, n(want), n(got), n(t.blocks[k]), by.join(" "));
+                    println!("{} {y:4} {} | {} | {} | {}", if want == got { ' ' } else { '*' }, n(want), n(got), n(t.column.get(k)), by.join(" "));
                 }
             }
             at += vol * 2;

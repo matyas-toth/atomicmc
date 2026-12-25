@@ -414,33 +414,23 @@ impl TenantRuntime {
     }
 
     fn cmd_weather(&self, g: &mut TenantInner, src: i32, line: &str, a: &[&str]) {
-        let (kind, dur_ok) = match a {
-            [k] => (*k, true),
-            [k, t] => (*k, parse_time_argument(t, 1).is_some()),
-            _ => ("", false),
-        };
-        if !dur_ok {
+        use super::weather::{RAIN_DELAY, RAIN_DURATION, THUNDER_DURATION};
+        let time = a.get(1).map(|t| parse_time_argument(t, 1));
+        let (Some(kind), None | Some(Some(_))) = (a.first(), time) else {
             self.unknown_or_incomplete(g, src, line, line.len());
             return;
-        }
-        // Game events: 1 = stop raining, 2 = start raining, 7/8 = rain/thunder level.
-        let (events, key): (&[(u8, f32)], &str) = match kind {
-            "clear" => (&[(1, 0.0), (7, 0.0), (8, 0.0)], "commands.weather.set.clear"),
-            "rain" => (&[(2, 0.0), (7, 1.0), (8, 0.0)], "commands.weather.set.rain"),
-            "thunder" => (&[(2, 0.0), (7, 1.0), (8, 1.0)], "commands.weather.set.thunder"),
-            _ => {
-                self.unknown_or_incomplete(g, src, line, line.len());
-                return;
-            }
         };
-        g.raining = kind != "clear";
-        g.thundering = kind == "thunder";
-        for (e, v) in events {
-            let pkt = encode_game_event(*e, *v, self.compression);
-            for p in g.players.values() {
-                let _ = p.tx.try_send(pkt.clone());
-            }
-        }
+        let time = time.flatten();
+        let (range, key) = match *kind {
+            "clear" => (RAIN_DELAY, "commands.weather.set.clear"),
+            "rain" => (RAIN_DURATION, "commands.weather.set.rain"),
+            _ => (THUNDER_DURATION, "commands.weather.set.thunder"),
+        };
+        let lasts = time.unwrap_or_else(|| g.sample(range));
+        let clear = *kind == "clear";
+        g.state.weather.set(if clear { lasts } else { 0 }, if clear { 0 } else { lasts }, !clear, *kind == "thunder");
+        g.survival_dirty = true;
+        g.result = Some(time.unwrap_or(-1));
         self.cmd_success(g, src, Text::tr(key, vec![]), true);
     }
 }

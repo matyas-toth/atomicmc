@@ -1,0 +1,28 @@
+{
+  "category": "villagers",
+  "checks": {
+    "asleep": {
+      "kind": "exact",
+      "value": true
+    },
+    "awake": {
+      "kind": "exact",
+      "value": "arguments.nbtpath.nothing_found(sleeping_pos)"
+    },
+    "bed": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "c3dcb8d12211d8863af1005dd24833c9f06e2174b7eb74ce27fe59ebb0d32cf7",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:58:04.173581+00:00",
+  "scenario_id": "villager_woken_by_loss",
+  "scenario_sha256": "d10d6d6502e8c9ab9c98d3ad0b6d613b541bd7de5036532596f98446a1422273",
+  "schema_version": 1
+}

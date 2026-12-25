@@ -86,6 +86,7 @@ pub mod rule {
     pub const RANDOM_TICK_SPEED: usize = 14;
     pub const SEND_COMMAND_FEEDBACK: usize = 15;
     pub const DO_WEATHER_CYCLE: usize = 22;
+    pub const SNOW_ACCUMULATION_HEIGHT: usize = 46;
     pub const DO_INSOMNIA: usize = 29;
     pub const REDUCED_DEBUG_INFO: usize = 16;
     pub const DO_LIMITED_CRAFTING: usize = 23;
@@ -201,6 +202,7 @@ mod tests {
             (DO_WEATHER_CYCLE, "doWeatherCycle"),
             (DO_INSOMNIA, "doInsomnia"),
             (DO_IMMEDIATE_RESPAWN, "doImmediateRespawn"),
+            (SNOW_ACCUMULATION_HEIGHT, "snowAccumulationHeight"),
             (DROWNING_DAMAGE, "drowningDamage"),
             (FALL_DAMAGE, "fallDamage"),
             (FIRE_DAMAGE, "fireDamage"),

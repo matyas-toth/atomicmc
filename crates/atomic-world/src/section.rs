@@ -107,6 +107,11 @@ impl ChunkSection {
     }
 
     /// Build the most compact `ChunkSection` from a flat 4096-block array.
+    /// Only air.
+    pub fn new_empty(biomes: SectionBiomes) -> Self {
+        Self { non_air_count: 0, biomes, storage: SectionStorage::Uniform(blocks::AIR) }
+    }
+
     pub fn from_dense(blocks_arr: &[u16; SECTION_VOLUME], biomes: SectionBiomes) -> Self {
         let first = blocks_arr[0];
         let mut all_same = true;
@@ -134,13 +139,22 @@ impl ChunkSection {
         let mut indices = [0u16; SECTION_VOLUME];
         let mut overflow = false;
 
+        // Neighbours are mostly the same.
+        let (mut last, mut last_index) = (first, 0);
+        palette.push(first);
         for (i, &b) in blocks_arr.iter().enumerate() {
+            if b == last {
+                indices[i] = last_index;
+                continue;
+            }
             if let Some(pos) = palette.iter().position(|&p| p == b) {
                 indices[i] = pos as u16;
+                (last, last_index) = (b, pos as u16);
             } else if palette.len() < 256 {
                 let idx = palette.len() as u16;
                 palette.push(b);
                 indices[i] = idx;
+                (last, last_index) = (b, idx);
             } else {
                 overflow = true;
                 break;
@@ -165,12 +179,8 @@ impl ChunkSection {
         let per_word = 64 / (bits as usize);
         let words = SECTION_VOLUME.div_ceil(per_word);
         let mut data = vec![0u64; words];
-        let mask = (1u64 << bits) - 1;
-
-        for (i, &idx) in indices.iter().enumerate() {
-            let word = i / per_word;
-            let shift = (i % per_word) * (bits as usize);
-            data[word] |= ((idx as u64) & mask) << shift;
+        for (word, l) in data.iter_mut().zip(indices.chunks(per_word)) {
+            *word = l.iter().rev().fold(0, |a, i| a << bits | *i as u64);
         }
 
         Self {
@@ -207,12 +217,41 @@ impl ChunkSection {
         if old == new_block {
             return old;
         }
-        // Unpack to stack buffer, apply mutation, re-pack cleanly (keeps representation minimal!)
+        let index = Self::block_index(lx, ly, lz);
+        if let SectionStorage::Paletted { bits, palette, data } = &mut self.storage {
+            // A palette may keep states nobody uses any more until it runs out of room.
+            let known = palette.iter().position(|p| *p == new_block).or_else(|| {
+                (palette.len() < 1 << *bits).then(|| {
+                    let mut l = std::mem::take(palette).into_vec();
+                    l.push(new_block);
+                    *palette = l.into_boxed_slice();
+                    palette.len() - 1
+                })
+            });
+            if let Some(k) = known {
+                let bits = *bits as usize;
+                let shift = index % (64 / bits) * bits;
+                let word = &mut data[index / (64 / bits)];
+                *word = *word & !(((1u64 << bits) - 1) << shift) | (k as u64) << shift;
+                self.non_air_count = self.non_air_count + blocks::is_air(old) as u16 - blocks::is_air(new_block) as u16;
+                if self.non_air_count == 0 {
+                    self.compact();
+                }
+                return old;
+            }
+        }
         let mut dense = self.to_dense();
-        dense[Self::block_index(lx, ly, lz)] = new_block;
+        dense[index] = new_block;
         let biomes = std::mem::replace(&mut self.biomes, SectionBiomes::Uniform(0));
         *self = Self::from_dense(&dense, biomes);
         old
+    }
+
+    /// The smallest form of this section.
+    pub fn compact(&mut self) {
+        let dense = self.to_dense();
+        let biomes = std::mem::replace(&mut self.biomes, SectionBiomes::Uniform(0));
+        *self = Self::from_dense(&dense, biomes);
     }
 
     pub fn to_dense(&self) -> [u16; SECTION_VOLUME] {
@@ -222,11 +261,12 @@ impl ChunkSection {
                 let mut out = [0u16; SECTION_VOLUME];
                 let per_word = 64 / (*bits as usize);
                 let mask = (1u64 << *bits) - 1;
-                for (i, slot) in out.iter_mut().enumerate() {
-                    let word = i / per_word;
-                    let shift = (i % per_word) * (*bits as usize);
-                    let pal_idx = ((data[word] >> shift) & mask) as usize;
-                    *slot = palette[pal_idx];
+                for (l, word) in out.chunks_mut(per_word).zip(data.iter()) {
+                    let mut word = *word;
+                    for slot in l {
+                        *slot = palette[(word & mask) as usize];
+                        word >>= *bits;
+                    }
                 }
                 out
             }

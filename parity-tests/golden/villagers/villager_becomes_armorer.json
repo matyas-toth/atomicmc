@@ -1,0 +1,32 @@
+{
+  "category": "villagers",
+  "checks": {
+    "data": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.armorer, {type: \"minecraft:plains\", profession: \"minecraft:armorer\", level: 1})"
+    },
+    "data_without_station": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.none, {type: \"minecraft:plains\", profession: \"minecraft:none\", level: 1})"
+    },
+    "job_site": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.armorer, {pos: [I; 164, 120, 4], dimension: \"minecraft:overworld\"})"
+    },
+    "memory_without_station": {
+      "kind": "exact",
+      "value": "arguments.nbtpath.nothing_found(Brain.memories.minecraft:job_site)"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "cbb61d060f8eb25be89320ac4e96f5b82fda93e5b358c5dbd61bb96fc241ebf2",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:58:04.154309+00:00",
+  "scenario_id": "villager_becomes_armorer",
+  "scenario_sha256": "654cd8e4747d8840e7cfef1410e13af0f3ec5fbc37d7a8f9ede66711e3320c37",
+  "schema_version": 1
+}

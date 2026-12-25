@@ -1,0 +1,20 @@
+{
+  "category": "villagers",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "without_beds": {
+      "kind": "exact",
+      "value": 2
+    }
+  },
+  "content_sha256": "f87a98bff3d74c9ccc1663db943c0644fb1bef2ec8a112c10da80e7deaaf72e3",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:58:04.180631+00:00",
+  "scenario_id": "villager_no_children",
+  "scenario_sha256": "2229f3c70bbc45e36dc2d2f2e8db9e8dac371bea0f690953f1366f0312eb650f",
+  "schema_version": 1
+}

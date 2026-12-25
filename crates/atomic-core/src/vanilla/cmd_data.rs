@@ -128,9 +128,13 @@ impl TenantRuntime {
         // SummonCommand: finalizeSpawn unless there is any NBT
         if nbt.is_empty() {
             let difficulty = g.settings.difficulty;
+            let village = crate::mob::spawner::kind_at(g, dim, [pos.0, pos.1, pos.2]);
             if let Some(m) = g.mobs.iter_mut().find(|m| m.entity_id == eid && m.def().name != "armor_stand") {
                 let mut r = crate::mob::Rng(m.uuid.as_u128() as u64);
                 crate::mob::spawner::finalize(m, difficulty, None, &mut r);
+                if let Some(v) = super::villager::villager_mut(m) {
+                    v.kind = village;
+                }
             }
         }
         Some(self.name_of(g, eid))

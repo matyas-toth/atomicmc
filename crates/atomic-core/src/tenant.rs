@@ -41,7 +41,7 @@ use atomic_world::source::{LevelType, WorldSource};
 use atomic_world::worldgen::level::HeightmapKind;
 use crate::vanilla::blast::{Blast, Interaction};
 use atomic_world::overlay::{
-    encode_chunk_from_snapshot, ChunkOverlaySnapshot, SharedChunkWireCache, TenantWorld,
+    encode_chunk_from_snapshot, ChunkSnapshot, SharedChunkWireCache, TenantWorld,
     WorldMutationEvents,
 };
 use atomic_world::section::SectionInterner;
@@ -335,6 +335,8 @@ pub struct TenantInner {
     pub last_entity: i32,
     /// `ServerLevel.noSave`, until the world sleeps.
     pub no_save: bool,
+    /// Chunks whose animals wait for the terrain next to them.
+    pub unpopulated: Vec<(Dimension, ChunkPos)>,
     /// Entities being read back are not shown to anybody.
     pub unseen: bool,
     /// The number of the command that is about to report success, unless it is one.
@@ -417,6 +419,7 @@ impl TenantInner {
         for w in [Some(world), nether_world.as_deref_mut(), end_world.as_deref_mut()].into_iter().flatten() {
             let dim = w.dimension;
             w.pinned.retain(|c, _| players.values().any(|p| p.dimension == dim && p.loaded_chunks.contains(c)));
+            w.forget_light();
             if w.pinned.is_empty() {
                 w.pinned.shrink_to_fit();
             }
@@ -570,6 +573,8 @@ pub struct TenantRuntime {
     pub online_count: AtomicU32,
     pub last_active_tick: AtomicU64,
     pub pinned_hot: AtomicBool,
+    /// Connections on their way in; the world stays awake for them.
+    pub joining: std::sync::atomic::AtomicUsize,
     /// Lock-free mirror of the tenant's vanilla game time (`meta.world_age`), the clock used to
     /// schedule block ticks from packet/command handlers.
     pub game_time: AtomicU64,
@@ -625,7 +630,7 @@ pub struct PlayerJoinPlan {
     pub spawn_sync_packet: Bytes,
     /// Block entity data of the core chunks.
     pub after_chunks: Vec<Bytes>,
-    pub core_chunks: Vec<(ChunkPos, ChunkOverlaySnapshot)>,
+    pub core_chunks: Vec<(ChunkPos, ChunkSnapshot)>,
 }
 
 impl TenantRuntime {
@@ -662,6 +667,7 @@ impl TenantRuntime {
         let mut offline_survival = FxHashMap::default();
         let world_spawn = survival_save.as_ref().and_then(|s| s.world_spawn);
         let mut state = survival_save.as_ref().and_then(|s| s.state.clone()).unwrap_or_default();
+        state.weather.prepare();
         let sequences = survival_save.as_ref().map_or(Vec::new(), |s| s.sequences.clone());
         let populated = crate::mob::spawner::Populated::load(
             spawn_ambient_mobs && settings.ambient_mobs,
@@ -727,6 +733,7 @@ impl TenantRuntime {
             online_count: AtomicU32::new(0),
             last_active_tick: AtomicU64::new(current_tick),
             pinned_hot: AtomicBool::new(false),
+            joining: Default::default(),
             game_time: AtomicU64::new(meta.world_age.max(0) as u64),
             interner,
             assets,
@@ -747,10 +754,10 @@ impl TenantRuntime {
                 primed_tnts: Vec::new(),
                 xp_orbs: Vec::new(),
                 falling_blocks: Vec::new(),
-                raining: false,
+                raining: state.weather.raining(),
                 world_spawn,
                 sleep_status: Default::default(),
-                thundering: false,
+                thundering: state.weather.thundering(),
                 pending_player_breaks: Vec::new(),
                 arrows: Vec::new(),
                 area_clouds: Vec::new(),
@@ -767,6 +774,7 @@ impl TenantRuntime {
                 last_entity: -1,
                 no_save: false,
                 unseen: false,
+                unpopulated: Vec::new(),
                 result: None,
                 pending_dim_teleports: Vec::new(),
                 scoreboard: match std::mem::take(&mut state.objectives) {
@@ -968,7 +976,7 @@ impl TenantRuntime {
         for (_, chebyshev, cpos) in chunk_coords {
             loaded_chunks.insert(cpos);
             if chebyshev <= 1 {
-                core_chunks.push((cpos, world_ref.snapshot_chunk_overlay(cpos)));
+                core_chunks.push((cpos, world_ref.snapshot(cpos)));
             } else {
                 outer_pending.push(cpos);
             }
@@ -1335,6 +1343,9 @@ impl TenantRuntime {
             self.block_entity_check_locked(guard, dim, pos);
         }
         for (pos, id, param, block) in ev.block_events {
+            if id == 1 && atomic_data::block_def(block).name == "bell" {
+                self.bell_heard(guard, dim, pos);
+            }
             guard.broadcast_near(dim, pos, 64.0, -1, encode_block_event(pos, id, param, block as i32, comp));
         }
         for (pos, state) in ev.falling_blocks {
@@ -2639,6 +2650,7 @@ impl TenantRuntime {
         if cmd_line.trim().is_empty() {
             return;
         }
+        let _wait = atomic_world::source::Live::pause();
 
         let mut guard = self.inner.lock();
         let op = guard.players.get(&entity_id).is_some_and(|p| guard.is_op(&p.username));
@@ -2673,8 +2685,9 @@ impl TenantRuntime {
         interner: &SectionInterner,
         wire_cache: &SharedChunkWireCache,
     ) -> TenantTickResult {
+        let _live = atomic_world::source::Live::enter();
         let mut guard = self.inner.lock();
-        let mut chunk_jobs: Vec<(i32, crate::net::PacketTx, Arc<WorldSource>, Vec<(ChunkPos, ChunkOverlaySnapshot)>)> = Vec::new();
+        let mut chunk_jobs: Vec<(i32, crate::net::PacketTx, Arc<WorldSource>, Vec<(ChunkPos, ChunkSnapshot)>)> = Vec::new();
         self.last_active_tick.store(global_tick, Ordering::Relaxed);
         let mut timings = SubsystemTimings::default();
 
@@ -2688,6 +2701,9 @@ impl TenantRuntime {
                     access: None,
                     timings,
                 };
+            }
+            if self.joining.load(Ordering::Relaxed) > 0 {
+                guard.empty_since_tick = None;
             }
             let since = *guard.empty_since_tick.get_or_insert(global_tick);
             if global_tick.saturating_sub(since) >= hibernate_grace_ticks {
@@ -2757,13 +2773,21 @@ impl TenantRuntime {
                 p.chunk_sender.poll_generation(p.center_chunk, w);
                 let Some(batch) = p.chunk_sender.next_batch(p.center_chunk) else { continue };
                 fresh.extend(batch.iter().filter(|c| !populated.has(p.dimension, **c)).map(|c| (p.dimension, *c)));
-                let snaps = batch.into_iter().map(|c| (c, w.snapshot_chunk_overlay(c))).collect();
+                let snaps = batch.into_iter().map(|c| (c, w.snapshot(c))).collect();
                 chunk_jobs.push((p.entity_id, p.tx.clone(), w.source.clone(), snaps));
+            }
+            if !guard.unpopulated.is_empty() && global_tick % 5 == 0 {
+                let mut l = std::mem::take(&mut guard.unpopulated);
+                l.retain(|(dim, c)| guard.players.values().any(|p| p.dimension == *dim && p.loaded_chunks.contains(c)));
+                fresh.extend(l);
             }
             for (dim, c) in fresh {
                 self.populate_chunk(&mut guard, dim, c);
                 self.adopt_generated(&mut guard, dim, c);
             }
+        }
+        if runs_normally {
+            self.tick_weather(&mut guard);
         }
         self.tick_night_skip(&mut guard, interner);
         let daylight = guard
@@ -2822,6 +2846,7 @@ impl TenantRuntime {
             }
         }
 
+        self.tick_sky(&mut guard, interner);
         // ServerChunkCache.tick: changes up to here go out before entities move.
         self.flush_blocks(&mut guard);
         self.tick_border(&mut guard);
@@ -3085,6 +3110,10 @@ impl TenantRuntime {
                 for id in ids {
                     let Some(vi) = guard.vehicles.iter().position(|v| v.entity_id == id) else { continue };
                     let vdim = guard.vehicles[vi].dimension;
+                    let (x, z) = (guard.vehicles[vi].x, guard.vehicles[vi].z);
+                    if guard.world_for(vdim).is_some_and(|w| !w.awake(x, z)) {
+                        continue;
+                    }
                     let boat = guard.vehicles[vi].kind == VehicleKind::Boat;
                     let ph = &mut guard.vehicles[vi].phys;
                     ph.hurt_time = (ph.hurt_time - 1).max(0);
@@ -3789,8 +3818,8 @@ pub(crate) fn sky_darken_and_angle(g: &TenantInner) -> (i32, f64) {
     let day = g.meta.time_of_day.rem_euclid(24_000) as f64;
     let d = (day / 24000.0 - 0.25).rem_euclid(1.0);
     let celestial = (d * 2.0 + (0.5 - (d * std::f64::consts::PI).cos() / 2.0)) / 3.0;
-    let rain = if g.raining { 1.0 } else { 0.0 };
-    let thunder = if g.thundering { 1.0 } else { 0.0 };
+    let rain = g.state.weather.rain_level as f64;
+    let thunder = g.state.weather.thunder_level as f64 * rain;
     let d2 = 0.5 + 2.0 * ((celestial * std::f64::consts::TAU).cos()).clamp(-0.25, 0.25);
     let sky_darken = ((1.0 - d2 * (1.0 - rain * 5.0 / 16.0) * (1.0 - thunder * 5.0 / 16.0)) * 11.0) as i32;
     (sky_darken, celestial)

@@ -1,0 +1,84 @@
+{
+  "category": "weather",
+  "checks": {
+    "cauldron": {
+      "kind": "exact",
+      "value": "minecraft:powder_snow_cauldron[level=3]"
+    },
+    "deeper_snow": {
+      "kind": "exact",
+      "value": "minecraft:snow[layers=3]"
+    },
+    "far_from_the_torch": {
+      "kind": "exact",
+      "value": "minecraft:snow[layers=1]"
+    },
+    "floor": {
+      "kind": "exact",
+      "value": "minecraft:snow[layers=1]"
+    },
+    "next_to_a_torch": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "next_to_glowstone": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "on_a_bottom_slab": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "on_a_path": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "on_a_top_slab": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "on_farmland": {
+      "kind": "exact",
+      "value": "minecraft:snow[layers=1]"
+    },
+    "on_leaves": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "on_the_roof": {
+      "kind": "exact",
+      "value": "minecraft:snow[layers=1]"
+    },
+    "snow_cauldron": {
+      "kind": "exact",
+      "value": "minecraft:powder_snow_cauldron[level=3]"
+    },
+    "under_a_roof": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "water_cauldron": {
+      "kind": "exact",
+      "value": "minecraft:water_cauldron[level=2]"
+    },
+    "water_corner": {
+      "kind": "exact",
+      "value": "minecraft:water[level=0]"
+    },
+    "water_edge": {
+      "kind": "exact",
+      "value": "minecraft:ice"
+    },
+    "water_middle": {
+      "kind": "exact",
+      "value": "minecraft:ice"
+    }
+  },
+  "content_sha256": "00fef4e101ee93218b20b57b6d183606ca2fcfadde273546c257f1eed69d47a1",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:53:03.854560+00:00",
+  "scenario_id": "weather_snow_on_snowy_plains",
+  "scenario_sha256": "6ae313aabaff0f145e72d0453a8c2b9543d414cc6ec870075bafe3f2453cf97d",
+  "schema_version": 1
+}

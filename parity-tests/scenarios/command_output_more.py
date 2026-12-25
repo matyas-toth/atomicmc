@@ -600,11 +600,23 @@ tp nobody
 tp 160.5 120 0.5
 tp ~ ~
 damage @e[tag=c,limit=1] 1
+# wait
+# wait
+# wait
 damage @s 1
 damage @s 1 nonsense
+# wait
+# wait
+# wait
 damage @s 0
 damage @e[type=nothing,limit=1] 1
+# wait
+# wait
+# wait
 damage @s 1 fall at 0 0 0
+# wait
+# wait
+# wait
 damage @s 0.5 arrow by @e[tag=c,limit=1]
 gamemode creative
 gamemode creative

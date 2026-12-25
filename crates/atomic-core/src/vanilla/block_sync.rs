@@ -79,7 +79,30 @@ impl TenantInner {
 
 impl TenantRuntime {
     /// Send every block change since the last call.
+    /// `ChunkHolder.broadcastChanges`: clients work out light themselves, except in chunks whose
+    /// neighbours they do not have.
+    fn flush_light(&self, g: &mut TenantInner, dim: Dimension) {
+        let w = g.world_for_mut(dim);
+        let changed = w.update_light();
+        for (c, layers) in changed {
+            let light = g.world_for_mut(dim).chunk_light(c);
+            let mut pkt = None;
+            for p in g.players.values().filter(|p| p.dimension == dim && has_chunk(p, c)) {
+                let inside = (-1..=1).all(|x| (-1..=1).all(|z| p.loaded_chunks.contains(&ChunkPos::new(c.x + x, c.z + z))));
+                if !inside {
+                    let pkt = pkt.get_or_insert_with(|| atomic_world::wire::encode_light_update(c, &light, layers, self.compression()));
+                    let _ = p.tx.try_send(pkt.clone());
+                }
+            }
+        }
+    }
+
     pub(crate) fn flush_blocks(&self, g: &mut TenantInner) {
+        for dim in [Dimension::Overworld, Dimension::TheNether, Dimension::TheEnd] {
+            if g.world_for(dim).is_some_and(|w| !w.unlit.is_empty()) {
+                self.flush_light(g, dim);
+            }
+        }
         if g.changed.is_empty() {
             return;
         }

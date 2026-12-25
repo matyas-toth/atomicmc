@@ -1,0 +1,28 @@
+{
+  "category": "villagers",
+  "checks": {
+    "asleep": {
+      "kind": "exact",
+      "value": true
+    },
+    "awake": {
+      "kind": "exact",
+      "value": "arguments.nbtpath.nothing_found(sleeping_pos)"
+    },
+    "bed": {
+      "kind": "exact",
+      "value": "minecraft:red_bed[facing=south,occupied=false,part=head]"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "a1fb3e554f762f4d8e505daed694b9c06db1b5c6a68d0c245ddbe9ed2cd37a7b",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:58:04.172582+00:00",
+  "scenario_id": "villager_woken_by_pain",
+  "scenario_sha256": "0a185b4c3b9b4aeabad5b89ff5160dc1e25cccab8bead3dae00ebacd8f15b43c",
+  "schema_version": 1
+}

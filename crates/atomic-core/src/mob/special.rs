@@ -1651,6 +1651,15 @@ impl Cx<'_> {
 
 /// `customServerAiStep` and the parts of `aiStep` that come before travelling.
 pub fn server_step(c: &mut Cx) {
+    if c.m().keep.as_ref().is_some_and(|k| k.brain.is_some()) {
+        super::brain::tick(c);
+        if !c.sync() {
+            return;
+        }
+        if let Some(v) = crate::vanilla::villager::villager_mut(c.mm()) {
+            v.new_in_village = false;
+        }
+    }
     let m = c.mm();
     if m.anger_ticks > 0 {
         m.anger_ticks -= 1;

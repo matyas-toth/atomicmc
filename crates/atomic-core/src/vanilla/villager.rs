@@ -58,6 +58,10 @@ pub struct Villager {
     traded: Option<i32>,
     /// Who has the screen open.
     pub customer: Option<i32>,
+    /// Came with a village and takes the first job it finds (`assignProfessionWhenSpawned`).
+    pub new_in_village: bool,
+    /// `lastGossipTime`
+    pub last_gossip: i64,
 }
 
 impl Default for Villager {
@@ -80,6 +84,8 @@ impl Default for Villager {
             promote: false,
             traded: None,
             customer: None,
+            new_in_village: false,
+            last_gossip: 0,
         }
     }
 }
@@ -104,6 +110,42 @@ impl Villager {
     /// `getPlayerReputation`
     pub fn reputation(&self, of: Uuid) -> i32 {
         self.gossip.iter().find(|g| g.0 == of).map_or(0, |g| g.1.iter().zip(GOSSIP).map(|(v, t)| v * t.1).sum())
+    }
+
+    /// `GossipContainer.transferFrom`: up to ten things somebody else has to say.
+    pub fn hear(&mut self, of: &[(Uuid, [i32; 5])], r: &mut crate::mob::Rng) {
+        let l: Vec<(Uuid, usize, i32)> =
+            of.iter().flat_map(|(u, v)| v.iter().enumerate().filter(|x| *x.1 != 0).map(|(k, n)| (*u, k, *n))).collect();
+        let mut sums = Vec::new();
+        let mut sum = 0;
+        for (_, k, n) in &l {
+            sum += (n * GOSSIP[*k].1).abs();
+            sums.push(sum);
+        }
+        if sum == 0 {
+            return;
+        }
+        let mut heard: Vec<usize> = (0..10)
+            .map(|_| {
+                let x = r.int(sum);
+                sums.partition_point(|s| *s <= x)
+            })
+            .collect();
+        heard.sort_unstable();
+        heard.dedup();
+        for (who, k, n) in heard.into_iter().map(|i| l[i]) {
+            // decayPerTransfer; what is known already is not added up
+            let n = n - [10, 20, 5, 20, 20][k];
+            if n < 2 {
+                continue;
+            }
+            let i = self.gossip.iter().position(|g| g.0 == who).unwrap_or_else(|| {
+                self.gossip.push((who, [0; 5]));
+                self.gossip.len() - 1
+            });
+            let v = &mut self.gossip[i].1[k];
+            *v = n.max(*v);
+        }
     }
 
     fn decay(&mut self) {
@@ -428,6 +470,7 @@ pub fn load(m: &mut WorldMob, nbt: &Compound) {
     if let Some(Tag::List(l)) = nbt.get("Inventory") {
         v.inventory = l.iter().filter_map(Tag::as_compound).filter_map(item_from_nbt).collect();
     }
+    v.new_in_village |= num("AssignProfessionWhenSpawned") == Some(1.0);
     if let Some(Tag::List(l)) = nbt.get("Gossips") {
         v.gossip.clear();
         for c in l.iter().filter_map(Tag::as_compound) {
@@ -442,6 +485,14 @@ pub fn load(m: &mut WorldMob, nbt: &Compound) {
     let seed = m.uuid.as_u128() as i64;
     if m.def().name != "zombie_villager" {
         ensure_offers(m, seed);
+    }
+    if let (Some(b), Some(t)) = (crate::mob::brain::brain_mut(m), nbt.get("Brain")) {
+        b.load(t);
+    }
+    if let Some(Tag::IntArray(p)) = nbt.get("sleeping_pos") {
+        if let (&[x, y, z], Some(k)) = (&p[..], m.keep.as_mut().filter(|k| k.brain.is_some())) {
+            k.sleeping = Some(atomic_protocol::types::BlockPos::new(x, y, z));
+        }
     }
 }
 
@@ -477,6 +528,15 @@ pub fn save(m: &WorldMob, c: &mut Compound) {
         c.put("LastRestock", Tag::Long(v.last_restock));
         c.put("LastGossipDecay", Tag::Long(v.last_decay));
         c.put("RestocksToday", Tag::Int(v.restocks));
+        if v.new_in_village {
+            c.put("AssignProfessionWhenSpawned", Tag::Byte(1));
+        }
+    }
+    if let Some(b) = crate::mob::brain::brain(m) {
+        c.put("Brain", b.save());
+    }
+    if let Some(p) = m.sleeping() {
+        c.put("sleeping_pos", Tag::IntArray(vec![p.x, p.y, p.z]));
     }
     if kind != "zombie_villager" {
         c.put("Inventory", Tag::List(v.inventory.iter().filter(|s| !s.is_empty()).map(|s| Tag::Compound(item_nbt(s))).collect()));
@@ -487,6 +547,19 @@ pub fn save(m: &WorldMob, c: &mut Compound) {
 }
 
 impl TenantRuntime {
+    /// `Villager.setLastHurtByMob`
+    pub(crate) fn villager_hurt(&self, g: &mut TenantInner, i: usize, by: i32) {
+        let who = g.players.get(&by).map(|p| p.uuid).or_else(|| crate::mob::index_of(g, by).map(|j| g.mobs[j].uuid));
+        let m = &mut g.mobs[i];
+        let (id, alive) = (m.entity_id, m.health > 0.0);
+        if let (Some(v), Some(who)) = (villager_mut(m), who) {
+            v.gossip(who, MINOR_NEGATIVE, 25);
+        }
+        if alive && g.players.contains_key(&by) {
+            g.to_watchers(id, encode_entity_event(id, 13, self.compression()));
+        }
+    }
+
     fn villager_sound(&self, g: &TenantInner, id: i32, what: &str) {
         let Some(m) = g.mobs.iter().find(|m| m.entity_id == id) else { return };
         if m.ext.as_ref().is_some_and(|e| e.silent) {
@@ -504,6 +577,9 @@ impl TenantRuntime {
         let baby = m.is_baby;
         ensure_offers(m, seed);
         let who = g.players.get(&eid).map(|p| (p.uuid, p.vitals.effects.level(crate::combat::effect_id::HERO_OF_THE_VILLAGE)));
+        if m.sleeping().is_some() {
+            return R::Pass;
+        }
         let Some(v) = villager_mut(m) else { return R::Pass };
         if v.customer.is_some_and(|c| g.players.contains_key(&c)) {
             return R::Pass;
@@ -670,8 +746,7 @@ impl TenantRuntime {
         }
         v.last_check = day;
         let demand = |l: &mut Option<Vec<MerchantOfferWire>>| {
-            // Paper keeps the demand from falling below zero.
-            l.iter_mut().flatten().for_each(|o| o.demand = (o.demand + o.uses - (o.max_uses - o.uses)).max(0));
+            l.iter_mut().flatten().for_each(|o| o.demand += o.uses - (o.max_uses - o.uses));
         };
         if fresh {
             v.last_restock = now;

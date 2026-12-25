@@ -90,9 +90,17 @@ fn facing(st: u16) -> Dir {
     prop(st, "facing").and_then(Dir::from_name).unwrap_or(Dir::North)
 }
 
+/// Width and height of a player.
+const PLAYER: (f64, f64) = (0.6, 1.8);
+
 /// `AABB` of a standing player at `p`.
 fn standing_box(p: [f64; 3]) -> Aabb {
-    Aabb { min: [p[0] - 0.3, p[1], p[2] - 0.3], max: [p[0] + 0.3, p[1] + 1.8, p[2] + 0.3] }
+    Aabb::of_entity(p[0], p[1], p[2], PLAYER.0, PLAYER.1)
+}
+
+/// Where a mob of some size gets up from the bed at `p`.
+pub(crate) fn leave_bed(w: &TenantWorld, p: BlockPos, st: u16, yaw: f32, size: (f64, f64)) -> Option<[f64; 3]> {
+    bed_stand_up(w, p, facing(st), yaw, size)
 }
 
 /// `EntityType.isBlockDangerous` for players.
@@ -112,7 +120,7 @@ fn climb_top(st: u16) -> Option<f64> {
 }
 
 /// `DismountHelper.findSafeDismountLocation` for a player.
-fn safe_dismount(w: &TenantWorld, p: BlockPos, only_safe: bool) -> Option<[f64; 3]> {
+fn safe_dismount(w: &TenantWorld, p: BlockPos, only_safe: bool, size: (f64, f64)) -> Option<[f64; 3]> {
     let st = w.get_block(p);
     if only_safe && dangerous(st) {
         return None;
@@ -129,19 +137,19 @@ fn safe_dismount(w: &TenantWorld, p: BlockPos, only_safe: bool) -> Option<[f64; 
         return None;
     }
     let at = [p.x as f64 + 0.5, p.y as f64 + floor, p.z as f64 + 0.5];
-    if !block_collisions(w, &standing_box(at)).is_empty() {
+    if !block_collisions(w, &Aabb::of_entity(at[0], at[1], at[2], size.0, size.1)).is_empty() {
         return None;
     }
     let inside = |q| matches!(name_of(w.get_block(q)), "end_portal" | "end_gateway");
     (!inside(p) && !inside(rel(p, Dir::Up))).then_some(at)
 }
 
-fn at_offsets(w: &TenantWorld, p: BlockPos, offsets: &[(i32, i32)], only_safe: bool) -> Option<[f64; 3]> {
-    offsets.iter().find_map(|o| safe_dismount(w, BlockPos::new(p.x + o.0, p.y, p.z + o.1), only_safe))
+fn at_offsets(w: &TenantWorld, p: BlockPos, offsets: &[(i32, i32)], only_safe: bool, size: (f64, f64)) -> Option<[f64; 3]> {
+    offsets.iter().find_map(|o| safe_dismount(w, BlockPos::new(p.x + o.0, p.y, p.z + o.1), only_safe, size))
 }
 
 /// `BedBlock.findStandUpPosition`.
-fn bed_stand_up(w: &TenantWorld, p: BlockPos, dir: Dir, yaw: f32) -> Option<[f64; 3]> {
+fn bed_stand_up(w: &TenantWorld, p: BlockPos, dir: Dir, yaw: f32, size: (f64, f64)) -> Option<[f64; 3]> {
     let step = |d: Dir| {
         let q = rel(BlockPos::new(0, 0, 0), d);
         (q.x, q.z)
@@ -167,15 +175,15 @@ fn bed_stand_up(w: &TenantWorld, p: BlockPos, dir: Dir, yaw: f32) -> Option<[f64
     let above = [(0, 0), (-fx, -fz)];
     let below = rel(p, Dir::Down);
     if is_bed(w.get_block(below)) {
-        return at_offsets(w, p, &around, true)
-            .or_else(|| at_offsets(w, below, &around, true))
-            .or_else(|| at_offsets(w, p, &above, true))
-            .or_else(|| at_offsets(w, p, &around, false))
-            .or_else(|| at_offsets(w, below, &around, false))
-            .or_else(|| at_offsets(w, p, &above, false));
+        return at_offsets(w, p, &around, true, size)
+            .or_else(|| at_offsets(w, below, &around, true, size))
+            .or_else(|| at_offsets(w, p, &above, true, size))
+            .or_else(|| at_offsets(w, p, &around, false, size))
+            .or_else(|| at_offsets(w, below, &around, false, size))
+            .or_else(|| at_offsets(w, p, &above, false, size));
     }
     let all: Vec<_> = around.into_iter().chain(above).collect();
-    at_offsets(w, p, &all, true).or_else(|| at_offsets(w, p, &all, false))
+    at_offsets(w, p, &all, true, size).or_else(|| at_offsets(w, p, &all, false, size))
 }
 
 /// `RespawnAnchorBlock.findStandUpPosition`.
@@ -187,7 +195,7 @@ fn anchor_stand_up(w: &TenantWorld, p: BlockPos) -> Option<[f64; 3]> {
     }
     all.push((0, 1, 0));
     [true, false].into_iter().find_map(|safe| {
-        all.iter().find_map(|o| safe_dismount(w, BlockPos::new(p.x + o.0, p.y + o.1, p.z + o.2), safe))
+        all.iter().find_map(|o| safe_dismount(w, BlockPos::new(p.x + o.0, p.y + o.1, p.z + o.2), safe, PLAYER))
     })
 }
 
@@ -448,15 +456,7 @@ impl TenantRuntime {
             self.wake_up(g, id, false, false, interner);
         }
         if g.gamerules.get_bool(rule::DO_WEATHER_CYCLE) && g.raining {
-            g.raining = false;
-            g.thundering = false;
-            let comp = self.compression;
-            for (ev, v) in [(1u8, 0.0f32), (7, 0.0), (8, 0.0)] {
-                let pkt = encode_game_event(ev, v, comp);
-                for p in g.players.values() {
-                    let _ = p.tx.try_send(pkt.clone());
-                }
-            }
+            self.clear_weather(g);
         }
     }
 
@@ -502,7 +502,7 @@ impl TenantRuntime {
         if is_bed(st) {
             self.set_state(g, dim, interner, bed, with(st, "occupied", "false"), 3);
             let up = [bed.x as f64 + 0.5, bed.y as f64 + 1.1, bed.z as f64 + 0.5];
-            let p = bed_stand_up(g.world_for_mut(dim), bed, facing(st), yaw).unwrap_or(up);
+            let p = bed_stand_up(g.world_for_mut(dim), bed, facing(st), yaw, PLAYER).unwrap_or(up);
             let (dx, dy, dz) = (bed.x as f64 + 0.5 - p[0], bed.y as f64 - p[1], bed.z as f64 + 0.5 - p[2]);
             let len = (dx * dx + dy * dy + dz * dz).sqrt();
             let (dx, dz) = if len < 1.0e-5 { (0.0, 0.0) } else { (dx / len, dz / len) };
@@ -546,7 +546,7 @@ impl TenantRuntime {
                     return (dim, p, toward(p), false);
                 }
             } else if is_bed(st) && dim == Dimension::Overworld {
-                if let Some(p) = bed_stand_up(w, pos, facing(st), c.angle) {
+                if let Some(p) = bed_stand_up(w, pos, facing(st), c.angle, PLAYER) {
                     return (dim, p, toward(p), false);
                 }
             } else if c.forced {
@@ -658,8 +658,8 @@ impl TenantRuntime {
         ];
         if g.raining {
             out.push(encode_game_event(1, 0.0, comp));
-            out.push(encode_game_event(7, 1.0, comp));
-            out.push(encode_game_event(8, g.thundering as u8 as f32, comp));
+            out.push(encode_game_event(7, g.state.weather.rain_level, comp));
+            out.push(encode_game_event(8, g.state.weather.thunder_level, comp));
         }
         out.push(self.assets.game_event_start_chunks.clone());
         // ServerTickRateManager.updateJoiningPlayer

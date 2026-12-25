@@ -4,6 +4,7 @@
 //! [`MobAi`] that is created when the mob first gets close to a player, so mobs in quiet parts of
 //! a world stay small.
 
+pub mod brain;
 pub mod control;
 pub mod goals;
 pub mod kinds;
@@ -15,6 +16,7 @@ pub mod path;
 pub mod sounds;
 pub mod spawner;
 pub mod special;
+pub mod villagers;
 pub mod wander;
 
 use atomic_data::BlockClass;
@@ -264,6 +266,9 @@ pub fn dims(m: &WorldMob) -> (f64, f64, f64) {
     if crate::vanilla::armor_stand::stand(m).is_some_and(|s| s.marker()) {
         return (0.0, 0.0, 0.0);
     }
+    if m.sleeping().is_some() {
+        return (0.2, 0.2, 0.2);
+    }
     let d = &crate::vanilla::entity_data::VANILLA_ENTITY_TYPES[m.entity_type_id as usize];
     let mut s = attribute(m, attr::SCALE);
     if let MobExtra::Slime { size } = m.extra {
@@ -435,7 +440,11 @@ impl Cx<'_> {
             .mobs
             .iter()
             .filter(|m| m.dimension == self.dim && m.entity_id != self.id && m.health > 0.0)
-            .filter(move |m| (m.x - b.min[0]).abs() < 64.0 + b.max[0] - b.min[0])
+            // Nobody is wider than the dragon.
+            .filter(move |m| {
+                let near = |v: f64, k: usize| v > b.min[k] - 9.0 && v < b.max[k] + 9.0;
+                near(m.x, 0) && near(m.z, 2)
+            })
             .map(mob_ent)
             .filter(move |e| e.bb().intersects(b))
     }
@@ -580,9 +589,10 @@ impl TenantRuntime {
             if m.health <= 0.0 || m.vehicle.is_some() {
                 continue;
             }
-            let near = |r: f64| players.iter().any(|p| p.0 == m.dimension && (p.1 - m.x).abs() <= r && (p.3 - m.z).abs() <= r);
+            // Spectators keep chunks going like everybody else.
+            let near = |r: f64| g.players.values().any(|p| p.dimension == m.dimension && (p.x - m.x).abs() <= r && (p.z - m.z).abs() <= r);
             // Entities further away than the simulation distance do not tick at all.
-            if !near(10.0 * 16.0) || self.check_despawn(g, i, &players, now) {
+            if !near(10.0 * 16.0) || g.world_for(m.dimension).is_some_and(|w| !w.awake(m.x, m.z)) || self.check_despawn(g, i, &players, now) {
                 continue;
             }
             self.tick_mob(g, i, now, interner);
@@ -616,7 +626,7 @@ impl TenantRuntime {
         let close = g
             .players
             .values()
-            .any(|p| p.gamemode != 3 && !p.vitals.is_dead && p.dimension == m.dimension && (p.x - m.x).abs() <= r && (p.z - m.z).abs() <= r);
+            .any(|p| p.dimension == m.dimension && (p.x - m.x).abs() <= r && (p.z - m.z).abs() <= r);
         let dim = m.dimension;
         let no_ai = m.no_ai();
         let m = &mut g.mobs[i];

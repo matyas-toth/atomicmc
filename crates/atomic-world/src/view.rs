@@ -32,7 +32,7 @@ impl BlockView for TenantWorld {
         self.dimension
     }
     fn raw_brightness(&self, pos: BlockPos) -> u8 {
-        let (sky, block) = crate::lighting::sample_light_at(self, pos);
+        let (sky, block) = self.light_at(pos);
         sky.max(block)
     }
 }

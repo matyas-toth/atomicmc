@@ -1,0 +1,20 @@
+{
+  "category": "villagers",
+  "checks": {
+    "at_the_bed": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "a477039413c8b039124ae81dd30ff4bbbd98dd394e6e41afd035b453079d25ac",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:58:04.192152+00:00",
+  "scenario_id": "villager_hides",
+  "scenario_sha256": "2b3b2aa647047d4745a0300f93a857abb5d7dceffe729394b8fc8c30731d82f1",
+  "schema_version": 1
+}

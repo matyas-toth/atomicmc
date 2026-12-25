@@ -108,6 +108,7 @@ pub async fn handle_connection(mut stream: TcpStream, hv: Arc<Hypervisor>) {
 
     let mut tenant_opt: Option<Arc<TenantRuntime>> = None;
     let mut phase1_guard: Option<Phase1Guard> = None;
+    let mut join_hold = None;
 
     // Step 1: Pre-Play phases (Handshake -> Status | Login [Offline or Online RSA+AES] -> Configuration)
     loop {
@@ -282,14 +283,15 @@ pub async fn handle_connection(mut stream: TcpStream, hv: Arc<Hypervisor>) {
                         let hv_c = Arc::clone(&hv);
                         let host_c = target_host.clone();
                         hv.chunk_pool.spawn(move || {
-                            let tenant = hv_c.wake_or_get_tenant(&host_c);
+                            let (tenant, hold) = hv_c.wake_for_join(&host_c);
                             tenant.prepare_join(player_uuid);
-                            let _ = ttx.send(tenant);
+                            let _ = ttx.send((tenant, hold));
                         });
-                        let Ok(tenant) = trx.await else {
+                        let Ok((tenant, hold)) = trx.await else {
                             return;
                         };
                         tenant_opt = Some(tenant);
+                        join_hold = Some(hold);
 
                         if write_encrypted(&mut stream, &mut cipher, &hv.protocol_assets.known_packs)
                             .await
@@ -411,6 +413,7 @@ pub async fn handle_connection(mut stream: TcpStream, hv: Arc<Hypervisor>) {
             return;
         }
     };
+    drop(join_hold);
     let entity_id = plan.entity_id;
     let source = plan.source;
     let active_comp = if compression_enabled { comp_cfg } else { None };
@@ -421,6 +424,8 @@ pub async fn handle_connection(mut stream: TcpStream, hv: Arc<Hypervisor>) {
         let interner = Arc::clone(&hv.interner);
         let wire_cache = Arc::clone(&hv.wire_cache);
         hv.chunk_pool.spawn(move || {
+            // The player may have appeared some way off the spawn. All at once is faster than one by one.
+            source.chunks(&core_chunks.iter().map(|c| c.0).collect::<Vec<_>>());
             let mut pkts = Vec::with_capacity(core_chunks.len() + 2);
             pkts.push(encode_chunk_batch_start(active_comp));
             for (cpos, snap) in &core_chunks {
@@ -559,6 +564,7 @@ fn dispatch_play_packet(
     pkt_id: i32,
     payload: &[u8],
 ) {
+    let _live = atomic_world::source::Live::enter();
     // Packets of players whose client is still loading, who sleep or are dead have no effect.
     let acts = matches!(
         pkt_id,

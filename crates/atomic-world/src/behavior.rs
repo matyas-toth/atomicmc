@@ -46,12 +46,12 @@ pub fn raw_brightness(w: &dyn BlockView, pos: BlockPos) -> u8 {
 
 /// `getMaxLocalRawBrightness(pos)` (sky light reduced by the time of day / weather).
 pub fn local_brightness(w: &TenantWorld, pos: BlockPos) -> u8 {
-    let (sky, block) = crate::lighting::sample_light_at(w, pos);
+    let (sky, block) = w.light_at(pos);
     sky.saturating_sub(w.env.sky_darken).max(block)
 }
 
 pub fn block_light(w: &TenantWorld, pos: BlockPos) -> u8 {
-    crate::lighting::sample_light_at(w, pos).1
+    w.light_at(pos).1
 }
 
 /// `Level.isRainingAt`.
@@ -59,13 +59,11 @@ pub fn raining_at(w: &TenantWorld, pos: BlockPos) -> bool {
     if !w.env.raining || w.dimension != Dimension::Overworld {
         return false;
     }
-    for y in pos.y..=w.dimension.max_y() {
-        let st = w.get_block(BlockPos::new(pos.x, y, pos.z));
-        if state_bits::blocks_motion(st) || !Fluid::of(st).is_empty() {
-            return false;
-        }
+    if w.light_at(pos).0 < 15 || w.height(crate::worldgen::level::HeightmapKind::MotionBlocking, pos.x, pos.z) > pos.y {
+        return false;
     }
-    true
+    let b = w.biome(pos);
+    crate::worldgen::biome::info(b).has_precipitation && crate::worldgen::biome::warm_enough_to_rain(b, pos, 63)
 }
 
 // ---------------------------------------------------------------------------------------------

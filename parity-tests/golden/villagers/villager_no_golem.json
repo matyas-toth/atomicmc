@@ -1,0 +1,20 @@
+{
+  "category": "villagers",
+  "checks": {
+    "never_slept": {
+      "kind": "exact",
+      "value": 0
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "9237fbaa554be6a0df04250051f2fcdcd24f6c2bd93253890e138587472944a4",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:58:04.187629+00:00",
+  "scenario_id": "villager_no_golem",
+  "scenario_sha256": "e723873516cfcbd5bbe693d13af636651772d9808cfa56a2143c2d88e736a2d3",
+  "schema_version": 1
+}

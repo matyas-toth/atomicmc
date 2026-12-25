@@ -144,7 +144,11 @@ fn base_tick(c: &mut Cx) -> bool {
     }
     super::sounds::ambient(c);
     let name = c.name();
-    if !first && in_wall(c) && !c.hurt_me(1.0, "in_wall") {
+    // The bed is gone.
+    if c.m().sleeping().is_some_and(|p| !super::brain::is_bed(c.state(p))) {
+        c.rt.mob_wakes(c.g, c.i);
+    }
+    if !first && c.m().sleeping().is_none() && in_wall(c) && !c.hurt_me(1.0, "in_wall") {
         return false;
     }
     // Air
@@ -405,6 +409,7 @@ fn ai_step(c: &mut Cx, no_ai: bool, stand: bool) -> bool {
     if !c.sync() {
         return false;
     }
+    super::life::pick_up(c);
     // Water hurts blazes, endermen, striders and snow golems.
     if matches!(c.name(), "blaze" | "enderman" | "strider" | "snow_golem") && (c.ai().in_water || c.in_rain()) {
         return c.hurt_me(1.0, "drown");
@@ -1047,6 +1052,11 @@ fn block_effects(c: &mut Cx) -> bool {
     true
 }
 
+/// `!level.noCollision(mob)`
+pub fn blocked(c: &Cx) -> bool {
+    !block_collisions(c.w(), &c.bb()).is_empty()
+}
+
 /// `LivingEntity.pushEntities`
 fn push_entities(c: &mut Cx) {
     let name = c.name();
@@ -1082,7 +1092,7 @@ fn push_entities(c: &mut Cx) {
                 (p.pushed[0], p.pushed[1]) = (p.pushed[0] + x, p.pushed[1] + z);
             }
             if !e.player {
-                if let Some(i) = super::index_of(c.g, e.id).filter(|i| c.g.mobs[*i].rider.is_none()) {
+                if let Some(i) = super::index_of(c.g, e.id).filter(|i| c.g.mobs[*i].rider.is_none() && c.g.mobs[*i].sleeping().is_none()) {
                     let m = &mut c.g.mobs[i];
                     m.vx += x;
                     m.vz += z;

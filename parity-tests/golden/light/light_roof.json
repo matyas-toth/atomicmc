@@ -1,0 +1,360 @@
+{
+  "category": "light",
+  "checks": {
+    "block_10_-1": {
+      "kind": "exact",
+      "value": {
+        "0": "empty",
+        "1": "empty",
+        "11": "empty",
+        "12": "empty",
+        "13": "empty",
+        "2": "empty"
+      }
+    },
+    "block_10_0": {
+      "kind": "exact",
+      "value": {
+        "0": "empty",
+        "1": "empty",
+        "11": "empty",
+        "12": "empty",
+        "13": "empty",
+        "2": "empty"
+      }
+    },
+    "block_11_0": {
+      "kind": "exact",
+      "value": {
+        "0": "empty",
+        "1": "empty",
+        "11": "empty",
+        "12": "empty",
+        "13": "empty",
+        "2": "empty"
+      }
+    },
+    "block_11_1": {
+      "kind": "exact",
+      "value": {
+        "0": "empty",
+        "1": "empty",
+        "11": "empty",
+        "12": "empty",
+        "13": "empty",
+        "2": "empty"
+      }
+    },
+    "block_9_0": {
+      "kind": "exact",
+      "value": {
+        "0": "empty",
+        "1": "empty",
+        "11": "empty",
+        "12": "empty",
+        "13": "empty",
+        "2": "empty"
+      }
+    },
+    "sky_10_-1": {
+      "kind": "exact",
+      "value": {
+        "0": "empty",
+        "1": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff"
+        ],
+        "11": [
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff"
+        ],
+        "12": [
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000000fffffff000000000fffffff000000000fffffff000000000fffffff000000000fffffff000000000fffffff000000000fffffff000000000fffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000000fffffff000000000fffffff000000000fffffff000000000fffffff000000000fffffff000000000fffffff000000000fffffff000000000fffffff",
+          "f",
+          "f",
+          "f",
+          "f",
+          "f",
+          "f",
+          "f",
+          "f"
+        ],
+        "13": "f",
+        "2": [
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffddddddddefffffffcccccccdefffffffbbbbbbcdefffffffaaaaabcdefffffff9999abcdefffffff8889abcdefffffff7789abcdefffffff"
+        ]
+      }
+    },
+    "sky_10_0": {
+      "kind": "exact",
+      "value": {
+        "0": "empty",
+        "1": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff"
+        ],
+        "11": [
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff"
+        ],
+        "12": [
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "000000000fffffff000000000fffffff000000000fffffff000000000fffffff000000000eeeefff000000000dddefff000000000ccdefff000000000bcdefff000000000bcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "000000000fffffff000000000fffffff000000000fffffff000000000fffffff000000000eeeefff000000000dddefff000000000ccdefff000000000bcdefff000000000bcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffedddddddefffffffedcccccdefffffffedcbbbcdefffffffedcbabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffedddddddefffffffedcccccdefffffffedcbbbcdefffffffedcbabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffedddddddefffffffedcccccdefffffffedcbbbcdefffffffedcbabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffedddddddefffffffedcccccdefffffffedcbbbcdefffffffedcbabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffedddddddefffffffedcccccdefffffffedcbbbcdefffffffedcbabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeeeeeeeeefffffffedddddddefffffffedcccccdefffffffedcbbbcdefffffffedcbabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff000000000fffffff000000000fffffff000000000fffffff000000000fffffff000000000fffffff000000000fffffff000000000fffffff000000000fffffff000000000fffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "f"
+        ],
+        "13": "f",
+        "2": [
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "6789abcdefffffff7789abcdefffffff8889abcdefffffff9999abcdefffffffaaaa9abcdeeeefffbbbba9abcdddefffccccba9abccdefffddddcba9abcdefffeeeedcbaabcdefffffffedcbbbcdefffffffedcccccdefffffffedddddddefffffffeeeeeeeeefffffffffffffffffffffffffffffffffffffffffffffffffff"
+        ]
+      }
+    },
+    "sky_11_0": {
+      "kind": "exact",
+      "value": {
+        "0": "empty",
+        "1": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "f",
+          "f",
+          "f",
+          "f",
+          "f",
+          "f",
+          "f",
+          "f",
+          "f",
+          "f",
+          "f",
+          "f"
+        ],
+        "11": "f",
+        "12": "f",
+        "13": "f",
+        "2": "f"
+      }
+    },
+    "sky_11_1": {
+      "kind": "exact",
+      "value": {
+        "0": "empty",
+        "1": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "f",
+          "f",
+          "f",
+          "f",
+          "f",
+          "f",
+          "f",
+          "f",
+          "f",
+          "f",
+          "f",
+          "f"
+        ],
+        "11": "f",
+        "12": "f",
+        "13": "f",
+        "2": "f"
+      }
+    },
+    "sky_9_0": {
+      "kind": "exact",
+      "value": {
+        "0": "empty",
+        "1": [
+          "0",
+          "0",
+          "0",
+          "0",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        ],
+        "11": [
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        ],
+        "12": [
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffff00000000ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "f",
+          "f",
+          "f",
+          "f",
+          "f",
+          "f",
+          "f",
+          "f"
+        ],
+        "13": "f",
+        "2": [
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "ffffffffedcba987ffffffffedcba987ffffffffedcba988ffffffffedcba999ffffffffedcbaaaaffffffffedcbbbbbffffffffedccccccffffffffedddddddffffffffeeeeeeeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+        ]
+      }
+    }
+  },
+  "content_sha256": "255410d994c969eee1b25cf6dbccda594146544184ea6bc269187d0ae1144bc4",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:53:03.819689+00:00",
+  "scenario_id": "light_roof",
+  "scenario_sha256": "a173fafa6b441460eccb1232b66da4af20e26775427058271aa454dafc8531da",
+  "schema_version": 1
+}

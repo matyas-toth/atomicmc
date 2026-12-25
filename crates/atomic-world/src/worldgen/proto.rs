@@ -1,9 +1,10 @@
 //! `ProtoChunk`: dense chunk under construction with the generator's heightmaps.
 
 use super::level::HeightmapKind;
-use crate::Dimension;
+use crate::{Dimension, SECTION_VOLUME};
 use atomic_data::state_bits;
 use atomic_protocol::types::BlockPos;
+use std::sync::{Arc, OnceLock};
 
 pub const HEIGHTMAPS: usize = 6;
 
@@ -222,5 +223,92 @@ impl Proto {
         let old = self.carved[i >> 6] >> (i & 63) & 1 != 0;
         self.carved[i >> 6] |= 1 << (i & 63);
         old
+    }
+}
+
+/// Blocks of one section.
+pub type Blocks = Arc<[u16; SECTION_VOLUME]>;
+
+/// The section without anything in it, which most of a chunk consists of.
+pub fn no_blocks() -> &'static Blocks {
+    static S: OnceLock<Blocks> = OnceLock::new();
+    S.get_or_init(|| Arc::new([0; SECTION_VOLUME]))
+}
+
+/// Blocks and heightmaps of a chunk after carving. Whoever changes one gets its own copy of the
+/// sections it writes to.
+#[derive(Clone)]
+pub struct Column {
+    pub sections: Box<[Blocks]>,
+    pub heights: [[u16; 256]; HEIGHTMAPS],
+}
+
+impl Column {
+    fn new(p: &Proto) -> Self {
+        let section = |b: &[u16]| {
+            if b.iter().all(|s| *s == 0) { no_blocks().clone() } else { Arc::new(<[u16; SECTION_VOLUME]>::try_from(b).unwrap()) }
+        };
+        Column { sections: p.blocks.chunks_exact(SECTION_VOLUME).map(section).collect(), heights: p.heights }
+    }
+
+    /// Block by its index in the whole chunk (`[y][z][x]`).
+    #[inline]
+    pub fn get(&self, i: usize) -> u16 {
+        self.sections[i >> 12][i & 4095]
+    }
+
+    /// Write a block and update the final heightmaps; the old state.
+    pub fn set(&mut self, i: usize, st: u16) -> u16 {
+        let old = self.get(i);
+        if old == st {
+            return old;
+        }
+        Arc::make_mut(&mut self.sections[i >> 12])[i & 4095] = st;
+        let col = i & 255;
+        let ry = (i >> 8) as i32;
+        for k in [1usize, 3, 4, 5] {
+            let first = self.heights[k][col] as i32;
+            if ry <= first - 2 {
+                continue;
+            }
+            if is_opaque(k, st) {
+                if ry >= first {
+                    self.heights[k][col] = ry as u16 + 1;
+                }
+            } else if first - 1 == ry {
+                let h = (0..ry).rev().find(|y| is_opaque(k, self.get((*y as usize) << 8 | col)));
+                self.heights[k][col] = h.map_or(0, |y| y as u16 + 1);
+            }
+        }
+        old
+    }
+}
+
+/// A chunk before its decoration, as its neighbours see it.
+#[derive(Clone)]
+pub struct Carved {
+    pub cx: i32,
+    pub cz: i32,
+    pub min_y: i32,
+    pub column: Column,
+    pub post_process: Vec<BlockPos>,
+    pub fluid_ticks: Vec<(BlockPos, u16)>,
+    pub block_ticks: Vec<(BlockPos, u16, u32)>,
+}
+
+impl Carved {
+    pub fn new(p: Proto) -> Self {
+        let column = Column::new(&p);
+        Carved { cx: p.cx, cz: p.cz, min_y: p.min_y, column, post_process: p.post_process, fluid_ticks: p.fluid_ticks, block_ticks: p.block_ticks }
+    }
+
+    /// First free y (`getHeight(kind, x, z) + 1`).
+    pub fn first_free(&self, kind: HeightmapKind, x: i32, z: i32) -> i32 {
+        self.column.heights[kind as usize][(((z & 15) << 4) | (x & 15)) as usize] as i32 + self.min_y
+    }
+
+    /// All blocks in one piece.
+    pub fn dense(&self) -> Vec<u16> {
+        self.column.sections.iter().flat_map(|s| s.iter().copied()).collect()
     }
 }

@@ -15,6 +15,7 @@ use atomic_protocol::ids::play_cb;
 use atomic_protocol::items::{self, ItemStack};
 use atomic_protocol::packets::*;
 use atomic_protocol::types::{build_packet, BlockPos};
+use atomic_world::physics::Aabb;
 use atomic_world::section::SectionInterner;
 use atomic_world::{blocks, Dimension};
 use uuid::Uuid;
@@ -44,6 +45,43 @@ fn removed_when_far(m: &WorldMob) -> bool {
 /// `Mob.shouldDespawnInPeaceful`
 fn hates_peace(name: &str, m: &WorldMob) -> bool {
     matches!(m.def().category, MobCategory::Monster) && !matches!(name, "piglin" | "shulker" | "ender_dragon")
+}
+
+/// `Mob.wantsToPickUp`
+pub fn wants(m: &WorldMob, s: &ItemStack) -> bool {
+    match m.def().name {
+        "villager" => super::villagers::wants(m, s),
+        _ => false,
+    }
+}
+
+/// `Mob.aiStep`: take what lies around.
+pub fn pick_up(c: &mut super::Cx) {
+    if c.name() != "villager" || !c.m().picks_up() || !c.mob_griefing() || c.g.dropped_items.is_empty() {
+        return;
+    }
+    let b = c.bb();
+    let b = Aabb { min: [b.min[0] - 1.0, b.min[1], b.min[2] - 1.0], max: [b.max[0] + 1.0, b.max[1], b.max[2] + 1.0] };
+    let mut k = 0;
+    while k < c.g.dropped_items.len() {
+        let i = &c.g.dropped_items[k];
+        let close = i.dimension == c.dim && i.pickup_delay == 0 && Aabb::of_entity(i.x, i.y, i.z, 0.25, 0.25).intersects(&b);
+        if !close || !wants(c.m(), &i.item) {
+            k += 1;
+            continue;
+        }
+        let (id, item) = (i.entity_id, i.item);
+        let left = c.vm().add_item(item);
+        let n = item.count - left.count;
+        let p = encode_take_item_entity(id, c.id, n as i32, c.rt.compression());
+        c.g.to_watchers(id, p);
+        if left.is_empty() {
+            c.g.dropped_items.remove(k);
+        } else {
+            c.g.dropped_items[k].item = left;
+            k += 1;
+        }
+    }
 }
 
 impl TenantRuntime {
@@ -102,6 +140,11 @@ impl TenantRuntime {
         {
             return none;
         }
+        if m.sleeping().is_some() {
+            self.mob_wakes(g, idx);
+        }
+        let m = &mut g.mobs[idx];
+        let ext = m.ext.as_deref();
         m.no_action = 0;
         let mut amount = amount.max(0.0);
         if is(tag::IS_FREEZING)
@@ -161,6 +204,9 @@ impl TenantRuntime {
         if let Some((a, ..)) = attacker {
             if !is(tag::NO_ANGER) && !(name == "warden" && dtype == crate::vanilla::living::damage_id("sonic_boom")) {
                 m.last_hurt_by = Some((a, now));
+                if name == "villager" {
+                    self.villager_hurt(g, idx, a);
+                }
             }
             let owner = match index_of(g, a).map(|i| g.mobs[i].extra) {
                 Some(MobExtra::Tamed { owner_eid }) => owner_eid,
@@ -222,7 +268,13 @@ impl TenantRuntime {
             let msg = crate::vanilla::death::pet_message(g, &g.mobs[idx], attacker);
             let _ = g.players[&o].tx.try_send(encode_system_chat_text(&msg, false, comp));
         }
+        if g.mobs[idx].sleeping().is_some() {
+            self.mob_wakes(g, idx);
+        }
         let dead = g.mobs.remove(idx);
+        if dead.keep.as_ref().is_some_and(|k| k.brain.is_some()) {
+            super::villagers::died(g, &dead, attacker);
+        }
         let credit = attacker.filter(|a| g.players.contains_key(a)).or_else(|| {
             dead.hurt_by_player.filter(|(p, t)| now.saturating_sub(*t) < 100 && g.players.contains_key(p)).map(|(p, _)| p)
         });

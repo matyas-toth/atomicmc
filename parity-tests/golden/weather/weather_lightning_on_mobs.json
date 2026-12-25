@@ -1,0 +1,88 @@
+{
+  "category": "weather",
+  "checks": {
+    "armor_stand_becomes": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.armor_stand, <health>)"
+      ]
+    },
+    "creeper_becomes": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.creeper, <health>)"
+      ]
+    },
+    "creeper_powered": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.creeper, 1b)"
+      ]
+    },
+    "iron_golem_becomes": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.iron_golem, <health>)"
+      ]
+    },
+    "mooshroom_becomes": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.mooshroom, <health>)"
+      ]
+    },
+    "mooshroom_type": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.mooshroom, \"brown\")"
+      ]
+    },
+    "pig_becomes": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.zombified_piglin, <health>)"
+      ]
+    },
+    "pig_gear": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.zombified_piglin, {mainhand: {id: \"minecraft:golden_sword\", count: 1}})"
+      ]
+    },
+    "ravager_becomes": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.ravager, <health>)"
+      ]
+    },
+    "strider_becomes": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.strider, <health>)"
+      ]
+    },
+    "turtle_becomes": {
+      "kind": "exact",
+      "value": []
+    },
+    "villager_becomes": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.witch, <health>)"
+      ]
+    },
+    "witch_becomes": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.witch, <health>)"
+      ]
+    }
+  },
+  "content_sha256": "19d6fa50b9567080be1be3f312e8f46aadae07ca893df028ba72a7a8bed5d4d2",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:53:03.857561+00:00",
+  "scenario_id": "weather_lightning_on_mobs",
+  "scenario_sha256": "f1d596e636ea94f7fbfcbfe1ccc1daafa122346ce5fc2b0c8e5562b52ad2c77c",
+  "schema_version": 1
+}

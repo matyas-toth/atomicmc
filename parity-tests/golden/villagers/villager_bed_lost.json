@@ -1,0 +1,24 @@
+{
+  "category": "villagers",
+  "checks": {
+    "lost": {
+      "kind": "exact",
+      "value": "arguments.nbtpath.nothing_found(Brain.memories.minecraft:home)"
+    },
+    "second": {
+      "kind": "exact",
+      "value": "arguments.nbtpath.nothing_found(Brain.memories.minecraft:home)"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "9445334881d5e9ccd29bc51ffab3e6678f9d4088f53368939cde9038eaa2b87d",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:58:04.174580+00:00",
+  "scenario_id": "villager_bed_lost",
+  "scenario_sha256": "de38731283d46a69a32b1d6b58ed055b0154a0a456019dd996ee639bb2ce5e3a",
+  "schema_version": 1
+}

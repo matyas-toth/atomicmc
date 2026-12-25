@@ -1,7 +1,7 @@
 //! Replay `tools/dumpers/DumpDecorated.java`: decorate a square of chunks one after another in
 //! x major order and compare with the reference made in the same order.
 use atomic_world::worldgen::pipeline::Generator;
-use atomic_world::worldgen::proto::Proto;
+use atomic_world::worldgen::proto::Carved;
 use atomic_world::Dimension;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
@@ -31,7 +31,7 @@ fn main() {
                 at += 2 + u16::from_be_bytes([data[at], data[at + 1]]) as usize;
             }
         }
-        let mut chunks: HashMap<(i32, i32), Arc<Proto>> = HashMap::new();
+        let mut chunks: HashMap<(i32, i32), Arc<Carved>> = HashMap::new();
         let mut by: HashMap<(i32, i32, i32), (&'static str, (i32, i32))> = HashMap::new();
         for ((cx, cz), _) in &keys {
             let mut near = Vec::new();
@@ -41,7 +41,7 @@ fn main() {
                     near.push(chunks.entry(k).or_insert_with(|| g.carved(k.0, k.1)).clone());
                 }
             }
-            let (d, trace) = g.decorate_with(*cx, *cz, near, true);
+            let (d, trace) = g.decorate_with(*cx, *cz, &near, true);
             for (p, s, f) in trace {
                 if follow.as_deref() == Some(&format!("{cx},{cz} {f}")) {
                     println!("{},{},{} {}", p.x, p.y, p.z, atomic_data::block_state::state_to_string(s));
@@ -53,8 +53,7 @@ fn main() {
             }
             for (p, s) in &d.blocks {
                 let c = Arc::make_mut(chunks.get_mut(&(p.x >> 4, p.z >> 4)).unwrap());
-                c.final_heightmaps = true;
-                c.set(p.x, p.y, p.z, *s);
+                c.column.set((((p.y - c.min_y) << 8) | ((p.z & 15) << 4) | (p.x & 15)) as usize, *s);
             }
         }
         let name = atomic_data::block_state::state_to_string;
@@ -66,13 +65,13 @@ fn main() {
             for i in 0..vol {
                 let p = (k.0 * 16 + (i & 15) as i32, (i >> 8) as i32 + dim.min_y(), k.1 * 16 + (i >> 4 & 15) as i32);
                 let want = u16::from_le_bytes([data[o + i * 2], data[o + i * 2 + 1]]);
-                if want != c.blocks[i] {
+                if want != c.column.get(i) {
                     bad += 1;
                     let (f, by) = by.get(&p).copied().unwrap_or(("-", (0, 0)));
                     if verbose.as_deref() == Some(f) {
-                        println!("  {p:?} by {by:?} want {} got {}", name(want), name(c.blocks[i]));
+                        println!("  {p:?} by {by:?} want {} got {}", name(want), name(c.column.get(i)));
                     }
-                    stats.entry(f).or_insert((0, p, by, want, c.blocks[i])).0 += 1;
+                    stats.entry(f).or_insert((0, p, by, want, c.column.get(i))).0 += 1;
                 }
             }
             wrong += bad;

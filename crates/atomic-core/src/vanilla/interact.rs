@@ -104,6 +104,11 @@ fn with_properties_of(target: u16, from: u16) -> u16 {
     atomic_data::block_state::state_properties(from).into_iter().fold(target, |s, (k, v)| with(s, k, v))
 }
 
+/// What a door says when it opens or closes.
+pub fn door_sound(name: &str, open: bool) -> String {
+    format!("{}.{}", wood_sound(name, "door"), if open { "open" } else { "close" })
+}
+
 /// `BlockSetType` / `WoodType` sound prefix of a door, trapdoor or fence gate name.
 fn wood_sound(name: &str, part: &str) -> String {
     let wood = name.trim_end_matches("_trapdoor").trim_end_matches("_door").trim_end_matches("_fence_gate");
@@ -183,6 +188,17 @@ impl TenantRuntime {
     /// `level.setBlock(pos, state, flags)`.
     pub(crate) fn set_state(&self, g: &mut TenantInner, dim: Dimension, interner: &SectionInterner, pos: BlockPos, st: u16, flags: u32) -> bool {
         self.world_act(g, dim, interner, |w, cx| eng::set_block(w, cx, pos, st, flags, UPDATE_LIMIT))
+    }
+
+    /// `ComposterBlock.extractProduce`
+    pub(crate) fn empty_composter(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos, interner: &SectionInterner) {
+        let w = g.world_for_mut(dim);
+        let st = w.get_block(pos);
+        let mut r = || (w.rand_f64() - 0.5) * 0.7;
+        let (dx, dy, dz) = (r(), r(), r());
+        self.spawn_dropped_item_locked(g, dim, item("bone_meal", 1), pos.x as f64 + 0.5 + dx, pos.y as f64 + 1.01 + dy, pos.z as f64 + 0.5 + dz);
+        self.set_state(g, dim, interner, pos, with(st, "level", "0"), 3);
+        self.block_sound(g, dim, pos, "block.composter.empty", 1.0, 1.0, None);
     }
 
     fn block_sound(&self, g: &TenantInner, dim: Dimension, pos: BlockPos, name: &str, vol: f32, pitch: f32, except: Option<i32>) {
@@ -652,12 +668,7 @@ impl TenantRuntime {
                 if int(st, "level") != 8 {
                     return Use::Pass;
                 }
-                let w = g.world_for_mut(dim);
-                let mut r = || (w.rand_f64() - 0.5) * 0.7;
-                let (dx, dy, dz) = (r(), r(), r());
-                self.spawn_dropped_item_locked(g, dim, item("bone_meal", 1), pos.x as f64 + 0.5 + dx, pos.y as f64 + 1.01 + dy, pos.z as f64 + 0.5 + dz);
-                self.set_state(g, dim, interner, pos, with(st, "level", "0"), 3);
-                self.block_sound(g, dim, pos, "block.composter.empty", 1.0, 1.0, None);
+                self.empty_composter(g, dim, pos, interner);
                 Use::Success
             }
             C::FlowerPotBlock => {

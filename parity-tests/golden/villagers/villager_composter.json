@@ -1,0 +1,30 @@
+{
+  "category": "villagers",
+  "checks": {
+    "bread": {
+      "kind": "exact",
+      "value": [
+        "('', '3')"
+      ]
+    },
+    "filled": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "worked": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "b33388d5e24ab90837626ba6481f3e39b238f8cb55aae0f78033bba78738edc3",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:58:04.178107+00:00",
+  "scenario_id": "villager_composter",
+  "scenario_sha256": "275e17b42d1d7945b5dc990e984de1875ca95f636a7e2e25a85f8007249f89ac",
+  "schema_version": 1
+}

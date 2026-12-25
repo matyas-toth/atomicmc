@@ -139,6 +139,9 @@ fn item_fluids(world: &TenantWorld, dim: Dimension, it: &mut DroppedItemEntity) 
 /// Vanilla `ItemEntity.tick` physics. Returns `true` if the item moved this tick.
 pub fn tick_item(world: &TenantWorld, it: &mut DroppedItemEntity) -> bool {
     let dim = it.dimension;
+    if !world.awake(it.x, it.z) {
+        return it.on_ground;
+    }
     it.tick_count = it.tick_count.wrapping_add(1);
     // Entity.baseTick -> updateInWaterStateAndDoFluidPushing
     item_fluids(world, dim, it);
@@ -421,6 +424,9 @@ pub fn tick_projectile(world: &TenantWorld, a: &mut ArrowProjectile, targets: &[
 
 /// Vanilla `PrimedTnt.tick` motion. Returns `true` when the fuse ran out (explode now).
 pub fn tick_tnt(world: &TenantWorld, t: &mut PrimedTntEntity) -> bool {
+    if !world.awake(t.x, t.z) {
+        return false;
+    }
     let mut pos = [t.x, t.y, t.z];
     let mut vel = [t.vx, t.vy - if t.no_gravity { 0.0 } else { 0.04 }, t.vz];
     let r = entity_move(world, &mut pos, &mut vel, (0.98, 0.98), false);
@@ -465,6 +471,9 @@ pub struct OrbPlayer {
 /// Vanilla `ExperienceOrb.tick` (movement part). Returns `true` when the orb despawns.
 pub fn tick_xp_orb(world: &TenantWorld, o: &mut ExperienceOrbEntity, players: &[OrbPlayer]) -> bool {
     const GRAVITY: f64 = 0.03;
+    if !world.awake(o.x, o.z) {
+        return false;
+    }
     o.tick_count = o.tick_count.wrapping_add(1);
     // Entity.baseTick -> updateInWaterStateAndDoFluidPushing
     let bb = Aabb::of_entity(o.x, o.y, o.z, 0.5, 0.5);
@@ -544,6 +553,9 @@ pub enum FallOutcome {
 pub fn tick_falling_block(world: &TenantWorld, fb: &mut FallingBlockEntity) -> FallOutcome {
     if blocks::is_air(fb.state) {
         return FallOutcome::Discard;
+    }
+    if !world.awake(fb.x, fb.z) {
+        return FallOutcome::Falling;
     }
     fb.time += 1;
     let mut pos = [fb.x, fb.y, fb.z];

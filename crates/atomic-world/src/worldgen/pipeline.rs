@@ -5,13 +5,14 @@ use super::carver::{Carver, Target};
 use super::density::{Graph, Lanes};
 use super::feature::{features_per_step, Registry};
 use super::noise_chunk::{Beard, NoiseChunk, NoiseState};
-use super::proto::Proto;
+use super::proto::{Carved, Column, Proto, ProtoBlockEntity, ProtoEntity};
 use super::random::{PositionalRandom, RandomSource, WorldgenRandom};
 use super::region::{Decoration, Region};
 use super::settle::{settle, Raw};
 use super::structure::beard::Beardifier;
 use super::structure::{Placing, References, Structures};
 use super::template::BoundingBox;
+use crate::lighting::ChunkLight;
 use crate::section::SectionInterner;
 use crate::source::BaseChunk;
 use crate::Dimension;
@@ -27,7 +28,8 @@ pub struct Generator {
     biome_cache: Shared<Arc<[u8]>>,
     /// Biome of the lowest corner of a chunk, which decides the carvers starting there.
     corner_biomes: Mutex<FxHashMap<(i32, i32), u8>>,
-    terrain_cache: Shared<Arc<Proto>>,
+    terrain_cache: Shared<Arc<Carved>>,
+    reference_cache: Shared<Arc<References>>,
     /// Decorations that ignore every other chunk's.
     first_cache: Shared<Arc<Decoration>>,
     decoration_cache: Shared<Arc<Decoration>>,
@@ -40,6 +42,21 @@ pub struct Generator {
     /// `worldgen_region_random`
     pub region_random: PositionalRandom,
     pub structures: Structures,
+}
+
+/// A chunk with its features, before its first ticks.
+struct Decorated {
+    column: Column,
+    block_entities: Vec<ProtoBlockEntity>,
+    entities: Vec<ProtoEntity>,
+    post_process: Vec<BlockPos>,
+    fluid_ticks: Vec<(BlockPos, u16)>,
+    block_ticks: Vec<(BlockPos, u16, u32)>,
+}
+
+/// Chunks up to `r` away, x major.
+fn around(c: (i32, i32), r: i32) -> impl Iterator<Item = (i32, i32)> {
+    (-r..=r).flat_map(move |x| (-r..=r).map(move |z| (c.0 + x, c.1 + z)))
 }
 
 /// `(position, state, feature)`
@@ -82,9 +99,9 @@ impl BiomeRegion<'_> {
 
 /// Bound of the per-generator biome cache (1.5 KB per overworld chunk).
 const BIOME_CACHE: usize = 2048;
-/// Bound of the carved chunk cache (200 KB per overworld chunk); a streaming player needs the
-/// two rows ahead of the frontier.
-const TERRAIN_CACHE: usize = 192;
+/// Bound of the carved chunk cache (50 to 100 KB per overworld chunk). The 3x3 chunks somebody
+/// lands on look at the 17x17 around them.
+const TERRAIN_CACHE: usize = 384;
 const CORNER_CACHE: usize = 32_768;
 const DECORATION_CACHE: usize = 1024;
 /// Order in which Paper's chunk system decorates the 5x5 chunks around a loading player
@@ -157,6 +174,7 @@ impl Generator {
             biome_cache: Shared::new(BIOME_CACHE),
             corner_biomes: Mutex::default(),
             terrain_cache: Shared::new(TERRAIN_CACHE),
+            reference_cache: Shared::new(BIOME_CACHE),
             first_cache: Shared::new(DECORATION_CACHE),
             decoration_cache: Shared::new(DECORATION_CACHE),
             raw_cache: Shared::new(TERRAIN_CACHE),
@@ -178,6 +196,7 @@ impl Generator {
     pub fn trim(&self) {
         self.biome_cache.clear();
         self.terrain_cache.clear();
+        self.reference_cache.clear();
         self.first_cache.clear();
         self.decoration_cache.clear();
         self.raw_cache.clear();
@@ -207,19 +226,18 @@ impl Generator {
     }
 
     /// Carved chunk with all heightmaps primed, cached.
-    pub fn carved(&self, cx: i32, cz: i32) -> Arc<Proto> {
+    pub fn carved(&self, cx: i32, cz: i32) -> Arc<Carved> {
         self.terrain_cache.get((cx, cz), || {
             let beard = Beardifier::new(&self.references(cx, cz), cx, cz);
             let mut c = self.terrain(cx, cz, Some(&beard), Stage::Carvers);
             c.prime_final_heightmaps();
-            c.carved = Vec::new();
-            Arc::new(c)
+            Arc::new(Carved::new(c))
         })
     }
 
     /// Structure starts touching a chunk.
-    pub fn references(&self, cx: i32, cz: i32) -> References {
-        self.structures.references(self, cx, cz)
+    pub fn references(&self, cx: i32, cz: i32) -> Arc<References> {
+        self.reference_cache.get((cx, cz), || Arc::new(self.structures.references(self, cx, cz)))
     }
 
     /// Order in which chunks decorate. Features read what earlier chunks wrote, so the order
@@ -280,8 +298,7 @@ impl Generator {
     }
 
     fn decorate_on(&self, cx: i32, cz: i32, before: &[Arc<Decoration>]) -> Decoration {
-        let chunks = (-1..=1).flat_map(|x| (-1..=1).map(move |z| (x, z))).map(|(x, z)| self.carved(cx + x, cz + z));
-        let mut region = Region::new(self, cx, cz, chunks.collect());
+        let mut region = Region::new(self, cx, cz, &self.carved_around(cx, cz));
         for d in before {
             region.preload(d);
         }
@@ -289,8 +306,12 @@ impl Generator {
         region.into_decoration()
     }
 
+    fn carved_around(&self, cx: i32, cz: i32) -> Vec<Arc<Carved>> {
+        around((cx, cz), 1).map(|(x, z)| self.carved(x, z)).collect()
+    }
+
     /// Decorate one chunk against explicit neighbour chunks (diagnostics, order experiments).
-    pub fn decorate_with(&self, cx: i32, cz: i32, chunks: Vec<Arc<Proto>>, trace: bool) -> (Decoration, Vec<TraceEntry>) {
+    pub fn decorate_with(&self, cx: i32, cz: i32, chunks: &[Arc<Carved>], trace: bool) -> (Decoration, Vec<TraceEntry>) {
         let mut region = Region::new(self, cx, cz, chunks);
         region.trace = trace.then(Vec::new);
         self.decorate(&mut region, cx, cz);
@@ -300,8 +321,7 @@ impl Generator {
 
     /// Every block write of decorating a chunk with the feature that made it (diagnostics).
     pub fn trace(&self, cx: i32, cz: i32) -> Vec<TraceEntry> {
-        let chunks = (-1..=1).flat_map(|x| (-1..=1).map(move |z| (x, z))).map(|(x, z)| self.carved(cx + x, cz + z));
-        let mut region = Region::new(self, cx, cz, chunks.collect());
+        let mut region = Region::new(self, cx, cz, &self.carved_around(cx, cz));
         region.trace = Some(Vec::new());
         self.decorate(&mut region, cx, cz);
         region.trace.unwrap()
@@ -363,47 +383,112 @@ impl Generator {
     }
 
     /// Fully decorated chunk: the carved chunk plus the writes of its 3x3 neighbourhood.
-    pub fn chunk(&self, cx: i32, cz: i32) -> Proto {
-        let mut c = (*self.carved(cx, cz)).clone();
-        c.final_heightmaps = true;
+    fn decorated(&self, cx: i32, cz: i32) -> Decorated {
+        let carved = self.carved(cx, cz);
+        let mut c = Decorated {
+            column: carved.column.clone(),
+            block_entities: Vec::new(),
+            entities: Vec::new(),
+            post_process: carved.post_process.clone(),
+            fluid_ticks: carved.fluid_ticks.clone(),
+            block_ticks: carved.block_ticks.clone(),
+        };
+        let min_y = self.noise.dim.min_y();
         let mine = |p: &BlockPos| p.x >> 4 == cx && p.z >> 4 == cz;
-        let mut near: Vec<(i32, i32)> = (-1..=1).flat_map(|x| (-1..=1).map(move |z| (cx + x, cz + z))).collect();
+        let mut near: Vec<(i32, i32)> = around((cx, cz), 1).collect();
         near.sort_unstable_by_key(|c| self.order(*c));
         for (x, z) in near {
-            {
-                let d = self.decoration(x, z);
-                for (p, st) in d.blocks.iter().filter(|b| mine(&b.0)) {
-                    c.set(p.x, p.y, p.z, *st);
+            let d = self.decoration(x, z);
+            for (p, st) in d.blocks.iter().filter(|b| mine(&b.0)) {
+                c.column.set(((p.y - min_y) << 8 | (p.z & 15) << 4 | p.x & 15) as usize, *st);
+                if !c.block_entities.is_empty() {
                     c.block_entities.retain(|b| b.pos != *p);
                 }
-                c.block_entities.extend(d.block_entities.iter().filter(|b| mine(&b.pos)).cloned());
-                c.entities.extend(
-                    d.entities
-                        .iter()
-                        .filter(|e| (e.pos[0].floor() as i32) >> 4 == cx && (e.pos[2].floor() as i32) >> 4 == cz)
-                        .cloned(),
-                );
-                c.post_process.extend(d.post_process.iter().filter(|p| mine(p)));
-                c.fluid_ticks.extend(d.fluid_ticks.iter().filter(|t| mine(&t.0)));
-                c.block_ticks.extend(d.block_ticks.iter().filter(|t| mine(&t.0)));
             }
+            c.block_entities.extend(d.block_entities.iter().filter(|b| mine(&b.pos)).cloned());
+            c.entities.extend(
+                d.entities.iter().filter(|e| (e.pos[0].floor() as i32) >> 4 == cx && (e.pos[2].floor() as i32) >> 4 == cz).cloned(),
+            );
+            c.post_process.extend(d.post_process.iter().filter(|p| mine(p)));
+            c.fluid_ticks.extend(d.fluid_ticks.iter().filter(|t| mine(&t.0)));
+            c.block_ticks.extend(d.block_ticks.iter().filter(|t| mine(&t.0)));
         }
+        c
+    }
+
+    /// The decorated chunk in one piece (diagnostics).
+    pub fn chunk(&self, cx: i32, cz: i32) -> Proto {
+        let d = self.decorated(cx, cz);
+        let mut c = Proto::new(self.noise.dim, cx, cz);
+        c.blocks = d.column.sections.iter().flat_map(|s| s.iter().copied()).collect();
+        c.heights = d.column.heights;
+        c.biomes = self.biomes(cx, cz).to_vec();
+        c.final_heightmaps = true;
+        (c.block_entities, c.entities, c.post_process) = (d.block_entities, d.entities, d.post_process);
+        (c.fluid_ticks, c.block_ticks) = (d.fluid_ticks, d.block_ticks);
         c
     }
 
     fn raw(&self, cx: i32, cz: i32) -> Arc<Raw> {
         self.raw_cache.get((cx, cz), || {
-            let p = self.chunk(cx, cz);
-            let base = Arc::new(BaseChunk::from_proto(&p, SectionInterner::global()));
-            Arc::new(Raw { base, post_process: p.post_process, block_ticks: p.block_ticks, fluid_ticks: p.fluid_ticks })
+            let d = self.decorated(cx, cz);
+            let (min_y, biomes) = (self.noise.dim.min_y(), self.biomes(cx, cz));
+            let base = BaseChunk::assemble(min_y, &d.column, &biomes, d.block_entities, d.entities, SectionInterner::global());
+            Arc::new(Raw { base: Arc::new(base), post_process: d.post_process, block_ticks: d.block_ticks, fluid_ticks: d.fluid_ticks })
         })
+    }
+
+    /// Everything the finished chunks need, computed on all threads of the current pool: one
+    /// chunk alone looks at so many others that waiting for them one by one takes long.
+    pub fn prepare(&self, targets: &[(i32, i32)]) {
+        use rayon::prelude::*;
+        type Set = rustc_hash::FxHashSet<(i32, i32)>;
+        let grow = |s: &Set, r: i32| -> Set { s.iter().flat_map(|c| around(*c, r)).collect() };
+        let settled = grow(&targets.iter().copied().collect(), 2);
+        let raws = grow(&settled, 1);
+        // Decorations see earlier ones, and those see still earlier ones.
+        let mut full = grow(&raws, 1);
+        let mut first = Set::default();
+        let mut open: Vec<(i32, i32)> = full.iter().copied().collect();
+        while let Some(c) = open.pop() {
+            let me = self.order(c);
+            for e in around(c, 2).filter(|e| self.order(*e) < me) {
+                if !self.is_exact(e) {
+                    first.insert(e);
+                } else if full.insert(e) {
+                    open.push(e);
+                }
+            }
+        }
+        let carved: Set = grow(&full, 1).union(&grow(&first, 1)).copied().collect();
+        let sorted = |s: Set| {
+            let mut l: Vec<_> = s.into_iter().collect();
+            l.sort_unstable_by_key(|c| self.order(*c));
+            l
+        };
+        let carved: Vec<_> = carved.into_iter().collect();
+        carved.par_iter().with_max_len(1).for_each(|c| drop(self.carved(c.0, c.1)));
+        first.into_iter().collect::<Vec<_>>().par_iter().with_max_len(1).for_each(|c| drop(self.first_decoration(c.0, c.1)));
+        // Each in turn takes the next in order, so nobody waits long for an earlier one.
+        let full = sorted(full);
+        let next = std::sync::atomic::AtomicUsize::new(0);
+        rayon::scope(|s| {
+            for _ in 0..rayon::current_num_threads() {
+                s.spawn(|_| {
+                    while let Some(c) = full.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
+                        self.decoration(c.0, c.1);
+                    }
+                });
+            }
+        });
+        raws.into_iter().collect::<Vec<_>>().par_iter().with_max_len(1).for_each(|c| drop(self.raw(c.0, c.1)));
     }
 
     /// The finished chunk players see: decorated and after its first updates (see
     /// [`super::settle`]).
     pub fn finished(&self, cx: i32, cz: i32) -> Arc<BaseChunk> {
-        let changes: Vec<Arc<[(BlockPos, u16)]>> = (-1..=1)
-            .flat_map(|x| (-1..=1).map(move |z| (cx + x, cz + z)))
+        // Chunks two away change the ones next to this one, which shine into it.
+        let changes: Vec<Arc<[(BlockPos, u16)]>> = around((cx, cz), 2)
             .map(|(x, z)| {
                 self.settle_cache.get((x, z), || {
                     let near: Vec<Arc<Raw>> =
@@ -412,8 +497,20 @@ impl Generator {
                 })
             })
             .collect();
-        let mine = changes.iter().flat_map(|c| c.iter()).filter(|(p, _)| p.x >> 4 == cx && p.z >> 4 == cz);
-        self.raw(cx, cz).base.with_changes(self.noise.dim.min_y(), mine.copied())
+        let min_y = self.noise.dim.min_y();
+        let changes: Vec<(BlockPos, u16)> = changes.iter().flat_map(|c| c.iter().copied()).collect();
+        // Light comes from the chunks around as well.
+        let near: Vec<Arc<Raw>> = around((cx, cz), 1).map(|(x, z)| self.raw(x, z)).collect();
+        let (x0, z0) = (cx * 16 - 16, cz * 16 - 16);
+        let inside = |p: &BlockPos| (0..48).contains(&(p.x - x0)) && (0..48).contains(&(p.z - z0)) && p.y >= min_y;
+        let moved: Vec<_> = changes
+            .iter()
+            .filter(|(p, _)| inside(p))
+            .map(|(p, st)| ((p.x - x0) as usize, (p.z - z0) as usize, (p.y - min_y) as usize, *st))
+            .collect();
+        let light = ChunkLight::compute(self.noise.dim, &std::array::from_fn(|i| &*near[i].base.sections), &moved);
+        let mine = changes.into_iter().filter(|(p, _)| p.x >> 4 == cx && p.z >> 4 == cz);
+        near[4].base.with_changes(min_y, mine, Arc::new(light))
     }
 
     /// `NoiseBasedChunkGenerator.applyCarvers`.
@@ -425,16 +522,26 @@ impl Generator {
         }
         let mut starts = Vec::new();
         {
-            let mut known = self.corner_biomes.lock();
-            if known.len() > CORNER_CACHE {
-                known.retain(|k, _| (k.0 - cx).abs() <= 32 && (k.1 - cz).abs() <= 32);
+            // Looked up without the lock, so that other chunks do not wait for it.
+            let found: Vec<Option<u8>> = {
+                let known = self.corner_biomes.lock();
+                around((cx, cz), 8).map(|c| known.get(&c).copied()).collect()
+            };
+            let mut new = Vec::new();
+            for (c, b) in around((cx, cz), 8).zip(found) {
+                let b = b.unwrap_or_else(|| {
+                    let b = st.biome_at_quart(c.0 * 4, 0, c.1 * 4);
+                    new.push((c, b));
+                    b
+                });
+                starts.push((c.0, c.1, biome::info(b)));
             }
-            for i in -8..=8 {
-                for k in -8..=8 {
-                    let (x, z) = (cx + i, cz + k);
-                    let b = *known.entry((x, z)).or_insert_with(|| st.biome_at_quart(x * 4, 0, z * 4));
-                    starts.push((x, z, biome::info(b)));
+            if !new.is_empty() {
+                let mut known = self.corner_biomes.lock();
+                if known.len() > CORNER_CACHE {
+                    known.retain(|k, _| (k.0 - cx).abs() <= 32 && (k.1 - cz).abs() <= 32);
                 }
+                known.extend(new);
             }
         }
         let mut f = |p: BlockPos| region.block(p);

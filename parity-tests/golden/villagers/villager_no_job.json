@@ -1,0 +1,32 @@
+{
+  "category": "villagers",
+  "checks": {
+    "kid": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.none, {type: \"minecraft:plains\", profession: \"minecraft:none\", level: 1})"
+    },
+    "kid_job": {
+      "kind": "exact",
+      "value": "arguments.nbtpath.nothing_found(Brain.memories.minecraft:job_site)"
+    },
+    "nitwit": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.nitwit, {type: \"minecraft:plains\", profession: \"minecraft:nitwit\", level: 1})"
+    },
+    "nitwit_job": {
+      "kind": "exact",
+      "value": "arguments.nbtpath.nothing_found(Brain.memories.minecraft:job_site)"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "27a6f0ded151bf267dac81a7ad01c9ad5b1313d918ec8b87b3e1969e8270acec",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:58:04.169835+00:00",
+  "scenario_id": "villager_no_job",
+  "scenario_sha256": "809c380cbe917951f4a836da14a5aa975695cf078c946392114f2c999ad4e414",
+  "schema_version": 1
+}

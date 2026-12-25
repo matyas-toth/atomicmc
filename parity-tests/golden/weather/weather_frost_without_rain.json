@@ -1,0 +1,84 @@
+{
+  "category": "weather",
+  "checks": {
+    "cauldron": {
+      "kind": "exact",
+      "value": "minecraft:cauldron"
+    },
+    "deeper_snow": {
+      "kind": "exact",
+      "value": "minecraft:snow[layers=3]"
+    },
+    "far_from_the_torch": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "floor": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "next_to_a_torch": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "next_to_glowstone": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "on_a_bottom_slab": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "on_a_path": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "on_a_top_slab": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "on_farmland": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "on_leaves": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "on_the_roof": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "snow_cauldron": {
+      "kind": "exact",
+      "value": "minecraft:powder_snow_cauldron[level=1]"
+    },
+    "under_a_roof": {
+      "kind": "exact",
+      "value": "minecraft:air"
+    },
+    "water_cauldron": {
+      "kind": "exact",
+      "value": "minecraft:water_cauldron[level=2]"
+    },
+    "water_corner": {
+      "kind": "exact",
+      "value": "minecraft:water[level=0]"
+    },
+    "water_edge": {
+      "kind": "exact",
+      "value": "minecraft:ice"
+    },
+    "water_middle": {
+      "kind": "exact",
+      "value": "minecraft:ice"
+    }
+  },
+  "content_sha256": "72753252db6f0631d1d5440258b3d49024f07291270c058c63fe41d59bae4277",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:53:03.855559+00:00",
+  "scenario_id": "weather_frost_without_rain",
+  "scenario_sha256": "34cde435ebd2dbb5be864eabdc3ff4ecc2a538a6ffec7e5ca670eb304e37389a",
+  "schema_version": 1
+}

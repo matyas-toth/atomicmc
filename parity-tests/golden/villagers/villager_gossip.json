@@ -1,0 +1,24 @@
+{
+  "category": "villagers",
+  "checks": {
+    "hurt": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.none, [{Type: \"minor_negative\", Target: <uuid>, Value: 25}])"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "witness": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.none, [{Type: \"major_negative\", Target: <uuid>, Value: 25}])"
+    }
+  },
+  "content_sha256": "9582e4855e7817417b641c9449fb5fd9b27d470be749bbbd8eea99d8272013b9",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:58:04.185629+00:00",
+  "scenario_id": "villager_gossip",
+  "scenario_sha256": "61998e8cd9b4899b26d2988c1a7e404d97afa9252d02b09ab011d812f8f4bd09",
+  "schema_version": 1
+}

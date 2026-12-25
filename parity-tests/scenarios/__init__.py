@@ -15,6 +15,7 @@ from .entities_physics import get_scenarios as get_entities_physics
 from .entities import get_scenarios as get_entities
 from .fluids import get_scenarios as get_fluids
 from .inventory import get_scenarios as get_inventory
+from .light import get_scenarios as get_light
 from .loot import get_scenarios as get_loot
 from .machines import get_scenarios as get_machines
 from .mob_behavior import get_scenarios as get_mob_behavior
@@ -22,7 +23,9 @@ from .mob_physics import get_scenarios as get_mob_physics
 from .persistence import get_scenarios as get_persistence
 from .progress import get_scenarios as get_progress
 from .redstone import get_scenarios as get_redstone
+from .villagers import get_scenarios as get_villagers
 from .vitals import get_scenarios as get_vitals
+from .weather import get_scenarios as get_weather
 from .worldgen import get_scenarios as get_worldgen
 
 
@@ -44,6 +47,9 @@ def get_handwritten_scenarios() -> list[Scenario]:
     out.extend(get_command_output_more())
     out.extend(get_client_view())
     out.extend(get_loot())
+    out.extend(get_light())
+    out.extend(get_weather())
+    out.extend(get_villagers())
     out.extend(get_mob_physics())
     out.extend(get_machines())
     out.extend(get_entities())

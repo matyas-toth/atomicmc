@@ -437,7 +437,7 @@ pub fn place_matches(g: &TenantInner, v: &Value, dim: Dimension, at: [f64; 3]) -
     }
     if !v["structures"].is_null() {
         let inside = w.source.generator().is_some_and(|s| {
-            let near = s.structures.references(s, pos.x >> 4, pos.z >> 4);
+            let near = s.references(pos.x >> 4, pos.z >> 4);
             near.iter().filter(|(d, _)| listed(&v["structures"], "worldgen/structure", d.name)).any(|(_, l)| {
                 l.iter().any(|x| x.pieces.iter().any(|p| p.bb.contains(pos)))
             })

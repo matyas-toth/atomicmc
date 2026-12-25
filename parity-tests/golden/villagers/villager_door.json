@@ -1,0 +1,24 @@
+{
+  "category": "villagers",
+  "checks": {
+    "door": {
+      "kind": "exact",
+      "value": "minecraft:oak_door[facing=south,half=lower,hinge=left,open=false,powered=false]"
+    },
+    "in_bed": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.villager.none, [I; 160, 120, 5])"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "448a00298b7f45d846023701cc1a920ef975a40561e002ccf681a41a4e1b21c5",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:58:04.176583+00:00",
+  "scenario_id": "villager_door",
+  "scenario_sha256": "d67419a31ad58abc7ba29d0ad6197a750d229bc7abf66cc6abaa5bee22b6b72e",
+  "schema_version": 1
+}

@@ -5,7 +5,7 @@ use super::nav::bottom_center;
 use super::Cx;
 use atomic_data::state_bits;
 use atomic_protocol::types::BlockPos;
-use atomic_world::{lighting, ChunkPos, Dimension};
+use atomic_world::{ChunkPos, Dimension};
 use std::f64::consts::{FRAC_PI_2, SQRT_2};
 
 impl Cx<'_> {
@@ -80,11 +80,15 @@ impl Cx<'_> {
     }
 
     /// `RandomPos.generateRandomPos`: the best of ten tries by walk target value.
-    fn best(&mut self, mut f: impl FnMut(&mut Self) -> Option<BlockPos>) -> Option<[f64; 3]> {
+    fn best(&mut self, f: impl FnMut(&mut Self) -> Option<BlockPos>) -> Option<[f64; 3]> {
+        self.best_by(f, |c, p| c.walk_value(p) as f64)
+    }
+
+    fn best_by(&mut self, mut f: impl FnMut(&mut Self) -> Option<BlockPos>, value: impl Fn(&Self, BlockPos) -> f64) -> Option<[f64; 3]> {
         let mut best: Option<(f64, BlockPos)> = None;
         for _ in 0..10 {
             if let Some(p) = f(self) {
-                let v = self.walk_value(p) as f64;
+                let v = value(self, p);
                 if best.is_none_or(|b| v > b.0) {
                     best = Some((v, p));
                 }
@@ -139,6 +143,19 @@ impl Cx<'_> {
             let p = c.toward(radius, d, rs, true)?;
             c.up_out_of_solid(p)
         })
+    }
+
+    /// `LandRandomPos.getPos` with a taste of its own.
+    pub fn land_pos_by(&mut self, radius: i32, v: i32, value: impl Fn(&Self, BlockPos) -> f64) -> Option<[f64; 3]> {
+        let rs = self.restricted(radius);
+        self.best_by(
+            |c| {
+                let d = c.direction(radius, v);
+                let p = c.toward(radius, d, rs, true)?;
+                c.up_out_of_solid(p)
+            },
+            value,
+        )
     }
 
     /// `LandRandomPos.getPosTowards` / `getPosAway`
@@ -217,7 +234,7 @@ impl Cx<'_> {
 
     /// `level.getPathfindingCostFromLightLevels(pos)`: brightness of the block minus a half.
     pub fn light_cost(&self, p: BlockPos) -> f32 {
-        let (sky, block) = lighting::sample_light_at(self.w(), p);
+        let (sky, block) = self.w().light_at(p);
         let dark = if self.dim == Dimension::Overworld { crate::tenant::sky_darken_and_angle(self.g).0 } else { 0 };
         let raw = (sky as i32 - dark).max(block as i32).max(0) as f32 / 15.0;
         let ambient = if self.dim == Dimension::TheNether { 0.1 } else { 0.0 };

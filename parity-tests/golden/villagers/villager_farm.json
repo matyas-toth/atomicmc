@@ -1,0 +1,24 @@
+{
+  "category": "villagers",
+  "checks": {
+    "has_wheat": {
+      "kind": "exact",
+      "value": true
+    },
+    "planted": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "e9d6040a9bf98a95c7b75edecb56fa686d88faaa052253ad6e922dea105c2319",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T19:58:04.177593+00:00",
+  "scenario_id": "villager_farm",
+  "scenario_sha256": "bbef17162b2f9828c39cd7583c85fbcf82c3b71b224165de51378e257de2012f",
+  "schema_version": 1
+}

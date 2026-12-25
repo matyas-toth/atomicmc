@@ -72,6 +72,8 @@ pub struct Keep {
     /// Ticks since a horse opened its mouth, and how long it still stands on its hind legs.
     pub mouth: u8,
     pub rears: u8,
+    /// Bolt a mooshroom changed at.
+    pub struck: i32,
     /// Creeper that was lit.
     pub ignited: bool,
     /// Ticks an endermite has lived, a trader or its llama has left.
@@ -80,6 +82,10 @@ pub struct Keep {
     pub nbt: Option<Box<crate::vanilla::nbt::Compound>>,
     /// Trades, profession and reputation.
     pub villager: Option<Box<crate::vanilla::villager::Villager>>,
+    /// Memories of mobs that have a brain, and what comes of them.
+    pub brain: Option<Box<crate::mob::brain::Brain>>,
+    /// `getSleepingPos`
+    pub sleeping: Option<BlockPos>,
     /// What makes an armor stand.
     pub stand: Option<Box<crate::vanilla::armor_stand::Stand>>,
 }
@@ -235,7 +241,11 @@ impl WorldMob {
         let keep = def.and_then(|d| match d.name {
             "trader_llama" => Some(Box::new(Keep { life: 47999, ..Default::default() })),
             "armor_stand" => Some(Box::new(Keep { stand: Some(Default::default()), ..Default::default() })),
-            n if crate::vanilla::villager::has_trade_data(n) => Some(Box::new(Keep { villager: Some(Default::default()), ..Default::default() })),
+            n if crate::vanilla::villager::has_trade_data(n) => Some(Box::new(Keep {
+                villager: Some(Default::default()),
+                brain: (n == "villager").then(Default::default),
+                ..Default::default()
+            })),
             _ => None,
         });
         Self {
@@ -424,6 +434,16 @@ impl WorldMob {
         c.and_then(|v| v.as_f64()).map_or(0.085, |v| v as f32)
     }
 
+    /// `canPickUpLoot`: what NBT says, piglins do unless it says otherwise.
+    pub fn picks_up(&self) -> bool {
+        let n = self.keep.as_ref().and_then(|k| k.nbt.as_ref()).and_then(|n| n.get("CanPickUpLoot")).and_then(|v| v.as_f64());
+        n.map_or(matches!(self.def().name, "piglin" | "piglin_brute"), |v| v != 0.0)
+    }
+
+    pub fn let_pick_up(&mut self) {
+        self.keep_mut().nbt.get_or_insert_with(Default::default).put("CanPickUpLoot", crate::vanilla::nbt::Tag::Byte(1));
+    }
+
     pub fn keep_mut(&mut self) -> &mut Keep {
         self.keep.get_or_insert_with(Default::default)
     }
@@ -530,6 +550,8 @@ pub struct GenericEntity {
     /// Rockets fly and count; everything else rests.
     pub vel: [f64; 3],
     pub age: u32,
+    /// What only some kinds count (see `vanilla::weather`).
+    pub state: [i32; 5],
     pub collided: bool,
     pub nbt: Option<Box<crate::vanilla::nbt::Compound>>,
 }
