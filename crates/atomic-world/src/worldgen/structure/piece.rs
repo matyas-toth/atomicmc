@@ -6,7 +6,7 @@ use super::super::random::RandomSource;
 use super::super::template::{BoundingBox, Mirror, Rotation};
 use super::Placing;
 use crate::blocks::is_air;
-use crate::vredstone::{Dir, bname, set};
+use crate::vredstone::{Dir, bname, prop, set};
 use atomic_data::state_bits;
 use atomic_protocol::types::BlockPos;
 
@@ -24,6 +24,7 @@ pub trait With {
 
 impl With for u16 {
     fn with(self, key: &str, value: &str) -> u16 {
+        debug_assert!(prop(self, key).is_some(), "{} has no property {key}", bname(self));
         set(self, key, value)
     }
     fn is(self, name: &str) -> bool {

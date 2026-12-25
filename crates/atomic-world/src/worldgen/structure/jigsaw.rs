@@ -9,7 +9,7 @@ use super::super::template::{
     BoundingBox, Jigsaw, Mirror, Processor, Rotation, Settings, Template, processors, processors_of, template,
 };
 use super::{Body, Ctx, Piece, Placing, Shape, Stub};
-use crate::vredstone::rel;
+use crate::vredstone::{rel, Dir};
 use atomic_protocol::types::BlockPos;
 use rustc_hash::FxHashMap;
 use serde_json::Value;
@@ -95,9 +95,11 @@ impl Element {
                 vec![Jigsaw {
                     pos: p,
                     state: atomic_data::block_state::with_property(s, "orientation", "down_south").unwrap(),
-                    name: "bottom".into(),
-                    pool: "empty".into(),
-                    target: "empty".into(),
+                    front: Dir::Down,
+                    top: Dir::South,
+                    name: "bottom",
+                    pool: "empty",
+                    target: "empty",
                     rollable: true,
                     placement: 0,
                     selection: 0,
@@ -363,11 +365,11 @@ impl Placer<'_, '_> {
         let min_y = bb.min.y;
         let mut inner: Option<usize> = None;
         'jigsaw: for j in element.jigsaws(position, rotation, &mut self.c.r) {
-            let front = j.front();
+            let front = j.front;
             let target = rel(j.pos, front);
             let dy = j.pos.y - min_y;
             let mut surface: Option<i32> = None;
-            let name = self.aliases.get(j.pool.as_str()).copied().unwrap_or(j.pool.as_str());
+            let name = self.aliases.get(j.pool).copied().unwrap_or(j.pool);
             let Some(children) = pool(name) else { continue };
             if children.templates.is_empty() && name != "empty" {
                 continue;
@@ -402,10 +404,10 @@ impl Placer<'_, '_> {
                         candidates
                             .iter()
                             .map(|k| {
-                                if !bb1.contains(rel(k.pos, k.front())) {
+                                if !bb1.contains(rel(k.pos, k.front)) {
                                     return 0;
                                 }
-                                let Some(p) = self.pool(&k.pool) else {
+                                let Some(p) = self.pool(k.pool) else {
                                     return 0;
                                 };
                                 p.max_size().max(pool(p.fallback).map_or(0, Pool::max_size))

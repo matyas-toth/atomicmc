@@ -233,13 +233,15 @@ struct EntityInfo {
 }
 
 /// `JigsawBlockInfo`.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Copy)]
 pub struct Jigsaw {
     pub pos: BlockPos,
     pub state: u16,
-    pub name: String,
-    pub pool: String,
-    pub target: String,
+    pub front: Dir,
+    pub top: Dir,
+    pub name: &'static str,
+    pub pool: &'static str,
+    pub target: &'static str,
     pub rollable: bool,
     pub placement: i32,
     pub selection: i32,
@@ -248,35 +250,41 @@ pub struct Jigsaw {
 impl Jigsaw {
     fn parse(b: &BlockInfo) -> Option<Self> {
         let f: Vec<&str> = b.nbt.as_ref()?.body.split('\0').collect();
-        let (front, _) = orientation(b.state);
+        let (front, top) = orientation(b.state);
         Some(Jigsaw {
             pos: b.pos,
             state: b.state,
-            name: f[0].into(),
-            pool: f[1].into(),
-            target: f[2].into(),
+            front,
+            top,
+            name: intern(f[0]),
+            pool: intern(f[1]),
+            target: intern(f[2]),
             rollable: if f[3].is_empty() { front.axis() == 1 } else { f[3] == "rollable" },
             placement: f[5].parse().unwrap_or(0),
             selection: f[6].parse().unwrap_or(0),
         })
     }
 
-    pub fn front(&self) -> Dir {
-        orientation(self.state).0
-    }
-
-    pub fn top(&self) -> Dir {
-        orientation(self.state).1
-    }
-
     /// `JigsawBlock.canAttach(this, other)`.
     pub fn can_attach(&self, o: &Jigsaw) -> bool {
-        self.front() == o.front().opposite() && (self.rollable || self.top() == o.top()) && self.target == o.name
+        self.front == o.front.opposite() && (self.rollable || self.top == o.top) && self.target == o.name
     }
 }
 
+/// Pool and connector names repeat across all templates; keep one copy of each.
+fn intern(s: &str) -> &'static str {
+    static NAMES: OnceLock<parking_lot::Mutex<rustc_hash::FxHashSet<&'static str>>> = OnceLock::new();
+    let mut n = NAMES.get_or_init(Default::default).lock();
+    if let Some(v) = n.get(s) {
+        return v;
+    }
+    let v: &'static str = Box::leak(s.to_string().into_boxed_str());
+    n.insert(v);
+    v
+}
+
 /// `FrontAndTop` of a jigsaw state.
-fn orientation(s: u16) -> (Dir, Dir) {
+pub fn orientation(s: u16) -> (Dir, Dir) {
     let (a, b) = prop(s, "orientation").and_then(|o| o.split_once('_')).unwrap_or(("north", "up"));
     (Dir::from_name(a).unwrap_or(Dir::North), Dir::from_name(b).unwrap_or(Dir::Up))
 }
@@ -363,6 +371,8 @@ pub struct Template {
     pub size: [i32; 3],
     palettes: Vec<Vec<BlockInfo>>,
     entities: Vec<EntityInfo>,
+    /// Jigsaws at the origin per palette and rotation.
+    jigsaws: OnceLock<Vec<[Vec<Jigsaw>; 4]>>,
 }
 
 struct Reader<'a>(&'a [u8]);
@@ -399,7 +409,7 @@ pub fn template(name: &str) -> Arc<Template> {
     let index = INDEX.get_or_init(|| data::unpack(TEMPLATES).into_iter().collect());
     let t = Arc::new(match index.get(name) {
         Some(b) => Template::load(&data::inflate(b)),
-        None => Template { size: [0; 3], palettes: Vec::new(), entities: Vec::new() },
+        None => Template { size: [0; 3], palettes: Vec::new(), entities: Vec::new(), jigsaws: OnceLock::new() },
     });
     cache.write().insert(name.to_string(), t.clone());
     t
@@ -451,7 +461,7 @@ impl Template {
                 v.into_iter().map(|e| e.1).collect()
             })
             .collect();
-        Template { size, palettes, entities }
+        Template { size, palettes, entities, jigsaws: OnceLock::new() }
     }
 
     pub fn is_empty(&self) -> bool {
@@ -477,20 +487,24 @@ impl Template {
         if self.palettes.is_empty() {
             return Vec::new();
         }
-        let s = Settings::new(rot, Mirror::None);
         let n = self.palettes.len() as i32;
         let i = LegacyRandom::new(position_seed(p.x, p.y, p.z)).next_int(n) as usize;
-        self.palettes[i]
-            .iter()
-            .filter(|b| bname(b.state) == "jigsaw")
-            .filter_map(Jigsaw::parse)
-            .map(|mut j| {
-                let q = s.transform(j.pos);
-                j.pos = off(q, p.x, p.y, p.z);
-                j.state = rot.state(j.state);
-                j
-            })
-            .collect()
+        let all = self.jigsaws.get_or_init(|| {
+            let rotated = |list: &[BlockInfo], rot: Rotation| -> Vec<Jigsaw> {
+                let s = Settings::new(rot, Mirror::None);
+                list.iter()
+                    .filter(|b| bname(b.state) == "jigsaw")
+                    .filter_map(Jigsaw::parse)
+                    .map(|j| {
+                        let state = rot.state(j.state);
+                        let (front, top) = orientation(state);
+                        Jigsaw { pos: s.transform(j.pos), state, front, top, ..j }
+                    })
+                    .collect()
+            };
+            self.palettes.iter().map(|l| Rotation::ALL.map(|r| rotated(l, r))).collect()
+        });
+        all[i][rot as usize].iter().map(|j| Jigsaw { pos: off(j.pos, p.x, p.y, p.z), ..*j }).collect()
     }
 
     /// `filterBlocks(pos, settings, block)` for structure block markers: `(pos, metadata)`.

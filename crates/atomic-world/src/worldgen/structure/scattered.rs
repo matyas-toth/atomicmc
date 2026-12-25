@@ -59,17 +59,18 @@ impl Shape for Scattered {
     }
 }
 
-/// Height the piece moves to. The original stores what the first decorated chunk saw; the start
-/// chunk is that chunk here, whatever the order.
+/// Height the piece moves to. The original stores what the first decorated chunk saw. Here the start
+/// chunk is always that chunk, and the ground is taken before any decoration, so every chunk of
+/// the structure agrees whatever the order.
 fn settle(kind: Scattered, bb: BoundingBox, p: &Placing) -> BoundingBox {
-    let map = HeightmapKind::MotionBlockingNoLeaves;
+    let ground = |x: i32, z: i32| p.source.carved(x >> 4, z >> 4).first_free(HeightmapKind::MotionBlockingNoLeaves, x, z);
     let to = match kind {
         Scattered::DesertPyramid => {
             // updateHeightPositionToLowestGroundHeight(level, -random.nextInt(3))
             let mut y = p.l.max_y() + 1;
             for z in bb.min.z..=bb.max.z {
                 for x in bb.min.x..=bb.max.x {
-                    y = y.min(p.l.height(map, x, z));
+                    y = y.min(ground(x, z));
                 }
             }
             let mut r = WorldgenRandom::xoroshiro(0);
@@ -83,7 +84,7 @@ fn settle(kind: Scattered, bb: BoundingBox, p: &Placing) -> BoundingBox {
             let (mut sum, mut n) = (0, 0);
             for z in bb.min.z.max(z0)..=bb.max.z.min(z0 + 15) {
                 for x in bb.min.x.max(x0)..=bb.max.x.min(x0 + 15) {
-                    sum += p.l.height(map, x, z);
+                    sum += ground(x, z);
                     n += 1;
                 }
             }

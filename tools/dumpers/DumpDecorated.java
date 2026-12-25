@@ -15,6 +15,8 @@ import net.minecraft.world.level.chunk.*;
 import net.minecraft.world.level.levelgen.*;
 import net.minecraft.world.level.levelgen.blending.Blender;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
+import net.minecraft.world.level.levelgen.structure.*;
+import net.minecraft.world.level.levelgen.structure.pools.*;
 
 import java.io.*;
 import java.lang.reflect.*;
@@ -23,7 +25,8 @@ import java.util.*;
 /**
  * Decoration reference with a known order: carves (n+2)^2 chunks, decorates the inner n^2 chunks
  * x major on one thread, then dumps all of them (same format as tools/dev/paper_region.py).
- * Args: dim(overworld|nether|end) seed cx cz n out
+ * Args: dim(overworld|nether|end) seed cx cz n out [structures]
+ * With a seventh argument structures generate too (needs shadow_structures.py output).
  */
 public class DumpDecorated implements InvocationHandler {
     static RegistryAccess access;
@@ -73,6 +76,8 @@ public class DumpDecorated implements InvocationHandler {
             case "getMinY": return h.getMinY();
             case "getSeaLevel": return gen.getSeaLevel();
             case "getSeed": return seed;
+            case "enabledFeatures": return net.minecraft.world.flag.FeatureFlags.REGISTRY.allFlags();
+            case "dimensionType": return access.lookupOrThrow(Registries.DIMENSION_TYPE).getOrThrow(h.getHeight() == 384 ? net.minecraft.world.level.dimension.BuiltinDimensionTypes.OVERWORLD : gen.getSeaLevel() == 32 ? net.minecraft.world.level.dimension.BuiltinDimensionTypes.NETHER : net.minecraft.world.level.dimension.BuiltinDimensionTypes.END).value();
             case "getRandom": return random;
             case "registryAccess": return access;
             case "getBiomeManager": return biomes;
@@ -80,7 +85,8 @@ public class DumpDecorated implements InvocationHandler {
             case "scheduleTick": case "addFreshEntity": case "levelEvent": case "playSound": case "gameEvent": case "setCurrentlyGenerating": case "neighborShapeChanged": case "updateNeighborsAt": return m.getReturnType() == boolean.class ? true : null;
             case "getBrightness": return a[0] == LightLayer.SKY && h.getHeight() == 384 ? 15 : 0;
             case "getRawBrightness": return h.getHeight() == 384 ? 15 : 0;
-            case "getLevel": case "getMinecraftWorld": case "getServer": return null;
+            case "getLevel": return noEntities;
+            case "getMinecraftWorld": case "getServer": return null;
             case "isClientSide": return false;
             case "getUncachedNoiseBiome": case "getNoiseBiome": return chunk((Integer) a[0] >> 2, (Integer) a[2] >> 2).getNoiseBiome((Integer) a[0], (Integer) a[1], (Integer) a[2]);
             case "hashCode": return 1;
@@ -92,6 +98,46 @@ public class DumpDecorated implements InvocationHandler {
         throw new UnsupportedOperationException(m.toString());
     }
 
+    static StructEnv env;
+    static final Map<Long, Map<Structure, StructureStart>> starts = new HashMap<>();
+    static net.minecraft.world.level.Level noEntities;
+
+    /** `createReferences`, iterated like the stored LongOpenHashSets. */
+    static Map<Structure, List<StructureStart>> references(int x, int z) {
+        Map<Structure, it.unimi.dsi.fastutil.longs.LongOpenHashSet> refs = new LinkedHashMap<>();
+        Map<Structure, List<StructureStart>> out = new HashMap<>();
+        if (env == null) return out;
+        for (int i = x - 8; i <= x + 8; i++) for (int k = z - 8; k <= z + 8; k++)
+            for (var e : starts.computeIfAbsent(ChunkPos.asLong(i, k), l -> env.starts(new ChunkPos(l))).entrySet())
+                if (e.getValue().getBoundingBox().intersects(x * 16, z * 16, x * 16 + 15, z * 16 + 15))
+                    refs.computeIfAbsent(e.getKey(), s -> new it.unimi.dsi.fastutil.longs.LongOpenHashSet()).add(ChunkPos.asLong(i, k));
+        for (var e : refs.entrySet()) {
+            List<StructureStart> l = new ArrayList<>();
+            for (long c : e.getValue()) l.add(starts.get(c).get(e.getKey()));
+            out.put(e.getKey(), l);
+        }
+        return out;
+    }
+
+    static Beardifier beard(int x, int z) {
+        ObjectArrayList<Beardifier.Rigid> rigid = new ObjectArrayList<>();
+        ObjectArrayList<JigsawJunction> junctions = new ObjectArrayList<>();
+        int bx = x * 16, bz = z * 16;
+        if (env != null) for (Structure st : access.lookupOrThrow(Registries.STRUCTURE)) for (StructureStart s : references(x, z).getOrDefault(st, List.of())) {
+            TerrainAdjustment a = st.terrainAdaptation();
+            if (a == TerrainAdjustment.NONE) continue;
+            for (StructurePiece p : s.getPieces()) {
+                if (!p.isCloseToChunk(new ChunkPos(x, z), 12)) continue;
+                if (p instanceof PoolElementStructurePiece q) {
+                    if (q.getElement().getProjection() == StructureTemplatePool.Projection.RIGID) rigid.add(new Beardifier.Rigid(q.getBoundingBox(), a, q.getGroundLevelDelta()));
+                    for (JigsawJunction j : q.getJunctions())
+                        if (j.getSourceX() > bx - 12 && j.getSourceZ() > bz - 12 && j.getSourceX() < bx + 27 && j.getSourceZ() < bz + 27) junctions.add(j);
+                } else rigid.add(new Beardifier.Rigid(p.getBoundingBox(), a, 0));
+            }
+        }
+        return new Beardifier(rigid.iterator(), junctions.iterator());
+    }
+
     static final String WATCH = System.getenv("WATCH");
     static String feature;
     static PrintWriter watchLog;
@@ -100,6 +146,7 @@ public class DumpDecorated implements InvocationHandler {
         watchLog = new PrintWriter(new FileWriter(args[5] + ".watch"), true);
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
+        DumpTransforms.configuration();
         access = DumpTerrain.registries();
         String dim = args[0];
         seed = Long.parseLong(args[1]);
@@ -114,6 +161,14 @@ public class DumpDecorated implements InvocationHandler {
         state = RandomState.create(settings.value(), access.lookupOrThrow(Registries.NOISE), seed);
         h = dim.equals("overworld") ? LevelHeightAccessor.create(-64, 384) : LevelHeightAccessor.create(0, 256);
         Registry<Biome> biomeRegistry = access.lookupOrThrow(Registries.BIOME);
+        if (args.length > 6) {
+            env = new StructEnv(access, gen, state, seed, h);
+            noEntities = (net.minecraft.world.level.Level) StructEnv.unsafe().allocateInstance(Class.forName("NoEntities"));
+            NoEntities.seed = seed;
+            NoEntities.server = (net.minecraft.server.MinecraftServer) StructEnv.unsafe().allocateInstance(net.minecraft.server.dedicated.DedicatedServer.class);
+            StructEnv.put(NoEntities.server, net.minecraft.server.MinecraftServer.class, "structureTemplateManager", env.templates);
+        }
+        Map<Integer, List<Structure>> perStep = access.lookupOrThrow(Registries.STRUCTURE).stream().collect(java.util.stream.Collectors.groupingBy(s -> s.step().ordinal()));
         int sea = settings.value().seaLevel();
         Aquifer.FluidStatus lava = new Aquifer.FluidStatus(-54, Blocks.LAVA.defaultBlockState());
         Aquifer.FluidStatus fluid = new Aquifer.FluidStatus(sea, settings.value().defaultFluid());
@@ -130,7 +185,7 @@ public class DumpDecorated implements InvocationHandler {
         for (int x = x0 - 1; x <= x0 + n; x++) for (int z = z0 - 1; z <= z0 + n; z++) {
             ProtoChunk c = chunk(x, z);
             NoiseChunk nc = c.getOrCreateNoiseChunk(q -> NoiseChunk.forChunk(q, state,
-                new Beardifier(new ObjectArrayList<Beardifier.Rigid>().iterator(), new ObjectArrayList<net.minecraft.world.level.levelgen.structure.pools.JigsawJunction>().iterator()),
+                beard(c.getPos().x, c.getPos().z),
                 settings.value(), picker, Blender.empty()));
             c.setPersistedStatus(net.minecraft.world.level.chunk.status.ChunkStatus.BIOMES);
             gen.fillFromNoise(Blender.empty(), state, null, c).get();
@@ -152,7 +207,24 @@ public class DumpDecorated implements InvocationHandler {
             Set<Holder<Biome>> present = new HashSet<>();
             for (int i = -1; i <= 1; i++) for (int k = -1; k <= 1; k++)
                 for (LevelChunkSection s : chunk(x + i, z + k).getSections()) s.getBiomes().getAll(present::add);
-            for (int step = 0; step < order.size(); step++) {
+            Map<Structure, List<StructureStart>> refs = references(x, z);
+            for (int step = 0; step < 11; step++) {
+                int index = 0;
+                for (Structure st : perStep.getOrDefault(step, List.of())) {
+                    r.setFeatureSeed(l, index++, step);
+                    feature = String.valueOf(access.lookupOrThrow(Registries.STRUCTURE).getKey(st));
+                    for (StructureStart s : refs.getOrDefault(st, List.of())) {
+                        net.minecraft.world.level.levelgen.structure.BoundingBox box = new net.minecraft.world.level.levelgen.structure.BoundingBox(x * 16, h.getMinY() + 1, z * 16, x * 16 + 15, h.getMaxY(), z * 16 + 15);
+                        net.minecraft.world.level.levelgen.structure.BoundingBox first = s.getPieces().get(0).getBoundingBox();
+                        BlockPos pivot = new BlockPos(first.getCenter().getX(), first.minY(), first.getCenter().getZ());
+                        try {
+                            for (StructurePiece p : s.getPieces().stream().filter(p -> p.getBoundingBox().intersects(box)).toList())
+                                p.postProcess(level, null, gen, r, box, new ChunkPos(x, z), pivot);
+                            st.afterPlace(level, null, gen, r, box, new ChunkPos(x, z), new net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer(s.getPieces()));
+                        } catch (Throwable t) { log.println(x + "," + z + " " + feature + " " + t); t.printStackTrace(log); }
+                    }
+                }
+                if (step >= order.size()) continue;
                 TreeSet<Integer> ids = new TreeSet<>();
                 for (Holder<Biome> b : present) {
                     List<HolderSet<PlacedFeature>> fs = b.value().getGenerationSettings().features();

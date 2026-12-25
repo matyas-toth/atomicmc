@@ -10,7 +10,7 @@ public class DumpTransforms {
         try {
             SharedConstants.tryDetectVersion();
             Bootstrap.bootStrap();
-            java.lang.reflect.Field gf = io.papermc.paper.configuration.GlobalConfiguration.class.getDeclaredField("instance"); gf.setAccessible(true); java.lang.reflect.Constructor<?> gc = io.papermc.paper.configuration.GlobalConfiguration.class.getDeclaredConstructor(); gc.setAccessible(true); Object cfg = gc.newInstance(); gf.set(null, cfg); for (java.lang.reflect.Field f : cfg.getClass().getFields()) { if (f.getType().getName().startsWith("io.papermc") && !java.lang.reflect.Modifier.isStatic(f.getModifiers())) { try { java.lang.reflect.Constructor<?> c = f.getType().getDeclaredConstructors()[0]; c.setAccessible(true); f.setAccessible(true); f.set(cfg, c.getParameterCount() == 0 ? c.newInstance() : c.newInstance(cfg)); } catch (Throwable t) {} } }
+            configuration();
             int n = Block.BLOCK_STATE_REGISTRY.size();
             try (OutputStream o = new BufferedOutputStream(new FileOutputStream(a[0]))) {
                 for (int k = 0; k < 3; k++) for (int i = 0; i < n; i++) {
@@ -22,5 +22,10 @@ public class DumpTransforms {
             }
         } catch (Throwable t) { t.printStackTrace(new PrintStream(new FileOutputStream("err.txt"), true)); }
         System.exit(0);
+    }
+
+    /** Default Paper configuration without a server. */
+    static void configuration() throws Exception {
+        java.lang.reflect.Field gf = io.papermc.paper.configuration.GlobalConfiguration.class.getDeclaredField("instance"); gf.setAccessible(true); java.lang.reflect.Constructor<?> gc = io.papermc.paper.configuration.GlobalConfiguration.class.getDeclaredConstructor(); gc.setAccessible(true); Object cfg = gc.newInstance(); gf.set(null, cfg); for (java.lang.reflect.Field f : cfg.getClass().getFields()) { if (f.getType().getName().startsWith("io.papermc") && !java.lang.reflect.Modifier.isStatic(f.getModifiers())) { try { java.lang.reflect.Constructor<?> c = f.getType().getDeclaredConstructors()[0]; c.setAccessible(true); f.setAccessible(true); f.set(cfg, c.getParameterCount() == 0 ? c.newInstance() : c.newInstance(cfg)); } catch (Throwable t) {} } }
     }
 }
