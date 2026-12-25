@@ -146,6 +146,23 @@ fn main() {
     let spawn = atomic_world::source::WorldSource::get(dim, v["seed"].as_i64().unwrap() as u64, Default::default()).spawn();
     let sc = (spawn.x >> 4, spawn.z >> 4);
     println!("spawn {spawn:?} chunk {sc:?}");
+    if let Ok(v) = std::env::var("ORDER") {
+        // Explicit orders "x,z x,z ...;..."; chunks not named follow by distance.
+        for o in v.split(';') {
+            let mut o: Vec<C> = o
+                .split_whitespace()
+                .map(|c| c.split_once(',').map(|(x, z)| (x.parse().unwrap(), z.parse().unwrap())).unwrap())
+                .collect();
+            for c in sorted(&|c| (c.0 * c.0 + c.1 * c.1, c.1, c.0)) {
+                if !o.contains(&c) {
+                    o.push(c);
+                }
+            }
+            print!("{} ", cost(&g, &golden, &o));
+        }
+        println!();
+        return;
+    }
     if let Ok(v) = std::env::var("SPAWN") {
         // Spawn region (given radius) first, then by distance from the origin.
         let r: i32 = v.parse().unwrap();

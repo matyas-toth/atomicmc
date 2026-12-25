@@ -87,6 +87,10 @@ const BIOME_CACHE: usize = 2048;
 const TERRAIN_CACHE: usize = 192;
 const CORNER_CACHE: usize = 32_768;
 const DECORATION_CACHE: usize = 1024;
+/// Order in which Paper's chunk system decorates the 5x5 chunks around a loading player
+/// (`[z][x]`): its search iteration for the inner nine, then as their neighbours get ready.
+const LOAD_ORDER: [[i32; 5]; 5] =
+    [[21, 10, 17, 11, 22], [12, 8, 2, 9, 20], [18, 4, 0, 3, 19], [13, 6, 1, 5, 16], [23, 14, 7, 15, 24]];
 /// Chunks around the origin decorated exactly in order.
 const EXACT_RADIUS: i32 = 8;
 
@@ -223,12 +227,16 @@ impl Generator {
     /// world spawn, then rings around whoever explores. Here every chunk has a fixed place, as if
     /// one player walked outwards from the origin, so a seed always gives the same world.
     pub fn order(&self, c: (i32, i32)) -> [i32; 5] {
-        let s = self.spawn_chunk();
-        let (dx, dz) = (c.0 - s.0, c.1 - s.1);
-        if self.noise.dim == Dimension::Overworld && dx.abs().max(dz.abs()) <= 2 {
-            [0, dx * dx + dz * dz, dx.abs(), dz, dx]
-        } else {
-            [1, c.0 * c.0 + c.1 * c.1, c.0.abs(), c.1, c.0]
+        let near = |x: i32, z: i32| (x.abs().max(z.abs()) <= 2).then(|| LOAD_ORDER[(z + 2) as usize][(x + 2) as usize]);
+        if self.noise.dim == Dimension::Overworld {
+            let s = self.spawn_chunk();
+            if let Some(i) = near(c.0 - s.0, c.1 - s.1) {
+                return [0, i, 0, 0, 0];
+            }
+        }
+        match near(c.0, c.1) {
+            Some(i) => [1, i, 0, 0, 0],
+            None => [2, c.0 * c.0 + c.1 * c.1, c.0.abs(), c.1, c.0],
         }
     }
 
