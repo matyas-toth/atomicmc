@@ -90,7 +90,7 @@ const DECORATION_CACHE: usize = 1024;
 /// Order in which Paper's chunk system decorates the 5x5 chunks around a loading player
 /// (`[z][x]`): its search iteration for the inner nine, then as their neighbours get ready.
 const LOAD_ORDER: [[i32; 5]; 5] =
-    [[21, 10, 17, 11, 22], [12, 8, 2, 9, 20], [18, 4, 0, 3, 19], [13, 6, 1, 5, 16], [23, 14, 7, 15, 24]];
+    [[21, 10, 16, 11, 22], [12, 8, 2, 9, 20], [17, 4, 0, 3, 19], [18, 6, 1, 5, 15], [23, 13, 7, 14, 24]];
 /// Chunks around the origin decorated exactly in order.
 const EXACT_RADIUS: i32 = 8;
 
