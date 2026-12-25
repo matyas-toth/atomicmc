@@ -91,11 +91,9 @@ impl Text {
             write_name(w, "hover_event");
             write_string_tag(w, "action", "show_item");
             write_string_tag(w, "id", id);
-            if count != 1 {
-                w.write_u8(0x03);
-                write_name(w, "count");
-                w.write_i32(count);
-            }
+            w.write_u8(0x03);
+            write_name(w, "count");
+            w.write_i32(count);
             if let Some(c) = components {
                 w.write_u8(0x0A);
                 write_name(w, "components");

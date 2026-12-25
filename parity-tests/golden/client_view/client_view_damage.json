@@ -1,0 +1,945 @@
+{
+  "category": "client_view",
+  "checks": {
+    "cactus": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "data": {
+            "B": {
+              "9": "3:41880000"
+            }
+          },
+          "events": [
+            [
+              "chat",
+              {
+                "color": "gray",
+                "italic": "1",
+                "translate": "chat.type.admin",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleA"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleA"
+                    },
+                    "insertion": "OracleA",
+                    "text": "OracleA"
+                  },
+                  {
+                    "translate": "commands.damage.success",
+                    "with": [
+                      "3.0",
+                      {
+                        "click_event": {
+                          "action": "suggest_command",
+                          "command": "/tell OracleB"
+                        },
+                        "hover_event": {
+                          "action": "show_entity",
+                          "id": "minecraft:player",
+                          "name": "OracleB"
+                        },
+                        "insertion": "OracleB",
+                        "text": "OracleB"
+                      }
+                    ]
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "damage_event",
+              "B",
+              "02000000"
+            ]
+          ],
+          "own": {
+            "set_health": {
+              "": "418800001441a00000"
+            }
+          }
+        },
+        "watcher": {
+          "data": {
+            "B": {
+              "9": "3:41880000"
+            }
+          },
+          "events": [
+            [
+              "chat",
+              {
+                "translate": "commands.damage.success",
+                "with": [
+                  "3.0",
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleB"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleB"
+                    },
+                    "insertion": "OracleB",
+                    "text": "OracleB"
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "damage_event",
+              "B",
+              "02000000"
+            ],
+            [
+              "sound",
+              1176,
+              7,
+              [
+                163.5,
+                120.0,
+                3.5
+              ],
+              1.0
+            ]
+          ]
+        }
+      }
+    },
+    "generic": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "data": {
+            "B": {
+              "9": "3:41700000"
+            }
+          },
+          "events": [
+            [
+              "chat",
+              {
+                "color": "gray",
+                "italic": "1",
+                "translate": "chat.type.admin",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleA"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleA"
+                    },
+                    "insertion": "OracleA",
+                    "text": "OracleA"
+                  },
+                  {
+                    "translate": "commands.damage.success",
+                    "with": [
+                      "2.0",
+                      {
+                        "click_event": {
+                          "action": "suggest_command",
+                          "command": "/tell OracleB"
+                        },
+                        "hover_event": {
+                          "action": "show_entity",
+                          "id": "minecraft:player",
+                          "name": "OracleB"
+                        },
+                        "insertion": "OracleB",
+                        "text": "OracleB"
+                      }
+                    ]
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "damage_event",
+              "B",
+              "12000000"
+            ]
+          ],
+          "own": {
+            "set_health": {
+              "": "417000001441a00000"
+            }
+          }
+        },
+        "watcher": {
+          "data": {
+            "B": {
+              "9": "3:41700000"
+            }
+          },
+          "events": [
+            [
+              "chat",
+              {
+                "translate": "commands.damage.success",
+                "with": [
+                  "2.0",
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleB"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleB"
+                    },
+                    "insertion": "OracleB",
+                    "text": "OracleB"
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "damage_event",
+              "B",
+              "12000000"
+            ],
+            [
+              "sound",
+              1176,
+              7,
+              [
+                163.5,
+                120.0,
+                3.5
+              ],
+              1.0
+            ]
+          ]
+        }
+      }
+    },
+    "kill": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "data": {
+            "B": {
+              "9": "3:00000000"
+            }
+          },
+          "events": [
+            [
+              "chat",
+              {
+                "color": "gray",
+                "italic": "1",
+                "translate": "chat.type.admin",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleA"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleA"
+                    },
+                    "insertion": "OracleA",
+                    "text": "OracleA"
+                  },
+                  {
+                    "translate": "commands.kill.success.single",
+                    "with": [
+                      {
+                        "click_event": {
+                          "action": "suggest_command",
+                          "command": "/tell OracleB"
+                        },
+                        "hover_event": {
+                          "action": "show_entity",
+                          "id": "minecraft:player",
+                          "name": "OracleB"
+                        },
+                        "insertion": "OracleB",
+                        "text": "OracleB"
+                      }
+                    ]
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "chat",
+              {
+                "translate": "death.attack.genericKill",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleB"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleB"
+                    },
+                    "insertion": "OracleB",
+                    "text": "OracleB"
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "damage_event",
+              "B",
+              "13000000"
+            ],
+            [
+              "entity_event",
+              "B",
+              3
+            ],
+            [
+              "entity_event",
+              "B",
+              60
+            ],
+            [
+              "player_combat_kill",
+              "B",
+              {
+                "translate": "death.attack.genericKill",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleB"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleB"
+                    },
+                    "insertion": "OracleB",
+                    "text": "OracleB"
+                  }
+                ]
+              }
+            ],
+            [
+              "remove",
+              [
+                "A"
+              ]
+            ]
+          ],
+          "own": {
+            "set_health": {
+              "": "000000001441a00000"
+            },
+            "waypoints": {
+              "0f6d9e43-3915-37b6-bef3-402cb1ccdc27": "gone"
+            }
+          }
+        },
+        "watcher": {
+          "data": {
+            "B": {
+              "9": "3:00000000"
+            }
+          },
+          "events": [
+            [
+              "chat",
+              {
+                "translate": "commands.kill.success.single",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleB"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleB"
+                    },
+                    "insertion": "OracleB",
+                    "text": "OracleB"
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "chat",
+              {
+                "translate": "death.attack.genericKill",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleB"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleB"
+                    },
+                    "insertion": "OracleB",
+                    "text": "OracleB"
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "damage_event",
+              "B",
+              "13000000"
+            ],
+            [
+              "entity_event",
+              "B",
+              3
+            ],
+            [
+              "entity_event",
+              "B",
+              60
+            ],
+            [
+              "remove",
+              [
+                "B"
+              ]
+            ],
+            [
+              "sound",
+              1175,
+              7,
+              [
+                163.5,
+                120.0,
+                3.5
+              ],
+              1.0
+            ]
+          ],
+          "own": {
+            "waypoints": {
+              "ba114a1d-e9cd-3c0f-9329-3719f41fd3c1": "gone"
+            }
+          }
+        }
+      }
+    },
+    "levels": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "events": [
+            [
+              "chat",
+              {
+                "color": "gray",
+                "italic": "1",
+                "translate": "chat.type.admin",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleA"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleA"
+                    },
+                    "insertion": "OracleA",
+                    "text": "OracleA"
+                  },
+                  {
+                    "translate": "commands.experience.add.levels.success.single",
+                    "with": [
+                      "3",
+                      {
+                        "click_event": {
+                          "action": "suggest_command",
+                          "command": "/tell OracleB"
+                        },
+                        "hover_event": {
+                          "action": "show_entity",
+                          "id": "minecraft:player",
+                          "name": "OracleB"
+                        },
+                        "insertion": "OracleB",
+                        "text": "OracleB"
+                      }
+                    ]
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "sound",
+              1181,
+              7,
+              [
+                163.5,
+                120.0,
+                3.5
+              ],
+              0.25
+            ]
+          ],
+          "own": {
+            "set_experience": {
+              "": "3edb6db20a64"
+            }
+          }
+        },
+        "watcher": {
+          "events": [
+            [
+              "chat",
+              {
+                "translate": "commands.experience.add.levels.success.single",
+                "with": [
+                  "3",
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleB"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleB"
+                    },
+                    "insertion": "OracleB",
+                    "text": "OracleB"
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "sound",
+              1181,
+              7,
+              [
+                163.5,
+                120.0,
+                3.5
+              ],
+              0.25
+            ]
+          ]
+        }
+      }
+    },
+    "max_health": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "attributes": {
+            "B": {
+              "19": [
+                30.0,
+                []
+              ]
+            }
+          },
+          "events": []
+        },
+        "watcher": {
+          "attributes": {
+            "B": {
+              "19": [
+                30.0,
+                []
+              ]
+            }
+          },
+          "events": [
+            [
+              "chat",
+              {
+                "translate": "commands.attribute.base_value.set.success",
+                "with": [
+                  {
+                    "translate": "attribute.name.max_health"
+                  },
+                  "OracleB",
+                  "30.0"
+                ]
+              },
+              false
+            ]
+          ]
+        }
+      }
+    },
+    "respawn": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "attributes": {
+            "B": {
+              "10": [
+                3.0,
+                []
+              ],
+              "22": [
+                0.1,
+                []
+              ],
+              "6": [
+                4.5,
+                []
+              ]
+            }
+          },
+          "data": {
+            "B": {
+              "0": "0:00",
+              "1": "1:ac02",
+              "10": "18:[]",
+              "11": "8:00",
+              "12": "1:00",
+              "13": "1:00",
+              "14": "11:00",
+              "15": "3:00000000",
+              "17": "0:7f",
+              "18": "0:01",
+              "19": "16:0a00",
+              "2": "6:00",
+              "20": "16:0a00",
+              "3": "8:00",
+              "4": "8:00",
+              "5": "8:00",
+              "6": "21:00",
+              "7": "1:00",
+              "8": "0:00",
+              "9": "3:41f00000"
+            }
+          },
+          "events": [
+            [
+              "change_difficulty",
+              "0200"
+            ],
+            [
+              "entity_event",
+              "B",
+              23
+            ],
+            [
+              "entity_event",
+              "B",
+              28
+            ],
+            [
+              "game_event",
+              "0b00000000"
+            ],
+            [
+              "game_event",
+              "0d00000000"
+            ],
+            [
+              "initialize_border",
+              "00000000000000000000000000000000418c9c3700000000418c9c370000000000f086a70e050f"
+            ],
+            [
+              "player_position",
+              "3fe0000000000000c04e0000000000003fe0000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+            ],
+            [
+              "respawn"
+            ],
+            [
+              "set_chunk_cache_center",
+              "0000"
+            ],
+            [
+              "set_chunk_cache_radius",
+              "04"
+            ],
+            [
+              "set_chunk_cache_radius",
+              "04"
+            ],
+            [
+              "set_default_spawn_position",
+              "0000000000000fc400000000"
+            ],
+            [
+              "set_default_spawn_position",
+              "0000000000000fc400000000"
+            ],
+            [
+              "set_simulation_distance",
+              "04"
+            ],
+            [
+              "set_simulation_distance",
+              "04"
+            ]
+          ],
+          "own": {
+            "player_abilities": {
+              "": "003d4ccccd3dcccccd"
+            },
+            "set_health": {
+              "": "41f000001440a00000"
+            },
+            "set_held_slot": {
+              "": "00"
+            },
+            "waypoints": {
+              "0f6d9e43-3915-37b6-bef3-402cb1ccdc27": "116d696e6563726166743a64656661756c7400020a00"
+            }
+          }
+        },
+        "watcher": {
+          "events": [],
+          "own": {
+            "waypoints": {
+              "ba114a1d-e9cd-3c0f-9329-3719f41fd3c1": "116d696e6563726166743a64656661756c7400020000"
+            }
+          }
+        }
+      }
+    },
+    "scale": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "attributes": {
+            "B": {
+              "25": [
+                2.0,
+                []
+              ]
+            }
+          },
+          "events": []
+        },
+        "watcher": {
+          "attributes": {
+            "B": {
+              "25": [
+                2.0,
+                []
+              ]
+            }
+          },
+          "events": [
+            [
+              "chat",
+              {
+                "translate": "commands.attribute.base_value.set.success",
+                "with": [
+                  {
+                    "translate": "attribute.name.scale"
+                  },
+                  "OracleB",
+                  "2.0"
+                ]
+              },
+              false
+            ]
+          ]
+        }
+      }
+    },
+    "scale_reset": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "attributes": {
+            "B": {
+              "25": [
+                1.0,
+                []
+              ]
+            }
+          },
+          "events": []
+        },
+        "watcher": {
+          "attributes": {
+            "B": {
+              "25": [
+                1.0,
+                []
+              ]
+            }
+          },
+          "events": [
+            [
+              "chat",
+              {
+                "translate": "commands.attribute.base_value.reset.success",
+                "with": [
+                  {
+                    "translate": "attribute.name.scale"
+                  },
+                  "OracleB",
+                  "1.0"
+                ]
+              },
+              false
+            ]
+          ]
+        }
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "xp": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "data": {
+            "B": {
+              "16": "1:64"
+            }
+          },
+          "events": [
+            [
+              "chat",
+              {
+                "color": "gray",
+                "italic": "1",
+                "translate": "chat.type.admin",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleA"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleA"
+                    },
+                    "insertion": "OracleA",
+                    "text": "OracleA"
+                  },
+                  {
+                    "translate": "commands.experience.add.points.success.single",
+                    "with": [
+                      "100",
+                      {
+                        "click_event": {
+                          "action": "suggest_command",
+                          "command": "/tell OracleB"
+                        },
+                        "hover_event": {
+                          "action": "show_entity",
+                          "id": "minecraft:player",
+                          "name": "OracleB"
+                        },
+                        "insertion": "OracleB",
+                        "text": "OracleB"
+                      }
+                    ]
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "sound",
+              1181,
+              7,
+              [
+                163.5,
+                120.0,
+                3.5
+              ],
+              0.125
+            ]
+          ],
+          "own": {
+            "set_experience": {
+              "": "3edb6db20764"
+            }
+          }
+        },
+        "watcher": {
+          "data": {
+            "B": {
+              "16": "1:64"
+            }
+          },
+          "events": [
+            [
+              "chat",
+              {
+                "translate": "commands.experience.add.points.success.single",
+                "with": [
+                  "100",
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleB"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleB"
+                    },
+                    "insertion": "OracleB",
+                    "text": "OracleB"
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "sound",
+              1181,
+              7,
+              [
+                163.5,
+                120.0,
+                3.5
+              ],
+              0.125
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "content_sha256": "293277d7a1a1ef1bfa851c607d50c24ca2551d8d508305ba0b9198cea1b4b8d5",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T08:14:08.353873+00:00",
+  "scenario_id": "client_view_damage",
+  "scenario_sha256": "bc90fc5fdda25cd51097f2642202c9ef35fea8cfb583552fe7eec083a4c3190a",
+  "schema_version": 1
+}

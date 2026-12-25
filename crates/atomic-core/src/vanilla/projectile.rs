@@ -491,9 +491,9 @@ impl TenantRuntime {
                 if let Some(p) = g.players.get_mut(&owner) {
                     if p.dimension == dim && !p.vitals.is_dead {
                         from = (p.x, p.y, p.z);
-                        (p.x, p.y, p.z) = (old[0], old[1], old[2]);
                         p.vitals.fall_distance = 0.0;
-                        let _ = p.tx.try_send(encode_sync_player_position(9, old[0], old[1], old[2], p.yaw, p.pitch, comp));
+                        use super::player_move::{relative, send_teleport};
+                        send_teleport(p, *old, (0.0, 0.0), relative::X_ROT | relative::Y_ROT | relative::DELTA, comp);
                         tp = true;
                     }
                 }

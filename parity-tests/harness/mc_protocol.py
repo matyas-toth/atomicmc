@@ -852,7 +852,12 @@ class ProtocolClient:
         ev.update(fields)
         self.events.append(ev)
 
+    # Set by `packet_view.View` to record what this client is told.
+    packet_tap = None
+
     def _handle_play_packet(self, pid: int, payload: bytes) -> None:
+        if self.packet_tap is not None:
+            self.packet_tap.add(pid, payload)
         cat = get_catalog()
         try:
             if pid == CB_BUNDLE_DELIMITER:

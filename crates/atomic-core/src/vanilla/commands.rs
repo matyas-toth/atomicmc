@@ -113,12 +113,12 @@ impl TenantRuntime {
         if let Some(p) = g.players.get(&src) {
             let _ = p.tx.try_send(encode_system_chat_text(&msg, false, comp));
         }
-        if broadcast {
-            let name = g.players.get(&src).map(|p| p.username.clone()).unwrap_or_default();
-            let admin = Text::tr("chat.type.admin", vec![Text::lit(name), msg]).color("gray").flag("italic");
+        if broadcast && g.players.len() > 1 {
+            let name = g.entity_views().into_iter().find(|e| e.eid == src).map_or(Text::lit(""), |e| e.display_name());
+            let admin = Text::tr("chat.type.admin", vec![name, msg]).color("gray").flag("italic");
             let pkt = encode_system_chat_text(&admin, false, comp);
             for (eid, p) in g.players.iter() {
-                if *eid != src {
+                if *eid != src && g.is_op(&p.username) {
                     let _ = p.tx.try_send(pkt.clone());
                 }
             }

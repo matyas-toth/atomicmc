@@ -1093,7 +1093,7 @@ impl Cmd<'_> {
         let mut sum = 0.0;
         for (i, e) in l.iter().enumerate() {
             let k = if teams { groups.iter().position(|t| *t == team(self.g, e)).unwrap_or(0) } else { i };
-            self.rt.teleport_entity_locked(self.g, e, spots[k], None);
+            self.rt.teleport_entity_locked(self.g, e, spots[k], None, 0);
             let d = (0..count).filter(|j| *j != k).map(|j| dist(&at[k], &at[j])).fold(f64::MAX, f64::min);
             sum += d;
         }
@@ -1124,7 +1124,17 @@ impl Cmd<'_> {
             _ => return None,
         };
         let (yaw, pitch) = (crate::mob::wrap_degrees(yaw), crate::mob::wrap_degrees(pitch).clamp(-90.0, 90.0));
-        self.rt.teleport_entity_locked(self.g, e, e.pos, Some((yaw, pitch)));
+        // Entity.forceSetRotation
+        match self.g.players.get_mut(&e.eid) {
+            Some(p) => {
+                (p.yaw, p.pitch) = (yaw, pitch);
+                let _ = p.tx.try_send(build_packet(play_cb::PLAYER_ROTATION, self.rt.compression(), |w| {
+                    w.write_f32(yaw);
+                    w.write_f32(pitch);
+                }));
+            }
+            None => self.rt.teleport_entity_locked(self.g, e, e.pos, Some((yaw, pitch)), 0),
+        }
         self.ok("commands.rotate.success", vec![e.display_name()], true)
     }
 

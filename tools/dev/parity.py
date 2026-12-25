@@ -60,10 +60,18 @@ def main() -> int:
                 if c["kind"] == "worldgen":
                     print(f"- {s['scenario_id']}: {str(c['diff'])[:a.len]}")
                     continue
+                if isinstance(c["expected"], dict) and isinstance(c["actual"], dict):
+                    print(f"- {s['scenario_id']}.{k}")
+                    for line in report(c["expected"], c["actual"]):
+                        print("    " + line[: a.len])
+                    continue
                 e, g = json.dumps(c["expected"]), json.dumps(c["actual"])
                 print(f"- {s['scenario_id']}.{k} [{c['kind']}]\n    exp {e[:a.len]}\n    got {g[:a.len]}")
     return 0
 
+
+sys.path.insert(0, os.path.join(ROOT, "parity-tests"))
+from harness.packet_view import report  # noqa: E402
 
 if __name__ == "__main__":
     raise SystemExit(main())

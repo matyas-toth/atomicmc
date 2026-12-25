@@ -60,6 +60,26 @@ fn item_modifiers(item_id: i32) -> &'static [ItemMod] {
     all.get(&item_id).map_or(&[], Vec::as_slice)
 }
 
+/// `Equippable.equipSound` of an item put into the slot it is made for.
+pub fn equip_sound(item: &ItemStack, slot: usize) -> Option<&'static str> {
+    if item.is_empty() {
+        return None;
+    }
+    let e = &atomic_world::vdata::require("item_equip")[atomic_protocol::items::item_name(item.item_id)];
+    (e[0].as_str()? == SLOT_NAMES[slot]).then(|| e[1].as_str())?
+}
+
+/// Name colour of an item (`ItemStack.getRarity`).
+pub fn rarity_color(item: &ItemStack) -> &'static str {
+    let r = atomic_world::vdata::require("item_rarity")[atomic_protocol::items::item_name(item.item_id)].as_str().unwrap_or("common");
+    match (r, item.has_enchantments()) {
+        ("common", false) => "white",
+        ("uncommon", false) => "yellow",
+        ("common" | "uncommon", true) | ("rare", false) => "aqua",
+        _ => "light_purple",
+    }
+}
+
 /// `LevelBasedValue.calculate`
 fn level_value(v: &Value, level: i32) -> f32 {
     if let Some(n) = v.as_f64() {

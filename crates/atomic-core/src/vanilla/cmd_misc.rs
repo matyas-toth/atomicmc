@@ -111,25 +111,25 @@ impl TenantRuntime {
         };
         let aname = Text::tr(format!("attribute.name.{}", at::ATTRIBUTES[attr as usize].0), vec![]);
         let Some(h) = self.holder_of(g, e) else {
-            self.cmd_failure(g, src_eid, Text::tr("commands.attribute.failed.entity", vec![e.display_name()]));
+            self.cmd_failure(g, src_eid, Text::tr("commands.attribute.failed.entity", vec![e.plain_name()]));
             return;
         };
         if !at::has_attribute(h, attr) {
-            self.cmd_failure(g, src_eid, Text::tr("commands.attribute.failed.no_attribute", vec![e.display_name(), aname]));
+            self.cmd_failure(g, src_eid, Text::tr("commands.attribute.failed.no_attribute", vec![e.plain_name(), aname]));
             return;
         }
         let scale = |s: Option<&&str>| s.and_then(|x| x.parse::<f64>().ok()).unwrap_or(1.0);
         match rest {
             ["get", sc @ ..] => {
                 let v = at::compute_value(h, attr, at::get(&self.attr_overrides(g, e), attr)) * scale(sc.first());
-                self.cmd_success(g, src_eid, Text::tr("commands.attribute.value.get.success", vec![aname, e.display_name(), dnum(v)]), false);
+                self.cmd_success(g, src_eid, Text::tr("commands.attribute.value.get.success", vec![aname, e.plain_name(), dnum(v)]), false);
             }
             ["base", "get", sc @ ..] => {
                 let base = at::get(&self.attr_overrides(g, e), attr).and_then(|o| o.base).unwrap_or_else(|| at::default_base(h, attr));
                 self.cmd_success(
                     g,
                     src_eid,
-                    Text::tr("commands.attribute.base_value.get.success", vec![aname, e.display_name(), dnum(base * scale(sc.first()))]),
+                    Text::tr("commands.attribute.base_value.get.success", vec![aname, e.plain_name(), dnum(base * scale(sc.first()))]),
                     false,
                 );
             }
@@ -142,7 +142,7 @@ impl TenantRuntime {
                     at::get_mut(list, attr).base = Some(v);
                 }
                 self.after_attribute_change(g, e, attr);
-                self.cmd_success(g, src_eid, Text::tr("commands.attribute.base_value.set.success", vec![aname, e.display_name(), dnum(v)]), true);
+                self.cmd_success(g, src_eid, Text::tr("commands.attribute.base_value.set.success", vec![aname, e.plain_name(), dnum(v)]), true);
             }
             ["base", "reset"] => {
                 let d = at::default_base(h, attr);
@@ -150,7 +150,7 @@ impl TenantRuntime {
                     at::get_mut(list, attr).base = None;
                 }
                 self.after_attribute_change(g, e, attr);
-                self.cmd_success(g, src_eid, Text::tr("commands.attribute.base_value.reset.success", vec![aname, e.display_name(), dnum(d)]), true);
+                self.cmd_success(g, src_eid, Text::tr("commands.attribute.base_value.reset.success", vec![aname, e.plain_name(), dnum(d)]), true);
             }
             ["modifier", "add", id, amt, op] => {
                 let (Ok(amount), Some(op)) = (amt.parse::<f64>(), Op::parse(op)) else {
@@ -164,13 +164,13 @@ impl TenantRuntime {
                     self.cmd_failure(
                         g,
                         src_eid,
-                        Text::tr("commands.attribute.failed.modifier_already_present", vec![Text::lit(id), aname, e.display_name()]),
+                        Text::tr("commands.attribute.failed.modifier_already_present", vec![Text::lit(id), aname, e.plain_name()]),
                     );
                     return;
                 }
                 o.modifiers.push(Modifier { id: id.clone(), amount, op });
                 self.after_attribute_change(g, e, attr);
-                self.cmd_success(g, src_eid, Text::tr("commands.attribute.modifier.add.success", vec![Text::lit(id), aname, e.display_name()]), true);
+                self.cmd_success(g, src_eid, Text::tr("commands.attribute.modifier.add.success", vec![Text::lit(id), aname, e.plain_name()]), true);
             }
             ["modifier", "remove", id] => {
                 let id = if id.contains(':') { id.to_string() } else { format!("minecraft:{id}") };
@@ -179,11 +179,11 @@ impl TenantRuntime {
                 let before = o.modifiers.len();
                 o.modifiers.retain(|m| m.id != id);
                 if o.modifiers.len() == before {
-                    self.cmd_failure(g, src_eid, Text::tr("commands.attribute.failed.no_modifier", vec![aname, e.display_name(), Text::lit(id)]));
+                    self.cmd_failure(g, src_eid, Text::tr("commands.attribute.failed.no_modifier", vec![aname, e.plain_name(), Text::lit(id)]));
                     return;
                 }
                 self.after_attribute_change(g, e, attr);
-                self.cmd_success(g, src_eid, Text::tr("commands.attribute.modifier.remove.success", vec![Text::lit(id), aname, e.display_name()]), true);
+                self.cmd_success(g, src_eid, Text::tr("commands.attribute.modifier.remove.success", vec![Text::lit(id), aname, e.plain_name()]), true);
             }
             ["modifier", "value", "get", id, sc @ ..] => {
                 let id = if id.contains(':') { id.to_string() } else { format!("minecraft:{id}") };
@@ -192,10 +192,10 @@ impl TenantRuntime {
                     Some(v) => self.cmd_success(
                         g,
                         src_eid,
-                        Text::tr("commands.attribute.modifier.value.get.success", vec![Text::lit(id), aname, e.display_name(), dnum(v * scale(sc.first()))]),
+                        Text::tr("commands.attribute.modifier.value.get.success", vec![Text::lit(id), aname, e.plain_name(), dnum(v * scale(sc.first()))]),
                         false,
                     ),
-                    None => self.cmd_failure(g, src_eid, Text::tr("commands.attribute.failed.no_modifier", vec![aname, e.display_name(), Text::lit(id)])),
+                    None => self.cmd_failure(g, src_eid, Text::tr("commands.attribute.failed.no_modifier", vec![aname, e.plain_name(), Text::lit(id)])),
                 }
             }
             _ => bad(self, g),

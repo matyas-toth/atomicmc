@@ -513,10 +513,11 @@ impl TenantRuntime {
                 p.yaw = yaw;
                 p.pitch = 0.0;
             }
+            let (at, rot) = ([p.x, p.y, p.z], (p.yaw, p.pitch));
             p.sleep = Sleep { bed: None, counter: if immediately { 0 } else { 100 } };
             p.pose = 0;
             p.vitals.fall_distance = 0.0;
-            let _ = p.tx.try_send(encode_sync_player_position(5, p.x, p.y, p.z, p.yaw, p.pitch, comp));
+            super::player_move::send_teleport(p, at, rot, 0, comp);
         }
         if update {
             self.update_sleeping_players(g);
@@ -579,7 +580,9 @@ impl TenantRuntime {
         self.forget_chunks(g, eid);
         let center = ChunkPos::from_block(at[0].floor() as i32, at[2].floor() as i32);
         let Some(p) = g.players.get_mut(&eid) else { return };
+        let gone_before = p.vitals.death_time >= 20;
         p.vitals.reset_for_respawn();
+        p.vitals.death_time = 0;
         // ServerPlayer.restoreFrom: experience survives death only with keepInventory
         if !keep {
             p.vitals.xp_level = 0;
@@ -608,6 +611,8 @@ impl TenantRuntime {
         p.chunk_sender.waiting = coords;
         p.vitals.dirty_xp = false;
         p.sent = Default::default();
+        p.moves = p.moves.fresh();
+        let sync = super::player_move::teleport_packet(p, at, (yaw, 0.0), 0, comp);
         let p = &g.players[&eid];
         let info = spawn_info(g, dim, p.gamemode, p.prev_gamemode, p.last_death, 0);
         let mut out = vec![
@@ -615,25 +620,25 @@ impl TenantRuntime {
             encode_set_render_distance(vd, comp),
             encode_set_simulation_distance(g.settings.view_distance.clamp(2, 10), comp),
             encode_set_center_chunk(center.x, center.z, comp),
-            encode_sync_player_position(4, at[0], at[1], at[2], yaw, 0.0, comp),
+            sync,
             encode_default_spawn_position(g.spawn_point(), g.spawn_angle(), comp),
             encode_change_difficulty(g.settings.difficulty, false, comp),
             encode_set_experience(p.vitals.xp_progress, p.vitals.xp_level, p.vitals.xp_total, comp),
         ];
         out.extend(self.level_info(g));
         out.extend(self.permission_packets(g, p));
-        out.extend(self.player_info(g, p));
+        out.extend(self.player_info(g, p, true));
         out.push(encode_player_abilities(ability_flags(p.gamemode, p.flying), 0.05, 0.1, comp));
         for b in out {
             let _ = p.tx.try_send(b);
         }
         let shown = player_spawn_packets(p, comp);
-        for o in g.players.values().filter(|o| o.entity_id != eid && o.dimension == dim) {
+        for o in g.players.values().filter(|o| o.entity_id != eid && o.dimension == dim && o.sees(p)) {
             for b in &shown {
                 let _ = o.tx.try_send(b.clone());
             }
         }
-        if dim != old_dim {
+        if dim != old_dim || gone_before {
             self.show_entities(g, eid);
         }
         g.unpin_unseen();
@@ -672,12 +677,12 @@ impl TenantRuntime {
     }
 
     /// `PlayerList.sendAllPlayerInfo` and the active effects.
-    pub(crate) fn player_info(&self, g: &TenantInner, p: &crate::tenant::ConnectedPlayer) -> Vec<bytes::Bytes> {
+    pub(crate) fn player_info(&self, g: &TenantInner, p: &crate::tenant::ConnectedPlayer, all: bool) -> Vec<bytes::Bytes> {
         use super::gamerules::rule;
         let comp = self.compression;
         let inv = &p.inventory;
         let mut out = vec![encode_container_set_content(0, inv.state_id, &inv.slots, inv.cursor, comp)];
-        out.extend(super::player_sync::own_data(p, comp));
+        out.extend(super::player_sync::own_data(p, all, comp));
         out.push(encode_set_held_slot(p.held_slot as i8, comp));
         let reduced = g.gamerules.get_bool(rule::REDUCED_DEBUG_INFO);
         out.push(encode_entity_event(p.entity_id, if reduced { 22 } else { 23 }, comp));
@@ -696,12 +701,46 @@ impl TenantRuntime {
         }
     }
 
+    /// `LivingEntity.tickDeath` of players, their sounds of levelling up along the way.
+    pub(crate) fn tick_deaths(&self, g: &mut TenantInner) {
+        let comp = self.compression;
+        let mut gone = Vec::new();
+        let mut levels = Vec::new();
+        for p in g.players.values_mut() {
+            levels.extend(p.vitals.level_up_volume.take().map(|v| (p.entity_id, v)));
+            if p.vitals.is_dead && p.vitals.death_time < 20 {
+                p.vitals.death_time += 1;
+                if p.vitals.death_time == 20 {
+                    gone.push((p.entity_id, p.dimension));
+                }
+            }
+        }
+        for (eid, v) in levels {
+            self.player_sound(g, eid, "entity.player.levelup", 7, v, 1.0, false);
+        }
+        for (eid, dim) in gone {
+            g.broadcast_dim(dim, encode_entity_event(eid, 60, comp));
+            let me = &g.players[&eid];
+            // The body leaves the world, and with it everything its client was tracking.
+            let mut lost: Vec<i32> = g.players.values().filter(|o| o.entity_id != eid && o.dimension == dim && me.sees(o)).map(|o| o.entity_id).collect();
+            lost.extend(g.mobs.iter().filter(|m| m.dimension == dim).map(|m| m.entity_id));
+            lost.extend(g.dropped_items.iter().filter(|i| i.dimension == dim).map(|i| i.entity_id));
+            if !lost.is_empty() {
+                let _ = me.tx.try_send(encode_remove_entities(&lost, comp));
+            }
+            let bye = encode_remove_entities(&[eid], comp);
+            for o in g.players.values().filter(|o| o.entity_id != eid && o.dimension == dim) {
+                let _ = o.tx.try_send(bye.clone());
+            }
+        }
+    }
+
     /// Spawn packets of everything in the dimension a player just entered.
     pub(crate) fn entity_packets(&self, g: &TenantInner, eid: i32) -> Vec<bytes::Bytes> {
         let comp = self.compression;
         let Some(me) = g.players.get(&eid) else { return Vec::new() };
         let mut out = Vec::new();
-        for o in g.players.values().filter(|o| o.entity_id != eid && o.dimension == me.dimension) {
+        for o in g.players.values().filter(|o| o.entity_id != eid && o.dimension == me.dimension && me.sees(o)) {
             out.extend(player_spawn_packets(o, comp));
         }
         for m in g.mobs.iter().filter(|m| m.dimension == me.dimension) {

@@ -113,6 +113,8 @@ pub mod play_cb {
     pub const EXPLODE: i32 = 0x20;
     pub const FORGET_LEVEL_CHUNK: i32 = 0x21;
     pub const COMMANDS: i32 = 0x10;
+    pub const WAYPOINT: i32 = 0x83;
+    pub const PLAYER_ROTATION: i32 = 0x42;
     pub const PONG_RESPONSE: i32 = 0x37;
     pub const RECIPE_BOOK_ADD: i32 = 0x43;
     pub const RECIPE_BOOK_SETTINGS: i32 = 0x45;

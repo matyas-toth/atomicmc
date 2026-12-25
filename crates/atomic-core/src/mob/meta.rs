@@ -46,7 +46,7 @@ pub fn add_effects(o: &mut Meta, e: &ActiveEffects) {
         h = h.wrapping_mul(31).wrapping_add((x.effect_id as i32) << 1 | (x.flags & effect_flag::AMBIENT) as i32 | 0x100);
     }
     o.add(10, PARTICLES, h);
-    o.add(11, BOOL, (!e.list.is_empty() && e.list.iter().all(|x| x.flags & effect_flag::AMBIENT != 0)) as i32);
+    o.add(11, BOOL, (!e.list.is_empty() && e.list.iter().all(|x| x.flags & (effect_flag::AMBIENT | effect_flag::VISIBLE) != effect_flag::VISIBLE)) as i32);
 }
 
 /// Has `DATA_BABY_ID` at index 16.

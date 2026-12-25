@@ -1,0 +1,218 @@
+{
+  "category": "client_view",
+  "checks": {
+    "cactus": {
+      "kind": "exact",
+      "value": [
+        "death.attack.cactus(OracleA)",
+        "commands.damage.success(1000.0, OracleA)"
+      ]
+    },
+    "campfire": {
+      "kind": "exact",
+      "value": [
+        "death.attack.inFire(OracleA)",
+        "commands.damage.success(1000.0, OracleA)"
+      ]
+    },
+    "cramming": {
+      "kind": "exact",
+      "value": [
+        "commands.damage.invulnerable"
+      ]
+    },
+    "dragon_breath": {
+      "kind": "exact",
+      "value": [
+        "death.attack.dragonBreath(OracleA)",
+        "commands.damage.success(1000.0, OracleA)"
+      ]
+    },
+    "drown": {
+      "kind": "exact",
+      "value": [
+        "death.attack.drown(OracleA)",
+        "commands.damage.success(1000.0, OracleA)"
+      ]
+    },
+    "dry_out": {
+      "kind": "exact",
+      "value": [
+        "death.attack.dryout(OracleA)",
+        "commands.damage.success(1000.0, OracleA)"
+      ]
+    },
+    "ender_pearl": {
+      "kind": "exact",
+      "value": [
+        "death.attack.fall(OracleA)",
+        "commands.damage.success(1000.0, OracleA)"
+      ]
+    },
+    "fall": {
+      "kind": "exact",
+      "value": [
+        "death.attack.fall(OracleA)",
+        "commands.damage.success(1000.0, OracleA)"
+      ]
+    },
+    "falling_anvil": {
+      "kind": "exact",
+      "value": [
+        "death.attack.anvil(OracleA)",
+        "commands.damage.success(1000.0, OracleA)"
+      ]
+    },
+    "falling_block": {
+      "kind": "exact",
+      "value": [
+        "death.attack.fallingBlock(OracleA)",
+        "commands.damage.success(1000.0, OracleA)"
+      ]
+    },
+    "falling_stalactite": {
+      "kind": "exact",
+      "value": [
+        "death.attack.fallingStalactite(OracleA)",
+        "commands.damage.success(1000.0, OracleA)"
+      ]
+    },
+    "fly_into_wall": {
+      "kind": "exact",
+      "value": [
+        "death.attack.flyIntoWall(OracleA)",
+        "commands.damage.success(1000.0, OracleA)"
+      ]
+    },
+    "freeze": {
+      "kind": "exact",
+      "value": [
+        "death.attack.freeze(OracleA)",
+        "commands.damage.success(1000.0, OracleA)"
+      ]
+    },
+    "generic": {
+      "kind": "exact",
+      "value": [
+        "death.attack.generic(OracleA)",
+        "commands.damage.success(1000.0, OracleA)"
+      ]
+    },
+    "generic_kill": {
+      "kind": "exact",
+      "value": [
+        "death.attack.genericKill(OracleA)",
+        "commands.damage.success(1000.0, OracleA)"
+      ]
+    },
+    "hot_floor": {
+      "kind": "exact",
+      "value": [
+        "death.attack.hotFloor(OracleA)",
+        "commands.damage.success(1000.0, OracleA)"
+      ]
+    },
+    "in_fire": {
+      "kind": "exact",
+      "value": [
+        "death.attack.inFire(OracleA)",
+        "commands.damage.success(1000.0, OracleA)"
+      ]
+    },
+    "in_wall": {
+      "kind": "exact",
+      "value": [
+        "death.attack.inWall(OracleA)",
+        "commands.damage.success(1000.0, OracleA)"
+      ]
+    },
+    "lava": {
+      "kind": "exact",
+      "value": [
+        "death.attack.lava(OracleA)",
+        "commands.damage.success(1000.0, OracleA)"
+      ]
+    },
+    "lightning_bolt": {
+      "kind": "exact",
+      "value": [
+        "death.attack.lightningBolt(OracleA)",
+        "commands.damage.success(1000.0, OracleA)"
+      ]
+    },
+    "mace_smash": {
+      "kind": "exact",
+      "value": [
+        "death.attack.mace_smash(OracleA)",
+        "commands.damage.success(1000.0, OracleA)"
+      ]
+    },
+    "magic": {
+      "kind": "exact",
+      "value": [
+        "death.attack.magic(OracleA)",
+        "commands.damage.success(1000.0, OracleA)"
+      ]
+    },
+    "on_fire": {
+      "kind": "exact",
+      "value": [
+        "death.attack.onFire(OracleA)",
+        "commands.damage.success(1000.0, OracleA)"
+      ]
+    },
+    "out_of_world": {
+      "kind": "exact",
+      "value": [
+        "death.attack.outOfWorld(OracleA)",
+        "commands.damage.success(1000.0, OracleA)"
+      ]
+    },
+    "outside_border": {
+      "kind": "exact",
+      "value": [
+        "death.attack.outsideBorder(OracleA)",
+        "commands.damage.success(1000.0, OracleA)"
+      ]
+    },
+    "stalagmite": {
+      "kind": "exact",
+      "value": [
+        "death.attack.stalagmite(OracleA)",
+        "commands.damage.success(1000.0, OracleA)"
+      ]
+    },
+    "starve": {
+      "kind": "exact",
+      "value": [
+        "death.attack.starve(OracleA)",
+        "commands.damage.success(1000.0, OracleA)"
+      ]
+    },
+    "sweet_berry_bush": {
+      "kind": "exact",
+      "value": [
+        "death.attack.sweetBerryBush(OracleA)",
+        "commands.damage.success(1000.0, OracleA)"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "wither": {
+      "kind": "exact",
+      "value": [
+        "death.attack.wither(OracleA)",
+        "commands.damage.success(1000.0, OracleA)"
+      ]
+    }
+  },
+  "content_sha256": "31ecc29127753b2f09dbfbc876909288460b775102b6200e277bf61f4dd3126e",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T08:14:08.357218+00:00",
+  "scenario_id": "death_messages_environment",
+  "scenario_sha256": "38f81ecc4b1338c5bfce3ef9bae3d420abc0961564dd04bd0cadf1fa92f6fc7f",
+  "schema_version": 1
+}

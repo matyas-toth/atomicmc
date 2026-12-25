@@ -39,6 +39,15 @@ if __name__ == "__main__":
         if l:
             mods[strip(name)] = [[strip(m["type"]), m["amount"], m["operation"], m["id"], m["slot"]] for m in l]
     entries.append(("item_attributes", json.dumps(mods, separators=(",", ":")).encode()))
+    equip, rarity = {}, {}
+    for name, d in items.items():
+        c = d["components"]
+        if e := c.get("minecraft:equippable"):
+            equip[strip(name)] = [e["slot"], strip(e.get("equip_sound", "minecraft:item.armor.equip_generic"))]
+        if c.get("minecraft:rarity", "common") != "common":
+            rarity[strip(name)] = c["minecraft:rarity"]
+    entries.append(("item_equip", json.dumps(equip, separators=(",", ":")).encode()))
+    entries.append(("item_rarity", json.dumps(rarity, separators=(",", ":")).encode()))
     raw = records(entries)
     body = zlib.compress(raw, 9)
     with open(OUT, "wb") as f:

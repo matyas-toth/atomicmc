@@ -771,6 +771,11 @@ fn dispatch_play_packet(
                 tenant.handle_keep_alive(entity_id, id);
             }
         }
+        play_sb::ACCEPT_TELEPORTATION => {
+            if let Ok(id) = PacketReader::new(payload).read_varint() {
+                tenant.handle_accept_teleport(entity_id, id);
+            }
+        }
         play_sb::SWING => tenant.handle_swing(entity_id, payload.first() == Some(&1)),
         play_sb::MOVE_PLAYER_STATUS_ONLY => {
             let on_ground = payload.first().is_some_and(|f| f & 1 != 0);

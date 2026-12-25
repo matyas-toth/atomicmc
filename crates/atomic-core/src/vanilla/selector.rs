@@ -74,7 +74,8 @@ impl EntityView {
         }
     }
 
-    fn plain_name(&self) -> Text {
+    /// `Entity.getName`
+    pub fn plain_name(&self) -> Text {
         match &self.name {
             Some(n) => Text::lit(n.clone()),
             None => match &self.display_key {

@@ -82,7 +82,7 @@ fn eye_height(pose: u8) -> f64 {
 }
 
 impl TenantRuntime {
-    fn player_sound(&self, g: &TenantInner, eid: i32, name: &str, source: i32, vol: f32, pitch: f32, except: bool) {
+    pub(crate) fn player_sound(&self, g: &TenantInner, eid: i32, name: &str, source: i32, vol: f32, pitch: f32, except: bool) {
         if let Some(p) = g.players.get(&eid) {
             g.play_sound(p.dimension, (p.x, p.y, p.z), name, source, vol, pitch, except.then_some(eid), self.compression);
         }
@@ -99,14 +99,6 @@ impl TenantRuntime {
         }
     }
 
-    /// `LivingEntity.setLivingEntityFlag`: using item, off hand.
-    fn sync_using(&self, g: &TenantInner, eid: i32) {
-        if let Some(p) = g.players.get(&eid) {
-            let flags = if p.use_item_start_tick.is_some() { 1 | (p.use_hand << 1) } else { 0 };
-            g.broadcast_dim(p.dimension, encode_entity_byte_metadata(eid, 8, flags, self.compression));
-        }
-    }
-
     pub(crate) fn start_using(&self, g: &mut TenantInner, eid: i32, hand: u8) {
         let s = self.hand_item(g, eid, hand);
         let now = g.meta.world_age.max(0) as u64;
@@ -118,7 +110,6 @@ impl TenantRuntime {
             p.use_hand = hand;
             p.use_item_id = s.item_id;
         }
-        self.sync_using(g, eid);
     }
 
     pub(crate) fn stop_using(&self, g: &mut TenantInner, eid: i32) {
@@ -127,7 +118,6 @@ impl TenantRuntime {
             p.use_item_start_tick.take().is_some()
         });
         if was {
-            self.sync_using(g, eid);
         }
     }
 
@@ -624,9 +614,9 @@ impl TenantRuntime {
             let dry = [0, 1].iter().all(|&d| atomic_world::fluids::Fluid::of(w.get_block(BlockPos::new(bx, by + d, bz))).is_empty());
             if ground && clear && dry {
                 if let Some(p) = g.players.get_mut(&eid) {
-                    (p.x, p.y, p.z) = (tx, ny, tz);
                     p.vitals.fall_distance = 0.0;
-                    let _ = p.tx.try_send(encode_sync_player_position(11, tx, ny, tz, p.yaw, p.pitch, comp));
+                    let rot = (p.yaw, p.pitch);
+                    super::player_move::send_teleport(p, [tx, ny, tz], rot, 0, comp);
                 }
                 g.play_sound(dim, (x, y, z), "item.chorus_fruit.teleport", 7, 1.0, 1.0, None, comp);
                 return;

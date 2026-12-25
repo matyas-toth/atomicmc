@@ -110,6 +110,7 @@ pub struct ConnectedPlayer {
     pub properties: ProfileProperties,
     pub sent: crate::vanilla::player_sync::PlayerSent,
     pub ping: crate::vanilla::player_sync::Ping,
+    pub moves: crate::vanilla::player_move::Moves,
     pub pending: crate::vanilla::player_sync::Pending,
     pub editing_sign: Option<(Dimension, BlockPos)>,
     /// `CombatTracker` entries of the current fight.
@@ -334,6 +335,9 @@ pub struct TenantInner {
     pub dying: Vec<crate::mob::life::Dying>,
     /// Block changes not sent yet.
     pub changed: crate::vanilla::block_sync::Changed,
+    pub waypoints: Vec<crate::vanilla::waypoints::Waypoint>,
+    /// Positions of the players when their waypoints were last checked.
+    pub waypoint_ends: Vec<(i32, ([u64; 3], bool))>,
 }
 
 impl TenantInner {
@@ -728,6 +732,8 @@ impl TenantRuntime {
                 populated,
                 dying: Vec::new(),
                 changed: Default::default(),
+                waypoints: Vec::new(),
+                waypoint_ends: Vec::new(),
             }),
         });
         if !saved_entities.is_empty() || !saved_be_extra.is_empty() || !saved_rules.is_empty() {
@@ -902,8 +908,6 @@ impl TenantRuntime {
             }
         }
 
-        let spawn_sync_packet = encode_sync_player_position(1, x, y, z, yaw, pitch, comp);
-
         guard.push_log(
             "INFO",
             format!("{username} joined {} (entity #{entity_id})", dimension.registry_name()),
@@ -942,6 +946,7 @@ impl TenantRuntime {
                 properties,
                 sent: Default::default(),
                 ping: Default::default(),
+                moves: crate::vanilla::player_move::Moves::at([x, y, z]),
                 pending: Default::default(),
                 editing_sign: None,
                 combat: Vec::new(),
@@ -972,6 +977,10 @@ impl TenantRuntime {
         guard.empty_since_tick = None;
         self.pinned_hot.store(false, Ordering::Relaxed);
         let header_packets = self.join_packets(&mut guard, entity_id);
+        let spawn_sync_packet = match guard.players.get_mut(&entity_id) {
+            Some(p) => crate::vanilla::player_move::teleport_packet(p, [x, y, z], (yaw, pitch), 0, comp),
+            None => Bytes::new(),
+        };
         let after_chunks: Vec<ChunkPos> = core_chunks.iter().map(|(c, _)| *c).collect();
         let after_chunks = crate::vanilla::block_sync::chunk_block_entities(&guard, dimension, &after_chunks, comp);
         self.online_count
@@ -1026,7 +1035,7 @@ impl TenantRuntime {
         out.push(encode_set_simulation_distance(login.simulation_distance, comp));
         out.push(encode_set_health(p.vitals.health, p.vitals.food, p.vitals.saturation, comp));
         out.push(encode_set_experience(p.vitals.xp_progress, p.vitals.xp_level, p.vitals.xp_total, comp));
-        out.extend(self.player_info(g, p));
+        out.extend(self.player_info(g, p, false));
         out.extend(self.entity_packets(g, eid));
 
         let listed = list_players(std::iter::once(p), comp);
@@ -1034,7 +1043,7 @@ impl TenantRuntime {
         for o in g.players.values().filter(|o| o.entity_id != eid) {
             let _ = o.tx.try_send(listed.clone());
             let _ = o.tx.try_send(msg.clone());
-            if o.dimension == dim {
+            if o.dimension == dim && o.sees(p) {
                 for b in &shown {
                     let _ = o.tx.try_send(b.clone());
                 }
@@ -1566,7 +1575,7 @@ impl TenantRuntime {
         }
     }
 
-    /// Handle movement, fall damage tracking, sprinting exhaustion, portal travel, and chunk streaming.
+    /// A movement packet; absent parts stay as they are.
     #[allow(clippy::too_many_arguments)]
     pub fn handle_move(
         &self,
@@ -1581,115 +1590,19 @@ impl TenantRuntime {
         wire_cache: &SharedChunkWireCache,
     ) {
         let mut guard = self.inner.lock();
-        let comp = self.compression;
         let mut trigger_portal_to: Option<Dimension> = None;
-        // Block.fallOn target: the block at getOnPosLegacy() (0.2 below the feet) after the move.
-        let land_state = guard.players.get(&entity_id).and_then(|p| {
-            let (lx, ly, lz) = (x.unwrap_or(p.x), y.unwrap_or(p.y), z.unwrap_or(p.z));
-            guard
-                .world_for(p.dimension)
-                .map(|w| w.get_block(BlockPos::new(lx.floor() as i32, (ly - 0.2).floor() as i32, lz.floor() as i32)))
-        });
-
-        let (nx, ny, nz, dim, moved_chunk, new_center, tx_opt, fall_dmg_opt) = {
-            let Some(p) = guard.players.get_mut(&entity_id) else {
-                return;
-            };
-            let prev_x = p.x;
-            let prev_y = p.y;
-            let prev_z = p.z;
-            if let Some(vx) = x {
-                p.x = vx;
-            }
-            if let Some(vy) = y {
-                p.y = vy;
-            }
-            if let Some(vz) = z {
-                p.z = vz;
-            }
-            if let Some(vyaw) = yaw {
-                p.yaw = vyaw;
-            }
-            if let Some(vpitch) = pitch {
-                p.pitch = vpitch;
-            }
-
-            // Horizontal distance -> sprint exhaustion
-            let hdist = ((p.x - prev_x).powi(2) + (p.z - prev_z).powi(2)).sqrt() as f32;
-            if hdist > 0.01 && hdist < 10.0 && p.gamemode == 0 {
-                if p.vitals.is_sprinting {
-                    p.vitals.add_exhaustion(0.1 * hdist);
-                } else {
-                    p.vitals.add_exhaustion(0.01 * hdist);
-                }
-            }
-
-            // Vanilla Fall Damage calculation (with Elytra glide damping)
-            let mut fall_dmg = None;
-            let dy = p.y - prev_y;
-            if p.is_gliding {
-                if on_ground {
-                    p.is_gliding = false;
-                    // Gentle gliding landing cancels fall damage; steep dive (> 0.5 b/t) keeps reduced fall
-                    if dy > -0.5 {
-                        p.vitals.fall_distance = 0.0;
-                    }
-                } else if dy > -0.5 {
-                    p.vitals.fall_distance = 0.0;
-                }
-            }
-            // Entity.checkFallDamage: accumulate the descent (including the landing move),
-            // then Block.fallOn -> LivingEntity.causeFallDamage on ground.
-            if dy < 0.0 && (!p.is_gliding || dy <= -0.5) {
-                p.vitals.fall_distance += (-dy) as f32;
-            }
-            if on_ground {
-                if p.vitals.fall_distance > 0.0 && (p.gamemode == 0 || p.gamemode == 2) {
-                    let dmg = crate::vanilla::living::player_fall_damage(p, p.vitals.fall_distance as f64, land_state.unwrap_or(blocks::AIR));
-                    if dmg >= 1.0 {
-                        fall_dmg = Some((dmg, p.vitals.fall_distance));
-                    }
-                }
-                p.vitals.fall_distance = 0.0;
-            }
-            p.on_ground = on_ground;
-
-            let nc = ChunkPos::from_block(p.x.floor() as i32, p.z.floor() as i32);
-            let changed = nc != p.center_chunk;
-            if changed {
-                p.center_chunk = nc;
-            }
-            (
-                p.x,
-                p.y,
-                p.z,
-                p.dimension,
-                changed,
-                nc,
-                p.tx.clone(),
-                fall_dmg,
-            )
-        };
-
-        // Check block at feet (water cancels fall damage; portal triggers dimension travel!)
-        let foot_pos = BlockPos::new(nx.floor() as i32, ny.floor() as i32, nz.floor() as i32);
-        let foot_block = guard
-            .world_for(dim)
-            .map(|w| w.get_block(foot_pos))
-            .unwrap_or(blocks::AIR);
-        if blocks::is_water(foot_block) {
-            if let Some(p) = guard.players.get_mut(&entity_id) {
-                p.vitals.fall_distance = 0.0;
-            }
-        } else if let Some((dmg, fall)) = fall_dmg_opt {
-            if let Some(p) = guard.players.get_mut(&entity_id) {
-                p.vitals.fall_distance = fall;
-            }
-            self.damage_player_locked(&mut guard, entity_id, dmg, damage_type_id::FALL, None, None);
-            if let Some(p) = guard.players.get_mut(&entity_id) {
-                p.vitals.fall_distance = 0.0;
-            }
+        if !self.move_player(&mut guard, entity_id, [x, y, z], yaw.zip(pitch), on_ground) {
+            self.sync_player_pose_locked(&mut guard, entity_id);
+            return;
         }
+        let Some((dim, foot_pos)) = guard
+            .players
+            .get(&entity_id)
+            .map(|p| (p.dimension, BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32)))
+        else {
+            return;
+        };
+        let foot_block = guard.world_for(dim).map(|w| w.get_block(foot_pos)).unwrap_or(blocks::AIR);
 
         // Pressure Plate activation on player step (20-tick wooden/stone, 10-tick weighted)
         if matches!(atomic_world::vredstone::kind(foot_block), atomic_world::vredstone::Kind::Plate { .. }) {
@@ -1723,17 +1636,14 @@ impl TenantRuntime {
 
         self.sync_player_pose_locked(&mut guard, entity_id);
 
-        if moved_chunk && trigger_portal_to.is_none() {
-            let _ = tx_opt.try_send(encode_set_center_chunk(new_center.x, new_center.z, comp));
-            self.update_view(&mut guard, entity_id);
+        if trigger_portal_to.is_none() {
+            self.follow_player(&mut guard, entity_id);
         }
         drop(guard);
 
         if let Some(target_dim) = trigger_portal_to {
             self.switch_dimension(entity_id, target_dim, interner, wire_cache);
-            return;
         }
-        let _ = interner;
     }
 
     /// Load and forget chunks after a player's center or view distance changed.
@@ -1878,10 +1788,8 @@ impl TenantRuntime {
             let _ = tx.try_send(encode_set_center_chunk(nc.x, nc.z, comp));
             let _ = tx.try_send(encode_set_render_distance(vd, comp));
             if let Some(p) = guard.players.get_mut(&entity_id) {
-                p.yaw = rot.0;
-                p.pitch = rot.1;
+                crate::vanilla::player_move::send_teleport(p, [nx, ny, nz], rot, 0, comp);
             }
-            let _ = tx.try_send(encode_sync_player_position(3, nx, ny, nz, rot.0, rot.1, comp));
 
             if let Some(p) = guard.players.get_mut(&entity_id) {
                 p.use_item_start_tick = None;
@@ -1892,13 +1800,13 @@ impl TenantRuntime {
             let p = &guard.players[&entity_id];
             let mut out = vec![encode_player_abilities(crate::vanilla::player_sync::ability_flags(gm, p.flying), 0.05, 0.1, comp)];
             out.extend(self.level_info(&guard));
-            out.extend(self.player_info(&guard, p));
+            out.extend(self.player_info(&guard, p, true));
             out.extend(self.entity_packets(&guard, entity_id));
             for b in out {
                 let _ = tx.try_send(b);
             }
             let shown = crate::vanilla::player_sync::player_spawn_packets(p, comp);
-            for o in guard.players.values().filter(|o| o.entity_id != entity_id && o.dimension == target_dim) {
+            for o in guard.players.values().filter(|o| o.entity_id != entity_id && o.dimension == target_dim && o.sees(p)) {
                 for b in &shown {
                     let _ = o.tx.try_send(b.clone());
                 }
@@ -4090,6 +3998,25 @@ impl TenantRuntime {
             }
         }
 
+        // LivingEntity.hurtServer: hurt or death sound
+        if outcome.full_hit && !saved_by_totem {
+            let name = if outcome.died {
+                "entity.player.death"
+            } else {
+                let kind = crate::vanilla::damage_data::DAMAGE_SEMANTICS.get(damage_type as usize).map_or("", |d| d.0);
+                match kind {
+                    "in_fire" | "campfire" | "on_fire" | "lava" | "hot_floor" | "unattributed_fireball" | "fireball" => "entity.player.hurt_on_fire",
+                    "drown" => "entity.player.hurt_drown",
+                    "sweet_berry_bush" => "entity.player.hurt_sweet_berry_bush",
+                    "freeze" => "entity.player.hurt_freeze",
+                    _ => "entity.player.hurt",
+                }
+            };
+            let w = guard.world_for_mut(dim);
+            let pitch = (w.rand_f32() - w.rand_f32()) * 0.2 + 1.0;
+            self.player_sound(guard, target_eid, name, 7, 1.0, pitch, false);
+        }
+
         if outcome.died && !saved_by_totem {
             self.stop_riding(guard, target_eid);
             self.announce_death(guard, target_eid);
@@ -5891,64 +5818,47 @@ impl TenantRuntime {
                 else {
                     continue;
                 };
-                let foot_b = guard
-                    .world_for(dim)
-                    .map(|w| w.get_block(BlockPos::new(x.floor() as i32, y.floor() as i32, z.floor() as i32)))
-                    .unwrap_or(blocks::AIR);
-                let below_b = guard
-                    .world_for(dim)
-                    .map(|w| w.get_block(BlockPos::new(x.floor() as i32, (y - 0.1).floor() as i32, z.floor() as i32)))
-                    .unwrap_or(blocks::AIR);
-                let head_b = guard
-                    .world_for(dim)
-                    .map(|w| w.get_block(BlockPos::new(x.floor() as i32, (y + 1.5).floor() as i32, z.floor() as i32)))
-                    .unwrap_or(blocks::AIR);
-                let in_bubble_up = foot_b == blocks::BUBBLE_COLUMN_UP || head_b == blocks::BUBBLE_COLUMN_UP;
-                let in_bubble_down = foot_b == blocks::BUBBLE_COLUMN_DOWN || head_b == blocks::BUBBLE_COLUMN_DOWN;
-                let in_water = (blocks::is_water(head_b) || atomic_data::is_waterlogged(head_b))
-                    && !in_bubble_up
-                    && !in_bubble_down;
-                let in_lava = blocks::is_lava(foot_b) || blocks::is_lava(head_b);
-                let on_magma = below_b == blocks::MAGMA_BLOCK;
-                let void_y = guard.world_for(dim).map(|w| w.dimension.min_y() - 32).unwrap_or(-96) as f64;
+                let at_eyes = |g: &TenantInner| {
+                    let p = &g.players[&eid];
+                    let y = y + crate::vanilla::player_move::dims(p).2;
+                    g.world_for(dim).map_or(blocks::AIR, |w| w.get_block(BlockPos::new(x.floor() as i32, y.floor() as i32, z.floor() as i32)))
+                };
+                let (in_water, eyes) = self.water_contact(&guard, eid);
+                let eye_in_water = eyes && !blocks::is_bubble_column(at_eyes(&guard));
+                let in_lava = guard.world_for(dim).is_some_and(|w| {
+                    let b = crate::vanilla::player_move::bb(&guard.players[&eid]);
+                    atomic_world::physics::fluid_push(w, &b, &mut [0.0; 3], false, 0.0, false, true).touching
+                });
+                let in_wall = self.player_in_wall(&guard, &guard.players[&eid]);
+                let void_y = dim.min_y() as f64 - 64.0;
 
                 if let Some(p) = guard.players.get_mut(&eid) {
                     if p.portal_cooldown > 0 {
                         p.portal_cooldown -= 1;
                     }
-                    if in_bubble_up || in_bubble_down {
-                        // Bubble columns refill air supply & push player vertically!
-                        p.vitals.air_ticks = 300;
-                        if server_tick % 4 == 0 {
-                            let vy = if in_bubble_up { 0.65 } else { -0.35 };
-                            let _ = p.tx.try_send(encode_set_entity_motion(eid, 0.0, vy, 0.0, comp));
-                        }
-                    }
                     if y < void_y {
                         env_hits.push((eid, 4.0, damage_type_id::OUT_OF_WORLD));
-                    } else if on_magma && gm != 1 && !p.vitals.is_sneaking && server_tick % 10 == 0 {
-                        env_hits.push((eid, 1.0, damage_type_id::IN_FIRE));
+                    }
+                    if in_wall && !p.vitals.is_dead {
+                        env_hits.push((eid, 1.0, crate::vanilla::living::damage_id("in_wall")));
                     }
                     p.client_wait = p.client_wait.saturating_sub(1);
                     // Vanilla player tick (ServerPlayer.tick / baseTick / tickEffects / FoodData).
                     let max_health = crate::vanilla::living::player_max_health(p);
+                    let absorbing = !p.attributes.is_empty() || p.vitals.effects.has(crate::combat::effect_id::ABSORPTION);
+                    let max_absorption = if absorbing { crate::vanilla::living::player_attribute(p, "max_absorption") as f32 } else { 0.0 };
                     let env = crate::vanilla::living::TickEnv {
+                        max_absorption,
                         difficulty: diff,
                         natural_regen,
                         max_health,
-                        eye_in_water: in_water,
+                        eye_in_water,
+                        in_water,
                         in_lava,
                         invulnerable: gm == 1 || gm == 3,
                     };
                     for (dmg, dtype) in crate::vanilla::living::tick_player(&mut p.vitals, &env) {
                         env_hits.push((eid, dmg, dtype));
-                    }
-                    if in_lava && gm != 1 && gm != 3 {
-                        // LavaBlock.entityInside -> lavaHurt (after movement): ignite 15s + 4.0 lava.
-                        if !p.vitals.effects.has(crate::combat::effect_id::FIRE_RESISTANCE) {
-                            p.vitals.fire_ticks = p.vitals.fire_ticks.max(300);
-                        }
-                        env_hits.push((eid, 4.0, damage_type_id::LAVA));
                     }
                     // ServerPlayerGameMode.tick: dig progress / delayed destroy (lag-compensated)
                     if p.dig.delayed.is_some() || p.dig.destroying.is_some() {
@@ -6015,9 +5925,11 @@ impl TenantRuntime {
                     guard.pending_player_breaks.push((eid, pos));
                 }
             }
+            self.tick_deaths(&mut guard);
             for (eid, dmg, dtype) in env_hits {
                 self.damage_player_locked(&mut guard, eid, dmg, dtype, None, None);
             }
+            self.tick_player_moves(&mut guard);
             // ServerPlayer.tick: containerMenu.broadcastChanges()
             let viewer_ids: Vec<i32> = guard.players.iter().filter(|(_, p)| p.open_window.is_some()).map(|(e, _)| *e).collect();
             for veid in viewer_ids {
@@ -6469,6 +6381,7 @@ impl TenantRuntime {
 
         } // end runs_normally (sections 4-6)
         self.sync_players(&mut guard);
+        self.sync_waypoints(&mut guard);
         self.send_acks(&mut guard);
 
         if let Some(done) = guard.tick_rate.sprint_after_run() {

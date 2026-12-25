@@ -14,6 +14,8 @@ pub struct TickEnv {
     pub max_health: f32,
     /// Eyes in water (and not in a bubble column).
     pub eye_in_water: bool,
+    pub max_absorption: f32,
+    pub in_water: bool,
     pub in_lava: bool,
     /// Creative/spectator (`abilities.invulnerable`).
     pub invulnerable: bool,
@@ -73,7 +75,7 @@ pub fn tick_player(v: &mut PlayerVitals, env: &TickEnv) -> Vec<DamageRequest> {
     }
 
     // Entity.baseTick: water extinguishes, fire ticks.
-    if env.eye_in_water && v.fire_ticks > 0 {
+    if env.in_water && v.fire_ticks > 0 {
         v.fire_ticks = 0;
     }
     if v.fire_ticks > 0 {
@@ -132,12 +134,13 @@ pub fn tick_player(v: &mut PlayerVitals, env: &TickEnv) -> Vec<DamageRequest> {
                 _ => {}
             }
         }
-        if v.effects.count_down().contains(&effect_id::ABSORPTION) {
-            v.absorption = 0.0;
-        }
+        v.effects.count_down();
     }
 
-    // onAttributeUpdated(MAX_HEALTH): clamp health when max health dropped (e.g. health boost ended).
+    // onAttributeUpdated: clamp health and absorption when their maximum dropped.
+    if v.absorption > env.max_absorption {
+        v.absorption = env.max_absorption;
+    }
     if v.health > env.max_health {
         v.health = env.max_health;
     }
@@ -341,6 +344,10 @@ pub fn player_attributes(p: &crate::tenant::ConnectedPlayer) -> Vec<super::attri
     };
     if p.vitals.is_sprinting {
         add(attr::MOVEMENT_SPEED, "sprinting", 0.3f32 as f64, Op::AddMultipliedTotal);
+    }
+    if p.moves.frozen > 0 {
+        let amount = -0.05f32 * (p.moves.frozen.min(140) as f32 / 140.0);
+        add(attr::MOVEMENT_SPEED, "powder_snow", amount as f64, Op::AddValue);
     }
     if p.gamemode == 1 {
         add(attr::BLOCK_INTERACTION_RANGE, "creative_mode_block_range", 0.5, Op::AddValue);

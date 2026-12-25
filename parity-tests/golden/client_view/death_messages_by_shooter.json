@@ -1,0 +1,131 @@
+{
+  "category": "client_view",
+  "checks": {
+    "arrow": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.notfound.entity"
+      ]
+    },
+    "bad_respawn_point": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.notfound.entity"
+      ]
+    },
+    "cactus": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.notfound.entity"
+      ]
+    },
+    "explosion": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.notfound.entity"
+      ]
+    },
+    "fall": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.notfound.entity"
+      ]
+    },
+    "fireball": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.notfound.entity"
+      ]
+    },
+    "indirect_magic": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.notfound.entity"
+      ]
+    },
+    "mob_attack": {
+      "kind": "exact",
+      "value": [
+        "death.attack.mob(OracleA, Bob)",
+        "commands.damage.success(1000.0, OracleA)"
+      ]
+    },
+    "mob_projectile": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.notfound.entity"
+      ]
+    },
+    "player_explosion": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.notfound.entity"
+      ]
+    },
+    "sonic_boom": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.notfound.entity"
+      ]
+    },
+    "spit": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.notfound.entity"
+      ]
+    },
+    "sting": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.notfound.entity"
+      ]
+    },
+    "thorns": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.notfound.entity"
+      ]
+    },
+    "thrown": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.notfound.entity"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "trident": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.notfound.entity"
+      ]
+    },
+    "unattributed_fireball": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.notfound.entity"
+      ]
+    },
+    "wind_charge": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.notfound.entity"
+      ]
+    },
+    "wither_skull": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.notfound.entity"
+      ]
+    }
+  },
+  "content_sha256": "fb54afe1eec174d5168a3c36773b67afc9a0b7fe4ae8712a04311752b2a4f022",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T08:14:08.359236+00:00",
+  "scenario_id": "death_messages_by_shooter",
+  "scenario_sha256": "cf79d2f54a4ab0760d2083ef337338a2a153299bead3ff7b5594bb427e79adbe",
+  "schema_version": 1
+}

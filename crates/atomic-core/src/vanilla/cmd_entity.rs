@@ -112,6 +112,7 @@ impl TenantRuntime {
         e: &EntityView,
         pos: (f64, f64, f64),
         rot: Option<(f32, f32)>,
+        rel: u32,
     ) {
         let comp = self.compression;
         match e.kind {
@@ -123,15 +124,23 @@ impl TenantRuntime {
             }
             EntityKind::Player => {
                 if let Some(p) = g.players.get_mut(&e.eid) {
-                    p.x = pos.0;
-                    p.y = pos.1;
-                    p.z = pos.2;
-                    if let Some((yaw, pitch)) = rot {
-                        p.yaw = yaw;
-                        p.pitch = pitch;
-                    }
-                    let _ = p.tx.try_send(encode_sync_player_position(2, pos.0, pos.1, pos.2, p.yaw, p.pitch, comp));
+                    use super::player_move::{relative as r, send_teleport};
+                    let pick = |v: f64, own: f64, bit: u32| if rel & bit != 0 { v - own } else { v };
+                    let to = [pick(pos.0, p.x, r::X), pick(pos.1, p.y, r::Y), pick(pos.2, p.z, r::Z)];
+                    let (to_rot, bits) = match rot {
+                        Some((y, x)) => (
+                            (
+                                if rel & r::Y_ROT != 0 { crate::mob::wrap_degrees(y - p.yaw) } else { y },
+                                if rel & r::X_ROT != 0 { crate::mob::wrap_degrees(x - p.pitch) } else { x },
+                            ),
+                            rel,
+                        ),
+                        None => ((0.0, 0.0), rel | r::Y_ROT | r::X_ROT),
+                    };
+                    send_teleport(p, to, to_rot, bits, comp);
+                    p.on_ground = true;
                 }
+                self.follow_player(g, e.eid);
             }
             _ => {
                 let mut yaw_out = rot.map(|r| r.0).unwrap_or(0.0);
@@ -294,7 +303,7 @@ impl TenantRuntime {
                 None
             };
             for t in &targets {
-                self.teleport_entity_locked(g, t, d.pos, rot);
+                self.teleport_entity_locked(g, t, d.pos, rot, 0);
             }
             let msg = if targets.len() == 1 {
                 Text::tr("commands.teleport.success.entity.single", vec![targets[0].display_name(), d.display_name()])
@@ -333,8 +342,18 @@ impl TenantRuntime {
         } else {
             None
         };
+        // TeleportCommand.getRelatives
+        let rel = {
+            use super::player_move::relative as r;
+            let is = |i: usize| rest.get(i).is_some_and(|s| s.starts_with(['~', '^']));
+            let mut b = 0;
+            for (i, bits) in [(0, r::X | r::DELTA_X), (1, r::Y | r::DELTA_Y), (2, r::Z | r::DELTA_Z), (3, r::Y_ROT), (4, r::X_ROT)] {
+                b |= if is(i) { bits } else { 0 };
+            }
+            b
+        };
         for t in &targets {
-            self.teleport_entity_locked(g, t, pos, rot);
+            self.teleport_entity_locked(g, t, pos, rot, rel);
         }
         let msg = if targets.len() == 1 {
             Text::tr(

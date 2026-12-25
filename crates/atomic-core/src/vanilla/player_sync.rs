@@ -41,6 +41,20 @@ pub struct PlayerSent {
     attr_key: u64,
 }
 
+impl ConnectedPlayer {
+    /// `ServerPlayer.broadcastToPlayer`: spectators are only visible to each other.
+    pub fn sees(&self, other: &ConnectedPlayer) -> bool {
+        (self.gamemode == 3 || other.gamemode != 3) && other.vitals.death_time < 20 && self.vitals.death_time < 20
+    }
+}
+
+impl PlayerSent {
+    /// Clients were told of frost before, so they need to know when it is gone.
+    fn froze(&self) -> bool {
+        self.moves.data.entries().iter().any(|e| e.0 == 7)
+    }
+}
+
 /// Keep-alive and round trip time.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Ping {
@@ -80,8 +94,11 @@ fn player_meta(p: &ConnectedPlayer) -> Meta {
     o.add(0, meta::BYTE, flags);
     o.add(1, meta::INT, v.air_ticks as i32);
     o.add(6, POSE, if p.sleep.bed.is_some() { 2 } else { p.pose as i32 });
-    let using = p.use_item_start_tick.is_some();
-    o.add(8, meta::BYTE, using as i32 | ((using && p.use_hand == 1) as i32) << 1);
+    if p.moves.frozen > 0 || p.sent.froze() {
+        o.add(7, meta::INT, p.moves.frozen);
+    }
+    // The hand bit stays as it was when the item is put down.
+    o.add(8, meta::BYTE, p.use_item_start_tick.is_some() as i32 | ((p.use_hand == 1) as i32) << 1);
     o.add(9, meta::FLOAT, v.health.max(0.0).to_bits() as i32);
     if p.gamemode != 3 {
         meta::add_effects(&mut o, &v.effects);
@@ -142,7 +159,7 @@ fn synced_attributes(p: &ConnectedPlayer) -> Vec<AttrOverride> {
 /// Changes whenever [`synced_attributes`] may (equipment aside).
 fn attribute_key(p: &ConnectedPlayer) -> u64 {
     let mut h = rustc_hash::FxHasher::default();
-    (p.vitals.is_sprinting, p.gamemode == 1).hash(&mut h);
+    (p.vitals.is_sprinting, p.gamemode == 1, p.moves.frozen.min(140)).hash(&mut h);
     p.vitals.effects.list.iter().for_each(|e| (e.effect_id, e.amplifier).hash(&mut h));
     for o in &p.attributes {
         (o.attr, o.base.map(f64::to_bits)).hash(&mut h);
@@ -174,10 +191,10 @@ pub fn player_spawn_packets(p: &ConnectedPlayer, comp: Option<usize>) -> Vec<Byt
 }
 
 /// Entity data and attributes of a player for its own client (`refreshEntityData`).
-pub fn own_data(p: &ConnectedPlayer, comp: Option<usize>) -> Vec<Bytes> {
+pub fn own_data(p: &ConnectedPlayer, all: bool, comp: Option<usize>) -> Vec<Bytes> {
     let m = player_meta(p);
     let mut out = vec![at::encode_attributes(p.entity_id, AttrHolder::Player, &synced_attributes(p), comp)];
-    out.extend(data_packet(p, m.entries().iter().filter(|e| e.2 != default_of(e.0)), comp));
+    out.extend(data_packet(p, m.entries().iter().filter(|e| all || e.2 != default_of(e.0)), comp));
     out
 }
 
@@ -258,6 +275,7 @@ impl TenantRuntime {
                 all.extend(data_packet(p, data.entries().iter().enumerate().filter(|(k, e)| old.entries().get(*k) != Some(*e)).map(|(_, e)| e), comp));
                 sent.moves.data = data;
             }
+            let mut max_health_changed = false;
             let worn = equipment::of_player(p);
             let key = attribute_key(p);
             if key != sent.attr_key || worn != sent.equipment {
@@ -271,20 +289,32 @@ impl TenantRuntime {
                 if !diff.is_empty() {
                     all.push(at::encode_attributes(eid, AttrHolder::Player, &diff, comp));
                 }
+                max_health_changed = diff.iter().any(|o| o.attr == attr::MAX_HEALTH);
                 sent.attributes = list;
                 sent.attr_key = key;
             }
+            let mut sounds: Vec<&'static str> = Vec::new();
             if worn != sent.equipment {
-                if watched {
-                    let l: Vec<(u8, ItemStack)> =
-                        (0..6).filter(|k| worn[*k] != sent.equipment[*k]).map(|k| (k as u8, worn[k])).collect();
+                let old = sent.equipment;
+                let mut changed: Vec<usize> = (0..6).filter(|k| worn[*k] != old[*k]).collect();
+                if !first && p.gamemode != 3 {
+                    let new = |k: &&usize| (worn[**k].item_id, worn[**k].enchant_bits) != (old[**k].item_id, old[**k].enchant_bits);
+                    sounds.extend(changed.iter().filter(new).filter_map(|k| equipment::equip_sound(&worn[*k], *k)));
+                }
+                if worn[0] != old[0] && worn[1] != old[1] && worn[0] == old[1] && worn[1] == old[0] {
+                    // handleHandSwap
+                    others.push(encode_entity_event(eid, 55, comp));
+                    changed.retain(|k| *k > 1);
+                }
+                if watched && !changed.is_empty() {
+                    let l: Vec<(u8, ItemStack)> = changed.iter().map(|k| (*k as u8, worn[*k])).collect();
                     others.push(encode_equipment(eid, &l, comp));
                 }
                 sent.equipment = worn;
             }
             sent.ticks = sent.ticks.wrapping_add(1).max(1);
-            let dim = p.dimension;
-            for o in g.players.values().filter(|o| o.dimension == dim) {
+            let (dim, at) = (p.dimension, (p.x, p.y, p.z));
+            for o in g.players.values().filter(|o| o.dimension == dim && (o.entity_id == eid || o.sees(p))) {
                 let mine = others.iter().filter(|_| o.entity_id != eid);
                 for b in mine.chain(&all) {
                     let _ = o.tx.try_send(b.clone());
@@ -292,6 +322,12 @@ impl TenantRuntime {
             }
             if let Some(p) = g.players.get_mut(&eid) {
                 p.sent = sent;
+                if max_health_changed {
+                    p.vitals.sent_health.1 = -1;
+                }
+            }
+            for s in sounds {
+                g.play_sound(dim, at, s, 7, 1.0, 1.0, None, comp);
             }
         }
     }
@@ -317,6 +353,7 @@ impl TenantRuntime {
     pub(crate) fn set_gamemode(&self, g: &mut TenantInner, eid: i32, mode: u8) -> bool {
         let comp = self.compression();
         let Some(p) = g.players.get_mut(&eid).filter(|p| p.gamemode != mode) else { return false };
+        let (dim, was_spectator) = (p.dimension, p.gamemode == 3);
         p.prev_gamemode = p.gamemode as i8;
         p.gamemode = mode;
         p.flying = mode == 3 || p.flying && mode == 1;
@@ -329,6 +366,25 @@ impl TenantRuntime {
         let _ = g.players[&eid].tx.try_send(encode_game_event(3, mode as f32, comp));
         if mode == 3 {
             self.stop_riding(g, eid);
+        }
+        if was_spectator != (mode == 3) {
+            let p = &g.players[&eid];
+            let shown = player_spawn_packets(p, comp);
+            for o in g.players.values().filter(|o| o.entity_id != eid && o.dimension == dim) {
+                // Others come into or out of sight of each other.
+                if o.gamemode != 3 {
+                    let pkts = if mode == 3 { vec![encode_remove_entities(&[eid], comp)] } else { shown.clone() };
+                    for b in pkts {
+                        let _ = o.tx.try_send(b);
+                    }
+                } else if mode == 3 {
+                    for b in player_spawn_packets(o, comp) {
+                        let _ = p.tx.try_send(b);
+                    }
+                } else {
+                    let _ = p.tx.try_send(encode_remove_entities(&[o.entity_id], comp));
+                }
+            }
         }
         true
     }

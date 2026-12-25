@@ -6,6 +6,7 @@ from harness.dsl import Scenario
 
 from .blocks import get_scenarios as get_blocks
 from .combat import get_scenarios as get_combat
+from .client_view import get_scenarios as get_client_view
 from .command_output import get_scenarios as get_command_output
 from .commands import get_scenarios as get_commands
 from .crafting import get_scenarios as get_crafting
@@ -36,6 +37,7 @@ def get_handwritten_scenarios() -> list[Scenario]:
     out.extend(get_persistence())
     out.extend(get_commands())
     out.extend(get_command_output())
+    out.extend(get_client_view())
     out.extend(get_loot())
     out.extend(get_mob_physics())
     return out

@@ -1,0 +1,227 @@
+{
+  "category": "client_view",
+  "checks": {
+    "client_options": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "data": {
+            "B": {
+              "17": "0:3f",
+              "18": "0:00"
+            }
+          },
+          "events": [
+            [
+              "player_info",
+              128,
+              19
+            ]
+          ]
+        },
+        "watcher": {
+          "data": {
+            "B": {
+              "17": "0:3f",
+              "18": "0:00"
+            }
+          },
+          "events": [
+            [
+              "player_info",
+              128,
+              19
+            ]
+          ]
+        }
+      }
+    },
+    "sneak": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "data": {
+            "B": {
+              "0": "0:02",
+              "6": "21:05"
+            }
+          },
+          "events": []
+        },
+        "watcher": {
+          "data": {
+            "B": {
+              "0": "0:02",
+              "6": "21:05"
+            }
+          },
+          "events": [],
+          "own": {
+            "waypoints": {
+              "ba114a1d-e9cd-3c0f-9329-3719f41fd3c1": "gone"
+            }
+          }
+        }
+      }
+    },
+    "sprint": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "attributes": {
+            "B": {
+              "22": [
+                0.1,
+                [
+                  [
+                    "minecraft:sprinting",
+                    0.3,
+                    2
+                  ]
+                ]
+              ]
+            }
+          },
+          "data": {
+            "B": {
+              "0": "0:08"
+            }
+          },
+          "events": []
+        },
+        "watcher": {
+          "attributes": {
+            "B": {
+              "22": [
+                0.1,
+                [
+                  [
+                    "minecraft:sprinting",
+                    0.3,
+                    2
+                  ]
+                ]
+              ]
+            }
+          },
+          "data": {
+            "B": {
+              "0": "0:08"
+            }
+          },
+          "events": []
+        }
+      }
+    },
+    "stand": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "data": {
+            "B": {
+              "0": "0:00",
+              "6": "21:00"
+            }
+          },
+          "events": []
+        },
+        "watcher": {
+          "data": {
+            "B": {
+              "0": "0:00",
+              "6": "21:00"
+            }
+          },
+          "events": [],
+          "own": {
+            "waypoints": {
+              "ba114a1d-e9cd-3c0f-9329-3719f41fd3c1": "116d696e6563726166743a64656661756c740001a3017803"
+            }
+          }
+        }
+      }
+    },
+    "stop_sprint": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "attributes": {
+            "B": {
+              "22": [
+                0.1,
+                []
+              ]
+            }
+          },
+          "data": {
+            "B": {
+              "0": "0:00"
+            }
+          },
+          "events": []
+        },
+        "watcher": {
+          "attributes": {
+            "B": {
+              "22": [
+                0.1,
+                []
+              ]
+            }
+          },
+          "data": {
+            "B": {
+              "0": "0:00"
+            }
+          },
+          "events": []
+        }
+      }
+    },
+    "swing": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "events": []
+        },
+        "watcher": {
+          "events": [
+            [
+              "animate",
+              "B",
+              "00"
+            ]
+          ]
+        }
+      }
+    },
+    "swing_off_hand": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "events": []
+        },
+        "watcher": {
+          "events": [
+            [
+              "animate",
+              "B",
+              "03"
+            ]
+          ]
+        }
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "0dd854920ee7fa97ce10a01e4b2c035e89bdcfbc0f37cf74baf5ab87490e2a47",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T08:14:08.342352+00:00",
+  "scenario_id": "client_view_poses",
+  "scenario_sha256": "4454104acd18851bd94ef0425efe9d7a64151e9f9dddd5fa7e8e34571eb00a47",
+  "schema_version": 1
+}

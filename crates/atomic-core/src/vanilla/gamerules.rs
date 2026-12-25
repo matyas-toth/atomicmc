@@ -104,6 +104,7 @@ pub mod rule {
     pub const LAVA_SOURCE_CONVERSION: usize = 48;
     pub const DO_VINES_SPREAD: usize = 50;
     pub const TNT_EXPLODES: usize = 54;
+    pub const LOCATOR_BAR: usize = 55;
 }
 
 #[derive(Debug, Clone)]

@@ -65,10 +65,20 @@ def run(mod, target, port):
         srv.start(timeout=240.0)
         srv.tenant_host = "probe.parity.local"
         bot = ProtocolClient.connect("127.0.0.1", port, username="OracleA", virtual_host=srv.tenant_host, view_distance=4)
-        ctx = ScenarioContext(srv, bot, None, (160, 120, 0), sc)
         bot.drain(1.5)
+        bot2 = None
+        if getattr(mod, "TWO", False):
+            tap.mark("second player joins")
+            bot2 = ProtocolClient.connect("127.0.0.1", port, username="OracleB", virtual_host=srv.tenant_host, view_distance=4)
+            bot2.drain(0.5)
+            bot.drain(0.5)
+        ctx = ScenarioContext(srv, bot, bot2, (160, 120, 0), sc)
         mod.probe(ctx, tap.mark)
         bot.drain(0.3)
+        if bot2:
+            tap.mark("second player leaves")
+            bot2.close()
+            bot.drain(0.5)
         bot.close()
         return tap.sections
     finally:

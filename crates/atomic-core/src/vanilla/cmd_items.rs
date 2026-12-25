@@ -108,13 +108,24 @@ pub fn parse_item_arg(s: &str) -> Result<ItemStack, Text> {
     Ok(stack)
 }
 
-/// `ItemStack.getDisplayName()` flattened: `[<hover name>]`.
+/// `ItemStack.getDisplayName()`: `[<hover name>]`.
 pub fn item_display(stack: &ItemStack) -> Text {
     let name = match stack.custom_name() {
-        Some(n) => Text::lit(n),
-        None => Text::tr(item_description_id(stack.item_id), vec![]),
+        Some(n) => Text::Concat(vec![Text::lit(n)]).flag("italic"),
+        None => Text::Concat(vec![Text::tr(item_description_id(stack.item_id), vec![])]),
     };
-    Text::tr("chat.square_brackets", vec![name])
+    let shown = Text::tr("chat.square_brackets", vec![name]);
+    if stack.is_empty() {
+        return shown;
+    }
+    let nbt = super::entity_nbt::item_nbt(stack);
+    let components = nbt.get("components").filter(|c| !matches!(c, super::nbt::Tag::Compound(c) if c.is_empty())).map(|c| {
+        let mut b = Vec::new();
+        c.write_payload(&mut b);
+        b
+    });
+    let id = format!("minecraft:{}", atomic_protocol::items::item_name(stack.item_id));
+    shown.color(super::equipment::rarity_color(stack)).hover_item(&id, stack.count as i32, components.as_deref())
 }
 
 /// Resolve a vanilla `SlotArgument` for a player to AtomicMC slot storage.

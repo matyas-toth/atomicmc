@@ -1,0 +1,295 @@
+{
+  "category": "client_view",
+  "checks": {
+    "far": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "events": []
+        },
+        "watcher": {
+          "events": [
+            [
+              "sound",
+              1451,
+              7,
+              [
+                167.5,
+                120.0,
+                6.5
+              ],
+              0.15
+            ]
+          ],
+          "own": {
+            "waypoints": {
+              "ba114a1d-e9cd-3c0f-9329-3719f41fd3c1": "116d696e6563726166743a64656661756c740001a7017806"
+            }
+          },
+          "state": {
+            "B": {
+              "pos": [
+                167.5,
+                120.0,
+                6.5
+              ]
+            }
+          }
+        }
+      }
+    },
+    "jump": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "events": []
+        },
+        "watcher": {
+          "events": [],
+          "state": {
+            "B": {
+              "ground": false,
+              "pos": [
+                164.0,
+                120.42,
+                3.5
+              ]
+            }
+          }
+        }
+      }
+    },
+    "land": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "events": []
+        },
+        "watcher": {
+          "events": [],
+          "state": {
+            "B": {
+              "ground": true,
+              "pos": [
+                164.0,
+                120.0,
+                3.5
+              ]
+            }
+          }
+        }
+      }
+    },
+    "teleport": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "events": [
+            [
+              "chat",
+              {
+                "color": "gray",
+                "italic": "1",
+                "translate": "chat.type.admin",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleA"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleA"
+                    },
+                    "insertion": "OracleA",
+                    "text": "OracleA"
+                  },
+                  {
+                    "translate": "commands.teleport.success.location.single",
+                    "with": [
+                      {
+                        "click_event": {
+                          "action": "suggest_command",
+                          "command": "/tell OracleB"
+                        },
+                        "hover_event": {
+                          "action": "show_entity",
+                          "id": "minecraft:player",
+                          "name": "OracleB"
+                        },
+                        "insertion": "OracleB",
+                        "text": "OracleB"
+                      },
+                      "166.500000",
+                      "120.000000",
+                      "0.500000"
+                    ]
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "player_position",
+              "bff00000000000000000000000000000c0180000000000000000000000000000000000000000000000000000000000004120000041a00000000000e7"
+            ]
+          ]
+        },
+        "watcher": {
+          "events": [
+            [
+              "chat",
+              {
+                "translate": "commands.teleport.success.location.single",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleB"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleB"
+                    },
+                    "insertion": "OracleB",
+                    "text": "OracleB"
+                  },
+                  "166.500000",
+                  "120.000000",
+                  "0.500000"
+                ]
+              },
+              false
+            ],
+            [
+              "sound",
+              1451,
+              7,
+              [
+                166.5,
+                120.0,
+                0.5
+              ],
+              0.15
+            ],
+            [
+              "sound",
+              1451,
+              7,
+              [
+                167.5,
+                120.0,
+                1.375
+              ],
+              0.15
+            ],
+            [
+              "sound",
+              1451,
+              7,
+              [
+                168.375,
+                120.0,
+                2.125
+              ],
+              0.15
+            ],
+            [
+              "sound",
+              1451,
+              7,
+              [
+                170.0,
+                120.0,
+                3.5
+              ],
+              0.15
+            ]
+          ],
+          "own": {
+            "waypoints": {
+              "ba114a1d-e9cd-3c0f-9329-3719f41fd3c1": "116d696e6563726166743a64656661756c740001a6017800"
+            }
+          },
+          "state": {
+            "B": {
+              "head": 7,
+              "pos": [
+                166.5,
+                120.0,
+                0.5
+              ],
+              "rot": [
+                7,
+                14
+              ]
+            }
+          }
+        }
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "turn": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "events": []
+        },
+        "watcher": {
+          "events": [],
+          "state": {
+            "B": {
+              "head": 64,
+              "rot": [
+                64,
+                14
+              ]
+            }
+          }
+        }
+      }
+    },
+    "walk": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "events": []
+        },
+        "watcher": {
+          "events": [],
+          "own": {
+            "waypoints": {
+              "ba114a1d-e9cd-3c0f-9329-3719f41fd3c1": "116d696e6563726166743a64656661756c740001a4017803"
+            }
+          },
+          "state": {
+            "B": {
+              "head": 32,
+              "pos": [
+                164.0,
+                120.0,
+                3.5
+              ],
+              "rot": [
+                32,
+                7
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "content_sha256": "08d1a83b6fddad334c6ba13c514d392fc3d9a0a0dbf4040ff66d0c3832f292b6",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T08:14:08.341352+00:00",
+  "scenario_id": "client_view_movement",
+  "scenario_sha256": "dc7effa0ffaa3a2a514abc48aa3229fd146819c62a4814d77d8b7ab969348e2b",
+  "schema_version": 1
+}
