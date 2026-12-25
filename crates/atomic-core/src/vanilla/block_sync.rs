@@ -25,7 +25,7 @@ fn update_tag(g: &TenantInner, dim: Dimension, pos: BlockPos, state: u16) -> Opt
         n if n.ends_with("_bed") => Some(&[]),
         "beacon" | "conduit" | "creaking_heart" | "end_gateway" | "jigsaw" | "structure_block" | "test_block" => None,
         "spawner" => None,
-        "suspicious_sand" | "suspicious_gravel" => Some(&["item", "hit_direction"]),
+        "suspicious_sand" | "suspicious_gravel" => Some(&["item"]),
         "campfire" | "soul_campfire" => Some(&["Items"]),
         "decorated_pot" => Some(&["sherds"]),
         "trial_spawner" => Some(&["spawn_data"]),
@@ -38,6 +38,9 @@ fn update_tag(g: &TenantInner, dim: Dimension, pos: BlockPos, state: u16) -> Opt
     });
     if let Some(keys) = keys {
         c.0.retain(|(k, _)| keys.contains(&k.as_str()));
+    }
+    if let Some(face) = g.block_entities.brushing.get(&(dim, pos)).and_then(|b| b.face) {
+        c.put("hit_direction", Tag::Int(face as i32));
     }
     Some(c)
 }

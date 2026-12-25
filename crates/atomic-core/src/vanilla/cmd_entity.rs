@@ -420,13 +420,13 @@ impl TenantRuntime {
         for t in &targets {
             match t.kind {
                 EntityKind::Player => {
-                    self.damage_player_locked(g, t.eid, f32::MAX, GENERIC_KILL, None, None);
+                    self.damage_player_locked(g, t.eid, f32::MAX, GENERIC_KILL, None);
                 }
                 EntityKind::Mob => {
                     if let Some(idx) = g.mobs.iter().position(|m| m.entity_id == t.eid) {
                         let seed = g.meta.world_age as u64 ^ (t.eid as u64).wrapping_mul(0x9E37_79B9);
                         // LivingEntity.kill: endless damage that nothing withstands
-                        self.hurt_mob_at(g, idx, f32::MAX, GENERIC_KILL, None);
+                        self.hurt_mob_at(g, idx, f32::MAX, GENERIC_KILL, &super::player_hurt::Blame::default());
                         self.kill_mob_locked(g, idx, None, 0, seed, interner);
                     }
                 }

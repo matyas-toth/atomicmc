@@ -1,0 +1,406 @@
+{
+  "category": "hurting",
+  "checks": {
+    "anvil": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:falling_anvil",
+          null,
+          null
+        ],
+        [
+          "animation"
+        ],
+        [
+          "motion",
+          "any",
+          0.361,
+          0.4
+        ],
+        [
+          "health",
+          14.78,
+          20
+        ]
+      ]
+    },
+    "anvil_worn": {
+      "kind": "exact",
+      "value": [
+        5,
+        2,
+        2,
+        2
+      ]
+    },
+    "block": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:falling_block",
+          null,
+          null
+        ],
+        [
+          "animation"
+        ],
+        [
+          "motion",
+          "any",
+          0.361,
+          0.4
+        ],
+        [
+          "health",
+          16.88,
+          20
+        ]
+      ]
+    },
+    "block_worn": {
+      "kind": "exact",
+      "value": [
+        3,
+        1,
+        1,
+        1
+      ]
+    },
+    "explosion": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:explosion",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          12.4,
+          20
+        ]
+      ]
+    },
+    "explosion_worn": {
+      "kind": "exact",
+      "value": [
+        2,
+        2,
+        2,
+        2
+      ]
+    },
+    "fall": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:fall",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          12.0,
+          20
+        ]
+      ]
+    },
+    "fall_worn": {
+      "kind": "exact",
+      "value": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fire": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:in_fire",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.5,
+          20
+        ]
+      ]
+    },
+    "fire_netherite": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:in_fire",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          18.8,
+          20
+        ]
+      ]
+    },
+    "fire_netherite_worn": {
+      "kind": "exact",
+      "value": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "fire_worn": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "freeze": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:freeze",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          16.0,
+          20
+        ]
+      ]
+    },
+    "freeze_worn": {
+      "kind": "exact",
+      "value": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "huge": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "animation",
+          0.0
+        ],
+        [
+          "event",
+          3
+        ],
+        [
+          "motion",
+          -0.4,
+          0.361,
+          0.0
+        ],
+        [
+          "health",
+          0.0,
+          20
+        ]
+      ]
+    },
+    "huge_worn": {
+      "kind": "exact",
+      "value": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "lava_netherite": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:lava",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.552,
+          20
+        ]
+      ]
+    },
+    "lava_netherite_worn": {
+      "kind": "exact",
+      "value": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "magic": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:magic",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          15.0,
+          20
+        ]
+      ]
+    },
+    "magic_worn": {
+      "kind": "exact",
+      "value": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "strong": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "animation",
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.361,
+          0.0
+        ],
+        [
+          "health",
+          15.71,
+          20
+        ]
+      ]
+    },
+    "strong_worn": {
+      "kind": "exact",
+      "value": [
+        3,
+        3,
+        3,
+        3
+      ]
+    },
+    "weak": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "animation",
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.361,
+          0.0
+        ],
+        [
+          "health",
+          19.79,
+          20
+        ]
+      ]
+    },
+    "weak_worn": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ]
+    }
+  },
+  "content_sha256": "5db75806ffb663e691f909f08aa1ab8051d27027730c12b2848495809c565334",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T23:19:37.434481+00:00",
+  "scenario_id": "hurt_armor",
+  "scenario_sha256": "b32bf5cce25916856282ee7fe931a65b187e483e965b6e1af879862e28579f02",
+  "schema_version": 1
+}

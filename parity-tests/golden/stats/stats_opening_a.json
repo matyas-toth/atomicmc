@@ -1,0 +1,120 @@
+{
+  "category": "stats",
+  "checks": {
+    "barrel": {
+      "kind": "exact",
+      "value": {
+        "custom:open_barrel": 1
+      }
+    },
+    "beacon": {
+      "kind": "exact",
+      "value": {
+        "custom:interact_with_beacon": 1
+      }
+    },
+    "blast_furnace": {
+      "kind": "exact",
+      "value": {
+        "custom:interact_with_blast_furnace": 1
+      }
+    },
+    "brewing_stand": {
+      "kind": "exact",
+      "value": {
+        "custom:interact_with_brewingstand": 1
+      }
+    },
+    "cartography_table": {
+      "kind": "exact",
+      "value": {
+        "custom:interact_with_cartography_table": 1
+      }
+    },
+    "chest": {
+      "kind": "exact",
+      "value": {
+        "custom:open_chest": 1
+      }
+    },
+    "crafting_table": {
+      "kind": "exact",
+      "value": {
+        "custom:interact_with_crafting_table": 1
+      }
+    },
+    "dispenser": {
+      "kind": "exact",
+      "value": {
+        "custom:inspect_dispenser": 1
+      }
+    },
+    "dropper": {
+      "kind": "exact",
+      "value": {
+        "custom:inspect_dropper": 1
+      }
+    },
+    "ender_chest": {
+      "kind": "exact",
+      "value": {
+        "custom:open_enderchest": 1
+      }
+    },
+    "furnace": {
+      "kind": "exact",
+      "value": {
+        "custom:interact_with_furnace": 1
+      }
+    },
+    "grindstone": {
+      "kind": "exact",
+      "value": {
+        "custom:interact_with_grindstone": 1
+      }
+    },
+    "hopper": {
+      "kind": "exact",
+      "value": {
+        "custom:inspect_hopper": 1
+      }
+    },
+    "loom": {
+      "kind": "exact",
+      "value": {
+        "custom:interact_with_loom": 1
+      }
+    },
+    "shulker_box": {
+      "kind": "exact",
+      "value": {
+        "custom:open_shulker_box": 1
+      }
+    },
+    "smoker": {
+      "kind": "exact",
+      "value": {
+        "custom:interact_with_smoker": 1
+      }
+    },
+    "stonecutter": {
+      "kind": "exact",
+      "value": {
+        "custom:interact_with_stonecutter": 1
+      }
+    },
+    "trapped_chest": {
+      "kind": "exact",
+      "value": {
+        "custom:trigger_trapped_chest": 1
+      }
+    }
+  },
+  "content_sha256": "4ad5d1c7c7f7e4fcc78357ed42157f3fb00d7a19fc394c3c7ac7ac0060e2c80b",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T23:19:37.415482+00:00",
+  "scenario_id": "stats_opening_a",
+  "scenario_sha256": "a185b8e9236ba50ccbee3cea7d2b1c2eb0670ad86f94ac31fe9ef65dab0c1ea5",
+  "schema_version": 1
+}

@@ -21,6 +21,11 @@ fn one(name: &str) -> ItemStack {
 fn clone_item(st: u16) -> ItemStack {
     let d = atomic_data::block_def_for_state(st);
     let name = d.name;
+    if name == "light" {
+        let mut s = one(name);
+        s.set_component("block_state", &format!("{{\"level\":\"{}\"}}", get_property(st, "level").unwrap_or("15")));
+        return s;
+    }
     let other = match name {
         "bamboo_sapling" => "bamboo",
         "big_dripleaf_stem" => "big_dripleaf",
@@ -170,7 +175,10 @@ impl TenantRuntime {
         let g = &mut *self.inner.lock();
         let Some(p) = g.players.get(&eid).filter(|p| g.is_op(&p.username)) else { return };
         let found: Option<Compound> = match (block, entity) {
-            (Some(pos), _) => be_nbt(g, p.dimension, pos),
+            (Some(pos), _) => be_nbt(g, p.dimension, pos).map(|mut c| {
+                c.0.retain(|(k, _)| !matches!(k.as_str(), "id" | "x" | "y" | "z"));
+                c
+            }),
             (_, Some(id)) => match g.entity_view(id) {
                 Some(v) => Some(g.entity_nbt(&v, false)),
                 None => return,

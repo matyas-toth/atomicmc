@@ -1,5 +1,6 @@
 //! Damage, death and despawning of mobs.
 
+use crate::vanilla::player_hurt::Blame;
 use super::{attribute, index_of, Cx, Rng};
 use crate::combat::effect_id;
 use crate::mob_ai::{MobExtra, WorldMob};
@@ -117,12 +118,13 @@ impl TenantRuntime {
     }
 
     /// `LivingEntity.hurtServer` on `g.mobs[idx]` (the caller handles death): i-frames, armor, the
-    /// damage event and the knockback away from `attacker = (eid, x, z)` on a fresh hit.
-    pub(crate) fn hurt_mob_at(&self, g: &mut TenantInner, idx: usize, amount: f32, dtype: i32, attacker: Option<(i32, f64, f64)>) -> MobHurt {
+    /// damage event and the knockback on a fresh hit.
+    pub(crate) fn hurt_mob_at(&self, g: &mut TenantInner, idx: usize, amount: f32, dtype: i32, from: &Blame) -> MobHurt {
+        let attacker = from.by;
         let none = MobHurt::default();
         let tags = damage_tags(dtype);
         if armor_stand::is_stand(&g.mobs[idx]) {
-            return self.hurt_stand(g, idx, tags, attacker.map(|a| a.0));
+            return self.hurt_stand(g, idx, tags, attacker);
         }
         let is = |t: u64| tags & t != 0;
         let on_ground = mob_on_ground(g, idx);
@@ -201,7 +203,7 @@ impl TenantRuntime {
         let eid = m.entity_id;
         m.last_damage = Some((dtype, now));
         // resolveMobResponsibleForDamage, resolvePlayerResponsibleForDamage
-        if let Some((a, ..)) = attacker {
+        if let Some(a) = attacker {
             if !is(tag::NO_ANGER) && !(name == "warden" && dtype == crate::vanilla::living::damage_id("sonic_boom")) {
                 m.last_hurt_by = Some((a, now));
                 if name == "villager" {
@@ -218,22 +220,23 @@ impl TenantRuntime {
         }
         let m = &mut g.mobs[idx];
         if fresh {
-            if let Some((_, ax, az)) = attacker.filter(|_| !is(tag::NO_KNOCKBACK)) {
-                mob_knockback(m, on_ground, 0.4, ax - m.x, az - m.z);
+            if !is(tag::NO_KNOCKBACK) {
+                let d = from.from(m.x, m.z);
+                let mut r = Rng(now ^ (eid as u64) << 24);
+                mob_knockback(m, on_ground, 0.4, d, || r.f64());
             }
             super::special::on_hurt(m, attacker.is_some());
-            let src = attacker.map(|a| a.0);
-            g.to_watchers(eid, encode_damage_event(eid, dtype, src, src, self.compression()));
+            g.to_watchers(eid, encode_damage_event(eid, dtype, attacker, from.direct, self.compression()));
         }
         let m = &mut g.mobs[idx];
         let died = m.health <= 0.0;
         // Goals of others react to who hit whom.
-        if let Some((a, ..)) = attacker {
+        if let Some(a) = attacker {
             if let Some(p) = g.players.get_mut(&a) {
                 p.last_hurt_mob = Some((eid, now));
             }
         }
-        if let Some((a, ..)) = attacker.filter(|a| g.players.contains_key(&a.0)) {
+        if let Some(a) = attacker.filter(|a| g.players.contains_key(a)) {
             let e = crate::vanilla::advancements::mob_subject(&g.mobs[idx]);
             self.criterion_blow(g, a, "player_hurt_entity", &e, dtype, dealt);
         }
@@ -501,9 +504,7 @@ impl TenantRuntime {
         if phase == 2 && x * x + z * z < 16.0 && left % 40 == 0 {
             self.spawn_area_cloud_locked(g, dim, p[0], p[1], p[2], 3.0, effect_id::INSTANT_DAMAGE, 0, 1, 160);
         } else if d2 < 16.0 && now % 10 == 0 {
-            let len = ((p[0] - x).powi(2) + (p[2] - z).powi(2)).sqrt().max(1.0e-4);
-            let kb = ((p[0] - x) / len * 0.8, 0.4, (p[2] - z) / len * 0.8);
-            self.damage_player_locked(g, pid, 10.0, crate::vanilla::living::damage_id("mob_attack"), Some(id), Some(kb));
+            self.damage_player_locked(g, pid, 10.0, crate::vanilla::living::damage_id("mob_attack"), Some(id));
         }
     }
 }

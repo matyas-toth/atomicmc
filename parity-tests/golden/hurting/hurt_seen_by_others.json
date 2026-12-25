@@ -1,0 +1,454 @@
+{
+  "category": "hurting",
+  "checks": {
+    "berries_other": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:sweet_berry_bush",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "sound",
+          "entity.player.hurt_sweet_berry_bush"
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ]
+      ]
+    },
+    "berries_self": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:sweet_berry_bush",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "deadly_other": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "sound",
+          "entity.player.death"
+        ],
+        [
+          "event",
+          3
+        ],
+        [
+          "motion",
+          0.0,
+          0.361,
+          -0.4
+        ]
+      ]
+    },
+    "deadly_self": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "animation",
+          90.0
+        ],
+        [
+          "event",
+          3
+        ],
+        [
+          "motion",
+          0.0,
+          0.361,
+          -0.4
+        ],
+        [
+          "health",
+          0.0,
+          20
+        ]
+      ]
+    },
+    "drown_other": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:drown",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "sound",
+          "entity.player.hurt_drown"
+        ]
+      ]
+    },
+    "drown_self": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:drown",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "fire_other": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:in_fire",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "sound",
+          "entity.player.hurt_on_fire"
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ]
+      ]
+    },
+    "fire_self": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:in_fire",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "freeze_other": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:freeze",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "sound",
+          "entity.player.hurt_freeze"
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ]
+      ]
+    },
+    "freeze_self": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:freeze",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "hit_other": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "sound",
+          "entity.player.hurt"
+        ],
+        [
+          "motion",
+          0.0,
+          0.361,
+          -0.4
+        ],
+        [
+          "motion",
+          0.0,
+          0.361,
+          -0.4
+        ]
+      ]
+    },
+    "hit_self": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "animation",
+          90.0
+        ],
+        [
+          "motion",
+          0.0,
+          0.361,
+          -0.4
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "shield_breaks_other": {
+      "kind": "exact",
+      "value": [
+        [
+          "event",
+          48
+        ],
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "sound",
+          "entity.player.hurt"
+        ]
+      ]
+    },
+    "shield_breaks_self": {
+      "kind": "exact",
+      "value": [
+        [
+          "event",
+          48
+        ],
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ]
+      ]
+    },
+    "shield_other": {
+      "kind": "exact",
+      "value": [
+        [
+          "sound",
+          "item.shield.block"
+        ],
+        [
+          "sound",
+          "entity.player.hurt"
+        ],
+        [
+          "motion",
+          0.0,
+          0.4,
+          -0.15
+        ]
+      ]
+    },
+    "shield_self": {
+      "kind": "exact",
+      "value": [
+        [
+          "sound",
+          "item.shield.block"
+        ]
+      ]
+    },
+    "thorns_other": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:thorns",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "sound",
+          "entity.player.hurt"
+        ],
+        [
+          "sound",
+          "enchant.thorns.hit"
+        ],
+        [
+          "motion",
+          0.0,
+          0.361,
+          -0.4
+        ]
+      ]
+    },
+    "thorns_self": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:thorns",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "animation",
+          90.0
+        ],
+        [
+          "sound",
+          "enchant.thorns.hit"
+        ],
+        [
+          "motion",
+          0.0,
+          0.361,
+          -0.4
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "totem_other": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "event",
+          35
+        ],
+        [
+          "motion",
+          0.0,
+          0.361,
+          -0.4
+        ],
+        [
+          "motion",
+          0.0,
+          0.361,
+          -0.4
+        ]
+      ]
+    },
+    "totem_self": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "animation",
+          90.0
+        ],
+        [
+          "event",
+          35
+        ],
+        [
+          "motion",
+          0.0,
+          0.361,
+          -0.4
+        ],
+        [
+          "health",
+          2.0,
+          20
+        ]
+      ]
+    }
+  },
+  "content_sha256": "448242b12f78ee78b98d83292afb0f07ca236af648768efc77e4cc7f12980900",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T23:19:37.438480+00:00",
+  "scenario_id": "hurt_seen_by_others",
+  "scenario_sha256": "160839bb7d9617b65f74103547c72efd6c7ba41db23cfd3bd52e2a29a0b2bc3a",
+  "schema_version": 1
+}

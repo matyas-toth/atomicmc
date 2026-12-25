@@ -1,0 +1,235 @@
+{
+  "category": "requests",
+  "checks": {
+    "beehive": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:beehive"
+          }
+        }
+      ]
+    },
+    "bubble_column": {
+      "kind": "exact",
+      "value": [
+        0,
+        {}
+      ]
+    },
+    "carrots": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:carrot"
+          }
+        }
+      ]
+    },
+    "decorated_pot": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:decorated_pot"
+          }
+        }
+      ]
+    },
+    "end_portal": {
+      "kind": "exact",
+      "value": [
+        0,
+        {}
+      ]
+    },
+    "farmland": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:farmland"
+          }
+        }
+      ]
+    },
+    "fire": {
+      "kind": "exact",
+      "value": [
+        0,
+        {}
+      ]
+    },
+    "frosted_ice": {
+      "kind": "exact",
+      "value": [
+        0,
+        {}
+      ]
+    },
+    "infested_stone": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:infested_stone"
+          }
+        }
+      ]
+    },
+    "light[level=7]": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "components": {
+              "block_state": "<unparsed_component>"
+            },
+            "count": 1,
+            "item": "minecraft:light"
+          }
+        }
+      ]
+    },
+    "oak_door[half=upper]": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:oak_door"
+          }
+        }
+      ]
+    },
+    "pitcher_crop": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:pitcher_pod"
+          }
+        }
+      ]
+    },
+    "player_wall_head": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:player_head"
+          }
+        }
+      ]
+    },
+    "powder_snow": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:powder_snow_bucket"
+          }
+        }
+      ]
+    },
+    "red_bed[part=head]": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:red_bed"
+          }
+        }
+      ]
+    },
+    "sweet_berry_bush": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:sweet_berries"
+          }
+        }
+      ]
+    },
+    "tall_seagrass[half=lower]": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:seagrass"
+          }
+        }
+      ]
+    },
+    "torchflower_crop": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:torchflower_seeds"
+          }
+        }
+      ]
+    },
+    "twisting_vines_plant": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:twisting_vines"
+          }
+        }
+      ]
+    },
+    "white_wall_banner": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:white_banner"
+          }
+        }
+      ]
+    }
+  },
+  "content_sha256": "8527882146d181239b6e475f53a49851b3694213fbe0b3adc5f9fe21a4ffdb22",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T23:19:37.421482+00:00",
+  "scenario_id": "ask_pick_blocks_b",
+  "scenario_sha256": "76f907dd2e2b253a50d03e2029368d6066464206e3d333fb08e058241d3056dc",
+  "schema_version": 1
+}

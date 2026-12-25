@@ -1,0 +1,586 @@
+{
+  "category": "hurting",
+  "checks": {
+    "lightning_bolt": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:lightning_bolt",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "mace_smash": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mace_smash",
+          null,
+          null
+        ],
+        [
+          "animation"
+        ],
+        [
+          "motion",
+          "any",
+          0.361,
+          0.4
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "magic": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:magic",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "mob_attack": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          null,
+          null
+        ],
+        [
+          "animation"
+        ],
+        [
+          "motion",
+          "any",
+          0.361,
+          0.4
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "mob_attack_no_aggro": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack_no_aggro",
+          null,
+          null
+        ],
+        [
+          "animation"
+        ],
+        [
+          "motion",
+          "any",
+          0.361,
+          0.4
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "mob_projectile": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_projectile",
+          null,
+          null
+        ],
+        [
+          "animation"
+        ],
+        [
+          "motion",
+          "any",
+          0.361,
+          0.4
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "on_fire": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:on_fire",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "out_of_world": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:out_of_world",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "outside_border": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:outside_border",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "player_attack": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:player_attack",
+          null,
+          null
+        ],
+        [
+          "animation"
+        ],
+        [
+          "motion",
+          "any",
+          0.361,
+          0.4
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "player_explosion": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:player_explosion",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "sonic_boom": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:sonic_boom",
+          null,
+          null
+        ],
+        [
+          "animation"
+        ],
+        [
+          "motion",
+          "any",
+          0.361,
+          0.4
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "spit": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:spit",
+          null,
+          null
+        ],
+        [
+          "animation"
+        ],
+        [
+          "motion",
+          "any",
+          0.361,
+          0.4
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "stalagmite": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:stalagmite",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "starve": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:starve",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "sting": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:sting",
+          null,
+          null
+        ],
+        [
+          "animation"
+        ],
+        [
+          "motion",
+          "any",
+          0.361,
+          0.4
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "sweet_berry_bush": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:sweet_berry_bush",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "thorns": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:thorns",
+          null,
+          null
+        ],
+        [
+          "animation"
+        ],
+        [
+          "sound",
+          "enchant.thorns.hit"
+        ],
+        [
+          "motion",
+          "any",
+          0.361,
+          0.4
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "thrown": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:thrown",
+          null,
+          null
+        ],
+        [
+          "animation"
+        ],
+        [
+          "motion",
+          "any",
+          0.361,
+          0.4
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "trident": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:trident",
+          null,
+          null
+        ],
+        [
+          "animation"
+        ],
+        [
+          "motion",
+          "any",
+          0.361,
+          0.4
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "unattributed_fireball": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:unattributed_fireball",
+          null,
+          null
+        ],
+        [
+          "animation"
+        ],
+        [
+          "motion",
+          "any",
+          0.361,
+          0.4
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "wind_charge": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:wind_charge",
+          null,
+          null
+        ],
+        [
+          "animation"
+        ],
+        [
+          "motion",
+          "any",
+          0.361,
+          0.4
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "wither": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:wither",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "wither_skull": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:wither_skull",
+          null,
+          null
+        ],
+        [
+          "animation"
+        ],
+        [
+          "motion",
+          "any",
+          0.361,
+          0.4
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    }
+  },
+  "content_sha256": "5d8927ac2195c28116265083b33823142c5e6e649cb931c03f2368caaf20a8cb",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T23:19:37.430480+00:00",
+  "scenario_id": "hurt_kinds_b",
+  "scenario_sha256": "690ea05c2c99a76915a9e1edff37c7b666b537609f656f1892c2a50790338102",
+  "schema_version": 1
+}

@@ -1,0 +1,88 @@
+{
+  "category": "stats",
+  "checks": {
+    "anvil": {
+      "kind": "exact",
+      "value": {
+        "custom:interact_with_anvil": 1
+      }
+    },
+    "bell": {
+      "kind": "exact",
+      "value": {
+        "custom:bell_ring": 1
+      }
+    },
+    "cake": {
+      "kind": "exact",
+      "value": {}
+    },
+    "campfire": {
+      "kind": "exact",
+      "value": {}
+    },
+    "cauldron": {
+      "kind": "exact",
+      "value": {}
+    },
+    "chiseled_bookshelf": {
+      "kind": "exact",
+      "value": {}
+    },
+    "composter": {
+      "kind": "exact",
+      "value": {}
+    },
+    "crafter": {
+      "kind": "exact",
+      "value": {}
+    },
+    "enchanting_table": {
+      "kind": "exact",
+      "value": {}
+    },
+    "flower_pot": {
+      "kind": "exact",
+      "value": {}
+    },
+    "jukebox": {
+      "kind": "exact",
+      "value": {}
+    },
+    "lectern": {
+      "kind": "exact",
+      "value": {}
+    },
+    "lever": {
+      "kind": "exact",
+      "value": {}
+    },
+    "note_block": {
+      "kind": "exact",
+      "value": {
+        "custom:tune_noteblock": 1
+      }
+    },
+    "oak_door": {
+      "kind": "exact",
+      "value": {}
+    },
+    "smithing_table": {
+      "kind": "exact",
+      "value": {
+        "custom:interact_with_smithing_table": 1
+      }
+    },
+    "water_cauldron": {
+      "kind": "exact",
+      "value": {}
+    }
+  },
+  "content_sha256": "77794f1ad2ca00076e62e81291968a22f533a21a8cfe69890ad225f3026e3c12",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T23:19:37.416479+00:00",
+  "scenario_id": "stats_opening_b",
+  "scenario_sha256": "d17a80fc739b3a88e6cc0fbe250e18ff189b80388fbc786d1bd4c1452465add3",
+  "schema_version": 1
+}

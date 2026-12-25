@@ -1,6 +1,7 @@
 //! Explosions (`ServerLevel.explode` / `ServerExplosion`): rays, exposure damage, knockback,
 //! block drops with decay, chained TNT, fire and wind-burst block triggers.
 
+use super::player_hurt::Blame;
 use atomic_data::{block_class, is_instance, BlockClass as C};
 use atomic_protocol::items::ItemStack;
 use atomic_protocol::packets::*;
@@ -158,13 +159,18 @@ impl TenantRuntime {
             }
             let seen = seen_fraction(g.world_for_mut(dim), center, &Aabb::of_entity(x, y, z, 0.6, h));
             if !wind {
-                self.damage_player_locked(g, eid, damage(d, seen), dtype, b.attacker, Some((0.0, 0.0, 0.0)));
+                let from = Blame { by: b.attacker, direct: b.source, at: Some(center), ..Blame::default() };
+                self.hurt_player_by(g, eid, damage(d, seen), dtype, &from);
             }
             let resist = g.players.get(&eid).map_or(0.0, |p| super::living::player_attribute(p, "explosion_knockback_resistance"));
             let eye = if h < 1.6 { 1.27 } else { 1.62 };
             let kb = push(x, y + eye, z, (1.0 - d) * seen as f64 * mult * (1.0 - resist));
             if !creative || !wind {
                 knock.push((eid, kb));
+            }
+            // Entity.push
+            if g.players.get(&eid).is_some_and(|p| p.hurt_marked) {
+                g.shift_player(eid, kb);
             }
             if wind {
                 if let Some(p) = g.players.get_mut(&eid) {
@@ -188,8 +194,8 @@ impl TenantRuntime {
             let (w, h) = mob_dims(g, i);
             let seen = seen_fraction(g.world_for_mut(dim), center, &Aabb::of_entity(x, y, z, w, h));
             if !wind {
-                let from = b.attacker.and_then(|a| g.players.get(&a).map(|p| (a, p.x, p.z)));
-                let r = self.hurt_mob_at(g, i, damage(d, seen), dtype, from);
+                let from = Blame { by: b.attacker, direct: b.source, at: Some(center), ..Blame::default() };
+                let r = self.hurt_mob_at(g, i, damage(d, seen), dtype, &from);
                 if r.died {
                     let seed = g.world_for_mut(dim).rand_u64();
                     self.kill_mob_locked(g, i, b.attacker, 0, seed, interner);

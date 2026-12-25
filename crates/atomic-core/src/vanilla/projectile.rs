@@ -2,6 +2,7 @@
 //! (`AbstractArrow`, `ThrownTrident`, throwables, potions, wind charges, fireballs), arrow
 //! pickup and trident return.
 
+use super::player_hurt::Blame;
 use atomic_data::{block_class, BlockClass as C};
 use atomic_protocol::items::ItemStack;
 use atomic_protocol::packets::*;
@@ -205,6 +206,7 @@ impl TenantRuntime {
         let (vel, pos, weapon) = ([a.vx, a.vy, a.vz], (a.x, a.y, a.z), a.weapon);
         let (crit, base, fire) = (a.crit, a.damage as f64, a.fire);
         let attacker = (owner >= 0).then_some(owner);
+        let from = self.blame(g, id, attacker);
         let target_id = match t {
             HitTarget::Player(p) => p,
             HitTarget::Mob(mi) => match g.mobs.get(mi) {
@@ -232,7 +234,7 @@ impl TenantRuntime {
                 if fire && mob_name != "enderman" {
                     self.ignite(g, t, 100);
                 }
-                let hurt = self.hurt_target(g, t, dmg as f32, "arrow", attacker, interner);
+                let hurt = self.hurt_target(g, t, dmg as f32, "arrow", &from, interner);
                 if hurt {
                     if mob_name == "enderman" {
                         return false;
@@ -277,7 +279,7 @@ impl TenantRuntime {
                 if let Some(a) = g.arrows.iter_mut().find(|a| a.entity_id == id) {
                     a.dealt = true;
                 }
-                if self.hurt_target(g, t, dmg, "trident", attacker, interner) && mob_name == "enderman" {
+                if self.hurt_target(g, t, dmg, "trident", &from, interner) && mob_name == "enderman" {
                     return false;
                 }
                 if channeling && g.thundering && behavior::raining_at(g.world_for_mut(dim), BlockPos::new(pos.0.floor() as i32, pos.1.floor() as i32, pos.2.floor() as i32)) {
@@ -291,21 +293,21 @@ impl TenantRuntime {
             }
             ProjectileKind::Snowball => {
                 let d = if mob_name == "blaze" { 3.0 } else { 0.0 };
-                self.hurt_target(g, t, d, "thrown", attacker, interner);
+                self.hurt_target(g, t, d, "thrown", &from, interner);
                 self.throwable_landed(g, id, kind, old, None, interner)
             }
             ProjectileKind::Egg | ProjectileKind::EnderPearl => {
-                self.hurt_target(g, t, 0.0, "thrown", attacker, interner);
+                self.hurt_target(g, t, 0.0, "thrown", &from, interner);
                 self.throwable_landed(g, id, kind, old, None, interner)
             }
             ProjectileKind::ExperienceBottle | ProjectileKind::Potion { .. } => self.throwable_landed(g, id, kind, old, None, interner),
             ProjectileKind::WindCharge => {
-                self.hurt_target(g, t, 1.0, "wind_charge", attacker, interner);
+                self.hurt_target(g, t, 1.0, "wind_charge", &from, interner);
                 self.explode(g, dim, pos, Blast { source: Some(id), ..Blast::new(1.2, Interaction::Trigger) }, interner);
                 true
             }
             ProjectileKind::WitherSkull { blue } => {
-                let hurt = self.hurt_target(g, t, 8.0, "wither_skull", attacker, interner);
+                let hurt = self.hurt_target(g, t, 8.0, "wither_skull", &from, interner);
                 let secs = match g.settings.difficulty {
                     2 => 10,
                     3 => 40,
@@ -319,13 +321,13 @@ impl TenantRuntime {
                 true
             }
             ProjectileKind::Fireball { power } => {
-                self.hurt_target(g, t, 6.0, "fireball", attacker, interner);
+                self.hurt_target(g, t, 6.0, "fireball", &from, interner);
                 self.explode(g, dim, pos, Blast { fire: g.gamerules.get_bool(super::gamerules::rule::MOB_GRIEFING), attacker, ..Blast::new(power as f32, Interaction::Mob) }, interner);
                 true
             }
             ProjectileKind::SmallFireball => {
                 self.ignite(g, t, 100);
-                self.hurt_target(g, t, 5.0, "fireball", attacker, interner);
+                self.hurt_target(g, t, 5.0, "fireball", &from, interner);
                 true
             }
         }
@@ -500,7 +502,7 @@ impl TenantRuntime {
                     if g.world_for_mut(dim).rand_f32() < 0.05 && g.gamerules.get_bool(super::gamerules::rule::DO_MOB_SPAWNING) {
                         self.summon_entity(g, dim, "endermite", from, &super::nbt::Compound::new());
                     }
-                    self.damage_player_locked(g, owner, 5.0, damage_id("ender_pearl"), None, None);
+                    self.damage_player_locked(g, owner, 5.0, damage_id("ender_pearl"), None);
                     self.play_at(g, dim, (old[0], old[1], old[2]), "entity.player.teleport", 7, 1.0, 1.0);
                 }
             }
@@ -647,7 +649,7 @@ impl TenantRuntime {
                 Some(i) => HitTarget::Mob(i),
                 None => HitTarget::Player(eid),
             };
-            self.hurt_target(g, t, n, if attacker.is_some() { "indirect_magic" } else { "magic" }, attacker, interner);
+            self.hurt_target(g, t, n, if attacker.is_some() { "indirect_magic" } else { "magic" }, &Blame::of(g, attacker), interner);
         }
     }
 
@@ -694,10 +696,10 @@ impl TenantRuntime {
                 match id {
                     E::REGENERATION if !undead => g.mobs[i].health = (g.mobs[i].health + 1.0).min(max),
                     E::POISON if !undead && g.mobs[i].health > 1.0 => {
-                        self.hurt_target(g, HitTarget::Mob(i), 1.0, "magic", None, interner);
+                        self.hurt_target(g, HitTarget::Mob(i), 1.0, "magic", &Blame::default(), interner);
                     }
                     E::WITHER => {
-                        self.hurt_target(g, HitTarget::Mob(i), 1.0, "wither", None, interner);
+                        self.hurt_target(g, HitTarget::Mob(i), 1.0, "wither", &Blame::default(), interner);
                     }
                     E::INSTANT_HEALTH | E::INSTANT_DAMAGE => self.instant_effect(g, eid, id, amp, 1.0, None, interner),
                     _ => {}
@@ -735,8 +737,8 @@ impl TenantRuntime {
     }
 
     fn push_target(&self, g: &mut TenantInner, eid: i32, v: [f64; 3]) {
-        if let Some(p) = g.players.get(&eid) {
-            let _ = p.tx.try_send(encode_set_entity_motion(eid, v[0], v[1], v[2], self.compression));
+        if g.players.contains_key(&eid) {
+            g.shift_player(eid, v);
         } else if let Some(i) = g.mobs.iter().position(|m| m.entity_id == eid) {
             let m = &mut g.mobs[i];
             m.vx += v[0];
@@ -746,20 +748,24 @@ impl TenantRuntime {
         }
     }
 
+    /// The source of what projectile `id` does.
+    fn blame(&self, g: &TenantInner, id: i32, by: Option<i32>) -> Blame {
+        let Some(a) = g.arrows.iter().find(|a| a.entity_id == id) else { return Blame::of(g, by) };
+        let pierces = matches!(a.kind, ProjectileKind::Arrow { pierce_left, .. } if pierce_left > 0 || !a.hit_ids.is_empty());
+        Blame { by, direct: Some(id), at: Some([a.x, a.y, a.z]), push: Some([a.vx, a.vz]), pierces }
+    }
+
     /// `entity.hurtServer(source, amount)` including knockback and death.
-    pub(crate) fn hurt_target(&self, g: &mut TenantInner, t: HitTarget, amount: f32, dtype: &str, attacker: Option<i32>, interner: &SectionInterner) -> bool {
+    pub(crate) fn hurt_target(&self, g: &mut TenantInner, t: HitTarget, amount: f32, dtype: &str, from: &Blame, interner: &SectionInterner) -> bool {
         match t {
-            HitTarget::Player(p) => self.damage_player_locked(g, p, amount, damage_id(dtype), attacker, None),
+            HitTarget::Player(p) => self.hurt_player_by(g, p, amount, damage_id(dtype), from),
             HitTarget::Mob(i) => {
                 let Some(m) = g.mobs.get(i) else { return false };
                 let eid = m.entity_id;
-                let from = attacker.and_then(|a| {
-                    g.players.get(&a).map(|p| (a, p.x, p.z)).or_else(|| g.mobs.iter().find(|m| m.entity_id == a).map(|m| (a, m.x, m.z)))
-                });
                 let r = self.hurt_mob_at(g, i, amount, damage_id(dtype), from);
                 if r.died {
                     let seed = g.meta.world_age as u64 ^ (eid as u64).wrapping_mul(0x2545_F491);
-                    self.kill_mob_locked(g, i, attacker, 0, seed, interner);
+                    self.kill_mob_locked(g, i, from.by, 0, seed, interner);
                 } else if r.hurt {
                     self.sync_mob_motion(g, i);
                 }

@@ -907,9 +907,9 @@ impl TenantRuntime {
         if vdata::tag("item", "parrot_poisonous_food").contains(&n) {
             self.use_up(u);
             u.mm().ext_mut().effects.add(crate::combat::effect_id::POISON, 0, 900);
-            let at = u.g.players.get(&u.eid).map_or((0.0, 0.0), |p| (p.x, p.z));
+            let from = super::player_hurt::Blame::of(u.g, Some(u.eid));
             let i = u.i();
-            let r = self.hurt_mob_at(u.g, i, f32::MAX, super::living::damage_id("player_attack"), Some((u.eid, at.0, at.1)));
+            let r = self.hurt_mob_at(u.g, i, f32::MAX, super::living::damage_id("player_attack"), &from);
             if r.died {
                 let now = u.g.meta.world_age as u64;
                 let interner = self.interner.clone();

@@ -1,0 +1,42 @@
+{
+  "category": "stats",
+  "checks": {
+    "bone_meal": {
+      "kind": "exact",
+      "value": {
+        "used:bone_meal": 1
+      }
+    },
+    "flint_and_steel": {
+      "kind": "exact",
+      "value": {
+        "used:flint_and_steel": 1
+      }
+    },
+    "hoe": {
+      "kind": "exact",
+      "value": {
+        "used:wooden_hoe": 1
+      }
+    },
+    "planks": {
+      "kind": "exact",
+      "value": {
+        "used:oak_planks": 1
+      }
+    },
+    "strip": {
+      "kind": "exact",
+      "value": {
+        "used:wooden_axe": 1
+      }
+    }
+  },
+  "content_sha256": "f82a8a9ec07d20c7ff2a9663de011d09d3c54a6c52f67ec615d0fc4ea6a22fec",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T23:19:37.412474+00:00",
+  "scenario_id": "stats_placing",
+  "scenario_sha256": "c09d7fba54bcc30b801a6b98a147f157d98813f3bb119c60e7a84b653dffbf35",
+  "schema_version": 1
+}

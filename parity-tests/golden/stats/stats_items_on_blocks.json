@@ -1,0 +1,158 @@
+{
+  "category": "stats",
+  "checks": {
+    "00_dandelion_on_flower_pot": {
+      "kind": "exact",
+      "value": {
+        "custom:pot_flower": 1
+      }
+    },
+    "01_music_disc_cat_on_jukebox": {
+      "kind": "exact",
+      "value": {
+        "custom:play_record": 1
+      }
+    },
+    "02_glass_bottle_on_water_cauldron": {
+      "kind": "exact",
+      "value": {
+        "custom:use_cauldron": 1,
+        "used:glass_bottle": 1
+      }
+    },
+    "03_bucket_on_water_cauldron": {
+      "kind": "exact",
+      "value": {
+        "custom:use_cauldron": 1,
+        "used:bucket": 1
+      }
+    },
+    "04_leather_boots_on_water_cauldron": {
+      "kind": "exact",
+      "value": {
+        "custom:clean_armor": 1
+      }
+    },
+    "05_white_banner_on_water_cauldron": {
+      "kind": "exact",
+      "value": {
+        "custom:clean_banner": 1
+      }
+    },
+    "06_red_shulker_box_on_water_cauldron": {
+      "kind": "exact",
+      "value": {
+        "custom:clean_shulker_box": 1
+      }
+    },
+    "07_water_bucket_on_cauldron": {
+      "kind": "exact",
+      "value": {
+        "custom:fill_cauldron": 1,
+        "used:water_bucket": 1
+      }
+    },
+    "08_potion_on_cauldron": {
+      "kind": "exact",
+      "value": {
+        "custom:use_cauldron": 1,
+        "used:potion": 1
+      }
+    },
+    "09_wheat_seeds_on_composter": {
+      "kind": "exact",
+      "value": {
+        "used:wheat_seeds": 1
+      }
+    },
+    "10_writable_book_on_lectern": {
+      "kind": "exact",
+      "value": {}
+    },
+    "11_beef_on_campfire": {
+      "kind": "exact",
+      "value": {
+        "custom:interact_with_campfire": 1
+      }
+    },
+    "12_flint_and_steel_on_candle": {
+      "kind": "exact",
+      "value": {
+        "used:flint_and_steel": 1
+      }
+    },
+    "13_red_candle_on_cake": {
+      "kind": "exact",
+      "value": {
+        "used:red_candle": 1
+      }
+    },
+    "14_book_on_chiseled_bookshelf": {
+      "kind": "exact",
+      "value": {
+        "used:book": 1
+      }
+    },
+    "15_glowstone_on_respawn_anchor": {
+      "kind": "exact",
+      "value": {}
+    },
+    "16_red_dye_on_oak_sign": {
+      "kind": "exact",
+      "value": {}
+    },
+    "17_flint_and_steel_on_tnt": {
+      "kind": "exact",
+      "value": {
+        "used:flint_and_steel": 1
+      }
+    },
+    "18_glass_bottle_on_beehive": {
+      "kind": "exact",
+      "value": {
+        "used:glass_bottle": 1
+      }
+    },
+    "19_shears_on_beehive": {
+      "kind": "exact",
+      "value": {
+        "used:shears": 1
+      }
+    },
+    "20_ender_eye_on_end_portal_frame": {
+      "kind": "exact",
+      "value": {
+        "used:ender_eye": 1
+      }
+    },
+    "21_honeycomb_on_copper_block": {
+      "kind": "exact",
+      "value": {
+        "used:honeycomb": 1
+      }
+    },
+    "22_wooden_axe_on_waxed_copper_block": {
+      "kind": "exact",
+      "value": {
+        "used:wooden_axe": 1
+      }
+    },
+    "23_brush_on_suspicious_sand": {
+      "kind": "exact",
+      "value": {
+        "used:brush": 1
+      }
+    },
+    "24_lead_on_oak_fence": {
+      "kind": "exact",
+      "value": {}
+    }
+  },
+  "content_sha256": "7a48fd2138cb9aaf22fa858b0d297b2306c09350443eedadb0b6b497ff53f417",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T23:24:38.356249+00:00",
+  "scenario_id": "stats_items_on_blocks",
+  "scenario_sha256": "b548de4878c762813e1808b4b9189ae38c523e80bea077a09fbde073e38522a7",
+  "schema_version": 1
+}

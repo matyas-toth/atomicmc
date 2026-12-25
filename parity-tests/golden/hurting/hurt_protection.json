@@ -1,0 +1,213 @@
+{
+  "category": "hurting",
+  "checks": {
+    "blast": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:explosion",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          16.573,
+          20
+        ]
+      ]
+    },
+    "feather_falling": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:fall",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          18.0,
+          20
+        ]
+      ]
+    },
+    "fire": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:in_fire",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          16.573,
+          20
+        ]
+      ]
+    },
+    "magic": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:magic",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          13.2,
+          20
+        ]
+      ]
+    },
+    "projectile": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:arrow",
+          null,
+          null
+        ],
+        [
+          "animation"
+        ],
+        [
+          "motion",
+          "any",
+          0.361,
+          0.4
+        ],
+        [
+          "health",
+          16.573,
+          20
+        ]
+      ]
+    },
+    "protection": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:generic",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          13.2,
+          20
+        ]
+      ]
+    },
+    "too_much": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:generic",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          18.0,
+          20
+        ]
+      ]
+    },
+    "void": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:out_of_world",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          10.0,
+          20
+        ]
+      ]
+    },
+    "wrong_one": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:explosion",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          10.48,
+          20
+        ]
+      ]
+    }
+  },
+  "content_sha256": "56d58f029c86ce4ce459ac97f68632376256ed1fe4f264fdee8f22722bcd89fa",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T23:19:37.441481+00:00",
+  "scenario_id": "hurt_protection",
+  "scenario_sha256": "ab374a9a2e1f379ffff7da8760323c83e0c737fcde8efd8871e38bbfc15afa75",
+  "schema_version": 1
+}

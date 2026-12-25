@@ -1,0 +1,107 @@
+{
+  "category": "requests",
+  "checks": {
+    "hotbar_full": {
+      "kind": "exact",
+      "value": [
+        2,
+        {
+          "16": {
+            "count": 3,
+            "item": "minecraft:dirt"
+          },
+          "36": {
+            "count": 1,
+            "item": "minecraft:dirt"
+          },
+          "37": {
+            "count": 2,
+            "item": "minecraft:dirt"
+          },
+          "38": {
+            "count": 5,
+            "item": "minecraft:stone"
+          },
+          "39": {
+            "count": 4,
+            "item": "minecraft:dirt"
+          },
+          "40": {
+            "count": 5,
+            "item": "minecraft:dirt"
+          },
+          "41": {
+            "count": 6,
+            "item": "minecraft:dirt"
+          },
+          "42": {
+            "count": 7,
+            "item": "minecraft:dirt"
+          },
+          "43": {
+            "count": 8,
+            "item": "minecraft:dirt"
+          },
+          "44": {
+            "count": 9,
+            "item": "minecraft:dirt"
+          }
+        }
+      ]
+    },
+    "in_the_bag": {
+      "kind": "exact",
+      "value": [
+        1,
+        {
+          "36": {
+            "count": 5,
+            "item": "minecraft:dirt"
+          },
+          "37": {
+            "count": 5,
+            "item": "minecraft:stone"
+          }
+        }
+      ]
+    },
+    "in_the_hotbar": {
+      "kind": "exact",
+      "value": [
+        4,
+        {
+          "40": {
+            "count": 3,
+            "item": "minecraft:stone"
+          }
+        }
+      ]
+    },
+    "too_far": {
+      "kind": "exact",
+      "value": [
+        2,
+        {
+          "16": {
+            "count": 5,
+            "item": "minecraft:stone"
+          }
+        }
+      ]
+    },
+    "without_any": {
+      "kind": "exact",
+      "value": [
+        0,
+        {}
+      ]
+    }
+  },
+  "content_sha256": "02b28bc2c37c472b709c4bed0d8d4c146de7f789d59124d93accc620bdf967aa",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T23:19:37.422481+00:00",
+  "scenario_id": "ask_pick_in_survival",
+  "scenario_sha256": "049fa8d134aa4e4e7288ef704b049dd131d223a2261361e61895cf027393bfae",
+  "schema_version": 1
+}

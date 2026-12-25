@@ -1,0 +1,46 @@
+{
+  "category": "stats",
+  "checks": {
+    "dye": {
+      "kind": "exact",
+      "value": {}
+    },
+    "feed": {
+      "kind": "exact",
+      "value": {}
+    },
+    "milk": {
+      "kind": "exact",
+      "value": {}
+    },
+    "mount": {
+      "kind": "exact",
+      "value": {}
+    },
+    "name": {
+      "kind": "exact",
+      "value": {}
+    },
+    "saddle": {
+      "kind": "exact",
+      "value": {}
+    },
+    "shear": {
+      "kind": "exact",
+      "value": {}
+    },
+    "trade": {
+      "kind": "exact",
+      "value": {
+        "custom:talked_to_villager": 1
+      }
+    }
+  },
+  "content_sha256": "b99a4bad6cbc1dd8d50b94edc3305a16a7e5205b978928b4b0f358ec76f2fa25",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T23:19:37.419481+00:00",
+  "scenario_id": "stats_with_animals",
+  "scenario_sha256": "ff675da03a0c453d61ff060b14b84a76726624d7102c7653f0bb9ceac274c2bc",
+  "schema_version": 1
+}

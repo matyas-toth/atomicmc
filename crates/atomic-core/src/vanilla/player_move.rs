@@ -20,6 +20,10 @@ pub struct Moves {
     /// Position at the start of the tick and the last accepted one.
     first_good: [f64; 3],
     last_good: [f64; 3],
+    /// Where plugins last heard of the player, and whether it was put there.
+    heard: [f64; 3],
+    heard_rot: (f32, f32),
+    just_teleported: bool,
     /// Movement packets this tick and how many are allowed.
     packets: i32,
     allowed: i32,
@@ -60,6 +64,9 @@ impl Moves {
         Moves {
             first_good: p,
             last_good: p,
+            heard: p,
+            heard_rot: (0.0, 0.0),
+            just_teleported: false,
             packets: 0,
             allowed: 1,
             last_tick: 0,
@@ -210,6 +217,7 @@ pub fn teleport_packet(p: &mut ConnectedPlayer, to: [f64; 3], rot: (f32, f32), r
     m.teleport_id = if m.teleport_id == i32::MAX - 1 { 0 } else { m.teleport_id + 1 };
     m.awaiting = Some(at);
     (m.first_good, m.last_good, m.old) = (at, at, at);
+    (m.heard, m.heard_rot, m.just_teleported) = (at, (p.yaw, p.pitch), true);
     let id = m.teleport_id;
     build_packet(play_cb::PLAYER_POSITION, comp, |w| {
         w.write_varint(id);
@@ -332,6 +340,17 @@ impl TenantRuntime {
             self.player_fell(g, eid, 0.0, on_ground);
             return false;
         }
+        // Paper hands PlayerMoveEvents the place it told of last, and gives up the first movement
+        // after a teleport that does not start there.
+        let m = &mut p.moves;
+        let turned = (m.heard_rot.0 - yaw).abs() + (m.heard_rot.1 - pitch).abs();
+        if ((0..3).map(|i| (m.heard[i] - d[i]).powi(2)).sum::<f64>() > 1.0 / 256.0 || turned > 10.0) && !p.vitals.is_dead {
+            let same = m.heard == from && m.heard_rot == (p.yaw, p.pitch);
+            (m.heard, m.heard_rot) = (d, (yaw, pitch));
+            if !same && std::mem::take(&mut m.just_teleported) {
+                return false;
+            }
+        }
         (p.x, p.y, p.z, p.yaw, p.pitch) = (d[0], d[1], d[2], yaw, pitch);
         p.on_ground = on_ground;
         let dy = d[1] - from[1];
@@ -406,7 +425,7 @@ impl TenantRuntime {
                 self.block_particles(g, dim, at, st, n, 0.15);
             }
             let dmg = if matches!(p.gamemode, 0 | 2) { super::living::player_fall_damage(p, fall as f64, st) } else { 0.0 };
-            if dmg >= 1.0 && self.damage_player_locked(g, eid, dmg, damage_id("fall"), None, None) {
+            if dmg >= 1.0 && self.damage_player_locked(g, eid, dmg, damage_id("fall"), None) {
                 self.player_sound(g, eid, if dmg > 4.0 { "entity.player.big_fall" } else { "entity.player.small_fall" }, 7, 1.0, 1.0, true);
                 let below = BlockPos::new(at[0].floor() as i32, (at[1] - 0.2f32 as f64).floor() as i32, at[2].floor() as i32);
                 let st = g.world_for_mut(dim).get_block(below);
@@ -682,7 +701,7 @@ impl TenantRuntime {
             self.player_sound(g, eid, "entity.generic.extinguish_fire", 7, 0.7, 1.6 + (a - b) * 0.4, false);
         }
         for (n, kind) in hits {
-            self.damage_player_locked(g, eid, n, damage_id(kind), None, None);
+            self.damage_player_locked(g, eid, n, damage_id(kind), None);
         }
         if wither && g.settings.difficulty != 0 {
             self.add_effect(g, eid, effect_id::WITHER, 0, 40);

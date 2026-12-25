@@ -1,0 +1,156 @@
+{
+  "category": "requests",
+  "checks": {
+    "hotbar_full": {
+      "kind": "exact",
+      "value": [
+        3,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:dirt"
+          },
+          "37": {
+            "count": 2,
+            "item": "minecraft:dirt"
+          },
+          "38": {
+            "count": 3,
+            "item": "minecraft:dirt"
+          },
+          "39": {
+            "count": 1,
+            "item": "minecraft:stone"
+          },
+          "40": {
+            "count": 5,
+            "item": "minecraft:dirt"
+          },
+          "41": {
+            "count": 6,
+            "item": "minecraft:dirt"
+          },
+          "42": {
+            "count": 7,
+            "item": "minecraft:dirt"
+          },
+          "43": {
+            "count": 8,
+            "item": "minecraft:dirt"
+          },
+          "44": {
+            "count": 9,
+            "item": "minecraft:dirt"
+          },
+          "9": {
+            "count": 4,
+            "item": "minecraft:dirt"
+          }
+        }
+      ]
+    },
+    "one_free": {
+      "kind": "exact",
+      "value": [
+        6,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:dirt"
+          },
+          "37": {
+            "count": 2,
+            "item": "minecraft:dirt"
+          },
+          "38": {
+            "count": 3,
+            "item": "minecraft:dirt"
+          },
+          "39": {
+            "count": 1,
+            "item": "minecraft:stone"
+          },
+          "40": {
+            "count": 5,
+            "item": "minecraft:dirt"
+          },
+          "41": {
+            "count": 6,
+            "item": "minecraft:dirt"
+          },
+          "42": {
+            "count": 1,
+            "item": "minecraft:granite"
+          },
+          "43": {
+            "count": 8,
+            "item": "minecraft:dirt"
+          },
+          "44": {
+            "count": 9,
+            "item": "minecraft:dirt"
+          },
+          "9": {
+            "count": 4,
+            "item": "minecraft:dirt"
+          }
+        }
+      ]
+    },
+    "there_already": {
+      "kind": "exact",
+      "value": [
+        3,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:dirt"
+          },
+          "37": {
+            "count": 2,
+            "item": "minecraft:dirt"
+          },
+          "38": {
+            "count": 3,
+            "item": "minecraft:dirt"
+          },
+          "39": {
+            "count": 1,
+            "item": "minecraft:stone"
+          },
+          "40": {
+            "count": 5,
+            "item": "minecraft:dirt"
+          },
+          "41": {
+            "count": 6,
+            "item": "minecraft:dirt"
+          },
+          "42": {
+            "count": 1,
+            "item": "minecraft:granite"
+          },
+          "43": {
+            "count": 8,
+            "item": "minecraft:dirt"
+          },
+          "44": {
+            "count": 9,
+            "item": "minecraft:dirt"
+          },
+          "9": {
+            "count": 4,
+            "item": "minecraft:dirt"
+          }
+        }
+      ]
+    }
+  },
+  "content_sha256": "7cf52f79a707aaa96362ee0c307426c1446e6902995504920a3c1c536d624819",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T23:19:37.423482+00:00",
+  "scenario_id": "ask_pick_in_creative",
+  "scenario_sha256": "976d341dcd9a2b33e497df54ed3693185dc1281bab446bc7ae5b335996314246",
+  "schema_version": 1
+}

@@ -1,0 +1,237 @@
+{
+  "category": "hurting",
+  "checks": {
+    "arrow": {
+      "kind": "exact",
+      "value": [
+        [
+          "sound",
+          "item.shield.block"
+        ]
+      ]
+    },
+    "arrow_shield": {
+      "kind": "exact",
+      "value": [
+        "5"
+      ]
+    },
+    "axe": {
+      "kind": "exact",
+      "value": [
+        [
+          "sound",
+          "item.shield.break"
+        ],
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:zombie_villager",
+          "minecraft:zombie_villager"
+        ]
+      ]
+    },
+    "axe_shield": {
+      "kind": "exact",
+      "value": [
+        "5"
+      ]
+    },
+    "behind": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "animation",
+          -90.0
+        ],
+        [
+          "motion",
+          0.0,
+          0.361,
+          0.4
+        ],
+        [
+          "health",
+          16.0,
+          20
+        ]
+      ]
+    },
+    "behind_shield": {
+      "kind": "exact",
+      "value": []
+    },
+    "big": {
+      "kind": "exact",
+      "value": [
+        [
+          "sound",
+          "item.shield.block"
+        ]
+      ]
+    },
+    "big_shield": {
+      "kind": "exact",
+      "value": [
+        "18"
+      ]
+    },
+    "explosion": {
+      "kind": "exact",
+      "value": [
+        [
+          "sound",
+          "item.shield.block"
+        ]
+      ]
+    },
+    "explosion_shield": {
+      "kind": "exact",
+      "value": [
+        "7"
+      ]
+    },
+    "magic": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:indirect_magic",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "animation",
+          90.0
+        ],
+        [
+          "motion",
+          0.0,
+          0.361,
+          -0.4
+        ],
+        [
+          "health",
+          16.0,
+          20
+        ]
+      ]
+    },
+    "magic_shield": {
+      "kind": "exact",
+      "value": []
+    },
+    "no_place": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:generic",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          16.0,
+          20
+        ]
+      ]
+    },
+    "no_place_shield": {
+      "kind": "exact",
+      "value": []
+    },
+    "side": {
+      "kind": "exact",
+      "value": [
+        [
+          "sound",
+          "item.shield.block"
+        ]
+      ]
+    },
+    "side_shield": {
+      "kind": "exact",
+      "value": [
+        "5"
+      ]
+    },
+    "small": {
+      "kind": "exact",
+      "value": [
+        [
+          "sound",
+          "item.shield.block"
+        ]
+      ]
+    },
+    "small_shield": {
+      "kind": "exact",
+      "value": []
+    },
+    "sonic_boom": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:sonic_boom",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "animation",
+          90.0
+        ],
+        [
+          "motion",
+          0.0,
+          0.361,
+          -0.4
+        ],
+        [
+          "health",
+          16.0,
+          20
+        ]
+      ]
+    },
+    "sonic_boom_shield": {
+      "kind": "exact",
+      "value": []
+    },
+    "three": {
+      "kind": "exact",
+      "value": [
+        [
+          "sound",
+          "item.shield.block"
+        ]
+      ]
+    },
+    "three_shield": {
+      "kind": "exact",
+      "value": [
+        "4"
+      ]
+    }
+  },
+  "content_sha256": "499aed05feb7c9b2bcf9d48b6f16db597058cb6c01d80ecf6df697e25e6c3c0f",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T23:19:37.436481+00:00",
+  "scenario_id": "hurt_shield",
+  "scenario_sha256": "925abfe6a945d3bef65f319bfcd40cbf91ecd1b7b3a4fc5762fbc718bfe5cf30",
+  "schema_version": 1
+}

@@ -1,0 +1,31 @@
+{
+  "category": "stats",
+  "checks": {
+    "climb": {
+      "kind": "exact",
+      "value": {
+        "custom:climb_one_cm": 80,
+        "custom:jump": 1
+      }
+    },
+    "on_water": {
+      "kind": "exact",
+      "value": {
+        "custom:walk_on_water_one_cm": 104
+      }
+    },
+    "under_water": {
+      "kind": "exact",
+      "value": {
+        "custom:walk_under_water_one_cm": 104
+      }
+    }
+  },
+  "content_sha256": "66ef5e5fca38eaa7d8aa77df0cfcb87851dc5c742105f4cee5c8c935945e0fd4",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T23:24:38.355248+00:00",
+  "scenario_id": "stats_climbing_and_swimming",
+  "scenario_sha256": "e2fc6b5237f5ca0a7520b94b7e9d11d4fc15f391d2be8138046740df44d44dc7",
+  "schema_version": 1
+}

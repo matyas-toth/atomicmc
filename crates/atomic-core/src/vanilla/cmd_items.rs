@@ -88,9 +88,7 @@ pub fn parse_item_arg(s: &str) -> Result<ItemStack, Text> {
         None => (s, None),
     };
     let base = base.strip_prefix("minecraft:").unwrap_or(base);
-    let id = atomic_data::item_id_by_name(base)
-        .filter(|&i| i != 0)
-        .ok_or_else(|| Text::tr("argument.item.id.invalid", vec![Text::lit(base)]))?;
+    let id = atomic_data::item_id_by_name(base).ok_or_else(|| Text::tr("argument.item.id.invalid", vec![Text::lit(base)]))?;
     let mut stack = ItemStack::new(id as i32, 1);
     if let Some(c) = comps {
         // `[k=v,k2=v2]` -> SNBT compound `{k:v,k2:v2}` (keys may contain ':').

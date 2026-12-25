@@ -1,0 +1,247 @@
+{
+  "category": "requests",
+  "checks": {
+    "attached_pumpkin_stem": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:pumpkin_seeds"
+          }
+        }
+      ]
+    },
+    "bamboo_sapling": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:bamboo"
+          }
+        }
+      ]
+    },
+    "big_dripleaf_stem": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:big_dripleaf"
+          }
+        }
+      ]
+    },
+    "cave_vines": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:glow_berries"
+          }
+        }
+      ]
+    },
+    "cocoa": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:cocoa_beans"
+          }
+        }
+      ]
+    },
+    "kelp_plant": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:kelp"
+          }
+        }
+      ]
+    },
+    "melon_stem": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:melon_seeds"
+          }
+        }
+      ]
+    },
+    "nether_portal": {
+      "kind": "exact",
+      "value": [
+        0,
+        {}
+      ]
+    },
+    "oak_log[axis=x]": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:oak_log"
+          }
+        }
+      ]
+    },
+    "oak_wall_sign": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:oak_sign"
+          }
+        }
+      ]
+    },
+    "piston_head[facing=up,type=sticky]": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:sticky_piston"
+          }
+        }
+      ]
+    },
+    "piston_head[facing=up]": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:piston"
+          }
+        }
+      ]
+    },
+    "potted_azalea_bush": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:azalea"
+          }
+        }
+      ]
+    },
+    "potted_fern": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:fern"
+          }
+        }
+      ]
+    },
+    "red_candle_cake": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:cake"
+          }
+        }
+      ]
+    },
+    "redstone_wire": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:redstone"
+          }
+        }
+      ]
+    },
+    "tripwire": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:string"
+          }
+        }
+      ]
+    },
+    "wall_torch[facing=north]": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:torch"
+          }
+        }
+      ]
+    },
+    "water_cauldron[level=2]": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:cauldron"
+          }
+        }
+      ]
+    },
+    "wheat[age=3]": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "count": 1,
+            "item": "minecraft:wheat_seeds"
+          }
+        }
+      ]
+    }
+  },
+  "content_sha256": "4151536b2e11ee691c755bdb5ed1f22943eb26ad6bf342ebfa0ebf2a09226362",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T23:19:37.420479+00:00",
+  "scenario_id": "ask_pick_blocks_a",
+  "scenario_sha256": "eff84dc2da4501456147f6b615288ef567c53279fce37a4d7205a8e3eaa5a8dc",
+  "schema_version": 1
+}

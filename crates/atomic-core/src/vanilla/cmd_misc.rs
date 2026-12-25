@@ -1,6 +1,7 @@
 //! `/attribute`, `/damage`, `/scoreboard` (vanilla `AttributeCommand`, `DamageCommand`,
 //! `ScoreboardCommand`).
 
+use super::player_hurt::Blame;
 use atomic_protocol::packets::*;
 use atomic_protocol::text::Text;
 use atomic_world::section::SectionInterner;
@@ -269,9 +270,13 @@ impl TenantRuntime {
             }
             _ => {}
         }
+        let from = match at {
+            Some(a) => Blame { at: Some([a.0, a.1, a.2]), ..Blame::default() },
+            None => Blame::through(g, attacker, direct),
+        };
         let hurt = match e.kind {
-            EntityKind::Player => self.damage_player_from(g, e.eid, amount, dtype as i32, attacker, direct, at, None),
-            EntityKind::Mob => self.hurt_mob_locked(g, e.eid, amount, dtype as i32, attacker, interner),
+            EntityKind::Player => self.hurt_player_by(g, e.eid, amount, dtype as i32, &from),
+            EntityKind::Mob => self.hurt_mob_locked(g, e.eid, amount, dtype as i32, &from, interner),
             _ => false,
         };
         if !hurt {
@@ -294,15 +299,14 @@ impl TenantRuntime {
         eid: i32,
         amount: f32,
         dtype: i32,
-        attacker: Option<i32>,
+        from: &Blame,
         interner: &SectionInterner,
     ) -> bool {
         let Some(idx) = g.mobs.iter().position(|m| m.entity_id == eid) else { return false };
-        let from = attacker.and_then(|a| g.players.get(&a).map(|p| (a, p.x, p.z)));
         let r = self.hurt_mob_at(g, idx, amount, dtype, from);
         if r.died {
             let seed = g.meta.world_age as u64 ^ (eid as u64).wrapping_mul(0x2545_F491);
-            self.kill_mob_locked(g, idx, attacker, 0, seed, interner);
+            self.kill_mob_locked(g, idx, from.by, 0, seed, interner);
         }
         if r.hurt {
             self.sync_mob_motion(g, idx);
@@ -341,19 +345,11 @@ pub(crate) fn mob_on_ground(g: &TenantInner, idx: usize) -> bool {
 }
 
 /// `LivingEntity.knockback(strength, x, z)`.
-pub(crate) fn mob_knockback(m: &mut crate::mob_ai::WorldMob, on_ground: bool, strength: f64, x: f64, z: f64) {
+pub(crate) fn mob_knockback(m: &mut crate::mob_ai::WorldMob, on_ground: bool, strength: f64, d: [f64; 2], any: impl FnMut() -> f64) {
     let strength = strength * (1.0 - crate::mob::attribute(m, super::attributes::attr::KNOCKBACK_RESISTANCE));
     if strength <= 0.0 {
         return;
     }
-    let (mut x, mut z) = (x, z);
-    if x * x + z * z < 1.0e-5 {
-        x = 1.0e-2;
-        z = 0.0;
-    }
-    let len = (x * x + z * z).sqrt();
-    let (kx, kz) = (x / len * strength, z / len * strength);
-    m.vx = m.vx / 2.0 - kx;
-    m.vy = if on_ground { (m.vy / 2.0 + strength).min(0.4) } else { m.vy };
-    m.vz = m.vz / 2.0 - kz;
+    let v = super::player_hurt::pushed([m.vx, m.vy, m.vz], on_ground, strength, d, any);
+    (m.vx, m.vy, m.vz) = (v[0], v[1], v[2]);
 }

@@ -1,6 +1,7 @@
 //! Players hitting things: `Player.attack` with its cooldown, critical hits, sweeping and smashing,
 //! enchantment effects after an attack, and what happens to vehicles, frames and crystals.
 
+use super::player_hurt::{pushed, Blame};
 use super::attributes::attr;
 use super::container::rel;
 use super::damage_data::tag;
@@ -25,17 +26,6 @@ fn name(s: &ItemStack) -> &'static str {
     } else {
         item_name(s.item_id)
     }
-}
-
-/// `LivingEntity.knockback` on a velocity; true resistance is part of `strength`.
-fn pushed(v: [f64; 3], on_ground: bool, strength: f64, x: f64, z: f64) -> [f64; 3] {
-    let (mut x, mut z) = (x, z);
-    if x * x + z * z < 1.0e-5f32 as f64 {
-        (x, z) = (0.01, 0.0);
-    }
-    let len = (x * x + z * z).sqrt();
-    let y = if on_ground { (v[1] / 2.0 + strength).min(0.4) } else { v[1] };
-    [v[0] / 2.0 - x / len * strength, y, v[2] / 2.0 - z / len * strength]
 }
 
 /// `PlayerTeam`s and pets do not matter here; only who can be told apart by its box.
@@ -200,7 +190,9 @@ impl TenantRuntime {
         }
         // Players are told how fast they fly now.
         if let Some(p) = g.players.get_mut(&target) {
-            if let Some(v) = p.shoved.take() {
+            let v = p.shoved;
+            if let Some(v) = v.filter(|_| std::mem::take(&mut p.hurt_marked)) {
+                p.shoved = None;
                 let _ = p.tx.try_send(encode_set_entity_motion(target, v[0], v[1], v[2], self.compression()));
             }
         }
@@ -279,21 +271,12 @@ impl TenantRuntime {
 
     /// `hurtOrSimulate`: damage without looking after the dead yet. Players remember the push.
     fn hit(&self, g: &mut TenantInner, eid: i32, h: &Hit, amount: f32, kind: i32, interner: &SectionInterner) -> bool {
-        let Some(from) = g.players.get(&eid).map(|p| [p.x, p.z]) else { return false };
-        if let Some(p) = g.players.get(&h.id) {
-            let fresh = p.vitals.invulnerable_ticks <= 10;
-            let (ground, resist) = (p.on_ground, 1.0 - player_attribute(p, "knockback_resistance"));
-            if !self.damage_player_locked(g, h.id, amount, kind, Some(eid), None) {
-                return false;
-            }
-            if let Some(p) = g.players.get_mut(&h.id).filter(|_| fresh) {
-                let v = [0.0, if ground { -0.078_400_001_525_878_9 } else { 0.0 }, 0.0];
-                p.shoved = Some(pushed(v, ground, 0.4 * resist, from[0] - h.at[0], from[1] - h.at[2]));
-            }
-            return true;
+        if g.players.contains_key(&h.id) {
+            return self.damage_player_locked(g, h.id, amount, kind, Some(eid));
         }
         if let Some(i) = g.mobs.iter().position(|m| m.entity_id == h.id) {
-            let r = self.hurt_mob_at(g, i, amount, kind, Some((eid, from[0], from[1])));
+            let from = Blame::of(g, Some(eid));
+            let r = self.hurt_mob_at(g, i, amount, kind, &from);
             return r.hurt || r.died;
         }
         if g.vehicles.iter().any(|v| v.entity_id == h.id) {
@@ -303,17 +286,15 @@ impl TenantRuntime {
     }
 
     /// `LivingEntity.knockback` with the resistance of the one it hits.
-    fn knock(&self, g: &mut TenantInner, id: i32, strength: f64, x: f64, z: f64) {
-        if let Some(p) = g.players.get_mut(&id) {
-            let s = strength * (1.0 - player_attribute(p, "knockback_resistance"));
-            let ground = p.on_ground;
-            let v = p.shoved.unwrap_or([0.0, if ground { -0.078_400_001_525_878_9 } else { 0.0 }, 0.0]);
-            p.shoved = Some(pushed(v, ground, s, x, z));
+    pub(crate) fn knock(&self, g: &mut TenantInner, id: i32, strength: f64, x: f64, z: f64) {
+        if g.players.contains_key(&id) {
+            g.push_player(id, strength, [x, z]);
         } else if let Some(i) = g.mobs.iter().position(|m| m.entity_id == id) {
             let ground = super::cmd_misc::mob_on_ground(g, i);
             let m = &mut g.mobs[i];
             let s = strength * (1.0 - crate::mob::attribute(m, attr::KNOCKBACK_RESISTANCE));
-            let v = pushed([m.vx, m.vy, m.vz], ground, s, x, z);
+            let mut r = crate::mob::Rng(id as u64);
+            let v = pushed([m.vx, m.vy, m.vz], ground, s, [x, z], || r.f64());
             (m.vx, m.vy, m.vz) = (v[0], v[1], v[2]);
         } else if let Some(v) = g.vehicles.iter_mut().find(|v| v.entity_id == id) {
             // Entity.push
@@ -361,7 +342,7 @@ impl TenantRuntime {
             let w = g.world_for_mut(dim);
             if w.rand_f32() < 0.15 * level as f32 {
                 let amount = 1.0 + 4.0 * w.rand_f32();
-                self.damage_player_locked(g, eid, amount, damage_id("thorns"), Some(target), None);
+                self.damage_player_locked(g, eid, amount, damage_id("thorns"), Some(target));
             }
         }
         let p = &g.players[&eid];

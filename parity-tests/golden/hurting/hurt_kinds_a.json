@@ -1,0 +1,559 @@
+{
+  "category": "hurting",
+  "checks": {
+    "arrow": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:arrow",
+          null,
+          null
+        ],
+        [
+          "animation"
+        ],
+        [
+          "motion",
+          "any",
+          0.361,
+          0.4
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "bad_respawn_point": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:bad_respawn_point",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "cactus": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:cactus",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "campfire": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:campfire",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "cramming": {
+      "kind": "exact",
+      "value": []
+    },
+    "dragon_breath": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:dragon_breath",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "drown": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:drown",
+          null,
+          null
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "dry_out": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:dry_out",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "ender_pearl": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:ender_pearl",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "explosion": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:explosion",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "fall": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:fall",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "falling_anvil": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:falling_anvil",
+          null,
+          null
+        ],
+        [
+          "animation"
+        ],
+        [
+          "motion",
+          "any",
+          0.361,
+          0.4
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "falling_block": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:falling_block",
+          null,
+          null
+        ],
+        [
+          "animation"
+        ],
+        [
+          "motion",
+          "any",
+          0.361,
+          0.4
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "falling_stalactite": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:falling_stalactite",
+          null,
+          null
+        ],
+        [
+          "animation"
+        ],
+        [
+          "motion",
+          "any",
+          0.361,
+          0.4
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "fireball": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:fireball",
+          null,
+          null
+        ],
+        [
+          "animation"
+        ],
+        [
+          "motion",
+          "any",
+          0.361,
+          0.4
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "fireworks": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:fireworks",
+          null,
+          null
+        ],
+        [
+          "animation"
+        ],
+        [
+          "motion",
+          "any",
+          0.361,
+          0.4
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "fly_into_wall": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:fly_into_wall",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "freeze": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:freeze",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "generic": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:generic",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "generic_kill": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:generic_kill",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "hot_floor": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:hot_floor",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "in_fire": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:in_fire",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "in_wall": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:in_wall",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "indirect_magic": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:indirect_magic",
+          null,
+          null
+        ],
+        [
+          "animation"
+        ],
+        [
+          "motion",
+          "any",
+          0.361,
+          0.4
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "lava": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:lava",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    }
+  },
+  "content_sha256": "f4b1154e5ec72bd712193bb003bded584815e8530135e2d3c8c89729133fc413",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T23:19:37.429480+00:00",
+  "scenario_id": "hurt_kinds_a",
+  "scenario_sha256": "e6b2b20af04f929ef976265f74b1d7e87590557eac252a09f0d43e702e85908e",
+  "schema_version": 1
+}

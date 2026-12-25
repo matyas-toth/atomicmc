@@ -1,0 +1,75 @@
+{
+  "category": "requests",
+  "checks": {
+    "chest": {
+      "kind": "exact",
+      "value": [
+        [
+          5,
+          [
+            "Items",
+            "components"
+          ]
+        ]
+      ]
+    },
+    "cow": {
+      "kind": "exact",
+      "value": [
+        [
+          7,
+          [
+            "AbsorptionAmount",
+            "Age",
+            "AgeLocked",
+            "Air",
+            "Brain",
+            "CanPickUpLoot",
+            "DeathTime",
+            "FallFlying",
+            "Fire",
+            "ForcedAge",
+            "Health",
+            "HurtByTimestamp",
+            "HurtTime",
+            "InLove",
+            "Invulnerable",
+            "LeftHanded",
+            "Motion",
+            "NoAI",
+            "OnGround",
+            "PersistenceRequired",
+            "PortalCooldown",
+            "Pos",
+            "Rotation",
+            "Tags",
+            "UUID",
+            "attributes",
+            "fall_distance",
+            "variant"
+          ]
+        ]
+      ]
+    },
+    "nobody": {
+      "kind": "exact",
+      "value": []
+    },
+    "stone": {
+      "kind": "exact",
+      "value": [
+        [
+          6,
+          null
+        ]
+      ]
+    }
+  },
+  "content_sha256": "552f84471edee44bf0be6dfbb0921ab5939db0d0c30200633889a8d90e41ab21",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T23:24:38.358247+00:00",
+  "scenario_id": "ask_queries",
+  "scenario_sha256": "035b6c08c36721f45329c29e9893282fb2d606ff2f9c3c53ec08b0f5336d9921",
+  "schema_version": 1
+}

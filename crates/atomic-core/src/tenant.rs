@@ -13,7 +13,6 @@
 //! When a tenant hibernates (0 players), this entire struct is flushed and dropped -> 0 B RAM, 0 CPU.
 
 use crate::combat::{
-    armor_enchant_mitigation,
     PlayerVitals,
 };
 use crate::inventory::PlayerInventory;
@@ -138,6 +137,10 @@ pub struct ConnectedPlayer {
     pub pushed: [f64; 2],
     /// Velocity from being hit that the client still has to hear about.
     pub shoved: Option<[f64; 3]>,
+    /// `Entity.hurtMarked`
+    pub hurt_marked: bool,
+    /// The speed others were last told.
+    pub told_speed: [f64; 3],
     /// Bosses whose bar is on the screen.
     pub bars: Vec<(i32, Uuid)>,
     /// `ServerPlayerGameMode` digging state (Paper lag-compensated ticks).
@@ -1042,6 +1045,8 @@ impl TenantRuntime {
                 adv: Box::new(adv),
                 pushed: [0.0; 2],
                 shoved: None,
+                hurt_marked: false,
+                told_speed: [0.0; 3],
                 bars: Vec::new(),
                 dig: DigState::default(),
                 riding_vehicle: None,
@@ -1318,6 +1323,12 @@ impl TenantRuntime {
         // Block.dropResources without break particles (fluid wash-out, leaf decay, rails)
         for (pos, old) in ev.drops {
             self.drop_block(guard, dim, pos, &Drop::plain(old));
+        }
+        if !guard.block_entities.brushing.is_empty() {
+            let interner = self.interner.clone();
+            for pos in ev.brushable_resets {
+                self.brush_reset(guard, dim, pos, &interner);
+            }
         }
         for (id, pos, data) in ev.level_events {
             guard.level_event(dim, id, pos, data, false, comp);
@@ -1854,303 +1865,6 @@ impl TenantRuntime {
                 self.award_dropped(&mut guard, entity_id, &item);
             }
         }
-    }
-
-    /// Damage a player with data-driven damage flags, Shield blocking, armor+EPF reduction,
-    /// durability wear, 10-tick i-frames, knockback, Totem of Undying, and death drops.
-    pub(crate) fn damage_player_locked(
-        &self,
-        guard: &mut TenantInner,
-        target_eid: i32,
-        raw_damage: f32,
-        damage_type: i32,
-        attacker_eid: Option<i32>,
-        knockback: Option<(f64, f64, f64)>,
-    ) -> bool {
-        self.damage_player_from(guard, target_eid, raw_damage, damage_type, attacker_eid, attacker_eid, None, knockback)
-    }
-
-    /// `ServerPlayer.hurtServer` with a full `DamageSource`: who is behind it, what hit and where.
-    #[allow(clippy::too_many_arguments)]
-    pub(crate) fn damage_player_from(
-        &self,
-        guard: &mut TenantInner,
-        target_eid: i32,
-        raw_damage: f32,
-        damage_type: i32,
-        attacker_eid: Option<i32>,
-        direct: Option<i32>,
-        at: Option<(f64, f64, f64)>,
-        knockback: Option<(f64, f64, f64)>,
-    ) -> bool {
-        let comp = self.compression;
-        // ServerPlayer.isInvulnerableTo: nothing hurts a player whose client is still loading.
-        if guard.players.get(&target_eid).is_some_and(|p| p.client_wait > 0) {
-            return false;
-        }
-        let dflags = atomic_data::damage_type_def(damage_type)
-            .map(|d| d.tag_mask)
-            .unwrap_or(0);
-        // Source position of the attack (`DamageSource.getSourcePosition`).
-        let source_pos = at.map(|p| (p.0, p.2)).or_else(|| attacker_eid.and_then(|a| {
-            guard
-                .players
-                .get(&a)
-                .map(|p| (p.x, p.z))
-                .or_else(|| guard.mobs.iter().find(|m| m.entity_id == a).map(|m| (m.x, m.z)))
-        }));
-        let now = guard.meta.world_age.max(0) as u64;
-        let Some((dim, armor, tough, ench_mult, has_shield, is_creative)) =
-            guard.players.get(&target_eid).map(|p| {
-                let (a, t) = p.inventory.total_armor();
-                let armor_slots = p.inventory.armor_slots();
-                let (em, _thorns) = armor_enchant_mitigation(&armor_slots, dflags);
-                // LivingEntity.getItemBlockingWith: using a `blocks_attacks` item for >= its
-                // block delay (shield: 0.25 s), then BlocksAttacks.resolveBlockedDamage (90 deg).
-                let used = p.inventory.slots[if p.use_hand == 1 { 45 } else { 36 + (p.held_slot as usize % 9) }];
-                let blocking_item = p.use_item_start_tick.is_some_and(|t| now.saturating_sub(t) >= 5)
-                    && (atomic_data::item_def(used.item_id.max(0) as u16).flags & item_flags::BLOCKS_ATTACKS) != 0;
-                let facing = source_pos.is_some_and(|(sx, sz)| {
-                    let (dx, dz) = (sx - p.x, sz - p.z);
-                    let len = (dx * dx + dz * dz).sqrt();
-                    if len < 1.0e-4 {
-                        return false;
-                    }
-                    let yaw = (p.yaw as f64).to_radians();
-                    let dot = (dx / len) * -yaw.sin() + (dz / len) * yaw.cos();
-                    dot.clamp(-1.0, 1.0).acos() <= std::f64::consts::FRAC_PI_2
-                });
-                (p.dimension, a, t, em, blocking_item && facing, p.gamemode == 1)
-            })
-        else {
-            return false;
-        };
-
-        let difficulty = guard.settings.difficulty;
-        let by_living_non_player = attacker_eid.is_some_and(|a| !guard.players.contains_key(&a))
-            && attacker_eid.is_some_and(|a| guard.mobs.iter().any(|m| m.entity_id == a));
-        let outcome = match guard.players.get_mut(&target_eid) {
-            Some(p) => {
-                let v = &mut p.vitals;
-                let tags = crate::vanilla::living::damage_tags(damage_type);
-                let bypass_shield = tags & crate::vanilla::damage_data::tag::BYPASSES_SHIELD != 0;
-                if has_shield && raw_damage > 0.0 && !bypass_shield && !v.is_dead {
-                    crate::combat::DamageOutcome {
-                        applied: false,
-                        full_hit: false,
-                        final_damage: 0.0,
-                        blocked_by_shield: true,
-                        died: false,
-                    }
-                } else {
-                    let r = crate::vanilla::living::hurt_player(
-                        v,
-                        raw_damage,
-                        damage_type,
-                        &crate::vanilla::living::HurtCtx {
-                            armor,
-                            toughness: tough,
-                            enchant_protection: ((1.0 - ench_mult) * 25.0).clamp(0.0, 20.0),
-                            creative: is_creative,
-                            difficulty,
-                            by_living_non_player,
-                            has_attacker: attacker_eid.is_some(),
-                        },
-                    );
-                    crate::combat::DamageOutcome {
-                        applied: r.hurt,
-                        full_hit: r.full_hit,
-                        final_damage: r.health_lost,
-                        blocked_by_shield: false,
-                        died: r.died,
-                    }
-                }
-            }
-            None => return false,
-        };
-        if outcome.blocked_by_shield {
-            // Damage shield durability by 1 + play shield block event (29)
-            let seed_now = guard.meta.world_age as u64 ^ (target_eid as u64);
-            // LivingEntity.blockUsingItem: an axe-wielding attacker disables the shield
-            let disable_secs = attacker_eid
-                .and_then(|a| guard.players.get(&a))
-                .map(|a| a.inventory.hotbar_slot(a.held_slot))
-                .filter(|w| items::item_name(w.item_id).ends_with("_axe"))
-                .map_or(0.0, |_| 5.0);
-            let mut disabled = false;
-            if let Some(p) = guard.players.get_mut(&target_eid) {
-                let idx = if p.use_hand == 1 { 45 } else { 36 + (p.held_slot as usize % 9) };
-                p.inventory.slots[idx].apply_durability_damage(1, seed_now);
-                if disable_secs > 0.0 {
-                    let ticks = (disable_secs * 20.0) as i32;
-                    let item = p.inventory.slots[idx].item_id;
-                    p.item_cooldowns.retain(|&(i, _)| i != item);
-                    p.item_cooldowns.push((item, now + ticks as u64));
-                    p.use_item_start_tick = None;
-                    let group = format!("minecraft:{}", items::item_name(item));
-                    let _ = p.tx.try_send(encode_cooldown(&group, ticks, comp));
-                    disabled = true;
-                }
-            }
-            let from = attacker_eid.and_then(|a| guard.subject(a));
-            self.criterion(guard, target_eid, "entity_hurt_player", &|g, w, me| {
-                use crate::vanilla::advancements::Blow;
-                Blow { kind: damage_type, direct: from.as_ref(), source: from.as_ref(), dealt: raw_damage, blocked: true }.matches(g, &w["damage"], me.pos)
-            });
-            self.award_custom(guard, target_eid, "damage_blocked_by_shield", (raw_damage * 10.0).round() as i32);
-            // Entity events: 29 shield block, 30 shield disabled
-            guard.to_watchers(target_eid, encode_entity_event(target_eid, if disabled { 30 } else { 29 }, comp));
-            return false;
-        }
-        if !outcome.applied {
-            return false;
-        }
-        if let (Some(a), Some(p)) = (attacker_eid, guard.players.get_mut(&target_eid)) {
-            p.last_hurt_by = Some((a, now));
-        }
-        if guard.players.get(&target_eid).is_some_and(|p| p.sleep.bed.is_some()) {
-            let interner = self.interner.clone();
-            self.wake_up(guard, target_eid, true, true, &interner);
-        }
-
-        // Totem of Undying check (`item_flags::DEATH_PROTECTION`) on fatal non-void damage!
-        let mut saved_by_totem = false;
-        if outcome.died && damage_type != damage_type_id::OUT_OF_WORLD {
-            if let Some(p) = guard.players.get_mut(&target_eid) {
-                let main_idx = 36 + (p.held_slot as usize % 9);
-                let totem_slot = if (atomic_data::item_def(p.inventory.slots[45].item_id.max(0) as u16).flags
-                    & item_flags::DEATH_PROTECTION)
-                    != 0
-                {
-                    Some(45usize)
-                } else if (atomic_data::item_def(p.inventory.slots[main_idx].item_id.max(0) as u16).flags
-                    & item_flags::DEATH_PROTECTION)
-                    != 0
-                {
-                    Some(main_idx)
-                } else {
-                    None
-                };
-                if let Some(ts) = totem_slot {
-                    p.inventory.slots[ts] = ItemStack::EMPTY;
-                    p.vitals.trigger_totem_of_undying();
-                    saved_by_totem = true;
-                }
-            }
-            if saved_by_totem {
-                let totem = ItemStack::new(atomic_data::item_id_by_name("totem_of_undying").unwrap_or(0) as i32, 1);
-                self.award_used(guard, target_eid, &totem);
-                self.criterion_item(guard, target_eid, "used_totem", &totem);
-                guard.to_watchers(target_eid, encode_entity_event(target_eid, 35, comp));
-            }
-        }
-
-        // Armor durability wear on full non-armor-bypassing hits
-        if outcome.full_hit && !saved_by_totem && (dflags & atomic_data::damage_flags::BYPASSES_ARMOR) == 0 {
-            let seed_now = guard.meta.world_age as u64 ^ (target_eid as u64);
-            if let Some(p) = guard.players.get_mut(&target_eid) {
-                let mut broke = Vec::new();
-                for idx in 5..=8 {
-                    let s = &mut p.inventory.slots[idx];
-                    let worn = *s;
-                    if s.max_damage() > 0 && s.apply_durability_damage(1, seed_now.wrapping_add(idx as u64)) {
-                        broke.push((idx, worn));
-                    }
-                }
-                for (idx, s) in broke {
-                    // LivingEntity.entityEventForEquipmentBreak: 49 head to 52 feet
-                    guard.to_watchers(target_eid, encode_entity_event(target_eid, 44 + idx as u8, comp));
-                    self.award_stat(guard, target_eid, crate::vanilla::stats::BROKEN, s.item_id as u16, 1);
-                }
-            }
-        }
-
-        if outcome.full_hit {
-            guard.to_watchers(target_eid, encode_damage_event(target_eid, damage_type, attacker_eid, direct, comp));
-            // ServerPlayer.indicateDamage
-            if crate::vanilla::living::damage_tags(damage_type) & crate::vanilla::damage_data::tag::NO_KNOCKBACK == 0 {
-                if let Some(p) = guard.players.get(&target_eid) {
-                    let (dx, dz) = source_pos.map_or((0.0, 0.0), |(x, z)| (x - p.x, z - p.z));
-                    let dir = (dz.atan2(dx) * 180.0 / std::f64::consts::PI) as f32 - p.yaw;
-                    let _ = p.tx.try_send(encode_hurt_animation(target_eid, dir, comp));
-                }
-            }
-            if let Some((kx, ky, kz)) = knockback {
-                if let Some(p) = guard.players.get(&target_eid) {
-                    let _ = p.tx.try_send(encode_set_entity_motion(target_eid, kx, ky, kz, comp));
-                }
-            }
-        }
-
-        if outcome.final_damage > 0.0 {
-            self.award_custom(guard, target_eid, "damage_taken", (outcome.final_damage * 10.0).round() as i32);
-            let place = guard.players.get(&target_eid).and_then(|p| crate::vanilla::death::fall_location(guard, p));
-            if let Some(p) = guard.players.get_mut(&target_eid) {
-                let entry = crate::vanilla::death::CombatEntry {
-                    dtype: damage_type,
-                    attacker: attacker_eid,
-                    damage: outcome.final_damage,
-                    fall: p.vitals.fall_distance,
-                    place,
-                    tick: p.vitals.tick_count,
-                };
-                crate::vanilla::death::record(p, entry);
-            }
-        }
-
-        // LivingEntity.hurtServer: hurt or death sound
-        if outcome.full_hit && !saved_by_totem {
-            let name = if outcome.died {
-                "entity.player.death"
-            } else {
-                let kind = crate::vanilla::damage_data::DAMAGE_SEMANTICS.get(damage_type as usize).map_or("", |d| d.0);
-                match kind {
-                    "in_fire" | "campfire" | "on_fire" | "lava" | "hot_floor" | "unattributed_fireball" | "fireball" => "entity.player.hurt_on_fire",
-                    "drown" => "entity.player.hurt_drown",
-                    "sweet_berry_bush" => "entity.player.hurt_sweet_berry_bush",
-                    "freeze" => "entity.player.hurt_freeze",
-                    _ => "entity.player.hurt",
-                }
-            };
-            let w = guard.world_for_mut(dim);
-            let pitch = (w.rand_f32() - w.rand_f32()) * 0.2 + 1.0;
-            // Player.playSound: its own client plays it by itself.
-            self.player_sound(guard, target_eid, name, 7, 1.0, pitch, true);
-        }
-
-        if outcome.died && !saved_by_totem {
-            self.stop_riding(guard, target_eid);
-            self.close_menu(guard, target_eid, true, false);
-            self.announce_death(guard, target_eid);
-            self.count_death(guard, target_eid, attacker_eid);
-            if let Some(killer) = attacker_eid.filter(|a| *a != target_eid).and_then(|a| guard.subject(a)) {
-                self.criterion_blow_by(guard, target_eid, &killer, damage_type);
-            }
-            let keep_inventory = guard.gamerules.get_bool(crate::vanilla::gamerules::rule::KEEP_INVENTORY);
-            let mut death_drops = Vec::new();
-            let mut feet = (0.0, 64.0, 0.0);
-            let mut xp_drop = 0;
-            if let Some(p) = guard.players.get_mut(&target_eid) {
-                feet = (p.x, p.y, p.z);
-                if !keep_inventory {
-                    death_drops = p.inventory.clear_and_drain();
-                    // Player.getBaseExperienceReward
-                    if p.gamemode != 3 {
-                        xp_drop = (p.vitals.xp_level * 7).min(100);
-                    }
-                }
-            }
-            for it in death_drops {
-                self.throw_item(guard, target_eid, it, true);
-            }
-            if xp_drop > 0 {
-                self.award_xp_locked(guard, dim, feet, xp_drop);
-            }
-            guard.to_watchers(target_eid, encode_entity_event(target_eid, 3, comp));
-        }
-
-        guard.survival_dirty = true;
-        true
     }
 
     /// Handle melee combat (`INTERACT` action=1 Attack) AND mob interaction (action=0 feeding/breeding/shearing).
@@ -2865,19 +2579,6 @@ impl TenantRuntime {
                     for ev in p.vitals.effects.take_sync_events() {
                         let _ = p.tx.try_send(ev.packet(eid, comp));
                     }
-                    // ServerPlayer.doTick: resend experience when it changed
-                    if p.vitals.dirty_xp {
-                        p.vitals.dirty_xp = false;
-                        let _ = p.tx.try_send(encode_set_experience(p.vitals.xp_progress, p.vitals.xp_level, p.vitals.xp_total, comp));
-                    }
-                    if p.vitals.health_changed() {
-                        let _ = p.tx.try_send(encode_set_health(
-                            p.vitals.health,
-                            p.vitals.food,
-                            p.vitals.saturation,
-                            comp,
-                        ));
-                    }
                 }
             }
             // ServerPlayerGameMode.tick: crack stage updates and delayed-destroy completion
@@ -2924,7 +2625,7 @@ impl TenantRuntime {
             }
             self.tick_deaths(&mut guard);
             for (eid, dmg, dtype) in env_hits {
-                self.damage_player_locked(&mut guard, eid, dmg, dtype, None, None);
+                self.damage_player_locked(&mut guard, eid, dmg, dtype, None);
             }
             self.tick_player_moves(&mut guard);
             // ServerPlayer.tick: containerMenu.broadcastChanges()
@@ -3003,7 +2704,7 @@ impl TenantRuntime {
             let void_mobs: Vec<i32> = guard.mobs.iter().filter(|m| below(m.dimension, m.y)).map(|m| m.entity_id).collect();
             for eid in void_mobs {
                 if let Some(i) = guard.mobs.iter().position(|m| m.entity_id == eid) {
-                    let r = self.hurt_mob_at(&mut guard, i, 4.0, damage_type_id::OUT_OF_WORLD, None);
+                    let r = self.hurt_mob_at(&mut guard, i, 4.0, damage_type_id::OUT_OF_WORLD, &crate::vanilla::player_hurt::Blame::default());
                     if r.died {
                         self.kill_mob_locked(&mut guard, i, None, 0, global_tick ^ eid as u64, interner);
                     }
@@ -3149,7 +2850,7 @@ impl TenantRuntime {
             }
             for (pid, eff, amp, dur) in cloud_hits {
                 if eff == crate::combat::effect_id::INSTANT_DAMAGE {
-                    self.damage_player_locked(&mut guard, pid, 3.0 * (amp as f32 + 1.0), damage_type_id::MAGIC, None, None);
+                    self.damage_player_locked(&mut guard, pid, 3.0 * (amp as f32 + 1.0), damage_type_id::MAGIC, None);
                 } else if eff == crate::combat::effect_id::INSTANT_HEALTH {
                     if let Some(p) = guard.players.get_mut(&pid) {
                         p.vitals.health = (p.vitals.health + 4.0 * (amp as f32 + 1.0)).min(20.0);
@@ -3326,6 +3027,16 @@ impl TenantRuntime {
         } // end runs_normally (sections 4-6)
         self.tick_cameras(&mut guard);
         self.track_entities(&mut guard);
+        // ServerPlayer.doTick: health and experience when they changed
+        for p in guard.players.values_mut() {
+            if p.vitals.dirty_xp {
+                p.vitals.dirty_xp = false;
+                let _ = p.tx.try_send(encode_set_experience(p.vitals.xp_progress, p.vitals.xp_level, p.vitals.xp_total, comp));
+            }
+            if p.vitals.health_changed() {
+                let _ = p.tx.try_send(encode_set_health(p.vitals.health, p.vitals.food, p.vitals.saturation, comp));
+            }
+        }
         self.tick_advancements(&mut guard);
         self.tick_scores(&mut guard);
         self.sync_players(&mut guard);

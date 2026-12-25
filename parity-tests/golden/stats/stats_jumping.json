@@ -1,0 +1,18 @@
+{
+  "category": "stats",
+  "checks": {
+    "jump": {
+      "kind": "exact",
+      "value": {
+        "custom:jump": 1
+      }
+    }
+  },
+  "content_sha256": "0cfe054434187a8fd77b3731a924f4408cf18cded2827002c0fe9c3d97c81a22",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T23:19:37.409853+00:00",
+  "scenario_id": "stats_jumping",
+  "scenario_sha256": "97b4aaef5953d6253fedcf125db5937bbfc04e82e2aa8412b037ef1877db3c0d",
+  "schema_version": 1
+}

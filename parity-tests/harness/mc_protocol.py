@@ -18,7 +18,7 @@ import zlib
 from typing import Any
 
 from .mca_reader import parse_network_nbt, unpack_non_spanning_longs
-from .registries import get_catalog
+from .registries import get_catalog, strip_ns
 
 PROTOCOL_VERSION = 772
 MC_VERSION = "1.21.8"
@@ -45,6 +45,7 @@ CFG_CB_REGISTRY_DATA = 0x07
 # Play Clientbound (verified from MC 1.21.8 packets.json)
 CB_BUNDLE_DELIMITER = 0x00
 CB_ADD_ENTITY = 0x01
+CB_AWARD_STATS = 0x03
 CB_BLOCK_CHANGED_ACK = 0x04
 CB_BLOCK_ENTITY_DATA = 0x06
 CB_BLOCK_UPDATE = 0x08
@@ -78,12 +79,14 @@ CB_SECTION_BLOCKS_UPDATE = 0x4D
 CB_SET_ENTITY_DATA = 0x5C
 CB_SET_ENTITY_MOTION = 0x5E
 CB_SET_EXPERIENCE = 0x60
+CB_SET_HELD_SLOT = 0x62
 CB_SET_HEALTH = 0x61
 CB_SET_PASSENGERS = 0x64
 CB_SET_TIME = 0x6A
 CB_SOUND_ENTITY = 0x6D
 CB_SOUND = 0x6E
 CB_SYSTEM_CHAT = 0x72
+CB_TAG_QUERY = 0x74
 CB_TELEPORT_ENTITY = 0x76
 CB_TICKING_STATE = 0x78
 CB_TICKING_STEP = 0x79
@@ -98,6 +101,12 @@ SB_CHUNK_BATCH_RECEIVED = 0x0A
 SB_CLIENT_COMMAND = 0x0B
 SB_PLAYER_LOADED = 0x2B
 SB_CLIENT_TICK_END = 0x0C
+SB_BLOCK_ENTITY_TAG_QUERY = 0x01
+SB_COMMAND_SUGGESTION = 0x0E
+SB_ENTITY_TAG_QUERY = 0x18
+SB_PICK_FROM_BLOCK = 0x23
+SB_PICK_FROM_ENTITY = 0x24
+SB_TELEPORT_TO_ENTITY = 0x3D
 SB_CONTAINER_BUTTON_CLICK = 0x10
 SB_CONTAINER_CLICK = 0x11
 SB_CONTAINER_CLOSE = 0x12
@@ -331,6 +340,24 @@ def styles(val: Any) -> list[Any]:
 
     walk(val)
     return out
+
+
+STAT_TYPES = ("mined", "crafted", "used", "broken", "picked_up", "dropped", "killed", "killed_by", "custom")
+CUSTOM_STATS = """
+leave_game play_time total_world_time time_since_death time_since_rest sneak_time
+walk_one_cm crouch_one_cm sprint_one_cm walk_on_water_one_cm fall_one_cm climb_one_cm
+fly_one_cm walk_under_water_one_cm minecart_one_cm boat_one_cm pig_one_cm happy_ghast_one_cm
+horse_one_cm aviate_one_cm swim_one_cm strider_one_cm jump drop
+damage_dealt damage_dealt_absorbed damage_dealt_resisted damage_taken damage_blocked_by_shield damage_absorbed
+damage_resisted deaths mob_kills animals_bred player_kills fish_caught
+talked_to_villager traded_with_villager eat_cake_slice fill_cauldron use_cauldron clean_armor
+clean_banner clean_shulker_box interact_with_brewingstand interact_with_beacon inspect_dropper inspect_hopper
+inspect_dispenser play_noteblock tune_noteblock pot_flower trigger_trapped_chest open_enderchest
+enchant_item play_record interact_with_furnace interact_with_crafting_table open_chest sleep_in_bed
+open_shulker_box open_barrel interact_with_blast_furnace interact_with_smoker interact_with_lectern interact_with_campfire
+interact_with_cartography_table interact_with_loom interact_with_stonecutter bell_ring raid_trigger raid_win
+interact_with_anvil interact_with_grindstone target_hit interact_with_smithing_table
+""".split()
 
 
 def read_slot(r: PacketReader) -> dict[str, Any] | None:
@@ -687,6 +714,9 @@ class ProtocolClient:
         # The same messages with everything that is not plain text (see `styles`).
         self.chat_styles: list[list[Any]] = []
         self.chat_types: list[str] = []
+        # Counters as the server last told them, `type:name`.
+        self.stats: dict[str, int] = {}
+        self.held_slot = 0
         self.touched_rules: set[str] = set()
         self._seq: int = 1
         self._closed: bool = False
@@ -1043,12 +1073,25 @@ class ProtocolClient:
                     st_name = cat.state_name(st_id)
                     self.blocks_seen[(bx, by, bz)] = st_name
                     self._emit("block_update", pos=[bx, by, bz], state=st_name)
+            elif pid == CB_AWARD_STATS:
+                r = PacketReader(payload)
+                for _ in range(r.read_varint()):
+                    kind, value, n = r.read_varint(), r.read_varint(), r.read_varint()
+                    named = {0: lambda v: strip_ns(cat.blocks_by_id[v]["name"]), 6: cat.entity_name, 7: cat.entity_name, 8: CUSTOM_STATS.__getitem__}
+                    self.stats[f"{STAT_TYPES[kind]}:{named.get(kind, cat.item_name)(value)}"] = n
+                self._emit("stats")
+            elif pid == CB_TAG_QUERY:
+                r = PacketReader(payload)
+                self._emit("tag_query", transaction=r.read_varint(), tag=r.read_nbt())
             elif pid == CB_BLOCK_CHANGED_ACK:
                 seq = PacketReader(payload).read_varint()
                 self._emit("block_changed_ack", sequence=seq)
             elif pid == CB_LEVEL_CHUNK_WITH_LIGHT:
                 cx, cz = struct.unpack_from(">ii", payload, 0)
                 self.chunks[(cx, cz)] = LazyChunk(payload, self.num_sections, self.min_y)
+            elif pid == CB_SET_HELD_SLOT:
+                self.held_slot = PacketReader(payload).read_varint()
+                self._emit("held_slot", slot=self.held_slot)
             elif pid == CB_SET_HEALTH:
                 r = PacketReader(payload)
                 self.health = r.read_f32()
@@ -1577,6 +1620,16 @@ class ProtocolClient:
 
     def send_client_command(self, action: int = 0) -> None:
         self._send_packet(SB_CLIENT_COMMAND, pack_varint(action))
+
+    def send_chat(self, message: str) -> None:
+        body = pack_str(message) + struct.pack(">qq", int(time.time() * 1000), 0) + b"\x00" + pack_varint(0) + b"\x00" * 3 + b"\x00"
+        self._send_packet(SB_CHAT, body)
+
+    def send_pick_block(self, x: int, y: int, z: int, data: bool = False) -> None:
+        self._send_packet(SB_PICK_FROM_BLOCK, pack_block_pos(x, y, z) + (b"\x01" if data else b"\x00"))
+
+    def send_pick_entity(self, eid: int, data: bool = False) -> None:
+        self._send_packet(SB_PICK_FROM_ENTITY, pack_varint(eid) + (b"\x01" if data else b"\x00"))
 
     def send_move_vehicle(
         self, x: float, y: float, z: float, yaw: float = 0.0, pitch: float = 0.0, on_ground: bool = True

@@ -1546,7 +1546,7 @@ impl TenantRuntime {
             })
             .collect();
         for (e, dmg) in out {
-            self.damage_player_locked(g, e, dmg, super::living::damage_id("outside_border"), None, None);
+            self.damage_player_locked(g, e, dmg, super::living::damage_id("outside_border"), None);
         }
     }
 

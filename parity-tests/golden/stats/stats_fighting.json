@@ -1,0 +1,55 @@
+{
+  "category": "stats",
+  "checks": {
+    "absorbed": {
+      "kind": "exact",
+      "value": {
+        "custom:damage_absorbed": 50
+      }
+    },
+    "hit": {
+      "kind": "exact",
+      "value": {
+        "custom:damage_dealt": 70,
+        "used:diamond_sword": 1
+      }
+    },
+    "hurt": {
+      "kind": "exact",
+      "value": {
+        "custom:damage_taken": 40
+      }
+    },
+    "kill": {
+      "kind": "exact",
+      "value": {
+        "custom:damage_dealt": 30,
+        "custom:mob_kills": 1,
+        "killed:husk": 1,
+        "used:diamond_sword": 1
+      }
+    },
+    "killed_by": {
+      "kind": "exact",
+      "value": {
+        "custom:damage_taken": 1000,
+        "custom:deaths": 1,
+        "killed_by:husk": 1
+      }
+    },
+    "resisted": {
+      "kind": "exact",
+      "value": {
+        "custom:damage_resisted": 20,
+        "custom:damage_taken": 30
+      }
+    }
+  },
+  "content_sha256": "2a1d36e9827959621b1fa25440a06d91afac31c0d0a2e7a8f7581f2b356aeebe",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T23:19:37.418480+00:00",
+  "scenario_id": "stats_fighting",
+  "scenario_sha256": "8d014b36ad95cde8c5c893dea000ba7f3b59180bc91d3d2f3433af18ce910d02",
+  "schema_version": 1
+}

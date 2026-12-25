@@ -222,7 +222,11 @@ impl TenantRuntime {
             "goat_horn" => {
                 self.award_used(g, eid, &s);
                 self.start_using(g, eid, hand);
-                self.player_sound(g, eid, "item.goat_horn.sound.0", 2, 16.0, 1.0, false);
+                let which = s.component("instrument").and_then(|c| {
+                    let n = c.trim_matches('"').trim_start_matches("minecraft:").to_string();
+                    ["ponder", "sing", "seek", "feel", "admire", "call", "yearn", "dream"].iter().position(|k| n == format!("{k}_goat_horn"))
+                });
+                self.player_sound(g, eid, &format!("item.goat_horn.sound.{}", which.unwrap_or(0)), 2, 16.0, 1.0, false);
                 self.add_cooldown(g, eid, s.item_id, 140);
             }
             "spyglass" => {
@@ -525,6 +529,8 @@ impl TenantRuntime {
                         self.player_sound(g, eid, "item.crossbow.loading_end", 7, 1.0, 1.0, false);
                     }
                 }
+            } else if name_of(&s) == "brush" {
+                self.brush_tick(g, eid, hand, elapsed as i32, interner);
             } else if name_of(&s) == "goat_horn" && elapsed >= 140 || name_of(&s) == "spyglass" && elapsed >= 1200 {
                 self.stop_using(g, eid);
             }

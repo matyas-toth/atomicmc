@@ -42,6 +42,8 @@ pub struct BlockEntities {
     songs: Vec<(Key, u32)>,
     /// Gateways that were used lately, and until when they rest.
     pub resting: FxHashMap<Key, i64>,
+    /// Suspicious blocks somebody is brushing.
+    pub brushing: FxHashMap<Key, super::brush::Brushing>,
     conduits: FxHashMap<Key, Conduit>,
 }
 
@@ -94,6 +96,7 @@ impl BlockEntities {
 
     pub fn remove(&mut self, k: &Key) -> Option<BlockEntityState> {
         self.resting.remove(k);
+        self.brushing.remove(k);
         let old = self.map.remove(k)?;
         self.tickers.retain(|t| t.0 != *k);
         self.fresh.retain(|t| t != k);
@@ -614,7 +617,7 @@ impl TenantRuntime {
         };
         if let Some(i) = c.target.and_then(|t| g.mobs.iter().position(|m| m.entity_id == t)) {
             let at = (g.mobs[i].x, g.mobs[i].y, g.mobs[i].z);
-            let r = self.hurt_mob_at(g, i, 4.0, super::living::damage_id("magic"), None);
+            let r = self.hurt_mob_at(g, i, 4.0, super::living::damage_id("magic"), &super::player_hurt::Blame::default());
             g.play_sound(dim, at, "block.conduit.attack.target", 4, 1.0, 1.0, None, self.compression());
             if r.died {
                 let interner = self.interner.clone();

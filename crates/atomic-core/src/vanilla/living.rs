@@ -215,6 +215,10 @@ pub struct HurtCtx {
     /// Damage caused by a living, non-player entity (for `when_caused_by_living_non_player`).
     pub by_living_non_player: bool,
     pub has_attacker: bool,
+    /// All of it goes into a shield.
+    pub blocks: bool,
+    /// A helmet takes a quarter of what falls on it.
+    pub hard_hat: bool,
 }
 
 /// Result of a vanilla hurt.
@@ -226,6 +230,14 @@ pub struct HurtResult {
     pub full_hit: bool,
     /// Health actually removed.
     pub health_lost: f32,
+    /// The damage before helmets, shields and armor had their share.
+    pub before_hat: f32,
+    pub before_armor: f32,
+    pub blocked: f32,
+    pub resisted: f32,
+    pub absorbed: f32,
+    /// `lastHurt` after this one.
+    pub last: f32,
     pub died: bool,
 }
 
@@ -282,9 +294,7 @@ pub fn hurt_player(v: &mut PlayerVitals, amount: f32, dtype: i32, ctx: &HurtCtx)
             return res;
         }
         dealt = amount - v.last_hurt_damage;
-        v.last_hurt_damage = amount;
     } else {
-        v.last_hurt_damage = amount;
         v.invulnerable_ticks = 20;
         dealt = amount;
         res.full_hit = true;
@@ -292,6 +302,17 @@ pub fn hurt_player(v: &mut PlayerVitals, amount: f32, dtype: i32, ctx: &HurtCtx)
     res.hurt = true;
     // actuallyHurt
     let mut d = dealt;
+    res.before_hat = d;
+    if ctx.hard_hat {
+        d *= 0.75;
+    }
+    if ctx.blocks {
+        res.blocked = d;
+        d = 0.0;
+    }
+    res.before_armor = d;
+    v.last_hurt_damage = amount - (dealt - d);
+    res.last = v.last_hurt_damage;
     if tags & tag::BYPASSES_ARMOR == 0 {
         d = damage_after_armor(d, ctx.armor, ctx.toughness);
     }
@@ -300,7 +321,9 @@ pub fn hurt_player(v: &mut PlayerVitals, amount: f32, dtype: i32, ctx: &HurtCtx)
         if res_lvl > 0 && tags & tag::BYPASSES_RESISTANCE == 0 {
             let i = res_lvl as i32 * 5;
             let j = 25 - i;
+            res.resisted = d;
             d = (d * j as f32 / 25.0).max(0.0);
+            res.resisted -= d;
         }
         if d > 0.0 && tags & tag::BYPASSES_ENCHANTMENTS == 0 && ctx.enchant_protection > 0.0 {
             let f = ctx.enchant_protection.clamp(0.0, 20.0);
@@ -310,6 +333,7 @@ pub fn hurt_player(v: &mut PlayerVitals, amount: f32, dtype: i32, ctx: &HurtCtx)
     let before_abs = d;
     d = (d - v.absorption).max(0.0);
     v.absorption = (v.absorption - (before_abs - d)).max(0.0);
+    res.absorbed = before_abs - d;
     if d != 0.0 {
         v.add_exhaustion(exhaustion);
         v.health -= d;

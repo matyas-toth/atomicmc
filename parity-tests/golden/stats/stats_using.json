@@ -1,0 +1,50 @@
+{
+  "category": "stats",
+  "checks": {
+    "bow": {
+      "kind": "exact",
+      "value": {
+        "used:bow": 1
+      }
+    },
+    "bread": {
+      "kind": "exact",
+      "value": {}
+    },
+    "bucket": {
+      "kind": "exact",
+      "value": {}
+    },
+    "horn": {
+      "kind": "exact",
+      "value": {
+        "used:goat_horn": 1
+      }
+    },
+    "pearl": {
+      "kind": "exact",
+      "value": {
+        "used:ender_pearl": 1
+      }
+    },
+    "potion": {
+      "kind": "exact",
+      "value": {
+        "used:potion": 1
+      }
+    },
+    "snowball": {
+      "kind": "exact",
+      "value": {
+        "used:snowball": 1
+      }
+    }
+  },
+  "content_sha256": "549bc75a3cae137000809a766d8656251ba50bf897b31d4f6b440e48536cd065",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T23:19:37.414483+00:00",
+  "scenario_id": "stats_using",
+  "scenario_sha256": "53d32940c1c5e950d59a8ad733aacfd6ec78ac8beb0c1a9c19281c23ca813922",
+  "schema_version": 1
+}

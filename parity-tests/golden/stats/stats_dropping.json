@@ -1,0 +1,39 @@
+{
+  "category": "stats",
+  "checks": {
+    "all": {
+      "kind": "exact",
+      "value": {
+        "custom:drop": 1,
+        "dropped:stone": 4
+      }
+    },
+    "from_the_window": {
+      "kind": "exact",
+      "value": {
+        "custom:drop": 1,
+        "dropped:stone": 5
+      }
+    },
+    "one": {
+      "kind": "exact",
+      "value": {
+        "custom:drop": 1,
+        "dropped:stone": 1
+      }
+    },
+    "picked_up": {
+      "kind": "exact",
+      "value": {
+        "picked_up:dirt": 7
+      }
+    }
+  },
+  "content_sha256": "0ff32258cbd495cab9cef8cfa837ff48284753a95ee048d52bbd975514a6e37e",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T23:19:37.413481+00:00",
+  "scenario_id": "stats_dropping",
+  "scenario_sha256": "2a840c1d785b0d5458992f83cbdd6ad8846c7e930db74997d8ee2afc7b33749c",
+  "schema_version": 1
+}

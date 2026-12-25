@@ -199,6 +199,14 @@ class RegistryCatalog:
     def state_name(self, state_id: int) -> str:
         return self.state_to_canonical.get(state_id, f"unknown_state:{state_id}")
 
+    @functools.cached_property
+    def sounds(self) -> list[str]:
+        return _load_json("sounds.json")
+
+    def sound_name(self, shown: str) -> str:
+        """The name behind the `sound_<id>` of a sound event."""
+        return self.sounds[int(shown[6:])] if shown.startswith("sound_") else strip_ns(shown)
+
     def item_name(self, item_id: int) -> str:
         return self.items_by_id.get(item_id, f"unknown_item:{item_id}")
 

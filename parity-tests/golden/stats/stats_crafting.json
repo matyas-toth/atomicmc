@@ -1,0 +1,24 @@
+{
+  "category": "stats",
+  "checks": {
+    "all_of_it": {
+      "kind": "exact",
+      "value": {
+        "crafted:oak_planks": 16
+      }
+    },
+    "planks": {
+      "kind": "exact",
+      "value": {
+        "crafted:oak_planks": 4
+      }
+    }
+  },
+  "content_sha256": "84879340d0beadc042170e424fcc2d615d43b877ef4b2df6282fec9fc4be4dda",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T23:19:37.414483+00:00",
+  "scenario_id": "stats_crafting",
+  "scenario_sha256": "6a78ffc911648abe1398df99ed6b8f12445d82642c0743af20c967a506208f33",
+  "schema_version": 1
+}

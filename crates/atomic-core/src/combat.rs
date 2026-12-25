@@ -2,7 +2,6 @@
 //! Enchantment Math (42 enchantments), Armor/EPF Reduction, 10-Tick I-Frames, Hunger & XP.
 
 use atomic_data::{damage_flags, item_flags, CONSUME_EFFECTS, POTIONS, POTION_EFFECTS};
-use atomic_protocol::ids::damage_type_id;
 use atomic_protocol::items::ItemStack;
 
 /// Official MC 1.21.8 status effect registry IDs (matched to `atomic_data::STATUS_EFFECTS`).
@@ -365,7 +364,8 @@ pub fn weapon_enchant_bonuses(
 
 /// Compute vanilla armor EPF damage multiplier (`0.2..=1.0`) and Thorns reflect damage.
 pub fn armor_enchant_mitigation(armor: &[ItemStack; 4], dmg_flags: u32) -> (f32, f32) {
-    if (dmg_flags & damage_flags::BYPASSES_ENCHANTMENTS) != 0 {
+    // Every one of them asks for damage that does not bypass invulnerability.
+    if dmg_flags & (damage_flags::BYPASSES_ENCHANTMENTS | damage_flags::BYPASSES_INVULNERABILITY) != 0 {
         return (1.0, 0.0);
     }
     let mut epf = 0u32;
@@ -397,15 +397,6 @@ pub fn armor_enchant_mitigation(armor: &[ItemStack; 4], dmg_flags: u32) -> (f32,
         0.0
     };
     (mult, thorns_dmg)
-}
-
-#[derive(Debug, Clone, Copy)]
-pub struct DamageOutcome {
-    pub applied: bool,
-    pub full_hit: bool,
-    pub final_damage: f32,
-    pub blocked_by_shield: bool,
-    pub died: bool,
 }
 
 impl PlayerVitals {
@@ -477,173 +468,6 @@ impl PlayerVitals {
             self.apply_status_effect(pe.effect_id, pe.amplifier, pe.duration_ticks as i32);
         }
         true
-    }
-
-    /// Apply damage with data-driven damage-type flags, Shield blocking, Fire Resistance / Slow Falling,
-    /// vanilla armor formula, Resistance effect, Absorption hearts, and 10-tick i-frames (delta-upgrade).
-    pub fn apply_damage(
-        &mut self,
-        raw_damage: f32,
-        damage_type: i32,
-        armor_points: f32,
-        toughness: f32,
-        is_creative: bool,
-    ) -> DamageOutcome {
-        self.apply_damage_full(
-            raw_damage,
-            damage_type,
-            armor_points,
-            toughness,
-            1.0,
-            false,
-            is_creative,
-        )
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    pub fn apply_damage_full(
-        &mut self,
-        raw_damage: f32,
-        damage_type: i32,
-        armor_points: f32,
-        toughness: f32,
-        enchant_mult: f32,
-        has_shield: bool,
-        is_creative: bool,
-    ) -> DamageOutcome {
-        if self.is_dead || raw_damage <= 0.0 {
-            return DamageOutcome {
-                applied: false,
-                full_hit: false,
-                final_damage: 0.0,
-                blocked_by_shield: false,
-                died: false,
-            };
-        }
-
-        let dflags = atomic_data::damage_type_def(damage_type)
-            .map(|d| d.tag_mask)
-            .unwrap_or(0);
-        let bypasses_invuln = (dflags & damage_flags::BYPASSES_INVULNERABILITY) != 0
-            || damage_type == damage_type_id::OUT_OF_WORLD;
-
-        if is_creative && !bypasses_invuln {
-            return DamageOutcome {
-                applied: false,
-                full_hit: false,
-                final_damage: 0.0,
-                blocked_by_shield: false,
-                died: false,
-            };
-        }
-
-        // Status effect immunities (Fire Resistance, Slow Falling)
-        if (dflags & damage_flags::IS_FIRE) != 0 && self.effects.has(effect_id::FIRE_RESISTANCE) {
-            return DamageOutcome {
-                applied: false,
-                full_hit: false,
-                final_damage: 0.0,
-                blocked_by_shield: false,
-                died: false,
-            };
-        }
-        if (dflags & damage_flags::IS_FALL) != 0 && self.effects.has(effect_id::SLOW_FALLING) {
-            return DamageOutcome {
-                applied: false,
-                full_hit: false,
-                final_damage: 0.0,
-                blocked_by_shield: false,
-                died: false,
-            };
-        }
-
-        // Shield blocking (when sneaking/blocking with a shield & damage doesn't bypass shield)
-        if has_shield
-            && (self.is_blocking || self.is_sneaking)
-            && (dflags & damage_flags::BYPASSES_SHIELD) == 0
-        {
-            return DamageOutcome {
-                applied: false,
-                full_hit: false,
-                final_damage: 0.0,
-                blocked_by_shield: true,
-                died: false,
-            };
-        }
-
-        let bypasses_armor = (dflags & damage_flags::BYPASSES_ARMOR) != 0
-            || matches!(
-                damage_type,
-                damage_type_id::FALL
-                    | damage_type_id::DROWN
-                    | damage_type_id::STARVE
-                    | damage_type_id::OUT_OF_WORLD
-                    | damage_type_id::ON_FIRE
-            );
-        let mut mitigated = if bypasses_armor {
-            raw_damage
-        } else {
-            apply_armor_reduction(raw_damage, armor_points, toughness)
-        };
-
-        // Resistance status effect (-20% per level, up to 80%)
-        if (dflags & damage_flags::BYPASSES_EFFECTS) == 0 {
-            let res_lvl = self.effects.level(effect_id::RESISTANCE);
-            if res_lvl > 0 {
-                let mult = (1.0 - 0.2 * (res_lvl.min(4) as f32)).max(0.0);
-                mitigated *= mult;
-            }
-        }
-
-        // Armor enchantment EPF reduction
-        if (dflags & damage_flags::BYPASSES_ENCHANTMENTS) == 0 {
-            mitigated *= enchant_mult.clamp(0.2, 1.0);
-        }
-
-        // Vanilla 10-tick i-frames (active while invulnerable_ticks > 10)
-        let (effective, full_hit) = if self.invulnerable_ticks > 10 && !bypasses_invuln {
-            if mitigated <= self.last_hurt_damage {
-                return DamageOutcome {
-                    applied: false,
-                    full_hit: false,
-                    final_damage: 0.0,
-                    blocked_by_shield: false,
-                    died: false,
-                };
-            }
-            let delta = mitigated - self.last_hurt_damage;
-            self.last_hurt_damage = mitigated;
-            (delta, false)
-        } else {
-            self.invulnerable_ticks = 20;
-            self.last_hurt_damage = mitigated;
-            (mitigated, true)
-        };
-
-        // Absorption hearts absorb damage before real HP!
-        let mut rem = effective;
-        if self.absorption > 0.0 {
-            let absorbed = self.absorption.min(rem);
-            self.absorption -= absorbed;
-            rem -= absorbed;
-        }
-        self.health = (self.health - rem).max(0.0);
-        let exh = atomic_data::damage_type_def(damage_type)
-            .map(|d| d.exhaustion)
-            .unwrap_or(0.1);
-        self.add_exhaustion(exh);
-
-        let died = self.health <= 0.0;
-        if died {
-            self.is_dead = true;
-        }
-        DamageOutcome {
-            applied: true,
-            full_hit,
-            final_damage: effective,
-            blocked_by_shield: false,
-            died,
-        }
     }
 
     /// Trigger Totem of Undying (`item_flags::DEATH_PROTECTION`): save player at 1.0 HP with vanilla buffs!
@@ -825,27 +649,7 @@ mod tests {
 
     #[test]
     fn vanilla_armor_iframes_effects_and_enchantments() {
-        let dmg = apply_armor_reduction(10.0, 20.0, 8.0);
-        assert!((dmg - 3.0).abs() < 1e-4);
-
-        let mut v = PlayerVitals::default();
-        v.saturation = 0.0;
-        v.food = 17;
-        let o1 = v.apply_damage(4.0, damage_type_id::PLAYER_ATTACK, 0.0, 0.0, false);
-        assert!(o1.applied && o1.full_hit && (v.health - 16.0).abs() < 1e-4);
-
-        let o2 = v.apply_damage(3.0, damage_type_id::PLAYER_ATTACK, 0.0, 0.0, false);
-        assert!(!o2.applied && (v.health - 16.0).abs() < 1e-4);
-
-        let o3 = v.apply_damage(7.0, damage_type_id::PLAYER_ATTACK, 0.0, 0.0, false);
-        assert!(o3.applied && !o3.full_hit && (v.health - 13.0).abs() < 1e-4);
-
-        for _ in 0..10 {
-            v.invulnerable_ticks -= 1;
-        }
-        let o4 = v.apply_damage(4.0, damage_type_id::PLAYER_ATTACK, 0.0, 0.0, false);
-        assert!(o4.applied && o4.full_hit && (v.health - 9.0).abs() < 1e-4);
-
+        let mut v = PlayerVitals { saturation: 0.0, food: 17, ..PlayerVitals::default() };
         // Golden Apple applies Regeneration & Absorption via compiled CONSUME_EFFECTS!
         assert!(v.try_eat(items::GOLDEN_APPLE));
         assert!(v.effects.has(effect_id::REGENERATION));

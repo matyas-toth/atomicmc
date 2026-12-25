@@ -1,6 +1,7 @@
 //! `LivingEntity` ticking: fluids, air, input, jumping, travel, collisions, block effects,
 //! pushing and movement packets.
 
+use crate::vanilla::player_hurt::Blame;
 use super::control::MoveKind;
 use super::special::Special;
 use super::{cos, sin, Cx, Ent, RAD};
@@ -12,7 +13,6 @@ use crate::vanilla::attributes::attr;
 use crate::vanilla::entity_tick::{lava_push, WATER_PUSH};
 use crate::vanilla::living::damage_id;
 use atomic_data::{is_instance, state_bits, BlockClass as C};
-use atomic_protocol::packets::*;
 use atomic_protocol::types::BlockPos;
 use atomic_world::blocks;
 use atomic_world::physics::{block_collisions, collide_with_step, fluid_push, Aabb};
@@ -1179,7 +1179,7 @@ impl Cx<'_> {
 
     /// Damage without an attacker; false when it killed the mob.
     pub fn hurt_me(&mut self, amount: f32, kind: &str) -> bool {
-        let r = self.rt.hurt_mob_at(self.g, self.i, amount, damage_id(kind), None);
+        let r = self.rt.hurt_mob_at(self.g, self.i, amount, damage_id(kind), &Blame::default());
         if r.died {
             let seed = self.rng().next();
             self.rt.kill_mob_locked(self.g, self.i, None, 0, seed, self.interner);
@@ -1198,15 +1198,12 @@ impl Cx<'_> {
 
     /// Hit another living entity; true when it took damage.
     pub fn hurt(&mut self, e: &Ent, amount: f32, kind: &str) -> bool {
-        let p = self.pos();
         if e.player {
-            let (dx, dz) = (e.x - p[0], e.z - p[2]);
-            let len = (dx * dx + dz * dz).sqrt().max(1.0e-4);
-            let kb = (dx / len * 0.4, 0.4, dz / len * 0.4);
-            return self.rt.damage_player_locked(self.g, e.id, amount, damage_id(kind), Some(self.id), Some(kb));
+            return self.rt.damage_player_locked(self.g, e.id, amount, damage_id(kind), Some(self.id));
         }
         let Some(i) = super::index_of(self.g, e.id) else { return false };
-        let r = self.rt.hurt_mob_at(self.g, i, amount, damage_id(kind), Some((self.id, p[0], p[2])));
+        let from = Blame::of(self.g, Some(self.id));
+        let r = self.rt.hurt_mob_at(self.g, i, amount, damage_id(kind), &from);
         if r.died {
             let seed = self.rng().next();
             self.rt.kill_mob_locked(self.g, i, Some(self.id), 0, seed, self.interner);
@@ -1240,11 +1237,9 @@ impl Cx<'_> {
     pub fn knock(&mut self, id: i32, strength: f64, x: f64, z: f64) {
         if let Some(i) = super::index_of(self.g, id) {
             let on_ground = self.g.mobs[i].ai.as_ref().is_none_or(|a| a.on_ground);
-            crate::vanilla::cmd_misc::mob_knockback(&mut self.g.mobs[i], on_ground, strength, x, z);
-        } else if let Some(p) = self.g.players.get(&id) {
-            let len = (x * x + z * z).sqrt().max(1.0e-5);
-            let (vx, vz) = (-x / len * strength, -z / len * strength);
-            let _ = p.tx.try_send(encode_set_entity_motion(id, vx, if p.on_ground { strength.min(0.4) } else { 0.0 }, vz, self.rt.compression()));
+            crate::vanilla::cmd_misc::mob_knockback(&mut self.g.mobs[i], on_ground, strength, [x, z], || 0.25);
+        } else {
+            self.g.push_player(id, strength, [x, z]);
         }
     }
 

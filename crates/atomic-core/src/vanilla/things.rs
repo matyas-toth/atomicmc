@@ -420,7 +420,7 @@ impl TenantRuntime {
                 None => return false,
             }
         };
-        self.hurt_target(g, t, amount, kind, None, interner)
+        self.hurt_target(g, t, amount, kind, &super::player_hurt::Blame::default(), interner)
     }
 
     /// `FireworkRocketEntity.tick`; false once it has exploded.

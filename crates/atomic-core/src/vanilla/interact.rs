@@ -1092,6 +1092,21 @@ impl TenantRuntime {
                 self.lower_cauldron(g, dim, pos, st, interner);
                 Use::Success
             }
+            ("water_cauldron", n) if n.ends_with("_banner") => {
+                let Some(Tag::List(mut layers)) = stack.component("banner_patterns").and_then(|c| super::nbt::parse_snbt(&c).ok()) else { return Use::TryEmpty };
+                if layers.pop().is_none() {
+                    return Use::TryEmpty;
+                }
+                let mut s = ItemStack { count: 1, ..*stack };
+                if layers.is_empty() {
+                    s.modify_extra(|e| e.components.retain(|c| c.0 != "banner_patterns"));
+                } else {
+                    s.set_component("banner_patterns", &super::nbt::to_snbt(&Tag::List(layers)));
+                }
+                self.lower_cauldron(g, dim, pos, st, interner);
+                self.fill_result(g, eid, hand, s);
+                Use::Success
+            }
             ("water_cauldron", _) if item_tagged(stack, "dyeable") && stack.dyed_color().is_some() => {
                 let mut s = *stack;
                 s.set_dyed_color(None);
@@ -1328,6 +1343,10 @@ impl TenantRuntime {
                     return Use::Success;
                 }
                 Use::Pass
+            }
+            "brush" => {
+                self.starts_brushing(g, eid, hand);
+                Use::Success
             }
             "honeycomb" => {
                 let Some(ns) = atomic_data::wax_copper_state(st) else { return Use::Pass };

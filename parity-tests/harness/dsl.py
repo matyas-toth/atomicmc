@@ -159,6 +159,23 @@ class ScenarioContext:
         self.bot.drain_until(lambda c: any(end in x for x in c.chat_log[start:]), timeout=20.0)
         return [x for x in self.bot.chat_log[start:] if end not in x]
 
+    def ticks(self, n: int) -> None:
+        """Let the world go on for so many ticks, however long a busy server takes for them."""
+
+        def now() -> int:
+            for _ in range(5):
+                m = re.findall(r"\d+", str(self.ask("time query gametime")))
+                if m:
+                    return int(m[-1])
+            return 0
+
+        end = now() + n
+        for _ in range(200):
+            left = end - now()
+            if left <= 0:
+                return
+            self.bot.drain(left * 0.05)
+
     def cmd_expect_chat(
         self, command: str, bot: ProtocolClient | None = None, timeout: float = 1.0
     ) -> list[str]:

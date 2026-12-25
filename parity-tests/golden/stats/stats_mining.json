@@ -1,0 +1,35 @@
+{
+  "category": "stats",
+  "checks": {
+    "creative": {
+      "kind": "exact",
+      "value": {}
+    },
+    "last_use": {
+      "kind": "exact",
+      "value": {
+        "broken:wooden_shovel": 1,
+        "mined:dirt": 1,
+        "used:wooden_shovel": 1
+      }
+    },
+    "stone": {
+      "kind": "exact",
+      "value": {
+        "mined:stone": 1,
+        "used:diamond_pickaxe": 1
+      }
+    },
+    "without_a_tool": {
+      "kind": "exact",
+      "value": {}
+    }
+  },
+  "content_sha256": "f6eb283e69f06ef84ce0ff2b0789abe434124c185cc82ff4bda6f1bcb50c3d72",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T23:19:37.411947+00:00",
+  "scenario_id": "stats_mining",
+  "scenario_sha256": "00baa25ff182c791c9c33d1562d52d8c81dac8ea85e804b15c7ec92832d92889",
+  "schema_version": 1
+}

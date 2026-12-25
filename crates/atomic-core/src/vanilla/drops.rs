@@ -425,6 +425,11 @@ impl TenantRuntime {
 
     /// `RandomizableContainer.unpackLootTable`: generated containers fill up when first needed.
     pub(crate) fn unpack_loot(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos, by: Option<i32>) {
+        let st = g.world_for_mut(dim).get_block(pos);
+        use BlockEntityState as B;
+        if !matches!(super::cmd_world::default_block_entity(st), Some(B::Chest(_) | B::ShulkerBox(_) | B::Hopper(_) | B::Dispenser(_))) {
+            return;
+        }
         // Loot set with /setblock or /data
         let from_nbt = g.block_entity_extra.get(&(dim, pos)).and_then(|e| {
             let t = e.get("LootTable").and_then(Tag::as_str)?.to_string();
@@ -456,7 +461,6 @@ impl TenantRuntime {
                 (t.to_string(), seed_of(&c))
             }
         };
-        let st = g.world_for_mut(dim).get_block(pos);
         let mut be = match g.block_entities.remove(&(dim, pos)).or_else(|| super::cmd_world::default_block_entity(st)) {
             Some(b) => b,
             None => return,
@@ -479,7 +483,7 @@ impl TenantRuntime {
     }
 }
 
-fn seed_of(c: &Compound) -> i64 {
+pub fn seed_of(c: &Compound) -> i64 {
     match c.get("LootTableSeed") {
         Some(Tag::Long(v)) => *v,
         Some(t) => t.as_f64().unwrap_or(0.0) as i64,

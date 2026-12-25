@@ -1,0 +1,197 @@
+{
+  "category": "hurting",
+  "checks": {
+    "at_a_place": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:generic",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "at_a_place_mob": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          null,
+          null
+        ],
+        [
+          "animation",
+          -135.0
+        ],
+        [
+          "motion",
+          0.283,
+          0.361,
+          0.283
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "by_husk": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "animation",
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.361,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "by_husk_from_cow": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_projectile",
+          "minecraft:husk",
+          "minecraft:cow"
+        ],
+        [
+          "animation",
+          90.0
+        ],
+        [
+          "motion",
+          0.0,
+          0.361,
+          -0.4
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "deadly": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "animation",
+          0.0
+        ],
+        [
+          "event",
+          3
+        ],
+        [
+          "motion",
+          -0.4,
+          0.361,
+          0.0
+        ],
+        [
+          "health",
+          0.0,
+          20
+        ]
+      ]
+    },
+    "from_oneself": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:player_attack",
+          "me",
+          "me"
+        ],
+        [
+          "animation"
+        ],
+        [
+          "motion",
+          "any",
+          0.361,
+          0.4
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "nothing": {
+      "kind": "exact",
+      "value": []
+    },
+    "tiny": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "animation",
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.361,
+          0.0
+        ],
+        [
+          "health",
+          19.99,
+          20
+        ]
+      ]
+    }
+  },
+  "content_sha256": "8ee3f733fbe794f6fcddedf2981dc78c2437289f4b6e82339f36b916ff004bc1",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T23:19:37.432479+00:00",
+  "scenario_id": "hurt_from_somewhere",
+  "scenario_sha256": "a6183ec1345ba25ccd3055d0618054e3bbbd1216bb8c36453985b8df2857f0ad",
+  "schema_version": 1
+}

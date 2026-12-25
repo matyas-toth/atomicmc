@@ -1,0 +1,84 @@
+{
+  "category": "requests",
+  "checks": {
+    "hello_mine": {
+      "kind": "exact",
+      "value": [
+        "('[chat] OracleA | hello there', [])"
+      ]
+    },
+    "hello_other": {
+      "kind": "exact",
+      "value": [
+        "('[chat] OracleA | hello there', [])"
+      ]
+    },
+    "link_mine": {
+      "kind": "exact",
+      "value": [
+        "('[chat] OracleA | see https://example.com now', [])"
+      ]
+    },
+    "link_other": {
+      "kind": "exact",
+      "value": [
+        "('[chat] OracleA | see https://example.com now', [])"
+      ]
+    },
+    "long_mine": {
+      "kind": "exact",
+      "value": [
+        "('[chat] OracleA | xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', [])"
+      ]
+    },
+    "long_other": {
+      "kind": "exact",
+      "value": [
+        "('[chat] OracleA | xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx', [])"
+      ]
+    },
+    "slash_mine": {
+      "kind": "exact",
+      "value": [
+        "('[chat] OracleA | /not a command', [])"
+      ]
+    },
+    "slash_other": {
+      "kind": "exact",
+      "value": [
+        "('[chat] OracleA | /not a command', [])"
+      ]
+    },
+    "spaces_mine": {
+      "kind": "exact",
+      "value": [
+        "('[chat] OracleA |   a   b  ', [])"
+      ]
+    },
+    "spaces_other": {
+      "kind": "exact",
+      "value": [
+        "('[chat] OracleA |   a   b  ', [])"
+      ]
+    },
+    "team_mine": {
+      "kind": "exact",
+      "value": [
+        "('[chat] OracleA | in a team', [])"
+      ]
+    },
+    "team_other": {
+      "kind": "exact",
+      "value": [
+        "('[chat] OracleA | in a team', [])"
+      ]
+    }
+  },
+  "content_sha256": "cb9ef735bfd582f702a065935411dc51eddd6ca9ecebab521a4300928f109ef4",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T23:24:38.357246+00:00",
+  "scenario_id": "ask_chat",
+  "scenario_sha256": "078b5dc5c8eb3083dd2a94401e00050674e645b5af78a1f377055d65fac25dd8",
+  "schema_version": 1
+}

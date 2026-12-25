@@ -1,0 +1,30 @@
+{
+  "category": "requests",
+  "checks": {
+    "in_survival": {
+      "kind": "exact",
+      "value": []
+    },
+    "to_a_player": {
+      "kind": "exact",
+      "value": [
+        [
+          5.5,
+          0.0,
+          5.5
+        ]
+      ]
+    },
+    "to_nobody": {
+      "kind": "exact",
+      "value": []
+    }
+  },
+  "content_sha256": "f8b4c80504a0af2c51a8a85ff3e768d5821ecbd2f97975441aae2a1573cba3ef",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T23:19:37.427480+00:00",
+  "scenario_id": "ask_spectate",
+  "scenario_sha256": "6e77fb37040f2ceacf24c62e3d53473734e95a285afc550d452be6ec380f6872",
+  "schema_version": 1
+}

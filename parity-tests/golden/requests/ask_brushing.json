@@ -1,0 +1,133 @@
+{
+  "category": "requests",
+  "checks": {
+    "brush": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, {id: \"minecraft:brush\", count: 1, components: {\"minecraft:damage\": 1}})"
+      ]
+    },
+    "gravel": {
+      "kind": "exact",
+      "value": {
+        "events": [
+          [
+            3008,
+            "minecraft:suspicious_gravel[dusted=3]"
+          ]
+        ],
+        "sounds": [],
+        "states": [
+          "suspicious_gravel[dusted=0]",
+          "suspicious_gravel[dusted=1]",
+          "suspicious_gravel[dusted=2]",
+          "suspicious_gravel[dusted=3]",
+          "gravel"
+        ]
+      }
+    },
+    "gravel_a_bit": {
+      "kind": "exact",
+      "value": {
+        "events": [],
+        "sounds": [],
+        "states": [
+          "suspicious_gravel[dusted=0]",
+          "suspicious_gravel[dusted=1]",
+          "suspicious_gravel[dusted=2]"
+        ]
+      }
+    },
+    "gravel_found": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "components": {
+              "damage": 1
+            },
+            "count": 1,
+            "item": "minecraft:brush"
+          },
+          "37": {
+            "count": 1,
+            "item": "minecraft:emerald"
+          },
+          "38": {
+            "count": 1,
+            "item": "minecraft:spruce_hanging_sign"
+          }
+        }
+      ]
+    },
+    "gravel_known": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 121, 2, {z: 2, y: 121, id: \"minecraft:brushable_block\", x: 160, item: {id: \"minecraft:spruce_hanging_sign\", count: 1}, components: {}})"
+      ]
+    },
+    "gravel_settles": {
+      "kind": "exact",
+      "value": [
+        "minecraft:suspicious_gravel[dusted=1]",
+        "minecraft:suspicious_gravel[dusted=0]"
+      ]
+    },
+    "sand": {
+      "kind": "exact",
+      "value": {
+        "events": [
+          [
+            3008,
+            "minecraft:suspicious_sand[dusted=3]"
+          ]
+        ],
+        "sounds": [],
+        "states": [
+          "suspicious_sand[dusted=0]",
+          "suspicious_sand[dusted=1]",
+          "suspicious_sand[dusted=2]",
+          "suspicious_sand[dusted=3]",
+          "sand"
+        ]
+      }
+    },
+    "sand_found": {
+      "kind": "exact",
+      "value": [
+        0,
+        {
+          "36": {
+            "components": {
+              "damage": 1
+            },
+            "count": 1,
+            "item": "minecraft:brush"
+          },
+          "37": {
+            "count": 1,
+            "item": "minecraft:emerald"
+          }
+        }
+      ]
+    },
+    "stone": {
+      "kind": "exact",
+      "value": {
+        "events": [],
+        "sounds": [],
+        "states": [
+          "stone"
+        ]
+      }
+    }
+  },
+  "content_sha256": "f9adad6659dc03ea93f10c6e370083a1e487bdeedb1d8cab71f76679fe78a714",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T23:24:38.359247+00:00",
+  "scenario_id": "ask_brushing",
+  "scenario_sha256": "e5a67cfeafb0d870d5dd17efb8f9a35a0aa67ec00870e68f12757cdaccd62a15",
+  "schema_version": 1
+}

@@ -1,0 +1,335 @@
+{
+  "category": "hurting",
+  "checks": {
+    "absorption": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "animation",
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.361,
+          0.0
+        ]
+      ]
+    },
+    "absorption_through": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "animation",
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.361,
+          0.0
+        ],
+        [
+          "health",
+          18.0,
+          20
+        ]
+      ]
+    },
+    "easy": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "animation",
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.361,
+          0.0
+        ],
+        [
+          "health",
+          16.5,
+          20
+        ]
+      ]
+    },
+    "easy_unscaled": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:generic",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          15.0,
+          20
+        ]
+      ]
+    },
+    "easy_weak": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "animation",
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.361,
+          0.0
+        ],
+        [
+          "health",
+          19.0,
+          20
+        ]
+      ]
+    },
+    "fire_resistance": {
+      "kind": "exact",
+      "value": []
+    },
+    "hard": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "animation",
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.361,
+          0.0
+        ],
+        [
+          "health",
+          12.5,
+          20
+        ]
+      ]
+    },
+    "hard_explosion": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:explosion",
+          null,
+          null
+        ],
+        [
+          "motion",
+          0.0,
+          -0.078,
+          0.0
+        ],
+        [
+          "health",
+          12.5,
+          20
+        ]
+      ]
+    },
+    "hard_sting": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:sting",
+          null,
+          null
+        ],
+        [
+          "animation"
+        ],
+        [
+          "motion",
+          "any",
+          0.361,
+          0.4
+        ],
+        [
+          "health",
+          15.0,
+          20
+        ]
+      ]
+    },
+    "knockback_resistance": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "animation",
+          0.0
+        ],
+        [
+          "motion",
+          -0.2,
+          0.161,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "knockback_resistance_full": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "animation",
+          0.0
+        ],
+        [
+          "motion",
+          0.0,
+          -0.039,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "resistance": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "animation",
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.361,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    },
+    "resistance_full": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "animation",
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.361,
+          0.0
+        ]
+      ]
+    },
+    "resistance_sonic": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:sonic_boom",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "animation",
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.361,
+          0.0
+        ],
+        [
+          "health",
+          17.0,
+          20
+        ]
+      ]
+    }
+  },
+  "content_sha256": "a2f51b5fccb4d93f997d66adbeeeb99ef1ee28a314ab738068f569e9ca09a3f6",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T23:19:37.440480+00:00",
+  "scenario_id": "hurt_strength",
+  "scenario_sha256": "0ab8c52e64494d8f02deff5eac8f092ee672f95dde3c43cf7e43f4a093f96881",
+  "schema_version": 1
+}

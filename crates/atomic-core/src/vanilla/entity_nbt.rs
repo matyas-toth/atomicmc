@@ -235,6 +235,11 @@ pub fn be_nbt(g: &TenantInner, dim: atomic_world::Dimension, pos: atomic_protoco
         }
         _ => {}
     }
+    if c.get("LootTable").and_then(Tag::as_str) == Some("") {
+        // Rolled already.
+        c.remove("LootTable");
+        c.remove("LootTableSeed");
+    }
     // BlockEntity.saveWithFullMetadata
     let name = atomic_data::generated::block_entities::BLOCK_ENTITY_TYPES.get(ty as usize).copied().unwrap_or("");
     c.put("components", Tag::Compound(Compound::new()));

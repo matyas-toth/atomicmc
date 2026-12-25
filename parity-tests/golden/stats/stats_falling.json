@@ -1,0 +1,20 @@
+{
+  "category": "stats",
+  "checks": {
+    "fall": {
+      "kind": "exact",
+      "value": {
+        "custom:damage_resisted": 40,
+        "custom:fall_one_cm": 700,
+        "custom:walk_one_cm": 100
+      }
+    }
+  },
+  "content_sha256": "b6af74c805913da0467f63a80515f96a3788252c0b6938b0d6e05cdff2ec5dbb",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T23:19:37.410377+00:00",
+  "scenario_id": "stats_falling",
+  "scenario_sha256": "ac005c58f93a960a86a374b148575708f2d98bae7b3fcf99e1b604f369a33403",
+  "schema_version": 1
+}

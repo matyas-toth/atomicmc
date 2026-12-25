@@ -304,7 +304,13 @@ pub fn keep(kind: &str, nbt: &Compound) -> Option<Box<Compound>> {
             continue;
         }
         let Some(like) = s.defaults.get(k).or_else(|| s.optional.get(k)) else { continue };
-        let v = normal(k, like, v);
+        let mut v = normal(k, like, v);
+        if let ("item_frame" | "glow_item_frame", "Item", Tag::Compound(c)) = (kind, k.as_str(), &mut v) {
+            // setItem takes one of them.
+            if c.get("count").is_some() {
+                c.put("count", Tag::Int(1));
+            }
+        }
         let off = matches!(like, Tag::Byte(0)) && v == Tag::Byte(0);
         if s.defaults.get(k) != Some(&v) && !(off && s.optional.get(k).is_some()) {
             out.put(k.clone(), v);

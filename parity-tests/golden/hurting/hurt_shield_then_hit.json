@@ -1,0 +1,47 @@
+{
+  "category": "hurting",
+  "checks": {
+    "both": {
+      "kind": "exact",
+      "value": [
+        [
+          "sound",
+          "item.shield.block"
+        ],
+        [
+          "health",
+          18.0,
+          20
+        ]
+      ]
+    },
+    "breaks": {
+      "kind": "exact",
+      "value": [
+        [
+          "event",
+          48
+        ],
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ]
+      ]
+    },
+    "gone": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    }
+  },
+  "content_sha256": "3b3beda87a38919f7a92319598a01ca865f900221177ceaa00e3bb9354a2fcc8",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T23:19:37.437480+00:00",
+  "scenario_id": "hurt_shield_then_hit",
+  "scenario_sha256": "00b1613e84d1826eb05d7e83d57604caff36c7d74c639b99780ad41a3249a68c",
+  "schema_version": 1
+}
