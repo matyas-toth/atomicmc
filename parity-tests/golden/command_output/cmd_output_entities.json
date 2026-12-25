@@ -1,0 +1,218 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_summon": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\nsummoncommand.context.here"
+      ]
+    },
+    "01_summon nonsense": {
+      "kind": "exact",
+      "value": [
+        "argument.resource.not_found(minecraft:nonsense, minecraft:entity_type)\n...n nonsensecommand.context.here"
+      ]
+    },
+    "02_summon cow 163 120 3 {NoAI:1b,Tags:[c]}": {
+      "kind": "exact",
+      "value": [
+        "commands.summon.success(entity.minecraft.cow)"
+      ]
+    },
+    "03_summon cow 163 120 3 {NoAI:1b,Tags:[c],CustomName:\"Bess\"}": {
+      "kind": "exact",
+      "value": [
+        "commands.summon.success(Bess)"
+      ]
+    },
+    "04_summon cow 163 120 3 {NoAI": {
+      "kind": "exact",
+      "value": [
+        "argument.literal.incorrect(:)\n...20 3 {NoAIcommand.context.here"
+      ]
+    },
+    "05_summon player": {
+      "kind": "exact",
+      "value": [
+        "entity.not_summonable(minecraft:player)"
+      ]
+    },
+    "06_summon cow 40000000 120 3": {
+      "kind": "exact",
+      "value": [
+        "commands.summon.invalidPosition"
+      ]
+    },
+    "07_kill @e[tag=c]": {
+      "kind": "exact",
+      "value": [
+        "commands.kill.success.multiple(2)"
+      ]
+    },
+    "08_kill @e[tag=c]": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.notfound.entity"
+      ]
+    },
+    "09_kill nobody": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.notfound.entity"
+      ]
+    },
+    "10_summon armor_stand 163 120 3 {Tags:[c]}": {
+      "kind": "exact",
+      "value": [
+        "commands.summon.success(entity.minecraft.armor_stand)"
+      ]
+    },
+    "11_tp @e[tag=c] 164 120 4": {
+      "kind": "exact",
+      "value": [
+        "commands.teleport.success.location.single(entity.minecraft.armor_stand, 164.500000, 120.000000, 4.500000)"
+      ]
+    },
+    "12_tp @e[tag=c] @s": {
+      "kind": "exact",
+      "value": [
+        "commands.teleport.success.entity.single(entity.minecraft.armor_stand, OracleA)"
+      ]
+    },
+    "13_tp @e[tag=c] ~ ~ ~ 90 0": {
+      "kind": "exact",
+      "value": [
+        "commands.teleport.success.location.single(entity.minecraft.armor_stand, 160.500000, 120.000000, 0.500000)"
+      ]
+    },
+    "14_tp @e[tag=c] ~ ~ ~ facing 0 0 0": {
+      "kind": "exact",
+      "value": [
+        "commands.teleport.success.location.single(entity.minecraft.armor_stand, 160.500000, 120.000000, 0.500000)"
+      ]
+    },
+    "15_tp @e[tag=c] ~ ~ ~ facing entity @s": {
+      "kind": "exact",
+      "value": [
+        "commands.teleport.success.location.single(entity.minecraft.armor_stand, 160.500000, 120.000000, 0.500000)"
+      ]
+    },
+    "16_tp @e[tag=c] 40000000 0 0": {
+      "kind": "exact",
+      "value": [
+        "commands.teleport.invalidPosition"
+      ]
+    },
+    "17_tp @e[type=nothing] @s": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.argument\ntp @e[type=nothing] @scommand.context.here"
+      ]
+    },
+    "18_tp nobody": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.notfound.entity"
+      ]
+    },
+    "19_tp 160.5 120 0.5": {
+      "kind": "exact",
+      "value": [
+        "commands.teleport.success.location.single(OracleA, 160.500000, 120.000000, 0.500000)"
+      ]
+    },
+    "20_tp ~ ~": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.argument\ntp ~ ~command.context.here"
+      ]
+    },
+    "21_damage @e[tag=c,limit=1] 1": {
+      "kind": "exact",
+      "value": [
+        "commands.damage.invulnerable"
+      ]
+    },
+    "22_damage @s 1": {
+      "kind": "exact",
+      "value": [
+        "commands.damage.success(1.0, OracleA)"
+      ]
+    },
+    "23_damage @s 1 nonsense": {
+      "kind": "exact",
+      "value": [
+        "argument.resource.not_found(minecraft:nonsense, minecraft:damage_type)\n...1 nonsensecommand.context.here"
+      ]
+    },
+    "24_damage @s 0": {
+      "kind": "exact",
+      "value": [
+        "commands.damage.invulnerable"
+      ]
+    },
+    "25_damage @e[type=nothing,limit=1] 1": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.options.type.invalid(minecraft:nothing)\n...e @e[type=nothing,limit=1] 1command.context.here"
+      ]
+    },
+    "26_damage @s 1 fall at 0 0 0": {
+      "kind": "exact",
+      "value": [
+        "commands.damage.invulnerable"
+      ]
+    },
+    "27_damage @s 0.5 arrow by @e[tag=c,limit=1]": {
+      "kind": "exact",
+      "value": [
+        "commands.damage.invulnerable"
+      ]
+    },
+    "28_gamemode creative": {
+      "kind": "exact",
+      "value": [
+        "commands.gamemode.success.self(gameMode.creative)"
+      ]
+    },
+    "29_gamemode creative": {
+      "kind": "exact",
+      "value": []
+    },
+    "30_gamemode survival @a": {
+      "kind": "exact",
+      "value": [
+        "commands.gamemode.success.self(gameMode.survival)"
+      ]
+    },
+    "31_gamemode nonsense": {
+      "kind": "exact",
+      "value": [
+        "argument.gamemode.invalid(nonsense)\n...e nonsensecommand.context.here"
+      ]
+    },
+    "32_gamemode survival nobody": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.notfound.player"
+      ]
+    },
+    "33_kill @e[tag=c]": {
+      "kind": "exact",
+      "value": [
+        "commands.kill.success.single(entity.minecraft.armor_stand)"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "d85209cad9289e0db2975605c40b5304fa9a71a1fafab47757d5661c1ba6d839",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T16:44:02.136644+00:00",
+  "scenario_id": "cmd_output_entities",
+  "scenario_sha256": "5bf62bdcb58cb57bdff683276de589914a86d006a43e7e8c987566e73064ee83",
+  "schema_version": 1
+}

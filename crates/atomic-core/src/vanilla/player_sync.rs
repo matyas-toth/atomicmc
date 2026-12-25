@@ -23,6 +23,8 @@ pub struct ClientInfo {
     /// Shown skin layers; 0x40 is the hat.
     pub skin: u8,
     pub left_handed: bool,
+    /// Where the connection comes from.
+    pub address: Option<std::net::IpAddr>,
 }
 
 impl ClientInfo {
@@ -385,6 +387,8 @@ impl TenantRuntime {
         let _ = g.players[&eid].tx.try_send(encode_game_event(3, mode as f32, comp));
         if mode == 3 {
             self.stop_riding(g, eid);
+        } else {
+            self.set_camera(g, eid, None);
         }
         true
     }
@@ -452,7 +456,7 @@ impl TenantRuntime {
         let max = g.settings.view_distance.max(2);
         let Some(p) = g.players.get_mut(&eid) else { return };
         let hat = p.client.hat();
-        p.client = info;
+        p.client = ClientInfo { address: p.client.address, ..info };
         let uuid = p.uuid;
         let vd = view_distance.clamp(2, max);
         if vd != p.view_distance {

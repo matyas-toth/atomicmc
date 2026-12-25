@@ -1,0 +1,208 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_effect give @s speed": {
+      "kind": "exact",
+      "value": [
+        "commands.effect.give.success.single(effect.minecraft.speed, OracleA, 30)"
+      ]
+    },
+    "01_effect give @s speed 10 1": {
+      "kind": "exact",
+      "value": [
+        "commands.effect.give.success.single(effect.minecraft.speed, OracleA, 10)"
+      ]
+    },
+    "02_effect give @s speed 5 0": {
+      "kind": "exact",
+      "value": [
+        "commands.effect.give.failed"
+      ]
+    },
+    "03_effect give @s speed infinite": {
+      "kind": "exact",
+      "value": [
+        "commands.effect.give.failed"
+      ]
+    },
+    "04_effect give @s nonsense": {
+      "kind": "exact",
+      "value": [
+        "argument.resource.not_found(minecraft:nonsense, minecraft:mob_effect)\n...s nonsensecommand.context.here"
+      ]
+    },
+    "05_effect give @s speed 0": {
+      "kind": "exact",
+      "value": [
+        "argument.integer.low(1, 0)\n... @s speed 0command.context.here"
+      ]
+    },
+    "06_effect give @s speed 10 256": {
+      "kind": "exact",
+      "value": [
+        "argument.integer.big(255, 256)\n... speed 10 256command.context.here"
+      ]
+    },
+    "07_effect give @s speed 10 1 true": {
+      "kind": "exact",
+      "value": [
+        "commands.effect.give.success.single(effect.minecraft.speed, OracleA, 10)"
+      ]
+    },
+    "08_effect clear @s speed": {
+      "kind": "exact",
+      "value": [
+        "commands.effect.clear.specific.success.single(effect.minecraft.speed, OracleA)"
+      ]
+    },
+    "09_effect clear @s speed": {
+      "kind": "exact",
+      "value": [
+        "commands.effect.clear.specific.failed"
+      ]
+    },
+    "10_effect clear @s": {
+      "kind": "exact",
+      "value": [
+        "commands.effect.clear.everything.failed"
+      ]
+    },
+    "11_effect give @s haste 10": {
+      "kind": "exact",
+      "value": [
+        "commands.effect.give.success.single(effect.minecraft.haste, OracleA, 10)"
+      ]
+    },
+    "12_effect clear": {
+      "kind": "exact",
+      "value": [
+        "commands.effect.clear.everything.success.single(OracleA)"
+      ]
+    },
+    "13_effect clear @s": {
+      "kind": "exact",
+      "value": [
+        "commands.effect.clear.everything.failed"
+      ]
+    },
+    "14_effect give @e[type=nothing] speed": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.options.type.invalid(minecraft:nothing)\n...e @e[type=nothing] speedcommand.context.here"
+      ]
+    },
+    "15_xp set @s 0 levels": {
+      "kind": "exact",
+      "value": [
+        "commands.experience.set.levels.success.single(0, OracleA)"
+      ]
+    },
+    "16_xp set @s 0 points": {
+      "kind": "exact",
+      "value": [
+        "commands.experience.set.points.success.single(0, OracleA)"
+      ]
+    },
+    "17_xp add @s 5": {
+      "kind": "exact",
+      "value": [
+        "commands.experience.add.points.success.single(5, OracleA)"
+      ]
+    },
+    "18_xp add @s 3 levels": {
+      "kind": "exact",
+      "value": [
+        "commands.experience.add.levels.success.single(3, OracleA)"
+      ]
+    },
+    "19_xp query @s points": {
+      "kind": "exact",
+      "value": [
+        "commands.experience.query.points(OracleA, 9)"
+      ]
+    },
+    "20_xp query @s levels": {
+      "kind": "exact",
+      "value": [
+        "commands.experience.query.levels(OracleA, 3)"
+      ]
+    },
+    "21_xp set @s 5 points": {
+      "kind": "exact",
+      "value": [
+        "commands.experience.set.points.success.single(5, OracleA)"
+      ]
+    },
+    "22_xp set @s 5000 points": {
+      "kind": "exact",
+      "value": [
+        "commands.experience.set.points.invalid"
+      ]
+    },
+    "23_xp set @s 2 levels": {
+      "kind": "exact",
+      "value": [
+        "commands.experience.set.levels.success.single(2, OracleA)"
+      ]
+    },
+    "24_xp add @s -1 levels": {
+      "kind": "exact",
+      "value": [
+        "commands.experience.add.levels.success.single(-1, OracleA)"
+      ]
+    },
+    "25_xp add @s -100 points": {
+      "kind": "exact",
+      "value": [
+        "commands.experience.add.points.success.single(-100, OracleA)"
+      ]
+    },
+    "26_xp query @s levels": {
+      "kind": "exact",
+      "value": [
+        "commands.experience.query.levels(OracleA, 0)"
+      ]
+    },
+    "27_experience query @s points": {
+      "kind": "exact",
+      "value": [
+        "commands.experience.query.points(OracleA, 0)"
+      ]
+    },
+    "28_xp set @s 0 levels": {
+      "kind": "exact",
+      "value": [
+        "commands.experience.set.levels.success.single(0, OracleA)"
+      ]
+    },
+    "29_xp set @s -1 levels": {
+      "kind": "exact",
+      "value": [
+        "argument.integer.low(0, -1)\nxp set @s -1 levelscommand.context.here"
+      ]
+    },
+    "30_xp add @a 1 points": {
+      "kind": "exact",
+      "value": [
+        "commands.experience.add.points.success.single(1, OracleA)"
+      ]
+    },
+    "31_xp set @s 0 points": {
+      "kind": "exact",
+      "value": [
+        "commands.experience.set.points.success.single(0, OracleA)"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "cb09d0ec4581022f47f094586ffbfc13beb0ef6ba8cc7e5a8b91fc1875950573",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T16:44:02.131122+00:00",
+  "scenario_id": "cmd_output_effects_and_xp",
+  "scenario_sha256": "6f77d81d4a40ada766be88f8dafc57931b9e63c9aceb66baa5c51e81f92fd26e",
+  "schema_version": 1
+}

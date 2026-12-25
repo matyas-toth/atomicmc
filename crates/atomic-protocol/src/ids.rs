@@ -197,6 +197,9 @@ pub mod play_cb {
     pub const STOP_SOUND: i32 = 0x70;
     pub const UPDATE_ATTRIBUTES: i32 = 0x7C;
     pub const TRANSFER: i32 = 0x7A;
+    pub const PLAYER_LOOK_AT: i32 = 0x40;
+    pub const CLEAR_DIALOG: i32 = 0x84;
+    pub const SHOW_DIALOG: i32 = 0x85;
     pub const CHUNKS_BIOMES: i32 = 0x0D;
     pub const UPDATE_MOB_EFFECT: i32 = 0x7D;
 }

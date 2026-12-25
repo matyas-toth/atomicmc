@@ -1,0 +1,394 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_execute if entity @s": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass_count(1)"
+      ]
+    },
+    "01_execute unless entity @s": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail_count(1)"
+      ]
+    },
+    "02_execute if entity @e[type=nothing]": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.options.type.invalid(minecraft:nothing)\n...y @e[type=nothing]command.context.here"
+      ]
+    },
+    "03_execute if entity @a": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass_count(1)"
+      ]
+    },
+    "04_summon marker 160 121 0 {Tags:[q]}": {
+      "kind": "exact",
+      "value": [
+        "commands.summon.success(entity.minecraft.marker)"
+      ]
+    },
+    "05_summon marker 160 121 0 {Tags:[q]}": {
+      "kind": "exact",
+      "value": [
+        "commands.summon.success(entity.minecraft.marker)"
+      ]
+    },
+    "06_execute if entity @e[tag=q]": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass_count(2)"
+      ]
+    },
+    "07_execute unless entity @e[tag=q]": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail_count(2)"
+      ]
+    },
+    "08_execute if block 160 119 0 stone": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass"
+      ]
+    },
+    "09_execute if block 160 119 0 dirt": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "10_execute unless block 160 119 0 dirt": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass"
+      ]
+    },
+    "11_execute if block 160 119 0 #base_stone_overworld run say yes": {
+      "kind": "exact",
+      "value": []
+    },
+    "12_execute if block 160 119 0 nonsense": {
+      "kind": "exact",
+      "value": [
+        "argument.block.id.invalid(minecraft:nonsense)\n...160 119 0 nonsensecommand.context.here"
+      ]
+    },
+    "13_execute if blocks 160 119 0 161 119 1 163 119 3 all": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass_count(4)"
+      ]
+    },
+    "14_execute if blocks 160 119 0 161 119 1 163 120 3 all": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "15_execute if blocks 160 119 0 161 119 1 163 119 3 masked": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass_count(4)"
+      ]
+    },
+    "16_execute if blocks 160 120 0 161 120 1 163 119 3 masked": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass_count(0)"
+      ]
+    },
+    "17_execute if dimension overworld": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass"
+      ]
+    },
+    "18_execute if dimension minecraft:the_nether": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "19_execute if loaded 160 120 0": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass"
+      ]
+    },
+    "20_execute if loaded 100000 120 0": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "21_execute if biome 160 120 0 plains": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass"
+      ]
+    },
+    "22_execute if biome 160 120 0 #is_overworld": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass"
+      ]
+    },
+    "23_execute if biome 160 120 0 desert": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "24_execute if data entity @s Health": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass_count(1)"
+      ]
+    },
+    "25_execute if data entity @s Nonsense": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "26_execute if data block 160 119 0 Items": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.invalid"
+      ]
+    },
+    "27_execute if data storage test:a x": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "28_data merge storage test:a {x:[1,2,3],y:{z:5}}": {
+      "kind": "exact",
+      "value": [
+        "commands.data.storage.modified(test:a)"
+      ]
+    },
+    "29_execute if data storage test:a x": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass_count(1)"
+      ]
+    },
+    "30_execute if data storage test:a x[]": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass_count(3)"
+      ]
+    },
+    "31_execute if data storage test:a y.w": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "32_execute if items entity @s weapon.mainhand *": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "33_item replace entity @s weapon.mainhand with diamond_sword[da": {
+      "kind": "exact",
+      "value": [
+        "commands.item.entity.set.success.single(OracleA, chat.square_brackets(item.minecraft.diamond_sword))"
+      ]
+    },
+    "34_execute if items entity @s weapon.mainhand *": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass_count(1)"
+      ]
+    },
+    "35_execute if items entity @s weapon.mainhand diamond_sword": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass_count(1)"
+      ]
+    },
+    "36_execute if items entity @s weapon.mainhand stone": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "37_execute if items entity @s container.* #swords": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass_count(1)"
+      ]
+    },
+    "38_execute if items entity @s weapon.mainhand *[damage=3]": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass_count(1)"
+      ]
+    },
+    "39_execute if items entity @s weapon.mainhand *[damage=4]": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "40_execute if items entity @s weapon.mainhand diamond_sword[dam": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass_count(1)"
+      ]
+    },
+    "41_execute if items entity @s nonsense stone": {
+      "kind": "exact",
+      "value": [
+        "slot.unknown(nonsense)\n...s nonsense stonecommand.context.here"
+      ]
+    },
+    "42_execute if predicate {\"condition\":\"random_chance\",\"chance\":1": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass"
+      ]
+    },
+    "43_execute if predicate {\"condition\":\"random_chance\",\"chance\":0": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "44_execute if predicate {\"condition\":\"entity_properties\",\"entit": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass"
+      ]
+    },
+    "45_execute if predicate {\"condition\":\"entity_properties\",\"entit": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "46_execute if predicate {\"condition\":\"inverted\",\"term\":{\"condit": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass"
+      ]
+    },
+    "47_execute if predicate {\"condition\":\"time_check\",\"value\":{\"min": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass"
+      ]
+    },
+    "48_execute if predicate nothing": {
+      "kind": "exact",
+      "value": [
+        "argument.resource_or_id.no_such_element(minecraft:nothing, minecraft:predicate)\n...te nothingcommand.context.here"
+      ]
+    },
+    "49_scoreboard objectives add n dummy": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.add.success(chat.square_brackets(n))"
+      ]
+    },
+    "50_execute if score @s n matches 1..": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "51_scoreboard players set @s n 5": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.set.success.single(chat.square_brackets(n), OracleA, 5)"
+      ]
+    },
+    "52_scoreboard players set other n 7": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.set.success.single(chat.square_brackets(n), other, 7)"
+      ]
+    },
+    "53_execute if score @s n matches 1..": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass"
+      ]
+    },
+    "54_execute if score @s n matches ..4": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "55_execute if score @s n < other n": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass"
+      ]
+    },
+    "56_execute if score @s n >= other n": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "57_execute if score @s n = @s n": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass"
+      ]
+    },
+    "58_execute unless score @s n matches 5": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "59_execute if score @s nope matches 5": {
+      "kind": "exact",
+      "value": [
+        "arguments.objective.notFound(nope)"
+      ]
+    },
+    "60_execute if entity @s if entity @a run say both": {
+      "kind": "exact",
+      "value": []
+    },
+    "61_execute if entity @s unless entity @a run say never": {
+      "kind": "exact",
+      "value": []
+    },
+    "62_scoreboard objectives remove n": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.remove.success(chat.square_brackets(n))"
+      ]
+    },
+    "63_kill @e[tag=q]": {
+      "kind": "exact",
+      "value": [
+        "commands.kill.success.multiple(2)"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "ec497e358e671b2f7ea14de0a8cda4223a967dd42eafe8b1a3e80f33b1d16c6d",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T16:44:02.120605+00:00",
+  "scenario_id": "cmd_output_execute_conditions",
+  "scenario_sha256": "cd86e38c9b00ed8ec8bcd7ce74997fe43c0c0a6a902d92c355cfcaa645c5eeb1",
+  "schema_version": 1
+}

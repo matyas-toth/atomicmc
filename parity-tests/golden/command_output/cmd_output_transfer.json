@@ -1,0 +1,34 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_transfer": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\ntransfercommand.context.here"
+      ]
+    },
+    "01_transfer nowhere.invalid 99999": {
+      "kind": "exact",
+      "value": [
+        "argument.integer.big(65535, 99999)\n...e.invalid 99999command.context.here"
+      ]
+    },
+    "02_transfer nowhere.invalid x": {
+      "kind": "exact",
+      "value": [
+        "parsing.int.expected\n...e.invalid xcommand.context.here"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "5cbdacf927e22ea3133da6c42f22f952b4e4cff749bb1bc694ffa132a0f5bacf",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T16:44:02.127121+00:00",
+  "scenario_id": "cmd_output_transfer",
+  "scenario_sha256": "0c8d749b197f35a15da500df2f884cf59ff08c2a26b30c1cbae5d1b2dc9ebd01",
+  "schema_version": 1
+}

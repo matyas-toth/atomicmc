@@ -1,0 +1,166 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_summon marker 160 121 0 {Tags:[k,z]}": {
+      "kind": "exact",
+      "value": [
+        "commands.summon.success(entity.minecraft.marker)"
+      ]
+    },
+    "01_tag @e[tag=k] add a": {
+      "kind": "exact",
+      "value": [
+        "commands.tag.add.success.single(a, entity.minecraft.marker)"
+      ]
+    },
+    "02_tag @e[tag=k] add a": {
+      "kind": "exact",
+      "value": [
+        "commands.tag.add.failed"
+      ]
+    },
+    "03_tag @e[tag=k] list": {
+      "kind": "exact",
+      "value": [
+        "commands.tag.list.single.success(entity.minecraft.marker, 3, a, k, z)"
+      ]
+    },
+    "04_tag @e[tag=k] remove z": {
+      "kind": "exact",
+      "value": [
+        "commands.tag.remove.success.single(z, entity.minecraft.marker)"
+      ]
+    },
+    "05_tag @e[tag=k] remove z": {
+      "kind": "exact",
+      "value": [
+        "commands.tag.remove.failed"
+      ]
+    },
+    "06_tag @e[type=nothing] add a": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.options.type.invalid(minecraft:nothing)\n...g @e[type=nothing] add acommand.context.here"
+      ]
+    },
+    "07_tag @s list": {
+      "kind": "exact",
+      "value": [
+        "commands.tag.list.single.empty(OracleA)"
+      ]
+    },
+    "08_execute store result score a nope run tag @e[tag=k] list": {
+      "kind": "exact",
+      "value": [
+        "arguments.objective.notFound(nope)"
+      ]
+    },
+    "09_gamemode spectator": {
+      "kind": "exact",
+      "value": [
+        "commands.gamemode.success.self(gameMode.spectator)"
+      ]
+    },
+    "10_spectate @e[tag=k,limit=1]": {
+      "kind": "exact",
+      "value": [
+        "commands.spectate.success.started(entity.minecraft.marker)"
+      ]
+    },
+    "11_tp @e[tag=k,limit=1] 162 122 2": {
+      "kind": "exact",
+      "value": [
+        "commands.teleport.success.location.single(entity.minecraft.marker, 162.500000, 122.000000, 2.500000)"
+      ]
+    },
+    "13_data get entity @s Pos": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, [162.5d, 122.0d, 2.5d])"
+      ]
+    },
+    "14_gamemode survival": {
+      "kind": "exact",
+      "value": [
+        "commands.gamemode.success.self(gameMode.survival)"
+      ]
+    },
+    "15_tp @s 160.5 120 0.5": {
+      "kind": "exact",
+      "value": [
+        "commands.teleport.success.location.single(OracleA, 160.500000, 120.000000, 0.500000)"
+      ]
+    },
+    "17_data get entity @s Pos": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, [160.5d, 120.0d, 0.5d])"
+      ]
+    },
+    "18_rotate @s 45 10": {
+      "kind": "exact",
+      "value": [
+        "commands.rotate.success(OracleA)"
+      ]
+    },
+    "19_data get entity @s Rotation": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, [0.0f, 0.0f])"
+      ]
+    },
+    "21_data get entity @s Rotation": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, [0.0f, 0.0f])"
+      ]
+    },
+    "22_rotate @s facing 160.5 121.62 5.5": {
+      "kind": "exact",
+      "value": [
+        "commands.rotate.success(OracleA)"
+      ]
+    },
+    "23_data get entity @s Rotation": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, [0.0f, -17.952356f])"
+      ]
+    },
+    "24_tp @s ~ ~ ~ facing 164 120 4": {
+      "kind": "exact",
+      "value": [
+        "commands.teleport.success.location.single(OracleA, 160.500000, 120.000000, 0.500000)"
+      ]
+    },
+    "25_data get entity @s Rotation": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, [-45.000004f, 0.0f])"
+      ]
+    },
+    "26_tp @s ~ ~ ~ 0 0": {
+      "kind": "exact",
+      "value": [
+        "commands.teleport.success.location.single(OracleA, 160.500000, 120.000000, 0.500000)"
+      ]
+    },
+    "27_kill @e[tag=k]": {
+      "kind": "exact",
+      "value": [
+        "commands.kill.success.single(entity.minecraft.marker)"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "a3cd3dc871225539b9d2278627c6c7ae2520354e88793fbfb60b74bc2c23c5b5",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T16:44:02.142664+00:00",
+  "scenario_id": "cmd_output_camera_and_tags",
+  "scenario_sha256": "a4eb2733bb3e26e0947cf52470cdbbad64f12262024f4bde3491e6abb30d0aa2",
+  "schema_version": 1
+}

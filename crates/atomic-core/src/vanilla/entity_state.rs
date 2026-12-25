@@ -1164,6 +1164,13 @@ pub fn load_attributes(t: &Tag, out: &mut Vec<at::AttrOverride>) {
 
 impl TenantRuntime {
     /// `EntityType.loadEntityRecursive`: a new entity of a kind, with its passengers.
+    pub(crate) fn load_entity_quietly(&self, g: &mut TenantInner, kind: &str, uuid: Uuid, dim: Dimension, pos: [f64; 3], nbt: &Compound) -> Option<i32> {
+        g.unseen = true;
+        let id = self.load_entity(g, kind, uuid, dim, pos, nbt);
+        g.unseen = false;
+        id
+    }
+
     pub(crate) fn load_entity(&self, g: &mut TenantInner, kind: &str, uuid: Uuid, dim: Dimension, pos: [f64; 3], nbt: &Compound) -> Option<i32> {
         let etype = atomic_data::entity_id_by_name(kind)?;
         let def = atomic_data::entity_def(etype)?;
@@ -1223,7 +1230,10 @@ impl TenantRuntime {
                 }
             }
         }
-        self.track_now(g, eid);
+        g.last_entity = eid;
+        if !g.unseen {
+            self.track_now(g, eid);
+        }
         Some(eid)
     }
 

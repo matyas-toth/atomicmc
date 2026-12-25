@@ -92,7 +92,11 @@ impl TenantRuntime {
         let eye = [p.x, p.y + super::player_move::dims(p).2, p.z];
         let reach = player_attribute(p, "entity_interaction_range") + 3.0;
         let d = |k: usize| (hit.b.min[k] - eye[k]).max(eye[k] - hit.b.max[k]).max(0.0);
-        if d(0).powi(2) + d(1).powi(2) + d(2).powi(2) >= reach * reach || mode == 3 {
+        if d(0).powi(2) + d(1).powi(2) + d(2).powi(2) >= reach * reach {
+            return;
+        }
+        if mode == 3 {
+            self.set_camera(g, eid, Some(target));
             return;
         }
         if g.players.contains_key(&target) && !g.settings.pvp {

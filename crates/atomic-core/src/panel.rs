@@ -133,6 +133,9 @@ pub struct AccessLists {
     pub whitelist: Vec<WhitelistEntry>,
     pub ops: Vec<OpEntry>,
     pub banned: Vec<BanEntry>,
+    /// Addresses, with the address as the name.
+    #[serde(default)]
+    pub banned_ips: Vec<BanEntry>,
 }
 
 pub fn load_access_lists(data_dir: &Path, host: &str) -> AccessLists {
@@ -149,11 +152,8 @@ pub fn load_access_lists(data_dir: &Path, host: &str) -> AccessLists {
         .ok()
         .and_then(|s| serde_json::from_str(&s).ok())
         .unwrap_or_default();
-    AccessLists {
-        whitelist,
-        ops,
-        banned,
-    }
+    let banned_ips = fs::read_to_string(root.join("banned-ips.json")).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default();
+    AccessLists { whitelist, ops, banned, banned_ips }
 }
 
 pub fn save_access_lists(data_dir: &Path, host: &str, lists: &AccessLists) -> std::io::Result<()> {
@@ -171,6 +171,9 @@ pub fn save_access_lists(data_dir: &Path, host: &str, lists: &AccessLists) -> st
         root.join("banned-players.json"),
         serde_json::to_string_pretty(&lists.banned).unwrap_or_else(|_| "[]".into()),
     )?;
+    if !lists.banned_ips.is_empty() || root.join("banned-ips.json").exists() {
+        fs::write(root.join("banned-ips.json"), serde_json::to_string_pretty(&lists.banned_ips).unwrap_or_else(|_| "[]".into()))?;
+    }
     Ok(())
 }
 

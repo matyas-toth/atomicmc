@@ -43,7 +43,7 @@ impl SectionBiomes {
     }
 
     /// Biome `PalettedContainer`: indirect up to 3 bits, then 7 bit global ids.
-    fn encode_wire(&self, w: &mut PacketWriter) {
+    pub fn encode_wire(&self, w: &mut PacketWriter) {
         let q = match self {
             Self::Uniform(b) => {
                 w.write_u8(0);

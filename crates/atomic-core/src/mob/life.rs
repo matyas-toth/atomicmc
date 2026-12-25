@@ -216,6 +216,12 @@ impl TenantRuntime {
         let comp = self.compression();
         let now = g.meta.world_age.max(0) as u64;
         let loot = g.gamerules.get_bool(rule::DO_MOB_LOOT);
+        let owner = g.mobs[idx].owner_uuid.and_then(|u| g.players.values().find(|p| p.uuid == u)).map(|p| p.entity_id);
+        if let Some(o) = owner.filter(|_| g.gamerules.get_bool(rule::SHOW_DEATH_MESSAGES)) {
+            // TamableAnimal.die
+            let msg = crate::vanilla::death::pet_message(g, &g.mobs[idx], attacker);
+            let _ = g.players[&o].tx.try_send(encode_system_chat_text(&msg, false, comp));
+        }
         let dead = g.mobs.remove(idx);
         let credit = attacker.filter(|a| g.players.contains_key(a)).or_else(|| {
             dead.hurt_by_player.filter(|(p, t)| now.saturating_sub(*t) < 100 && g.players.contains_key(p)).map(|(p, _)| p)

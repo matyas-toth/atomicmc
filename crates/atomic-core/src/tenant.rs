@@ -89,6 +89,10 @@ pub struct ConnectedPlayer {
     pub on_ground: bool,
     pub held_slot: u8,
     pub gamemode: u8,
+    /// How the locator bar shows this player, if a command changed that.
+    pub locator: Option<Box<crate::vanilla::waypoints::Icon>>,
+    /// Entity a spectator looks through.
+    pub camera: Option<i32>,
     pub view_distance: i32,
     pub center_chunk: ChunkPos,
     pub loaded_chunks: FxHashSet<ChunkPos>,
@@ -325,10 +329,20 @@ pub struct TenantInner {
     pub exec_source: Option<crate::vanilla::args::Source>,
     /// A forked `/execute` runs: failures stay unsaid.
     pub quiet: bool,
+    /// What the command that just ran came to: whether it succeeded, and its number.
+    pub outcome: (bool, i32),
+    /// Id of the entity that came into the world last.
+    pub last_entity: i32,
+    /// `ServerLevel.noSave`, until the world sleeps.
+    pub no_save: bool,
+    /// Entities being read back are not shown to anybody.
+    pub unseen: bool,
+    /// The number of the command that is about to report success, unless it is one.
+    pub result: Option<i32>,
     /// Cross-dimension player teleports requested by commands; applied after the lock is released.
     pub pending_dim_teleports: Vec<(i32, Dimension, (f64, f64, f64), (f32, f32))>,
     /// Vanilla scoreboard (empty = no heap).
-    pub scoreboard: crate::vanilla::cmd_misc::Scoreboard,
+    pub scoreboard: crate::vanilla::scoreboard::Scoreboard,
     /// Teams, boss bars, world border and force loaded chunks.
     pub state: Box<crate::vanilla::server_state::ServerState>,
     /// Settings or access lists changed by a command.
@@ -410,18 +424,17 @@ impl TenantInner {
     }
 
     pub fn world_for_mut(&mut self, dim: Dimension) -> &mut TenantWorld {
-        let seed = self.meta.seed;
-        let level = LevelType::from_u8(self.meta.level_type);
-        let loot = self.world.loot.clone();
-        match dim {
-            Dimension::Overworld => &mut self.world,
-            Dimension::TheNether => self
-                .nether_world
-                .get_or_insert_with(|| Box::new(TenantWorld::with_source(WorldSource::get(Dimension::TheNether, seed, level)).with_loot(loot))),
-            Dimension::TheEnd => self
-                .end_world
-                .get_or_insert_with(|| Box::new(TenantWorld::with_source(WorldSource::get(Dimension::TheEnd, seed, level)).with_loot(loot))),
-        }
+        let (seed, level) = (self.meta.seed, LevelType::from_u8(self.meta.level_type));
+        let other = match dim {
+            Dimension::Overworld => return &mut self.world,
+            Dimension::TheNether => &mut self.nether_world,
+            Dimension::TheEnd => &mut self.end_world,
+        };
+        other.get_or_insert_with(|| {
+            let mut w = TenantWorld::with_source(WorldSource::get(dim, seed, level)).with_loot(self.world.loot.clone());
+            w.painted = crate::vanilla::cmd_more::painted(&self.state.painted, dim);
+            Box::new(w)
+        })
     }
 
     /// Split borrow: dropped items (mutable) + a world (shared) for physics.
@@ -542,8 +555,7 @@ impl TenantInner {
             sequences: self.world.loot.save(),
             state: {
                 let mut s = self.state.clone();
-                s.objectives = self.scoreboard.objectives.clone();
-                s.scores = self.scoreboard.scores.iter().map(|((h, o), v)| (h.clone(), o.clone(), *v)).collect();
+                s.board = self.scoreboard.clone();
                 (!s.is_empty()).then_some(s)
             },
         }
@@ -635,6 +647,10 @@ impl TenantRuntime {
         let level = LevelType::from_u8(meta.level_type);
         let mut world = TenantWorld::with_source(WorldSource::get(Dimension::Overworld, meta.seed, level));
         world.load_deltas(deltas);
+        let state = survival_save.as_ref().and_then(|s| s.state.as_ref());
+        let painted = |dim| state.map_or_else(Default::default, |s| crate::vanilla::cmd_more::painted(&s.painted, dim));
+        world.painted = painted(Dimension::Overworld);
+        let (nether_paint, end_paint) = (painted(Dimension::TheNether), painted(Dimension::TheEnd));
         let (saved_entities, saved_be_extra, saved_rules) = survival_save
             .as_ref()
             .map(|sv| (sv.entities.clone(), sv.block_entity_extra.clone(), sv.gamerules.clone()))
@@ -667,6 +683,7 @@ impl TenantRuntime {
                     .map(|&(x, y, z, s)| (BlockPos::new(x, y, z), s))
                     .collect();
                 nw.load_deltas(&ds);
+                nw.painted = nether_paint;
                 nether_world = Some(Box::new(nw));
             }
             if !sv.end_deltas.is_empty() {
@@ -677,6 +694,7 @@ impl TenantRuntime {
                     .map(|&(x, y, z, s)| (BlockPos::new(x, y, z), s))
                     .collect();
                 ew.load_deltas(&ds);
+                ew.painted = end_paint;
                 end_world = Some(Box::new(ew));
             }
         }
@@ -745,11 +763,15 @@ impl TenantRuntime {
                 gamerules: Default::default(),
                 exec_source: None,
                 quiet: false,
+                outcome: (false, 0),
+                last_entity: -1,
+                no_save: false,
+                unseen: false,
+                result: None,
                 pending_dim_teleports: Vec::new(),
-                scoreboard: crate::vanilla::cmd_misc::Scoreboard {
-                    objectives: std::mem::take(&mut state.objectives),
-                    scores: std::mem::take(&mut state.scores).into_iter().map(|(h, o, v)| ((h, o), v)).collect(),
-                    enabled: Default::default(),
+                scoreboard: match std::mem::take(&mut state.objectives) {
+                    l if l.is_empty() => std::mem::take(&mut state.board),
+                    l => crate::vanilla::scoreboard::from_old(l, std::mem::take(&mut state.scores)),
                 },
                 state,
                 access_dirty: false,
@@ -840,6 +862,9 @@ impl TenantRuntime {
             .any(|b| b.name.eq_ignore_ascii_case(&uname_lower))
         {
             return Err("You are banned from this server");
+        }
+        if client.address.is_some_and(|a| guard.access.banned_ips.iter().any(|b| b.name == a.to_string())) {
+            return Err("Your IP address is banned from this server");
         }
         if guard.settings.whitelist_enabled {
             let allowed = guard
@@ -983,6 +1008,8 @@ impl TenantRuntime {
                 next_window_id: 0,
                 portal_cooldown: 40,
                 prev_gamemode: -1,
+                camera: None,
+                locator: None,
                 flying: gamemode == 3,
                 client,
                 properties,
@@ -2614,6 +2641,14 @@ impl TenantRuntime {
         }
 
         let mut guard = self.inner.lock();
+        let op = guard.players.get(&entity_id).is_some_and(|p| guard.is_op(&p.username));
+        if let Some((what, at)) = crate::vanilla::brigadier::check(cmd_line, op) {
+            let msg = match at {
+                Some(at) => crate::vanilla::commands::syntax_error(what, cmd_line, at),
+                None => what,
+            };
+            return self.cmd_failure(&mut guard, entity_id, msg);
+        }
         if self.vanilla_command(&mut guard, entity_id, cmd_line, interner) {
             guard.exec_source = None;
             let pending = std::mem::take(&mut guard.pending_dim_teleports);
@@ -3325,8 +3360,10 @@ impl TenantRuntime {
         self.tick_block_entities(&mut guard);
         timings.furnaces_ns += t0.elapsed().as_nanos() as u64;
         } // end runs_normally (sections 4-6)
+        self.tick_cameras(&mut guard);
         self.track_entities(&mut guard);
         self.tick_advancements(&mut guard);
+        self.tick_scores(&mut guard);
         self.sync_players(&mut guard);
         self.sync_waypoints(&mut guard);
         self.send_acks(&mut guard);

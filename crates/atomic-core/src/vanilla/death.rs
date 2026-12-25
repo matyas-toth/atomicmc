@@ -116,6 +116,25 @@ fn named(g: &TenantInner, eid: i32) -> Option<Named> {
     Some(Named { name, weapon })
 }
 
+/// `getDeathMessage` of a tamed animal, for its owner.
+pub fn pet_message(g: &TenantInner, m: &crate::mob_ai::WorldMob, attacker: Option<i32>) -> Text {
+    let me = named(g, m.entity_id).map_or(Text::lit(""), |n| n.name);
+    let kind = m.last_damage.and_then(|d| DAMAGE_SEMANTICS.get(d.0 as usize)).map_or("generic", |d| d.0);
+    let key = format!("death.attack.{}", message_id(kind));
+    if let Some(who) = attacker.and_then(|a| named(g, a)) {
+        return match who.weapon {
+            Some(w) => Text::tr(format!("{key}.item"), vec![me, who.name, w]),
+            None => Text::tr(key, vec![me, who.name]),
+        };
+    }
+    let now = g.meta.world_age.max(0) as u64;
+    let recent = |b: Option<(i32, u64)>| b.filter(|(_, t)| now.saturating_sub(*t) <= 100).and_then(|(a, _)| named(g, a));
+    match recent(m.hurt_by_player).or_else(|| recent(m.last_hurt_by)) {
+        Some(c) => Text::tr(format!("{key}.player"), vec![me, c.name]),
+        None => Text::tr(key, vec![me]),
+    }
+}
+
 /// `CombatTracker.getDeathMessage`
 pub fn death_message(g: &TenantInner, eid: i32) -> Text {
     let me = named(g, eid).map_or(Text::lit(""), |n| n.name);

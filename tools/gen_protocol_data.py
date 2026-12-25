@@ -22,10 +22,10 @@ from harness.servers import ManagedServer  # noqa: E402
 CFG = {0x07: 0, 0x0D: 1, 0x0C: 2}
 UPDATE_RECIPES, COMMANDS = 0x7E, 0x10
 # Commands AtomicMC answers to; the tree sent to clients is cut down to these.
-IMPLEMENTED = """attribute ban banlist bossbar clear clone damage data defaultgamemode deop difficulty effect enchant execute
-experience fill forceload gamemode gamerule give item kick kill list locate loot me msg op pardon particle place playsound
-random ride rotate save-all save-on say scoreboard seed setblock setidletimeout setworldspawn spawnpoint spreadplayers
-stopsound summon tag team teammsg teleport tell tellraw tick time title tm tp trigger w weather whitelist worldborder xp
+IMPLEMENTED = """about advancement attribute ban ban-ip banlist bossbar clear clone damage data datapack defaultgamemode deop dialog difficulty effect enchant execute
+experience fill fillbiome forceload function gamemode gamerule give item kick kill list locate loot me msg op pardon pardon-ip particle place playsound
+random recipe reload return ride rotate save-all save-off save-on say schedule scoreboard seed setblock setidletimeout setworldspawn spawnpoint spectate spreadplayers
+stop stopsound summon tag team teammsg teleport tell tellraw tick time title tm tp transfer trigger ver version w waypoint weather whitelist worldborder xp
 """.split()
 OPEN = "list me msg random tell teammsg tm trigger w".split()
 got = []

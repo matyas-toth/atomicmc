@@ -1,0 +1,258 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_execute": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\nexecutecommand.context.here"
+      ]
+    },
+    "01_execute run": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\n...xecute runcommand.context.here"
+      ]
+    },
+    "02_execute if": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\nexecute ifcommand.context.here"
+      ]
+    },
+    "03_execute as @s": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\n...cute as @scommand.context.here"
+      ]
+    },
+    "04_execute as @s run": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\n... as @s runcommand.context.here"
+      ]
+    },
+    "05_execute run say hi": {
+      "kind": "exact",
+      "value": []
+    },
+    "06_execute as @s run data get entity @s Health": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, 20.0f)"
+      ]
+    },
+    "07_execute as @e[type=nothing] run say x": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.options.type.invalid(minecraft:nothing)\n...s @e[type=nothing] run say xcommand.context.here"
+      ]
+    },
+    "08_execute at @s run data get entity @s Pos": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, [160.5d, 120.0d, 0.5d])"
+      ]
+    },
+    "09_execute positioned 1 2 3 run summon marker ~ ~ ~ {Tags:[m]}": {
+      "kind": "exact",
+      "value": [
+        "commands.summon.success(entity.minecraft.marker)"
+      ]
+    },
+    "10_data get entity @e[tag=m,limit=1] Pos": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.marker, [1.5d, 2.0d, 3.5d])"
+      ]
+    },
+    "11_execute as @e[tag=m] at @s run tp @s ~1 ~2 ~3": {
+      "kind": "exact",
+      "value": [
+        "commands.teleport.success.location.single(entity.minecraft.marker, 2.500000, 4.000000, 6.500000)"
+      ]
+    },
+    "12_data get entity @e[tag=m,limit=1] Pos": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.marker, [2.5d, 4.0d, 6.5d])"
+      ]
+    },
+    "13_execute as @e[tag=m] positioned as @a[limit=1] run tp @s ~ ~": {
+      "kind": "exact",
+      "value": [
+        "commands.teleport.success.location.single(entity.minecraft.marker, 160.500000, 120.000000, 0.500000)"
+      ]
+    },
+    "14_data get entity @e[tag=m,limit=1] Pos": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.marker, [160.5d, 120.0d, 0.5d])"
+      ]
+    },
+    "15_execute positioned 10.7 20.2 -3.4 align xz run tp @e[tag=m] ": {
+      "kind": "exact",
+      "value": [
+        "commands.teleport.success.location.single(entity.minecraft.marker, 10.000000, 20.200000, -4.000000)"
+      ]
+    },
+    "16_data get entity @e[tag=m,limit=1] Pos": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.marker, [10.0d, 20.200000000000003d, -4.0d])"
+      ]
+    },
+    "17_execute rotated 90 0 positioned 0 100 0 run tp @e[tag=m] ^1 ": {
+      "kind": "exact",
+      "value": [
+        "commands.teleport.success.location.single(entity.minecraft.marker, -2.500000, 102.000000, 1.500000)"
+      ]
+    },
+    "18_data get entity @e[tag=m,limit=1] Pos": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.marker, [-2.5d, 102.0d, 1.5d])"
+      ]
+    },
+    "19_execute rotated 0 45 positioned 0 100 0 run tp @e[tag=m] ^ ^": {
+      "kind": "exact",
+      "value": [
+        "commands.teleport.success.location.single(entity.minecraft.marker, 0.500000, 96.464466, 4.035534)"
+      ]
+    },
+    "20_data get entity @e[tag=m,limit=1] Pos": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.marker, [0.5000000000000004d, 96.46446615457535d, 4.035533845424652d])"
+      ]
+    },
+    "21_execute positioned 0 100 0 facing 0 100 10 run tp @e[tag=m] ": {
+      "kind": "exact",
+      "value": [
+        "commands.teleport.success.location.single(entity.minecraft.marker, 0.500000, 100.000000, 2.500000)"
+      ]
+    },
+    "22_data get entity @e[tag=m,limit=1] Pos": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.marker, [0.5000000000000002d, 100.0d, 2.5d])"
+      ]
+    },
+    "23_execute positioned 0 100 0 facing 5 105 5 run tp @e[tag=m] ~": {
+      "kind": "exact",
+      "value": [
+        "commands.teleport.success.location.single(entity.minecraft.marker, 0.500000, 100.000000, 0.500000)"
+      ]
+    },
+    "24_data get entity @e[tag=m,limit=1] Rotation": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.marker, [-45.000004f, -35.26439f])"
+      ]
+    },
+    "25_execute positioned 0 100 0 facing entity @s eyes run tp @e[t": {
+      "kind": "exact",
+      "value": [
+        "commands.teleport.success.location.single(entity.minecraft.marker, 0.500000, 100.000000, 0.500000)"
+      ]
+    },
+    "26_data get entity @e[tag=m,limit=1] Rotation": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.marker, [-90.0f, -7.695381f])"
+      ]
+    },
+    "27_execute positioned 0 100 0 facing entity @s feet run tp @e[t": {
+      "kind": "exact",
+      "value": [
+        "commands.teleport.success.location.single(entity.minecraft.marker, 0.500000, 100.000000, 0.500000)"
+      ]
+    },
+    "28_data get entity @e[tag=m,limit=1] Rotation": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.marker, [-90.0f, -7.1251044f])"
+      ]
+    },
+    "29_execute as @s at @s anchored eyes run tp @e[tag=m] ^ ^ ^": {
+      "kind": "exact",
+      "value": [
+        "commands.teleport.success.location.single(entity.minecraft.marker, 160.500000, 121.620000, 0.500000)"
+      ]
+    },
+    "30_data get entity @e[tag=m,limit=1] Pos": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.marker, [160.5d, 121.62000000476837d, 0.5d])"
+      ]
+    },
+    "31_execute in the_nether run data get entity @s Pos": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, [160.5d, 120.0d, 0.5d])"
+      ]
+    },
+    "32_execute in nowhere run say x": {
+      "kind": "exact",
+      "value": [
+        "argument.dimension.invalid(minecraft:nowhere)"
+      ]
+    },
+    "33_execute in the_nether positioned 8 50 8 run tp @e[tag=m] ~ ~": {
+      "kind": "exact",
+      "value": [
+        "commands.teleport.success.location.single(entity.minecraft.marker, 8.500000, 50.000000, 8.500000)"
+      ]
+    },
+    "34_data get entity @e[tag=m,limit=1] Dimension": {
+      "kind": "exact",
+      "value": [
+        "arguments.nbtpath.nothing_found(Dimension)"
+      ]
+    },
+    "35_execute align yq run say x": {
+      "kind": "exact",
+      "value": [
+        "arguments.swizzle.invalid\n...e align yq run say xcommand.context.here"
+      ]
+    },
+    "36_execute align xyz": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\n... align xyzcommand.context.here"
+      ]
+    },
+    "37_execute positioned over ocean_floor run say x": {
+      "kind": "exact",
+      "value": []
+    },
+    "38_execute positioned 162 0 0 positioned over world_surface run": {
+      "kind": "exact",
+      "value": [
+        "commands.teleport.success.location.single(entity.minecraft.marker, 162.500000, 120.000000, 0.500000)"
+      ]
+    },
+    "39_execute positioned over nothing run say x": {
+      "kind": "exact",
+      "value": [
+        "argument.enum.invalid(nothing)\n...er nothing run say xcommand.context.here"
+      ]
+    },
+    "40_kill @e[tag=m]": {
+      "kind": "exact",
+      "value": [
+        "commands.kill.success.single(entity.minecraft.marker)"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "e92dde08c37ae359a4df9fc5fa01601b52ebc05191d2786fbb8fb5cb0a1391ac",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T16:44:02.118607+00:00",
+  "scenario_id": "cmd_output_execute_basics",
+  "scenario_sha256": "67bced81c2b6f91a42d192913590da979bfe11ec35c18f8de7adae15e9be03dc",
+  "schema_version": 1
+}

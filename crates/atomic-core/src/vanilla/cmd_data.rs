@@ -5,10 +5,9 @@ use atomic_protocol::text::Text;
 use atomic_world::section::SectionInterner;
 use uuid::Uuid;
 
-use super::args::{parse_block_pos, parse_vec3, Source};
-use super::cmd_entity::Want;
+use super::args::{parse_vec3, Source};
 use super::commands::syntax_error;
-use super::nbt::{parse_path, parse_snbt_compound, path_get, pretty, Compound, Tag};
+use super::nbt::{parse_snbt_compound, Compound, Tag};
 use crate::tenant::{TenantInner, TenantRuntime};
 
 /// Parse an item stack compound (`{id: "...", count: N}`) into an [`ItemStack`].
@@ -58,201 +57,16 @@ impl TenantRuntime {
     ) -> bool {
         let src = self.player_source(g, src_eid);
         match root {
-            "data" => self.cmd_data(g, src_eid, &src, line, a),
+            "data" => {
+                let _ = line;
+                if let Err(e) = self.cmd_data(g, src_eid, &src, a) {
+                    self.cmd_failure(g, src_eid, e);
+                }
+            }
             "summon" => self.cmd_summon(g, src_eid, &src, line, a, interner),
             _ => return false,
         }
         true
-    }
-
-    fn cmd_data(&self, g: &mut TenantInner, src_eid: i32, src: &Source, line: &str, a: &[&str]) {
-        let unknown = |rt: &Self, g: &mut TenantInner| {
-            rt.cmd_failure(g, src_eid, syntax_error(Text::tr("command.unknown.command", vec![]), line, line.len()))
-        };
-        let Some((&op, rest)) = a.split_first() else {
-            unknown(self, g);
-            return;
-        };
-        enum Acc {
-            Entity(super::selector::EntityView),
-            Block(atomic_protocol::types::BlockPos),
-        }
-        let (acc, root, header, tail): (Acc, Tag, Vec<Text>, &[&str]) = match rest {
-            ["entity", tok, tail @ ..] => {
-                let Some(t) = self.resolve_targets(g, src_eid, src, tok, Want::SingleEntity, line) else {
-                    return;
-                };
-                let e = t[0].clone();
-                let root = Tag::Compound(g.entity_nbt(&e, false));
-                let h = vec![e.display_name()];
-                (Acc::Entity(e), root, h, tail)
-            }
-            ["block", x, y, z, tail @ ..] => {
-                let Some((bx, by, bz)) = parse_block_pos(&[x, y, z], src) else {
-                    self.cmd_failure(g, src_eid, syntax_error(Text::tr("argument.pos3d.incomplete", vec![]), line, line.len()));
-                    return;
-                };
-                let pos = atomic_protocol::types::BlockPos::new(bx, by, bz);
-                let Some(nbt) = super::entity_nbt::be_nbt(g, src.dim, pos) else {
-                    self.cmd_failure(g, src_eid, Text::tr("commands.data.block.invalid", vec![]));
-                    return;
-                };
-                (
-                    Acc::Block(pos),
-                    Tag::Compound(nbt),
-                    vec![Text::lit(bx.to_string()), Text::lit(by.to_string()), Text::lit(bz.to_string())],
-                    tail,
-                )
-            }
-            _ => {
-                unknown(self, g);
-                return;
-            }
-        };
-        let is_block = matches!(acc, Acc::Block(_));
-        if op == "get" {
-            let key = if is_block { "commands.data.block.query" } else { "commands.data.entity.query" };
-            match tail {
-                [] => {
-                    let mut args = header;
-                    args.push(Text::lit(pretty(&root)));
-                    self.cmd_success(g, src_eid, Text::tr(key, args), false);
-                }
-                [path_s, scale @ ..] => {
-                    let Ok(path) = parse_path(path_s) else {
-                        self.cmd_failure(g, src_eid, syntax_error(Text::tr("arguments.nbtpath.node.invalid", vec![]), line, line.len()));
-                        return;
-                    };
-                    let found = path_get(&root, &path);
-                    if found.is_empty() {
-                        self.cmd_failure(g, src_eid, Text::tr("arguments.nbtpath.nothing_found", vec![Text::lit(*path_s)]));
-                        return;
-                    }
-                    if found.len() > 1 {
-                        self.cmd_failure(g, src_eid, Text::tr("commands.data.get.multiple", vec![]));
-                        return;
-                    }
-                    let tag = found[0].clone();
-                    match scale.first() {
-                        None => {
-                            let mut args = header;
-                            args.push(Text::lit(pretty(&tag)));
-                            self.cmd_success(g, src_eid, Text::tr(key, args), false);
-                        }
-                        Some(sc) => {
-                            let Ok(scale_v) = sc.parse::<f64>() else {
-                                unknown(self, g);
-                                return;
-                            };
-                            let Some(v) = tag.as_f64() else {
-                                self.cmd_failure(g, src_eid, Text::tr("commands.data.get.invalid", vec![Text::lit(*path_s)]));
-                                return;
-                            };
-                            let r = (v * scale_v).floor() as i32;
-                            let gkey = if is_block { "commands.data.block.get" } else { "commands.data.entity.get" };
-                            let mut args = vec![Text::lit(*path_s)];
-                            args.extend(header);
-                            args.push(Text::lit(format!("{scale_v:.2}")));
-                            args.push(Text::lit(r.to_string()));
-                            self.cmd_success(g, src_eid, Text::tr(gkey, args), false);
-                        }
-                    }
-                }
-            }
-            return;
-        }
-        if let Acc::Entity(e) = &acc {
-            if e.kind == super::selector::EntityKind::Player {
-                self.cmd_failure(g, src_eid, Text::tr("commands.data.entity.invalid", vec![]));
-                return;
-            }
-        }
-        let mut new_root = root.clone();
-        match (op, tail) {
-            ("merge", [snbt]) => {
-                let Ok(c) = parse_snbt_compound(snbt) else {
-                    self.cmd_failure(g, src_eid, syntax_error(Text::tr("argument.nbt.expected.compound", vec![]), line, line.len()));
-                    return;
-                };
-                if let Tag::Compound(rc) = &mut new_root {
-                    super::nbt::merge_into(rc, &c);
-                }
-            }
-            ("modify", [path_s, mode, "value", snbt]) => {
-                let (Ok(path), Ok(v)) = (parse_path(path_s), super::nbt::parse_snbt(snbt)) else {
-                    unknown(self, g);
-                    return;
-                };
-                let changed = match *mode {
-                    "set" => super::nbt::path_set(&mut new_root, &path, &v),
-                    "merge" => {
-                        let Tag::Compound(vc) = &v else {
-                            self.cmd_failure(g, src_eid, Text::tr("commands.data.modify.expected_object", vec![Text::lit(*snbt)]));
-                            return;
-                        };
-                        let mut cur = path_get(&new_root, &path)
-                            .first()
-                            .map(|t| (*t).clone())
-                            .unwrap_or(Tag::Compound(Compound::new()));
-                        if let Tag::Compound(cc) = &mut cur {
-                            super::nbt::merge_into(cc, vc);
-                        }
-                        super::nbt::path_set(&mut new_root, &path, &cur)
-                    }
-                    _ => {
-                        unknown(self, g);
-                        return;
-                    }
-                };
-                if changed == 0 {
-                    self.cmd_failure(g, src_eid, Text::tr("commands.data.modify.failed", vec![]));
-                    return;
-                }
-            }
-            ("remove", [path_s]) => {
-                let Ok(path) = parse_path(path_s) else {
-                    unknown(self, g);
-                    return;
-                };
-                if super::nbt::path_remove(&mut new_root, &path) == 0 {
-                    self.cmd_failure(g, src_eid, Text::tr("arguments.nbtpath.nothing_found", vec![Text::lit(*path_s)]));
-                    return;
-                }
-            }
-            _ => {
-                unknown(self, g);
-                return;
-            }
-        }
-        if new_root == root {
-            self.cmd_failure(g, src_eid, Text::tr("commands.data.merge.failed", vec![]));
-            return;
-        }
-        let Tag::Compound(nc) = new_root else { return };
-        match acc {
-            Acc::Entity(e) => {
-                if let Some(m) = g.mobs.iter_mut().find(|m| m.entity_id == e.eid) {
-                    super::entity_state::load_mob(m, &nc);
-                } else if let Some(it) = g.dropped_items.iter_mut().find(|i| i.entity_id == e.eid) {
-                    if let Some(st) = nc.get("Item").and_then(Tag::as_compound).and_then(item_from_nbt) {
-                        it.item = st;
-                    }
-                    if let Some(pd) = nc.get("PickupDelay").and_then(Tag::as_f64) {
-                        it.pickup_delay = pd as u16;
-                    }
-                }
-            }
-            Acc::Block(pos) => {
-                self.set_block_entity(g, src.dim, pos, &nc);
-                g.block_changed(src.dim, pos);
-            }
-        }
-        let msg = if is_block {
-            Text::tr("commands.data.block.modified", header)
-        } else {
-            Text::tr("commands.data.entity.modified", header)
-        };
-        self.cmd_success(g, src_eid, msg, true);
     }
 
     fn cmd_summon(&self, g: &mut TenantInner, src_eid: i32, src: &Source, line: &str, a: &[&str], _interner: &SectionInterner) {
@@ -261,6 +75,10 @@ impl TenantRuntime {
             return;
         };
         let tname = type_tok.strip_prefix("minecraft:").unwrap_or(type_tok).to_string();
+        if matches!(tname.as_str(), "player" | "fishing_bobber") {
+            self.cmd_failure(g, src_eid, Text::tr("entity.not_summonable", vec![Text::lit(format!("minecraft:{tname}"))]));
+            return;
+        }
         if atomic_data::entity_id_by_name(&tname).is_none() {
             self.cmd_failure(
                 g,

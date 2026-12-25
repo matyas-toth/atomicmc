@@ -1,0 +1,238 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_time query daytime": {
+      "kind": "exact",
+      "value": [
+        "commands.time.query(6000)"
+      ]
+    },
+    "01_time query gametime nonsense": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.argument\n... gametime nonsensecommand.context.here"
+      ]
+    },
+    "02_time query day": {
+      "kind": "exact",
+      "value": [
+        "commands.time.query(0)"
+      ]
+    },
+    "03_time set day": {
+      "kind": "exact",
+      "value": [
+        "commands.time.set(1000)"
+      ]
+    },
+    "04_time set noon": {
+      "kind": "exact",
+      "value": [
+        "commands.time.set(6000)"
+      ]
+    },
+    "05_time set 5000": {
+      "kind": "exact",
+      "value": [
+        "commands.time.set(5000)"
+      ]
+    },
+    "06_time set 1d": {
+      "kind": "exact",
+      "value": [
+        "commands.time.set(24000)"
+      ]
+    },
+    "07_time set -5": {
+      "kind": "exact",
+      "value": [
+        "argument.time.tick_count_too_low(0, -5)\n...ime set -5command.context.here"
+      ]
+    },
+    "08_time add 100": {
+      "kind": "exact",
+      "value": [
+        "commands.time.set(100)"
+      ]
+    },
+    "09_time add 1.5d": {
+      "kind": "exact",
+      "value": [
+        "commands.time.set(12100)"
+      ]
+    },
+    "10_time set midnight": {
+      "kind": "exact",
+      "value": [
+        "commands.time.set(18000)"
+      ]
+    },
+    "11_weather clear": {
+      "kind": "exact",
+      "value": [
+        "commands.weather.set.clear"
+      ]
+    },
+    "12_weather rain 10": {
+      "kind": "exact",
+      "value": [
+        "commands.weather.set.rain"
+      ]
+    },
+    "13_weather thunder 1d": {
+      "kind": "exact",
+      "value": [
+        "commands.weather.set.thunder"
+      ]
+    },
+    "14_weather nonsense": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.argument\nweather nonsensecommand.context.here"
+      ]
+    },
+    "15_weather clear 0": {
+      "kind": "exact",
+      "value": [
+        "argument.time.tick_count_too_low(1, 0)\n...er clear 0command.context.here"
+      ]
+    },
+    "16_weather clear": {
+      "kind": "exact",
+      "value": [
+        "commands.weather.set.clear"
+      ]
+    },
+    "17_difficulty": {
+      "kind": "exact",
+      "value": [
+        "commands.difficulty.query(options.difficulty.normal)"
+      ]
+    },
+    "18_difficulty hard": {
+      "kind": "exact",
+      "value": [
+        "commands.difficulty.success(options.difficulty.hard)"
+      ]
+    },
+    "19_difficulty hard": {
+      "kind": "exact",
+      "value": [
+        "commands.difficulty.failure(hard)"
+      ]
+    },
+    "20_difficulty nonsense": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.argument\n...ifficulty nonsensecommand.context.here"
+      ]
+    },
+    "21_difficulty normal": {
+      "kind": "exact",
+      "value": [
+        "commands.difficulty.success(options.difficulty.normal)"
+      ]
+    },
+    "22_gamerule": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\ngamerulecommand.context.here"
+      ]
+    },
+    "23_gamerule nonsense": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.argument\ngamerule nonsensecommand.context.here"
+      ]
+    },
+    "24_gamerule doFireTick": {
+      "kind": "exact",
+      "value": [
+        "commands.gamerule.query(doFireTick, true)"
+      ]
+    },
+    "25_gamerule doFireTick false": {
+      "kind": "exact",
+      "value": [
+        "commands.gamerule.set(doFireTick, false)"
+      ]
+    },
+    "26_gamerule doFireTick true": {
+      "kind": "exact",
+      "value": [
+        "commands.gamerule.set(doFireTick, true)"
+      ]
+    },
+    "27_gamerule randomTickSpeed 5": {
+      "kind": "exact",
+      "value": [
+        "commands.gamerule.set(randomTickSpeed, 5)"
+      ]
+    },
+    "28_gamerule randomTickSpeed x": {
+      "kind": "exact",
+      "value": [
+        "parsing.int.expected\n...TickSpeed xcommand.context.here"
+      ]
+    },
+    "29_gamerule randomTickSpeed -5": {
+      "kind": "exact",
+      "value": [
+        "commands.gamerule.set(randomTickSpeed, -5)"
+      ]
+    },
+    "30_gamerule randomTickSpeed 0": {
+      "kind": "exact",
+      "value": [
+        "commands.gamerule.set(randomTickSpeed, 0)"
+      ]
+    },
+    "31_setworldspawn 0 -60 0 45": {
+      "kind": "exact",
+      "value": [
+        "commands.setworldspawn.success(0, -60, 0, 45.0)"
+      ]
+    },
+    "32_setworldspawn 0 -60 0": {
+      "kind": "exact",
+      "value": [
+        "commands.setworldspawn.success(0, -60, 0, 0.0)"
+      ]
+    },
+    "33_defaultgamemode creative": {
+      "kind": "exact",
+      "value": [
+        "commands.defaultgamemode.success(gameMode.creative)"
+      ]
+    },
+    "34_defaultgamemode survival": {
+      "kind": "exact",
+      "value": [
+        "commands.defaultgamemode.success(gameMode.survival)"
+      ]
+    },
+    "35_seed": {
+      "kind": "exact",
+      "value": [
+        "commands.seed.success(chat.square_brackets(42424242))"
+      ]
+    },
+    "36_version nonsense": {
+      "kind": "exact",
+      "value": [
+        "This server is not running any plugin by that name.\nUse /plugins to get a list of plugins."
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "8cc34d129693f0996a34066ecd518cc701f06dc3d7410ace6db60e0401b0d005",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T16:44:02.137643+00:00",
+  "scenario_id": "cmd_output_world",
+  "scenario_sha256": "0646376fec3982842a6cc1d6df34d5549e77dda6b25e0c4ef967a9dc572284c7",
+  "schema_version": 1
+}

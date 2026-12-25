@@ -1,0 +1,76 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_function": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\nfunctioncommand.context.here"
+      ]
+    },
+    "01_function nothing:here": {
+      "kind": "exact",
+      "value": [
+        "arguments.function.unknown(nothing:here)"
+      ]
+    },
+    "02_function #nothing:here": {
+      "kind": "exact",
+      "value": [
+        "commands.function.scheduled.no_functions(nothing:here)"
+      ]
+    },
+    "03_schedule function nothing:here 1s": {
+      "kind": "exact",
+      "value": [
+        "arguments.function.unknown(nothing:here)"
+      ]
+    },
+    "04_schedule function nothing:here 1t append": {
+      "kind": "exact",
+      "value": [
+        "arguments.function.unknown(nothing:here)"
+      ]
+    },
+    "05_schedule clear nothing:here": {
+      "kind": "exact",
+      "value": [
+        "commands.schedule.cleared.failure(nothing:here)"
+      ]
+    },
+    "06_schedule function nothing:here": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\n...thing:herecommand.context.here"
+      ]
+    },
+    "07_schedule function nothing:here 1x": {
+      "kind": "exact",
+      "value": [
+        "argument.time.invalid_unit\n...ng:here 1xcommand.context.here"
+      ]
+    },
+    "08_return 5": {
+      "kind": "exact",
+      "value": []
+    },
+    "09_return fail": {
+      "kind": "exact",
+      "value": []
+    },
+    "10_return run say hi": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "dfd5b1c0c16681acad92a4c44a1b9a25e3cc21a5b0f0dd740e632113afba6b36",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T16:44:02.124115+00:00",
+  "scenario_id": "cmd_output_functions_and_schedule",
+  "scenario_sha256": "280bdb2ef8c0188e5d353defedb156e7fe9d9d5e047906f6630fbb74e4aa59eb",
+  "schema_version": 1
+}

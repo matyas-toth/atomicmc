@@ -8,6 +8,7 @@ from .blocks import get_scenarios as get_blocks
 from .combat import get_scenarios as get_combat
 from .client_view import get_scenarios as get_client_view
 from .command_output import get_scenarios as get_command_output
+from .command_output_more import get_scenarios as get_command_output_more
 from .commands import get_scenarios as get_commands
 from .crafting import get_scenarios as get_crafting
 from .entities_physics import get_scenarios as get_entities_physics
@@ -40,6 +41,7 @@ def get_handwritten_scenarios() -> list[Scenario]:
     out.extend(get_persistence())
     out.extend(get_commands())
     out.extend(get_command_output())
+    out.extend(get_command_output_more())
     out.extend(get_client_view())
     out.extend(get_loot())
     out.extend(get_mob_physics())

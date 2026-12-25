@@ -12,6 +12,21 @@ pub struct Source {
     pub rot: (f32, f32),
     /// Eye height of the source entity (for `^` local coordinates anchored at eyes).
     pub eye_height: f64,
+    /// `EntityAnchorArgument.Anchor.EYES`
+    pub eyes: bool,
+}
+
+impl Source {
+    /// `withEntity`
+    pub fn of(&self, eid: i32, eye_height: f64) -> Source {
+        Source { entity: Some(eid), eye_height, ..*self }
+    }
+
+    /// `getAnchor().apply`
+    pub fn anchor_pos(&self) -> (f64, f64, f64) {
+        let up = if self.eyes && self.entity.is_some() { self.eye_height } else { 0.0 };
+        (self.pos.0, self.pos.1 + up, self.pos.2)
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -36,24 +51,22 @@ fn parse_coord(tok: &str) -> Option<Coord> {
 
 /// Vanilla `LocalCoordinates.getPosition`.
 fn local_to_world(src: &Source, left: f64, up: f64, forwards: f64) -> (f64, f64, f64) {
+    use crate::mob::{cos, sin, RAD};
     let (yaw, pitch) = src.rot;
-    let f = ((yaw + 90.0) * (std::f32::consts::PI / 180.0)).cos();
-    let f1 = ((yaw + 90.0) * (std::f32::consts::PI / 180.0)).sin();
-    let f2 = (-pitch * (std::f32::consts::PI / 180.0)).cos();
-    let f3 = (-pitch * (std::f32::consts::PI / 180.0)).sin();
-    let f4 = ((-pitch + 90.0) * (std::f32::consts::PI / 180.0)).cos();
-    let f5 = ((-pitch + 90.0) * (std::f32::consts::PI / 180.0)).sin();
-    let fwd = ((f * f2) as f64, f3 as f64, (f1 * f2) as f64);
-    let upv = ((f * f4) as f64, f5 as f64, (f1 * f4) as f64);
+    let (c, s) = (cos((yaw + 90.0) * RAD), sin((yaw + 90.0) * RAD));
+    let (c1, s1) = (cos(-pitch * RAD), sin(-pitch * RAD));
+    let (c2, s2) = (cos((-pitch + 90.0) * RAD), sin((-pitch + 90.0) * RAD));
+    let fwd = ((c * c1) as f64, s1 as f64, (s * c1) as f64);
+    let upv = ((c * c2) as f64, s2 as f64, (s * c2) as f64);
     // left = forward x up, negated
     let lx = -(fwd.1 * upv.2 - fwd.2 * upv.1);
     let ly = -(fwd.2 * upv.0 - fwd.0 * upv.2);
     let lz = -(fwd.0 * upv.1 - fwd.1 * upv.0);
-    let (ax, ay, az) = (src.pos.0, src.pos.1 + src.eye_height, src.pos.2);
+    let at = src.anchor_pos();
     (
-        ax + fwd.0 * forwards + upv.0 * up + lx * left,
-        ay + fwd.1 * forwards + upv.1 * up + ly * left,
-        az + fwd.2 * forwards + upv.2 * up + lz * left,
+        at.0 + (fwd.0 * forwards + upv.0 * up + lx * left),
+        at.1 + (fwd.1 * forwards + upv.1 * up + ly * left),
+        at.2 + (fwd.2 * forwards + upv.2 * up + lz * left),
     )
 }
 
@@ -168,7 +181,7 @@ mod tests {
     use super::*;
 
     fn src() -> Source {
-        Source { entity: None, dim: Dimension::Overworld, pos: (10.0, 64.0, -3.0), rot: (0.0, 0.0), eye_height: 1.62 }
+        Source { entity: None, dim: Dimension::Overworld, pos: (10.0, 64.0, -3.0), rot: (0.0, 0.0), eye_height: 1.62, eyes: false }
     }
 
     #[test]
@@ -181,7 +194,7 @@ mod tests {
     #[test]
     fn local_forward_south_at_yaw0() {
         let (x, y, z) = parse_vec3(&["^", "^", "^1"], &src(), false).unwrap();
-        assert!((x - 10.0).abs() < 1e-6 && (y - 65.62).abs() < 1e-6 && (z - -2.0).abs() < 1e-6);
+        assert!((x - 10.0).abs() < 1e-6 && (y - 64.0).abs() < 1e-6 && (z - -2.0).abs() < 1e-6);
     }
 
     #[test]

@@ -1,0 +1,328 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_give @s stone": {
+      "kind": "exact",
+      "value": [
+        "commands.give.success.single(1, chat.square_brackets(block.minecraft.stone), OracleA)"
+      ]
+    },
+    "01_give @s stone 64": {
+      "kind": "exact",
+      "value": [
+        "commands.give.success.single(64, chat.square_brackets(block.minecraft.stone), OracleA)"
+      ]
+    },
+    "02_give @s stone 65": {
+      "kind": "exact",
+      "value": [
+        "commands.give.success.single(65, chat.square_brackets(block.minecraft.stone), OracleA)"
+      ]
+    },
+    "03_give @s stone 6401": {
+      "kind": "exact",
+      "value": [
+        "commands.give.failed.toomanyitems(6400, chat.square_brackets(block.minecraft.stone))"
+      ]
+    },
+    "04_give @s stone 0": {
+      "kind": "exact",
+      "value": [
+        "argument.integer.low(1, 0)\n... @s stone 0command.context.here"
+      ]
+    },
+    "05_give @s nonsense": {
+      "kind": "exact",
+      "value": [
+        "argument.item.id.invalid(minecraft:nonsense)\ngive @s nonsensecommand.context.here"
+      ]
+    },
+    "06_give @s diamond_sword[damage=5]": {
+      "kind": "exact",
+      "value": [
+        "commands.give.success.single(1, chat.square_brackets(item.minecraft.diamond_sword), OracleA)"
+      ]
+    },
+    "07_give @s diamond_sword[damage=]": {
+      "kind": "exact",
+      "value": [
+        "snbt.parser.expected_unquoted_string\n...rd[damage=]command.context.here"
+      ]
+    },
+    "08_give @s diamond_sword[nonsense=5]": {
+      "kind": "exact",
+      "value": [
+        "arguments.item.component.unknown(minecraft:nonsense)\n...ond_sword[nonsense=5]command.context.here"
+      ]
+    },
+    "09_give @s diamond_sword[damage=5,damage=6]": {
+      "kind": "exact",
+      "value": [
+        "arguments.item.component.repeated(minecraft:damage)"
+      ]
+    },
+    "10_give @s stick[custom_name=\"A\"] 2": {
+      "kind": "exact",
+      "value": [
+        "commands.give.success.single(2, chat.square_brackets(A), OracleA)"
+      ]
+    },
+    "11_give @s stick[custom_name={text:\"B\",color:\"red\"}]": {
+      "kind": "exact",
+      "value": [
+        "commands.give.success.single(1, chat.square_brackets(B), OracleA)"
+      ]
+    },
+    "12_give @e[type=nothing] stone": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.options.type.invalid(minecraft:nothing)\n...e @e[type=nothing] stonecommand.context.here"
+      ]
+    },
+    "13_clear @s": {
+      "kind": "exact",
+      "value": [
+        "commands.clear.success.single(134, OracleA)"
+      ]
+    },
+    "14_clear @s": {
+      "kind": "exact",
+      "value": [
+        "clear.failed.single(OracleA)"
+      ]
+    },
+    "15_clear @s stone": {
+      "kind": "exact",
+      "value": [
+        "clear.failed.single(OracleA)"
+      ]
+    },
+    "16_give @s dirt 5": {
+      "kind": "exact",
+      "value": [
+        "commands.give.success.single(5, chat.square_brackets(block.minecraft.dirt), OracleA)"
+      ]
+    },
+    "17_clear @s dirt 2": {
+      "kind": "exact",
+      "value": [
+        "commands.clear.success.single(2, OracleA)"
+      ]
+    },
+    "18_clear @s dirt 0": {
+      "kind": "exact",
+      "value": [
+        "commands.clear.test.single(3, OracleA)"
+      ]
+    },
+    "19_clear @s #dirt": {
+      "kind": "exact",
+      "value": [
+        "commands.clear.success.single(3, OracleA)"
+      ]
+    },
+    "20_item replace entity @s hotbar.0 with stone 5": {
+      "kind": "exact",
+      "value": [
+        "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.stone))"
+      ]
+    },
+    "21_item replace entity @s hotbar.1 from entity @s hotbar.0": {
+      "kind": "exact",
+      "value": [
+        "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.stone))"
+      ]
+    },
+    "22_item replace entity @s hotbar.9 with stone": {
+      "kind": "exact",
+      "value": [
+        "slot.unknown(hotbar.9)\n...s hotbar.9 with stonecommand.context.here"
+      ]
+    },
+    "23_item replace entity @s armor.head with stone": {
+      "kind": "exact",
+      "value": [
+        "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.stone))"
+      ]
+    },
+    "24_item replace entity @s nonsense with stone": {
+      "kind": "exact",
+      "value": [
+        "slot.unknown(nonsense)\n...s nonsense with stonecommand.context.here"
+      ]
+    },
+    "25_item replace entity @s weapon with stone": {
+      "kind": "exact",
+      "value": [
+        "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.stone))"
+      ]
+    },
+    "26_item replace entity @s horse.0 with stone": {
+      "kind": "exact",
+      "value": [
+        "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.stone))"
+      ]
+    },
+    "27_item replace entity @s hotbar.0 with stone 100": {
+      "kind": "exact",
+      "value": [
+        "argument.integer.big(99, 100)\n...ith stone 100command.context.here"
+      ]
+    },
+    "28_setblock 165 120 5 chest": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.success(165, 120, 5)"
+      ]
+    },
+    "29_item replace block 165 120 5 container.0 with stone 5": {
+      "kind": "exact",
+      "value": [
+        "commands.item.block.set.success(165, 120, 5, chat.square_brackets(block.minecraft.stone))"
+      ]
+    },
+    "30_item replace block 165 120 5 container.26 with stone 5": {
+      "kind": "exact",
+      "value": [
+        "commands.item.block.set.success(165, 120, 5, chat.square_brackets(block.minecraft.stone))"
+      ]
+    },
+    "31_item replace block 165 120 5 container.27 with stone 5": {
+      "kind": "exact",
+      "value": [
+        "commands.item.target.no_such_slot(27)"
+      ]
+    },
+    "32_item replace block 166 120 5 container.0 with stone 5": {
+      "kind": "exact",
+      "value": [
+        "commands.item.target.not_a_container(166, 120, 5)"
+      ]
+    },
+    "33_item replace block 165 120 5 container.1 from block 165 120 ": {
+      "kind": "exact",
+      "value": [
+        "commands.item.block.set.success(165, 120, 5, chat.square_brackets(block.minecraft.stone))"
+      ]
+    },
+    "34_item replace entity @s hotbar.2 from block 165 120 5 contain": {
+      "kind": "exact",
+      "value": [
+        "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.stone))"
+      ]
+    },
+    "35_item replace entity @s hotbar.2 from block 165 120 5 contain": {
+      "kind": "exact",
+      "value": [
+        "slot.unknown(container.99)\n...ntainer.99command.context.here"
+      ]
+    },
+    "36_data get block 165 120 5 Items": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(165, 120, 5, [{Slot: 0b, id: \"minecraft:stone\", count: 5}, {Slot: 1b, id: \"minecraft:stone\", count: 5}, {Slot: 26b, id: \"minecraft:stone\", count: 5}])"
+      ]
+    },
+    "37_item modify entity @s hotbar.0 {\"function\":\"set_count\",\"coun": {
+      "kind": "exact",
+      "value": [
+        "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.stone))"
+      ]
+    },
+    "38_data get entity @s Inventory": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, [{Slot: 0b, id: \"minecraft:stone\", count: 3}, {Slot: 1b, id: \"minecraft:stone\", count: 5}, {Slot: 2b, id: \"minecraft:stone\", count: 5}])"
+      ]
+    },
+    "39_item modify entity @s hotbar.0 {\"function\":\"set_name\",\"name\"": {
+      "kind": "exact",
+      "value": [
+        "commands.item.entity.set.success.single(OracleA, chat.square_brackets(N))"
+      ]
+    },
+    "40_item modify entity @s hotbar.0 nothing": {
+      "kind": "exact",
+      "value": [
+        "argument.resource_or_id.no_such_element(minecraft:nothing, minecraft:item_modifier)\n....0 nothingcommand.context.here"
+      ]
+    },
+    "41_enchant @s sharpness": {
+      "kind": "exact",
+      "value": [
+        "commands.enchant.failed.incompatible(N)"
+      ]
+    },
+    "42_item replace entity @s weapon.mainhand with diamond_sword": {
+      "kind": "exact",
+      "value": [
+        "commands.item.entity.set.success.single(OracleA, chat.square_brackets(item.minecraft.diamond_sword))"
+      ]
+    },
+    "43_enchant @s sharpness 3": {
+      "kind": "exact",
+      "value": [
+        "commands.enchant.success.single(enchantment.minecraft.sharpness enchantment.level.3, OracleA)"
+      ]
+    },
+    "44_enchant @s sharpness 3": {
+      "kind": "exact",
+      "value": [
+        "commands.enchant.failed.incompatible(Diamond Sword)"
+      ]
+    },
+    "45_enchant @s smite 1": {
+      "kind": "exact",
+      "value": [
+        "commands.enchant.failed.incompatible(Diamond Sword)"
+      ]
+    },
+    "46_enchant @s sharpness 9": {
+      "kind": "exact",
+      "value": [
+        "commands.enchant.failed.level(9, 5)"
+      ]
+    },
+    "47_enchant @s nonsense": {
+      "kind": "exact",
+      "value": [
+        "argument.resource.not_found(minecraft:nonsense, minecraft:enchantment)\n...s nonsensecommand.context.here"
+      ]
+    },
+    "48_enchant @s efficiency": {
+      "kind": "exact",
+      "value": [
+        "commands.enchant.failed.incompatible(Diamond Sword)"
+      ]
+    },
+    "49_enchant @e[type=nothing] sharpness": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.options.type.invalid(minecraft:nothing)\n...t @e[type=nothing] sharpnesscommand.context.here"
+      ]
+    },
+    "50_clear @s": {
+      "kind": "exact",
+      "value": [
+        "commands.clear.success.single(13, OracleA)"
+      ]
+    },
+    "51_setblock 165 120 5 air": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.success(165, 120, 5)"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "5e0ad593dcb74d1d603756fa5e9003da10d1b8086b8243a4bb5f58f6020c9cea",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T16:44:02.133637+00:00",
+  "scenario_id": "cmd_output_items",
+  "scenario_sha256": "92e68127db71328c9f813294ab30427183cf9cea0dce3ddb481c66d7c0d41db3",
+  "schema_version": 1
+}

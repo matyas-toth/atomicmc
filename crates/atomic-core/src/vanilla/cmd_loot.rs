@@ -2,7 +2,7 @@
 
 use super::args::{parse_block_pos, parse_vec3, Source};
 use super::cmd_entity::Want;
-use super::cmd_items::{item_display, parse_item_arg, player_slot, PlayerSlot};
+use super::cmd_items::{item_display, parse_item_arg};
 use super::commands::syntax_error;
 use super::drops::{who, Drop};
 use super::living::damage_id;
@@ -100,22 +100,13 @@ impl TenantRuntime {
                 let Some(l) = self.resolve_targets(g, eid, src, who, Want::Entities, line) else { return Some(()) };
                 let n = rest.first().and_then(|c| c.parse().ok()).unwrap_or(items.len());
                 let mut given = Vec::new();
+                let first = super::cmd_more::slot_ids(slot).first().copied()?;
                 for t in &l {
-                    let Some(p) = g.players.get_mut(&t.eid) else { continue };
-                    let numbered = slot.split_once('.').and_then(|(a, b)| Some((a, b.parse::<usize>().ok()?)));
                     for i in 0..n {
                         let s = items.get(i).copied().unwrap_or(ItemStack::EMPTY);
-                        let name = match numbered {
-                            Some((group, first)) => format!("{group}.{}", first + i),
-                            None => slot.to_string(),
-                        };
-                        match player_slot(&name, p.held_slot) {
-                            Some(PlayerSlot::Container(k)) => p.inventory.slots[k] = s,
-                            Some(PlayerSlot::Ender(k)) => p.inventory.ender_chest[k] = s,
-                            Some(PlayerSlot::Cursor) => p.inventory.cursor = s,
-                            None => continue,
+                        if g.set_slot(t.eid, first + i as i32, s) {
+                            given.push(s);
                         }
-                        given.push(s);
                     }
                 }
                 given

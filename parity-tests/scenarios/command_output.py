@@ -265,10 +265,18 @@ setblock ~5 ~ ~5 air
 }
 
 
-def _make(name: str, lines: list[str]) -> Scenario:
+def make(name: str, lines: list[str]) -> Scenario:
     def run(ctx: ScenarioContext) -> None:
         ctx.ask("gamerule sendCommandFeedback true")
+        # Scores outlive the objectives of earlier sessions.
+        ctx.ask("scoreboard players reset *")
+        ctx.ask("gamerule doMobSpawning false")
+        for _ in range(3):  # slimes split, and what dies leaves things behind
+            ctx.ask("kill @e[type=!player]")
         for i, line in enumerate(lines):
+            if line == "# wait":
+                ctx.bot.drain(0.3)
+                continue
             reply = [re.sub(r"[0-9a-f]{8}-[0-9a-f-]{27}", "<uuid>", x) for x in ctx.ask(line)]
             # The count of sequences used before depends on what ran earlier on this server.
             if "reset *" in line:
@@ -279,4 +287,4 @@ def _make(name: str, lines: list[str]) -> Scenario:
 
 
 def get_scenarios() -> list[Scenario]:
-    return [_make(k, [s for s in v.strip().split("\n") if s]) for k, v in SESSIONS.items()]
+    return [make(k, [s for s in v.strip().split("\n") if s]) for k, v in SESSIONS.items()]

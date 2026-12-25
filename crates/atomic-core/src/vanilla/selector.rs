@@ -137,6 +137,29 @@ fn static_name(name: &str) -> &'static str {
 
 impl TenantInner {
     /// The view of one entity.
+    /// `Entity.getEyeHeight`
+    pub fn eye_height(&self, e: &EntityView) -> f64 {
+        match e.kind {
+            EntityKind::Player => self.players.get(&e.eid).map_or(1.62f32 as f64, |p| super::player_move::dims(p).2),
+            EntityKind::Mob => self.mobs.iter().find(|m| m.entity_id == e.eid).map_or(0.0, |m| crate::mob::dims(m).2),
+            _ => super::entity_data::VANILLA_ENTITY_TYPES.iter().find(|t| t.name == e.type_name).map_or(0.0, |t| t.eye_height as f64),
+        }
+    }
+
+    /// Yaw and pitch of an entity.
+    pub fn rotation(&self, eid: i32) -> (f32, f32) {
+        if let Some(p) = self.players.get(&eid) {
+            return (p.yaw, p.pitch);
+        }
+        if let Some(m) = self.mobs.iter().find(|m| m.entity_id == eid) {
+            return (m.yaw, m.ai.as_ref().map_or(0.0, |a| a.pitch));
+        }
+        if let Some(v) = self.vehicles.iter().find(|v| v.entity_id == eid) {
+            return (v.yaw, v.pitch);
+        }
+        self.generic_entities.iter().find(|e| e.entity_id == eid).map_or((0.0, 0.0), |e| (e.yaw, e.pitch))
+    }
+
     pub fn entity_view(&self, eid: i32) -> Option<EntityView> {
         self.entity_views().into_iter().find(|e| e.eid == eid)
     }

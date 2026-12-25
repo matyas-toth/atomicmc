@@ -28,6 +28,11 @@ fn join_records() -> Vec<(u8, Vec<u8>)> {
     out
 }
 
+/// Body of the packet with the command tree of an operator or anyone else.
+pub fn command_tree(op: bool) -> Vec<u8> {
+    join_records().into_iter().find(|r| r.0 == if op { 4 } else { 5 }).map_or_else(Vec::new, |r| r.1)
+}
+
 /// Id of an entry (without its namespace) in a registry the client is sent.
 pub fn registry_index(registry: &str, name: &str) -> Option<i32> {
     static R: std::sync::OnceLock<std::collections::HashMap<String, Vec<String>>> = std::sync::OnceLock::new();

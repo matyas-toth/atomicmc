@@ -23,6 +23,9 @@ pub struct Waypoint {
     shown: Shown,
 }
 
+/// Colour and style of a waypoint (`Waypoint.Icon`).
+pub type Icon = (Option<u32>, Option<String>);
+
 const TRACK: i32 = 0;
 const UNTRACK: i32 = 1;
 const UPDATE: i32 = 2;
@@ -60,6 +63,27 @@ fn show(s: &ConnectedPlayer, r: &ConnectedPlayer) -> Shown {
 }
 
 impl TenantRuntime {
+    /// `WaypointCommand.mutateIcon`: the waypoint goes and comes back.
+    pub(crate) fn change_waypoint(&self, g: &mut TenantInner, eid: i32, f: impl FnOnce(&mut Icon)) {
+        let Some(p) = g.players.get_mut(&eid) else { return };
+        f(p.locator.get_or_insert_with(Default::default));
+        let gone: Vec<Waypoint> = g.waypoints.iter().filter(|w| w.source == eid).copied().collect();
+        g.waypoints.retain(|w| w.source != eid);
+        g.waypoint_ends.retain(|w| w.0 != eid);
+        for w in gone {
+            if let Some(r) = g.players.get(&w.receiver) {
+                let _ = r.tx.try_send(build_packet(play_cb::WAYPOINT, self.compression(), |b: &mut PacketWriter| {
+                    b.write_varint(UNTRACK);
+                    b.write_bool(true);
+                    b.write_uuid(w.uuid);
+                    b.write_str("minecraft:default");
+                    b.write_bool(false);
+                    b.write_varint(0);
+                }));
+            }
+        }
+    }
+
     /// Bring everyone's locator bar up to date, once per tick.
     pub(crate) fn sync_waypoints(&self, g: &mut TenantInner) {
         if g.players.len() < 2 && g.waypoints.is_empty() {
@@ -67,12 +91,12 @@ impl TenantRuntime {
         }
         let comp = self.compression();
         let on = g.gamerules.get_bool(super::gamerules::rule::LOCATOR_BAR);
-        let send = |r: &ConnectedPlayer, op: i32, uuid: Uuid, color: Option<u32>, shown: Option<Shown>| {
+        let send = |r: &ConnectedPlayer, op: i32, uuid: Uuid, style: Option<&str>, color: Option<u32>, shown: Option<Shown>| {
             let _ = r.tx.try_send(build_packet(play_cb::WAYPOINT, comp, |w: &mut PacketWriter| {
                 w.write_varint(op);
                 w.write_bool(true);
                 w.write_uuid(uuid);
-                w.write_str("minecraft:default");
+                w.write_str(style.unwrap_or("minecraft:default"));
                 w.write_bool(color.is_some());
                 if let Some(c) = color {
                     [16, 8, 0].iter().for_each(|s| w.write_u8((c >> s) as u8));
@@ -96,6 +120,9 @@ impl TenantRuntime {
             }));
         };
         let color = |p: &ConnectedPlayer| {
+            if let Some(c) = p.locator.as_ref().and_then(|l| l.0) {
+                return Some(c);
+            }
             let t = g.state.team_of(&p.username)?;
             let c = *super::server_state::FORMAT_COLORS.get(t.color as usize)?;
             Some(if c == 0 { 0x303030 } else { c })
@@ -126,7 +153,7 @@ impl TenantRuntime {
                 }
                 if !visible(s, r) {
                     if known.is_some() {
-                        send(r, UNTRACK, s.uuid, None, None);
+                        send(r, UNTRACK, s.uuid, None, None, None);
                     }
                     continue;
                 }
@@ -143,14 +170,14 @@ impl TenantRuntime {
                     _ => Some(TRACK),
                 };
                 if let Some(op) = op {
-                    send(r, op, s.uuid, color(s), Some(shown));
+                    send(r, op, s.uuid, s.locator.as_ref().and_then(|l| l.1.as_deref()), color(s), Some(shown));
                 }
                 now.push(Waypoint { receiver: r.entity_id, source: s.entity_id, uuid: s.uuid, shown });
             }
         }
         for w in old {
             if let Some(r) = g.players.get(&w.receiver) {
-                send(r, UNTRACK, w.uuid, None, None);
+                send(r, UNTRACK, w.uuid, None, None, None);
             }
         }
         g.waypoints = now;

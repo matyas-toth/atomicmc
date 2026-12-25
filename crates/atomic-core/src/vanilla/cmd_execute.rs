@@ -1,49 +1,197 @@
 //! `/execute` (vanilla `ExecuteCommand`) and `/say`.
 //!
 //! Each modifier maps the current list of execution contexts (`CommandSourceStack`s); `run`
-//! executes the sub-command once per context with that context installed as the source.
-//! Feedback always goes to the original player, as in vanilla.
+//! executes the sub-command once per context with that context installed as the source. What a
+//! command came to is kept in `TenantInner::outcome` for `store`.
 
+use atomic_protocol::items::ItemStack;
 use atomic_protocol::packets::*;
 use atomic_protocol::text::Text;
 use atomic_protocol::types::BlockPos;
 use atomic_world::section::SectionInterner;
-use atomic_world::Dimension;
+use atomic_world::{ChunkPos, Dimension};
+use serde_json::Value;
 
-use super::args::{parse_block_pos, parse_vec3, Source};
+use super::advancements::{holds, Scene};
+use super::args::{parse_block_pos, parse_vec3, RangeI, Source};
+use super::cmd_entity::Want;
 use super::cmd_world::BlockPredicate;
-use super::commands::syntax_error;
-use super::nbt::{parse_path, parse_snbt_compound, path_get, Tag};
-use super::selector::{EntityKind, Selector};
+use super::data_access::Place;
+use super::nbt::{parse_snbt, Compound, Tag};
+use super::nbt_path::NbtPath;
+use super::selector::EntityView;
 use crate::tenant::{TenantInner, TenantRuntime};
 
 /// `minecraft:chat_type` registry index of `say_command`.
 const CHAT_TYPE_SAY: i32 = 4;
 
+/// Where `store` puts the outcome of a command.
+enum Store {
+    Scores(Vec<String>, String),
+    /// Boss bar and whether it is its maximum
+    Bar(String, bool),
+    Data(Place, NbtPath, String, f64),
+}
+
+/// A source, and the stores that hear about what it does.
+#[derive(Clone)]
+struct Context {
+    src: Source,
+    stores: Vec<usize>,
+}
+
+fn err(key: &str, args: &[&str]) -> Text {
+    Text::tr(key, args.iter().map(|a| Text::lit(*a)).collect())
+}
+
+fn unknown() -> Text {
+    err("command.unknown.command", &[])
+}
+
+fn wrap(v: f32) -> f32 {
+    crate::mob::wrap_degrees(v)
+}
+
+/// `Mth.atan2`: a table and one step of refinement.
+fn mth_atan2(y: f64, x: f64) -> f64 {
+    const BIAS: f64 = f64::from_bits(4805340802404319232);
+    let d = x * x + y * y;
+    let (minus, back) = (y < 0.0, x < 0.0);
+    let (mut y, mut x) = (y.abs(), x.abs());
+    let steep = y > x;
+    if steep {
+        std::mem::swap(&mut x, &mut y);
+    }
+    // fastInvSqrt
+    let g = f64::from_bits((6910469410427058090i64 - (d.to_bits() as i64 >> 1)) as u64);
+    let inv = g * (1.5 - 0.5 * d * g * g);
+    (x, y) = (x * inv, y * inv);
+    let d2 = BIAS + y;
+    let i = (d2.to_bits() as i32).clamp(0, 256);
+    let asin = (i as f64 / 256.0).asin();
+    let d6 = y * asin.cos() - x * (d2 - BIAS);
+    let mut a = asin + (6.0 + d6 * d6) * d6 * 0.16666666666666666;
+    if steep {
+        a = std::f64::consts::FRAC_PI_2 - a;
+    }
+    if back {
+        a = std::f64::consts::PI - a;
+    }
+    if minus { -a } else { a }
+}
+
+/// `CommandSourceStack.facing`
+pub fn facing(src: &Source, to: [f64; 3]) -> (f32, f32) {
+    look(src.anchor_pos(), (to[0], to[1], to[2]))
+}
+
+/// Yaw and pitch from one place to another (`Entity.lookAt`).
+pub fn look(from: (f64, f64, f64), to: (f64, f64, f64)) -> (f32, f32) {
+    let d = [to.0 - from.0, to.1 - from.1, to.2 - from.2];
+    let flat = (d[0] * d[0] + d[2] * d[2]).sqrt();
+    let deg = |v: f64| v * 180.0 / std::f32::consts::PI as f64;
+    let pitch = wrap((-deg(mth_atan2(d[1], flat))) as f32);
+    let yaw = wrap(deg(mth_atan2(d[2], d[0])) as f32 - 90.0);
+    (yaw, pitch)
+}
+
+/// JSON of a tag as our predicates read it: ids without the namespace of the game.
+pub fn json(t: &Tag) -> Value {
+    match t {
+        Tag::String(s) => Value::String(s.strip_prefix("minecraft:").map_or_else(|| s.replacen("#minecraft:", "#", 1), str::to_string)),
+        Tag::List(l) => Value::Array(l.iter().map(json).collect()),
+        Tag::Compound(c) => Value::Object(c.0.iter().map(|(k, v)| (k.trim_start_matches("minecraft:").to_string(), json(v))).collect()),
+        Tag::Byte(v @ (0 | 1)) => Value::Bool(*v == 1),
+        t => t.as_f64().and_then(serde_json::Number::from_f64).map_or(Value::Null, |n| match n.as_f64() {
+            Some(v) if v.fract() == 0.0 && v.abs() < 9.0e15 => Value::from(v as i64),
+            _ => Value::Number(n),
+        }),
+    }
+}
+
+/// `ItemPredicateArgument`: an id, a tag or `*`, and what its components have to be.
+pub fn item_predicate(spec: &str) -> Option<Box<dyn Fn(&ItemStack) -> bool>> {
+    let (base, tests) = spec.split_once('[').map_or((spec, ""), |(b, t)| (b, t.strip_suffix(']').unwrap_or(t)));
+    let base = base.replacen("minecraft:", "", 1);
+    let kind: Box<dyn Fn(&ItemStack) -> bool> = match base.strip_prefix('#') {
+        _ if base == "*" => Box::new(|_| true),
+        Some(t) => {
+            let l: Vec<i32> = atomic_world::vdata::tag("item", t).iter().filter_map(|n| atomic_data::item_id_by_name(n)).map(|i| i as i32).collect();
+            Box::new(move |s| l.contains(&s.item_id))
+        }
+        None => {
+            let id = atomic_data::item_id_by_name(&base)? as i32;
+            Box::new(move |s| s.item_id == id)
+        }
+    };
+    // Parts between commas have to hold; of those between bars one is enough.
+    type Test = (bool, String, char, Option<Tag>);
+    let mut all: Vec<Vec<Test>> = vec![vec![]];
+    let mut rest = tests.trim_start();
+    while !rest.is_empty() {
+        let not = rest.starts_with('!');
+        rest = rest.trim_start_matches('!');
+        let n = rest.find(['=', '~', ',', '|', ' ']).unwrap_or(rest.len());
+        let name = rest[..n].trim_start_matches("minecraft:").to_string();
+        rest = rest[n..].trim_start();
+        let how = rest.chars().next().unwrap_or(',');
+        let mut value = None;
+        if matches!(how, '=' | '~') {
+            rest = &rest[1..];
+            let mut p = super::nbt::SnbtParser::new(rest);
+            value = Some(p.parse_value().ok()?);
+            rest = rest[p.pos..].trim_start();
+        }
+        all.last_mut()?.push((not, name, how, value));
+        if rest.starts_with(',') {
+            all.push(vec![]);
+        }
+        rest = rest.get(1..).unwrap_or("").trim_start();
+    }
+    Some(Box::new(move |s| {
+        kind(s)
+            && all.iter().filter(|l| !l.is_empty()).all(|l| {
+                let have = super::entity_nbt::item_nbt(s);
+                let have = have.get("components").and_then(Tag::as_compound);
+                l.iter().any(|(not, name, how, value)| {
+                    let mine = have.and_then(|h| h.get(&format!("minecraft:{name}")));
+                    let ok = match (name.as_str(), how, value) {
+                        ("count", _, Some(v)) => super::advancements::within(&json(v), s.count as f64),
+                        ("damage", '~', Some(v)) => {
+                            let v = json(v);
+                            let left = s.max_damage() as f64 - s.damage as f64;
+                            s.max_damage() > 0 && super::advancements::within(&v["damage"], s.damage as f64) && super::advancements::within(&v["durability"], left)
+                        }
+                        (n, '~', Some(v)) => super::advancements::item_matches(&serde_json::json!({ "predicates": { n: json(v) } }), s),
+                        ("damage", _, Some(v)) => v.as_f64() == Some(s.damage as f64) && s.max_damage() > 0,
+                        (n, _, Some(v)) => mine.is_some_and(|m| *m == super::components::canonical(n, v.clone())),
+                        ("max_stack_size" | "lore" | "enchantments" | "repair_cost" | "attribute_modifiers" | "item_name" | "item_model" | "rarity", ..) => true,
+                        ("damage" | "max_damage", ..) => s.max_damage() > 0,
+                        _ => mine.is_some(),
+                    };
+                    ok != *not
+                })
+            })
+    }))
+}
+
 impl TenantRuntime {
-    fn entities_for(&self, g: &TenantInner, ctx: &Source, tok: &str) -> Result<Vec<super::selector::EntityView>, Text> {
-        let sel = Selector::parse(tok)?;
-        let seed = g.meta.world_age as u64 ^ 0xA5A5_5A5A;
-        let nbt_ok = |e: &super::selector::EntityView, snbt: &str| -> bool {
-            match parse_snbt_compound(snbt) {
-                Ok(want) => Tag::Compound(want).matches_partial(&Tag::Compound(g.entity_nbt(e, false))),
-                Err(_) => false,
-            }
-        };
-        Ok(sel.resolve(g, ctx, &nbt_ok, seed))
+    /// Entities a selector finds from a context; none is no error here.
+    fn entities_for(&self, g: &TenantInner, src: &Source, tok: &str) -> Result<Vec<EntityView>, Text> {
+        match self.targets(g, src, tok, Want::Entities) {
+            Ok(l) => Ok(l),
+            Err(e) if e.to_plain().starts_with("argument.entity.notfound") => Ok(Vec::new()),
+            Err(e) => Err(e),
+        }
     }
 
-    pub fn vanilla_execute_command(
-        &self,
-        g: &mut TenantInner,
-        src_eid: i32,
-        line: &str,
-        root: &str,
-        a: &[&str],
-        interner: &SectionInterner,
-    ) -> bool {
+    pub fn vanilla_execute_command(&self, g: &mut TenantInner, src_eid: i32, line: &str, root: &str, a: &[&str], interner: &SectionInterner) -> bool {
         match root {
-            "execute" => self.cmd_execute(g, src_eid, line, a, interner),
+            "execute" => {
+                if let Err(e) = self.cmd_execute(g, src_eid, line, a, interner) {
+                    self.cmd_failure(g, src_eid, e);
+                }
+            }
             "say" => {
                 let src = self.player_source(g, src_eid);
                 self.cmd_say(g, &src, &a.join(" "));
@@ -55,311 +203,511 @@ impl TenantRuntime {
 
     fn cmd_say(&self, g: &mut TenantInner, src: &Source, msg: &str) {
         // Sender display name: executing entity (player name / custom name / type), else "Server".
-        let name = match src.entity {
-            Some(eid) => g
-                .entity_views()
-                .into_iter()
-                .find(|e| e.eid == eid)
-                .map(|e| e.display_name())
-                .unwrap_or_else(|| Text::lit("Server")),
-            None => Text::lit("Server"),
-        };
-        let pkt = encode_disguised_chat(&Text::lit(msg), CHAT_TYPE_SAY, &name, self.compression);
+        let name = src.entity.and_then(|e| g.entity_view(e)).map_or_else(|| Text::lit("Server"), |e| e.display_name());
+        let pkt = encode_disguised_chat(&Text::lit(msg), CHAT_TYPE_SAY, &name, self.compression());
         for p in g.players.values() {
             let _ = p.tx.try_send(pkt.clone());
         }
+        g.outcome = (true, 1);
     }
 
-    fn cmd_execute(&self, g: &mut TenantInner, src_eid: i32, line: &str, a: &[&str], interner: &SectionInterner) {
-        let fail_syntax = |rt: &Self, g: &mut TenantInner, key: &str| {
-            rt.cmd_failure(g, src_eid, syntax_error(Text::tr(key, vec![]), line, line.len()))
-        };
-        let mut ctxs: Vec<Source> = vec![self.player_source(g, src_eid)];
+    /// The outcome of what ran last goes to whoever waits for it.
+    fn stored(&self, g: &mut TenantInner, all: &[Store], c: &Context, success: &[bool]) {
+        let (ok, n) = g.outcome;
+        for i in &c.stores {
+            let v = if success[*i] { ok as i32 } else { n };
+            match &all[*i] {
+                Store::Scores(who, o) => who.iter().for_each(|h| {
+                    self.set_score(g, h, o, |_| v);
+                }),
+                Store::Bar(id, max) => {
+                    self.set_bar(g, id, v, *max);
+                }
+                Store::Data(at, path, kind, scale) => {
+                    let x = v as f64 * scale;
+                    let t = match kind.as_str() {
+                        "int" => Tag::Int(x as i32),
+                        "float" => Tag::Float(x as f32),
+                        "short" => Tag::Short(x as i32 as i16),
+                        "long" => Tag::Long(x as i64),
+                        "byte" => Tag::Byte(x as i32 as i8),
+                        _ => Tag::Double(x),
+                    };
+                    let mut root = at.load(g);
+                    path.set(&mut root, &t);
+                    if let Tag::Compound(c) = root {
+                        let _ = self.store_data(g, at, c);
+                    }
+                }
+            }
+        }
+        g.outcome = (ok, n);
+    }
+
+    fn cmd_execute(&self, g: &mut TenantInner, src_eid: i32, line: &str, a: &[&str], interner: &SectionInterner) -> Result<(), Text> {
+        let mut now = vec![Context { src: self.player_source(g, src_eid), stores: Vec::new() }];
+        let (mut stores, mut success): (Vec<Store>, Vec<bool>) = (Vec::new(), Vec::new());
         let mut i = 0usize;
-        let mut last_condition: Option<bool> = None;
+        // Sources that came out of a fork keep their failures to themselves.
+        let mut forked = false;
         while i < a.len() {
+            let word = |k: usize| a.get(i + k).copied().ok_or_else(unknown);
+            // One context for each entity found
+            let each = |f: &mut dyn FnMut(&Context, &EntityView) -> Source, tok: &str, now: &[Context]| -> Result<Vec<Context>, Text> {
+                let mut next = Vec::new();
+                for c in now {
+                    for e in self.entities_for(g, &c.src, tok)? {
+                        next.push(Context { src: f(c, &e), stores: c.stores.clone() });
+                    }
+                }
+                Ok(next)
+            };
             match a[i] {
                 "run" => {
                     let sub = a[i + 1..].join(" ");
-                    if sub.is_empty() {
-                        fail_syntax(self, g, "command.unknown.command");
-                        return;
-                    }
                     let saved = (g.exec_source, g.quiet);
-                    // Only a source that was not forked hears about failures.
-                    g.quiet |= a[..i].iter().any(|w| matches!(*w, "as" | "at" | "if" | "unless" | "on" | "summon"));
-                    for ctx in ctxs {
-                        g.exec_source = Some(ctx);
+                    g.quiet |= forked;
+                    for c in &now {
+                        g.exec_source = Some(c.src);
+                        (g.outcome, g.result) = ((false, 0), None);
                         if !self.vanilla_command(g, src_eid, &sub, interner) {
-                            g.quiet = saved.1;
+                            (g.exec_source, g.quiet) = saved;
                             let cursor = line.len().saturating_sub(sub.len());
-                            self.cmd_failure(g, src_eid, syntax_error(Text::tr("command.unknown.command", vec![]), line, cursor));
-                            break;
+                            self.cmd_failure(g, src_eid, super::commands::syntax_error(unknown(), line, cursor));
+                            return Ok(());
                         }
+                        self.stored(g, &stores, c, &success);
                     }
                     (g.exec_source, g.quiet) = saved;
-                    return;
+                    return Ok(());
                 }
-                "as" | "at" => {
-                    let Some(tok) = a.get(i + 1) else {
-                        fail_syntax(self, g, "command.unknown.command");
-                        return;
-                    };
-                    let mut next = Vec::new();
-                    for ctx in &ctxs {
-                        let ents = match self.entities_for(g, ctx, tok) {
-                            Ok(e) => e,
-                            Err(e) => {
-                                self.cmd_failure(g, src_eid, syntax_error(e, line, line.len()));
-                                return;
-                            }
-                        };
-                        for e in ents {
-                            let mut c = *ctx;
-                            if a[i] == "as" {
-                                c.entity = Some(e.eid);
-                                c.eye_height = e.height * 0.85;
-                            } else {
-                                c.pos = e.pos;
-                                c.dim = e.dim;
-                                if e.kind == EntityKind::Player {
-                                    if let Some(p) = g.players.get(&e.eid) {
-                                        c.rot = (p.yaw, p.pitch);
-                                    }
-                                }
-                            }
-                            next.push(c);
-                        }
-                    }
-                    ctxs = next;
+                "as" => {
+                    now = each(&mut |c, e| c.src.of(e.eid, g.eye_height(e)), word(1)?, &now)?;
+                    forked = true;
+                    i += 2;
+                }
+                "at" => {
+                    now = each(&mut |c, e| Source { pos: e.pos, dim: e.dim, rot: g.rotation(e.eid), ..c.src }, word(1)?, &now)?;
+                    forked = true;
                     i += 2;
                 }
                 "in" => {
-                    let Some(d) = a.get(i + 1).and_then(|n| Dimension::from_name(n)) else {
-                        self.cmd_failure(g, src_eid, Text::tr("argument.dimension.invalid", vec![Text::lit(a.get(i + 1).copied().unwrap_or(""))]));
-                        return;
-                    };
-                    for c in &mut ctxs {
-                        c.dim = d;
+                    let d = Dimension::from_name(word(1)?).ok_or_else(|| err("argument.dimension.invalid", &[&super::brigadier::shown_id(a[i + 1])]))?;
+                    for c in &mut now {
+                        // Distances shrink in the nether.
+                        let scale = |d: Dimension| if d == Dimension::TheNether { 8.0 } else { 1.0 };
+                        let k = scale(c.src.dim) / scale(d);
+                        c.src.pos = (c.src.pos.0 * k, c.src.pos.1, c.src.pos.2 * k);
+                        c.src.dim = d;
                     }
                     i += 2;
                 }
-                "positioned" => {
-                    if a.get(i + 1) == Some(&"as") {
-                        let Some(tok) = a.get(i + 2) else {
-                            fail_syntax(self, g, "command.unknown.command");
-                            return;
-                        };
-                        let mut next = Vec::new();
-                        for ctx in &ctxs {
-                            match self.entities_for(g, ctx, tok) {
-                                Ok(ents) => next.extend(ents.into_iter().map(|e| Source { pos: e.pos, ..*ctx })),
-                                Err(e) => {
-                                    self.cmd_failure(g, src_eid, syntax_error(e, line, line.len()));
-                                    return;
-                                }
-                            }
-                        }
-                        ctxs = next;
+                "positioned" => match word(1)? {
+                    "as" => {
+                        now = each(&mut |c, e| Source { pos: e.pos, ..c.src }, word(2)?, &now)?;
+                        forked = true;
                         i += 3;
-                    } else {
-                        if a.len() < i + 4 {
-                            fail_syntax(self, g, "argument.pos3d.incomplete");
-                            return;
+                    }
+                    "over" => {
+                        let kind = height_kind(word(2)?).ok_or_else(unknown)?;
+                        for c in &mut now {
+                            let (x, z) = (c.src.pos.0, c.src.pos.2);
+                            let y = g.world_for_mut(c.src.dim).height(kind, x.floor() as i32, z.floor() as i32);
+                            c.src.pos = (x, y as f64, z);
                         }
-                        let mut next = Vec::new();
-                        for ctx in &ctxs {
-                            match parse_vec3(&a[i + 1..i + 4], ctx, true) {
-                                Some(p) => next.push(Source { pos: p, ..*ctx }),
-                                None => {
-                                    fail_syntax(self, g, "argument.pos3d.incomplete");
-                                    return;
-                                }
-                            }
+                        i += 3;
+                    }
+                    _ => {
+                        word(3)?;
+                        for c in &mut now {
+                            c.src.pos = parse_vec3(&a[i + 1..i + 4], &c.src, true).ok_or_else(unknown)?;
+                            // A place of its own is measured from the feet.
+                            c.src.eyes = false;
                         }
-                        ctxs = next;
                         i += 4;
                     }
-                }
+                },
                 "rotated" => {
-                    if a.get(i + 1) == Some(&"as") {
-                        let Some(tok) = a.get(i + 2) else {
-                            fail_syntax(self, g, "command.unknown.command");
-                            return;
-                        };
-                        let mut next = Vec::new();
-                        for ctx in &ctxs {
-                            if let Ok(ents) = self.entities_for(g, ctx, tok) {
-                                for e in ents {
-                                    let rot = g.players.get(&e.eid).map(|p| (p.yaw, p.pitch)).unwrap_or((0.0, 0.0));
-                                    next.push(Source { rot, ..*ctx });
-                                }
-                            }
-                        }
-                        ctxs = next;
-                        i += 3;
+                    if word(1)? == "as" {
+                        now = each(&mut |c, e| Source { rot: g.rotation(e.eid), ..c.src }, word(2)?, &now)?;
+                        forked = true;
                     } else {
-                        let (Some(y), Some(p)) = (a.get(i + 1), a.get(i + 2)) else {
-                            fail_syntax(self, g, "argument.rotation.incomplete");
-                            return;
+                        let part = |s: &str, base: f32| match s.strip_prefix('~') {
+                            Some(r) => base + r.parse::<f32>().unwrap_or(0.0),
+                            None => s.parse::<f32>().unwrap_or(base),
                         };
-                        for c in &mut ctxs {
-                            let parse = |s: &str, base: f32| -> f32 {
-                                match s.strip_prefix('~') {
-                                    Some(r) => base + r.parse::<f32>().unwrap_or(0.0),
-                                    None => s.parse::<f32>().unwrap_or(base),
-                                }
-                            };
-                            c.rot = (parse(y, c.rot.0), parse(p, c.rot.1));
-                        }
-                        i += 3;
+                        let (y, p) = (word(1)?, word(2)?);
+                        now.iter_mut().for_each(|c| c.src.rot = (part(y, c.src.rot.0), part(p, c.src.rot.1)));
                     }
+                    i += 3;
+                }
+                "facing" => {
+                    if word(1)? == "entity" {
+                        let eyes = word(3)? == "eyes";
+                        let look = |c: &Context, e: &EntityView| {
+                            let up = if eyes { g.eye_height(e) } else { 0.0 };
+                            Source { rot: facing(&c.src, [e.pos.0, e.pos.1 + up, e.pos.2]), ..c.src }
+                        };
+                        now = each(&mut { look }, word(2)?, &now)?;
+                        forked = true;
+                    } else {
+                        word(3)?;
+                        for c in &mut now {
+                            let to = parse_vec3(&a[i + 1..i + 4], &c.src, true).ok_or_else(unknown)?;
+                            c.src.rot = facing(&c.src, [to.0, to.1, to.2]);
+                        }
+                    }
+                    i += 4;
                 }
                 "align" => {
-                    let axes = a.get(i + 1).copied().unwrap_or("");
-                    for c in &mut ctxs {
-                        if axes.contains('x') {
-                            c.pos.0 = c.pos.0.floor();
-                        }
-                        if axes.contains('y') {
-                            c.pos.1 = c.pos.1.floor();
-                        }
-                        if axes.contains('z') {
-                            c.pos.2 = c.pos.2.floor();
+                    let axes = word(1)?;
+                    for c in &mut now {
+                        let p = &mut c.src.pos;
+                        for (k, v) in [('x', &mut p.0), ('y', &mut p.1), ('z', &mut p.2)] {
+                            if axes.contains(k) {
+                                *v = v.floor();
+                            }
                         }
                     }
                     i += 2;
                 }
                 "anchored" => {
-                    let eyes = a.get(i + 1) == Some(&"eyes");
-                    for c in &mut ctxs {
-                        if !eyes {
-                            c.eye_height = 0.0;
+                    let eyes = word(1)? == "eyes";
+                    now.iter_mut().for_each(|c| c.src.eyes = eyes);
+                    i += 2;
+                }
+                "on" => {
+                    let mut next = Vec::new();
+                    for c in &now {
+                        let Some(e) = c.src.entity else { continue };
+                        for r in self.related(g, e, word(1)?) {
+                            if let Some(v) = g.entity_view(r) {
+                                next.push(Context { src: c.src.of(r, g.eye_height(&v)), stores: c.stores.clone() });
+                            }
+                        }
+                    }
+                    now = next;
+                    forked = true;
+                    i += 2;
+                }
+                "summon" => {
+                    let kind = word(1)?.trim_start_matches("minecraft:").to_string();
+                    for c in &mut now {
+                        let before = g.last_entity;
+                        self.summon_entity(g, c.src.dim, &kind, c.src.pos, &Compound::new()).ok_or_else(|| err("commands.summon.failed", &[]))?;
+                        if g.last_entity != before {
+                            if let Some(v) = g.entity_view(g.last_entity) {
+                                c.src = c.src.of(v.eid, g.eye_height(&v));
+                            }
                         }
                     }
                     i += 2;
                 }
-                cond @ ("if" | "unless") => {
-                    let want = cond == "if";
-                    let (consumed, results): (usize, Vec<bool>) = match a.get(i + 1).copied() {
-                        Some("block") => {
-                            if a.len() < i + 6 {
-                                fail_syntax(self, g, "command.unknown.command");
-                                return;
-                            }
-                            let pred = match BlockPredicate::parse(a[i + 5]) {
-                                Ok(p) => p,
-                                Err(e) => {
-                                    self.cmd_failure(g, src_eid, syntax_error(e, line, line.len()));
-                                    return;
-                                }
-                            };
-                            let r = ctxs
-                                .iter()
-                                .map(|c| {
-                                    parse_block_pos(&a[i + 2..i + 5], c).is_some_and(|(x, y, z)| {
-                                        pred.test(g.world_for(c.dim).map(|w| w.get_block(BlockPos::new(x, y, z))).unwrap_or(0))
-                                    })
-                                })
-                                .collect();
-                            (6, r)
+                "store" => {
+                    let wants_success = word(1)? == "success";
+                    let first = now.first().map(|c| c.src).unwrap_or_else(|| self.player_source(g, src_eid));
+                    let (s, n) = match word(2)? {
+                        "score" => {
+                            let who = self.score_holders(g, &first, word(3)?)?.into_iter().map(|h| h.0).collect();
+                            let o = self.find_objective(g, word(4)?, false)?;
+                            (Store::Scores(who, o.name), 5)
                         }
-                        Some("entity") => {
-                            let Some(tok) = a.get(i + 2) else {
-                                fail_syntax(self, g, "command.unknown.command");
-                                return;
-                            };
-                            let mut r = Vec::new();
-                            for c in &ctxs {
-                                match self.entities_for(g, c, tok) {
-                                    Ok(e) => r.push(!e.is_empty()),
-                                    Err(e) => {
-                                        self.cmd_failure(g, src_eid, syntax_error(e, line, line.len()));
-                                        return;
-                                    }
-                                }
+                        "bossbar" => {
+                            let id = super::brigadier::shown_id(word(3)?);
+                            if !g.state.bars.iter().any(|b| b.id == id) {
+                                return Err(err("commands.bossbar.unknown", &[&id]));
                             }
-                            (3, r)
+                            (Store::Bar(id, word(4)? == "max"), 5)
                         }
-                        Some("dimension") => {
-                            let d = a.get(i + 2).and_then(|n| Dimension::from_name(n));
-                            (3, ctxs.iter().map(|c| Some(c.dim) == d).collect())
-                        }
-                        Some("loaded") => (5, ctxs.iter().map(|_| true).collect()),
-                        Some("data") => match a.get(i + 2).copied() {
-                            Some("entity") => {
-                                let (Some(tok), Some(path_s)) = (a.get(i + 3), a.get(i + 4)) else {
-                                    fail_syntax(self, g, "command.unknown.command");
-                                    return;
-                                };
-                                let path = parse_path(path_s).unwrap_or_default();
-                                let mut r = Vec::new();
-                                for c in &ctxs {
-                                    let ents = self.entities_for(g, c, tok).unwrap_or_default();
-                                    r.push(ents.first().is_some_and(|e| {
-                                        !path_get(&Tag::Compound(g.entity_nbt(e, false)), &path).is_empty()
-                                    }));
-                                }
-                                (5, r)
-                            }
-                            Some("block") => {
-                                if a.len() < i + 7 {
-                                    fail_syntax(self, g, "command.unknown.command");
-                                    return;
-                                }
-                                let path = parse_path(a[i + 6]).unwrap_or_default();
-                                let r = ctxs
-                                    .iter()
-                                    .map(|c| {
-                                        parse_block_pos(&a[i + 3..i + 6], c).is_some_and(|(x, y, z)| {
-                                            super::entity_nbt::be_nbt(g, c.dim, BlockPos::new(x, y, z)).is_some_and(|nbt| {
-                                                !path_get(&Tag::Compound(nbt), &path).is_empty()
-                                            })
-                                        })
-                                    })
-                                    .collect();
-                                (7, r)
-                            }
-                            _ => {
-                                fail_syntax(self, g, "command.unknown.command");
-                                return;
-                            }
-                        },
                         _ => {
-                            // score / blocks / predicate / items / function: not supported yet.
-                            fail_syntax(self, g, "command.unknown.command");
-                            return;
+                            let (at, n) = self.data_place(g, &first, &a[i + 2..])?;
+                            let k = 2 + n;
+                            let scale = word(k + 2)?.parse().map_err(|_| unknown())?;
+                            (Store::Data(at, NbtPath::parse(word(k)?).ok_or_else(unknown)?, word(k + 1)?.into(), scale), k + 3)
                         }
                     };
-                    let mut next = Vec::new();
-                    for (c, r) in ctxs.into_iter().zip(results) {
-                        if r == want {
-                            next.push(c);
-                        }
+                    now.iter_mut().for_each(|c| c.stores.push(stores.len()));
+                    stores.push(s);
+                    success.push(wants_success);
+                    i += n;
+                }
+                cond @ ("if" | "unless") => {
+                    let want = cond == "if";
+                    let mut found = Vec::new();
+                    let mut n = 0;
+                    for c in &now {
+                        let (len, r) = self.condition(g, &c.src, &a[i + 1..])?;
+                        found.push(r);
+                        n = len;
                     }
-                    ctxs = next;
-                    last_condition = Some(!ctxs.is_empty());
-                    i += consumed;
+                    if now.is_empty() {
+                        n = self.condition(g, &self.player_source(g, src_eid), &a[i + 1..]).map_or(a.len(), |r| r.0);
+                    }
+                    i += 1 + n;
+                    if i >= a.len() {
+                        // Nothing to run: the answer itself is what comes out.
+                        for (c, r) in now.iter().zip(&found) {
+                            (g.outcome, g.result) = ((false, 0), None);
+                            self.answer(g, src_eid, want, r);
+                            self.stored(g, &stores, c, &success);
+                        }
+                        return Ok(());
+                    }
+                    now = now.into_iter().zip(found).filter(|(_, r)| r.holds() == want).map(|x| x.0).collect();
+                    forked = true;
                 }
-                _ => {
-                    fail_syntax(self, g, "command.unknown.command");
-                    return;
-                }
+                _ => return Err(unknown()),
             }
         }
-        // No `run`: report the trailing condition (vanilla conditional feedback).
-        match last_condition {
-            Some(true) => {
-                let n = ctxs.len();
-                let msg = if n == 1 {
-                    Text::tr("commands.execute.conditional.pass", vec![])
-                } else {
-                    Text::tr("commands.execute.conditional.pass_count", vec![Text::lit(n.to_string())])
+        Err(unknown())
+    }
+
+    fn answer(&self, g: &mut TenantInner, src_eid: i32, want: bool, r: &Answer) {
+        let n = |n: i32| vec![Text::lit(n.to_string())];
+        let t = |k: &str, a| Text::tr(format!("commands.execute.conditional.{k}"), a);
+        match (want, r) {
+            (true, Answer::Count(Some(k))) if *k > 0 || matches!(r, Answer::Count(_)) && r.holds() => {
+                g.result = Some(*k);
+                self.cmd_success(g, src_eid, t("pass_count", n(*k)), false);
+            }
+            (false, Answer::Count(Some(k))) if r.holds() => self.cmd_failure(g, src_eid, t("fail_count", n(*k))),
+            (true, Answer::Region(Some(k))) => {
+                g.result = Some(*k);
+                self.cmd_success(g, src_eid, t("pass_count", n(*k)), false);
+            }
+            (false, Answer::Region(Some(k))) => self.cmd_failure(g, src_eid, t("fail_count", n(*k))),
+            _ if r.holds() == want => self.cmd_success(g, src_eid, t("pass", vec![]), false),
+            _ => self.cmd_failure(g, src_eid, t("fail", vec![])),
+        }
+    }
+
+    /// Entities in some relation to one (`execute on`).
+    fn related(&self, g: &TenantInner, e: i32, how: &str) -> Vec<i32> {
+        let mob = g.mobs.iter().find(|m| m.entity_id == e);
+        let by_uuid = |u: uuid::Uuid| g.entity_views().into_iter().find(|v| v.uuid == u).map(|v| v.eid);
+        let one = match how {
+            "vehicle" => g.vehicle_of(e),
+            "passengers" => return g.riding.passengers(e).to_vec(),
+            "controller" => g.riding.passengers(e).first().copied().filter(|_| {
+                g.vehicles.iter().any(|v| v.entity_id == e && v.kind == crate::mob_ai::VehicleKind::Boat) || mob.is_some_and(|m| m.saddled())
+            }),
+            "owner" => mob.and_then(|m| m.owner_uuid).and_then(by_uuid),
+            "leasher" => g.holder_of(e),
+            "target" => mob.and_then(|m| m.ai.as_ref()).and_then(|a| a.target),
+            "attacker" => match g.players.get(&e) {
+                Some(p) => p.last_hurt_by.map(|h| h.0),
+                None => mob.and_then(|m| m.last_hurt_by).map(|h| h.0),
+            },
+            _ => g.arrows.iter().find(|a| a.entity_id == e).map(|a| a.shooter_id).filter(|s| *s >= 0),
+        };
+        one.into_iter().collect()
+    }
+
+    /// `if` and `unless`: how many words the condition takes, and what it comes to.
+    fn condition(&self, g: &mut TenantInner, src: &Source, a: &[&str]) -> Result<(usize, Answer), Text> {
+        let word = |k: usize| a.get(k).copied().ok_or_else(unknown);
+        let block = |k: usize| -> Result<BlockPos, Text> {
+            word(k + 2)?;
+            let (x, y, z) = parse_block_pos(&a[k..k + 3], src).ok_or_else(unknown)?;
+            Ok(BlockPos::new(x, y, z))
+        };
+        let yes = |n: usize, b: bool| Ok((n, Answer::Plain(b)));
+        match word(0)? {
+            "block" => {
+                let p = block(1)?;
+                let pred = BlockPredicate::parse(word(4)?)?;
+                let (want, nbt) = (g.world_for(src.dim).map_or(0, |w| w.get_block(p)), word(4)?.find('{').map(|i| &a[4][i..]));
+                let same = nbt.is_none_or(|n| {
+                    let have = super::entity_nbt::be_nbt(g, src.dim, p);
+                    parse_snbt(n).is_ok_and(|n| have.is_some_and(|h| n.matches_partial(&Tag::Compound(h))))
+                });
+                yes(5, pred.test(want) && same)
+            }
+            "biome" => {
+                let p = block(1)?;
+                let have = g.world_for(src.dim).map_or("", |w| atomic_world::worldgen::biome::biome_name(w.biome(p)));
+                let want = word(4)?.replacen("minecraft:", "", 1);
+                yes(5, match want.strip_prefix('#') {
+                    Some(t) => atomic_world::worldgen::data::tag_entries("worldgen/biome", t).contains(&have),
+                    None => want == have,
+                })
+            }
+            "blocks" => {
+                let (from, to, at) = (block(1)?, block(4)?, block(7)?);
+                Ok((11, Answer::Region(self.same_blocks(g, src.dim, from, to, at, word(10)? == "masked")?)))
+            }
+            "data" => {
+                let (at, n) = self.data_place(g, src, &a[1..])?;
+                let path = NbtPath::parse(word(1 + n)?).ok_or_else(unknown)?;
+                Ok((2 + n, Answer::Count(Some(path.count(&at.load(g)) as i32))))
+            }
+            "dimension" => {
+                let d = Dimension::from_name(word(1)?).ok_or_else(|| err("argument.dimension.invalid", &[&super::brigadier::shown_id(a[1])]))?;
+                yes(2, d == src.dim)
+            }
+            "entity" => Ok((2, Answer::Count(Some(self.entities_for(g, src, word(1)?)?.len() as i32)))),
+            "function" => Err(err("arguments.function.unknown", &[&super::brigadier::shown_id(word(1)?)])),
+            "items" => {
+                let test = item_predicate(word(if word(1)? == "entity" { 4 } else { 6 })?).ok_or_else(unknown)?;
+                let count = |l: &[ItemStack]| l.iter().filter(|s| !s.is_empty() && test(s)).map(|s| s.count as i32).sum::<i32>();
+                if word(1)? == "entity" {
+                    let slot = word(3)?;
+                    let n = self.targets(g, src, word(2)?, Want::Entities)?.iter().map(|e| count(&super::cmd_more::slot_ids(slot).into_iter().filter_map(|i| g.slot(e.eid, i)).collect::<Vec<_>>())).sum();
+                    return Ok((5, Answer::Count(Some(n))));
+                }
+                let p = block(2)?;
+                let c = self.container_at(g, src.dim, p, [p.x as f64 + 0.5, p.y as f64 + 0.5, p.z as f64 + 0.5]);
+                let c = c.ok_or_else(|| err("commands.item.source.not_a_container", &[&p.x.to_string(), &p.y.to_string(), &p.z.to_string()]))?;
+                let i = word(5)?.rsplit('.').next().unwrap_or("");
+                let l: Vec<ItemStack> = if i == "*" { c.items.clone() } else { i.parse::<usize>().ok().and_then(|i| c.items.get(i).copied()).into_iter().collect() };
+                Ok((7, Answer::Count(Some(count(&l)))))
+            }
+            "loaded" => {
+                let p = block(1)?;
+                let c = ChunkPos::from_block(p.x, p.z);
+                yes(4, g.players.values().any(|x| x.dimension == src.dim && x.loaded_chunks.contains(&c)) || g.state.forced.contains(&(src.dim as u8, c.x, c.z)))
+            }
+            "predicate" => {
+                let t = parse_snbt(word(1)?).map_err(|_| unknown())?;
+                yes(2, self.predicate(g, src, &json(&t)))
+            }
+            "score" => {
+                let one = |who: &str, o: &str| -> Result<Option<i32>, Text> {
+                    let who = self.score_holders(g, src, who)?.swap_remove(0).0;
+                    self.find_objective(g, o, false)?;
+                    Ok(g.scoreboard.score(&who, o).map(|s| s.value))
                 };
-                self.cmd_success(g, src_eid, msg, false);
+                let v = one(word(1)?, word(2)?)?;
+                if word(3)? == "matches" {
+                    let r = RangeI::parse(word(4)?).ok_or_else(unknown)?;
+                    return yes(5, v.is_some_and(|v| r.matches(v as i64)));
+                }
+                let o = one(word(4)?, word(5)?)?;
+                let ok = v.zip(o).is_some_and(|(a, b)| match word(3).unwrap_or("") {
+                    "<" => a < b,
+                    "<=" => a <= b,
+                    ">" => a > b,
+                    ">=" => a >= b,
+                    _ => a == b,
+                });
+                yes(6, ok)
             }
-            Some(false) => self.cmd_failure(g, src_eid, Text::tr("commands.execute.conditional.fail", vec![])),
-            None => fail_syntax(self, g, "command.unknown.command"),
+            _ => Err(unknown()),
         }
+    }
+
+    /// `LootItemCondition` written out in a command.
+    pub(crate) fn predicate(&self, g: &TenantInner, src: &Source, v: &Value) -> bool {
+        let all = |l: &Value| l.as_array().into_iter().flatten().map(|t| self.predicate(g, src, t)).collect::<Vec<_>>();
+        if v.is_array() {
+            return all(v).into_iter().all(|x| x);
+        }
+        match v["condition"].as_str().unwrap_or("") {
+            "random_chance" => {
+                let r = super::nbt::java_string_hash(&format!("{:?}{}", src.pos, g.meta.world_age)) as u32;
+                (r.wrapping_mul(0x9E37_79B9) >> 8) as f64 / (1u32 << 24) as f64 <= v["chance"].as_f64().unwrap_or(0.0) - 1.0e-9
+            }
+            "weather_check" => v["raining"].as_bool().is_none_or(|b| b == g.raining) && v["thundering"].as_bool().is_none_or(|b| b == g.thundering),
+            "time_check" => {
+                let t = g.meta.time_of_day;
+                let t = v["period"].as_i64().filter(|p| *p > 0).map_or(t, |p| t % p);
+                super::advancements::within(&v["value"], t as f64)
+            }
+            "inverted" => !self.predicate(g, src, &v["term"]),
+            "any_of" => all(&v["terms"]).into_iter().any(|x| x),
+            "all_of" => all(&v["terms"]).into_iter().all(|x| x),
+            _ => {
+                let this = src.entity.and_then(|e| g.subject(e));
+                let from = [src.pos.0, src.pos.1, src.pos.2];
+                let pos = BlockPos::new(from[0].floor() as i32, from[1].floor() as i32, from[2].floor() as i32);
+                holds(g, v, &Scene { this: this.as_ref(), from, dim: src.dim, pos, state: 0, tool: ItemStack::EMPTY })
+            }
+        }
+    }
+
+    /// `checkRegions`: how many blocks are the same, if all are.
+    fn same_blocks(&self, g: &TenantInner, dim: Dimension, a: BlockPos, b: BlockPos, to: BlockPos, masked: bool) -> Result<Option<i32>, Text> {
+        let span = |x: i32, y: i32| (x.min(y), x.max(y));
+        let (x, y, z) = (span(a.x, b.x), span(a.y, b.y), span(a.z, b.z));
+        let n = (x.1 - x.0 + 1) as i64 * (y.1 - y.0 + 1) as i64 * (z.1 - z.0 + 1) as i64;
+        if n > 32768 {
+            return Err(err("commands.execute.blocks.toobig", &["32768", &n.to_string()]));
+        }
+        let Some(w) = g.world_for(dim) else { return Ok(None) };
+        let mut same = 0;
+        for z1 in z.0..=z.1 {
+            for y1 in y.0..=y.1 {
+                for x1 in x.0..=x.1 {
+                    let (p, q) = (BlockPos::new(x1, y1, z1), BlockPos::new(x1 - x.0 + to.x, y1 - y.0 + to.y, z1 - z.0 + to.z));
+                    let st = w.get_block(p);
+                    if masked && st == 0 {
+                        continue;
+                    }
+                    let nbt = |p: BlockPos| {
+                        super::entity_nbt::be_nbt(g, dim, p).map(|mut c| {
+                            ["x", "y", "z"].iter().for_each(|k| {
+                                c.remove(k);
+                            });
+                            c
+                        })
+                    };
+                    if st != w.get_block(q) || nbt(p) != nbt(q) {
+                        return Ok(None);
+                    }
+                    same += 1;
+                }
+            }
+        }
+        Ok(Some(same))
+    }
+}
+
+/// What a condition comes to.
+enum Answer {
+    Plain(bool),
+    /// Something was counted; none is a no.
+    Count(Option<i32>),
+    /// Blocks compared; none that differ is a yes, even when none were looked at.
+    Region(Option<i32>),
+}
+
+impl Answer {
+    fn holds(&self) -> bool {
+        match self {
+            Answer::Plain(b) => *b,
+            Answer::Count(n) => n.is_some_and(|n| n > 0),
+            Answer::Region(n) => n.is_some(),
+        }
+    }
+}
+
+fn height_kind(name: &str) -> Option<atomic_world::worldgen::level::HeightmapKind> {
+    use atomic_world::worldgen::level::HeightmapKind as H;
+    match name {
+        "world_surface" => Some(H::WorldSurface),
+        "ocean_floor" => Some(H::OceanFloor),
+        "motion_blocking" => Some(H::MotionBlocking),
+        "motion_blocking_no_leaves" => Some(H::MotionBlockingNoLeaves),
+        _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn looking_somewhere_uses_the_tables_of_the_game() {
+        let src = Source { entity: None, dim: Dimension::Overworld, pos: (0.5, 100.0, 0.5), rot: (0.0, 0.0), eye_height: 0.0, eyes: false };
+        assert_eq!(facing(&src, [5.5, 105.0, 5.5]), (-45.000004, -35.26439));
+    }
+
+    #[test]
+    fn items_are_told_apart_by_their_components() {
+        let mut s = ItemStack::new(atomic_data::item_id_by_name("diamond_sword").unwrap() as i32, 1);
+        s.damage = 3;
+        let is = |p: &str| item_predicate(p).unwrap()(&s);
+        assert!(is("*") && is("minecraft:diamond_sword") && is("#swords") && is("*[damage=3]") && is("*[damage~{damage:{min:1}}]"));
+        assert!(!is("stone") && !is("*[damage=4]") && !is("*[!damage]") && !is("*[custom_name]") && is("*[custom_name|damage=3]"));
     }
 }

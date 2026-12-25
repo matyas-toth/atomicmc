@@ -465,7 +465,7 @@ impl Recipe {
                 let (star, _) = i.one_and(is("firework_star"), |s| dye(s).is_some())?;
                 let mut c = match star.component("firework_explosion").map(|c| parse_snbt(&c)) {
                     Some(Ok(Tag::Compound(c))) => c,
-                    _ => Compound(vec![("shape".into(), Tag::String(SHAPES[0].into()))], false),
+                    _ => Compound(vec![("shape".into(), Tag::String(SHAPES[0].into()))], 0),
                 };
                 c.put("fade_colors", Tag::IntArray(i.full.iter().filter_map(|s| dye(s)).map(|d| FIREWORK_COLORS[d]).collect()));
                 let mut out = *star;

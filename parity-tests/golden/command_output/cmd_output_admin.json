@@ -1,0 +1,161 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_op OracleA": {
+      "kind": "exact",
+      "value": [
+        "commands.op.failed"
+      ]
+    },
+    "01_op nobody_known_here": {
+      "kind": "exact",
+      "value": [
+        "commands.op.success(nobody_known_here)"
+      ]
+    },
+    "02_deop nobody_known_here": {
+      "kind": "exact",
+      "value": [
+        "commands.deop.success(nobody_known_here)"
+      ]
+    },
+    "03_save-off": {
+      "kind": "exact",
+      "value": [
+        "commands.save.disabled"
+      ]
+    },
+    "04_save-off": {
+      "kind": "exact",
+      "value": [
+        "commands.save.alreadyOff"
+      ]
+    },
+    "05_save-on": {
+      "kind": "exact",
+      "value": [
+        "commands.save.enabled"
+      ]
+    },
+    "06_save-on": {
+      "kind": "exact",
+      "value": [
+        "commands.save.alreadyOn"
+      ]
+    },
+    "07_setidletimeout 0": {
+      "kind": "exact",
+      "value": [
+        "commands.setidletimeout.success.disabled"
+      ]
+    },
+    "08_banlist": {
+      "kind": "exact",
+      "value": [
+        "commands.banlist.none"
+      ]
+    },
+    "09_banlist ips": {
+      "kind": "exact",
+      "value": [
+        "commands.banlist.none"
+      ]
+    },
+    "10_banlist players": {
+      "kind": "exact",
+      "value": [
+        "commands.banlist.none"
+      ]
+    },
+    "11_kick nobody": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.notfound.player"
+      ]
+    },
+    "12_ban-ip nonsense": {
+      "kind": "exact",
+      "value": [
+        "commands.banip.invalid"
+      ]
+    },
+    "13_pardon-ip 1.2.3.4": {
+      "kind": "exact",
+      "value": [
+        "commands.pardonip.failed"
+      ]
+    },
+    "14_pardon nobody_known_here": {
+      "kind": "exact",
+      "value": [
+        "commands.pardon.failed"
+      ]
+    },
+    "15_whitelist list": {
+      "kind": "exact",
+      "value": [
+        "commands.whitelist.none"
+      ]
+    },
+    "16_publish": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\npublishcommand.context.here"
+      ]
+    },
+    "17_datapack list": {
+      "kind": "exact",
+      "value": [
+        "commands.datapack.list.enabled.success(3, chat.square_brackets(pack.nameAndSource(vanilla, pack.source.builtin)), chat.square_brackets(pack.nameAndSource(file/bukkit, pack.source.world)), chat.square_brackets(pack.nameAndSource(paper, pack.source.builtin)))",
+        "commands.datapack.list.available.none"
+      ]
+    },
+    "18_datapack list enabled": {
+      "kind": "exact",
+      "value": [
+        "commands.datapack.list.enabled.success(3, chat.square_brackets(pack.nameAndSource(vanilla, pack.source.builtin)), chat.square_brackets(pack.nameAndSource(file/bukkit, pack.source.world)), chat.square_brackets(pack.nameAndSource(paper, pack.source.builtin)))"
+      ]
+    },
+    "19_datapack enable nonsense": {
+      "kind": "exact",
+      "value": [
+        "commands.datapack.unknown(nonsense)"
+      ]
+    },
+    "20_datapack disable nonsense": {
+      "kind": "exact",
+      "value": [
+        "commands.datapack.unknown(nonsense)"
+      ]
+    },
+    "21_reload nonsense": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.argument\nreload nonsensecommand.context.here"
+      ]
+    },
+    "22_stopsound @s": {
+      "kind": "exact",
+      "value": [
+        "commands.stopsound.success.sourceless.any"
+      ]
+    },
+    "23_playsound nonsense master @s": {
+      "kind": "exact",
+      "value": [
+        "commands.playsound.success.single(minecraft:nonsense, OracleA)"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "5f0961aa03600b71f44102f07a4e423746032ce8ff8b8b02bc5782c945282f0e",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T16:44:02.139157+00:00",
+  "scenario_id": "cmd_output_admin",
+  "scenario_sha256": "66627012906ceab99474fb79c60f822719be83e1b6bc74a04dd39b240a79b95e",
+  "schema_version": 1
+}

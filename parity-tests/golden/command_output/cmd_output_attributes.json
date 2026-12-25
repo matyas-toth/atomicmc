@@ -1,0 +1,178 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_attribute @s max_health get": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.value.get.success(attribute.name.max_health, OracleA, 20.0)"
+      ]
+    },
+    "01_attribute @s max_health base get": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.base_value.get.success(attribute.name.max_health, OracleA, 20.0)"
+      ]
+    },
+    "02_attribute @s max_health base set 30": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.base_value.set.success(attribute.name.max_health, OracleA, 30.0)"
+      ]
+    },
+    "03_attribute @s max_health base get": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.base_value.get.success(attribute.name.max_health, OracleA, 30.0)"
+      ]
+    },
+    "04_attribute @s max_health base reset": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.base_value.reset.success(attribute.name.max_health, OracleA, 20.0)"
+      ]
+    },
+    "05_attribute @s max_health base get": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.base_value.get.success(attribute.name.max_health, OracleA, 20.0)"
+      ]
+    },
+    "06_attribute @s armor get": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.value.get.success(attribute.name.armor, OracleA, 0.0)"
+      ]
+    },
+    "07_attribute @s nonsense get": {
+      "kind": "exact",
+      "value": [
+        "argument.resource.not_found(minecraft:nonsense, minecraft:attribute)\n...s nonsense getcommand.context.here"
+      ]
+    },
+    "08_attribute @s follow_range get": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.failed.no_attribute(OracleA, attribute.name.follow_range)"
+      ]
+    },
+    "09_attribute @s horse_jump_strength get": {
+      "kind": "exact",
+      "value": [
+        "argument.resource.not_found(minecraft:horse_jump_strength, minecraft:attribute)\n...p_strength getcommand.context.here"
+      ]
+    },
+    "10_attribute @s max_health modifier add test:a 5 add_value": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.modifier.add.success(test:a, attribute.name.max_health, OracleA)"
+      ]
+    },
+    "11_attribute @s max_health modifier add test:a 5 add_value": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.failed.modifier_already_present(test:a, attribute.name.max_health, OracleA)"
+      ]
+    },
+    "12_attribute @s max_health get": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.value.get.success(attribute.name.max_health, OracleA, 25.0)"
+      ]
+    },
+    "13_attribute @s max_health modifier value get test:a": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.modifier.value.get.success(test:a, attribute.name.max_health, OracleA, 5.0)"
+      ]
+    },
+    "14_attribute @s max_health modifier value get test:a 3": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.modifier.value.get.success(test:a, attribute.name.max_health, OracleA, 5.0)"
+      ]
+    },
+    "15_attribute @s max_health modifier value get test:b": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.failed.no_modifier(attribute.name.max_health, OracleA, test:b)"
+      ]
+    },
+    "16_attribute @s max_health modifier add test:b 0.5 add_multipli": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.modifier.add.success(test:b, attribute.name.max_health, OracleA)"
+      ]
+    },
+    "17_attribute @s max_health modifier add test:c 0.5 add_multipli": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.modifier.add.success(test:c, attribute.name.max_health, OracleA)"
+      ]
+    },
+    "18_attribute @s max_health get": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.value.get.success(attribute.name.max_health, OracleA, 56.25)"
+      ]
+    },
+    "19_attribute @s max_health modifier remove test:a": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.modifier.remove.success(test:a, attribute.name.max_health, OracleA)"
+      ]
+    },
+    "20_attribute @s max_health modifier remove test:a": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.failed.no_modifier(attribute.name.max_health, OracleA, test:a)"
+      ]
+    },
+    "21_attribute @s max_health modifier remove test:b": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.modifier.remove.success(test:b, attribute.name.max_health, OracleA)"
+      ]
+    },
+    "22_attribute @s max_health modifier remove test:c": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.modifier.remove.success(test:c, attribute.name.max_health, OracleA)"
+      ]
+    },
+    "23_attribute @e[type=nothing,limit=1] max_health get": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.options.type.invalid(minecraft:nothing)\n...e @e[type=nothing,limit=1] max_health getcommand.context.here"
+      ]
+    },
+    "24_summon marker 160 121 0 {Tags:[k]}": {
+      "kind": "exact",
+      "value": [
+        "commands.summon.success(entity.minecraft.marker)"
+      ]
+    },
+    "25_attribute @e[tag=k,limit=1] max_health get": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.failed.entity(entity.minecraft.marker)"
+      ]
+    },
+    "26_kill @e[tag=k]": {
+      "kind": "exact",
+      "value": [
+        "commands.kill.success.single(entity.minecraft.marker)"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "1230a84ddef7ddef08248de8d7310c4d8243844540c2310055bdbd445e273b1b",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T16:44:02.131122+00:00",
+  "scenario_id": "cmd_output_attributes",
+  "scenario_sha256": "dcf300440fd90b010ce1847c1afff0dc6697e0517f090438c4bae95fb682e9e3",
+  "schema_version": 1
+}

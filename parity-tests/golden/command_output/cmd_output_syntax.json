@@ -1,0 +1,334 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_nonsense": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\nnonsensecommand.context.here"
+      ]
+    },
+    "01_minecraft:nonsense": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\nminecraft:nonsensecommand.context.here"
+      ]
+    },
+    "02_kill @x": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.selector.unknown(@x)\nkill @xcommand.context.here"
+      ]
+    },
+    "03_kill @e[": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.options.unterminated\nkill @e[command.context.here"
+      ]
+    },
+    "04_kill @e[nonsense=1]": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.options.unknown(nonsense)\nkill @e[nonsense=1]command.context.here"
+      ]
+    },
+    "05_kill @e[type=nonsense]": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.options.type.invalid(minecraft:nonsense)\n...l @e[type=nonsense]command.context.here"
+      ]
+    },
+    "06_kill @e[limit=0]": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.options.limit.toosmall\n... @e[limit=0]command.context.here"
+      ]
+    },
+    "07_kill @e[limit=x]": {
+      "kind": "exact",
+      "value": [
+        "parsing.int.expected\n... @e[limit=x]command.context.here"
+      ]
+    },
+    "08_kill @e[distance=-1]": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.options.distance.negative\n...[distance=-1]command.context.here"
+      ]
+    },
+    "09_kill @e[distance=..x]": {
+      "kind": "exact",
+      "value": [
+        "argument.range.empty\n...[distance=..x]command.context.here"
+      ]
+    },
+    "10_kill @e[sort=bad]": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.options.sort.irreversible(bad)\n...l @e[sort=bad]command.context.here"
+      ]
+    },
+    "11_kill @e[level=5..1]": {
+      "kind": "exact",
+      "value": [
+        "argument.range.swapped\n... @e[level=5..1]command.context.here"
+      ]
+    },
+    "12_kill @e[type=cow,type=pig]": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.options.inapplicable(type)\n...e=cow,type=pig]command.context.here"
+      ]
+    },
+    "13_kill @e[name=\"a": {
+      "kind": "exact",
+      "value": [
+        "parsing.quote.expected.end\n...@e[name=\"acommand.context.here"
+      ]
+    },
+    "14_kill @a[gamemode=nonsense]": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.options.mode.invalid(nonsense)\n...[gamemode=nonsense]command.context.here"
+      ]
+    },
+    "15_kill @e[tag=c]extra": {
+      "kind": "exact",
+      "value": [
+        "command.expected.separator\n... @e[tag=c]extracommand.context.here"
+      ]
+    },
+    "16_tp @s 1 2": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.argument\ntp @s 1 2command.context.here"
+      ]
+    },
+    "17_tp @s 1 2 x": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.argument\ntp @s 1 2 xcommand.context.here"
+      ]
+    },
+    "18_tp @s ^ ~ ^": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.argument\ntp @s ^ ~ ^command.context.here"
+      ]
+    },
+    "19_tp @s 1 2 3 4": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.argument\ntp @s 1 2 3 4command.context.here"
+      ]
+    },
+    "20_give": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\ngivecommand.context.here"
+      ]
+    },
+    "21_give @s": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\ngive @scommand.context.here"
+      ]
+    },
+    "22_give @s stone x": {
+      "kind": "exact",
+      "value": [
+        "parsing.int.expected\n... @s stone xcommand.context.here"
+      ]
+    },
+    "23_give @s stone 1 2": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.argument\n...s stone 1 2command.context.here"
+      ]
+    },
+    "24_effect": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\neffectcommand.context.here"
+      ]
+    },
+    "25_effect give": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\n...ffect givecommand.context.here"
+      ]
+    },
+    "26_time": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\ntimecommand.context.here"
+      ]
+    },
+    "27_time set": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\ntime setcommand.context.here"
+      ]
+    },
+    "28_gamerule doFireTick maybe": {
+      "kind": "exact",
+      "value": [
+        "parsing.bool.invalid(maybe)\n...oFireTick maybecommand.context.here"
+      ]
+    },
+    "29_setblock 1 2 3": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\n...lock 1 2 3command.context.here"
+      ]
+    },
+    "30_setblock 1.5 2 3 stone": {
+      "kind": "exact",
+      "value": [
+        "parsing.int.invalid(1.5)\nsetblock 1.5 2 3 stonecommand.context.here"
+      ]
+    },
+    "31_fill 1 2 3 4 5 6": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\n... 2 3 4 5 6command.context.here"
+      ]
+    },
+    "32_summon cow ~ ~": {
+      "kind": "exact",
+      "value": [
+        "argument.pos3d.incomplete\n...ummon cow ~ ~command.context.here"
+      ]
+    },
+    "33_xp add @s": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\nxp add @scommand.context.here"
+      ]
+    },
+    "34_xp add @s x": {
+      "kind": "exact",
+      "value": [
+        "parsing.int.expected\nxp add @s xcommand.context.here"
+      ]
+    },
+    "35_xp": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\nxpcommand.context.here"
+      ]
+    },
+    "36_title @s": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\ntitle @scommand.context.here"
+      ]
+    },
+    "37_title @s nonsense": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.argument\ntitle @s nonsensecommand.context.here"
+      ]
+    },
+    "38_say": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\nsaycommand.context.here"
+      ]
+    },
+    "39_msg @s": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\nmsg @scommand.context.here"
+      ]
+    },
+    "40_team": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\nteamcommand.context.here"
+      ]
+    },
+    "41_team add": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\nteam addcommand.context.here"
+      ]
+    },
+    "42_bossbar": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\nbossbarcommand.context.here"
+      ]
+    },
+    "43_bossbar add": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\n...ossbar addcommand.context.here"
+      ]
+    },
+    "44_data": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\ndatacommand.context.here"
+      ]
+    },
+    "45_data get": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\ndata getcommand.context.here"
+      ]
+    },
+    "46_data get entity": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\n...get entitycommand.context.here"
+      ]
+    },
+    "47_data get entity @s Pos[": {
+      "kind": "exact",
+      "value": [
+        "command.exception(Index 23 out of bounds for length 23)\n...ty @s Pos[command.context.here"
+      ]
+    },
+    "48_data merge entity @s {": {
+      "kind": "exact",
+      "value": [
+        "argument.literal.incorrect(\")\n...ntity @s {command.context.here"
+      ]
+    },
+    "49_advancement": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\n...dvancementcommand.context.here"
+      ]
+    },
+    "50_advancement grant": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\n...ment grantcommand.context.here"
+      ]
+    },
+    "51_recipe": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\nrecipecommand.context.here"
+      ]
+    },
+    "52_recipe give": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\n...ecipe givecommand.context.here"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "1be7d43b73c966a12765381dcf5b18ccaeaa660171f58722be538664e46b0f2d",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T16:44:02.140156+00:00",
+  "scenario_id": "cmd_output_syntax",
+  "scenario_sha256": "f59bfea6967efb0ab2ae907576dd52f5fdf31702b57d589a7afa5636839175b9",
+  "schema_version": 1
+}

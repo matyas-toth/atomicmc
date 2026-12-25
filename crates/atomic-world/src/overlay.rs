@@ -189,6 +189,8 @@ pub struct TenantWorld {
     /// Base chunks players of this tenant see, so reads near them never wait for the generator.
     pub pinned: FxHashMap<ChunkPos, Arc<BaseChunk>>,
     pub chunks: FxHashMap<ChunkPos, ChunkOverlay>,
+    /// Sections whose biomes a command changed.
+    pub painted: FxHashMap<(ChunkPos, u8), crate::section::SectionBiomes>,
     pub dirty_deltas: Vec<(BlockPos, u16)>,
     pub total_mutations: u64,
     /// Exact 0..=15 Comparator analog fullness signals for containers (Chest, Furnace, Hopper, Dispenser, ShulkerBox).
@@ -235,6 +237,7 @@ impl TenantWorld {
             source,
             pinned: FxHashMap::default(),
             chunks: FxHashMap::default(),
+            painted: FxHashMap::default(),
             dirty_deltas: Vec::new(),
             total_mutations: 0,
             container_signals: FxHashMap::default(),
@@ -436,12 +439,47 @@ impl TenantWorld {
     pub fn biome(&self, p: BlockPos) -> u8 {
         let (qx, qy, qz) = match self.source.generator() {
             Some(g) => crate::worldgen::biome::zoom(g.noise.zoom_seed, p),
-            None => (p.x >> 2, p.y >> 2, p.z >> 2),
+            // One biome everywhere, unless a command painted others.
+            None if self.painted.is_empty() => (p.x >> 2, p.y >> 2, p.z >> 2),
+            None => crate::worldgen::biome::zoom(crate::worldgen::biome::obfuscate_seed(self.seed as i64), p),
         };
-        let base = self.base(ChunkPos::new(qx >> 2, qz >> 2));
+        let c = ChunkPos::new(qx >> 2, qz >> 2);
         let min = self.dimension.min_y() >> 2;
+        if !self.painted.is_empty() {
+            let q = (qy - min).clamp(0, (self.dimension.max_y() + 1 - self.dimension.min_y()) / 4 - 1) as usize;
+            if let Some(b) = self.painted.get(&(c, (q >> 2) as u8)) {
+                return b.get((qx & 3) as usize, q & 3, (qz & 3) as usize);
+            }
+        }
+        let base = self.base(c);
         let q = (qy - min).clamp(0, base.sections.len() as i32 * 4 - 1) as usize;
         base.sections[q >> 2].biomes.get((qx & 3) as usize, q & 3, (qz & 3) as usize)
+    }
+
+    /// Biomes of one section, painted or generated.
+    pub fn section_biomes(&self, c: ChunkPos, section: usize) -> crate::section::SectionBiomes {
+        match self.painted.get(&(c, section as u8)) {
+            Some(b) => b.clone(),
+            None => self.base(c).sections[section].biomes.clone(),
+        }
+    }
+
+    /// `ClientboundChunksBiomesPacket`
+    pub fn encode_biomes(&self, chunks: &[ChunkPos], compression: Option<usize>) -> Bytes {
+        atomic_protocol::types::build_packet(atomic_protocol::ids::play_cb::CHUNKS_BIOMES, compression, |w| {
+            w.write_varint(chunks.len() as i32);
+            for c in chunks {
+                let mut data = atomic_protocol::types::PacketWriter::new();
+                for i in 0..self.base(*c).sections.len() {
+                    self.section_biomes(*c, i).encode_wire(&mut data);
+                }
+                let data = data.into_bytes();
+                w.write_i32(c.z);
+                w.write_i32(c.x);
+                w.write_varint(data.len() as i32);
+                w.write_bytes(&data);
+            }
+        })
     }
 
     /// Whether reading the chunk is instant.
@@ -758,6 +796,20 @@ pub enum ChunkOverlaySnapshot {
 
 impl TenantWorld {
     pub fn snapshot_chunk_overlay(&self, pos: ChunkPos) -> ChunkOverlaySnapshot {
+        let snap = self.snapshot_blocks(pos);
+        if self.painted.is_empty() || !self.painted.keys().any(|k| k.0 == pos) {
+            return snap;
+        }
+        let mut sections = snapshot_sections(&self.source, pos, &snap);
+        for (i, s) in sections.iter_mut().enumerate() {
+            if let Some(b) = self.painted.get(&(pos, i as u8)) {
+                *s = Arc::new(ChunkSection { biomes: b.clone(), ..(**s).clone() });
+            }
+        }
+        ChunkOverlaySnapshot::Materialized(sections)
+    }
+
+    fn snapshot_blocks(&self, pos: ChunkPos) -> ChunkOverlaySnapshot {
         match self.chunks.get(&pos) {
             None => ChunkOverlaySnapshot::Unmodified,
             Some(ChunkOverlay::Sparse(m)) => {

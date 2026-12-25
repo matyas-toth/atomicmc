@@ -1,0 +1,134 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_summon oak_boat 163 120 3 {Tags:[v],Passengers:[{id:\"cow\",No": {
+      "kind": "exact",
+      "value": [
+        "commands.summon.success(entity.minecraft.oak_boat)"
+      ]
+    },
+    "01_execute as @e[tag=c] on vehicle run data get entity @s Tags": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.oak_boat, [\"v\"])"
+      ]
+    },
+    "02_execute as @e[tag=v] on passengers run data get entity @s Ta": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.cow, [\"c\"])",
+        "commands.data.entity.query(entity.minecraft.pig, [\"p\"])"
+      ]
+    },
+    "03_execute as @e[tag=v] on controller run data get entity @s Ta": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.cow, [\"c\"])"
+      ]
+    },
+    "04_execute as @e[tag=c] on owner run say x": {
+      "kind": "exact",
+      "value": []
+    },
+    "05_execute as @e[tag=c] on attacker run say x": {
+      "kind": "exact",
+      "value": []
+    },
+    "06_execute as @e[tag=c] on target run say x": {
+      "kind": "exact",
+      "value": []
+    },
+    "07_execute as @e[tag=c] on leasher run say x": {
+      "kind": "exact",
+      "value": []
+    },
+    "08_execute as @e[tag=c] on origin run say x": {
+      "kind": "exact",
+      "value": []
+    },
+    "09_execute as @e[tag=c] on nonsense run say x": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.argument\n...tag=c] on nonsense run say xcommand.context.here"
+      ]
+    },
+    "10_summon wolf 164 120 4 {NoAI:1b,Tags:[w],Owner:[I;258842179,9": {
+      "kind": "exact",
+      "value": [
+        "commands.summon.success(entity.minecraft.wolf)"
+      ]
+    },
+    "11_execute as @e[tag=w] on owner run data get entity @s Selecte": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, 0)"
+      ]
+    },
+    "12_damage @e[tag=w,limit=1] 1 mob_attack by @s": {
+      "kind": "exact",
+      "value": [
+        "commands.damage.success(1.0, entity.minecraft.wolf)"
+      ]
+    },
+    "13_execute as @e[tag=w] on attacker run data get entity @s Sele": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, 0)"
+      ]
+    },
+    "14_execute summon armor_stand run data get entity @s Small": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.armor_stand, 0b)"
+      ]
+    },
+    "15_execute summon nonsense run say x": {
+      "kind": "exact",
+      "value": [
+        "argument.resource.not_found(minecraft:nonsense, minecraft:entity_type)\n...n nonsense run say xcommand.context.here"
+      ]
+    },
+    "16_execute summon marker run tag @s add new": {
+      "kind": "exact",
+      "value": [
+        "commands.tag.add.success.single(new, entity.minecraft.marker)"
+      ]
+    },
+    "17_execute as @e[tag=new] run data get entity @s Tags": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.marker, [\"new\"])"
+      ]
+    },
+    "18_execute at @e[tag=w] as @s run tp @e[tag=new] ~ ~ ~": {
+      "kind": "exact",
+      "value": [
+        "commands.teleport.success.location.single(entity.minecraft.marker, 164.500000, 120.000000, 4.500000)"
+      ]
+    },
+    "19_data get entity @e[tag=new,limit=1] Pos": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.marker, [164.5d, 120.0d, 4.5d])"
+      ]
+    },
+    "20_kill @e[type=!player]": {
+      "kind": "exact",
+      "value": [
+        "death.attack.genericKill.player(entity.minecraft.wolf, OracleA)",
+        "commands.kill.success.multiple(6)"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "356160f28af9cb182cf7e6b9030443f64d4605ef6579bb9d53a85806ca7cbcd0",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T16:44:02.123109+00:00",
+  "scenario_id": "cmd_output_execute_relations",
+  "scenario_sha256": "ffd415f5c9ae62c7cb995318202598a80f81b00e4cb799874db01718713c49db",
+  "schema_version": 1
+}

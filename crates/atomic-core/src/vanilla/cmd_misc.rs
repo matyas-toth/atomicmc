@@ -4,7 +4,6 @@
 use atomic_protocol::packets::*;
 use atomic_protocol::text::Text;
 use atomic_world::section::SectionInterner;
-use rustc_hash::FxHashMap;
 
 use super::args::{parse_vec3, Source};
 use super::attributes::{self as at, AttrHolder, Modifier, Op};
@@ -14,22 +13,29 @@ use super::nbt::java_double_to_string;
 use super::selector::{EntityKind, EntityView};
 use crate::tenant::{TenantInner, TenantRuntime};
 
-/// Tenant scoreboard (objectives + scores). Empty = zero heap.
-#[derive(Debug, Clone, Default)]
-pub struct Scoreboard {
-    /// `(name, criteria, display name)`
-    pub objectives: Vec<(String, String, String)>,
-    pub scores: FxHashMap<(String, String), i32>,
-    /// Holders allowed to use `/trigger` on an objective.
-    pub enabled: rustc_hash::FxHashSet<(String, String)>,
+/// `ObjectiveCriteria.byName`
+pub fn criteria_exists(name: &str) -> bool {
+    let plain = ["dummy", "trigger", "deathCount", "playerKillCount", "totalKillCount", "health", "food", "air", "armor", "xp", "level"];
+    if plain.contains(&name) {
+        return true;
+    }
+    if let Some(c) = name.strip_prefix("teamkill.").or_else(|| name.strip_prefix("killedByTeam.")) {
+        return super::server_state::FORMATS[..16].contains(&c);
+    }
+    let Some((kind, what)) = name.split_once(':') else { return false };
+    let what = what.replacen('.', ":", 1);
+    let what = what.strip_prefix("minecraft:").unwrap_or(&what);
+    match kind.trim_start_matches("minecraft.") {
+        "mined" => atomic_data::block_id_by_name(what).is_some(),
+        "crafted" | "used" | "broken" | "picked_up" | "dropped" => atomic_data::item_id_by_name(what).is_some(),
+        "killed" | "killed_by" => atomic_data::entity_id_by_name(what).is_some(),
+        "custom" => true,
+        _ => false,
+    }
 }
 
 fn dnum(v: f64) -> Text {
     Text::lit(java_double_to_string(v))
-}
-
-fn objective_text(display: &str) -> Text {
-    Text::tr("chat.square_brackets", vec![Text::lit(display)])
 }
 
 impl TenantRuntime {
@@ -46,7 +52,11 @@ impl TenantRuntime {
         match root {
             "attribute" => self.cmd_attribute(g, src_eid, &src, line, a),
             "damage" => self.cmd_damage(g, src_eid, &src, line, a, interner),
-            "scoreboard" => self.cmd_scoreboard(g, src_eid, &src, line, a),
+            "scoreboard" => {
+                if let Err(e) = self.cmd_scoreboard(g, src_eid, &src, line, a) {
+                    self.cmd_failure(g, src_eid, e);
+                }
+            }
             _ => return false,
         }
         true
@@ -121,17 +131,14 @@ impl TenantRuntime {
         let scale = |s: Option<&&str>| s.and_then(|x| x.parse::<f64>().ok()).unwrap_or(1.0);
         match rest {
             ["get", sc @ ..] => {
-                let v = at::compute_value(h, attr, at::get(&self.attr_overrides(g, e), attr)) * scale(sc.first());
+                let v = at::compute_value(h, attr, at::get(&self.attr_overrides(g, e), attr));
+                g.result = Some((v * scale(sc.first())) as i32);
                 self.cmd_success(g, src_eid, Text::tr("commands.attribute.value.get.success", vec![aname, e.plain_name(), dnum(v)]), false);
             }
             ["base", "get", sc @ ..] => {
                 let base = at::get(&self.attr_overrides(g, e), attr).and_then(|o| o.base).unwrap_or_else(|| at::default_base(h, attr));
-                self.cmd_success(
-                    g,
-                    src_eid,
-                    Text::tr("commands.attribute.base_value.get.success", vec![aname, e.plain_name(), dnum(base * scale(sc.first()))]),
-                    false,
-                );
+                g.result = Some((base * scale(sc.first())) as i32);
+                self.cmd_success(g, src_eid, Text::tr("commands.attribute.base_value.get.success", vec![aname, e.plain_name(), dnum(base)]), false);
             }
             ["base", "set", v] => {
                 let Ok(v) = v.parse::<f64>() else {
@@ -189,12 +196,11 @@ impl TenantRuntime {
                 let id = if id.contains(':') { id.to_string() } else { format!("minecraft:{id}") };
                 let v = at::get(&self.attr_overrides(g, e), attr).and_then(|o| o.modifiers.iter().find(|m| m.id == id)).map(|m| m.amount);
                 match v {
-                    Some(v) => self.cmd_success(
-                        g,
-                        src_eid,
-                        Text::tr("commands.attribute.modifier.value.get.success", vec![Text::lit(id), aname, e.plain_name(), dnum(v * scale(sc.first()))]),
-                        false,
-                    ),
+                    Some(v) => {
+                        g.result = Some((v * scale(sc.first())) as i32);
+                        let args = vec![Text::lit(id), aname, e.plain_name(), dnum(v)];
+                        self.cmd_success(g, src_eid, Text::tr("commands.attribute.modifier.value.get.success", args), false)
+                    }
                     None => self.cmd_failure(g, src_eid, Text::tr("commands.attribute.failed.no_modifier", vec![aname, e.plain_name(), Text::lit(id)])),
                 }
             }
@@ -309,129 +315,6 @@ impl TenantRuntime {
         if let Some(m) = g.mobs.get(idx) {
             let (eid, v) = (m.entity_id, (m.vx, m.vy, m.vz));
             g.to_watchers(eid, encode_set_entity_motion(eid, v.0, v.1, v.2, self.compression));
-        }
-    }
-
-    fn cmd_scoreboard(&self, g: &mut TenantInner, src_eid: i32, src: &Source, line: &str, a: &[&str]) {
-        let bad = |rt: &Self, g: &mut TenantInner| {
-            rt.cmd_failure(g, src_eid, syntax_error(Text::tr("command.unknown.command", vec![]), line, line.len()))
-        };
-        let find_obj = |g: &TenantInner, n: &str| g.scoreboard.objectives.iter().find(|o| o.0 == n).cloned();
-        match a {
-            ["objectives", "add", name, criteria, rest @ ..] => {
-                if find_obj(g, name).is_some() {
-                    self.cmd_failure(g, src_eid, Text::tr("commands.scoreboard.objectives.add.duplicate", vec![]));
-                    return;
-                }
-                let display = if rest.is_empty() { name.to_string() } else { rest.join(" ") };
-                g.scoreboard.objectives.push((name.to_string(), criteria.to_string(), display.clone()));
-                self.cmd_success(g, src_eid, Text::tr("commands.scoreboard.objectives.add.success", vec![objective_text(&display)]), true);
-            }
-            ["objectives", "remove", name] => match find_obj(g, name) {
-                Some(o) => {
-                    g.scoreboard.objectives.retain(|x| x.0 != *name);
-                    g.scoreboard.scores.retain(|(_, obj), _| obj != name);
-                    self.cmd_success(g, src_eid, Text::tr("commands.scoreboard.objectives.remove.success", vec![objective_text(&o.2)]), true);
-                }
-                None => self.cmd_failure(g, src_eid, Text::tr("arguments.objective.notFound", vec![Text::lit(*name)])),
-            },
-            ["players", op @ ("set" | "add" | "remove" | "get" | "reset" | "enable"), holder, rest @ ..] => {
-                let holders: Vec<(String, Text)> = if holder.starts_with('@') {
-                    match self.resolve_targets(g, src_eid, src, holder, Want::Entities, line) {
-                        Some(v) => v
-                            .iter()
-                            .map(|e| (e.name.clone().unwrap_or_else(|| e.uuid.to_string()), e.display_name()))
-                            .collect(),
-                        None => return,
-                    }
-                } else {
-                    vec![(holder.to_string(), Text::lit(*holder))]
-                };
-                let Some(obj_name) = rest.first() else {
-                    if *op == "reset" {
-                        for (h, _) in &holders {
-                            g.scoreboard.scores.retain(|(hh, _), _| hh != h);
-                        }
-                        return;
-                    }
-                    bad(self, g);
-                    return;
-                };
-                let Some(obj) = find_obj(g, obj_name) else {
-                    self.cmd_failure(g, src_eid, Text::tr("arguments.objective.notFound", vec![Text::lit(*obj_name)]));
-                    return;
-                };
-                let ot = objective_text(&obj.2);
-                let val = rest.get(1).and_then(|v| v.parse::<i32>().ok());
-                match *op {
-                    "get" => {
-                        let (h, ht) = &holders[0];
-                        match g.scoreboard.scores.get(&(h.clone(), obj.0.clone())) {
-                            Some(v) => {
-                                let v = *v;
-                                self.cmd_success(g, src_eid, Text::tr("commands.scoreboard.players.get.success", vec![ht.clone(), Text::lit(v.to_string()), ot]), false);
-                            }
-                            None => self.cmd_failure(g, src_eid, Text::tr("commands.scoreboard.players.get.null", vec![Text::lit(obj.0.clone()), ht.clone()])),
-                        }
-                    }
-                    "enable" => {
-                        if obj.1 != "trigger" {
-                            self.cmd_failure(g, src_eid, Text::tr("commands.scoreboard.players.enable.invalid", vec![]));
-                            return;
-                        }
-                        let mut any = false;
-                        for (h, _) in &holders {
-                            g.scoreboard.scores.entry((h.clone(), obj.0.clone())).or_insert(0);
-                            any |= g.scoreboard.enabled.insert((h.clone(), obj.0.clone()));
-                        }
-                        if !any {
-                            self.cmd_failure(g, src_eid, Text::tr("commands.scoreboard.players.enable.failed", vec![]));
-                            return;
-                        }
-                        let msg = match &holders[..] {
-                            [(_, one)] => Text::tr("commands.scoreboard.players.enable.success.single", vec![ot, one.clone()]),
-                            l => Text::tr("commands.scoreboard.players.enable.success.multiple", vec![ot, Text::lit(l.len().to_string())]),
-                        };
-                        self.cmd_success(g, src_eid, msg, true);
-                    }
-                    "reset" => {
-                        for (h, _) in &holders {
-                            g.scoreboard.scores.remove(&(h.clone(), obj.0.clone()));
-                        }
-                    }
-                    _ => {
-                        let Some(v) = val else {
-                            bad(self, g);
-                            return;
-                        };
-                        let mut last = 0;
-                        for (h, _) in &holders {
-                            let e = g.scoreboard.scores.entry((h.clone(), obj.0.clone())).or_insert(0);
-                            *e = match *op {
-                                "set" => v,
-                                "add" => e.wrapping_add(v),
-                                _ => e.wrapping_sub(v),
-                            };
-                            last = *e;
-                        }
-                        let single = holders.len() == 1;
-                        let msg = match (*op, single) {
-                            ("set", true) => Text::tr("commands.scoreboard.players.set.success.single", vec![ot, holders[0].1.clone(), Text::lit(v.to_string())]),
-                            ("set", false) => Text::tr("commands.scoreboard.players.set.success.multiple", vec![ot, Text::lit(holders.len().to_string()), Text::lit(v.to_string())]),
-                            (k, true) => Text::tr(
-                                format!("commands.scoreboard.players.{k}.success.single"),
-                                vec![Text::lit(v.to_string()), ot, holders[0].1.clone(), Text::lit(last.to_string())],
-                            ),
-                            (k, false) => Text::tr(
-                                format!("commands.scoreboard.players.{k}.success.multiple"),
-                                vec![Text::lit(v.to_string()), ot, Text::lit(holders.len().to_string())],
-                            ),
-                        };
-                        self.cmd_success(g, src_eid, msg, true);
-                    }
-                }
-            }
-            _ => bad(self, g),
         }
     }
 }

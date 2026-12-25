@@ -101,7 +101,7 @@ pub async fn handle_connection(mut stream: TcpStream, hv: Arc<Hypervisor>) {
     let mut username = String::new();
     let mut player_uuid = Uuid::nil();
     let mut client_vd: i32 = hv.config.max_view_distance;
-    let mut client_info = crate::vanilla::player_sync::ClientInfo::default();
+    let mut client_info = crate::vanilla::player_sync::ClientInfo { address: stream.peer_addr().ok().map(|a| a.ip()), ..Default::default() };
     // Skin and cape of the verified profile.
     let mut profile_props: ProfileProperties = Vec::new();
     let mut pending_verify_token: Option<[u8; 4]> = None;
@@ -304,7 +304,7 @@ pub async fn handle_connection(mut stream: TcpStream, hv: Arc<Hypervisor>) {
                     config_sb::CLIENT_INFORMATION => {
                         let mut r = PacketReader::new(&payload);
                         if let Some((info, vd)) = read_client_info(&mut r) {
-                            client_info = info;
+                            client_info = crate::vanilla::player_sync::ClientInfo { address: client_info.address, ..info };
                             client_vd = vd.clamp(2, hv.config.max_view_distance);
                         }
                     }
@@ -539,7 +539,7 @@ fn read_client_info(r: &mut PacketReader) -> Option<(crate::vanilla::player_sync
     let _chat_colors = r.read_bool().ok()?;
     let skin = r.read_u8().ok()?;
     let left_handed = r.read_varint().ok()? == 0;
-    Some((crate::vanilla::player_sync::ClientInfo { skin, left_handed }, vd))
+    Some((crate::vanilla::player_sync::ClientInfo { skin, left_handed, address: None }, vd))
 }
 
 fn disconnect_player(hv: &Hypervisor, tenant: &TenantRuntime, entity_id: i32) {

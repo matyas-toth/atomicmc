@@ -1,0 +1,417 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_scoreboard": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\nscoreboardcommand.context.here"
+      ]
+    },
+    "01_scoreboard objectives": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\n...objectivescommand.context.here"
+      ]
+    },
+    "02_scoreboard objectives list": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.list.empty"
+      ]
+    },
+    "03_scoreboard objectives add a dummy": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.add.success(chat.square_brackets(a))"
+      ]
+    },
+    "04_scoreboard objectives add a dummy": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.add.duplicate"
+      ]
+    },
+    "05_scoreboard objectives add b dummy \"Shown\"": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.add.success(chat.square_brackets(Shown))"
+      ]
+    },
+    "06_scoreboard objectives add c nonsense": {
+      "kind": "exact",
+      "value": [
+        "argument.criteria.invalid(nonsense)\n...ves add c nonsensecommand.context.here"
+      ]
+    },
+    "07_scoreboard objectives add c minecraft.mined:minecraft.stone": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.add.success(chat.square_brackets(c))"
+      ]
+    },
+    "08_scoreboard objectives add d health": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.add.success(chat.square_brackets(d))"
+      ]
+    },
+    "09_scoreboard objectives list": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.list.success(4, chat.square_brackets(c), chat.square_brackets(a), chat.square_brackets(d), chat.square_brackets(Shown))"
+      ]
+    },
+    "10_scoreboard players list": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.list.empty"
+      ]
+    },
+    "11_scoreboard players set @s a 5": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.set.success.single(chat.square_brackets(a), OracleA, 5)"
+      ]
+    },
+    "12_scoreboard players set x a -3": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.set.success.single(chat.square_brackets(a), x, -3)"
+      ]
+    },
+    "13_scoreboard players add x a 10": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.add.success.single(10, chat.square_brackets(a), x, 7)"
+      ]
+    },
+    "14_scoreboard players remove x a 2": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.remove.success.single(2, chat.square_brackets(a), x, 5)"
+      ]
+    },
+    "15_scoreboard players add x a -1": {
+      "kind": "exact",
+      "value": [
+        "argument.integer.low(0, -1)\n...s add x a -1command.context.here"
+      ]
+    },
+    "16_scoreboard players get x a": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(x, 5, chat.square_brackets(a))"
+      ]
+    },
+    "17_scoreboard players get y a": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.null(a, y)"
+      ]
+    },
+    "18_scoreboard players get x b": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.null(b, x)"
+      ]
+    },
+    "19_scoreboard players list": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.list.success(2, OracleA, x)"
+      ]
+    },
+    "20_scoreboard players list x": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.list.entity.success(x, 1)",
+        "commands.scoreboard.players.list.entity.entry(chat.square_brackets(a), 5)"
+      ]
+    },
+    "21_scoreboard players list y": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.list.entity.empty(y)"
+      ]
+    },
+    "22_scoreboard players operation x a += @s a": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.operation.success.single(chat.square_brackets(a), x, 10)"
+      ]
+    },
+    "23_scoreboard players operation x a -= @s a": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.operation.success.single(chat.square_brackets(a), x, 5)"
+      ]
+    },
+    "24_scoreboard players operation x a *= @s a": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.operation.success.single(chat.square_brackets(a), x, 25)"
+      ]
+    },
+    "25_scoreboard players operation x a /= @s a": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.operation.success.single(chat.square_brackets(a), x, 5)"
+      ]
+    },
+    "26_scoreboard players operation x a %= @s a": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.operation.success.single(chat.square_brackets(a), x, 0)"
+      ]
+    },
+    "27_scoreboard players operation x a < @s a": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.operation.success.single(chat.square_brackets(a), x, 0)"
+      ]
+    },
+    "28_scoreboard players operation x a > @s a": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.operation.success.single(chat.square_brackets(a), x, 5)"
+      ]
+    },
+    "29_scoreboard players operation x a = @s a": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.operation.success.single(chat.square_brackets(a), x, 5)"
+      ]
+    },
+    "30_scoreboard players operation x a >< @s a": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.operation.success.single(chat.square_brackets(a), x, 5)"
+      ]
+    },
+    "31_scoreboard players operation x a ?? @s a": {
+      "kind": "exact",
+      "value": [
+        "arguments.operation.invalid"
+      ]
+    },
+    "32_scoreboard players operation x a += y a": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.operation.success.single(chat.square_brackets(a), x, 5)"
+      ]
+    },
+    "33_scoreboard players operation * b = x a": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.operation.success.multiple(chat.square_brackets(Shown), 3)"
+      ]
+    },
+    "34_scoreboard players list": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.list.success(3, OracleA, y, x)"
+      ]
+    },
+    "35_scoreboard players reset x b": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.reset.specific.single(chat.square_brackets(Shown), x)"
+      ]
+    },
+    "36_scoreboard players reset x": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.reset.all.single(x)"
+      ]
+    },
+    "37_scoreboard players reset x": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.reset.all.single(x)"
+      ]
+    },
+    "38_scoreboard players list": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.list.success(2, OracleA, y)"
+      ]
+    },
+    "39_scoreboard players set @s d 5": {
+      "kind": "exact",
+      "value": [
+        "arguments.objective.readonly(d)"
+      ]
+    },
+    "40_scoreboard players enable @s a": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.enable.invalid"
+      ]
+    },
+    "41_scoreboard objectives setdisplay sidebar a": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.display.set(sidebar, a)"
+      ]
+    },
+    "42_scoreboard objectives setdisplay sidebar a": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.display.alreadySet"
+      ]
+    },
+    "43_scoreboard objectives setdisplay sidebar": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.display.cleared(sidebar)"
+      ]
+    },
+    "44_scoreboard objectives setdisplay sidebar": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.display.alreadyEmpty"
+      ]
+    },
+    "45_scoreboard objectives setdisplay below_name b": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.display.set(below_name, Shown)"
+      ]
+    },
+    "46_scoreboard objectives setdisplay sidebar.team.red b": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.display.set(sidebar.team.red, Shown)"
+      ]
+    },
+    "47_scoreboard objectives setdisplay nonsense b": {
+      "kind": "exact",
+      "value": [
+        "argument.scoreboardDisplaySlot.invalid(nonsense)\n...y nonsense bcommand.context.here"
+      ]
+    },
+    "48_scoreboard objectives modify b displayname \"Other\"": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.modify.displayname(b, chat.square_brackets(Other))"
+      ]
+    },
+    "49_scoreboard objectives modify b displayname \"Other\"": {
+      "kind": "exact",
+      "value": []
+    },
+    "50_scoreboard objectives modify b rendertype hearts": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.modify.rendertype(chat.square_brackets(Other))"
+      ]
+    },
+    "51_scoreboard objectives modify b rendertype integer": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.modify.rendertype(chat.square_brackets(Other))"
+      ]
+    },
+    "52_scoreboard objectives modify b displayautoupdate true": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.modify.displayAutoUpdate.enable(b, chat.square_brackets(Other))"
+      ]
+    },
+    "53_scoreboard objectives modify b numberformat blank": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.modify.objectiveFormat.set(b)"
+      ]
+    },
+    "54_scoreboard objectives modify b numberformat fixed \"x\"": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.modify.objectiveFormat.set(b)"
+      ]
+    },
+    "55_scoreboard objectives modify b numberformat styled {\"color\":": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.modify.objectiveFormat.set(b)"
+      ]
+    },
+    "56_scoreboard objectives modify b numberformat": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.modify.objectiveFormat.clear(b)"
+      ]
+    },
+    "57_scoreboard players display name @s a \"Me\"": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.display.name.set.success.single(Me, OracleA, chat.square_brackets(a))"
+      ]
+    },
+    "58_scoreboard players display name @s a": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.display.name.clear.success.single(OracleA, chat.square_brackets(a))"
+      ]
+    },
+    "59_scoreboard players display numberformat @s a blank": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.display.numberFormat.set.success.single(OracleA, chat.square_brackets(a))"
+      ]
+    },
+    "60_scoreboard players display numberformat @s a": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.display.numberFormat.clear.success.single(OracleA, chat.square_brackets(a))"
+      ]
+    },
+    "61_scoreboard objectives remove a": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.remove.success(chat.square_brackets(a))"
+      ]
+    },
+    "62_scoreboard objectives remove a": {
+      "kind": "exact",
+      "value": [
+        "arguments.objective.notFound(a)"
+      ]
+    },
+    "63_scoreboard objectives remove b": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.remove.success(chat.square_brackets(Other))"
+      ]
+    },
+    "64_scoreboard objectives remove c": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.remove.success(chat.square_brackets(c))"
+      ]
+    },
+    "65_scoreboard objectives remove d": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.remove.success(chat.square_brackets(d))"
+      ]
+    },
+    "66_scoreboard objectives list": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.list.empty"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "19627d80f4d23fba78b4c35b896f35a4ce37c672310cc14cd18478153e629706",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T16:44:02.127121+00:00",
+  "scenario_id": "cmd_output_scoreboard",
+  "scenario_sha256": "b6b2336614ccb537484b08e8b65ab64823dd9e7d7c5fcca64d046f811f8c7d5a",
+  "schema_version": 1
+}

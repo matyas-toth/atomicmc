@@ -199,6 +199,8 @@ enum Func {
     Instrument(Vec<&'static str>),
     CopyState(Vec<&'static str>),
     Map,
+    Item(i32),
+    Several(Vec<Apply>),
 }
 
 #[derive(Debug)]
@@ -457,7 +459,13 @@ fn func(v: &'static Value) -> Apply {
         "set_instrument" => Func::Instrument(vdata::tag("instrument", s(&v["options"]).trim_start_matches('#'))),
         "copy_state" => Func::CopyState(arr(&v["properties"]).map(s).collect()),
         "exploration_map" => Func::Map,
-        other => panic!("loot function {other}"),
+        "set_item" => Func::Item(item_id(s(&v["item"]))),
+        "sequence" => return Apply { f: Func::Several(funcs(&v["functions"])), when: Vec::new() },
+        "filtered" | "reference" | "discard" => Func::Several(Vec::new()),
+        other => {
+            debug_assert!(false, "loot function {other}");
+            Func::Several(Vec::new())
+        }
     };
     Apply { f, when: conds(&v["conditions"]) }
 }
@@ -784,6 +792,8 @@ impl Func {
                 }
             }
             Func::Map => {}
+            Func::Item(i) => d.item.item_id = *i,
+            Func::Several(l) => apply(l, d, c),
         }
     }
 }
@@ -794,6 +804,31 @@ fn apply(l: &[Apply], d: &mut Drop, c: &mut Ctx) {
             a.f.run(d, c);
         }
     }
+}
+
+/// Functions of an item modifier written out in a command. What was written stays in memory, so
+/// only so many different ones are taken.
+pub fn modify(v: &Value, item: ItemStack, p: &Params, r: &mut dyn RandomSource) -> ItemStack {
+    type Known = std::sync::Mutex<std::collections::HashMap<String, &'static [Apply]>>;
+    static KNOWN: OnceLock<Known> = OnceLock::new();
+    let l = {
+        let mut known = KNOWN.get_or_init(Default::default).lock().unwrap();
+        let key = v.to_string();
+        match known.get(&key) {
+            Some(l) => *l,
+            None if known.len() >= 4096 => return item,
+            None => {
+                let v: &'static Value = Box::leak(Box::new(v.clone()));
+                let l: &'static [Apply] = Box::leak(if v.is_array() { funcs(v) } else { vec![func(v)] }.into_boxed_slice());
+                known.insert(key, l);
+                l
+            }
+        }
+    };
+    let mut d = Drop { item, n: item.count as i32 };
+    apply(l, &mut d, &mut Ctx { p, r, depth: 0 });
+    d.item.count = d.n.clamp(0, d.item.max_stack_size().max(1) as i32) as u8;
+    if d.n <= 0 { ItemStack::EMPTY } else { d.item }
 }
 
 /// An entry that can be drawn: its functions, and one item of an expanded tag.

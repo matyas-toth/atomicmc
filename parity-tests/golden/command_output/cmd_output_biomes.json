@@ -1,0 +1,64 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_fillbiome 160 120 0 163 123 3 desert": {
+      "kind": "exact",
+      "value": [
+        "commands.fillbiome.success.count(1, 160, 120, 0, 160, 120, 0)"
+      ]
+    },
+    "01_execute if biome 160 120 0 desert": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "02_fillbiome 160 120 0 163 123 3 plains replace desert": {
+      "kind": "exact",
+      "value": [
+        "commands.fillbiome.success.count(1, 160, 120, 0, 160, 120, 0)"
+      ]
+    },
+    "03_fillbiome 160 120 0 163 123 3 plains replace #is_ocean": {
+      "kind": "exact",
+      "value": [
+        "commands.fillbiome.success.count(0, 160, 120, 0, 160, 120, 0)"
+      ]
+    },
+    "04_fillbiome 160 120 0 163 123 3 nonsense": {
+      "kind": "exact",
+      "value": [
+        "argument.resource.not_found(minecraft:nonsense, minecraft:worldgen/biome)\n...3 nonsensecommand.context.here"
+      ]
+    },
+    "05_fillbiome 0 0 0 1000 100 1000 desert": {
+      "kind": "exact",
+      "value": [
+        "argument.pos.unloaded"
+      ]
+    },
+    "06_fillbiome 160 120 0 163 1000 3 desert": {
+      "kind": "exact",
+      "value": [
+        "argument.pos.outofworld"
+      ]
+    },
+    "07_fillbiome 160 120 0": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\n... 160 120 0command.context.here"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "bd0afe3b20728a372188df3312003aed9634d38066b107e727cc53b5dbf771f9",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T16:44:02.125121+00:00",
+  "scenario_id": "cmd_output_biomes",
+  "scenario_sha256": "e8c486a1c3a51899707fefbed13c7f5b9e68ae6fb53d7efa430e8b8b8b93f72a",
+  "schema_version": 1
+}

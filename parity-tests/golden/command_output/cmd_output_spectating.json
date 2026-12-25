@@ -1,0 +1,76 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_spectate": {
+      "kind": "exact",
+      "value": [
+        "commands.spectate.not_spectator(OracleA)"
+      ]
+    },
+    "01_spectate @s": {
+      "kind": "exact",
+      "value": [
+        "commands.spectate.self"
+      ]
+    },
+    "02_summon marker 160 121 0 {Tags:[k]}": {
+      "kind": "exact",
+      "value": [
+        "commands.summon.success(entity.minecraft.marker)"
+      ]
+    },
+    "03_spectate @e[tag=k,limit=1]": {
+      "kind": "exact",
+      "value": [
+        "commands.spectate.not_spectator(OracleA)"
+      ]
+    },
+    "04_gamemode spectator": {
+      "kind": "exact",
+      "value": [
+        "commands.gamemode.success.self(gameMode.spectator)"
+      ]
+    },
+    "05_spectate @e[tag=k,limit=1]": {
+      "kind": "exact",
+      "value": [
+        "commands.spectate.success.started(entity.minecraft.marker)"
+      ]
+    },
+    "06_spectate @s": {
+      "kind": "exact",
+      "value": [
+        "commands.spectate.self"
+      ]
+    },
+    "07_spectate": {
+      "kind": "exact",
+      "value": [
+        "commands.spectate.success.stopped"
+      ]
+    },
+    "08_gamemode survival": {
+      "kind": "exact",
+      "value": [
+        "commands.gamemode.success.self(gameMode.survival)"
+      ]
+    },
+    "09_kill @e[tag=k]": {
+      "kind": "exact",
+      "value": [
+        "commands.kill.success.single(entity.minecraft.marker)"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "8cda396700a04ffff0bde5a5793c7810a76c32d7bafcb1653b1c63793055ef1d",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T16:44:02.126121+00:00",
+  "scenario_id": "cmd_output_spectating",
+  "scenario_sha256": "641eb3eee3285ccf3d34624444e1ca31c364c5bc80ff2c0433f4c1ec6767d7c9",
+  "schema_version": 1
+}

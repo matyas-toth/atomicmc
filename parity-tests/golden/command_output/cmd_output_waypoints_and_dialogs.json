@@ -1,0 +1,130 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_waypoint list": {
+      "kind": "exact",
+      "value": [
+        "commands.waypoint.list.success(1, minecraft:overworld, OracleA)"
+      ]
+    },
+    "01_waypoint modify @s color red": {
+      "kind": "exact",
+      "value": [
+        "commands.waypoint.modify.color(red)"
+      ]
+    },
+    "02_waypoint modify @s color hex 00ff7f": {
+      "kind": "exact",
+      "value": [
+        "commands.waypoint.modify.color(00FF7F)"
+      ]
+    },
+    "03_waypoint modify @s color hex 1ff7f": {
+      "kind": "exact",
+      "value": [
+        "argument.hexcolor.invalid(1ff7f)\n... hex 1ff7fcommand.context.here"
+      ]
+    },
+    "04_waypoint modify @s color nonsense": {
+      "kind": "exact",
+      "value": [
+        "argument.color.invalid(nonsense)\n...r nonsensecommand.context.here"
+      ]
+    },
+    "05_waypoint modify @s color reset": {
+      "kind": "exact",
+      "value": [
+        "commands.waypoint.modify.color.reset"
+      ]
+    },
+    "06_waypoint modify @s style set bowtie": {
+      "kind": "exact",
+      "value": [
+        "commands.waypoint.modify.style"
+      ]
+    },
+    "07_waypoint modify @s style reset": {
+      "kind": "exact",
+      "value": [
+        "commands.waypoint.modify.style"
+      ]
+    },
+    "08_summon marker 160 121 0 {Tags:[k]}": {
+      "kind": "exact",
+      "value": [
+        "commands.summon.success(entity.minecraft.marker)"
+      ]
+    },
+    "09_waypoint modify @e[tag=k,limit=1] style reset": {
+      "kind": "exact",
+      "value": [
+        "argument.waypoint.invalid"
+      ]
+    },
+    "10_waypoint modify @e[type=nothing,limit=1] style reset": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.options.type.invalid(minecraft:nothing)\n...y @e[type=nothing,limit=1] style resetcommand.context.here"
+      ]
+    },
+    "11_waypoint": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.command\nwaypointcommand.context.here"
+      ]
+    },
+    "12_kill @e[tag=k]": {
+      "kind": "exact",
+      "value": [
+        "commands.kill.success.single(entity.minecraft.marker)"
+      ]
+    },
+    "13_dialog show @s server_links": {
+      "kind": "exact",
+      "value": [
+        "commands.dialog.show.single(OracleA)"
+      ]
+    },
+    "14_dialog show @s nonsense": {
+      "kind": "exact",
+      "value": [
+        "argument.resource_or_id.no_such_element(minecraft:nonsense, minecraft:dialog)\n...s nonsensecommand.context.here"
+      ]
+    },
+    "15_dialog show @s {type:\"notice\",title:\"T\"}": {
+      "kind": "exact",
+      "value": [
+        "commands.dialog.show.single(OracleA)"
+      ]
+    },
+    "16_dialog show @s {type:\"nonsense\",title:\"T\"}": {
+      "kind": "exact",
+      "value": [
+        "argument.resource_or_id.failed_to_parse(Unknown registry key in ResourceKey[minecraft:root / minecraft:dialog_type]: minecraft:nonsense)\n...title:\"T\"}command.context.here"
+      ]
+    },
+    "17_dialog clear @s": {
+      "kind": "exact",
+      "value": [
+        "commands.dialog.clear.single(OracleA)"
+      ]
+    },
+    "18_dialog clear nobody": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.notfound.player"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "44dae53589dfdf9b3a105a7ebfa8cdb015c90e5d4923719254624aa91782b2e2",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T16:44:02.141157+00:00",
+  "scenario_id": "cmd_output_waypoints_and_dialogs",
+  "scenario_sha256": "eb7970e990121bc008e9173b1d6cf548109db8552c802f3968635d3bd922b115",
+  "schema_version": 1
+}

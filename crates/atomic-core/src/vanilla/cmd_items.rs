@@ -2,14 +2,11 @@
 
 use atomic_protocol::items::ItemStack;
 use atomic_protocol::text::Text;
-use atomic_protocol::types::BlockPos;
 
-use super::args::{parse_block_pos, Source};
+use super::args::Source;
 use super::cmd_entity::Want;
 use super::commands::syntax_error;
 use super::nbt::{Compound, SnbtParser, Tag};
-use super::selector::EntityKind;
-use crate::inventory::BlockEntityState;
 use crate::tenant::{TenantInner, TenantRuntime};
 
 /// Apply a data-component patch compound (`minecraft:<component>` keys) to a stack.
@@ -131,7 +128,7 @@ pub fn parse_item_arg(s: &str) -> Result<ItemStack, Text> {
 /// `ItemStack.getDisplayName()`: `[<hover name>]`.
 pub fn item_display(stack: &ItemStack) -> Text {
     let name = match stack.custom_name() {
-        Some(n) => Text::Concat(vec![Text::lit(n)]).flag("italic"),
+        Some(n) => Text::Concat(vec![super::cmd_more::shown_name(&n)]).flag("italic"),
         None => Text::Concat(vec![Text::tr(super::selector::item_name_key(stack), vec![])]),
     };
     let shown = Text::tr("chat.square_brackets", vec![name]);
@@ -148,49 +145,6 @@ pub fn item_display(stack: &ItemStack) -> Text {
     shown.color(super::equipment::rarity_color(stack)).hover_item(&id, stack.count as i32, components.as_deref())
 }
 
-/// Resolve a vanilla `SlotArgument` for a player to AtomicMC slot storage.
-pub enum PlayerSlot {
-    Container(usize),
-    Ender(usize),
-    Cursor,
-}
-
-pub fn player_slot(name: &str, held: u8) -> Option<PlayerSlot> {
-    let (group, idx) = match name.split_once('.') {
-        Some((a, b)) => (a, b),
-        None => (name, ""),
-    };
-    let n = idx.parse::<usize>().ok();
-    Some(match (group, idx) {
-        ("container", _) => {
-            let n = n?;
-            match n {
-                0..=8 => PlayerSlot::Container(36 + n),
-                9..=35 => PlayerSlot::Container(n),
-                _ => return None,
-            }
-        }
-        ("hotbar", _) if n? <= 8 => PlayerSlot::Container(36 + n?),
-        ("inventory", _) if n? <= 26 => PlayerSlot::Container(9 + n?),
-        ("enderchest", _) if n? <= 26 => PlayerSlot::Ender(n?),
-        ("armor", "head") => PlayerSlot::Container(5),
-        ("armor", "chest") => PlayerSlot::Container(6),
-        ("armor", "legs") => PlayerSlot::Container(7),
-        ("armor", "feet") => PlayerSlot::Container(8),
-        ("weapon", "") | ("weapon", "mainhand") => PlayerSlot::Container(36 + held as usize % 9),
-        ("weapon", "offhand") => PlayerSlot::Container(45),
-        ("player", "cursor") => PlayerSlot::Cursor,
-        ("player", rest) if rest.starts_with("crafting.") => {
-            let k: usize = rest["crafting.".len()..].parse().ok()?;
-            if k > 3 {
-                return None;
-            }
-            PlayerSlot::Container(1 + k)
-        }
-        _ => return None,
-    })
-}
-
 impl TenantRuntime {
     pub fn vanilla_item_command(
         &self,
@@ -199,13 +153,11 @@ impl TenantRuntime {
         line: &str,
         root: &str,
         a: &[&str],
-        interner: &atomic_world::section::SectionInterner,
+        _interner: &atomic_world::section::SectionInterner,
     ) -> bool {
         let src = self.player_source(g, src_eid);
         match root {
             "give" => self.cmd_give(g, src_eid, &src, line, a),
-            "item" => self.cmd_item(g, src_eid, &src, line, a, interner),
-            "enchant" => self.cmd_enchant(g, src_eid, &src, line, a),
             _ => return false,
         }
         true
@@ -276,207 +228,7 @@ impl TenantRuntime {
                 vec![Text::lit(count.to_string()), item_display(&proto), Text::lit(targets.len().to_string())],
             )
         };
-        self.cmd_success(g, src_eid, msg, true);
-    }
-
-    fn cmd_item(&self, g: &mut TenantInner, src_eid: i32, src: &Source, line: &str, a: &[&str], interner: &atomic_world::section::SectionInterner) {
-        let bad = |rt: &Self, g: &mut TenantInner| {
-            rt.cmd_failure(g, src_eid, syntax_error(Text::tr("command.unknown.command", vec![]), line, line.len()))
-        };
-        let (target_kind, rest) = match a {
-            ["replace", "entity", tok, rest @ ..] => (Ok(*tok), rest),
-            ["replace", "block", x, y, z, rest @ ..] => (Err((*x, *y, *z)), rest),
-            _ => {
-                bad(self, g);
-                return;
-            }
-        };
-        let [slot_s, "with", item_s, cnt @ ..] = rest else {
-            bad(self, g);
-            return;
-        };
-        let mut stack = match parse_item_arg(item_s) {
-            Ok(s) => s,
-            Err(e) => {
-                self.cmd_failure(g, src_eid, syntax_error(e, line, line.len()));
-                return;
-            }
-        };
-        let count = match cnt.first() {
-            None => 1,
-            Some(c) => match c.parse::<i32>() {
-                Ok(v) if (1..=99).contains(&v) => v,
-                _ => {
-                    bad(self, g);
-                    return;
-                }
-            },
-        };
-        stack.count = count.min(stack.max_stack_size().max(1) as i32) as u8;
-        match target_kind {
-            Ok(tok) => {
-                let Some(targets) = self.resolve_targets(g, src_eid, src, tok, Want::Entities, line) else { return };
-                let mut changed = Vec::new();
-                for t in &targets {
-                    if t.kind != EntityKind::Player {
-                        continue;
-                    }
-                    let Some(p) = g.players.get_mut(&t.eid) else { continue };
-                    match player_slot(slot_s, p.held_slot) {
-                        Some(PlayerSlot::Container(i)) => p.inventory.slots[i] = stack,
-                        Some(PlayerSlot::Ender(i)) => p.inventory.ender_chest[i] = stack,
-                        Some(PlayerSlot::Cursor) => p.inventory.cursor = stack,
-                        None => continue,
-                    }
-                    changed.push(t.clone());
-                }
-                if changed.is_empty() {
-                    self.cmd_failure(g, src_eid, Text::tr("commands.item.target.no_changes", vec![Text::lit(*slot_s)]));
-                    return;
-                }
-                g.survival_dirty = true;
-                let msg = if changed.len() == 1 {
-                    Text::tr("commands.item.entity.set.success.single", vec![changed[0].display_name(), item_display(&stack)])
-                } else {
-                    Text::tr(
-                        "commands.item.entity.set.success.multiple",
-                        vec![Text::lit(changed.len().to_string()), item_display(&stack)],
-                    )
-                };
-                self.cmd_success(g, src_eid, msg, true);
-            }
-            Err((x, y, z)) => {
-                let Some((bx, by, bz)) = parse_block_pos(&[x, y, z], src) else {
-                    bad(self, g);
-                    return;
-                };
-                let pos = BlockPos::new(bx, by, bz);
-                let dim = src.dim;
-                if !g.block_entities.contains_key(&(dim, pos)) {
-                    let st = g.world_for_mut(dim).get_block(pos);
-                    if let Some(be) = super::cmd_world::default_block_entity(st) {
-                        g.block_entities.insert((dim, pos), be);
-                    }
-                }
-                let idx = slot_s.strip_prefix("container.").and_then(|n| n.parse::<usize>().ok());
-                let Some(be) = g.block_entities.get_mut(&(dim, pos)) else {
-                    self.cmd_failure(
-                        g,
-                        src_eid,
-                        Text::tr("commands.item.target.not_a_container", vec![Text::lit(bx.to_string()), Text::lit(by.to_string()), Text::lit(bz.to_string())]),
-                    );
-                    return;
-                };
-                let slot_ref: Option<&mut ItemStack> = match (be, idx) {
-                    (BlockEntityState::Chest(c) | BlockEntityState::ShulkerBox(c), Some(i)) => c.slots.get_mut(i),
-                    (BlockEntityState::Hopper(h), Some(i)) => h.slots.get_mut(i),
-                    (BlockEntityState::Dispenser(d), Some(i)) => d.slots.get_mut(i),
-                    (BlockEntityState::BrewingStand(b), Some(i)) => b.slots.get_mut(i),
-                    (BlockEntityState::Furnace(f), Some(0)) => Some(&mut f.input),
-                    (BlockEntityState::Furnace(f), Some(1)) => Some(&mut f.fuel),
-                    (BlockEntityState::Furnace(f), Some(2)) => Some(&mut f.output),
-                    _ => None,
-                };
-                let Some(slot) = slot_ref else {
-                    self.cmd_failure(g, src_eid, Text::tr("commands.item.target.no_such_slot", vec![Text::lit(*slot_s)]));
-                    return;
-                };
-                *slot = stack;
-                g.survival_dirty = true;
-                self.block_entity_changed_locked(g, dim, pos, interner);
-                self.cmd_success(
-                    g,
-                    src_eid,
-                    Text::tr(
-                        "commands.item.block.set.success",
-                        vec![Text::lit(bx.to_string()), Text::lit(by.to_string()), Text::lit(bz.to_string()), item_display(&stack)],
-                    ),
-                    true,
-                );
-            }
-        }
-    }
-
-    fn cmd_enchant(&self, g: &mut TenantInner, src_eid: i32, src: &Source, line: &str, a: &[&str]) {
-        let [tok, ench, rest @ ..] = a else {
-            self.cmd_failure(g, src_eid, syntax_error(Text::tr("command.unknown.command", vec![]), line, line.len()));
-            return;
-        };
-        let Some(targets) = self.resolve_targets(g, src_eid, src, tok, Want::Entities, line) else { return };
-        let en = ench.strip_prefix("minecraft:").unwrap_or(ench);
-        let Some(def) = atomic_data::enchantment_by_name(en) else {
-            self.cmd_failure(g, src_eid, Text::tr("argument.resource.not_found", vec![Text::lit(en), Text::lit("minecraft:enchantment")]));
-            return;
-        };
-        let level: i32 = match rest.first() {
-            None => 1,
-            Some(s) => match s.parse::<i32>() {
-                Ok(v) if v >= 0 => v,
-                _ => {
-                    self.cmd_failure(g, src_eid, syntax_error(Text::tr("parsing.int.invalid", vec![Text::lit(*s)]), line, line.len()));
-                    return;
-                }
-            },
-        };
-        if level > def.max_level as i32 {
-            self.cmd_failure(
-                g,
-                src_eid,
-                Text::tr("commands.enchant.failed.level", vec![Text::lit(level.to_string()), Text::lit(def.max_level.to_string())]),
-            );
-            return;
-        }
-        let mut ok = 0usize;
-        let single = targets.len() == 1;
-        for t in &targets {
-            let Some(p) = g.players.get_mut(&t.eid) else {
-                if single {
-                    self.cmd_failure(g, src_eid, Text::tr("commands.enchant.failed.entity", vec![t.display_name()]));
-                    return;
-                }
-                continue;
-            };
-            let slot_idx = 36 + (p.held_slot as usize % 9);
-            let item = p.inventory.slots[slot_idx];
-            if item.is_empty() {
-                if single {
-                    let name = Text::lit(p.username.clone());
-                    self.cmd_failure(g, src_eid, Text::tr("commands.enchant.failed.itemless", vec![name]));
-                    return;
-                }
-                continue;
-            }
-            let supported = def.supported_items_tag == u16::MAX
-                || atomic_data::item_has_tag(def.supported_items_tag, item.item_id as u16);
-            if !supported {
-                if single {
-                    self.cmd_failure(
-                        g,
-                        src_eid,
-                        Text::tr("commands.enchant.failed.incompatible", vec![Text::tr(super::selector::item_name_key(&item), vec![])]),
-                    );
-                    return;
-                }
-                continue;
-            }
-            p.inventory.slots[slot_idx].set_enchant(def.id, level as u8);
-            ok += 1;
-        }
-        if ok == 0 {
-            self.cmd_failure(g, src_eid, Text::tr("commands.enchant.failed", vec![]));
-            return;
-        }
-        g.survival_dirty = true;
-        let full = Text::Concat(vec![
-            Text::tr(format!("enchantment.minecraft.{}", def.name), vec![]),
-            Text::lit(" "),
-            Text::tr(format!("enchantment.level.{level}"), vec![]),
-        ]);
-        let msg = if single {
-            Text::tr("commands.enchant.success.single", vec![full, targets[0].display_name()])
-        } else {
-            Text::tr("commands.enchant.success.multiple", vec![full, Text::lit(ok.to_string())])
-        };
+        g.result = Some(targets.len() as i32);
         self.cmd_success(g, src_eid, msg, true);
     }
 }

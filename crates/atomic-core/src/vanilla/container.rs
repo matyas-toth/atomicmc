@@ -257,6 +257,20 @@ impl TenantRuntime {
     }
 
     pub(crate) fn block_container(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos, st: u16) -> Option<Container> {
+        let all = match chest_partner(g, dim, pos) {
+            Some((q, true)) => vec![q, pos],
+            Some((q, false)) => vec![pos, q],
+            None => vec![pos],
+        };
+        self.container_of(g, dim, pos, st, all)
+    }
+
+    /// The block's own slots, without those of a chest next to it.
+    pub(crate) fn own_container(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos, st: u16) -> Option<Container> {
+        self.container_of(g, dim, pos, st, vec![pos])
+    }
+
+    fn container_of(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos, st: u16, all: Vec<BlockPos>) -> Option<Container> {
         let n = state_name(st);
         let single = |items: Vec<ItemStack>, place: Place, rules: Rules| Some(Container { place, rules, items, unnoticed: false });
         match n {
@@ -288,11 +302,6 @@ impl TenantRuntime {
         {
             return None;
         }
-        let all = match chest_partner(g, dim, pos) {
-            Some((q, true)) => vec![q, pos],
-            Some((q, false)) => vec![pos, q],
-            None => vec![pos],
-        };
         let mut items = Vec::new();
         let mut rules = Rules::Any;
         for p in &all {

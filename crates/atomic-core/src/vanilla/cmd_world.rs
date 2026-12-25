@@ -193,7 +193,11 @@ impl TenantRuntime {
         match root {
             "setblock" => self.cmd_setblock(g, src_eid, &src, line, a, tick, interner),
             "fill" => self.cmd_fill(g, src_eid, &src, line, a, tick, interner),
-            "clone" => self.cmd_clone(g, src_eid, &src, line, a, tick, interner),
+            "clone" => {
+                if let Err(e) = self.cmd_clone(g, src_eid, &src, a, tick, interner) {
+                    self.cmd_failure(g, src_eid, e);
+                }
+            }
             _ => return false,
         }
         true
@@ -220,12 +224,8 @@ impl TenantRuntime {
         let strict = a.get(5).copied() == Some("strict") || a.get(4).copied() == Some("strict");
         let dim = src.dim;
         let pos = BlockPos::new(x, y, z);
-        let (minb, maxb) = {
-            let w = g.world_for_mut(dim);
-            (w.dimension.min_y(), w.dimension.max_y())
-        };
-        if !(minb..=maxb).contains(&y) || x.abs() > 30_000_000 || z.abs() > 30_000_000 {
-            self.cmd_failure(g, src_eid, Text::tr("argument.pos.outofworld", vec![]));
+        if let Err(e) = self.loaded_pos(g, dim, pos) {
+            self.cmd_failure(g, src_eid, e);
             return;
         }
         let current = g.world_for_mut(dim).get_block(pos);
@@ -297,6 +297,12 @@ impl TenantRuntime {
                 return;
             }
         };
+        for p in [p1, p2] {
+            if let Err(e) = self.loaded_pos(g, src.dim, BlockPos::new(p.0, p.1, p.2)) {
+                self.cmd_failure(g, src_eid, e);
+                return;
+            }
+        }
         let explicit = explicit_properties(a[6]);
         let mode = a.get(7).copied().unwrap_or("replace");
         let filter = if mode == "replace" {
@@ -395,85 +401,95 @@ impl TenantRuntime {
         if count == 0 {
             self.cmd_failure(g, src_eid, Text::tr("commands.fill.failed", vec![]));
         } else {
+            g.result = Some(count as i32);
             self.cmd_success(g, src_eid, Text::tr("commands.fill.success", vec![Text::lit(count.to_string())]), true);
         }
     }
 
-    #[allow(clippy::too_many_arguments)]
-    fn cmd_clone(&self, g: &mut TenantInner, src_eid: i32, src: &Source, line: &str, a: &[&str], tick: u64, interner: &SectionInterner) {
+    /// `CloneCommands.clone`
+    fn cmd_clone(&self, g: &mut TenantInner, src_eid: i32, src: &Source, a: &[&str], tick: u64, interner: &SectionInterner) -> Result<(), Text> {
+        let unknown = || Text::tr("command.unknown.command", vec![]);
+        let dim_of = |n: &str| Dimension::from_name(n).ok_or_else(|| Text::tr("argument.dimension.invalid", vec![Text::lit(n)]));
+        let (from, a) = if a.first() == Some(&"from") { (dim_of(a.get(1).ok_or_else(unknown)?)?, &a[2..]) } else { (src.dim, a) };
         if a.len() < 9 {
-            self.cmd_failure(g, src_eid, syntax_error(Text::tr("command.unknown.command", vec![]), line, line.len()));
-            return;
+            return Err(unknown());
         }
-        let (Some(b), Some(e), Some(d)) = (
-            parse_block_pos(&a[0..3], src),
-            parse_block_pos(&a[3..6], src),
-            parse_block_pos(&a[6..9], src),
-        ) else {
-            self.cmd_failure(g, src_eid, syntax_error(Text::tr("argument.pos3d.incomplete", vec![]), line, line.len()));
-            return;
+        let (to, a) = if a[6] == "to" { (dim_of(a[7])?, [&a[..6], &a[8..]].concat()) } else { (src.dim, a.to_vec()) };
+        let pos = |i: usize, dim: Dimension, g: &TenantInner| -> Result<BlockPos, Text> {
+            let (x, y, z) = parse_block_pos(a.get(i..i + 3).ok_or_else(unknown)?, src).ok_or_else(unknown)?;
+            self.loaded_pos(g, dim, BlockPos::new(x, y, z))
         };
-        let mask = a.get(9).copied().unwrap_or("replace");
-        let flow = a.get(10).copied().unwrap_or("normal");
-        let (lx, hx) = (b.0.min(e.0), b.0.max(e.0));
-        let (ly, hy) = (b.1.min(e.1), b.1.max(e.1));
-        let (lz, hz) = (b.2.min(e.2), b.2.max(e.2));
+        let (b, e, d) = (pos(0, from, g)?, pos(3, from, g)?, pos(6, to, g)?);
+        let mut rest = &a[9..];
+        let strict = rest.first() == Some(&"strict");
+        rest = &rest[strict as usize..];
+        let filter = if rest.first() == Some(&"filtered") { Some(BlockPredicate::parse(rest.get(1).ok_or_else(unknown)?)?) } else { None };
+        let masked = rest.first() == Some(&"masked");
+        let mode = rest.last().copied().unwrap_or("normal");
+        let (lx, hx) = (b.x.min(e.x), b.x.max(e.x));
+        let (ly, hy) = (b.y.min(e.y), b.y.max(e.y));
+        let (lz, hz) = (b.z.min(e.z), b.z.max(e.z));
         let (sx, sy, sz) = (hx - lx, hy - ly, hz - lz);
+        let meets = !(d.x > hx || d.x + sx < lx || d.y > hy || d.y + sy < ly || d.z > hz || d.z + sz < lz);
+        if meets && from == to && !matches!(mode, "force" | "move") {
+            return Err(Text::tr("commands.clone.overlap", vec![]));
+        }
         let vol = (sx + 1) as i64 * (sy + 1) as i64 * (sz + 1) as i64;
         let limit = g.gamerules.get_int(GameRules::index_of("commandModificationBlockLimit").unwrap_or(26)) as i64;
         if vol > limit {
-            self.cmd_failure(
-                g,
-                src_eid,
-                Text::tr("commands.clone.toobig", vec![Text::lit(limit.to_string()), Text::lit(vol.to_string())]),
-            );
-            return;
+            return Err(Text::tr("commands.clone.toobig", vec![Text::lit(limit.to_string()), Text::lit(vol.to_string())]));
         }
-        let dest_lo = d;
-        let overlap = !(dest_lo.0 > hx || dest_lo.0 + sx < lx || dest_lo.1 > hy || dest_lo.1 + sy < ly || dest_lo.2 > hz || dest_lo.2 + sz < lz);
-        if overlap && flow != "force" {
-            self.cmd_failure(g, src_eid, Text::tr("commands.clone.overlap", vec![]));
-            return;
-        }
-        let dim = src.dim;
-        // Snapshot source first (vanilla collects lists before placing).
-        let mut snap: Vec<(BlockPos, BlockPos, u16, Option<BlockEntityState>)> = Vec::new();
+        // Solid blocks first, then those with data, then the rest.
+        let mut sorted: [Vec<(BlockPos, BlockPos, u16, Option<BlockEntityState>)>; 3] = Default::default();
         for bz in lz..=hz {
             for by in ly..=hy {
                 for bx in lx..=hx {
                     let sp = BlockPos::new(bx, by, bz);
-                    let st = g.world_for_mut(dim).get_block(sp);
-                    if mask == "masked" && atomic_world::blocks::is_air(st) {
+                    let st = g.world_for_mut(from).get_block(sp);
+                    if masked && atomic_world::blocks::is_air(st) || filter.as_ref().is_some_and(|f| !f.test(st)) {
                         continue;
                     }
-                    let dp = BlockPos::new(dest_lo.0 + (bx - lx), dest_lo.1 + (by - ly), dest_lo.2 + (bz - lz));
-                    snap.push((sp, dp, st, g.block_entities.get(&(dim, sp)).cloned()));
+                    let dp = BlockPos::new(d.x + bx - lx, d.y + by - ly, d.z + bz - lz);
+                    let be = g.block_entities.get(&(from, sp)).cloned();
+                    let data = be.is_some() || g.block_entity_extra.contains_key(&(from, sp));
+                    let k = if data { 1 } else { 2 * !atomic_data::state_props::full_block(st) as usize };
+                    sorted[k].push((sp, dp, st, be));
                 }
             }
         }
+        let all: Vec<_> = sorted.into_iter().flatten().collect();
+        let extra: Vec<_> = all.iter().map(|c| g.block_entity_extra.get(&(from, c.0)).cloned()).collect();
         let air = atomic_world::blocks::AIR;
-        let mut changed = Vec::new();
-        if flow == "move" {
-            for (sp, _, _, _) in &snap {
-                if let Some(old) = self.place_block_raw_locked(g, dim, *sp, air, None, interner) {
-                    changed.push((*sp, old, air));
+        if mode == "move" {
+            for (sp, ..) in &all {
+                if let Some(old) = self.place_block_raw_locked(g, from, *sp, air, None, interner) {
+                    self.finish_block_change_locked(g, from, *sp, old, air, tick, interner);
                 }
             }
         }
-        let mut count = 0i64;
-        for (_, dp, st, be) in snap {
-            if let Some(old) = self.place_block_raw_locked(g, dim, dp, st, be, interner) {
+        // Everything is replaced by barriers first, so every block counts as placed.
+        let count = all.len();
+        let mut changed = Vec::new();
+        for ((_, dp, st, be), x) in all.into_iter().zip(extra) {
+            if let Some(old) = self.place_block_raw_locked(g, to, dp, st, be, interner) {
                 changed.push((dp, old, st));
-                count += 1;
+            }
+            if let Some(x) = x {
+                g.block_entity_extra.insert((to, dp), x);
             }
         }
-        for (pos, old, new) in changed {
-            self.finish_block_change_locked(g, dim, pos, old, new, tick, interner);
+        for (pos, old, new) in changed.into_iter().rev() {
+            if strict {
+                g.block_changed(to, pos);
+            } else {
+                self.finish_block_change_locked(g, to, pos, old, new, tick, interner);
+            }
         }
         if count == 0 {
-            self.cmd_failure(g, src_eid, Text::tr("commands.clone.failed", vec![]));
-        } else {
-            self.cmd_success(g, src_eid, Text::tr("commands.clone.success", vec![Text::lit(count.to_string())]), true);
+            return Err(Text::tr("commands.clone.failed", vec![]));
         }
+        g.result = Some(count as i32);
+        self.cmd_success(g, src_eid, Text::tr("commands.clone.success", vec![Text::lit(count.to_string())]), true);
+        Ok(())
     }
 }

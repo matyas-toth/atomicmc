@@ -294,6 +294,29 @@ pub struct ServerState {
     pub objectives: Vec<(String, String, String)>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub scores: Vec<(String, String, i32)>,
+    #[serde(default)]
+    pub board: super::scoreboard::Scoreboard,
+    /// Biomes changed by commands: dimension, chunk, section, one name or 64.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub painted: Vec<(u8, i32, i32, u8, Vec<String>)>,
+    /// `CommandStorage`
+    #[serde(default, skip_serializing_if = "Vec::is_empty", with = "snbt_list")]
+    pub storage: Vec<(String, super::nbt::Compound)>,
+}
+
+/// Compounds as text.
+mod snbt_list {
+    use super::super::nbt::{parse_snbt_compound, to_snbt, Compound, Tag};
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    pub fn serialize<S: Serializer>(l: &[(String, Compound)], s: S) -> Result<S::Ok, S::Error> {
+        l.iter().map(|(k, c)| (k, to_snbt(&Tag::Compound(c.clone())))).collect::<Vec<_>>().serialize(s)
+    }
+
+    pub fn deserialize<'d, D: Deserializer<'d>>(d: D) -> Result<Vec<(String, Compound)>, D::Error> {
+        let l = Vec::<(String, String)>::deserialize(d)?;
+        Ok(l.into_iter().filter_map(|(k, v)| Some((k, parse_snbt_compound(&v).ok()?))).collect())
+    }
 }
 
 impl ServerState {
@@ -309,5 +332,8 @@ impl ServerState {
             && self.idle_timeout == 0
             && self.objectives.is_empty()
             && self.scores.is_empty()
+            && self.board.is_empty()
+            && self.painted.is_empty()
+            && self.storage.is_empty()
     }
 }

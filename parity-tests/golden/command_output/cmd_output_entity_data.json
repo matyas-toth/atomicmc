@@ -1,0 +1,118 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_summon cow 163 120 3 {NoAI:1b,Tags:[c]}": {
+      "kind": "exact",
+      "value": [
+        "commands.summon.success(entity.minecraft.cow)"
+      ]
+    },
+    "01_data get entity @e[tag=c,limit=1] Health": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.cow, 10.0f)"
+      ]
+    },
+    "02_data get entity @e[tag=c,limit=1] Health 10": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.get(Health, entity.minecraft.cow, 10.00, 100)"
+      ]
+    },
+    "03_data get entity @e[tag=c] Tags": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.toomany\ndata get entity @e[tag=c] Tagscommand.context.here"
+      ]
+    },
+    "04_data merge entity @e[tag=c,limit=1] {Health:5f}": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.modified(entity.minecraft.cow)"
+      ]
+    },
+    "05_data merge entity @e[tag=c,limit=1] {Health:5f}": {
+      "kind": "exact",
+      "value": [
+        "commands.data.merge.failed"
+      ]
+    },
+    "06_data modify entity @e[tag=c,limit=1] Health set value 7f": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.modified(entity.minecraft.cow)"
+      ]
+    },
+    "07_data modify entity @e[tag=c,limit=1] Tags append value \"z\"": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.modified(entity.minecraft.cow)"
+      ]
+    },
+    "08_data get entity @e[tag=c,limit=1] Tags": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.cow, [\"c\", \"z\"])"
+      ]
+    },
+    "09_data remove entity @e[tag=c,limit=1] Tags[0]": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.modified(entity.minecraft.cow)"
+      ]
+    },
+    "10_data get entity @e[tag=z,limit=1] Tags": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.cow, [\"z\"])"
+      ]
+    },
+    "11_data remove entity @e[tag=z,limit=1] Nope": {
+      "kind": "exact",
+      "value": [
+        "commands.data.merge.failed"
+      ]
+    },
+    "12_data merge entity @s {Health:5f}": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.invalid"
+      ]
+    },
+    "13_data get entity @e[type=nothing]": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.options.type.invalid(minecraft:nothing)\n...y @e[type=nothing]command.context.here"
+      ]
+    },
+    "14_data get entity @e": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.toomany\ndata get entity @ecommand.context.here"
+      ]
+    },
+    "15_data get entity nobody": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.notfound.entity"
+      ]
+    },
+    "16_kill @e[tag=z]": {
+      "kind": "exact",
+      "value": [
+        "commands.kill.success.single(entity.minecraft.cow)"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "5e0da5b35f8940f2ef55efed6f1f83d8d1147f872a01f5c515b88867b70f7960",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T16:44:02.130120+00:00",
+  "scenario_id": "cmd_output_entity_data",
+  "scenario_sha256": "bd16256b9312392b98ae2dee0147051fef21972c03576501318890204a5edd53",
+  "schema_version": 1
+}

@@ -1,0 +1,610 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_scoreboard objectives add r dummy": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.add.success(chat.square_brackets(r))"
+      ]
+    },
+    "01_execute store result score @s r run data get entity @s Healt": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, 20.0f)"
+      ]
+    },
+    "02_scoreboard players get @s r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(OracleA, 20, chat.square_brackets(r))"
+      ]
+    },
+    "03_execute store success score @s r run data get entity @s Heal": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, 20.0f)"
+      ]
+    },
+    "04_scoreboard players get @s r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(OracleA, 1, chat.square_brackets(r))"
+      ]
+    },
+    "05_execute store result score a r run seed": {
+      "kind": "exact",
+      "value": [
+        "commands.seed.success(chat.square_brackets(42424242))"
+      ]
+    },
+    "06_execute store success score a r run data get entity @s Nonse": {
+      "kind": "exact",
+      "value": [
+        "arguments.nbtpath.nothing_found(Nonsense)"
+      ]
+    },
+    "07_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 0, chat.square_brackets(r))"
+      ]
+    },
+    "08_execute store result score a r run time query day": {
+      "kind": "exact",
+      "value": [
+        "commands.time.query(0)"
+      ]
+    },
+    "09_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 0, chat.square_brackets(r))"
+      ]
+    },
+    "10_execute store result score a r run data get entity @s Pos[1]": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, 120.0d)"
+      ]
+    },
+    "11_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 120, chat.square_brackets(r))"
+      ]
+    },
+    "12_execute store result score a r run data get entity @s Pos[1]": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.get(Pos[1], OracleA, 10.00, 1200)"
+      ]
+    },
+    "13_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 1200, chat.square_brackets(r))"
+      ]
+    },
+    "14_execute store result score a r run random value 7..7": {
+      "kind": "exact",
+      "value": [
+        "commands.random.error.range_too_small"
+      ]
+    },
+    "15_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 0, chat.square_brackets(r))"
+      ]
+    },
+    "16_execute store result score a r run setblock 165 120 5 dirt": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.success(165, 120, 5)"
+      ]
+    },
+    "17_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 1, chat.square_brackets(r))"
+      ]
+    },
+    "18_execute store result score a r run fill 165 120 5 166 121 6 ": {
+      "kind": "exact",
+      "value": [
+        "commands.fill.success(8)"
+      ]
+    },
+    "19_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 8, chat.square_brackets(r))"
+      ]
+    },
+    "20_execute store result score a r run fill 165 120 5 166 121 6 ": {
+      "kind": "exact",
+      "value": [
+        "commands.fill.success(8)"
+      ]
+    },
+    "21_execute store result score a r run clone 160 119 0 161 119 1": {
+      "kind": "exact",
+      "value": [
+        "commands.clone.success(4)"
+      ]
+    },
+    "22_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 4, chat.square_brackets(r))"
+      ]
+    },
+    "23_execute store result score a r run clear @s dirt 0": {
+      "kind": "exact",
+      "value": [
+        "clear.failed.single(OracleA)"
+      ]
+    },
+    "24_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 0, chat.square_brackets(r))"
+      ]
+    },
+    "25_item replace entity @s container.3 with dirt 12": {
+      "kind": "exact",
+      "value": [
+        "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.dirt))"
+      ]
+    },
+    "26_execute store result score a r run clear @s dirt 0": {
+      "kind": "exact",
+      "value": [
+        "commands.clear.test.single(12, OracleA)"
+      ]
+    },
+    "27_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 12, chat.square_brackets(r))"
+      ]
+    },
+    "28_execute store result score a r run clear @s dirt 5": {
+      "kind": "exact",
+      "value": [
+        "commands.clear.success.single(5, OracleA)"
+      ]
+    },
+    "29_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 5, chat.square_brackets(r))"
+      ]
+    },
+    "30_execute store result score a r run give @a stone 3": {
+      "kind": "exact",
+      "value": [
+        "commands.give.success.single(3, chat.square_brackets(block.minecraft.stone), OracleA)"
+      ]
+    },
+    "31_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 1, chat.square_brackets(r))"
+      ]
+    },
+    "32_execute store result score a r run xp query @s levels": {
+      "kind": "exact",
+      "value": [
+        "commands.experience.query.levels(OracleA, 0)"
+      ]
+    },
+    "33_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 0, chat.square_brackets(r))"
+      ]
+    },
+    "34_execute store result score a r run xp add @s 30 levels": {
+      "kind": "exact",
+      "value": [
+        "commands.experience.add.levels.success.single(30, OracleA)"
+      ]
+    },
+    "35_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 1, chat.square_brackets(r))"
+      ]
+    },
+    "36_execute store result score a r run effect give @s speed 10": {
+      "kind": "exact",
+      "value": [
+        "commands.effect.give.success.single(effect.minecraft.speed, OracleA, 10)"
+      ]
+    },
+    "37_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 1, chat.square_brackets(r))"
+      ]
+    },
+    "38_execute store result score a r run tag @s add x": {
+      "kind": "exact",
+      "value": [
+        "commands.tag.add.success.single(x, OracleA)"
+      ]
+    },
+    "39_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 1, chat.square_brackets(r))"
+      ]
+    },
+    "40_execute store result score a r run tag @s list": {
+      "kind": "exact",
+      "value": [
+        "commands.tag.list.single.success(OracleA, 1, x)"
+      ]
+    },
+    "41_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 1, chat.square_brackets(r))"
+      ]
+    },
+    "42_execute store result score a r run scoreboard players set b ": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.set.success.single(chat.square_brackets(r), b, 41)"
+      ]
+    },
+    "43_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 41, chat.square_brackets(r))"
+      ]
+    },
+    "44_execute store result score a r run scoreboard players add b ": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.add.success.single(1, chat.square_brackets(r), b, 42)"
+      ]
+    },
+    "45_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 42, chat.square_brackets(r))"
+      ]
+    },
+    "46_execute store result score a r run scoreboard players get b ": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(b, 42, chat.square_brackets(r))"
+      ]
+    },
+    "47_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 42, chat.square_brackets(r))"
+      ]
+    },
+    "48_execute store result score a r run list": {
+      "kind": "exact",
+      "value": [
+        "commands.list.players(1, 20, OracleA)"
+      ]
+    },
+    "49_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 1, chat.square_brackets(r))"
+      ]
+    },
+    "50_execute store result score a r run gamerule randomTickSpeed": {
+      "kind": "exact",
+      "value": [
+        "commands.gamerule.query(randomTickSpeed, 0)"
+      ]
+    },
+    "51_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 0, chat.square_brackets(r))"
+      ]
+    },
+    "52_execute store result score a r run gamerule doFireTick": {
+      "kind": "exact",
+      "value": [
+        "commands.gamerule.query(doFireTick, true)"
+      ]
+    },
+    "53_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 1, chat.square_brackets(r))"
+      ]
+    },
+    "54_execute store result score a r run attribute @s max_health g": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.value.get.success(attribute.name.max_health, OracleA, 20.0)"
+      ]
+    },
+    "55_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 20, chat.square_brackets(r))"
+      ]
+    },
+    "56_execute store result score a r run attribute @s max_health g": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.value.get.success(attribute.name.max_health, OracleA, 20.0)"
+      ]
+    },
+    "57_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 50, chat.square_brackets(r))"
+      ]
+    },
+    "58_execute store result score a r run difficulty": {
+      "kind": "exact",
+      "value": [
+        "commands.difficulty.query(options.difficulty.normal)"
+      ]
+    },
+    "59_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 2, chat.square_brackets(r))"
+      ]
+    },
+    "60_execute store result score a r run time add 5": {
+      "kind": "exact",
+      "value": [
+        "commands.time.set(6005)"
+      ]
+    },
+    "61_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 6005, chat.square_brackets(r))"
+      ]
+    },
+    "62_execute store result score a r run time set 18000": {
+      "kind": "exact",
+      "value": [
+        "commands.time.set(18000)"
+      ]
+    },
+    "63_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 18000, chat.square_brackets(r))"
+      ]
+    },
+    "64_execute store result score a r if entity @a": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass_count(1)"
+      ]
+    },
+    "65_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 1, chat.square_brackets(r))"
+      ]
+    },
+    "66_execute store result score a r run summon marker 160 121 0 {": {
+      "kind": "exact",
+      "value": [
+        "commands.summon.success(entity.minecraft.marker)"
+      ]
+    },
+    "67_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 1, chat.square_brackets(r))"
+      ]
+    },
+    "68_execute store result score a r run execute as @e[tag=k] run ": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.marker, 160.5d)"
+      ]
+    },
+    "69_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 160, chat.square_brackets(r))"
+      ]
+    },
+    "70_execute store result score a r run kill @e[tag=k]": {
+      "kind": "exact",
+      "value": [
+        "commands.kill.success.single(entity.minecraft.marker)"
+      ]
+    },
+    "71_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 1, chat.square_brackets(r))"
+      ]
+    },
+    "72_execute store result storage test:s v int 2 run data get ent": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, 20.0f)"
+      ]
+    },
+    "73_data get storage test:s v": {
+      "kind": "exact",
+      "value": [
+        "commands.data.storage.query(test:s, 40)"
+      ]
+    },
+    "74_execute store result storage test:s w double 0.5 run data ge": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, 20.0f)"
+      ]
+    },
+    "75_data get storage test:s": {
+      "kind": "exact",
+      "value": [
+        "commands.data.storage.query(test:s, {w: 10.0d, v: 40})"
+      ]
+    },
+    "76_execute store success storage test:s b byte 1 run data get e": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, 20.0f)"
+      ]
+    },
+    "77_data get storage test:s b": {
+      "kind": "exact",
+      "value": [
+        "commands.data.storage.query(test:s, 1b)"
+      ]
+    },
+    "78_summon marker 160 121 0 {Tags:[k],data:{}}": {
+      "kind": "exact",
+      "value": [
+        "commands.summon.success(entity.minecraft.marker)"
+      ]
+    },
+    "79_execute store result entity @e[tag=k,limit=1] data.v float 1": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, 20.0f)"
+      ]
+    },
+    "80_data get entity @e[tag=k,limit=1] data": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.marker, {v: 30.0f})"
+      ]
+    },
+    "81_execute store result entity @s Health float 1 run seed": {
+      "kind": "exact",
+      "value": [
+        "commands.seed.success(chat.square_brackets(42424242))"
+      ]
+    },
+    "82_setblock 165 120 5 chest": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.success(165, 120, 5)"
+      ]
+    },
+    "83_execute store result block 165 120 5 Lock int 1 run seed": {
+      "kind": "exact",
+      "value": [
+        "commands.seed.success(chat.square_brackets(42424242))"
+      ]
+    },
+    "84_execute store result block 165 121 5 x int 1 run seed": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.invalid"
+      ]
+    },
+    "85_bossbar add test:b \"B\"": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.create.success(chat.square_brackets(B))"
+      ]
+    },
+    "86_execute store result bossbar test:b value run data get entit": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, 20.0f)"
+      ]
+    },
+    "87_bossbar get test:b value": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.get.value(chat.square_brackets(B), 20)"
+      ]
+    },
+    "88_execute store result bossbar test:b max run data get entity ": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, 20.0f)"
+      ]
+    },
+    "89_bossbar get test:b max": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.get.max(chat.square_brackets(B), 20)"
+      ]
+    },
+    "90_execute store result bossbar test:nope max run data get enti": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.unknown(test:nope)"
+      ]
+    },
+    "91_bossbar remove test:b": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.remove.success(chat.square_brackets(B))"
+      ]
+    },
+    "92_execute store result score a r run bossbar list": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.list.bars.none"
+      ]
+    },
+    "93_scoreboard players get a r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(a, 0, chat.square_brackets(r))"
+      ]
+    },
+    "94_execute store result score @a r run tag @s remove x": {
+      "kind": "exact",
+      "value": [
+        "commands.tag.remove.success.single(x, OracleA)"
+      ]
+    },
+    "95_scoreboard players list": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.list.success(3, OracleA, b, a)"
+      ]
+    },
+    "96_scoreboard objectives remove r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.remove.success(chat.square_brackets(r))"
+      ]
+    },
+    "97_kill @e[tag=k]": {
+      "kind": "exact",
+      "value": [
+        "commands.kill.success.single(entity.minecraft.marker)"
+      ]
+    },
+    "98_setblock 165 120 5 air": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.success(165, 120, 5)"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "9f9012b527253c827a29357613844e6bb0331975b0fdef66f4bece6579a9380f",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T16:44:02.121604+00:00",
+  "scenario_id": "cmd_output_execute_store",
+  "scenario_sha256": "e208b15dc71d5fdbb5d0d77b7aff63e852ebf66ae218f0811edcb5bcc3282bad",
+  "schema_version": 1
+}

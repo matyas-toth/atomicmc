@@ -22,17 +22,17 @@ pub enum Tag {
 
 /// Insertion-ordered compound (iteration order for printing follows Java HashMap rules).
 #[derive(Debug, Clone, Default)]
-pub struct Compound(pub Vec<(String, Tag)>, /** A copy (`CompoundTag.copy`), whose table is as small as can be. */ pub bool);
+pub struct Compound(pub Vec<(String, Tag)>, /** Entries its table was made for, plus one; 0 for the usual eight. */ pub u32);
 
 impl PartialEq for Compound {
     fn eq(&self, o: &Self) -> bool {
-        self.0 == o.0
+        self.0.len() == o.0.len() && self.0.iter().zip(&o.0).all(|(a, b)| a == b || o.get(&a.0) == Some(&a.1))
     }
 }
 
 impl Compound {
     pub fn new() -> Self {
-        Self(Vec::new(), false)
+        Self(Vec::new(), 0)
     }
 
     pub fn put(&mut self, k: impl Into<String>, v: Tag) -> &mut Self {
@@ -70,7 +70,7 @@ impl Compound {
     /// `Object2ObjectOpenHashMap(8, 0.8f)` filled in insertion order (linear probing over
     /// `HashCommon.mix(String.hashCode())`, growth via `rehash`), iterated from the highest slot down.
     pub fn java_order(&self) -> Vec<&(String, Tag)> {
-        let mut n = if self.1 { fastutil_array_size(self.0.len()) } else { 16usize };
+        let mut n = if self.1 > 0 { fastutil_array_size(self.1 as usize - 1) } else { 16usize };
         let mut table: Vec<Option<usize>> = vec![None; n];
         let mut max_fill = fastutil_max_fill(n);
         let mut size = 0usize;
@@ -110,7 +110,7 @@ impl Tag {
     /// `Tag.copy`: compounds are filled anew in the order they had.
     pub fn copied(&self) -> Tag {
         match self {
-            Tag::Compound(c) => Tag::Compound(Compound(c.java_order().into_iter().map(|(k, v)| (k.clone(), v.copied())).collect(), true)),
+            Tag::Compound(c) => Tag::Compound(Compound(c.java_order().into_iter().map(|(k, v)| (k.clone(), v.copied())).collect(), c.0.len() as u32 + 1)),
             Tag::List(l) => Tag::List(l.iter().map(Tag::copied).collect()),
             t => t.clone(),
         }
@@ -270,11 +270,11 @@ fn pretty_into(tag: &Tag, out: &mut String, depth: usize, fold: bool) {
             out.push('L');
         }
         Tag::Float(v) => {
-            out.push_str(&java_float_to_string(*v));
+            out.push_str(&java_float_to_string(*v + 0.0));
             out.push('f');
         }
         Tag::Double(v) => {
-            out.push_str(&java_double_to_string(*v));
+            out.push_str(&java_double_to_string(*v + 0.0));
             out.push('d');
         }
         Tag::ByteArray(a) => {
@@ -889,8 +889,9 @@ impl Tag {
             Tag::Short(v) => out.extend_from_slice(&v.to_be_bytes()),
             Tag::Int(v) => out.extend_from_slice(&v.to_be_bytes()),
             Tag::Long(v) => out.extend_from_slice(&v.to_be_bytes()),
-            Tag::Float(v) => out.extend_from_slice(&v.to_be_bytes()),
-            Tag::Double(v) => out.extend_from_slice(&v.to_be_bytes()),
+            // `valueOf` knows one zero.
+            Tag::Float(v) => out.extend_from_slice(&(v + 0.0).to_be_bytes()),
+            Tag::Double(v) => out.extend_from_slice(&(v + 0.0).to_be_bytes()),
             Tag::ByteArray(a) => {
                 out.extend_from_slice(&(a.len() as i32).to_be_bytes());
                 out.extend(a.iter().map(|b| *b as u8));
@@ -1036,11 +1037,11 @@ pub fn path_remove(root: &mut Tag, path: &[PathNode]) -> usize {
 
 /// Deep merge `src` into `dst` (vanilla `CompoundTag.merge`).
 pub fn merge_into(dst: &mut Compound, src: &Compound) {
-    for (k, v) in &src.0 {
+    for (k, v) in src.java_order() {
         match (dst.get_mut(k), v) {
             (Some(Tag::Compound(d)), Tag::Compound(s)) => merge_into(d, s),
             _ => {
-                dst.put(k.clone(), v.clone());
+                dst.put(k.clone(), v.copied());
             }
         }
     }

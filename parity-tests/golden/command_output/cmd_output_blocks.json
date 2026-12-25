@@ -1,0 +1,262 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_execute in the_nether run forceload add 0 0": {
+      "kind": "exact",
+      "value": [
+        "commands.forceload.added.single([0, 0], minecraft:the_nether)"
+      ]
+    },
+    "01_setblock 165 120 5 stone": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.success(165, 120, 5)"
+      ]
+    },
+    "02_setblock 165 120 5 stone": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.failed"
+      ]
+    },
+    "03_setblock 165 120 5 oak_stairs[facing=west]": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.success(165, 120, 5)"
+      ]
+    },
+    "04_setblock 165 120 5 oak_stairs[facing=up]": {
+      "kind": "exact",
+      "value": [
+        "argument.block.property.invalid(minecraft:oak_stairs, up, facing)\n...rs[facing=up]command.context.here"
+      ]
+    },
+    "05_setblock 165 120 5 oak_stairs[nonsense=up]": {
+      "kind": "exact",
+      "value": [
+        "argument.block.property.unknown(minecraft:oak_stairs, nonsense)\n...ak_stairs[nonsense=up]command.context.here"
+      ]
+    },
+    "06_setblock 165 120 5 oak_stairs[facing=west,facing=east]": {
+      "kind": "exact",
+      "value": [
+        "argument.block.property.duplicate(facing, minecraft:oak_stairs)\n...cing=west,facing=east]command.context.here"
+      ]
+    },
+    "07_setblock 165 120 5 oak_stairs[facing": {
+      "kind": "exact",
+      "value": [
+        "argument.block.property.novalue(minecraft:oak_stairs, facing)\n...irs[facingcommand.context.here"
+      ]
+    },
+    "08_setblock 165 120 5 nonsense": {
+      "kind": "exact",
+      "value": [
+        "argument.block.id.invalid(minecraft:nonsense)\n...165 120 5 nonsensecommand.context.here"
+      ]
+    },
+    "09_setblock 165 120 5 dirt keep": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.failed"
+      ]
+    },
+    "10_setblock 165 120 5 dirt destroy": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.success(165, 120, 5)"
+      ]
+    },
+    "11_setblock 165 120 5 dirt replace": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.failed"
+      ]
+    },
+    "12_setblock 165 400 5 dirt": {
+      "kind": "exact",
+      "value": [
+        "argument.pos.outofworld"
+      ]
+    },
+    "13_setblock 165 -65 5 dirt": {
+      "kind": "exact",
+      "value": [
+        "argument.pos.outofworld"
+      ]
+    },
+    "14_setblock 30000000 5 5 dirt": {
+      "kind": "exact",
+      "value": [
+        "argument.pos.unloaded"
+      ]
+    },
+    "15_setblock 165 120 5 chest{Items:[{Slot:0b,id:stone,count:3}]}": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.success(165, 120, 5)"
+      ]
+    },
+    "16_data get block 165 120 5": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(165, 120, 5, {z: 5, id: \"minecraft:chest\", y: 120, x: 165, Items: [{Slot: 0b, id: \"minecraft:stone\", count: 3}], components: {}})"
+      ]
+    },
+    "17_setblock 165 120 5 chest{Items:[{Slot:0b,id:stone,count:3}]}": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.failed"
+      ]
+    },
+    "18_setblock 165 120 5 air": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.success(165, 120, 5)"
+      ]
+    },
+    "19_fill 164 120 4 166 122 6 stone": {
+      "kind": "exact",
+      "value": [
+        "commands.fill.success(27)"
+      ]
+    },
+    "20_fill 164 120 4 166 122 6 stone": {
+      "kind": "exact",
+      "value": [
+        "commands.fill.failed"
+      ]
+    },
+    "21_fill 164 120 4 166 122 6 dirt replace stone": {
+      "kind": "exact",
+      "value": [
+        "commands.fill.success(27)"
+      ]
+    },
+    "22_fill 164 120 4 166 122 6 stone replace #sand": {
+      "kind": "exact",
+      "value": [
+        "commands.fill.failed"
+      ]
+    },
+    "23_fill 164 120 4 166 122 6 oak_planks hollow": {
+      "kind": "exact",
+      "value": [
+        "commands.fill.success(27)"
+      ]
+    },
+    "24_fill 164 120 4 166 122 6 stone outline": {
+      "kind": "exact",
+      "value": [
+        "commands.fill.success(26)"
+      ]
+    },
+    "25_fill 164 120 4 166 122 6 glass keep": {
+      "kind": "exact",
+      "value": [
+        "commands.fill.success(1)"
+      ]
+    },
+    "26_fill 164 120 4 166 122 6 air destroy": {
+      "kind": "exact",
+      "value": [
+        "commands.fill.success(27)"
+      ]
+    },
+    "27_fill 164 120 4 166 122 6 stone strict": {
+      "kind": "exact",
+      "value": [
+        "commands.fill.success(27)"
+      ]
+    },
+    "28_fill 164 120 4 166 122 6 air": {
+      "kind": "exact",
+      "value": [
+        "commands.fill.success(27)"
+      ]
+    },
+    "29_fill 0 0 0 100 100 100 stone": {
+      "kind": "exact",
+      "value": [
+        "commands.fill.toobig(32768, 1030301)"
+      ]
+    },
+    "30_fill 164 120 4 166 400 6 stone": {
+      "kind": "exact",
+      "value": [
+        "argument.pos.outofworld"
+      ]
+    },
+    "31_clone 160 119 0 162 119 2 164 120 4": {
+      "kind": "exact",
+      "value": [
+        "commands.clone.success(9)"
+      ]
+    },
+    "32_clone 160 119 0 162 119 2 160 119 1": {
+      "kind": "exact",
+      "value": [
+        "commands.clone.overlap"
+      ]
+    },
+    "33_clone 160 119 0 162 119 2 160 119 1 replace force": {
+      "kind": "exact",
+      "value": [
+        "commands.clone.success(9)"
+      ]
+    },
+    "34_clone 160 119 0 162 119 2 164 120 4 masked": {
+      "kind": "exact",
+      "value": [
+        "commands.clone.success(9)"
+      ]
+    },
+    "35_clone 160 119 0 162 119 2 164 120 4 filtered dirt": {
+      "kind": "exact",
+      "value": [
+        "commands.clone.failed"
+      ]
+    },
+    "36_clone 164 120 4 166 120 6 164 122 4 replace move": {
+      "kind": "exact",
+      "value": [
+        "commands.clone.success(9)"
+      ]
+    },
+    "37_clone from the_nether 0 0 0 1 1 1 to overworld 164 120 4": {
+      "kind": "exact",
+      "value": [
+        "commands.clone.success(8)"
+      ]
+    },
+    "38_execute in the_nether run forceload remove 0 0": {
+      "kind": "exact",
+      "value": [
+        "commands.forceload.removed.single([0, 0], minecraft:the_nether)"
+      ]
+    },
+    "39_clone 0 0 0 100 100 100 164 120 4": {
+      "kind": "exact",
+      "value": [
+        "commands.clone.toobig(32768, 1030301)"
+      ]
+    },
+    "40_fill 164 120 4 166 122 6 air": {
+      "kind": "exact",
+      "value": [
+        "commands.fill.success(17)"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "5c5373fe3f61b8f329b86bbdc2d73e35b722f442c724ff8c025c89484f439f00",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T16:44:02.134645+00:00",
+  "scenario_id": "cmd_output_blocks",
+  "scenario_sha256": "f9f02398a5b71e493d92f3caaf5716cea16a2e74b141a989f233015f96246c02",
+  "schema_version": 1
+}

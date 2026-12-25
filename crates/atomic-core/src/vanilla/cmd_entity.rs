@@ -47,62 +47,45 @@ impl TenantRuntime {
                 dim: p.dimension,
                 pos: (p.x, p.y, p.z),
                 rot: (p.yaw, p.pitch),
-                eye_height: 1.62,
+                eye_height: 1.62f32 as f64,
+                eyes: false,
             },
-            None => Source { entity: None, dim: Dimension::Overworld, pos: (0.0, 0.0, 0.0), rot: (0.0, 0.0), eye_height: 0.0 },
+            None => Source { entity: None, dim: Dimension::Overworld, pos: (0.0, 0.0, 0.0), rot: (0.0, 0.0), eye_height: 0.0, eyes: false },
         }
     }
 
     /// Resolve an entity/player argument with vanilla error semantics. On error the failure has
     /// already been sent and `None` is returned.
-    pub fn resolve_targets(
-        &self,
-        g: &mut TenantInner,
-        src_eid: i32,
-        src: &Source,
-        tok: &str,
-        want: Want,
-        line: &str,
-    ) -> Option<Vec<EntityView>> {
-        let sel = match Selector::parse(tok) {
-            Ok(s) => s,
-            Err(msg) => {
-                let cursor = line.find(tok).unwrap_or(0);
-                self.cmd_failure(g, src_eid, syntax_error(msg, line, cursor));
-                return None;
-            }
-        };
-        let players_only = matches!(want, Want::Players | Want::SinglePlayer);
-        if players_only && !sel.players_only() && sel.uses_selector && !tok.starts_with("@s") {
-            // vanilla: argument.player.entities when a players-only argument gets an entity selector
-            if tok.starts_with("@e") || tok.starts_with("@n") {
-                self.cmd_failure(g, src_eid, Text::tr("argument.player.entities", vec![]));
-                return None;
+    pub fn resolve_targets(&self, g: &mut TenantInner, src_eid: i32, src: &Source, tok: &str, want: Want, _line: &str) -> Option<Vec<EntityView>> {
+        match self.targets(g, src, tok, want) {
+            Ok(l) => Some(l),
+            Err(e) => {
+                self.cmd_failure(g, src_eid, e);
+                None
             }
         }
+    }
+
+    /// `EntityArgument`: whom a selector finds, or what to say when that is nobody.
+    pub fn targets(&self, g: &TenantInner, src: &Source, tok: &str, want: Want) -> Result<Vec<EntityView>, Text> {
+        let sel = Selector::parse(tok)?;
+        let players_only = matches!(want, Want::Players | Want::SinglePlayer);
         if matches!(want, Want::SingleEntity | Want::SinglePlayer) && !sel.is_single() {
-            let key = if players_only { "argument.player.toomany" } else { "argument.entity.toomany" };
-            self.cmd_failure(g, src_eid, Text::tr(key, vec![]));
-            return None;
+            return Err(Text::tr(if players_only { "argument.player.toomany" } else { "argument.entity.toomany" }, vec![]));
         }
         let seed = g.meta.world_age as u64 ^ 0x9E37_79B9_7F4A_7C15;
         let nbt_ok = |e: &EntityView, snbt: &str| -> bool {
-            match super::nbt::parse_snbt_compound(snbt) {
-                Ok(want) => super::nbt::Tag::Compound(want)
-                    .matches_partial(&super::nbt::Tag::Compound(g.entity_nbt(e, false))),
-                Err(_) => false,
-            }
+            use super::nbt::{parse_snbt_compound, Tag};
+            parse_snbt_compound(snbt).is_ok_and(|want| Tag::Compound(want).matches_partial(&Tag::Compound(g.entity_nbt(e, false))))
         };
         let mut found = sel.resolve(g, src, &nbt_ok, seed);
         if players_only {
             found.retain(|e| e.kind == EntityKind::Player);
         }
         if found.is_empty() {
-            let key = if players_only { "argument.entity.notfound.player" } else { "argument.entity.notfound.entity" };
-            self.cmd_failure(g, src_eid, Text::tr(key, vec![]));
-            return None;
+            return Err(Text::tr(if players_only { "argument.entity.notfound.player" } else { "argument.entity.notfound.entity" }, vec![]));
         }
-        Some(found)
+        Ok(found)
     }
 
     /// Move any entity to `(x, y, z)` with optional rotation, broadcasting the right packet.
@@ -115,6 +98,19 @@ impl TenantRuntime {
         rel: u32,
     ) {
         let comp = self.compression;
+        let (pos, rot) = if e.kind == EntityKind::Player {
+            (pos, rot)
+        } else {
+            // calculateAbsolute: the way there is added to where the entity is.
+            use super::player_move::relative as r;
+            let go = |own: f64, v: f64, bit: u32| if rel & bit != 0 { own + (v - own) } else { v };
+            let turn = |own: f32, v: f32, bit: u32| if rel & bit != 0 { own + crate::mob::wrap_degrees(v - own) } else { crate::mob::wrap_degrees(v) };
+            let own = g.rotation(e.eid);
+            (
+                (go(e.pos.0, pos.0, r::X), go(e.pos.1, pos.1, r::Y), go(e.pos.2, pos.2, r::Z)),
+                rot.map(|(y, p)| (turn(own.0, y, r::Y_ROT), turn(own.1, p, r::X_ROT).clamp(-90.0, 90.0))),
+            )
+        };
         match e.kind {
             EntityKind::Player if g.exec_source.is_some_and(|s| s.dim != e.dim) => {
                 // Cross-dimension: applied after the tenant lock is released (chunk streaming).
@@ -153,6 +149,7 @@ impl TenantRuntime {
                                 m.yaw = yaw;
                             }
                             if let Some(a) = &mut m.ai {
+                                a.pitch = rot.map_or(a.pitch, |r| r.1);
                                 a.sent.pos = [pos.0, pos.1, pos.2];
                             }
                         }
@@ -162,6 +159,7 @@ impl TenantRuntime {
                             v.x = pos.0;
                             v.y = pos.1;
                             v.z = pos.2;
+                            (v.yaw, v.pitch) = rot.unwrap_or((v.yaw, v.pitch));
                         }
                     }
                     EntityKind::Item => {
@@ -221,6 +219,29 @@ impl TenantRuntime {
                 }
             }
         }
+    }
+
+    /// `Entity.lookAt`
+    pub(crate) fn look_at(&self, g: &mut TenantInner, eid: i32, eyes: bool, to: (f64, f64, f64), at: Option<(i32, bool)>) {
+        let Some(e) = g.entity_view(eid) else { return };
+        let up = if eyes { g.eye_height(&e) } else { 0.0 };
+        let rot = super::cmd_execute::look((e.pos.0, e.pos.1 + up, e.pos.2), to);
+        let Some(p) = g.players.get_mut(&eid) else {
+            self.teleport_entity_locked(g, &e, e.pos, Some(rot), 0);
+            return;
+        };
+        (p.yaw, p.pitch) = rot;
+        let _ = p.tx.try_send(atomic_protocol::types::build_packet(atomic_protocol::ids::play_cb::PLAYER_LOOK_AT, self.compression, |w| {
+            w.write_varint(eyes as i32);
+            w.write_f64(to.0);
+            w.write_f64(to.1);
+            w.write_f64(to.2);
+            w.write_bool(at.is_some());
+            if let Some((id, eyes)) = at {
+                w.write_varint(id);
+                w.write_varint(eyes as i32);
+            }
+        }));
     }
 
     /// Discard a non-living entity (vanilla `Entity.discard()`).
@@ -294,14 +315,11 @@ impl TenantRuntime {
                 return;
             };
             let d = &dest[0];
-            let rot = if d.kind == EntityKind::Player {
-                g.players.get(&d.eid).map(|p| (p.yaw, p.pitch))
-            } else {
-                None
-            };
+            let rot = Some(g.rotation(d.eid));
             for t in &targets {
                 self.teleport_entity_locked(g, t, d.pos, rot, 0);
             }
+            g.result = Some(targets.len() as i32);
             let msg = if targets.len() == 1 {
                 Text::tr("commands.teleport.success.entity.single", vec![targets[0].display_name(), d.display_name()])
             } else {
@@ -321,7 +339,23 @@ impl TenantRuntime {
             self.cmd_failure(g, src_eid, Text::tr("commands.teleport.invalidPosition", vec![]));
             return;
         }
-        let rot = if rest.len() >= 5 {
+        // Whom to look at, or where to.
+        let look = match rest.get(3..) {
+            Some(["facing", "entity", who, anchor @ ..]) => match self.targets(g, src, who, Want::SingleEntity) {
+                Ok(l) => {
+                    let eyes = anchor.first() == Some(&"eyes");
+                    let up = if eyes { g.eye_height(&l[0]) } else { 0.0 };
+                    Some(((l[0].pos.0, l[0].pos.1 + up, l[0].pos.2), Some((l[0].eid, eyes))))
+                }
+                Err(e) => {
+                    self.cmd_failure(g, src_eid, e);
+                    return;
+                }
+            },
+            Some(["facing", x, y, z]) => parse_vec3(&[x, y, z], src, true).map(|p| (p, None)),
+            _ => None,
+        };
+        let rot = if rest.len() >= 5 && look.is_none() {
             let parse = |s: &str, base: f32| -> Option<f32> {
                 if let Some(r) = s.strip_prefix('~') {
                     Some(base + if r.is_empty() { 0.0 } else { r.parse::<f32>().ok()? })
@@ -351,7 +385,11 @@ impl TenantRuntime {
         };
         for t in &targets {
             self.teleport_entity_locked(g, t, pos, rot, rel);
+            if let Some((to, at)) = look {
+                self.look_at(g, t.eid, src.eyes, to, at);
+            }
         }
+        g.result = Some(targets.len() as i32);
         let msg = if targets.len() == 1 {
             Text::tr(
                 "commands.teleport.success.location.single",
@@ -395,6 +433,7 @@ impl TenantRuntime {
                 _ => self.discard_entity_locked(g, t),
             }
         }
+        g.result = Some(n as i32);
         let msg = if n == 1 {
             Text::tr("commands.kill.success.single", vec![single_name])
         } else {
@@ -457,33 +496,13 @@ impl TenantRuntime {
                 None => return,
             },
         };
-        // Item predicate: item id or #tag (components ignored for now).
-        let pred: Box<dyn Fn(&ItemStack) -> bool> = match a.get(1) {
-            None => Box::new(|_| true),
-            Some(spec) => {
-                let base = spec.split(['[', '{']).next().unwrap_or(spec);
-                if base == "*" {
-                    Box::new(|_| true)
-                } else if let Some(tag) = base.strip_prefix('#') {
-                    let tag = tag.strip_prefix("minecraft:").unwrap_or(tag);
-                    match atomic_data::generated::tags::ITEM_TAG_NAMES.iter().find(|(n, _)| *n == tag) {
-                        Some(&(_, tid)) => Box::new(move |s: &ItemStack| atomic_data::item_has_tag(tid, s.item_id as u16)),
-                        None => {
-                            self.cmd_failure(g, src_eid, Text::tr("arguments.item.tag.unknown", vec![Text::lit(tag)]));
-                            return;
-                        }
-                    }
-                } else {
-                    let name = base.strip_prefix("minecraft:").unwrap_or(base);
-                    match atomic_data::item_id_by_name(name) {
-                        Some(id) => Box::new(move |s: &ItemStack| s.item_id == id as i32),
-                        None => {
-                            self.cmd_failure(g, src_eid, Text::tr("argument.item.id.invalid", vec![Text::lit(name)]));
-                            return;
-                        }
-                    }
-                }
-            }
+        let pred = match a.get(1) {
+            None => super::cmd_execute::item_predicate("*"),
+            Some(spec) => super::cmd_execute::item_predicate(spec),
+        };
+        let Some(pred) = pred else {
+            self.cmd_failure(g, src_eid, syntax_error(Text::tr("command.unknown.command", vec![]), line, line.len()));
+            return;
         };
         let max: i32 = match a.get(2) {
             None => -1,
@@ -520,7 +539,8 @@ impl TenantRuntime {
                     }
                 }
             };
-            for i in 5..inv.slots.len() {
+            // The hotbar comes first and what is worn last.
+            for i in (36..45).chain(9..36).chain([8, 7, 6, 5, 45]) {
                 if max > 0 && removed >= max {
                     break;
                 }
@@ -551,6 +571,7 @@ impl TenantRuntime {
             return;
         }
         let test = max == 0;
+        g.result = Some(total);
         let msg = match (test, targets.len() == 1) {
             (true, true) => Text::tr("commands.clear.test.single", vec![Text::lit(total.to_string()), targets[0].display_name()]),
             (true, false) => Text::tr("commands.clear.test.multiple", vec![Text::lit(total.to_string()), Text::lit(targets.len().to_string())]),
@@ -604,6 +625,7 @@ impl TenantRuntime {
                         count += 1;
                     }
                 }
+                g.result = Some(count as i32).filter(|n| *n > 0);
                 match (specific, count) {
                     (None, 0) => self.cmd_failure(g, src_eid, Text::tr("commands.effect.clear.everything.failed", vec![])),
                     (Some(_), 0) => self.cmd_failure(g, src_eid, Text::tr("commands.effect.clear.specific.failed", vec![])),
@@ -673,6 +695,7 @@ impl TenantRuntime {
                     self.cmd_failure(g, src_eid, Text::tr("commands.effect.give.failed", vec![]));
                     return;
                 }
+                g.result = Some(applied as i32);
                 let ename = Text::tr(format!("effect.minecraft.{}", def.name), vec![]);
                 let secs = Text::lit((duration / 20).to_string());
                 let msg = if targets.len() == 1 {
@@ -724,6 +747,7 @@ impl TenantRuntime {
                 p.vitals.xp_level
             };
             let name = targets[0].display_name();
+            g.result = Some(v);
             self.cmd_success(g, src_eid, Text::tr(format!("commands.experience.query.{unit}"), vec![name, Text::lit(v.to_string())]), false);
             return;
         }
@@ -753,6 +777,7 @@ impl TenantRuntime {
             if targets.len() == 1 { "single" } else { "multiple" }
         );
         let who = if targets.len() == 1 { targets[0].display_name() } else { Text::lit(targets.len().to_string()) };
+        g.result = Some(targets.len() as i32);
         self.cmd_success(g, src_eid, Text::tr(key, vec![Text::lit(amount.to_string()), who]), true);
     }
 

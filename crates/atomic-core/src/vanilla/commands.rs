@@ -106,6 +106,7 @@ impl TenantRuntime {
     /// `CommandSourceStack.sendSuccess(message, broadcastToAdmins)` for a player source.
     pub fn cmd_success(&self, g: &mut TenantInner, src: i32, msg: Text, broadcast: bool) {
         let comp = self.compression;
+        g.outcome = (true, g.result.take().unwrap_or(1));
         let feedback = g.gamerules.get_bool(rule::SEND_COMMAND_FEEDBACK);
         if !feedback {
             return;
@@ -191,9 +192,10 @@ impl TenantRuntime {
             "weather" => self.cmd_weather(g, src, line, &args),
             "data" | "summon" => return self.vanilla_data_command(g, src, line, root, &args, interner),
             "setblock" | "fill" | "clone" => return self.vanilla_world_command(g, src, line, root, &args, interner),
-            "give" | "item" | "enchant" => return self.vanilla_item_command(g, src, line, root, &args, interner),
+            "give" => return self.vanilla_item_command(g, src, line, root, &args, interner),
             "execute" | "say" => return self.vanilla_execute_command(g, src, line, root, &args, interner),
             "attribute" | "damage" | "scoreboard" => return self.vanilla_misc_command(g, src, line, root, &args, interner),
+            _ if self.more_command(g, src, line, root, &args, interner) => {}
             _ if self.admin_command(g, src, line, root, &args, interner) => {}
             _ if self.place_command(g, src, line, root, &args, interner) => {}
             _ => return self.vanilla_entity_command(g, src, line, root, &args, interner),
@@ -308,7 +310,10 @@ impl TenantRuntime {
                     _ => None,
                 };
                 match v {
-                    Some(v) => self.cmd_success(g, src, Text::tr("commands.time.query", vec![int(v as i32)]), false),
+                    Some(v) => {
+                        g.result = Some(v as i32);
+                        self.cmd_success(g, src, Text::tr("commands.time.query", vec![int(v as i32)]), false)
+                    }
                     None => self.unknown_or_incomplete(g, src, line, line.len()),
                 }
             }
@@ -324,6 +329,7 @@ impl TenantRuntime {
                     Some(v) => {
                         g.meta.time_of_day = v as i64;
                         self.sync_time(g);
+                        g.result = Some(day_time(g));
                         self.cmd_success(g, src, Text::tr("commands.time.set", vec![int(v)]), true);
                     }
                     None => self.unknown_or_incomplete(g, src, line, line.len()),
@@ -334,6 +340,7 @@ impl TenantRuntime {
                     g.meta.time_of_day += v as i64;
                     self.sync_time(g);
                     let dt = day_time(g);
+                    g.result = Some(dt);
                     self.cmd_success(g, src, Text::tr("commands.time.set", vec![int(dt)]), true);
                 }
                 None => self.unknown_or_incomplete(g, src, line, line.len()),
@@ -351,6 +358,7 @@ impl TenantRuntime {
         match a {
             [_] => {
                 let v = g.gamerules.display(idx);
+                g.result = Some(v.parse().unwrap_or((v == "true") as i32));
                 self.cmd_success(g, src, Text::tr("commands.gamerule.query", vec![Text::lit(name), Text::lit(v)]), false);
             }
             [_, raw] => {
@@ -372,6 +380,7 @@ impl TenantRuntime {
                     self.sync_time(g);
                 }
                 let v = g.gamerules.display(idx);
+                g.result = Some(v.parse().unwrap_or((v == "true") as i32));
                 self.cmd_success(g, src, Text::tr("commands.gamerule.set", vec![Text::lit(name), Text::lit(v)]), true);
             }
             _ => self.unknown_or_incomplete(g, src, line, line.len()),
@@ -382,6 +391,7 @@ impl TenantRuntime {
         match a {
             [] => {
                 let d = g.settings.difficulty;
+                g.result = Some(d as i32);
                 self.cmd_success(g, src, Text::tr("commands.difficulty.query", vec![difficulty_display(d)]), false);
             }
             [k] => match difficulty_from_key(k) {
@@ -394,6 +404,7 @@ impl TenantRuntime {
                     for p in g.players.values() {
                         let _ = p.tx.try_send(pkt.clone());
                     }
+                    g.result = Some(0);
                     self.cmd_success(g, src, Text::tr("commands.difficulty.success", vec![difficulty_display(d)]), true);
                 }
                 None => self.unknown_or_incomplete(g, src, line, line.len()),

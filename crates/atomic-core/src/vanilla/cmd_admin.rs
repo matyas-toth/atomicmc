@@ -38,7 +38,7 @@ fn jf(v: f32) -> String {
 }
 
 /// `ComponentUtils.formatList`
-fn list(items: Vec<Text>) -> Text {
+pub fn format_list(items: Vec<Text>) -> Text {
     if items.len() == 1 {
         return items.into_iter().next().unwrap();
     }
@@ -54,7 +54,7 @@ fn list(items: Vec<Text>) -> Text {
 
 fn sorted(mut names: Vec<String>) -> Text {
     names.sort();
-    list(names.into_iter().map(Text::lit).collect())
+    format_list(names.into_iter().map(Text::lit).collect())
 }
 
 struct Cmd<'a> {
@@ -80,6 +80,7 @@ impl Cmd<'_> {
     fn counted(&mut self, key: &str, mut args: Vec<Text>, l: &[EntityView], all: bool) -> Done {
         let (kind, last) = if let [one] = l { ("single", one.display_name()) } else { ("multiple", n(l.len())) };
         args.push(last);
+        self.g.result = self.g.result.or(Some(l.len() as i32));
         self.ok(&format!("{key}.{kind}"), args, all)
     }
 
@@ -132,6 +133,7 @@ impl Cmd<'_> {
                         Some(s) => self.g.world.loot.with(s, |r| r.next_int(span)),
                         None => self.g.world.rand_int(span as u32) as i32,
                     };
+                self.g.result = Some(v);
                 if *kind == "value" {
                     return self.ok("commands.random.sample.success", vec![n(v)], false);
                 }
@@ -171,25 +173,19 @@ impl Cmd<'_> {
             let add = *op == "add";
             let mut changed = 0;
             for t in &l {
-                let Some(tags) = self.rt.tags_mut(self.g, t) else { continue };
-                let has = tags.iter().any(|x| x == name);
-                if add && !has && tags.len() < 1024 {
-                    tags.push(name.to_string());
-                    changed += 1;
-                } else if !add && has {
-                    tags.retain(|x| x != name);
-                    changed += 1;
-                }
+                changed += self.rt.change_tag(self.g, t, name, add) as i32;
             }
             if changed == 0 {
                 return self.fail(&format!("commands.tag.{op}.failed"), vec![]);
             }
+            self.g.result = Some(changed);
             return self.counted(&format!("commands.tag.{op}.success"), vec![Text::lit(*name)], &l, true);
         }
         let mut tags: Vec<String> = l.iter().flat_map(|e| e.tags.clone()).collect();
         tags.sort();
         tags.dedup();
         let count = n(tags.len());
+        self.g.result = Some(tags.len() as i32);
         match (&l[..], tags.is_empty()) {
             ([one], true) => self.ok("commands.tag.list.single.empty", vec![one.display_name()], false),
             ([one], false) => self.ok("commands.tag.list.single.success", vec![one.display_name(), count, sorted(tags)], false),
@@ -266,7 +262,8 @@ impl Cmd<'_> {
         let names = l.iter().map(|(_, name, u)| {
             if a.is_empty() { Text::lit(name.clone()) } else { Text::tr("commands.list.nameAndId", vec![Text::lit(name.clone()), n(u)]) }
         });
-        let args = vec![n(l.len()), n(self.g.meta.max_players), list(names.collect())];
+        let args = vec![n(l.len()), n(self.g.meta.max_players), format_list(names.collect())];
+        self.g.result = Some(l.len() as i32);
         self.ok("commands.list.players", args, false)
     }
 
@@ -590,10 +587,11 @@ impl Cmd<'_> {
                 let b = &self.g.state.bars;
                 let ids: Vec<&str> = b.iter().map(|b| b.id.as_str()).collect();
                 let l: Vec<Text> = location_order(&ids).into_iter().map(|i| b[i].shown()).collect();
+                self.g.result = Some(l.len() as i32);
                 if l.is_empty() {
                     return self.ok("commands.bossbar.list.bars.none", vec![], false);
                 }
-                return self.ok("commands.bossbar.list.bars.some", vec![n(l.len()), list(l)], false);
+                return self.ok("commands.bossbar.list.bars.some", vec![n(l.len()), format_list(l)], false);
             }
             ["add", name, text @ ..] => {
                 let (_, c) = self.text_arg(text)?;
@@ -614,6 +612,7 @@ impl Cmd<'_> {
                 };
                 let shown = bar.shown();
                 self.g.state.bars.push(bar);
+                self.g.result = Some(self.g.state.bars.len() as i32);
                 self.g.survival_dirty = true;
                 return self.ok("commands.bossbar.create.success", vec![shown], true);
             }
@@ -633,21 +632,27 @@ impl Cmd<'_> {
         match (*op, rest) {
             ("remove", []) => {
                 self.g.state.bars.remove(i);
+                self.g.result = Some(self.g.state.bars.len() as i32);
                 let p = bar.packet(1, comp);
                 seen.iter().for_each(|s| self.send(s.0, &p));
                 self.ok("commands.bossbar.remove.success", vec![shown], true)
             }
-            ("get", ["value"]) => self.ok("commands.bossbar.get.value", vec![shown, n(bar.value)], true),
-            ("get", ["max"]) => self.ok("commands.bossbar.get.max", vec![shown, n(bar.max)], true),
+            ("get", [what @ ("value" | "max")]) => {
+                let v = if *what == "max" { bar.max } else { bar.value };
+                self.g.result = Some(v);
+                self.ok(&format!("commands.bossbar.get.{what}"), vec![shown, n(v)], true)
+            }
             ("get", ["visible"]) => {
                 let key = if bar.visible { "visible" } else { "hidden" };
+                self.g.result = Some(bar.visible as i32);
                 self.ok(&format!("commands.bossbar.get.visible.{key}"), vec![shown], true)
             }
             ("get", ["players"]) => {
+                self.g.result = Some(seen.len() as i32);
                 if seen.is_empty() {
                     return self.ok("commands.bossbar.get.players.none", vec![shown], true);
                 }
-                let names = list(seen.iter().map(|s| Text::lit(s.1.clone())).collect());
+                let names = format_list(seen.iter().map(|s| Text::lit(s.1.clone())).collect());
                 self.ok("commands.bossbar.get.players.some", vec![shown, n(seen.len()), names], true)
             }
             ("set", [what, v @ ..]) => {
@@ -722,7 +727,7 @@ impl Cmd<'_> {
                         if l.is_empty() {
                             return self.ok("commands.bossbar.set.players.success.none", vec![shown], true);
                         }
-                        let names = list(l.iter().map(|e| e.display_name()).collect());
+                        let names = format_list(l.iter().map(|e| e.display_name()).collect());
                         return self.ok("commands.bossbar.set.players.success.some", vec![shown, n(l.len()), names], true);
                     }
                     _ => return None,
@@ -777,7 +782,7 @@ impl Cmd<'_> {
                 if l.is_empty() {
                     return self.ok("commands.team.list.teams.empty", vec![], false);
                 }
-                self.ok("commands.team.list.teams.success", vec![n(l.len()), list(l)], false)
+                self.ok("commands.team.list.teams.success", vec![n(l.len()), format_list(l)], false)
             }
             ["add", name, text @ ..] => {
                 let shown = if text.is_empty() { None } else { Some(self.text_arg(text)?.1) };
@@ -1111,29 +1116,32 @@ impl Cmd<'_> {
         };
         let Some(l) = self.targets(who, Want::SingleEntity) else { return Some(()) };
         let e = &l[0];
-        let (yaw, pitch) = match rest {
+        match rest {
             ["facing", "entity", t, anchor @ ..] if anchor.len() < 2 => {
                 let Some(t) = self.targets(t, Want::SingleEntity) else { return Some(()) };
                 let eyes = anchor.first() == Some(&"eyes");
-                let eye = |e: &EntityView| super::entity_data::VANILLA_ENTITY_TYPES.iter().find(|t| t.name == e.type_name).map_or(0.0, |t| t.eye_height as f64);
-                let to = (t[0].pos.0, t[0].pos.1 + if eyes { eye(&t[0]) } else { 0.0 }, t[0].pos.2);
-                facing(e.pos, to)
+                let up = if eyes { self.g.eye_height(&t[0]) } else { 0.0 };
+                self.rt.look_at(self.g, e.eid, self.src.eyes, (t[0].pos.0, t[0].pos.1 + up, t[0].pos.2), Some((t[0].eid, eyes)));
             }
-            ["facing", x, y, z] => facing(e.pos, parse_vec3(&[x, y, z], &self.src, true)?),
-            [y, p] => (rot(y, self.src.rot.0)?, rot(p, self.src.rot.1)?),
+            ["facing", x, y, z] => {
+                let to = parse_vec3(&[x, y, z], &self.src, true)?;
+                self.rt.look_at(self.g, e.eid, self.src.eyes, to, None);
+            }
+            [y, p] => {
+                let (yaw, pitch) = (rot(y, self.src.rot.0)?, rot(p, self.src.rot.1)?);
+                let turned = (crate::mob::wrap_degrees(yaw), crate::mob::wrap_degrees(pitch).clamp(-90.0, 90.0));
+                match self.g.players.get(&e.eid) {
+                    // ServerPlayer.forceSetRotation: clients turn themselves
+                    Some(p) => {
+                        let _ = p.tx.try_send(build_packet(play_cb::PLAYER_ROTATION, self.rt.compression(), |w| {
+                            w.write_f32(yaw);
+                            w.write_f32(pitch);
+                        }));
+                    }
+                    None => self.rt.teleport_entity_locked(self.g, e, e.pos, Some(turned), 0),
+                }
+            }
             _ => return None,
-        };
-        let (yaw, pitch) = (crate::mob::wrap_degrees(yaw), crate::mob::wrap_degrees(pitch).clamp(-90.0, 90.0));
-        // Entity.forceSetRotation
-        match self.g.players.get_mut(&e.eid) {
-            Some(p) => {
-                (p.yaw, p.pitch) = (yaw, pitch);
-                let _ = p.tx.try_send(build_packet(play_cb::PLAYER_ROTATION, self.rt.compression(), |w| {
-                    w.write_f32(yaw);
-                    w.write_f32(pitch);
-                }));
-            }
-            None => self.rt.teleport_entity_locked(self.g, e, e.pos, Some((yaw, pitch)), 0),
         }
         self.ok("commands.rotate.success", vec![e.display_name()], true)
     }
@@ -1187,9 +1195,17 @@ impl Cmd<'_> {
                 let Some(l) = names(self, who) else { return Some(()) };
                 let mut any = false;
                 for name in l {
-                    let has = self.g.access.ops.iter().any(|w| w.name.eq_ignore_ascii_case(&name));
+                    // Without a list everybody is an operator.
+                    let has = self.g.access.ops.iter().any(|w| w.name.eq_ignore_ascii_case(&name))
+                        || root == "op" && self.g.access.ops.is_empty() && self.g.players.values().any(|p| p.username.eq_ignore_ascii_case(&name));
                     if has == (root == "op") {
                         continue;
+                    }
+                    if self.g.access.ops.is_empty() && root == "op" {
+                        // Whoever gives out the first one keeps what everybody had until now.
+                        if let Some(me) = self.g.players.get(&self.eid).map(|p| p.username.clone()) {
+                            self.g.access.ops.push(OpEntry { name: me, level: 4, added_at: now });
+                        }
                     }
                     if has {
                         self.g.access.ops.retain(|w| !w.name.eq_ignore_ascii_case(&name));
@@ -1233,8 +1249,11 @@ impl Cmd<'_> {
                 self.g.access_dirty = true;
                 self.ok("commands.pardon.success", vec![Text::lit(*who)], true)
             }
-            ("banlist", [] | ["players"]) => {
-                let l = self.g.access.banned.clone();
+            ("banlist", what @ ([] | ["players"] | ["ips"])) => {
+                let mut l = if what.first() == Some(&"ips") { Vec::new() } else { self.g.access.banned.clone() };
+                if what.first() != Some(&"players") {
+                    l.extend(self.g.access.banned_ips.iter().cloned());
+                }
                 if l.is_empty() {
                     return self.ok("commands.banlist.none", vec![], false);
                 }
@@ -1244,7 +1263,6 @@ impl Cmd<'_> {
                 }
                 Some(())
             }
-            ("banlist", ["ips"]) => self.ok("commands.banlist.none", vec![], false),
             ("kick", [who, reason @ ..]) => {
                 let Ok(l) = self.players(who) else { return Some(()) };
                 let why = if reason.is_empty() { Text::tr("multiplayer.disconnect.kicked", vec![]) } else { Text::lit(reason.join(" ")) };
@@ -1272,31 +1290,23 @@ impl Cmd<'_> {
             ["add" | "set", v] => v.parse().ok()?,
             _ => return None,
         };
-        let Some(o) = self.g.scoreboard.objectives.iter().find(|o| o.0 == *name).cloned() else {
+        let Some(o) = self.g.scoreboard.objective(name).cloned() else {
             return self.fail("arguments.objective.notFound", vec![Text::lit(*name)]);
         };
-        if o.1 != "trigger" {
+        if o.criteria != "trigger" {
             return self.fail("commands.trigger.failed.invalid", vec![]);
         }
         let who = self.g.players.get(&self.eid).map(|p| p.username.clone()).unwrap_or_default();
-        if !self.g.scoreboard.enabled.remove(&(who.clone(), o.0.clone())) {
+        if !self.g.scoreboard.score_mut(&who, name).is_some_and(|s| std::mem::take(&mut s.enabled)) {
             return self.fail("commands.trigger.failed.unprimed", vec![]);
         }
-        let score = self.g.scoreboard.scores.entry((who, o.0.clone())).or_insert(0);
-        let shown = Text::tr("chat.square_brackets", vec![Text::lit(o.2)]);
+        let add = rest.first() != Some(&"set");
+        let now = self.rt.set_score(self.g, &who, name, |old| if add { old.wrapping_add(v) } else { v });
+        self.g.result = Some(now);
         match rest {
-            [] => {
-                *score += 1;
-                self.ok("commands.trigger.simple.success", vec![shown], true)
-            }
-            ["add", _] => {
-                *score += v;
-                self.ok("commands.trigger.add.success", vec![shown, n(v)], true)
-            }
-            _ => {
-                *score = v;
-                self.ok("commands.trigger.set.success", vec![shown, n(v)], true)
-            }
+            [] => self.ok("commands.trigger.simple.success", vec![o.shown()], true),
+            ["add", _] => self.ok("commands.trigger.add.success", vec![o.shown(), n(v)], true),
+            _ => self.ok("commands.trigger.set.success", vec![o.shown(), n(v)], true),
         }
     }
 
@@ -1348,13 +1358,6 @@ impl Cmd<'_> {
 }
 
 /// `Entity.lookAt`
-fn facing(from: (f64, f64, f64), to: (f64, f64, f64)) -> (f32, f32) {
-    let (dx, dy, dz) = (to.0 - from.0, to.1 - from.1, to.2 - from.2);
-    let h = (dx * dx + dz * dz).sqrt();
-    let deg = 180.0 / std::f32::consts::PI as f64;
-    (crate::mob::wrap_degrees((dz.atan2(dx) * deg) as f32 - 90.0), crate::mob::wrap_degrees(-(dy.atan2(h) * deg) as f32))
-}
-
 pub fn particle_id(name: &str) -> Option<i32> {
     PARTICLES.iter().position(|p| *p == name).map(|i| i as i32)
 }
@@ -1406,6 +1409,10 @@ fn particle_options(name: &str, o: Option<&super::nbt::Compound>) -> Option<Vec<
     Some(w.into_bytes())
 }
 
+pub fn particle_exists(name: &str) -> bool {
+    PARTICLES.contains(&name)
+}
+
 /// `minecraft:particle_type` in registry order.
 const PARTICLES: [&str; 114] = [
     "angry_villager", "block", "block_marker", "bubble", "cloud", "crit", "damage_indicator", "dragon_breath", "dripping_lava",
@@ -1436,6 +1443,7 @@ impl TenantRuntime {
             "setworldspawn" => c.setworldspawn(a),
             "seed" if a.is_empty() => {
                 let seed = c.g.meta.seed as i64;
+                c.g.result = Some(seed as i32);
                 c.ok("commands.seed.success", vec![Text::tr("chat.square_brackets", vec![n(seed)])], false)
             }
             "list" => c.list_players(a),
@@ -1462,7 +1470,6 @@ impl TenantRuntime {
                 c.g.survival_dirty = true;
                 c.ok("commands.save.success", vec![], true)
             }
-            "save-on" => c.fail("commands.save.alreadyOn", vec![]),
             "setidletimeout" => match a {
                 [v] => v.parse::<i32>().ok().filter(|v| *v >= 0).and_then(|v| {
                     c.g.state.idle_timeout = v;
@@ -1488,12 +1495,32 @@ impl TenantRuntime {
         true
     }
 
-    /// Scoreboard tags of any entity.
-    fn tags_mut<'a>(&self, g: &'a mut TenantInner, e: &EntityView) -> Option<&'a mut Vec<String>> {
+    /// `Entity.addTag` and `removeTag`
+    pub(crate) fn change_tag(&self, g: &mut TenantInner, e: &EntityView, name: &str, add: bool) -> bool {
+        let change = |tags: &mut Vec<String>| {
+            let has = tags.iter().any(|x| x == name);
+            if has == add || add && tags.len() >= 1024 {
+                return false;
+            }
+            if add {
+                tags.push(name.to_string());
+            } else {
+                tags.retain(|x| x != name);
+            }
+            true
+        };
         match e.kind {
-            EntityKind::Player => g.players.get_mut(&e.eid).map(|p| &mut p.tags),
-            EntityKind::Mob => g.mobs.iter_mut().find(|m| m.entity_id == e.eid).map(|m| &mut m.ext_mut().tags),
-            _ => None,
+            EntityKind::Player => g.players.get_mut(&e.eid).is_some_and(|p| change(&mut p.tags)),
+            EntityKind::Mob => g.mobs.iter_mut().find(|m| m.entity_id == e.eid).is_some_and(|m| change(&mut m.ext_mut().tags)),
+            _ => {
+                let mut tags = e.tags.clone();
+                let done = change(&mut tags);
+                if done {
+                    let x = g.extras.entry(e.eid).or_default();
+                    x.put("Tags", Tag::List(tags.into_iter().map(Tag::String).collect()));
+                }
+                done
+            }
         }
     }
 
@@ -1515,10 +1542,29 @@ impl TenantRuntime {
     }
 
     /// Teams, boss bars and the border for a player who just joined.
+    /// `execute store ... bossbar`
+    pub(crate) fn set_bar(&self, g: &mut TenantInner, id: &str, v: i32, max: bool) {
+        let comp = self.compression();
+        let Some(b) = g.state.bars.iter_mut().find(|b| b.id == id) else { return };
+        if max {
+            b.max = v;
+        } else {
+            b.value = v;
+        }
+        let (pkt, who) = (b.packet(2, comp), b.players.clone());
+        if b.visible {
+            for p in g.players.values().filter(|p| who.contains(&p.uuid)) {
+                let _ = p.tx.try_send(pkt.clone());
+            }
+        }
+        g.survival_dirty = true;
+    }
+
     pub(crate) fn join_state_packets(&self, g: &TenantInner, uuid: Uuid) -> Vec<bytes::Bytes> {
         let comp = self.compression();
         let mut out: Vec<bytes::Bytes> = g.state.teams.iter().map(|t| t.packet(0, &t.members, comp)).collect();
         out.extend(g.state.bars.iter().filter(|b| b.visible && b.players.contains(&uuid)).map(|b| b.packet(0, comp)));
+        out.extend(g.scoreboard.join_packets(comp));
         out.push(g.state.border.unwrap_or_default().initialize(comp));
         out
     }
