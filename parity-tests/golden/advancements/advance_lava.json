@@ -1,0 +1,138 @@
+{
+  "category": "advancements",
+  "checks": {
+    "step_0": {
+      "kind": "exact",
+      "value": [
+        [
+          "chat",
+          {
+            "translate": "chat.type.advancement.task",
+            "with": [
+              {
+                "click_event": {
+                  "action": "suggest_command",
+                  "command": "/tell OracleA"
+                },
+                "hover_event": {
+                  "action": "show_entity",
+                  "id": "minecraft:player",
+                  "name": "OracleA"
+                },
+                "insertion": "OracleA",
+                "text": "OracleA"
+              },
+              {
+                "color": "green",
+                "translate": "chat.square_brackets",
+                "with": [
+                  {
+                    "hover_event": {
+                      "action": "show_text",
+                      "value": {
+                        "color": "green",
+                        "extra": [
+                          "",
+                          {
+                            "translate": "advancements.story.lava_bucket.description"
+                          }
+                        ],
+                        "translate": "advancements.story.lava_bucket.title"
+                      }
+                    },
+                    "translate": "advancements.story.lava_bucket.title"
+                  }
+                ]
+              }
+            ]
+          },
+          false
+        ],
+        [
+          "update_advancements",
+          false,
+          {
+            "minecraft:story/enter_the_nether": [
+              "011d6d696e6563726166743a73746f72792f666f726d5f6f6273696469616e",
+              "010a0800097472616e736c6174650029616476616e63656d656e74732e73746f72792e656e7465725f7468655f6e65746865722e7469746c65000a0800097472616e736c617465002f616476616e63656d656e74732e73746f72792e656e7465725f7468655f6e65746865722e6465736372697074696f6e0001d7060000000000000240c0000000000000",
+              "01010e656e74657265645f6e6574686572",
+              "01"
+            ],
+            "minecraft:story/form_obsidian": [
+              "011b6d696e6563726166743a73746f72792f6c6176615f6275636b6574",
+              "010a0800097472616e736c6174650026616476616e63656d656e74732e73746f72792e666f726d5f6f6273696469616e2e7469746c65000a0800097472616e736c617465002c616476616e63656d656e74732e73746f72792e666f726d5f6f6273696469616e2e6465736372697074696f6e0001b5020000000000000240a0000000000000",
+              "0101086f6273696469616e",
+              "01"
+            ],
+            "minecraft:story/lava_bucket": [
+              "011a6d696e6563726166743a73746f72792f736d656c745f69726f6e",
+              "010a0800097472616e736c6174650024616476616e63656d656e74732e73746f72792e6c6176615f6275636b65742e7469746c65000a0800097472616e736c617465002a616476616e63656d656e74732e73746f72792e6c6176615f6275636b65742e6465736372697074696f6e0001c907000000000000024080000000000000",
+              "01010b6c6176615f6275636b6574",
+              "01"
+            ],
+            "minecraft:story/mine_stone": [
+              "01146d696e6563726166743a73746f72792f726f6f74",
+              "010a0800097472616e736c6174650023616476616e63656d656e74732e73746f72792e6d696e655f73746f6e652e7469746c65000a0800097472616e736c6174650029616476616e63656d656e74732e73746f72792e6d696e655f73746f6e652e6465736372697074696f6e0001ed06000000000000023f80000000000000",
+              "0101096765745f73746f6e65",
+              "01"
+            ],
+            "minecraft:story/root": [
+              "00",
+              "010a0800097472616e736c617465001d616476616e63656d656e74732e73746f72792e726f6f742e7469746c65000a0800097472616e736c6174650023616476616e63656d656e74732e73746f72792e726f6f742e6465736372697074696f6e00011b000000000000012c6d696e6563726166743a6775692f616476616e63656d656e74732f6261636b67726f756e64732f73746f6e650000000000000000",
+              "01010e6372616674696e675f7461626c65",
+              "01"
+            ],
+            "minecraft:story/smelt_iron": [
+              "011d6d696e6563726166743a73746f72792f757067726164655f746f6f6c73",
+              "010a0800097472616e736c6174650023616476616e63656d656e74732e73746f72792e736d656c745f69726f6e2e7469746c65000a0800097472616e736c6174650029616476616e63656d656e74732e73746f72792e736d656c745f69726f6e2e6465736372697074696f6e0001e406000000000000024040000000000000",
+              "01010469726f6e",
+              "01"
+            ],
+            "minecraft:story/upgrade_tools": [
+              "011a6d696e6563726166743a73746f72792f6d696e655f73746f6e65",
+              "010a0800097472616e736c6174650026616476616e63656d656e74732e73746f72792e757067726164655f746f6f6c732e7469746c65000a0800097472616e736c617465002c616476616e63656d656e74732e73746f72792e757067726164655f746f6f6c732e6465736372697074696f6e0001f206000000000000024000000000000000",
+              "01010d73746f6e655f7069636b617865",
+              "01"
+            ]
+          },
+          [],
+          {
+            "minecraft:story/enter_the_nether": {
+              "entered_nether": false
+            },
+            "minecraft:story/form_obsidian": {
+              "obsidian": false
+            },
+            "minecraft:story/lava_bucket": {
+              "lava_bucket": true
+            },
+            "minecraft:story/mine_stone": {
+              "get_stone": false
+            },
+            "minecraft:story/root": {
+              "crafting_table": false
+            },
+            "minecraft:story/smelt_iron": {
+              "iron": false
+            },
+            "minecraft:story/upgrade_tools": {
+              "stone_pickaxe": false
+            }
+          },
+          true
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "00ce4cf12ebc8eae57acc508804381873722364decf3f87fc98e1fe079cc3e45",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T15:36:16.914075+00:00",
+  "scenario_id": "advance_lava",
+  "scenario_sha256": "270d9a52a18b38d82150bcb3e1821dfbbe05e3305cfaa40f3b1c3a0f7eb44087",
+  "schema_version": 1
+}

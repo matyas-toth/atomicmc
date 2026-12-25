@@ -1,0 +1,91 @@
+{
+  "category": "recipes",
+  "checks": {
+    "book_copy": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 1b, id: \"minecraft:writable_book\", count: 1}, {Slot: 2b, id: \"minecraft:writable_book\", count: 1}])"
+        ],
+        "made": [
+          "commands.data.entity.query(item.minecraft.written_book, {id: \"minecraft:written_book\", count: 1, components: {\"minecraft:written_book_content\": {pages: [{raw: \"one\"}, {raw: \"two\"}], author: \"A\", title: {raw: \"T\"}}}})",
+          "commands.data.entity.query(item.minecraft.written_book, {id: \"minecraft:written_book\", count: 2, components: {\"minecraft:written_book_content\": {pages: [{raw: \"one\"}, {raw: \"two\"}], generation: 1, author: \"A\", title: {raw: \"T\"}}}})"
+        ]
+      }
+    },
+    "book_copy_of_copy": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 1b, id: \"minecraft:writable_book\", count: 1}])"
+        ],
+        "made": [
+          "commands.data.entity.query(item.minecraft.written_book, {id: \"minecraft:written_book\", count: 1, components: {\"minecraft:written_book_content\": {pages: [{raw: \"one\"}, {raw: \"two\"}], generation: 1, author: \"A\", title: {raw: \"T\"}}}})",
+          "commands.data.entity.query(item.minecraft.written_book, {id: \"minecraft:written_book\", count: 1, components: {\"minecraft:written_book_content\": {pages: [{raw: \"one\"}, {raw: \"two\"}], generation: 2, author: \"A\", title: {raw: \"T\"}}}})"
+        ]
+      }
+    },
+    "book_copy_too_old": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 0b, id: \"minecraft:written_book\", count: 1, components: {\"minecraft:written_book_content\": {pages: [{raw: \"one\"}, {raw: \"two\"}], generation: 2, author: \"A\", title: {raw: \"T\"}}}}, {Slot: 1b, id: \"minecraft:writable_book\", count: 2}])"
+        ],
+        "made": []
+      }
+    },
+    "rocket": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 0b, id: \"minecraft:paper\", count: 1}, {Slot: 1b, id: \"minecraft:gunpowder\", count: 1}])"
+        ],
+        "made": [
+          "commands.data.entity.query(item.minecraft.firework_rocket, {id: \"minecraft:firework_rocket\", count: 3})"
+        ]
+      }
+    },
+    "rocket_long": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 0b, id: \"minecraft:paper\", count: 1}, {Slot: 1b, id: \"minecraft:gunpowder\", count: 1}, {Slot: 2b, id: \"minecraft:gunpowder\", count: 1}, {Slot: 3b, id: \"minecraft:gunpowder\", count: 1}])"
+        ],
+        "made": [
+          "commands.data.entity.query(item.minecraft.firework_rocket, {id: \"minecraft:firework_rocket\", count: 3, components: {\"minecraft:fireworks\": {flight_duration: 3b}}})"
+        ]
+      }
+    },
+    "rocket_star": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 0b, id: \"minecraft:paper\", count: 1}, {Slot: 1b, id: \"minecraft:gunpowder\", count: 1}])"
+        ],
+        "made": [
+          "commands.data.entity.query(item.minecraft.firework_rocket, {id: \"minecraft:firework_rocket\", count: 3, components: {\"minecraft:fireworks\": {explosions: [{shape: \"star\", colors: [255]}, {shape: \"star\", colors: [255]}], flight_duration: 1b}}})"
+        ]
+      }
+    },
+    "rocket_too_long": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 0b, id: \"minecraft:paper\", count: 2}, {Slot: 1b, id: \"minecraft:gunpowder\", count: 2}, {Slot: 2b, id: \"minecraft:gunpowder\", count: 2}, {Slot: 3b, id: \"minecraft:gunpowder\", count: 2}, {Slot: 4b, id: \"minecraft:gunpowder\", count: 2}])"
+        ],
+        "made": []
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "ab4d991f46fb4c4e89533916d73a69f2318566dda5bc02b75e494c3eec152725",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T15:36:16.858843+00:00",
+  "scenario_id": "craft_special_1",
+  "scenario_sha256": "b91e4f8adefb187af66587f1579191fb199fe7c13f9c983526b56e7e81d46758",
+  "schema_version": 1
+}

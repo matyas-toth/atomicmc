@@ -1,0 +1,1282 @@
+{
+  "category": "advancements",
+  "checks": {
+    "closed": {
+      "kind": "exact",
+      "value": {}
+    },
+    "experience": {
+      "kind": "exact",
+      "value": {
+        "said": [
+          "chat.type.advancement.challenge(OracleA, chat.square_brackets(advancements.adventure.bullseye.title))",
+          "commands.advancement.grant.one.to.one.success(chat.square_brackets(advancements.adventure.bullseye.title), OracleA)"
+        ],
+        "seen": {
+          "events": [
+            [
+              "chat",
+              {
+                "translate": "chat.type.advancement.challenge",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleA"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleA"
+                    },
+                    "insertion": "OracleA",
+                    "text": "OracleA"
+                  },
+                  {
+                    "color": "dark_purple",
+                    "translate": "chat.square_brackets",
+                    "with": [
+                      {
+                        "hover_event": {
+                          "action": "show_text",
+                          "value": {
+                            "color": "dark_purple",
+                            "extra": [
+                              "",
+                              {
+                                "translate": "advancements.adventure.bullseye.description"
+                              }
+                            ],
+                            "translate": "advancements.adventure.bullseye.title"
+                          }
+                        },
+                        "translate": "advancements.adventure.bullseye.title"
+                      }
+                    ]
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "update_advancements",
+              false,
+              {
+                "minecraft:adventure/bullseye": [
+                  "011f6d696e6563726166743a616476656e747572652f73686f6f745f6172726f77",
+                  "010a0800097472616e736c6174650025616476616e63656d656e74732e616476656e747572652e62756c6c736579652e7469746c65000a0800097472616e736c617465002b616476616e63656d656e74732e616476656e747572652e62756c6c736579652e6465736372697074696f6e0001be05000001000000024040000000000000",
+                  "01010862756c6c73657965",
+                  "01"
+                ],
+                "minecraft:adventure/kill_a_mob": [
+                  "01186d696e6563726166743a616476656e747572652f726f6f74",
+                  "010a0800097472616e736c6174650027616476616e63656d656e74732e616476656e747572652e6b696c6c5f615f6d6f622e7469746c65000a0800097472616e736c617465002d616476616e63656d656e74732e616476656e747572652e6b696c6c5f615f6d6f622e6465736372697074696f6e0001fa06000000000000023f80000000000000",
+                  "01250f6d696e6563726166743a626c617a65106d696e6563726166743a626f67676564106d696e6563726166743a627265657a65156d696e6563726166743a636176655f737069646572126d696e6563726166743a637265616b696e67116d696e6563726166743a63726565706572116d696e6563726166743a64726f776e6564186d696e6563726166743a656c6465725f677561726469616e166d696e6563726166743a656e6465725f647261676f6e126d696e6563726166743a656e6465726d616e136d696e6563726166743a656e6465726d697465106d696e6563726166743a65766f6b65720f6d696e6563726166743a6768617374126d696e6563726166743a677561726469616e106d696e6563726166743a686f676c696e0e6d696e6563726166743a6875736b146d696e6563726166743a6d61676d615f63756265116d696e6563726166743a7068616e746f6d106d696e6563726166743a7069676c696e166d696e6563726166743a7069676c696e5f6272757465126d696e6563726166743a70696c6c61676572116d696e6563726166743a72617661676572116d696e6563726166743a7368756c6b6572146d696e6563726166743a73696c76657266697368126d696e6563726166743a736b656c65746f6e0f6d696e6563726166743a736c696d65106d696e6563726166743a7370696465720f6d696e6563726166743a73747261790d6d696e6563726166743a766578146d696e6563726166743a76696e64696361746f720f6d696e6563726166743a7769746368196d696e6563726166743a7769746865725f736b656c65746f6e106d696e6563726166743a776974686572106d696e6563726166743a7a6f676c696e196d696e6563726166743a7a6f6d6269655f76696c6c61676572106d696e6563726166743a7a6f6d6269651a6d696e6563726166743a7a6f6d6269666965645f7069676c696e",
+                  "01"
+                ],
+                "minecraft:adventure/shoot_arrow": [
+                  "011e6d696e6563726166743a616476656e747572652f6b696c6c5f615f6d6f62",
+                  "010a0800097472616e736c6174650028616476616e63656d656e74732e616476656e747572652e73686f6f745f6172726f772e7469746c65000a0800097472616e736c617465002e616476616e63656d656e74732e616476656e747572652e73686f6f745f6172726f772e6465736372697074696f6e0001da06000000000000024000000000000000",
+                  "01010a73686f745f6172726f77",
+                  "01"
+                ]
+              },
+              [],
+              {
+                "minecraft:adventure/bullseye": {
+                  "bullseye": true
+                },
+                "minecraft:adventure/kill_a_mob": {
+                  "minecraft:blaze": false,
+                  "minecraft:bogged": false,
+                  "minecraft:breeze": false,
+                  "minecraft:cave_spider": false,
+                  "minecraft:creaking": false,
+                  "minecraft:creeper": false,
+                  "minecraft:drowned": false,
+                  "minecraft:elder_guardian": false,
+                  "minecraft:ender_dragon": false,
+                  "minecraft:enderman": false,
+                  "minecraft:endermite": false,
+                  "minecraft:evoker": false,
+                  "minecraft:ghast": false,
+                  "minecraft:guardian": false,
+                  "minecraft:hoglin": false,
+                  "minecraft:husk": false,
+                  "minecraft:magma_cube": false,
+                  "minecraft:phantom": false,
+                  "minecraft:piglin": false,
+                  "minecraft:piglin_brute": false,
+                  "minecraft:pillager": false,
+                  "minecraft:ravager": false,
+                  "minecraft:shulker": false,
+                  "minecraft:silverfish": false,
+                  "minecraft:skeleton": false,
+                  "minecraft:slime": false,
+                  "minecraft:spider": false,
+                  "minecraft:stray": false,
+                  "minecraft:vex": false,
+                  "minecraft:vindicator": false,
+                  "minecraft:witch": false,
+                  "minecraft:wither": false,
+                  "minecraft:wither_skeleton": false,
+                  "minecraft:zoglin": false,
+                  "minecraft:zombie": false,
+                  "minecraft:zombie_villager": false,
+                  "minecraft:zombified_piglin": false
+                },
+                "minecraft:adventure/shoot_arrow": {
+                  "shot_arrow": false
+                }
+              },
+              true
+            ]
+          ]
+        }
+      }
+    },
+    "grant_again": {
+      "kind": "exact",
+      "value": {
+        "said": [
+          "commands.advancement.grant.one.to.one.failure(chat.square_brackets(advancements.story.root.title), OracleA)"
+        ],
+        "seen": {}
+      }
+    },
+    "grant_criterion": {
+      "kind": "exact",
+      "value": {
+        "said": [
+          "commands.advancement.criterionNotFound(chat.square_brackets(advancements.adventure.kill_all_mobs.title), zombie)"
+        ],
+        "seen": {}
+      }
+    },
+    "grant_criterion_again": {
+      "kind": "exact",
+      "value": {
+        "said": [
+          "commands.advancement.criterionNotFound(chat.square_brackets(advancements.adventure.kill_all_mobs.title), zombie)"
+        ],
+        "seen": {}
+      }
+    },
+    "grant_from": {
+      "kind": "exact",
+      "value": {
+        "said": [
+          "chat.type.advancement.task(OracleA, chat.square_brackets(advancements.nether.brew_potion.title))",
+          "chat.type.advancement.challenge(OracleA, chat.square_brackets(advancements.nether.all_potions.title))",
+          "chat.type.advancement.challenge(OracleA, chat.square_brackets(advancements.nether.all_effects.title))",
+          "commands.advancement.grant.many.to.one.success(3, OracleA)"
+        ],
+        "seen": {
+          "events": [
+            [
+              "chat",
+              {
+                "translate": "chat.type.advancement.challenge",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleA"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleA"
+                    },
+                    "insertion": "OracleA",
+                    "text": "OracleA"
+                  },
+                  {
+                    "color": "dark_purple",
+                    "translate": "chat.square_brackets",
+                    "with": [
+                      {
+                        "hover_event": {
+                          "action": "show_text",
+                          "value": {
+                            "color": "dark_purple",
+                            "extra": [
+                              "",
+                              {
+                                "translate": "advancements.nether.all_effects.description"
+                              }
+                            ],
+                            "translate": "advancements.nether.all_effects.title"
+                          }
+                        },
+                        "translate": "advancements.nether.all_effects.title"
+                      }
+                    ]
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "chat",
+              {
+                "translate": "chat.type.advancement.challenge",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleA"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleA"
+                    },
+                    "insertion": "OracleA",
+                    "text": "OracleA"
+                  },
+                  {
+                    "color": "dark_purple",
+                    "translate": "chat.square_brackets",
+                    "with": [
+                      {
+                        "hover_event": {
+                          "action": "show_text",
+                          "value": {
+                            "color": "dark_purple",
+                            "extra": [
+                              "",
+                              {
+                                "translate": "advancements.nether.all_potions.description"
+                              }
+                            ],
+                            "translate": "advancements.nether.all_potions.title"
+                          }
+                        },
+                        "translate": "advancements.nether.all_potions.title"
+                      }
+                    ]
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "chat",
+              {
+                "translate": "chat.type.advancement.task",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleA"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleA"
+                    },
+                    "insertion": "OracleA",
+                    "text": "OracleA"
+                  },
+                  {
+                    "color": "green",
+                    "translate": "chat.square_brackets",
+                    "with": [
+                      {
+                        "hover_event": {
+                          "action": "show_text",
+                          "value": {
+                            "color": "green",
+                            "extra": [
+                              "",
+                              {
+                                "translate": "advancements.nether.brew_potion.description"
+                              }
+                            ],
+                            "translate": "advancements.nether.brew_potion.title"
+                          }
+                        },
+                        "translate": "advancements.nether.brew_potion.title"
+                      }
+                    ]
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "sound",
+              1181,
+              7,
+              [
+                160.5,
+                120.0,
+                0.5
+              ],
+              0.125
+            ],
+            [
+              "update_advancements",
+              false,
+              {
+                "minecraft:nether/all_effects": [
+                  "011c6d696e6563726166743a6e65746865722f616c6c5f706f74696f6e73",
+                  "010a0800097472616e736c6174650025616476616e63656d656e74732e6e65746865722e616c6c5f656666656374732e7469746c65000a0800097472616e736c617465002b616476616e63656d656e74732e6e65746865722e616c6c5f656666656374732e6465736372697074696f6e0001c7070000010000000640a0000000000000",
+                  "01010b616c6c5f65666665637473",
+                  "01"
+                ],
+                "minecraft:nether/all_potions": [
+                  "011c6d696e6563726166743a6e65746865722f627265775f706f74696f6e",
+                  "010a0800097472616e736c6174650025616476616e63656d656e74732e6e65746865722e616c6c5f706f74696f6e732e7469746c65000a0800097472616e736c617465002b616476616e63656d656e74732e6e65746865722e616c6c5f706f74696f6e732e6465736372697074696f6e0001cd07000001000000024080000000000000",
+                  "01010b616c6c5f65666665637473",
+                  "01"
+                ],
+                "minecraft:nether/brew_potion": [
+                  "01216d696e6563726166743a6e65746865722f6f627461696e5f626c617a655f726f64",
+                  "010a0800097472616e736c6174650025616476616e63656d656e74732e6e65746865722e627265775f706f74696f6e2e7469746c65000a0800097472616e736c617465002b616476616e63656d656e74732e6e65746865722e627265775f706f74696f6e2e6465736372697074696f6e0001b408000000000000024040000000000000",
+                  "010106706f74696f6e",
+                  "01"
+                ],
+                "minecraft:nether/find_fortress": [
+                  "01156d696e6563726166743a6e65746865722f726f6f74",
+                  "010a0800097472616e736c6174650027616476616e63656d656e74732e6e65746865722e66696e645f666f7274726573732e7469746c65000a0800097472616e736c617465002d616476616e63656d656e74732e6e65746865722e66696e645f666f7274726573732e6465736372697074696f6e00018b03000000000000023f80000000000000",
+                  "010108666f727472657373",
+                  "01"
+                ],
+                "minecraft:nether/obtain_blaze_rod": [
+                  "011e6d696e6563726166743a6e65746865722f66696e645f666f727472657373",
+                  "010a0800097472616e736c617465002a616476616e63656d656e74732e6e65746865722e6f627461696e5f626c617a655f726f642e7469746c65000a0800097472616e736c6174650030616476616e63656d656e74732e6e65746865722e6f627461696e5f626c617a655f726f642e6465736372697074696f6e0001af08000000000000024000000000000000",
+                  "010109626c617a655f726f64",
+                  "01"
+                ],
+                "minecraft:nether/root": [
+                  "00",
+                  "010a0800097472616e736c617465001e616476616e63656d656e74732e6e65746865722e726f6f742e7469746c65000a0800097472616e736c6174650024616476616e63656d656e74732e6e65746865722e726f6f742e6465736372697074696f6e0001a504000000000000012d6d696e6563726166743a6775692f616476616e63656d656e74732f6261636b67726f756e64732f6e65746865720000000000000000",
+                  "01010e656e74657265645f6e6574686572",
+                  "01"
+                ]
+              },
+              [],
+              {
+                "minecraft:nether/all_effects": {
+                  "all_effects": true
+                },
+                "minecraft:nether/all_potions": {
+                  "all_effects": true
+                },
+                "minecraft:nether/brew_potion": {
+                  "potion": true
+                },
+                "minecraft:nether/find_fortress": {
+                  "fortress": false
+                },
+                "minecraft:nether/obtain_blaze_rod": {
+                  "blaze_rod": false
+                },
+                "minecraft:nether/root": {
+                  "entered_nether": false
+                }
+              },
+              true
+            ]
+          ]
+        }
+      }
+    },
+    "grant_no_criterion": {
+      "kind": "exact",
+      "value": {
+        "said": [
+          "commands.advancement.criterionNotFound(chat.square_brackets(advancements.adventure.kill_all_mobs.title), cow)"
+        ],
+        "seen": {}
+      }
+    },
+    "grant_root": {
+      "kind": "exact",
+      "value": {
+        "said": [
+          "commands.advancement.grant.one.to.one.success(chat.square_brackets(advancements.story.root.title), OracleA)"
+        ],
+        "seen": {
+          "events": [
+            [
+              "update_advancements",
+              false,
+              {
+                "minecraft:story/mine_stone": [
+                  "01146d696e6563726166743a73746f72792f726f6f74",
+                  "010a0800097472616e736c6174650023616476616e63656d656e74732e73746f72792e6d696e655f73746f6e652e7469746c65000a0800097472616e736c6174650029616476616e63656d656e74732e73746f72792e6d696e655f73746f6e652e6465736372697074696f6e0001ed06000000000000023f80000000000000",
+                  "0101096765745f73746f6e65",
+                  "01"
+                ],
+                "minecraft:story/root": [
+                  "00",
+                  "010a0800097472616e736c617465001d616476616e63656d656e74732e73746f72792e726f6f742e7469746c65000a0800097472616e736c6174650023616476616e63656d656e74732e73746f72792e726f6f742e6465736372697074696f6e00011b000000000000012c6d696e6563726166743a6775692f616476616e63656d656e74732f6261636b67726f756e64732f73746f6e650000000000000000",
+                  "01010e6372616674696e675f7461626c65",
+                  "01"
+                ],
+                "minecraft:story/upgrade_tools": [
+                  "011a6d696e6563726166743a73746f72792f6d696e655f73746f6e65",
+                  "010a0800097472616e736c6174650026616476616e63656d656e74732e73746f72792e757067726164655f746f6f6c732e7469746c65000a0800097472616e736c617465002c616476616e63656d656e74732e73746f72792e757067726164655f746f6f6c732e6465736372697074696f6e0001f206000000000000024000000000000000",
+                  "01010d73746f6e655f7069636b617865",
+                  "01"
+                ]
+              },
+              [],
+              {
+                "minecraft:story/mine_stone": {
+                  "get_stone": false
+                },
+                "minecraft:story/root": {
+                  "crafting_table": true
+                },
+                "minecraft:story/upgrade_tools": {
+                  "stone_pickaxe": false
+                }
+              },
+              true
+            ]
+          ]
+        }
+      }
+    },
+    "grant_through": {
+      "kind": "exact",
+      "value": {
+        "said": [
+          "chat.type.advancement.task(OracleA, chat.square_brackets(advancements.end.kill_dragon.title))",
+          "chat.type.advancement.goal(OracleA, chat.square_brackets(advancements.end.dragon_egg.title))",
+          "commands.advancement.grant.many.to.one.success(3, OracleA)"
+        ],
+        "seen": {
+          "events": [
+            [
+              "chat",
+              {
+                "translate": "chat.type.advancement.goal",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleA"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleA"
+                    },
+                    "insertion": "OracleA",
+                    "text": "OracleA"
+                  },
+                  {
+                    "color": "green",
+                    "translate": "chat.square_brackets",
+                    "with": [
+                      {
+                        "hover_event": {
+                          "action": "show_text",
+                          "value": {
+                            "color": "green",
+                            "extra": [
+                              "",
+                              {
+                                "translate": "advancements.end.dragon_egg.description"
+                              }
+                            ],
+                            "translate": "advancements.end.dragon_egg.title"
+                          }
+                        },
+                        "translate": "advancements.end.dragon_egg.title"
+                      }
+                    ]
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "chat",
+              {
+                "translate": "chat.type.advancement.task",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleA"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleA"
+                    },
+                    "insertion": "OracleA",
+                    "text": "OracleA"
+                  },
+                  {
+                    "color": "green",
+                    "translate": "chat.square_brackets",
+                    "with": [
+                      {
+                        "hover_event": {
+                          "action": "show_text",
+                          "value": {
+                            "color": "green",
+                            "extra": [
+                              "",
+                              {
+                                "translate": "advancements.end.kill_dragon.description"
+                              }
+                            ],
+                            "translate": "advancements.end.kill_dragon.title"
+                          }
+                        },
+                        "translate": "advancements.end.kill_dragon.title"
+                      }
+                    ]
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "update_advancements",
+              false,
+              {
+                "minecraft:end/dragon_breath": [
+                  "01196d696e6563726166743a656e642f6b696c6c5f647261676f6e",
+                  "010a0800097472616e736c6174650024616476616e63656d656e74732e656e642e647261676f6e5f6272656174682e7469746c65000a0800097472616e736c617465002a616476616e63656d656e74732e656e642e647261676f6e5f6272656174682e6465736372697074696f6e0001d609000002000000024000000000000000",
+                  "01010d647261676f6e5f627265617468",
+                  "01"
+                ],
+                "minecraft:end/dragon_egg": [
+                  "01196d696e6563726166743a656e642f6b696c6c5f647261676f6e",
+                  "010a0800097472616e736c6174650021616476616e63656d656e74732e656e642e647261676f6e5f6567672e7469746c65000a0800097472616e736c6174650027616476616e63656d656e74732e656e642e647261676f6e5f6567672e6465736372697074696f6e00019803000002000000024000000000000000",
+                  "01010a647261676f6e5f656767",
+                  "01"
+                ],
+                "minecraft:end/enter_end_gateway": [
+                  "01196d696e6563726166743a656e642f6b696c6c5f647261676f6e",
+                  "010a0800097472616e736c6174650028616476616e63656d656e74732e656e642e656e7465725f656e645f676174657761792e7469746c65000a0800097472616e736c617465002e616476616e63656d656e74732e656e642e656e7465725f656e645f676174657761792e6465736372697074696f6e0001ae08000000000000024000000000000000",
+                  "010113656e74657265645f656e645f67617465776179",
+                  "01"
+                ],
+                "minecraft:end/find_end_city": [
+                  "011f6d696e6563726166743a656e642f656e7465725f656e645f67617465776179",
+                  "010a0800097472616e736c6174650024616476616e63656d656e74732e656e642e66696e645f656e645f636974792e7469746c65000a0800097472616e736c617465002a616476616e63656d656e74732e656e642e66696e645f656e645f636974792e6465736372697074696f6e0001ba02000000000000024040000000000000",
+                  "010107696e5f63697479",
+                  "01"
+                ],
+                "minecraft:end/kill_dragon": [
+                  "01126d696e6563726166743a656e642f726f6f74",
+                  "010a0800097472616e736c6174650022616476616e63656d656e74732e656e642e6b696c6c5f647261676f6e2e7469746c65000a0800097472616e736c6174650028616476616e63656d656e74732e656e642e6b696c6c5f647261676f6e2e6465736372697074696f6e0001a409000000000000023f80000000000000",
+                  "01010d6b696c6c65645f647261676f6e",
+                  "01"
+                ],
+                "minecraft:end/respawn_dragon": [
+                  "01196d696e6563726166743a656e642f6b696c6c5f647261676f6e",
+                  "010a0800097472616e736c6174650025616476616e63656d656e74732e656e642e7265737061776e5f647261676f6e2e7469746c65000a0800097472616e736c617465002b616476616e63656d656e74732e656e642e7265737061776e5f647261676f6e2e6465736372697074696f6e0001ce09000002000000024000000000000000",
+                  "01010f73756d6d6f6e65645f647261676f6e",
+                  "01"
+                ],
+                "minecraft:end/root": [
+                  "00",
+                  "010a0800097472616e736c617465001b616476616e63656d656e74732e656e642e726f6f742e7469746c65000a0800097472616e736c6174650021616476616e63656d656e74732e656e642e726f6f742e6465736372697074696f6e00019603000000000000012a6d696e6563726166743a6775692f616476616e63656d656e74732f6261636b67726f756e64732f656e640000000000000000",
+                  "01010b656e74657265645f656e64",
+                  "01"
+                ]
+              },
+              [],
+              {
+                "minecraft:end/dragon_breath": {
+                  "dragon_breath": false
+                },
+                "minecraft:end/dragon_egg": {
+                  "dragon_egg": true
+                },
+                "minecraft:end/enter_end_gateway": {
+                  "entered_end_gateway": false
+                },
+                "minecraft:end/find_end_city": {
+                  "in_city": false
+                },
+                "minecraft:end/kill_dragon": {
+                  "killed_dragon": true
+                },
+                "minecraft:end/respawn_dragon": {
+                  "summoned_dragon": false
+                },
+                "minecraft:end/root": {
+                  "entered_end": true
+                }
+              },
+              true
+            ]
+          ]
+        }
+      }
+    },
+    "grant_until": {
+      "kind": "exact",
+      "value": {
+        "said": [
+          "chat.type.advancement.task(OracleA, chat.square_brackets(advancements.story.smelt_iron.title))",
+          "chat.type.advancement.task(OracleA, chat.square_brackets(advancements.story.upgrade_tools.title))",
+          "chat.type.advancement.task(OracleA, chat.square_brackets(advancements.story.mine_stone.title))",
+          "chat.type.advancement.task(OracleA, chat.square_brackets(advancements.story.iron_tools.title))",
+          "commands.advancement.grant.many.to.one.success(5, OracleA)"
+        ],
+        "seen": {
+          "events": [
+            [
+              "chat",
+              {
+                "translate": "chat.type.advancement.task",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleA"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleA"
+                    },
+                    "insertion": "OracleA",
+                    "text": "OracleA"
+                  },
+                  {
+                    "color": "green",
+                    "translate": "chat.square_brackets",
+                    "with": [
+                      {
+                        "hover_event": {
+                          "action": "show_text",
+                          "value": {
+                            "color": "green",
+                            "extra": [
+                              "",
+                              {
+                                "translate": "advancements.story.iron_tools.description"
+                              }
+                            ],
+                            "translate": "advancements.story.iron_tools.title"
+                          }
+                        },
+                        "translate": "advancements.story.iron_tools.title"
+                      }
+                    ]
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "chat",
+              {
+                "translate": "chat.type.advancement.task",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleA"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleA"
+                    },
+                    "insertion": "OracleA",
+                    "text": "OracleA"
+                  },
+                  {
+                    "color": "green",
+                    "translate": "chat.square_brackets",
+                    "with": [
+                      {
+                        "hover_event": {
+                          "action": "show_text",
+                          "value": {
+                            "color": "green",
+                            "extra": [
+                              "",
+                              {
+                                "translate": "advancements.story.mine_stone.description"
+                              }
+                            ],
+                            "translate": "advancements.story.mine_stone.title"
+                          }
+                        },
+                        "translate": "advancements.story.mine_stone.title"
+                      }
+                    ]
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "chat",
+              {
+                "translate": "chat.type.advancement.task",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleA"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleA"
+                    },
+                    "insertion": "OracleA",
+                    "text": "OracleA"
+                  },
+                  {
+                    "color": "green",
+                    "translate": "chat.square_brackets",
+                    "with": [
+                      {
+                        "hover_event": {
+                          "action": "show_text",
+                          "value": {
+                            "color": "green",
+                            "extra": [
+                              "",
+                              {
+                                "translate": "advancements.story.smelt_iron.description"
+                              }
+                            ],
+                            "translate": "advancements.story.smelt_iron.title"
+                          }
+                        },
+                        "translate": "advancements.story.smelt_iron.title"
+                      }
+                    ]
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "chat",
+              {
+                "translate": "chat.type.advancement.task",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleA"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleA"
+                    },
+                    "insertion": "OracleA",
+                    "text": "OracleA"
+                  },
+                  {
+                    "color": "green",
+                    "translate": "chat.square_brackets",
+                    "with": [
+                      {
+                        "hover_event": {
+                          "action": "show_text",
+                          "value": {
+                            "color": "green",
+                            "extra": [
+                              "",
+                              {
+                                "translate": "advancements.story.upgrade_tools.description"
+                              }
+                            ],
+                            "translate": "advancements.story.upgrade_tools.title"
+                          }
+                        },
+                        "translate": "advancements.story.upgrade_tools.title"
+                      }
+                    ]
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "update_advancements",
+              false,
+              {
+                "minecraft:story/deflect_arrow": [
+                  "011c6d696e6563726166743a73746f72792f6f627461696e5f61726d6f72",
+                  "010a0800097472616e736c6174650026616476616e63656d656e74732e73746f72792e6465666c6563745f6172726f772e7469746c65000a0800097472616e736c617465002c616476616e63656d656e74732e73746f72792e6465666c6563745f6172726f772e6465736372697074696f6e0001db090000000000000240a0000000000000",
+                  "0101146465666c65637465645f70726f6a656374696c65",
+                  "01"
+                ],
+                "minecraft:story/enchant_item": [
+                  "011c6d696e6563726166743a73746f72792f6d696e655f6469616d6f6e64",
+                  "010a0800097472616e736c6174650025616476616e63656d656e74732e73746f72792e656e6368616e745f6974656d2e7469746c65000a0800097472616e736c617465002b616476616e63656d656e74732e73746f72792e656e6368616e745f6974656d2e6465736372697074696f6e0001aa090000000000000240c0000000000000",
+                  "01010e656e6368616e7465645f6974656d",
+                  "01"
+                ],
+                "minecraft:story/form_obsidian": [
+                  "011b6d696e6563726166743a73746f72792f6c6176615f6275636b6574",
+                  "010a0800097472616e736c6174650026616476616e63656d656e74732e73746f72792e666f726d5f6f6273696469616e2e7469746c65000a0800097472616e736c617465002c616476616e63656d656e74732e73746f72792e666f726d5f6f6273696469616e2e6465736372697074696f6e0001b5020000000000000240a0000000000000",
+                  "0101086f6273696469616e",
+                  "01"
+                ],
+                "minecraft:story/iron_tools": [
+                  "011a6d696e6563726166743a73746f72792f736d656c745f69726f6e",
+                  "010a0800097472616e736c6174650023616476616e63656d656e74732e73746f72792e69726f6e5f746f6f6c732e7469746c65000a0800097472616e736c6174650029616476616e63656d656e74732e73746f72792e69726f6e5f746f6f6c732e6465736372697074696f6e0001fc06000000000000024080000000000000",
+                  "01010c69726f6e5f7069636b617865",
+                  "01"
+                ],
+                "minecraft:story/lava_bucket": [
+                  "011a6d696e6563726166743a73746f72792f736d656c745f69726f6e",
+                  "010a0800097472616e736c6174650024616476616e63656d656e74732e73746f72792e6c6176615f6275636b65742e7469746c65000a0800097472616e736c617465002a616476616e63656d656e74732e73746f72792e6c6176615f6275636b65742e6465736372697074696f6e0001c907000000000000024080000000000000",
+                  "01010b6c6176615f6275636b6574",
+                  "01"
+                ],
+                "minecraft:story/mine_diamond": [
+                  "011a6d696e6563726166743a73746f72792f69726f6e5f746f6f6c73",
+                  "010a0800097472616e736c6174650025616476616e63656d656e74732e73746f72792e6d696e655f6469616d6f6e642e7469746c65000a0800097472616e736c617465002b616476616e63656d656e74732e73746f72792e6d696e655f6469616d6f6e642e6465736372697074696f6e0001de060000000000000240a0000000000000",
+                  "0101076469616d6f6e64",
+                  "01"
+                ],
+                "minecraft:story/mine_stone": [
+                  "01146d696e6563726166743a73746f72792f726f6f74",
+                  "010a0800097472616e736c6174650023616476616e63656d656e74732e73746f72792e6d696e655f73746f6e652e7469746c65000a0800097472616e736c6174650029616476616e63656d656e74732e73746f72792e6d696e655f73746f6e652e6465736372697074696f6e0001ed06000000000000023f80000000000000",
+                  "0101096765745f73746f6e65",
+                  "01"
+                ],
+                "minecraft:story/obtain_armor": [
+                  "011a6d696e6563726166743a73746f72792f736d656c745f69726f6e",
+                  "010a0800097472616e736c6174650025616476616e63656d656e74732e73746f72792e6f627461696e5f61726d6f722e7469746c65000a0800097472616e736c617465002b616476616e63656d656e74732e73746f72792e6f627461696e5f61726d6f722e6465736372697074696f6e00019a07000000000000024080000000000000",
+                  "01040b69726f6e5f68656c6d65740f69726f6e5f6368657374706c6174650d69726f6e5f6c656767696e67730a69726f6e5f626f6f7473",
+                  "01"
+                ],
+                "minecraft:story/root": [
+                  "00",
+                  "010a0800097472616e736c617465001d616476616e63656d656e74732e73746f72792e726f6f742e7469746c65000a0800097472616e736c6174650023616476616e63656d656e74732e73746f72792e726f6f742e6465736372697074696f6e00011b000000000000012c6d696e6563726166743a6775692f616476616e63656d656e74732f6261636b67726f756e64732f73746f6e650000000000000000",
+                  "01010e6372616674696e675f7461626c65",
+                  "01"
+                ],
+                "minecraft:story/shiny_gear": [
+                  "011c6d696e6563726166743a73746f72792f6d696e655f6469616d6f6e64",
+                  "010a0800097472616e736c6174650023616476616e63656d656e74732e73746f72792e7368696e795f676561722e7469746c65000a0800097472616e736c6174650029616476616e63656d656e74732e73746f72792e7368696e795f676561722e6465736372697074696f6e00019e070000000000000240c0000000000000",
+                  "01040e6469616d6f6e645f68656c6d6574126469616d6f6e645f6368657374706c617465106469616d6f6e645f6c656767696e67730d6469616d6f6e645f626f6f7473",
+                  "01"
+                ],
+                "minecraft:story/smelt_iron": [
+                  "011d6d696e6563726166743a73746f72792f757067726164655f746f6f6c73",
+                  "010a0800097472616e736c6174650023616476616e63656d656e74732e73746f72792e736d656c745f69726f6e2e7469746c65000a0800097472616e736c6174650029616476616e63656d656e74732e73746f72792e736d656c745f69726f6e2e6465736372697074696f6e0001e406000000000000024040000000000000",
+                  "01010469726f6e",
+                  "01"
+                ],
+                "minecraft:story/upgrade_tools": [
+                  "011a6d696e6563726166743a73746f72792f6d696e655f73746f6e65",
+                  "010a0800097472616e736c6174650026616476616e63656d656e74732e73746f72792e757067726164655f746f6f6c732e7469746c65000a0800097472616e736c617465002c616476616e63656d656e74732e73746f72792e757067726164655f746f6f6c732e6465736372697074696f6e0001f206000000000000024000000000000000",
+                  "01010d73746f6e655f7069636b617865",
+                  "01"
+                ]
+              },
+              [],
+              {
+                "minecraft:story/deflect_arrow": {
+                  "deflected_projectile": false
+                },
+                "minecraft:story/enchant_item": {
+                  "enchanted_item": false
+                },
+                "minecraft:story/form_obsidian": {
+                  "obsidian": false
+                },
+                "minecraft:story/iron_tools": {
+                  "iron_pickaxe": true
+                },
+                "minecraft:story/lava_bucket": {
+                  "lava_bucket": false
+                },
+                "minecraft:story/mine_diamond": {
+                  "diamond": false
+                },
+                "minecraft:story/mine_stone": {
+                  "get_stone": true
+                },
+                "minecraft:story/obtain_armor": {
+                  "iron_boots": false,
+                  "iron_chestplate": false,
+                  "iron_helmet": false,
+                  "iron_leggings": false
+                },
+                "minecraft:story/root": {
+                  "crafting_table": true
+                },
+                "minecraft:story/shiny_gear": {
+                  "diamond_boots": false,
+                  "diamond_chestplate": false,
+                  "diamond_helmet": false,
+                  "diamond_leggings": false
+                },
+                "minecraft:story/smelt_iron": {
+                  "iron": true
+                },
+                "minecraft:story/upgrade_tools": {
+                  "stone_pickaxe": true
+                }
+              },
+              true
+            ]
+          ]
+        }
+      }
+    },
+    "hidden": {
+      "kind": "exact",
+      "value": {
+        "said": [
+          "chat.type.advancement.challenge(OracleA, chat.square_brackets(advancements.adventure.arbalistic.title))",
+          "commands.advancement.grant.one.to.one.success(chat.square_brackets(advancements.adventure.arbalistic.title), OracleA)"
+        ],
+        "seen": {
+          "events": [
+            [
+              "chat",
+              {
+                "translate": "chat.type.advancement.challenge",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleA"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleA"
+                    },
+                    "insertion": "OracleA",
+                    "text": "OracleA"
+                  },
+                  {
+                    "color": "dark_purple",
+                    "translate": "chat.square_brackets",
+                    "with": [
+                      {
+                        "hover_event": {
+                          "action": "show_text",
+                          "value": {
+                            "color": "dark_purple",
+                            "extra": [
+                              "",
+                              {
+                                "translate": "advancements.adventure.arbalistic.description"
+                              }
+                            ],
+                            "translate": "advancements.adventure.arbalistic.title"
+                          }
+                        },
+                        "translate": "advancements.adventure.arbalistic.title"
+                      }
+                    ]
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "update_advancements",
+              false,
+              {
+                "minecraft:adventure/arbalistic": [
+                  "011c6d696e6563726166743a616476656e747572652f6f6c5f6265747379",
+                  "010a0800097472616e736c6174650027616476616e63656d656e74732e616476656e747572652e617262616c69737469632e7469746c65000a0800097472616e736c617465002d616476616e63656d656e74732e616476656e747572652e617262616c69737469632e6465736372697074696f6e0001fa09000001000000064000000000000000",
+                  "01010a617262616c6973746963",
+                  "01"
+                ],
+                "minecraft:adventure/ol_betsy": [
+                  "01186d696e6563726166743a616476656e747572652f726f6f74",
+                  "010a0800097472616e736c6174650025616476616e63656d656e74732e616476656e747572652e6f6c5f62657473792e7469746c65000a0800097472616e736c617465002b616476616e63656d656e74732e616476656e747572652e6f6c5f62657473792e6465736372697074696f6e0001fa09000000000000023f80000000000000",
+                  "01010d73686f745f63726f7373626f77",
+                  "01"
+                ],
+                "minecraft:adventure/root": [
+                  "00",
+                  "010a0800097472616e736c6174650021616476616e63656d656e74732e616476656e747572652e726f6f742e7469746c65000a0800097472616e736c6174650027616476616e63656d656e74732e616476656e747572652e726f6f742e6465736372697074696f6e00019d0900000000000001306d696e6563726166743a6775692f616476616e63656d656e74732f6261636b67726f756e64732f616476656e747572650000000000000000",
+                  "0102106b696c6c65645f736f6d657468696e67136b696c6c65645f62795f736f6d657468696e67",
+                  "01"
+                ]
+              },
+              [],
+              {
+                "minecraft:adventure/arbalistic": {
+                  "arbalistic": true
+                },
+                "minecraft:adventure/ol_betsy": {
+                  "shot_crossbow": false
+                },
+                "minecraft:adventure/root": {
+                  "killed_by_something": false,
+                  "killed_something": false
+                }
+              },
+              true
+            ]
+          ]
+        }
+      }
+    },
+    "recipe": {
+      "kind": "exact",
+      "value": {
+        "said": [
+          "commands.advancement.grant.one.to.one.success(minecraft:recipes/decorations/chest, OracleA)"
+        ],
+        "seen": {
+          "events": [
+            [
+              "recipe_book_add",
+              {
+                "163": "0103030904106d696e6563726166743a706c616e6b7304106d696e6563726166743a706c616e6b7304106d696e6563726166743a706c616e6b7304106d696e6563726166743a706c616e6b730004106d696e6563726166743a706c616e6b7304106d696e6563726166743a706c616e6b7304106d696e6563726166743a706c616e6b7304106d696e6563726166743a706c616e6b730301bf02000002c0020003010800106d696e6563726166743a706c616e6b7300106d696e6563726166743a706c616e6b7300106d696e6563726166743a706c616e6b7300106d696e6563726166743a706c616e6b7300106d696e6563726166743a706c616e6b7300106d696e6563726166743a706c616e6b7300106d696e6563726166743a706c616e6b7300106d696e6563726166743a706c616e6b73/3"
+              },
+              false
+            ],
+            [
+              "update_advancements",
+              false,
+              {
+                "minecraft:recipes/decorations/chest": [
+                  "01166d696e6563726166743a726563697065732f726f6f74",
+                  "00",
+                  "01020e6861735f7468655f726563697065116861735f6c6f74735f6f665f6974656d73",
+                  "00"
+                ]
+              },
+              [],
+              {
+                "minecraft:recipes/decorations/chest": {
+                  "has_lots_of_items": true,
+                  "has_the_recipe": true
+                }
+              },
+              true
+            ]
+          ]
+        }
+      }
+    },
+    "revoke_again": {
+      "kind": "exact",
+      "value": {
+        "said": [
+          "commands.advancement.revoke.one.to.one.failure(chat.square_brackets(advancements.story.root.title), OracleA)"
+        ],
+        "seen": {}
+      }
+    },
+    "revoke_criterion": {
+      "kind": "exact",
+      "value": {
+        "said": [
+          "commands.advancement.criterionNotFound(chat.square_brackets(advancements.adventure.kill_all_mobs.title), zombie)"
+        ],
+        "seen": {}
+      }
+    },
+    "revoke_everything": {
+      "kind": "exact",
+      "value": {
+        "said": [
+          "commands.advancement.revoke.many.to.one.success(1520, OracleA)"
+        ],
+        "seen": {
+          "events": [
+            [
+              "update_advancements",
+              false,
+              {},
+              [
+                "minecraft:end/dragon_breath",
+                "minecraft:end/dragon_egg",
+                "minecraft:end/enter_end_gateway",
+                "minecraft:end/find_end_city",
+                "minecraft:end/kill_dragon",
+                "minecraft:end/respawn_dragon",
+                "minecraft:end/root",
+                "minecraft:nether/all_effects",
+                "minecraft:nether/all_potions",
+                "minecraft:nether/brew_potion",
+                "minecraft:nether/find_fortress",
+                "minecraft:nether/obtain_blaze_rod",
+                "minecraft:nether/root",
+                "minecraft:story/iron_tools",
+                "minecraft:story/lava_bucket",
+                "minecraft:story/mine_stone",
+                "minecraft:story/obtain_armor",
+                "minecraft:story/root",
+                "minecraft:story/smelt_iron",
+                "minecraft:story/upgrade_tools"
+              ],
+              {
+                "minecraft:recipes/decorations/crafting_table": {
+                  "has_the_recipe": false,
+                  "unlock_right_away": true
+                }
+              },
+              true
+            ]
+          ]
+        }
+      }
+    },
+    "revoke_everything_again": {
+      "kind": "exact",
+      "value": {
+        "said": [
+          "commands.advancement.revoke.many.to.one.success(1520, OracleA)"
+        ],
+        "seen": {
+          "events": [
+            [
+              "update_advancements",
+              false,
+              {},
+              [],
+              {
+                "minecraft:recipes/decorations/crafting_table": {
+                  "has_the_recipe": false,
+                  "unlock_right_away": true
+                }
+              },
+              true
+            ]
+          ]
+        }
+      }
+    },
+    "revoke_from": {
+      "kind": "exact",
+      "value": {
+        "said": [
+          "commands.advancement.revoke.many.to.one.success(13, OracleA)"
+        ],
+        "seen": {
+          "events": [
+            [
+              "update_advancements",
+              false,
+              {},
+              [
+                "minecraft:story/deflect_arrow",
+                "minecraft:story/enchant_item",
+                "minecraft:story/form_obsidian",
+                "minecraft:story/mine_diamond",
+                "minecraft:story/shiny_gear"
+              ],
+              {
+                "minecraft:story/iron_tools": {
+                  "iron_pickaxe": false
+                },
+                "minecraft:story/smelt_iron": {
+                  "iron": false
+                }
+              },
+              true
+            ]
+          ]
+        }
+      }
+    },
+    "revoke_root": {
+      "kind": "exact",
+      "value": {
+        "said": [
+          "commands.advancement.revoke.one.to.one.success(chat.square_brackets(advancements.story.root.title), OracleA)"
+        ],
+        "seen": {
+          "events": [
+            [
+              "update_advancements",
+              false,
+              {},
+              [
+                "minecraft:story/mine_stone",
+                "minecraft:story/root",
+                "minecraft:story/upgrade_tools"
+              ],
+              {},
+              true
+            ]
+          ]
+        }
+      }
+    },
+    "tab": {
+      "kind": "exact",
+      "value": {
+        "events": [
+          [
+            "select_advancements_tab",
+            "01146d696e6563726166743a73746f72792f726f6f74"
+          ]
+        ]
+      }
+    },
+    "tab_again": {
+      "kind": "exact",
+      "value": {}
+    },
+    "tab_child": {
+      "kind": "exact",
+      "value": {
+        "events": [
+          [
+            "select_advancements_tab",
+            "00"
+          ]
+        ]
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "unknown": {
+      "kind": "exact",
+      "value": {
+        "said": [
+          "advancement.advancementNotFound(minecraft:story/nothing)"
+        ],
+        "seen": {
+          "events": [
+            [
+              "chat",
+              {
+                "color": "red",
+                "extra": [
+                  {
+                    "translate": "advancement.advancementNotFound",
+                    "with": [
+                      "minecraft:story/nothing"
+                    ]
+                  }
+                ],
+                "text": ""
+              },
+              false
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "content_sha256": "17e601b2c8af500ae26ed55447218ebc7fd60e7798c277f57b803fc34e72b157",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T15:36:16.903959+00:00",
+  "scenario_id": "advancement_commands",
+  "scenario_sha256": "17fb76937f393127c67b668e6efebfb98d8c143ac57c23b5fcdb27e8b038fc39",
+  "schema_version": 1
+}

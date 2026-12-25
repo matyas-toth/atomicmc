@@ -770,6 +770,23 @@ fn dispatch_play_packet(
                 tenant.handle_command(entity_id, &cmd, &hv.interner, &hv.wire_cache);
             }
         }
+        play_sb::PLACE_RECIPE => {
+            let mut r = PacketReader::new(payload);
+            if let (Ok(window), Ok(display), Ok(all)) = (r.read_varint(), r.read_varint(), r.read_bool()) {
+                tenant.handle_place_recipe(entity_id, window, display, all);
+            }
+        }
+        play_sb::RECIPE_BOOK_CHANGE_SETTINGS => {
+            let mut r = PacketReader::new(payload);
+            if let (Ok(kind), Ok(open), Ok(filter)) = (r.read_varint(), r.read_bool(), r.read_bool()) {
+                tenant.handle_recipe_settings(entity_id, kind, open, filter);
+            }
+        }
+        play_sb::RECIPE_BOOK_SEEN_RECIPE => {
+            if let Ok(id) = PacketReader::new(payload).read_varint() {
+                tenant.handle_recipe_seen(entity_id, id);
+            }
+        }
         play_sb::SEEN_ADVANCEMENTS => {
             // 0 opened a tab, 1 closed the screen
             let mut r = PacketReader::new(payload);

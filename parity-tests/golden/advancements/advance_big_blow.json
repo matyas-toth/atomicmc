@@ -1,0 +1,24 @@
+{
+  "category": "advancements",
+  "checks": {
+    "step_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_1": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "f94a0c125bb0040f1b561ffa7420fa7b9fac973812bbb8312f7ffc506603d0c7",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T15:36:16.923607+00:00",
+  "scenario_id": "advance_big_blow",
+  "scenario_sha256": "c1346215652b57a6798f6acbc19982953e08b9493844114737e9e509f5334c90",
+  "schema_version": 1
+}

@@ -19,6 +19,7 @@ from .machines import get_scenarios as get_machines
 from .mob_behavior import get_scenarios as get_mob_behavior
 from .mob_physics import get_scenarios as get_mob_physics
 from .persistence import get_scenarios as get_persistence
+from .progress import get_scenarios as get_progress
 from .redstone import get_scenarios as get_redstone
 from .vitals import get_scenarios as get_vitals
 from .worldgen import get_scenarios as get_worldgen
@@ -44,4 +45,5 @@ def get_handwritten_scenarios() -> list[Scenario]:
     out.extend(get_mob_physics())
     out.extend(get_machines())
     out.extend(get_entities())
+    out.extend(get_progress())
     return out

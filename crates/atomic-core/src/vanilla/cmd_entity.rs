@@ -255,6 +255,7 @@ impl TenantRuntime {
             "gamemode" => self.cmd_gamemode(g, src_eid, &src, line, a),
             "clear" => self.cmd_clear(g, src_eid, &src, line, a),
             "effect" => self.cmd_effect(g, src_eid, &src, line, a),
+            "recipe" => self.cmd_recipe(g, src_eid, &src, line, a),
             "advancement" => self.cmd_advancement(g, src_eid, &src, line, a),
             "xp" | "experience" => self.cmd_xp(g, src_eid, &src, line, a),
             _ => return false,

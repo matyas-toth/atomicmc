@@ -1,0 +1,88 @@
+{
+  "category": "recipes",
+  "checks": {
+    "banner_copy": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 1b, id: \"minecraft:white_banner\", count: 1}])"
+        ],
+        "made": [
+          "commands.data.entity.query(block.minecraft.white_banner, {id: \"minecraft:white_banner\", count: 1, components: {\"minecraft:banner_patterns\": [{color: \"red\", pattern: \"minecraft:cross\"}]}})",
+          "commands.data.entity.query(block.minecraft.white_banner, {id: \"minecraft:white_banner\", count: 1, components: {\"minecraft:banner_patterns\": [{color: \"red\", pattern: \"minecraft:cross\"}]}})"
+        ]
+      }
+    },
+    "banner_copy_other_color": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 0b, id: \"minecraft:white_banner\", count: 1, components: {\"minecraft:banner_patterns\": [{color: \"red\", pattern: \"minecraft:cross\"}]}}, {Slot: 1b, id: \"minecraft:red_banner\", count: 2}])"
+        ],
+        "made": []
+      }
+    },
+    "banner_copy_two": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 0b, id: \"minecraft:white_banner\", count: 1, components: {\"minecraft:banner_patterns\": [{color: \"red\", pattern: \"minecraft:cross\"}]}}, {Slot: 1b, id: \"minecraft:white_banner\", count: 1, components: {\"minecraft:banner_patterns\": [{color: \"red\", pattern: \"minecraft:cross\"}]}}])"
+        ],
+        "made": []
+      }
+    },
+    "dye_armor": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 0b, id: \"minecraft:leather_boots\", count: 1}, {Slot: 1b, id: \"minecraft:red_dye\", count: 1}])"
+        ],
+        "made": [
+          "commands.data.entity.query(item.minecraft.leather_boots, {id: \"minecraft:leather_boots\", count: 1, components: {\"minecraft:dyed_color\": 11546150}})"
+        ]
+      }
+    },
+    "dye_armor_dyed": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 1b, id: \"minecraft:yellow_dye\", count: 1}])"
+        ],
+        "made": [
+          "commands.data.entity.query(item.minecraft.leather_helmet, {id: \"minecraft:leather_helmet\", count: 1, components: {\"minecraft:dyed_color\": 13413886, \"minecraft:damage\": 5}})"
+        ]
+      }
+    },
+    "dye_armor_two": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 0b, id: \"minecraft:leather_boots\", count: 1}, {Slot: 1b, id: \"minecraft:red_dye\", count: 1}, {Slot: 2b, id: \"minecraft:blue_dye\", count: 1}])"
+        ],
+        "made": [
+          "commands.data.entity.query(item.minecraft.leather_boots, {id: \"minecraft:leather_boots\", count: 1, components: {\"minecraft:dyed_color\": 11359128}})"
+        ]
+      }
+    },
+    "dye_two_armors": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 0b, id: \"minecraft:leather_boots\", count: 2}, {Slot: 1b, id: \"minecraft:red_dye\", count: 2}, {Slot: 2b, id: \"minecraft:leather_boots\", count: 2}])"
+        ],
+        "made": []
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "631b87656e7dfbf00945b473ff1754ca8faba87ce481b1a2c0411aa84d5561e1",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T15:36:16.857841+00:00",
+  "scenario_id": "craft_special_0",
+  "scenario_sha256": "006a2a5964e53a7b5d24b40c2d2c6211a80a866327bc0ca00b1a7166a0159450",
+  "schema_version": 1
+}

@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from .components import read_stack
+from .components import ADVANCEMENT, RECIPE_ENTRY, read_stack, skip
 from .mc_protocol import PacketReader, ProtocolClient
 
 NAMES = """bundle_delimiter add_entity animate award_stats block_changed_ack block_destruction block_entity_data block_event
@@ -82,7 +82,7 @@ class View:
 
     def add(self, pid: int, payload: bytes) -> None:
         name = NAMES[pid] if pid < len(NAMES) else hex(pid)
-        if name not in SKIP:
+        if name not in SKIP or self.books and name in ("recipe_book_add", "update_advancements"):
             self.raw.append((name, bytes(payload)))
 
     def _entity(self, eid: int, kind: str = "?") -> str:
@@ -92,6 +92,41 @@ class View:
         return self.names[eid]
 
     first_window: int | None = None
+    # Whether recipes and advancements are of interest
+    books = False
+
+    @staticmethod
+    def _part(r: PacketReader, grammar: Any) -> str:
+        start = r.pos
+        skip(r, grammar)
+        return bytes(r.buf[start : r.pos]).hex()
+
+    def _book(self, ev: list[Any], name: str, r: PacketReader) -> None:
+        if name == "recipe_book_add":
+            entries = {}
+            for _ in range(r.read_varint()):
+                i = r.read_varint()
+                entries[str(i)] = self._part(r, RECIPE_ENTRY) + f"/{r.read_u8()}"
+            ev.append([name, entries, r.read_bool()])
+        elif name == "recipe_book_remove":
+            ev.append([name, sorted(r.read_varint() for _ in range(r.read_varint()))])
+        elif name == "place_ghost_recipe":
+            ev.append([name, self._window(r.read_varint()), self._part(r, "R")])
+        elif name == "update_advancements":
+            reset, added, progress = r.read_bool(), {}, {}
+            for _ in range(r.read_varint()):
+                i = r.read_str()
+                added[i] = [self._part(r, g) for g in ADVANCEMENT]
+            removed = sorted(r.read_str() for _ in range(r.read_varint()))
+            for _ in range(r.read_varint()):
+                i = r.read_str()
+                got = progress[i] = {}
+                for _ in range(r.read_varint()):
+                    c = r.read_str()
+                    got[c] = r.read_bool()
+                    if got[c]:
+                        r.read_i64()
+            ev.append([name, reset, added, removed, progress, r.read_bool()])
 
     def assume(self, who: str, at: tuple[float, float, float]) -> None:
         """What a client that has been around for a while knows about a player at rest."""
@@ -135,6 +170,8 @@ class View:
         def rest() -> str:
             return b[r.pos :].hex()
 
+        if self.books and name in ("recipe_book_add", "recipe_book_remove", "place_ghost_recipe", "update_advancements"):
+            return self._book(ev, name, r)
         if name == "system_chat":
             t = _nbt(r)
             if not any(k in json.dumps(t) for k in HARNESS_LINES):
@@ -246,7 +283,7 @@ class View:
             ev.append([name, op, title, rest()])
         elif name == "open_screen":
             ev.append([name, self._window(r.read_varint(), True), r.read_varint(), _nbt(r)])
-        elif name == "merchant_offers":
+        elif name in ("merchant_offers", "container_set_data", "container_close"):
             ev.append([name, self._window(r.read_varint()), rest()])
         elif name == "horse_screen_open":
             ev.append([name, self._window(r.read_varint(), True), r.read_varint(), self._entity(r.read_i32())])

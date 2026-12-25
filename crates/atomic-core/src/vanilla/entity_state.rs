@@ -285,7 +285,7 @@ fn normal(key: &str, like: &Tag, v: &Tag) -> Tag {
 fn named(key: &str, v: &Tag) -> Tag {
     match v {
         Tag::String(s) if matches!(key, "id" | "potion" | "Name" | "LootTable") && !s.contains(':') => Tag::String(format!("minecraft:{s}")),
-        Tag::Compound(c) => Tag::Compound(Compound(c.0.iter().map(|(k, v)| (k.clone(), named(k, v))).collect())),
+        Tag::Compound(c) => Tag::Compound(Compound(c.0.iter().map(|(k, v)| (k.clone(), named(k, v))).collect(), c.1)),
         Tag::List(l) => Tag::List(l.iter().map(|v| named(key, v)).collect()),
         _ => v.clone(),
     }

@@ -1,0 +1,339 @@
+{
+  "category": "recipes",
+  "checks": {
+    "another_item": {
+      "kind": "exact",
+      "value": {
+        "said": [
+          "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.oak_log))"
+        ],
+        "seen": {
+          "events": [
+            [
+              "recipe_book_add",
+              {
+                "148": "0204186d696e6563726166743a6c6f67735f746861745f6275726e010301dd06000002c202c8013e19999a0006010100186d696e6563726166743a6c6f67735f746861745f6275726e/3"
+              },
+              false
+            ],
+            [
+              "recipe_book_add",
+              {
+                "805": "000104126d696e6563726166743a6f616b5f6c6f6773030424000002c0020800010100126d696e6563726166743a6f616b5f6c6f6773/3"
+              },
+              false
+            ],
+            [
+              "recipe_book_add",
+              {
+                "811": "0102020407010286010701028601070102860107010286010303ab01000002c0020e000104028601028601028601028601/3"
+              },
+              false
+            ],
+            [
+              "update_advancements",
+              false,
+              {
+                "minecraft:recipes/building_blocks/oak_planks": [
+                  "01166d696e6563726166743a726563697065732f726f6f74",
+                  "00",
+                  "01020e6861735f7468655f726563697065086861735f6c6f6773",
+                  "00"
+                ],
+                "minecraft:recipes/building_blocks/oak_wood": [
+                  "01166d696e6563726166743a726563697065732f726f6f74",
+                  "00",
+                  "01020e6861735f7468655f726563697065076861735f6c6f67",
+                  "00"
+                ],
+                "minecraft:recipes/misc/charcoal": [
+                  "01166d696e6563726166743a726563697065732f726f6f74",
+                  "00",
+                  "01020e6861735f7468655f726563697065076861735f6c6f67",
+                  "00"
+                ]
+              },
+              [],
+              {
+                "minecraft:recipes/building_blocks/oak_planks": {
+                  "has_logs": true,
+                  "has_the_recipe": false
+                },
+                "minecraft:recipes/building_blocks/oak_wood": {
+                  "has_log": true,
+                  "has_the_recipe": false
+                },
+                "minecraft:recipes/misc/charcoal": {
+                  "has_log": true,
+                  "has_the_recipe": false
+                }
+              },
+              true
+            ]
+          ],
+          "slots": {
+            "0": {
+              "14": "0186010000"
+            }
+          }
+        }
+      }
+    },
+    "give": {
+      "kind": "exact",
+      "value": {
+        "said": [
+          "commands.recipe.give.success.single(1, OracleA)"
+        ],
+        "seen": {
+          "events": [
+            [
+              "recipe_book_add",
+              {
+                "1140": "0101020204106d696e6563726166743a706c616e6b7304106d696e6563726166743a706c616e6b7303048907000002c0023703010200106d696e6563726166743a706c616e6b7300106d696e6563726166743a706c616e6b73/3"
+              },
+              false
+            ],
+            [
+              "update_advancements",
+              false,
+              {
+                "minecraft:recipes/misc/stick": [
+                  "01166d696e6563726166743a726563697065732f726f6f74",
+                  "00",
+                  "01020e6861735f7468655f7265636970650a6861735f706c616e6b73",
+                  "00"
+                ]
+              },
+              [],
+              {
+                "minecraft:recipes/misc/stick": {
+                  "has_planks": false,
+                  "has_the_recipe": true
+                }
+              },
+              true
+            ]
+          ]
+        }
+      }
+    },
+    "give_again": {
+      "kind": "exact",
+      "value": {
+        "said": [
+          "commands.recipe.give.failed"
+        ],
+        "seen": {}
+      }
+    },
+    "give_all_players": {
+      "kind": "exact",
+      "value": {
+        "said": [
+          "commands.recipe.give.success.single(1, OracleA)"
+        ],
+        "seen": {
+          "events": [
+            [
+              "recipe_book_add",
+              {
+                "514": "0103030904226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c7304226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c7304226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c7304226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c730004226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c7304226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c7304226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c7304226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c730301c202000002c0020003010800226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c7300226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c7300226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c7300226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c7300226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c7300226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c7300226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c7300226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c73/3"
+              },
+              false
+            ],
+            [
+              "update_advancements",
+              false,
+              {
+                "minecraft:recipes/decorations/furnace": [
+                  "01166d696e6563726166743a726563697065732f726f6f74",
+                  "00",
+                  "01020e6861735f7468655f7265636970650f6861735f636f62626c6573746f6e65",
+                  "00"
+                ]
+              },
+              [],
+              {
+                "minecraft:recipes/decorations/furnace": {
+                  "has_cobblestone": false,
+                  "has_the_recipe": true
+                }
+              },
+              true
+            ]
+          ]
+        }
+      }
+    },
+    "give_special": {
+      "kind": "exact",
+      "value": {
+        "said": [
+          "commands.recipe.give.failed"
+        ],
+        "seen": {}
+      }
+    },
+    "give_unknown": {
+      "kind": "exact",
+      "value": {
+        "said": [
+          "recipe.notFound(minecraft:nonsense)"
+        ],
+        "seen": {
+          "events": [
+            [
+              "chat",
+              {
+                "color": "red",
+                "extra": [
+                  {
+                    "translate": "recipe.notFound",
+                    "with": [
+                      "minecraft:nonsense"
+                    ]
+                  }
+                ],
+                "text": ""
+              },
+              false
+            ]
+          ]
+        }
+      }
+    },
+    "item": {
+      "kind": "exact",
+      "value": {
+        "said": [
+          "commands.item.entity.set.success.single(OracleA, chat.square_brackets(item.minecraft.honeycomb))"
+        ],
+        "seen": {
+          "events": [
+            [
+              "recipe_book_add",
+              {
+                "143": "010102020701028b07070102990a0301ad0a000002c00200030102028b0702990a/3"
+              },
+              false
+            ],
+            [
+              "recipe_book_add",
+              {
+                "48": "0103030904106d696e6563726166743a706c616e6b7304106d696e6563726166743a706c616e6b7304106d696e6563726166743a706c616e6b73070102990a070102990a070102990a04106d696e6563726166743a706c616e6b7304106d696e6563726166743a706c616e6b7304106d696e6563726166743a706c616e6b7303019b0a000002c0020003010900106d696e6563726166743a706c616e6b7300106d696e6563726166743a706c616e6b7300106d696e6563726166743a706c616e6b7302990a02990a02990a00106d696e6563726166743a706c616e6b7300106d696e6563726166743a706c616e6b7300106d696e6563726166743a706c616e6b73/3"
+              },
+              false
+            ],
+            [
+              "recipe_book_add",
+              {
+                "588": "01020204070102990a070102990a070102990a070102990a03019d0a000002c0020003010402990a02990a02990a02990a/3"
+              },
+              false
+            ],
+            [
+              "update_advancements",
+              false,
+              {
+                "minecraft:recipes/decorations/beehive": [
+                  "01166d696e6563726166743a726563697065732f726f6f74",
+                  "00",
+                  "01020e6861735f7468655f7265636970650d6861735f686f6e6579636f6d62",
+                  "00"
+                ],
+                "minecraft:recipes/decorations/candle": [
+                  "01166d696e6563726166743a726563697065732f726f6f74",
+                  "00",
+                  "01030e6861735f7468655f7265636970650a6861735f737472696e670d6861735f686f6e6579636f6d62",
+                  "00"
+                ],
+                "minecraft:recipes/decorations/honeycomb_block": [
+                  "01166d696e6563726166743a726563697065732f726f6f74",
+                  "00",
+                  "01020e6861735f7468655f7265636970650d6861735f686f6e6579636f6d62",
+                  "00"
+                ]
+              },
+              [],
+              {
+                "minecraft:recipes/decorations/beehive": {
+                  "has_honeycomb": true,
+                  "has_the_recipe": false
+                },
+                "minecraft:recipes/decorations/candle": {
+                  "has_honeycomb": true,
+                  "has_string": false,
+                  "has_the_recipe": false
+                },
+                "minecraft:recipes/decorations/honeycomb_block": {
+                  "has_honeycomb": true,
+                  "has_the_recipe": false
+                }
+              },
+              true
+            ]
+          ],
+          "slots": {
+            "0": {
+              "12": "01990a0000"
+            }
+          }
+        }
+      }
+    },
+    "same_item": {
+      "kind": "exact",
+      "value": {
+        "said": [
+          "commands.item.entity.set.success.single(OracleA, chat.square_brackets(item.minecraft.honeycomb))"
+        ],
+        "seen": {
+          "slots": {
+            "0": {
+              "13": "01990a0000"
+            }
+          }
+        }
+      }
+    },
+    "take": {
+      "kind": "exact",
+      "value": {
+        "said": [
+          "commands.recipe.take.success.single(1, OracleA)"
+        ],
+        "seen": {
+          "events": [
+            [
+              "recipe_book_remove",
+              [
+                1140
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    "take_again": {
+      "kind": "exact",
+      "value": {
+        "said": [
+          "commands.recipe.take.failed"
+        ],
+        "seen": {}
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "dfe1a9612aa52ba28e2bf7781acde4b1aa8db397aba71fdfc51f5363019cede5",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T15:36:16.899444+00:00",
+  "scenario_id": "recipe_book_steps",
+  "scenario_sha256": "68dee3c58c733289cd995aec8dabfe829ae894552bf916f8f1343bb9e2ec4d0e",
+  "schema_version": 1
+}

@@ -1,0 +1,30 @@
+{
+  "category": "recipes",
+  "checks": {
+    "known": {
+      "kind": "exact",
+      "value": "0489070000"
+    },
+    "taken": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, [{Slot: 0b, id: \"minecraft:oak_planks\", count: 4}, {Slot: 8b, id: \"minecraft:stick\", count: 8}])"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "unknown": {
+      "kind": "exact",
+      "value": null
+    }
+  },
+  "content_sha256": "ca0b0ec322c6d9c84d1ff3b8e241e591b2e2f5ff36ca1cffde420ca8d6b8f375",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T15:36:16.902959+00:00",
+  "scenario_id": "recipe_book_limited",
+  "scenario_sha256": "809ad515835f2682e02b0e7ab0c15f4b9eb44ac31e72f8caef54607008824f76",
+  "schema_version": 1
+}

@@ -68,7 +68,7 @@ pub struct SharedProtocolAssets {
     pub finish_configuration: Bytes,
     pub game_event_start_chunks: Bytes,
     pub update_enabled_features: Bytes,
-    /// Recipe property sets, stonecutter list and the state of an empty recipe book.
+    /// Recipe property sets and the stonecutter list.
     pub recipes: Bytes,
     /// The command trees of everyone and of operators.
     commands: [Bytes; 2],
@@ -89,14 +89,7 @@ impl SharedProtocolAssets {
                 0 => compact.push((body, pkt)),
                 1 => tags = pkt,
                 2 => features = pkt,
-                3 => {
-                    let settings = build_packet(play_cb::RECIPE_BOOK_SETTINGS, compression, |w| w.write_bytes(&[0; 8]));
-                    let known = build_packet(play_cb::RECIPE_BOOK_ADD, compression, |w| {
-                        w.write_varint(0);
-                        w.write_bool(true);
-                    });
-                    recipes = [pkt, settings, known].concat().into();
-                }
+                3 => recipes = pkt,
                 4 => commands[1] = pkt,
                 _ => commands[0] = pkt,
             }

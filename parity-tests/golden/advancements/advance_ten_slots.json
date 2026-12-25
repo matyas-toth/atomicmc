@@ -1,0 +1,84 @@
+{
+  "category": "advancements",
+  "checks": {
+    "step_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_1": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_2": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_3": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_4": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_5": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_6": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_7": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_8": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_9": {
+      "kind": "exact",
+      "value": [
+        [
+          "recipe_book_add",
+          {
+            "163": "0103030904106d696e6563726166743a706c616e6b7304106d696e6563726166743a706c616e6b7304106d696e6563726166743a706c616e6b7304106d696e6563726166743a706c616e6b730004106d696e6563726166743a706c616e6b7304106d696e6563726166743a706c616e6b7304106d696e6563726166743a706c616e6b7304106d696e6563726166743a706c616e6b730301bf02000002c0020003010800106d696e6563726166743a706c616e6b7300106d696e6563726166743a706c616e6b7300106d696e6563726166743a706c616e6b7300106d696e6563726166743a706c616e6b7300106d696e6563726166743a706c616e6b7300106d696e6563726166743a706c616e6b7300106d696e6563726166743a706c616e6b7300106d696e6563726166743a706c616e6b73/3"
+          },
+          false
+        ],
+        [
+          "update_advancements",
+          false,
+          {
+            "minecraft:recipes/decorations/chest": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f726563697065116861735f6c6f74735f6f665f6974656d73",
+              "00"
+            ]
+          },
+          [],
+          {
+            "minecraft:recipes/decorations/chest": {
+              "has_lots_of_items": true,
+              "has_the_recipe": false
+            }
+          },
+          true
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "58f5b9e64438c8e380a9e635522cc2859d9eb8d8307869ea9930db2b973d1053",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T15:36:16.917083+00:00",
+  "scenario_id": "advance_ten_slots",
+  "scenario_sha256": "36032342fdc4d77a7cb934a8bb8d3764f33612017d8c8aaf8c7acc4b7915b336",
+  "schema_version": 1
+}

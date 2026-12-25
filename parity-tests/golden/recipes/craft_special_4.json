@@ -1,0 +1,94 @@
+{
+  "category": "recipes",
+  "checks": {
+    "bundle_dye": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 0b, id: \"minecraft:bundle\", count: 1}, {Slot: 1b, id: \"minecraft:blue_dye\", count: 1}])"
+        ],
+        "made": [
+          "commands.data.entity.query(item.minecraft.blue_bundle, {id: \"minecraft:blue_bundle\", count: 1})"
+        ]
+      }
+    },
+    "cake": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 0b, id: \"minecraft:milk_bucket\", count: 2}, {Slot: 1b, id: \"minecraft:milk_bucket\", count: 2}, {Slot: 2b, id: \"minecraft:milk_bucket\", count: 2}, {Slot: 3b, id: \"minecraft:sugar\", count: 2}, {Slot: 4b, id: \"minecraft:egg\", count: 2}, {Slot: 5b, id: \"minecraft:sugar\", count: 2}, {Slot: 6b, id: \"minecraft:wheat\", count: 2}, {Slot: 7b, id: \"minecraft:wheat\", count: 2}])"
+        ],
+        "made": []
+      }
+    },
+    "cake_right": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 0b, id: \"minecraft:milk_bucket\", count: 1}, {Slot: 1b, id: \"minecraft:milk_bucket\", count: 1}, {Slot: 2b, id: \"minecraft:milk_bucket\", count: 1}, {Slot: 3b, id: \"minecraft:sugar\", count: 1}, {Slot: 4b, id: \"minecraft:egg\", count: 1}, {Slot: 5b, id: \"minecraft:sugar\", count: 1}, {Slot: 6b, id: \"minecraft:wheat\", count: 1}, {Slot: 7b, id: \"minecraft:wheat\", count: 1}, {Slot: 8b, id: \"minecraft:wheat\", count: 1}])"
+        ],
+        "made": [
+          "commands.data.entity.query(block.minecraft.cake, {id: \"minecraft:cake\", count: 1})",
+          "commands.data.entity.query(item.minecraft.bucket, {id: \"minecraft:bucket\", count: 1})",
+          "commands.data.entity.query(item.minecraft.bucket, {id: \"minecraft:bucket\", count: 1})",
+          "commands.data.entity.query(item.minecraft.bucket, {id: \"minecraft:bucket\", count: 1})"
+        ]
+      }
+    },
+    "pot_bricks": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 1b, id: \"minecraft:brick\", count: 1}, {Slot: 3b, id: \"minecraft:brick\", count: 1}, {Slot: 5b, id: \"minecraft:brick\", count: 1}, {Slot: 7b, id: \"minecraft:brick\", count: 1}])"
+        ],
+        "made": [
+          "commands.data.entity.query(block.minecraft.decorated_pot, {id: \"minecraft:decorated_pot\", count: 1})"
+        ]
+      }
+    },
+    "pot_sherds": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 1b, id: \"minecraft:arms_up_pottery_sherd\", count: 1}, {Slot: 3b, id: \"minecraft:brick\", count: 1}, {Slot: 5b, id: \"minecraft:skull_pottery_sherd\", count: 1}, {Slot: 7b, id: \"minecraft:brick\", count: 1}])"
+        ],
+        "made": [
+          "commands.data.entity.query(block.minecraft.decorated_pot, {id: \"minecraft:decorated_pot\", count: 1, components: {\"minecraft:pot_decorations\": [\"minecraft:arms_up_pottery_sherd\", \"minecraft:brick\", \"minecraft:skull_pottery_sherd\", \"minecraft:brick\"]}})"
+        ]
+      }
+    },
+    "stew": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 0b, id: \"minecraft:red_mushroom\", count: 1}, {Slot: 1b, id: \"minecraft:brown_mushroom\", count: 1}, {Slot: 2b, id: \"minecraft:bowl\", count: 1}])"
+        ],
+        "made": [
+          "commands.data.entity.query(item.minecraft.mushroom_stew, {id: \"minecraft:mushroom_stew\", count: 1})"
+        ]
+      }
+    },
+    "stew_flower": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 0b, id: \"minecraft:red_mushroom\", count: 1}, {Slot: 1b, id: \"minecraft:brown_mushroom\", count: 1}, {Slot: 2b, id: \"minecraft:bowl\", count: 1}, {Slot: 3b, id: \"minecraft:allium\", count: 1}])"
+        ],
+        "made": [
+          "commands.data.entity.query(item.minecraft.suspicious_stew, {id: \"minecraft:suspicious_stew\", count: 1, components: {\"minecraft:suspicious_stew_effects\": [{id: \"minecraft:fire_resistance\", duration: 60}]}})"
+        ]
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "7d1160c16f0adc24f8fdaf62bed51731a988836af52c6016b09029332e7cd49a",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T15:36:16.863362+00:00",
+  "scenario_id": "craft_special_4",
+  "scenario_sha256": "8d9c097f9f51d07120d55babdc06085334cbd533428a9205836d7a533581364e",
+  "schema_version": 1
+}

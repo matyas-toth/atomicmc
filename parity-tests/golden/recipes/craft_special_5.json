@@ -1,0 +1,93 @@
+{
+  "category": "recipes",
+  "checks": {
+    "axe": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 0b, id: \"minecraft:iron_ingot\", count: 1}, {Slot: 1b, id: \"minecraft:iron_ingot\", count: 1}, {Slot: 3b, id: \"minecraft:iron_ingot\", count: 1}, {Slot: 4b, id: \"minecraft:stick\", count: 1}, {Slot: 7b, id: \"minecraft:stick\", count: 1}])"
+        ],
+        "made": [
+          "commands.data.entity.query(item.minecraft.iron_axe, {id: \"minecraft:iron_axe\", count: 1})"
+        ]
+      }
+    },
+    "axe_mirrored": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 1b, id: \"minecraft:iron_ingot\", count: 1}, {Slot: 2b, id: \"minecraft:iron_ingot\", count: 1}, {Slot: 4b, id: \"minecraft:stick\", count: 1}, {Slot: 5b, id: \"minecraft:iron_ingot\", count: 1}, {Slot: 7b, id: \"minecraft:stick\", count: 1}])"
+        ],
+        "made": [
+          "commands.data.entity.query(item.minecraft.iron_axe, {id: \"minecraft:iron_axe\", count: 1})"
+        ]
+      }
+    },
+    "enchanted_golden_apple": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 0b, id: \"minecraft:gold_block\", count: 2}, {Slot: 1b, id: \"minecraft:gold_block\", count: 2}, {Slot: 2b, id: \"minecraft:gold_block\", count: 2}, {Slot: 3b, id: \"minecraft:gold_block\", count: 2}, {Slot: 4b, id: \"minecraft:apple\", count: 2}, {Slot: 5b, id: \"minecraft:gold_block\", count: 2}, {Slot: 6b, id: \"minecraft:gold_block\", count: 2}, {Slot: 7b, id: \"minecraft:gold_block\", count: 2}, {Slot: 8b, id: \"minecraft:gold_block\", count: 2}])"
+        ],
+        "made": []
+      }
+    },
+    "honey_block": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 0b, id: \"minecraft:honey_bottle\", count: 1}, {Slot: 1b, id: \"minecraft:honey_bottle\", count: 1}, {Slot: 3b, id: \"minecraft:honey_bottle\", count: 1}, {Slot: 4b, id: \"minecraft:honey_bottle\", count: 1}])"
+        ],
+        "made": [
+          "commands.data.entity.query(block.minecraft.honey_block, {id: \"minecraft:honey_block\", count: 1})",
+          "commands.data.entity.query(item.minecraft.glass_bottle, {id: \"minecraft:glass_bottle\", count: 1})",
+          "commands.data.entity.query(item.minecraft.glass_bottle, {id: \"minecraft:glass_bottle\", count: 1})",
+          "commands.data.entity.query(item.minecraft.glass_bottle, {id: \"minecraft:glass_bottle\", count: 1})",
+          "commands.data.entity.query(item.minecraft.glass_bottle, {id: \"minecraft:glass_bottle\", count: 1})"
+        ]
+      }
+    },
+    "map_copy": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 1b, id: \"minecraft:map\", count: 1}])"
+        ],
+        "made": [
+          "commands.data.entity.query(item.minecraft.filled_map, {id: \"minecraft:filled_map\", count: 2, components: {\"minecraft:map_id\": 0}})"
+        ]
+      }
+    },
+    "mixed_planks": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 0b, id: \"minecraft:oak_planks\", count: 1}, {Slot: 1b, id: \"minecraft:birch_planks\", count: 1}, {Slot: 3b, id: \"minecraft:crimson_planks\", count: 1}, {Slot: 4b, id: \"minecraft:bamboo_planks\", count: 1}])"
+        ],
+        "made": [
+          "commands.data.entity.query(block.minecraft.crafting_table, {id: \"minecraft:crafting_table\", count: 1})"
+        ]
+      }
+    },
+    "nothing": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 0b, id: \"minecraft:dirt\", count: 2}, {Slot: 1b, id: \"minecraft:stone\", count: 2}])"
+        ],
+        "made": []
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "2066a3a452784145bc6987280908ec0939576dc9e88fca9dd758c06be31e43be",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T15:36:16.864361+00:00",
+  "scenario_id": "craft_special_5",
+  "scenario_sha256": "b969f88fedd5ca9e89be0b582abfdb9b1d173e0fcb35b6cd589c8207ff023028",
+  "schema_version": 1
+}

@@ -44,6 +44,7 @@ pub struct Advancement {
     pub criteria: Vec<Criterion>,
     needs: Vec<Vec<u8>>,
     display: Option<Display>,
+    telemetry: bool,
     rewards: &'static Value,
 }
 
@@ -121,7 +122,7 @@ fn tree() -> &'static Tree {
                 at: (d["x"].as_f64().unwrap_or(0.0) as f32, d["y"].as_f64().unwrap_or(0.0) as f32),
             });
             t.ids.insert(id, i as u16);
-            t.all.push(Advancement { id, parent: r[1].as_u64().map(|p| p as u16), children: Vec::new(), criteria, needs, display, rewards: &r[5] });
+            t.all.push(Advancement { id, parent: r[1].as_u64().map(|p| p as u16), children: Vec::new(), criteria, needs, display, telemetry: r[6].as_bool().unwrap_or(false), rewards: &r[5] });
         }
         for i in 0..t.all.len() {
             if let Some(p) = t.all[i].parent {
@@ -153,8 +154,11 @@ pub struct Progress {
     nether: Option<[f64; 3]>,
     /// Kinds of effects as of the last tick.
     effects: u64,
-    /// Names of the recipes in the recipe book, sorted.
+    /// Names of the recipes in the recipe book, sorted, and those the player has not looked at.
     pub recipes: Vec<&'static str>,
+    pub fresh: Vec<&'static str>,
+    /// Two bits for each kind of recipe book: open, filtering
+    pub book: u8,
 }
 
 impl Progress {
@@ -208,7 +212,7 @@ impl Progress {
             }
         }
         p.got.sort_unstable();
-        p.recipes = recipes.iter().filter_map(|r| t.ids_of_recipe(r)).collect();
+        p.recipes = recipes.iter().filter_map(|r| super::recipes::by_id(r)).map(|r| r.id).collect();
         p.recipes.sort_unstable();
         p
     }
@@ -254,18 +258,6 @@ impl Progress {
     }
 }
 
-impl Tree {
-    /// The name of a recipe some advancement gives, for as long as the process lives.
-    fn ids_of_recipe(&self, name: &str) -> Option<&'static str> {
-        static R: OnceLock<FxHashMap<&'static str, u16>> = OnceLock::new();
-        let m = R.get_or_init(|| {
-            let recipes = |a: &Advancement| a.rewards["recipes"].as_array().into_iter().flatten().filter_map(Value::as_str).collect::<Vec<_>>();
-            self.all.iter().enumerate().flat_map(|(i, a)| recipes(a).into_iter().map(move |r| (r, i as u16))).collect()
-        });
-        m.get_key_value(name).map(|(k, _)| *k)
-    }
-}
-
 /// `Advancement.name`
 fn name(a: u16) -> Text {
     let adv = &tree().all[a as usize];
@@ -306,8 +298,7 @@ fn write_advancement(w: &mut PacketWriter, a: u16) {
         w.write_varint(g.len() as i32);
         g.iter().for_each(|c| w.write_str(adv.criteria[*c as usize].name));
     }
-    // Only things of the game itself are reported to Mojang.
-    w.write_bool(true);
+    w.write_bool(adv.telemetry);
 }
 
 /// An entity as predicates see it, taken while it is still there.
@@ -706,23 +697,6 @@ impl TenantRuntime {
         true
     }
 
-    /// `ServerRecipeBook.addRecipes`
-    pub(crate) fn award_recipes(&self, g: &mut TenantInner, eid: i32, names: &[&'static str]) -> usize {
-        let mut new = Vec::new();
-        if let Some(p) = g.players.get_mut(&eid) {
-            for n in names {
-                if let Err(i) = p.adv.recipes.binary_search(n) {
-                    p.adv.recipes.insert(i, n);
-                    new.push(*n);
-                }
-            }
-        }
-        for n in &new {
-            self.criterion(g, eid, "recipe_unlocked", &|_, w, _| w["recipe"].as_str() == Some(n));
-        }
-        new.len()
-    }
-
     /// A trigger that is only about an item.
     pub(crate) fn criterion_item(&self, g: &mut TenantInner, eid: i32, trigger: &str, s: &ItemStack) {
         self.criterion(g, eid, trigger, &|_, w, _| item_matches(&w["item"], s));
@@ -760,6 +734,14 @@ impl TenantRuntime {
         self.criterion(g, eid, trigger, &|g, w, p| {
             let b = Blow { kind, direct: Some(&direct), source: Some(p), dealt, blocked: false };
             about(g, &w["entity"], victim, p.pos) && b.matches(g, &w["damage"], p.pos) && (w["killing_blow"].is_null() || b.is(g, &w["killing_blow"], p.pos))
+        });
+    }
+
+    /// `ENTITY_KILLED_PLAYER`
+    pub(crate) fn criterion_blow_by(&self, g: &mut TenantInner, eid: i32, killer: &Subject, kind: i32) {
+        self.criterion(g, eid, "entity_killed_player", &|g, w, me| {
+            let b = Blow { kind, direct: Some(killer), source: Some(killer), dealt: 0.0, blocked: false };
+            about(g, &w["entity"], killer, me.pos) && (w["killing_blow"].is_null() || b.is(g, &w["killing_blow"], me.pos))
         });
     }
 
@@ -861,7 +843,7 @@ impl TenantRuntime {
             let Some(p) = g.players.get_mut(&eid) else { continue };
             p.adv.ticks = p.adv.ticks.wrapping_add(1);
             let (ticks, alive) = (p.adv.ticks, !p.vitals.is_dead);
-            if ticks == 1 {
+            {
                 self.criterion(g, eid, "tick", &|_, _, _| true);
             }
             if alive {

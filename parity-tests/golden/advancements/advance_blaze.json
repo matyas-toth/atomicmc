@@ -1,0 +1,359 @@
+{
+  "category": "advancements",
+  "checks": {
+    "step_0": {
+      "kind": "exact",
+      "value": [
+        [
+          "chat",
+          {
+            "translate": "chat.type.advancement.task",
+            "with": [
+              {
+                "click_event": {
+                  "action": "suggest_command",
+                  "command": "/tell OracleA"
+                },
+                "hover_event": {
+                  "action": "show_entity",
+                  "id": "minecraft:player",
+                  "name": "OracleA"
+                },
+                "insertion": "OracleA",
+                "text": "OracleA"
+              },
+              {
+                "color": "green",
+                "translate": "chat.square_brackets",
+                "with": [
+                  {
+                    "hover_event": {
+                      "action": "show_text",
+                      "value": {
+                        "color": "green",
+                        "extra": [
+                          "",
+                          {
+                            "translate": "advancements.nether.obtain_blaze_rod.description"
+                          }
+                        ],
+                        "translate": "advancements.nether.obtain_blaze_rod.title"
+                      }
+                    },
+                    "translate": "advancements.nether.obtain_blaze_rod.title"
+                  }
+                ]
+              }
+            ]
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "114": "0103020600070102af080004226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c7304226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c7304226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c730301b908000002c0020003010402af0800226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c7300226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c7300226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c73/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "86": "0001070102af080302b708000002c0020003010102af08/3"
+          },
+          false
+        ],
+        [
+          "update_advancements",
+          false,
+          {
+            "minecraft:nether/all_potions": [
+              "011c6d696e6563726166743a6e65746865722f627265775f706f74696f6e",
+              "010a0800097472616e736c6174650025616476616e63656d656e74732e6e65746865722e616c6c5f706f74696f6e732e7469746c65000a0800097472616e736c617465002b616476616e63656d656e74732e6e65746865722e616c6c5f706f74696f6e732e6465736372697074696f6e0001cd07000001000000024080000000000000",
+              "01010b616c6c5f65666665637473",
+              "01"
+            ],
+            "minecraft:nether/brew_potion": [
+              "01216d696e6563726166743a6e65746865722f6f627461696e5f626c617a655f726f64",
+              "010a0800097472616e736c6174650025616476616e63656d656e74732e6e65746865722e627265775f706f74696f6e2e7469746c65000a0800097472616e736c617465002b616476616e63656d656e74732e6e65746865722e627265775f706f74696f6e2e6465736372697074696f6e0001b408000000000000024040000000000000",
+              "010106706f74696f6e",
+              "01"
+            ],
+            "minecraft:nether/find_fortress": [
+              "01156d696e6563726166743a6e65746865722f726f6f74",
+              "010a0800097472616e736c6174650027616476616e63656d656e74732e6e65746865722e66696e645f666f7274726573732e7469746c65000a0800097472616e736c617465002d616476616e63656d656e74732e6e65746865722e66696e645f666f7274726573732e6465736372697074696f6e00018b03000000000000023f80000000000000",
+              "010108666f727472657373",
+              "01"
+            ],
+            "minecraft:nether/obtain_blaze_rod": [
+              "011e6d696e6563726166743a6e65746865722f66696e645f666f727472657373",
+              "010a0800097472616e736c617465002a616476616e63656d656e74732e6e65746865722e6f627461696e5f626c617a655f726f642e7469746c65000a0800097472616e736c6174650030616476616e63656d656e74732e6e65746865722e6f627461696e5f626c617a655f726f642e6465736372697074696f6e0001af08000000000000024000000000000000",
+              "010109626c617a655f726f64",
+              "01"
+            ],
+            "minecraft:nether/root": [
+              "00",
+              "010a0800097472616e736c617465001e616476616e63656d656e74732e6e65746865722e726f6f742e7469746c65000a0800097472616e736c6174650024616476616e63656d656e74732e6e65746865722e726f6f742e6465736372697074696f6e0001a504000000000000012d6d696e6563726166743a6775692f616476616e63656d656e74732f6261636b67726f756e64732f6e65746865720000000000000000",
+              "01010e656e74657265645f6e6574686572",
+              "01"
+            ],
+            "minecraft:recipes/brewing/blaze_powder": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650d6861735f626c617a655f726f64",
+              "00"
+            ],
+            "minecraft:recipes/brewing/brewing_stand": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650d6861735f626c617a655f726f64",
+              "00"
+            ]
+          },
+          [],
+          {
+            "minecraft:nether/all_potions": {
+              "all_effects": false
+            },
+            "minecraft:nether/brew_potion": {
+              "potion": false
+            },
+            "minecraft:nether/find_fortress": {
+              "fortress": false
+            },
+            "minecraft:nether/obtain_blaze_rod": {
+              "blaze_rod": true
+            },
+            "minecraft:nether/root": {
+              "entered_nether": false
+            },
+            "minecraft:recipes/brewing/blaze_powder": {
+              "has_blaze_rod": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/brewing/brewing_stand": {
+              "has_blaze_rod": true,
+              "has_the_recipe": false
+            }
+          },
+          true
+        ]
+      ]
+    },
+    "step_1": {
+      "kind": "exact",
+      "value": [
+        [
+          "chat",
+          {
+            "translate": "chat.type.advancement.task",
+            "with": [
+              {
+                "click_event": {
+                  "action": "suggest_command",
+                  "command": "/tell OracleA"
+                },
+                "hover_event": {
+                  "action": "show_entity",
+                  "id": "minecraft:player",
+                  "name": "OracleA"
+                },
+                "insertion": "OracleA",
+                "text": "OracleA"
+              },
+              {
+                "color": "green",
+                "translate": "chat.square_brackets",
+                "with": [
+                  {
+                    "hover_event": {
+                      "action": "show_text",
+                      "value": {
+                        "color": "green",
+                        "extra": [
+                          "",
+                          {
+                            "translate": "advancements.nether.obtain_ancient_debris.description"
+                          }
+                        ],
+                        "translate": "advancements.nether.obtain_ancient_debris.title"
+                      }
+                    },
+                    "translate": "advancements.nether.obtain_ancient_debris.title"
+                  }
+                ]
+              }
+            ]
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "792": "0207010252010301ea06000002c202c80140000000000601010252/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "793": "0207010252010301ea060000028b0a6440000000000801010252/3"
+          },
+          false
+        ],
+        [
+          "update_advancements",
+          false,
+          {
+            "minecraft:nether/netherite_armor": [
+              "01266d696e6563726166743a6e65746865722f6f627461696e5f616e6369656e745f646562726973",
+              "010a0800097472616e736c6174650029616476616e63656d656e74732e6e65746865722e6e65746865726974655f61726d6f722e7469746c65000a0800097472616e736c617465002f616476616e63656d656e74732e6e65746865722e6e65746865726974655f61726d6f722e6465736372697074696f6e0001a607000001000000024000000000000000",
+              "01010f6e65746865726974655f61726d6f72",
+              "01"
+            ],
+            "minecraft:nether/obtain_ancient_debris": [
+              "01156d696e6563726166743a6e65746865722f726f6f74",
+              "010a0800097472616e736c617465002f616476616e63656d656e74732e6e65746865722e6f627461696e5f616e6369656e745f6465627269732e7469746c65000a0800097472616e736c6174650035616476616e63656d656e74732e6e65746865722e6f627461696e5f616e6369656e745f6465627269732e6465736372697074696f6e000152000000000000023f80000000000000",
+              "01010e616e6369656e745f646562726973",
+              "01"
+            ],
+            "minecraft:recipes/misc/netherite_scrap": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f726563697065126861735f616e6369656e745f646562726973",
+              "00"
+            ],
+            "minecraft:recipes/misc/netherite_scrap_from_blasting": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f726563697065126861735f616e6369656e745f646562726973",
+              "00"
+            ]
+          },
+          [],
+          {
+            "minecraft:nether/netherite_armor": {
+              "netherite_armor": false
+            },
+            "minecraft:nether/obtain_ancient_debris": {
+              "ancient_debris": true
+            },
+            "minecraft:recipes/misc/netherite_scrap": {
+              "has_ancient_debris": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/misc/netherite_scrap_from_blasting": {
+              "has_ancient_debris": true,
+              "has_the_recipe": false
+            }
+          },
+          true
+        ]
+      ]
+    },
+    "step_2": {
+      "kind": "exact",
+      "value": [
+        [
+          "chat",
+          {
+            "translate": "chat.type.advancement.task",
+            "with": [
+              {
+                "click_event": {
+                  "action": "suggest_command",
+                  "command": "/tell OracleA"
+                },
+                "hover_event": {
+                  "action": "show_entity",
+                  "id": "minecraft:player",
+                  "name": "OracleA"
+                },
+                "insertion": "OracleA",
+                "text": "OracleA"
+              },
+              {
+                "color": "green",
+                "translate": "chat.square_brackets",
+                "with": [
+                  {
+                    "hover_event": {
+                      "action": "show_text",
+                      "value": {
+                        "color": "green",
+                        "extra": [
+                          "",
+                          {
+                            "translate": "advancements.nether.obtain_crying_obsidian.description"
+                          }
+                        ],
+                        "translate": "advancements.nether.obtain_crying_obsidian.title"
+                      }
+                    },
+                    "translate": "advancements.nether.obtain_crying_obsidian.title"
+                  }
+                ]
+              }
+            ]
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "1068": "010303090701029f0a0701029f0a0701029f0a070102e202070102e202070102e2020701029f0a0701029f0a0701029f0a0301ac0a000002c00200030109029f0a029f0a029f0a02e20202e20202e202029f0a029f0a029f0a/3"
+          },
+          false
+        ],
+        [
+          "update_advancements",
+          false,
+          {
+            "minecraft:nether/charge_respawn_anchor": [
+              "01276d696e6563726166743a6e65746865722f6f627461696e5f637279696e675f6f6273696469616e",
+              "010a0800097472616e736c617465002f616476616e63656d656e74732e6e65746865722e6368617267655f7265737061776e5f616e63686f722e7469746c65000a0800097472616e736c6174650035616476616e63656d656e74732e6e65746865722e6368617267655f7265737061776e5f616e63686f722e6465736372697074696f6e0001ac0a000000000000024000000000000000",
+              "0101156368617267655f7265737061776e5f616e63686f72",
+              "01"
+            ],
+            "minecraft:nether/obtain_crying_obsidian": [
+              "01156d696e6563726166743a6e65746865722f726f6f74",
+              "010a0800097472616e736c6174650030616476616e63656d656e74732e6e65746865722e6f627461696e5f637279696e675f6f6273696469616e2e7469746c65000a0800097472616e736c6174650036616476616e63656d656e74732e6e65746865722e6f627461696e5f637279696e675f6f6273696469616e2e6465736372697074696f6e00019f0a000000000000023f80000000000000",
+              "01010f637279696e675f6f6273696469616e",
+              "01"
+            ],
+            "minecraft:recipes/decorations/respawn_anchor": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650c6861735f6f6273696469616e",
+              "00"
+            ]
+          },
+          [],
+          {
+            "minecraft:nether/charge_respawn_anchor": {
+              "charge_respawn_anchor": false
+            },
+            "minecraft:nether/obtain_crying_obsidian": {
+              "crying_obsidian": true
+            },
+            "minecraft:recipes/decorations/respawn_anchor": {
+              "has_obsidian": true,
+              "has_the_recipe": false
+            }
+          },
+          true
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "bf108b4942a5c69021b28d42e671e373b21e18c400d4543ab0480d685ab42586",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T15:36:16.915082+00:00",
+  "scenario_id": "advance_blaze",
+  "scenario_sha256": "2f8d357dae7e687b47837e447ac7e82c47aad2fa11e338c7a1e2946368b1c0e1",
+  "schema_version": 1
+}

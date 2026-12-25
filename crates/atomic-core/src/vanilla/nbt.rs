@@ -21,12 +21,18 @@ pub enum Tag {
 }
 
 /// Insertion-ordered compound (iteration order for printing follows Java HashMap rules).
-#[derive(Debug, Clone, PartialEq, Default)]
-pub struct Compound(pub Vec<(String, Tag)>);
+#[derive(Debug, Clone, Default)]
+pub struct Compound(pub Vec<(String, Tag)>, /** A copy (`CompoundTag.copy`), whose table is as small as can be. */ pub bool);
+
+impl PartialEq for Compound {
+    fn eq(&self, o: &Self) -> bool {
+        self.0 == o.0
+    }
+}
 
 impl Compound {
     pub fn new() -> Self {
-        Self(Vec::new())
+        Self(Vec::new(), false)
     }
 
     pub fn put(&mut self, k: impl Into<String>, v: Tag) -> &mut Self {
@@ -64,7 +70,7 @@ impl Compound {
     /// `Object2ObjectOpenHashMap(8, 0.8f)` filled in insertion order (linear probing over
     /// `HashCommon.mix(String.hashCode())`, growth via `rehash`), iterated from the highest slot down.
     pub fn java_order(&self) -> Vec<&(String, Tag)> {
-        let mut n = 16usize;
+        let mut n = if self.1 { fastutil_array_size(self.0.len()) } else { 16usize };
         let mut table: Vec<Option<usize>> = vec![None; n];
         let mut max_fill = fastutil_max_fill(n);
         let mut size = 0usize;
@@ -97,6 +103,17 @@ impl Compound {
             }
         }
         table.iter().rev().filter_map(|e| e.map(|i| &self.0[i])).collect()
+    }
+}
+
+impl Tag {
+    /// `Tag.copy`: compounds are filled anew in the order they had.
+    pub fn copied(&self) -> Tag {
+        match self {
+            Tag::Compound(c) => Tag::Compound(Compound(c.java_order().into_iter().map(|(k, v)| (k.clone(), v.copied())).collect(), true)),
+            Tag::List(l) => Tag::List(l.iter().map(Tag::copied).collect()),
+            t => t.clone(),
+        }
     }
 }
 

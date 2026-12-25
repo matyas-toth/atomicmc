@@ -77,6 +77,19 @@ pub fn item_nbt(stack: &ItemStack) -> Compound {
             });
             comps.put("minecraft:suspicious_stew_effects", Tag::List(list.collect()));
         }
+        if !x.container_items.is_empty() {
+            let list = x.container_items.iter().map(|&(slot, item_id, count, damage, potion_id, enchant_bits)| {
+                let mut o = Compound::new();
+                o.put("slot", Tag::Int(slot as i32));
+                o.put("item", Tag::Compound(item_nbt(&ItemStack { item_id, count, damage, potion_id, enchant_bits })));
+                Tag::Compound(o)
+            });
+            comps.put("minecraft:container", Tag::List(list.collect()));
+        }
+        if !x.charged.is_empty() {
+            let list = x.charged.iter().map(|&(item_id, potion_id)| Tag::Compound(item_nbt(&ItemStack { item_id, count: 1, potion_id, ..ItemStack::EMPTY })));
+            comps.put("minecraft:charged_projectiles", Tag::List(list.collect()));
+        }
         for (k, v) in &x.components {
             let v = match super::nbt::parse_snbt(v) {
                 Ok(Tag::String(s)) if !v.starts_with(['"', '\'']) => Tag::String(format!("minecraft:{s}")),
@@ -85,6 +98,9 @@ pub fn item_nbt(stack: &ItemStack) -> Compound {
             };
             comps.put(format!("minecraft:{k}"), v);
         }
+    }
+    for (k, v) in comps.0.iter_mut() {
+        *v = super::components::canonical(k.trim_start_matches("minecraft:"), std::mem::replace(v, Tag::Byte(0)));
     }
     if !comps.is_empty() {
         c.put("components", Tag::Compound(comps));

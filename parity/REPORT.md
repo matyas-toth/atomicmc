@@ -1,6 +1,6 @@
 # AtomicMC vs PaperMC 1.21.8 Behavioral Parity Report
 
-- **Generated:** `2026-12-25T15:20:32.839158+00:00`
+- **Generated:** `2026-12-25T15:46:18.199560+00:00`
 - **Target:** `atomic`
 - **Reference Oracle:** `PaperMC 1.21.8` (`sha256:8de7c52c3b024035...`)
 - **Oracle Self-Test (Paper vs Paper):** `1492/1519` (`98.22%`, clean=False)
@@ -9,14 +9,15 @@
 
 | Metric | Passed | Failed | Total | Exact Match % |
 | --- | ---: | ---: | ---: | ---: |
-| **Overall (All Checks)** | 7273 | 1 | 7274 | **99.99%** |
-| Hand-Written Scenarios (656 total) | 2982 | 1 | 2983 | **99.97%** |
+| **Overall (All Checks)** | 7453 | 2 | 7455 | **99.97%** |
+| Hand-Written Scenarios (680 total) | 3162 | 2 | 3164 | **99.94%** |
 | Registry-Generated Checks | 4291 | 0 | 4291 | **100.00%** |
 
 ## Per-Category Breakdown
 
 | Category | Scenarios (Pass/Total) | Checks Passed | Checks Failed | Total Checks | Match % |
 | --- | ---: | ---: | ---: | ---: | ---: |
+| `advancements` | 14/14 | 100 | 0 | 100 | **100.00%** |
 | `blocks` | 19/19 | 63 | 0 | 63 | **100.00%** |
 | `client_view` | 9/9 | 130 | 0 | 130 | **100.00%** |
 | `combat` | 29/29 | 99 | 0 | 99 | **100.00%** |
@@ -41,6 +42,7 @@
 | `mob_behavior` | 10/10 | 25 | 0 | 25 | **100.00%** |
 | `mob_physics` | 22/22 | 66 | 0 | 66 | **100.00%** |
 | `persistence` | 8/8 | 24 | 0 | 24 | **100.00%** |
+| `recipes` | 9/10 | 80 | 1 | 81 | **98.77%** |
 | `redstone` | 18/18 | 53 | 0 | 53 | **100.00%** |
 | `vitals` | 14/14 | 51 | 0 | 51 | **100.00%** |
 | `worldgen` | 14/15 | 14 | 1 | 15 | **93.33%** |
@@ -63,7 +65,7 @@ Worldgen is reported as exact percentages (never collapsed to pass/fail).
 | `42424242` | `minecraft:overworld` | 4/4 | **99.99%** (393187/393216) | **100.00%** | **99.41%** | 0.01b | 4/4 |
 | `42424242` | `minecraft:the_nether` | 4/4 | **99.99%** (262123/262144) | **100.00%** | **100.00%** | 0.00b | 2/2 |
 | `42424242` | `minecraft:the_end` | 4/4 | **100.00%** (262144/262144) | **100.00%** | **100.00%** | 0.00b | 0/1 |
-| `-123456789` | `minecraft:overworld` | 4/4 | **100.00%** (393212/393216) | **100.00%** | **100.00%** | 0.00b | 3/4 |
+| `-123456789` | `minecraft:overworld` | 4/4 | **100.00%** (393212/393216) | **100.00%** | **100.00%** | 0.00b | 2/4 |
 | `-123456789` | `minecraft:the_nether` | 4/4 | **100.00%** (262144/262144) | **100.00%** | **100.00%** | 0.00b | 1/2 |
 | `-123456789` | `minecraft:the_end` | 4/4 | **100.00%** (262144/262144) | **100.00%** | **100.00%** | 0.00b | 0/1 |
 
@@ -75,7 +77,13 @@ _None detected._
 
 ## Top 50 Mismatches (Distributed Across Categories)
 
-### 1. `worldgen` / `worldgen_seed_42424242_overworld` -> `worldgen_snapshot` (`worldgen`)
+### 1. `recipes` / `recipe_book_placing` -> `furnace_ore` (`exact`)
+- **Diff:** `$.seen.events[0][1]: expected='02000300c8' actual='06000300c8'`
+- **Expected (Paper 1.21.8):** `"{\"inventory\": [\"commands.data.entity.query(OracleA, [{Slot: 1b, id: \\\"minecraft:cobblestone\\\", count: 16}, {Slot: 9b, id: \\\"minecraft:oak_planks\\\", count: 45}, {Slot: 11b, id: \\\"minecraft:iron_ore\\\", count: 2}, {Slot: 12b, id: \\\"minecraf..."`
+- **Actual (atomic):** `"{\"inventory\": [\"commands.data.entity.query(OracleA, [{Slot: 1b, id: \\\"minecraft:cobblestone\\\", count: 16}, {Slot: 9b, id: \\\"minecraft:oak_planks\\\", count: 45}, {Slot: 11b, id: \\\"minecraft:iron_ore\\\", count: 2}, {Slot: 12b, id: \\\"minecraf..."`
+- **Repro:** `python parity-tests/run.py --target atomic --compare --filter recipe_book_placing`
+
+### 2. `worldgen` / `worldgen_seed_42424242_overworld` -> `worldgen_snapshot` (`worldgen`)
 - **Diff:** `blocks=99.99% biomes=100.00% heightmap=99.41% (MAE=0.01b)`
 - **Expected (Paper 1.21.8):** `"{\"chunks\": {\"-1,-1\": {\"biomes\": [14, 14, 14, 14, 14, 14, 14, 0, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 0, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 0, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14,..."`
 - **Actual (atomic):** `"{\"chunks\": {\"-1,-1\": {\"biomes\": [14, 14, 14, 14, 14, 14, 14, 0, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 0, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 0, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14,..."`

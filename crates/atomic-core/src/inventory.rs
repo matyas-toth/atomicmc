@@ -210,7 +210,7 @@ impl PlayerInventory {
 
     pub fn recompute_player_craft_output(&mut self) {
         let grid = [self.slots[1], self.slots[2], self.slots[3], self.slots[4]];
-        self.slots[0] = match_crafting_recipe(2, 2, &grid).unwrap_or(ItemStack::EMPTY);
+        self.slots[0] = crate::vanilla::recipes::craft(2, 2, &grid).map_or(ItemStack::EMPTY, |r| r.1);
     }
 
     pub fn consume_player_craft_inputs(&mut self) {

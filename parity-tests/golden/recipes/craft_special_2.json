@@ -1,0 +1,91 @@
+{
+  "category": "recipes",
+  "checks": {
+    "repair": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [])"
+        ],
+        "made": [
+          "commands.data.entity.query(item.minecraft.iron_pickaxe, {id: \"minecraft:iron_pickaxe\", count: 1, components: {\"minecraft:damage\": 178}})"
+        ]
+      }
+    },
+    "repair_curse": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [])"
+        ],
+        "made": [
+          "commands.data.entity.query(item.minecraft.iron_boots, {id: \"minecraft:iron_boots\", count: 1, components: {\"minecraft:enchantments\": {\"minecraft:binding_curse\": 1, \"minecraft:vanishing_curse\": 1}}})"
+        ]
+      }
+    },
+    "repair_different": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 0b, id: \"minecraft:iron_pickaxe\", count: 2}, {Slot: 1b, id: \"minecraft:iron_axe\", count: 2}])"
+        ],
+        "made": []
+      }
+    },
+    "star": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 0b, id: \"minecraft:gunpowder\", count: 1}, {Slot: 1b, id: \"minecraft:red_dye\", count: 1}])"
+        ],
+        "made": [
+          "commands.data.entity.query(item.minecraft.firework_star, {id: \"minecraft:firework_star\", count: 1, components: {\"minecraft:firework_explosion\": {shape: \"small_ball\", colors: [11743532]}}})"
+        ]
+      }
+    },
+    "star_creeper": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 0b, id: \"minecraft:gunpowder\", count: 1}, {Slot: 1b, id: \"minecraft:black_dye\", count: 1}, {Slot: 2b, id: \"minecraft:creeper_head\", count: 1}])"
+        ],
+        "made": [
+          "commands.data.entity.query(item.minecraft.firework_star, {id: \"minecraft:firework_star\", count: 1, components: {\"minecraft:firework_explosion\": {shape: \"creeper\", colors: [1973019]}}})"
+        ]
+      }
+    },
+    "star_everything": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 0b, id: \"minecraft:gunpowder\", count: 1}, {Slot: 1b, id: \"minecraft:red_dye\", count: 1}, {Slot: 2b, id: \"minecraft:lime_dye\", count: 1}, {Slot: 3b, id: \"minecraft:feather\", count: 1}, {Slot: 4b, id: \"minecraft:glowstone_dust\", count: 1}, {Slot: 5b, id: \"minecraft:diamond\", count: 1}])"
+        ],
+        "made": [
+          "commands.data.entity.query(item.minecraft.firework_star, {id: \"minecraft:firework_star\", count: 1, components: {\"minecraft:firework_explosion\": {has_twinkle: 1b, has_trail: 1b, shape: \"burst\", colors: [11743532, 4312372]}}})"
+        ]
+      }
+    },
+    "star_fade": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 1b, id: \"minecraft:white_dye\", count: 1}, {Slot: 2b, id: \"minecraft:purple_dye\", count: 1}])"
+        ],
+        "made": [
+          "commands.data.entity.query(item.minecraft.firework_star, {id: \"minecraft:firework_star\", count: 1, components: {\"minecraft:firework_explosion\": {colors: [255], shape: \"star\", fade_colors: [15790320, 8073150]}}})"
+        ]
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "a1a5d13770144a3bf2fad7123fe5ccabc7b7cea5210a920178942af72b686748",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T15:36:16.860842+00:00",
+  "scenario_id": "craft_special_2",
+  "scenario_sha256": "e7c2b27fbaf86ce375502c47fb5567fa90148db8098e471a60a77af47381da39",
+  "schema_version": 1
+}

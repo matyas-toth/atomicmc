@@ -48,6 +48,9 @@ pub mod config_cb {
 
 pub mod play_sb {
     pub const SEEN_ADVANCEMENTS: i32 = 0x31;
+    pub const PLACE_RECIPE: i32 = 0x26;
+    pub const RECIPE_BOOK_CHANGE_SETTINGS: i32 = 0x2D;
+    pub const RECIPE_BOOK_SEEN_RECIPE: i32 = 0x2E;
     pub const ACCEPT_TELEPORTATION: i32 = 0x00;
     pub const CHAT_COMMAND: i32 = 0x06;
     pub const CHAT: i32 = 0x08;
@@ -68,7 +71,6 @@ pub mod play_sb {
     pub const MOVE_PLAYER_STATUS_ONLY: i32 = 0x20;
     pub const MOVE_VEHICLE: i32 = 0x21;
     pub const PADDLE_BOAT: i32 = 0x22;
-    pub const PLACE_RECIPE: i32 = 0x26;
     pub const PLAYER_ACTION: i32 = 0x28;
     pub const PLAYER_COMMAND: i32 = 0x29;
     pub const PLAYER_INPUT: i32 = 0x2A;
@@ -119,6 +121,8 @@ pub mod play_cb {
     pub const PLAYER_ROTATION: i32 = 0x42;
     pub const PONG_RESPONSE: i32 = 0x37;
     pub const RECIPE_BOOK_ADD: i32 = 0x43;
+    pub const RECIPE_BOOK_REMOVE: i32 = 0x44;
+    pub const PLACE_GHOST_RECIPE: i32 = 0x38;
     pub const SELECT_ADVANCEMENTS_TAB: i32 = 0x4E;
     pub const UPDATE_ADVANCEMENTS: i32 = 0x7B;
     pub const RECIPE_BOOK_SETTINGS: i32 = 0x45;

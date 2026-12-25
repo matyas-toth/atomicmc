@@ -31,6 +31,69 @@ pub const FISH: [(&str, i32); 12] = [
     ("clayfish", 1281),
 ];
 
+/// Components whose encoded form is cached and handed out as a copy (`cacheEncoding`).
+const CACHED: &str = " custom_name item_name item_model lore enchantments can_place_on can_break attribute_modifiers tooltip_display food consumable \
+    use_remainder use_cooldown damage_resistant tool weapon enchantable equippable repairable tooltip_style death_protection blocks_attacks \
+    stored_enchantments map_decorations charged_projectiles bundle_contents potion_contents potion_duration_scale suspicious_stew_effects \
+    writable_book_content written_book_content trim debug_stick_state instrument provides_trim_material provides_banner_patterns recipes \
+    lodestone_tracker firework_explosion fireworks profile banner_patterns pot_decorations container block_state bees break_sound ";
+
+/// The value as its codec writes it: defaults left out, ids in full, fields in their order.
+pub fn canonical(name: &str, t: Tag) -> Tag {
+    let ns = |t: Option<&Tag>| t.and_then(Tag::as_str).map(|s| Tag::String(full(s)));
+    let numbers = |t: Option<&Tag>| Some(list(t)).filter(|l| !l.is_empty()).map(|l| Tag::List(l.iter().map(|v| Tag::Int(num(Some(v), 0.0) as i32)).collect()));
+    let yes = |t: Option<&Tag>| flag(t, false).then_some(Tag::Byte(1));
+    let fields = |l: Vec<(&str, Option<Tag>)>| {
+        let mut c = Compound::new();
+        for (k, v) in l {
+            if let Some(v) = v {
+                c.put(k, v);
+            }
+        }
+        Tag::Compound(c)
+    };
+    let raw = |t: &Tag| match t {
+        Tag::Compound(c) if c.get("raw").is_some() => t.clone(),
+        t => fields(vec![("raw", Some(t.clone()))]),
+    };
+    let none = Compound::new();
+    let c = t.as_compound().unwrap_or(&none);
+    let out = match name {
+        "banner_patterns" => Tag::List(
+            list(Some(&t))
+                .iter()
+                .filter_map(Tag::as_compound)
+                .map(|l| fields(vec![("pattern", ns(l.get("pattern"))), ("color", l.get("color").cloned())]))
+                .collect(),
+        ),
+        "firework_explosion" => fields(vec![
+            ("shape", c.get("shape").cloned()),
+            ("colors", numbers(c.get("colors"))),
+            ("fade_colors", numbers(c.get("fade_colors"))),
+            ("has_trail", yes(c.get("has_trail"))),
+            ("has_twinkle", yes(c.get("has_twinkle"))),
+        ]),
+        "fireworks" => fields(vec![
+            ("flight_duration", c.get("flight_duration").map(|v| Tag::Byte(num(Some(v), 0.0) as i8)).filter(|v| *v != Tag::Byte(0))),
+            (
+                "explosions",
+                c.get("explosions").map(|l| Tag::List(list(Some(l)).into_iter().map(|e| canonical("firework_explosion", e)).collect())),
+            ),
+        ]),
+        "written_book_content" => fields(vec![
+            ("title", c.get("title").map(raw)),
+            ("author", c.get("author").cloned()),
+            ("generation", c.get("generation").cloned().filter(|g| num(Some(g), 0.0) != 0.0)),
+            ("pages", Some(list(c.get("pages"))).filter(|l| !l.is_empty()).map(|l| Tag::List(l.iter().map(raw).collect()))),
+            ("resolved", yes(c.get("resolved"))),
+        ]),
+        "writable_book_content" => fields(vec![("pages", Some(Tag::List(list(c.get("pages")).iter().map(raw).collect())))]),
+        "trim" => fields(vec![("material", ns(c.get("material"))), ("pattern", ns(c.get("pattern")))]),
+        _ => t.clone(),
+    };
+    if CACHED.contains(&format!(" {name} ")) { out.copied() } else { out }
+}
+
 /// Components of a bucket that tell what kind of its kind swims in it (`saveToBucketTag`).
 pub fn bucketed(kind: &str, variant: i32) -> Vec<(&'static str, &'static str)> {
     match kind {

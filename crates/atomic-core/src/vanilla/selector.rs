@@ -110,6 +110,9 @@ pub fn item_description_id(item_id: i32) -> String {
 pub fn item_name_key(s: &atomic_protocol::items::ItemStack) -> String {
     let key = item_description_id(s.item_id);
     let n = atomic_data::item_def(s.item_id.max(0) as u16).name;
+    if let Some(c) = s.component("base_color").filter(|_| n == "shield") {
+        return format!("{key}.{}", c.trim_matches('"'));
+    }
     if !matches!(n, "potion" | "splash_potion" | "lingering_potion" | "tipped_arrow") {
         return key;
     }
@@ -222,7 +225,7 @@ impl TenantInner {
                 pos: (it.x, it.y, it.z),
                 width: 0.25,
                 height: 0.25,
-                name: it.item.custom_name(),
+                name: None,
                 gamemode: None,
                 xp_level: None,
                 alive: true,

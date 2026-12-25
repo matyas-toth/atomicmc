@@ -1,0 +1,148 @@
+{
+  "category": "advancements",
+  "checks": {
+    "step_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_1": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_10": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_11": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_12": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_13": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_14": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_15": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_16": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_17": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_18": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_19": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_2": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_20": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_21": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_22": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_23": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_24": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_25": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_26": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_27": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_28": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_29": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_3": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_30": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_31": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_32": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_4": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_5": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_6": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_7": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_8": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_9": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "f1e6408acbde206a1508d5b81f79fe2c90272d95e3b64871204c76ea09e1064f",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T15:36:16.919083+00:00",
+  "scenario_id": "advance_all_effects",
+  "scenario_sha256": "8bb962c91989c76d94765cf40b461163c17b77e621d8c2544af08782a49e53df",
+  "schema_version": 1
+}

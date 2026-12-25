@@ -8,7 +8,8 @@ use super::living::player_attribute;
 use super::menu::{do_click, move_item_stack_to, place_item_back_in_inventory, ClickHooks, DragState, MenuType};
 use super::nbt::Tag;
 use super::villager::{pays, price};
-use crate::inventory::{consume_craft_slot, match_crafting_recipe, BlockEntityState, FurnaceState, PlayerInventory};
+use super::recipes;
+use crate::inventory::{BlockEntityState, FurnaceState, PlayerInventory};
 use crate::tenant::{ConnectedPlayer, TenantInner, TenantRuntime};
 use atomic_protocol::items::{item_name, ItemStack};
 use atomic_protocol::packets::*;
@@ -445,6 +446,10 @@ enum Effect {
     Grindstone(i32),
     Sound(&'static str),
     Trade(usize),
+    /// A recipe was used, on these items.
+    Crafted(u16, Vec<ItemStack>),
+    /// Left over and without a place in the grid
+    Give(ItemStack),
 }
 
 /// Facts about the player and the surroundings that decide what a menu offers.
@@ -454,13 +459,22 @@ struct Env {
     seed: i32,
     bookshelves: i32,
     time: i64,
+    /// The only recipes that work with `doLimitedCrafting`
+    limited: Option<Vec<&'static str>>,
+}
+
+impl Env {
+    fn crafted(&self, n: usize, grid: &[ItemStack]) -> ItemStack {
+        let known = |r: u16| self.limited.as_ref().is_none_or(|l| recipes::get(r).special() || l.contains(&recipes::get(r).id));
+        recipes::craft(n, n, grid).filter(|(r, _)| known(*r)).map_or(ItemStack::EMPTY, |r| r.1)
+    }
 }
 
 /// `slotsChanged`: recompute the result slots.
 fn recompute(kind: &mut Kind, s: &mut [ItemStack], env: &Env) {
     match kind {
-        Kind::Inventory => s[0] = match_crafting_recipe(2, 2, &s[1..5]).unwrap_or(ItemStack::EMPTY),
-        Kind::Crafting(_) => s[0] = match_crafting_recipe(3, 3, &s[1..10]).unwrap_or(ItemStack::EMPTY),
+        Kind::Inventory => s[0] = env.crafted(2, &s[1..5]),
+        Kind::Crafting(_) => s[0] = env.crafted(3, &s[1..10]),
         Kind::Smithing(_) => s[3] = smithing_result(&s[..3]),
         Kind::Anvil { name, cost, units, only_renaming, .. } => {
             (s[2], *cost, *units, *only_renaming) = anvil_result(&s[0], &s[1], name, env.creative);
@@ -592,16 +606,28 @@ fn enchantment_list(seed: i32, item: &ItemStack, slot: i32, cost: i32) -> (Vec<(
 
 /// `Slot.onTake` of the result slot.
 fn taken(kind: &mut Kind, s: &mut [ItemStack], env: &Env, out: &mut Vec<Effect>) {
-    let mut once = |last: &mut i64, name: &'static str| {
+    let once = |last: &mut i64, name: &'static str, out: &mut Vec<Effect>| {
         if *last != env.time {
             *last = env.time;
             out.push(Effect::Sound(name));
         }
     };
     match kind {
-        Kind::Inventory => s[1..5].iter_mut().for_each(consume_craft_slot),
-        Kind::Crafting(_) => s[1..10].iter_mut().for_each(consume_craft_slot),
-        Kind::Smithing(_) => s[..3].iter_mut().for_each(shrink),
+        Kind::Inventory | Kind::Crafting(_) => {
+            let n = if matches!(kind, Kind::Inventory) { 2 } else { 3 };
+            let grid = &mut s[1..n * n + 1];
+            if let Some((r, _)) = recipes::craft(n, n, grid) {
+                out.push(Effect::Crafted(r, grid.to_vec()));
+                out.extend(recipes::use_up(r, grid).into_iter().map(Effect::Give));
+            }
+        }
+        Kind::Smithing(_) => {
+            // The result is gone from its slot by now.
+            if let Some(r) = recipes::shaped_by(&s[..3], &smithing_result(&s[..3])) {
+                out.push(Effect::Crafted(r, s[..3].to_vec()));
+            }
+            s[..3].iter_mut().for_each(shrink);
+        }
         Kind::Furnace(_) => out.push(Effect::FurnaceXp),
         Kind::Anvil { cost, units, only_renaming, .. } => {
             out.push(Effect::AnvilUsed(*cost));
@@ -617,19 +643,22 @@ fn taken(kind: &mut Kind, s: &mut [ItemStack], env: &Env, out: &mut Vec<Effect>)
             s[0] = ItemStack::EMPTY;
             s[1] = ItemStack::EMPTY;
         }
-        Kind::Stonecutter { sound, .. } => {
+        Kind::Stonecutter { sound, selected, .. } => {
+            if let Some(r) = recipes::shaped_by(&s[..1], &cut(&s[0], *selected)) {
+                out.push(Effect::Crafted(r, s[..1].to_vec()));
+            }
             shrink(&mut s[0]);
-            once(sound, "ui.stonecutter.take_result");
+            once(sound, "ui.stonecutter.take_result", out);
         }
         Kind::Loom { sound, .. } => {
             shrink(&mut s[0]);
             shrink(&mut s[1]);
-            once(sound, "ui.loom.take_result");
+            once(sound, "ui.loom.take_result", out);
         }
         Kind::Cartography { sound, .. } => {
             shrink(&mut s[0]);
             shrink(&mut s[1]);
-            once(sound, "ui.cartography_table.take_result");
+            once(sound, "ui.cartography_table.take_result", out);
         }
         Kind::Merchant { offers, active, .. } => {
             if let Some(i) = *active {
@@ -719,6 +748,7 @@ impl TenantRuntime {
             seed: p.enchant_seed,
             bookshelves: if let Kind::Enchanting { pos, .. } = kind { bookshelves(g, p.dimension, *pos) } else { 0 },
             time: g.meta.world_age,
+            limited: g.gamerules.get_bool(super::gamerules::rule::DO_LIMITED_CRAFTING).then(|| p.adv.recipes.clone()),
         }
     }
 
@@ -860,7 +890,7 @@ impl TenantRuntime {
             },
             Kind::Crafter(pos) => {
                 let mut v = self.nbt_items(g, dim, *pos, 9);
-                let result = match_crafting_recipe(3, 3, &v).unwrap_or(ItemStack::EMPTY);
+                let result = recipes::craft(3, 3, &v).map_or(ItemStack::EMPTY, |r| r.1);
                 v.extend_from_slice(&p.inventory.slots[PLAYER_PART]);
                 v.push(result);
                 return v;
@@ -1460,6 +1490,65 @@ impl TenantRuntime {
         }
     }
 
+    /// `handlePlaceRecipe`
+    pub fn handle_place_recipe(&self, eid: i32, window: i32, display: i32, all: bool) {
+        let g = &mut *self.inner.lock();
+        let Some(r) = recipes::displayed(display) else { return };
+        let Some(p) = g.players.get_mut(&eid).filter(|p| p.gamemode != 3 && p.adv.recipes.contains(&r.id)) else { return };
+        let creative = p.gamemode == 1;
+        let own = p.menu.is_none();
+        let mut m = p.menu.take().unwrap_or_else(|| std::mem::replace(&mut p.own, Box::new(Menu::inventory())));
+        // Where the cells begin, how many there are in a row, where the inventory begins
+        let place = match (&m.kind, r.kind) {
+            (Kind::Inventory, k) if !matches!(k, recipes::Kind::Cooking(_)) => Some((1, 2, 9)),
+            (Kind::Crafting(_), k) if !matches!(k, recipes::Kind::Cooking(_)) => Some((1, 3, 10)),
+            (Kind::Furnace(_), recipes::Kind::Cooking(_)) => Some((0, 1, 3)),
+            _ => None,
+        };
+        let mut ghost = false;
+        if let Some((from, n, inv)) = place.filter(|_| m.id == window && self.menu_valid(g, eid, &m)) {
+            let env = self.menu_env(g, eid, &m.kind);
+            let before = self.menu_slots(g, eid, &m);
+            let mut slots = before.clone();
+            let mut grid = slots[from..from + n * n].to_vec();
+            if n == 1 {
+                // A furnace gives back what it has made, too.
+                grid.push(slots[2]);
+            }
+            // The hotbar comes first in an inventory.
+            let mut items: Vec<ItemStack> = slots[inv + 27..inv + 36].iter().chain(&slots[inv..inv + 27]).copied().collect();
+            if let Some(done) = recipes::lay_out(r, n, n, &mut grid, &mut items, all, creative) {
+                ghost = !done;
+                slots[from..from + n * n].copy_from_slice(&grid[..n * n]);
+                if n == 1 {
+                    slots[2] = grid[1];
+                }
+                slots[inv + 27..inv + 36].copy_from_slice(&items[..9]);
+                slots[inv..inv + 27].copy_from_slice(&items[9..]);
+                recompute(&mut m.kind, &mut slots, &env);
+                // The grid was empty in between, and with it the result; a crafting table keeps quiet about it.
+                if n == 2 && !before[0].is_empty() && slots != before {
+                    if let Some(p) = g.players.get(&eid) {
+                        let _ = p.tx.try_send(encode_container_set_slot(m.id, m.next_state(), 0, ItemStack::EMPTY, self.compression()));
+                    }
+                    m.remote[0] = Remote::Known(ItemStack::EMPTY);
+                }
+                self.store_slots(g, eid, &mut m, &before, &slots);
+                self.broadcast_menu(g, eid, &mut m, false);
+            }
+        }
+        if let Some(p) = g.players.get_mut(&eid) {
+            if ghost {
+                let _ = p.tx.try_send(self.ghost_recipe(window, r));
+            }
+            if own {
+                p.own = m;
+            } else {
+                p.menu = Some(m);
+            }
+        }
+    }
+
     fn menu_effect(&self, g: &mut TenantInner, eid: i32, dim: Dimension, kind: &Kind, e: Effect) {
         let comp = self.compression();
         let pos = match kind {
@@ -1475,6 +1564,11 @@ impl TenantRuntime {
                 let (station, recipes) = (f.station, std::mem::take(&mut f.recipes));
                 let p = &g.players[&eid];
                 let at = (p.x, p.y, p.z);
+                for (input, _) in &recipes {
+                    if let Some(r) = recipes::cooked(station, *input) {
+                        self.crafted(g, eid, r, &[]);
+                    }
+                }
                 for (input, n) in recipes {
                     let each = atomic_data::match_cooking(station, input).map_or(0.0, |r| r.xp_x100 as f32 / 100.0);
                     let xp = each * n as f32;
@@ -1519,6 +1613,8 @@ impl TenantRuntime {
                 }
                 g.level_event(dim, 1042, pos, 0, false, comp);
             }
+            Effect::Crafted(r, from) => self.crafted(g, eid, r, &from),
+            Effect::Give(s) => self.give_or_drop(g, eid, s),
             Effect::Sound(s) => g.play_sound(dim, centre, s, 4, 1.0, 1.0, None, comp),
             Effect::Trade(i) => {
                 if let Kind::Merchant { eid: mob, offers, .. } = kind {
@@ -1954,7 +2050,7 @@ mod tests {
 
     #[test]
     fn enchanting_costs_rise_with_shelves() {
-        let env = Env { creative: false, level: 30, seed: 12345, bookshelves: 15, time: 0 };
+        let env = Env { creative: false, level: 30, seed: 12345, bookshelves: 15, time: 0, limited: None };
         let mut k = Kind::Enchanting { pos: BlockPos::new(0, 0, 0), costs: [0; 3], clues: [-1; 3], levels: [-1; 3] };
         let mut s = vec![st("diamond_pickaxe", 1), ItemStack::EMPTY];
         recompute(&mut k, &mut s, &env);

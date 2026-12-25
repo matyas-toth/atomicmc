@@ -43,6 +43,7 @@ pub mod persist;
 pub mod projectile;
 pub mod player_move;
 pub mod player_sync;
+pub mod recipes;
 pub mod respawn;
 pub mod riding;
 pub mod selector;

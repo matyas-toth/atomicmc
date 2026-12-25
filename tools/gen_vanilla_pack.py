@@ -91,6 +91,11 @@ if __name__ == "__main__":
     weapon = {strip(n): d["components"]["minecraft:weapon"].get("item_damage_per_attack", 1) for n, d in items.items() if "minecraft:weapon" in d["components"]}
     entries.append(("item_weapon", json.dumps(weapon, separators=(",", ":")).encode()))
     entries.append(("villager_trades", json.dumps(gen_trades.trades(), separators=(",", ":")).encode()))
+    recipes = []
+    for path, p in files(os.path.join(DATA, "recipe"), ".json"):
+        with open(p, encoding="utf8") as f:
+            recipes.append([path.split("/")[-1], strip(json.load(f))])
+    entries.append(("recipes", json.dumps(sorted(recipes, key=lambda r: r[0]), separators=(",", ":")).encode()))
     entries.append(("advancements", json.dumps(gen_advancements.table(DATA, strip), separators=(",", ":")).encode()))
     entries.append(("item_rarity", json.dumps(rarity, separators=(",", ":")).encode()))
     raw = records(entries)

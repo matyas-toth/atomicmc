@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-25T15:20:32.839158+00:00",
+  "generated_at": "2026-12-25T15:46:18.199560+00:00",
   "target": "atomic",
   "reference_server": "PaperMC 1.21.8",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
@@ -10,20 +10,30 @@
     "clean": false
   },
   "summary": {
-    "scenarios_total": 656,
-    "scenarios_passed": 655,
-    "checks_total": 7274,
-    "checks_passed": 7273,
-    "checks_failed": 1,
-    "overall_match_pct": 99.99,
-    "hand_written_checks_total": 2983,
-    "hand_written_checks_passed": 2982,
-    "hand_written_match_pct": 99.97,
+    "scenarios_total": 680,
+    "scenarios_passed": 678,
+    "checks_total": 7455,
+    "checks_passed": 7453,
+    "checks_failed": 2,
+    "overall_match_pct": 99.97,
+    "hand_written_checks_total": 3164,
+    "hand_written_checks_passed": 3162,
+    "hand_written_match_pct": 99.94,
     "generated_checks_total": 4291,
     "generated_checks_passed": 4291,
     "generated_match_pct": 100.0
   },
   "categories": {
+    "advancements": {
+      "scenarios_total": 14,
+      "scenarios_passed": 14,
+      "checks_total": 100,
+      "checks_passed": 100,
+      "checks_failed": 0,
+      "generated_checks_total": 0,
+      "generated_checks_passed": 0,
+      "match_pct": 100.0
+    },
     "blocks": {
       "scenarios_total": 19,
       "scenarios_passed": 19,
@@ -263,6 +273,16 @@
       "generated_checks_total": 0,
       "generated_checks_passed": 0,
       "match_pct": 100.0
+    },
+    "recipes": {
+      "scenarios_total": 10,
+      "scenarios_passed": 9,
+      "checks_total": 81,
+      "checks_passed": 80,
+      "checks_failed": 1,
+      "generated_checks_total": 0,
+      "generated_checks_passed": 0,
+      "match_pct": 98.77
     },
     "redstone": {
       "scenarios_total": 18,
@@ -872,7 +892,7 @@
       "heightmap_total": 1024,
       "heightmap_match_pct": 100.0,
       "heightmap_mae_blocks": 0.0,
-      "structures_matched": 3,
+      "structures_matched": 2,
       "structures_total": 4,
       "structures": {
         "mineshaft": {
@@ -902,11 +922,8 @@
             2080,
             -64
           ],
-          "actual": [
-            2080,
-            -64
-          ],
-          "matched": true
+          "actual": "<NO_RESPONSE>",
+          "matched": false
         },
         "village_plains": {
           "expected": [
@@ -999,6 +1016,16 @@
   ],
   "unsupported_commands": {},
   "top_50_mismatches": [
+    {
+      "category": "recipes",
+      "scenario_id": "recipe_book_placing",
+      "check": "furnace_ore",
+      "kind": "exact",
+      "expected": "{\"inventory\": [\"commands.data.entity.query(OracleA, [{Slot: 1b, id: \\\"minecraft:cobblestone\\\", count: 16}, {Slot: 9b, id: \\\"minecraft:oak_planks\\\", count: 45}, {Slot: 11b, id: \\\"minecraft:iron_ore\\\", count: 2}, {Slot: 12b, id: \\\"minecraf...",
+      "actual": "{\"inventory\": [\"commands.data.entity.query(OracleA, [{Slot: 1b, id: \\\"minecraft:cobblestone\\\", count: 16}, {Slot: 9b, id: \\\"minecraft:oak_planks\\\", count: 45}, {Slot: 11b, id: \\\"minecraft:iron_ore\\\", count: 2}, {Slot: 12b, id: \\\"minecraf...",
+      "diff": "$.seen.events[0][1]: expected='02000300c8' actual='06000300c8'",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter recipe_book_placing"
+    },
     {
       "category": "worldgen",
       "scenario_id": "worldgen_seed_42424242_overworld",
@@ -6301,6 +6328,222 @@
       "passed": true,
       "checks_total": 4,
       "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "craft_special_0",
+      "category": "recipes",
+      "generated": false,
+      "passed": true,
+      "checks_total": 8,
+      "checks_passed": 8,
+      "error": null
+    },
+    {
+      "scenario_id": "craft_special_1",
+      "category": "recipes",
+      "generated": false,
+      "passed": true,
+      "checks_total": 8,
+      "checks_passed": 8,
+      "error": null
+    },
+    {
+      "scenario_id": "craft_special_2",
+      "category": "recipes",
+      "generated": false,
+      "passed": true,
+      "checks_total": 8,
+      "checks_passed": 8,
+      "error": null
+    },
+    {
+      "scenario_id": "craft_special_3",
+      "category": "recipes",
+      "generated": false,
+      "passed": true,
+      "checks_total": 8,
+      "checks_passed": 8,
+      "error": null
+    },
+    {
+      "scenario_id": "craft_special_4",
+      "category": "recipes",
+      "generated": false,
+      "passed": true,
+      "checks_total": 8,
+      "checks_passed": 8,
+      "error": null
+    },
+    {
+      "scenario_id": "craft_special_5",
+      "category": "recipes",
+      "generated": false,
+      "passed": true,
+      "checks_total": 8,
+      "checks_passed": 8,
+      "error": null
+    },
+    {
+      "scenario_id": "recipe_book_everything",
+      "category": "recipes",
+      "generated": false,
+      "passed": true,
+      "checks_total": 2,
+      "checks_passed": 2,
+      "error": null
+    },
+    {
+      "scenario_id": "recipe_book_steps",
+      "category": "recipes",
+      "generated": false,
+      "passed": true,
+      "checks_total": 11,
+      "checks_passed": 11,
+      "error": null
+    },
+    {
+      "scenario_id": "recipe_book_placing",
+      "category": "recipes",
+      "generated": false,
+      "passed": false,
+      "checks_total": 16,
+      "checks_passed": 15,
+      "error": null
+    },
+    {
+      "scenario_id": "recipe_book_limited",
+      "category": "recipes",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "advancement_commands",
+      "category": "advancements",
+      "generated": false,
+      "passed": true,
+      "checks_total": 23,
+      "checks_passed": 23,
+      "error": null
+    },
+    {
+      "scenario_id": "advance_crafting_table",
+      "category": "advancements",
+      "generated": false,
+      "passed": true,
+      "checks_total": 2,
+      "checks_passed": 2,
+      "error": null
+    },
+    {
+      "scenario_id": "advance_stone_and_iron",
+      "category": "advancements",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "advance_diamonds",
+      "category": "advancements",
+      "generated": false,
+      "passed": true,
+      "checks_total": 3,
+      "checks_passed": 3,
+      "error": null
+    },
+    {
+      "scenario_id": "advance_lava",
+      "category": "advancements",
+      "generated": false,
+      "passed": true,
+      "checks_total": 2,
+      "checks_passed": 2,
+      "error": null
+    },
+    {
+      "scenario_id": "advance_blaze",
+      "category": "advancements",
+      "generated": false,
+      "passed": true,
+      "checks_total": 4,
+      "checks_passed": 4,
+      "error": null
+    },
+    {
+      "scenario_id": "advance_ten_slots",
+      "category": "advancements",
+      "generated": false,
+      "passed": true,
+      "checks_total": 11,
+      "checks_passed": 11,
+      "error": null
+    },
+    {
+      "scenario_id": "advance_effects",
+      "category": "advancements",
+      "generated": false,
+      "passed": true,
+      "checks_total": 3,
+      "checks_passed": 3,
+      "error": null
+    },
+    {
+      "scenario_id": "advance_all_effects",
+      "category": "advancements",
+      "generated": false,
+      "passed": true,
+      "checks_total": 34,
+      "checks_passed": 34,
+      "error": null
+    },
+    {
+      "scenario_id": "advance_water",
+      "category": "advancements",
+      "generated": false,
+      "passed": true,
+      "checks_total": 2,
+      "checks_passed": 2,
+      "error": null
+    },
+    {
+      "scenario_id": "advance_kill_zombie",
+      "category": "advancements",
+      "generated": false,
+      "passed": true,
+      "checks_total": 3,
+      "checks_passed": 3,
+      "error": null
+    },
+    {
+      "scenario_id": "advance_big_blow",
+      "category": "advancements",
+      "generated": false,
+      "passed": true,
+      "checks_total": 3,
+      "checks_passed": 3,
+      "error": null
+    },
+    {
+      "scenario_id": "advance_die_by_zombie",
+      "category": "advancements",
+      "generated": false,
+      "passed": true,
+      "checks_total": 3,
+      "checks_passed": 3,
+      "error": null
+    },
+    {
+      "scenario_id": "advance_ride_with_goat",
+      "category": "advancements",
+      "generated": false,
+      "passed": true,
+      "checks_total": 3,
+      "checks_passed": 3,
       "error": null
     },
     {

@@ -1,0 +1,401 @@
+{
+  "category": "advancements",
+  "checks": {
+    "step_0": {
+      "kind": "exact",
+      "value": [
+        [
+          "chat",
+          {
+            "translate": "chat.type.advancement.task",
+            "with": [
+              {
+                "click_event": {
+                  "action": "suggest_command",
+                  "command": "/tell OracleA"
+                },
+                "hover_event": {
+                  "action": "show_entity",
+                  "id": "minecraft:player",
+                  "name": "OracleA"
+                },
+                "insertion": "OracleA",
+                "text": "OracleA"
+              },
+              {
+                "color": "green",
+                "translate": "chat.square_brackets",
+                "with": [
+                  {
+                    "hover_event": {
+                      "action": "show_text",
+                      "value": {
+                        "color": "green",
+                        "extra": [
+                          "",
+                          {
+                            "translate": "advancements.story.mine_diamond.description"
+                          }
+                        ],
+                        "translate": "advancements.story.mine_diamond.title"
+                      }
+                    },
+                    "translate": "advancements.story.mine_diamond.title"
+                  }
+                ]
+              }
+            ]
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "369": "0102030604206d696e6563726166743a6469616d6f6e645f746f6f6c5f6d6174657269616c7304206d696e6563726166743a6469616d6f6e645f746f6f6c5f6d6174657269616c7304206d696e6563726166743a6469616d6f6e645f746f6f6c5f6d6174657269616c73070102890700070102890703018207000002c0020002010500206d696e6563726166743a6469616d6f6e645f746f6f6c5f6d6174657269616c7300206d696e6563726166743a6469616d6f6e645f746f6f6c5f6d6174657269616c7300206d696e6563726166743a6469616d6f6e645f746f6f6c5f6d6174657269616c73028907028907/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "370": "01030309070102de06070102de06070102de06070102de06070102de06070102de06070102de06070102de06070102de0603015d000002c0020000010902de0602de0602de0602de0602de0602de0602de0602de0602de06/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "371": "01030206070102de0600070102de06070102de0600070102de060301a007000002c0020002010402de0602de0602de0602de06/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "372": "01030309070102de0600070102de06070102de06070102de06070102de06070102de06070102de06070102de0603019e07000002c0020002010802de0602de0602de0602de0602de0602de0602de0602de06/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "377": "01030206070102de06070102de06070102de06070102de0600070102de0603019d07000002c0020002010502de0602de0602de0602de0602de06/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "378": "0102030604206d696e6563726166743a6469616d6f6e645f746f6f6c5f6d6174657269616c7304206d696e6563726166743a6469616d6f6e645f746f6f6c5f6d6174657269616c7300070102890700070102890703018307000002c0020002010400206d696e6563726166743a6469616d6f6e645f746f6f6c5f6d6174657269616c7300206d696e6563726166743a6469616d6f6e645f746f6f6c5f6d6174657269616c73028907028907/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "379": "01030309070102de06070102de06070102de06070102de0600070102de06070102de0600070102de0603019f07000002c0020002010702de0602de0602de0602de0602de0602de0602de06/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "380": "0103030904206d696e6563726166743a6469616d6f6e645f746f6f6c5f6d6174657269616c7304206d696e6563726166743a6469616d6f6e645f746f6f6c5f6d6174657269616c7304206d696e6563726166743a6469616d6f6e645f746f6f6c5f6d6174657269616c73000701028907000007010289070003018107000002c0020002010500206d696e6563726166743a6469616d6f6e645f746f6f6c5f6d6174657269616c7300206d696e6563726166743a6469616d6f6e645f746f6f6c5f6d6174657269616c7300206d696e6563726166743a6469616d6f6e645f746f6f6c5f6d6174657269616c73028907028907/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "381": "0101030304206d696e6563726166743a6469616d6f6e645f746f6f6c5f6d6174657269616c730701028907070102890703018007000002c0020002010300206d696e6563726166743a6469616d6f6e645f746f6f6c5f6d6174657269616c73028907028907/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "382": "0101030304206d696e6563726166743a6469616d6f6e645f746f6f6c5f6d6174657269616c7304206d696e6563726166743a6469616d6f6e645f746f6f6c5f6d6174657269616c7307010289070301ff06000002c0020002010300206d696e6563726166743a6469616d6f6e645f746f6f6c5f6d6174657269616c7300206d696e6563726166743a6469616d6f6e645f746f6f6c5f6d6174657269616c73028907/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "619": "0103030904106d696e6563726166743a706c616e6b7304106d696e6563726166743a706c616e6b7304106d696e6563726166743a706c616e6b7304106d696e6563726166743a706c616e6b73070102de0604106d696e6563726166743a706c616e6b7304106d696e6563726166743a706c616e6b7304106d696e6563726166743a706c616e6b7304106d696e6563726166743a706c616e6b730301cb02000002c0020003010900106d696e6563726166743a706c616e6b7300106d696e6563726166743a706c616e6b7300106d696e6563726166743a706c616e6b7300106d696e6563726166743a706c616e6b7302de0600106d696e6563726166743a706c616e6b7300106d696e6563726166743a706c616e6b7300106d696e6563726166743a706c616e6b7300106d696e6563726166743a706c616e6b73/3"
+          },
+          false
+        ],
+        [
+          "update_advancements",
+          false,
+          {
+            "minecraft:recipes/building_blocks/diamond_block": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650b6861735f6469616d6f6e64",
+              "00"
+            ],
+            "minecraft:recipes/combat/diamond_boots": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650b6861735f6469616d6f6e64",
+              "00"
+            ],
+            "minecraft:recipes/combat/diamond_chestplate": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650b6861735f6469616d6f6e64",
+              "00"
+            ],
+            "minecraft:recipes/combat/diamond_helmet": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650b6861735f6469616d6f6e64",
+              "00"
+            ],
+            "minecraft:recipes/combat/diamond_leggings": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650b6861735f6469616d6f6e64",
+              "00"
+            ],
+            "minecraft:recipes/combat/diamond_sword": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650b6861735f6469616d6f6e64",
+              "00"
+            ],
+            "minecraft:recipes/decorations/jukebox": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650b6861735f6469616d6f6e64",
+              "00"
+            ],
+            "minecraft:recipes/tools/diamond_axe": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650b6861735f6469616d6f6e64",
+              "00"
+            ],
+            "minecraft:recipes/tools/diamond_hoe": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650b6861735f6469616d6f6e64",
+              "00"
+            ],
+            "minecraft:recipes/tools/diamond_pickaxe": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650b6861735f6469616d6f6e64",
+              "00"
+            ],
+            "minecraft:recipes/tools/diamond_shovel": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650b6861735f6469616d6f6e64",
+              "00"
+            ],
+            "minecraft:story/enchant_item": [
+              "011c6d696e6563726166743a73746f72792f6d696e655f6469616d6f6e64",
+              "010a0800097472616e736c6174650025616476616e63656d656e74732e73746f72792e656e6368616e745f6974656d2e7469746c65000a0800097472616e736c617465002b616476616e63656d656e74732e73746f72792e656e6368616e745f6974656d2e6465736372697074696f6e0001aa090000000000000240c0000000000000",
+              "01010e656e6368616e7465645f6974656d",
+              "01"
+            ],
+            "minecraft:story/iron_tools": [
+              "011a6d696e6563726166743a73746f72792f736d656c745f69726f6e",
+              "010a0800097472616e736c6174650023616476616e63656d656e74732e73746f72792e69726f6e5f746f6f6c732e7469746c65000a0800097472616e736c6174650029616476616e63656d656e74732e73746f72792e69726f6e5f746f6f6c732e6465736372697074696f6e0001fc06000000000000024080000000000000",
+              "01010c69726f6e5f7069636b617865",
+              "01"
+            ],
+            "minecraft:story/mine_diamond": [
+              "011a6d696e6563726166743a73746f72792f69726f6e5f746f6f6c73",
+              "010a0800097472616e736c6174650025616476616e63656d656e74732e73746f72792e6d696e655f6469616d6f6e642e7469746c65000a0800097472616e736c617465002b616476616e63656d656e74732e73746f72792e6d696e655f6469616d6f6e642e6465736372697074696f6e0001de060000000000000240a0000000000000",
+              "0101076469616d6f6e64",
+              "01"
+            ],
+            "minecraft:story/mine_stone": [
+              "01146d696e6563726166743a73746f72792f726f6f74",
+              "010a0800097472616e736c6174650023616476616e63656d656e74732e73746f72792e6d696e655f73746f6e652e7469746c65000a0800097472616e736c6174650029616476616e63656d656e74732e73746f72792e6d696e655f73746f6e652e6465736372697074696f6e0001ed06000000000000023f80000000000000",
+              "0101096765745f73746f6e65",
+              "01"
+            ],
+            "minecraft:story/root": [
+              "00",
+              "010a0800097472616e736c617465001d616476616e63656d656e74732e73746f72792e726f6f742e7469746c65000a0800097472616e736c6174650023616476616e63656d656e74732e73746f72792e726f6f742e6465736372697074696f6e00011b000000000000012c6d696e6563726166743a6775692f616476616e63656d656e74732f6261636b67726f756e64732f73746f6e650000000000000000",
+              "01010e6372616674696e675f7461626c65",
+              "01"
+            ],
+            "minecraft:story/shiny_gear": [
+              "011c6d696e6563726166743a73746f72792f6d696e655f6469616d6f6e64",
+              "010a0800097472616e736c6174650023616476616e63656d656e74732e73746f72792e7368696e795f676561722e7469746c65000a0800097472616e736c6174650029616476616e63656d656e74732e73746f72792e7368696e795f676561722e6465736372697074696f6e00019e070000000000000240c0000000000000",
+              "01040e6469616d6f6e645f68656c6d6574126469616d6f6e645f6368657374706c617465106469616d6f6e645f6c656767696e67730d6469616d6f6e645f626f6f7473",
+              "01"
+            ],
+            "minecraft:story/smelt_iron": [
+              "011d6d696e6563726166743a73746f72792f757067726164655f746f6f6c73",
+              "010a0800097472616e736c6174650023616476616e63656d656e74732e73746f72792e736d656c745f69726f6e2e7469746c65000a0800097472616e736c6174650029616476616e63656d656e74732e73746f72792e736d656c745f69726f6e2e6465736372697074696f6e0001e406000000000000024040000000000000",
+              "01010469726f6e",
+              "01"
+            ],
+            "minecraft:story/upgrade_tools": [
+              "011a6d696e6563726166743a73746f72792f6d696e655f73746f6e65",
+              "010a0800097472616e736c6174650026616476616e63656d656e74732e73746f72792e757067726164655f746f6f6c732e7469746c65000a0800097472616e736c617465002c616476616e63656d656e74732e73746f72792e757067726164655f746f6f6c732e6465736372697074696f6e0001f206000000000000024000000000000000",
+              "01010d73746f6e655f7069636b617865",
+              "01"
+            ]
+          },
+          [],
+          {
+            "minecraft:recipes/building_blocks/diamond_block": {
+              "has_diamond": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/combat/diamond_boots": {
+              "has_diamond": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/combat/diamond_chestplate": {
+              "has_diamond": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/combat/diamond_helmet": {
+              "has_diamond": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/combat/diamond_leggings": {
+              "has_diamond": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/combat/diamond_sword": {
+              "has_diamond": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/decorations/jukebox": {
+              "has_diamond": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/tools/diamond_axe": {
+              "has_diamond": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/tools/diamond_hoe": {
+              "has_diamond": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/tools/diamond_pickaxe": {
+              "has_diamond": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/tools/diamond_shovel": {
+              "has_diamond": true,
+              "has_the_recipe": false
+            },
+            "minecraft:story/enchant_item": {
+              "enchanted_item": false
+            },
+            "minecraft:story/iron_tools": {
+              "iron_pickaxe": false
+            },
+            "minecraft:story/mine_diamond": {
+              "diamond": true
+            },
+            "minecraft:story/mine_stone": {
+              "get_stone": false
+            },
+            "minecraft:story/root": {
+              "crafting_table": false
+            },
+            "minecraft:story/shiny_gear": {
+              "diamond_boots": false,
+              "diamond_chestplate": false,
+              "diamond_helmet": false,
+              "diamond_leggings": false
+            },
+            "minecraft:story/smelt_iron": {
+              "iron": false
+            },
+            "minecraft:story/upgrade_tools": {
+              "stone_pickaxe": false
+            }
+          },
+          true
+        ]
+      ]
+    },
+    "step_1": {
+      "kind": "exact",
+      "value": [
+        [
+          "chat",
+          {
+            "translate": "chat.type.advancement.task",
+            "with": [
+              {
+                "click_event": {
+                  "action": "suggest_command",
+                  "command": "/tell OracleA"
+                },
+                "hover_event": {
+                  "action": "show_entity",
+                  "id": "minecraft:player",
+                  "name": "OracleA"
+                },
+                "insertion": "OracleA",
+                "text": "OracleA"
+              },
+              {
+                "color": "green",
+                "translate": "chat.square_brackets",
+                "with": [
+                  {
+                    "hover_event": {
+                      "action": "show_text",
+                      "value": {
+                        "color": "green",
+                        "extra": [
+                          "",
+                          {
+                            "translate": "advancements.story.shiny_gear.description"
+                          }
+                        ],
+                        "translate": "advancements.story.shiny_gear.title"
+                      }
+                    },
+                    "translate": "advancements.story.shiny_gear.title"
+                  }
+                ]
+              }
+            ]
+          },
+          false
+        ],
+        [
+          "update_advancements",
+          false,
+          {},
+          [],
+          {
+            "minecraft:story/shiny_gear": {
+              "diamond_boots": false,
+              "diamond_chestplate": true,
+              "diamond_helmet": false,
+              "diamond_leggings": false
+            }
+          },
+          true
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "4d999263d36cc85180931e1af2ad399327bc3cff49edce1bfb83f34faabfb5ae",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T15:36:16.912505+00:00",
+  "scenario_id": "advance_diamonds",
+  "scenario_sha256": "c9cb4b5f1f57d28648fc4fb279e57c16059c39332e090d8ceca4cfc50d2b152b",
+  "schema_version": 1
+}

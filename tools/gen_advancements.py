@@ -109,7 +109,11 @@ def table(data, strip):
         for f in fs:
             p = os.path.relpath(os.path.join(d, f), root).replace(os.sep, "/")[:-5]
             with open(os.path.join(d, f), encoding="utf8") as h:
-                found[p] = strip(json.load(h))
+                raw = json.load(h)
+                found[p] = strip(raw)
+                # Names of criteria are no ids, even where they look like one.
+                found[p]["criteria"] = {c: strip(v) for c, v in raw["criteria"].items()}
+                found[p]["requirements"] = raw.get("requirements")
     ids = sorted(found)
     row = {n: i for i, n in enumerate(ids)}
     kids = {}
@@ -134,5 +138,5 @@ def table(data, strip):
         if show:
             show["x"], show["y"] = at[row[n]]
         out.append([n, row[a["parent"]] if "parent" in a else None, [[c, v["trigger"], v.get("conditions")] for c, v in a["criteria"].items()],
-                    [[names.index(c) for c in g] for g in needs], show, a.get("rewards")])
+                    [[names.index(c) for c in g] for g in needs], show, a.get("rewards"), a.get("sends_telemetry_event", False)])
     return out

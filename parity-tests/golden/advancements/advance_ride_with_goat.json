@@ -1,0 +1,97 @@
+{
+  "category": "advancements",
+  "checks": {
+    "step_0": {
+      "kind": "exact",
+      "value": []
+    },
+    "step_1": {
+      "kind": "exact",
+      "value": [
+        [
+          "chat",
+          {
+            "translate": "chat.type.advancement.task",
+            "with": [
+              {
+                "click_event": {
+                  "action": "suggest_command",
+                  "command": "/tell OracleA"
+                },
+                "hover_event": {
+                  "action": "show_entity",
+                  "id": "minecraft:player",
+                  "name": "OracleA"
+                },
+                "insertion": "OracleA",
+                "text": "OracleA"
+              },
+              {
+                "color": "green",
+                "translate": "chat.square_brackets",
+                "with": [
+                  {
+                    "hover_event": {
+                      "action": "show_text",
+                      "value": {
+                        "color": "green",
+                        "extra": [
+                          "",
+                          {
+                            "translate": "advancements.husbandry.ride_a_boat_with_a_goat.description"
+                          }
+                        ],
+                        "translate": "advancements.husbandry.ride_a_boat_with_a_goat.title"
+                      }
+                    },
+                    "translate": "advancements.husbandry.ride_a_boat_with_a_goat.title"
+                  }
+                ]
+              }
+            ]
+          },
+          false
+        ],
+        [
+          "update_advancements",
+          false,
+          {
+            "minecraft:husbandry/ride_a_boat_with_a_goat": [
+              "01186d696e6563726166743a68757362616e6472792f726f6f74",
+              "010a0800097472616e736c6174650034616476616e63656d656e74732e68757362616e6472792e726964655f615f626f61745f776974685f615f676f61742e7469746c65000a0800097472616e736c617465003a616476616e63656d656e74732e68757362616e6472792e726964655f615f626f61745f776974685f615f676f61742e6465736372697074696f6e0001bb06000000000000023f80000000000000",
+              "010117726964655f615f626f61745f776974685f615f676f6174",
+              "01"
+            ],
+            "minecraft:husbandry/root": [
+              "00",
+              "010a0800097472616e736c6174650021616476616e63656d656e74732e68757362616e6472792e726f6f742e7469746c65000a0800097472616e736c6174650027616476616e63656d656e74732e68757362616e6472792e726f6f742e6465736372697074696f6e0001db0300000000000001306d696e6563726166743a6775692f616476616e63656d656e74732f6261636b67726f756e64732f68757362616e6472790000000000000000",
+              "01010d636f6e73756d65645f6974656d",
+              "01"
+            ]
+          },
+          [],
+          {
+            "minecraft:husbandry/ride_a_boat_with_a_goat": {
+              "ride_a_boat_with_a_goat": true
+            },
+            "minecraft:husbandry/root": {
+              "consumed_item": false
+            }
+          },
+          true
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "6e126974b01908e4719acb277793f192f175e0d6a273dd05126bdb71fda8f425",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T15:36:16.927607+00:00",
+  "scenario_id": "advance_ride_with_goat",
+  "scenario_sha256": "263a405c90139b2d57772e83286e4c825673a0f7199ae56f10596547a99aab46",
+  "schema_version": 1
+}

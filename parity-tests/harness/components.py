@@ -32,6 +32,10 @@ BY_ID: dict[int, Any] = {
 BY_ID |= {i: "n" for i in (0, 19, 38, 48, 57, 69, 70)} | {i: "v" for i in range(72, 96) if i != 86}
 
 
+RECIPE_ENTRY = ["r", "R", "v", "v", ["o", ["l", "H"]]]
+ADVANCEMENT = [["o", "s"], ["o", ["r", "n", "n", "S", "v", "F"]], ["l", ["l", "s"]], "b"]
+
+
 def skip(r: Any, g: Any) -> None:
     if isinstance(g, list):
         op, rest = g[0], g[1:]
@@ -61,6 +65,13 @@ def skip(r: Any, g: Any) -> None:
         skip_nbt(r, r.read_u8())
     elif g == "S":
         read_stack(r)
+    elif g == "F":
+        # Flags, the background they announce, and the place on the screen, which depends on the
+        # order of a set of objects without a stable hash.
+        flags = r.read_i32()
+        skip(r, ["r", "s", "f"] if flags & 1 else "f")
+        r.buf = bytes(r.buf[: r.pos]) + bytes(4) + bytes(r.buf[r.pos + 4 :])
+        r.pos += 4
     elif g == "h":
         if r.read_varint() == 0:
             skip(r, ["r", "s", ["o", "f"]])
@@ -69,6 +80,13 @@ def skip(r: Any, g: Any) -> None:
         skip(r, "s" if n == 0 else ["r", *["v"] * (n - 1)])
     elif g == "C":
         skip(r, CONSUME[r.read_varint()])
+    elif g == "L":
+        kind = r.read_varint()
+        skip(r, [["r"], ["r"], "v", "S", "s", ["r", "L", "L", "v"], ["r", "L", "L"], ["l", "L"]][kind])
+    elif g == "R":
+        kind = r.read_varint()
+        skip(r, [["r", ["l", "L"], "L", "L"], ["r", "v", "v", ["l", "L"], "L", "L"], ["r", "L", "L", "L", "L", "v", "f"], ["r", "L", "L", "L"],
+                 ["r", "L", "L", "L", "L", "L"]][kind])
     elif g == "D":
         if r.read_varint() == 2:
             skip(r, "n")

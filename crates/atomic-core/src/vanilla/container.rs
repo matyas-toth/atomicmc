@@ -4,7 +4,8 @@
 use super::block_entities::BlockEntities;
 use super::menus::chest_partner;
 use super::nbt::Tag;
-use crate::inventory::{match_crafting_recipe, BlockEntityState};
+use super::recipes;
+use crate::inventory::BlockEntityState;
 use crate::mob_ai::VehicleKind;
 use crate::tenant::{TenantInner, TenantRuntime};
 use atomic_protocol::items::{item_name, ItemStack};
@@ -629,7 +630,7 @@ impl TenantRuntime {
     pub(crate) fn craft_block(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos, st: u16) {
         let comp = self.compression();
         let grid = self.nbt_items(g, dim, pos, 9);
-        let Some(result) = match_crafting_recipe(3, 3, &grid).filter(|r| !r.is_empty()) else {
+        let Some((recipe, result)) = recipes::craft(3, 3, &grid) else {
             g.level_event(dim, 1050, pos, 0, false, comp);
             return;
         };
@@ -638,14 +639,16 @@ impl TenantRuntime {
         self.set_state(g, dim, &interner, pos, with(st, "crafting", "true"), 2);
         self.crafter_dispense(g, dim, pos, st, result);
         let mut left = grid.clone();
-        let mut rest = Vec::new();
-        for s in left.iter_mut().filter(|s| !s.is_empty()) {
-            let r = atomic_data::item_def(s.item_id.max(0) as u16).crafting_remainder;
-            if r != 0 {
-                rest.push(ItemStack::new(r as i32, 1));
+        let mut rest = recipes::use_up(recipe, &mut left);
+        // Nothing goes back into the cells of a crafter.
+        for (s, old) in left.iter_mut().zip(&grid) {
+            if !s.is_empty() && (s.item_id != old.item_id || old.count == 1) {
+                rest.push(std::mem::replace(s, ItemStack::EMPTY));
             }
-            *s = shrunk(s, 1);
         }
+        let id = recipes::get(recipe).id;
+        let at = [pos.x as f64 + 0.5, pos.y as f64 + 0.5, pos.z as f64 + 0.5];
+        self.criterion_near(g, dim, at, [8.5; 3], "crafter_recipe_crafted", &|_, w, _| w["recipe_id"].as_str() == Some(id));
         for r in rest {
             self.crafter_dispense(g, dim, pos, st, r);
         }

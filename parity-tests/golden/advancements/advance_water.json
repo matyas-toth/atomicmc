@@ -1,0 +1,201 @@
+{
+  "category": "advancements",
+  "checks": {
+    "step_0": {
+      "kind": "exact",
+      "value": [
+        [
+          "recipe_book_add",
+          {
+            "0": "010302060701022800070102280701022807010228070102280301c306000002c0020103010502280228022802280228/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "1125": "010302060701022500070102250701022507010225070102250301bd06000002c0020103010502250225022502250225/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "149": "010302060701022900070102290701022907010229070102290301c506000002c0020103010502290229022902290229/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "311": "010302060701022a000701022a0701022a0701022a0701022a0301c706000002c00201030105022a022a022a022a022a/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "41": "010302060701022d000701022d0701022d0701022d0701022d0301cd06000002c00201030105022d022d022d022d022d/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "50": "010302060701022600070102260701022607010226070102260301bf06000002c0020103010502260226022602260226/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "620": "010302060701022700070102270701022707010227070102270301c106000002c0020103010502270227022702270227/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "725": "010302060701022c000701022c0701022c0701022c0701022c0301cb06000002c00201030105022c022c022c022c022c/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "798": "010302060701022400070102240701022407010224070102240301bb06000002c0020103010502240224022402240224/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "848": "010302060701022b000701022b0701022b0701022b0701022b0301c906000002c00201030105022b022b022b022b022b/3"
+          },
+          false
+        ],
+        [
+          "update_advancements",
+          false,
+          {
+            "minecraft:recipes/transportation/acacia_boat": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f72656369706508696e5f7761746572",
+              "00"
+            ],
+            "minecraft:recipes/transportation/bamboo_raft": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f72656369706508696e5f7761746572",
+              "00"
+            ],
+            "minecraft:recipes/transportation/birch_boat": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f72656369706508696e5f7761746572",
+              "00"
+            ],
+            "minecraft:recipes/transportation/cherry_boat": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f72656369706508696e5f7761746572",
+              "00"
+            ],
+            "minecraft:recipes/transportation/dark_oak_boat": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f72656369706508696e5f7761746572",
+              "00"
+            ],
+            "minecraft:recipes/transportation/jungle_boat": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f72656369706508696e5f7761746572",
+              "00"
+            ],
+            "minecraft:recipes/transportation/mangrove_boat": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f72656369706508696e5f7761746572",
+              "00"
+            ],
+            "minecraft:recipes/transportation/oak_boat": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f72656369706508696e5f7761746572",
+              "00"
+            ],
+            "minecraft:recipes/transportation/pale_oak_boat": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f72656369706508696e5f7761746572",
+              "00"
+            ],
+            "minecraft:recipes/transportation/spruce_boat": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f72656369706508696e5f7761746572",
+              "00"
+            ]
+          },
+          [],
+          {
+            "minecraft:recipes/transportation/acacia_boat": {
+              "has_the_recipe": false,
+              "in_water": true
+            },
+            "minecraft:recipes/transportation/bamboo_raft": {
+              "has_the_recipe": false,
+              "in_water": true
+            },
+            "minecraft:recipes/transportation/birch_boat": {
+              "has_the_recipe": false,
+              "in_water": true
+            },
+            "minecraft:recipes/transportation/cherry_boat": {
+              "has_the_recipe": false,
+              "in_water": true
+            },
+            "minecraft:recipes/transportation/dark_oak_boat": {
+              "has_the_recipe": false,
+              "in_water": true
+            },
+            "minecraft:recipes/transportation/jungle_boat": {
+              "has_the_recipe": false,
+              "in_water": true
+            },
+            "minecraft:recipes/transportation/mangrove_boat": {
+              "has_the_recipe": false,
+              "in_water": true
+            },
+            "minecraft:recipes/transportation/oak_boat": {
+              "has_the_recipe": false,
+              "in_water": true
+            },
+            "minecraft:recipes/transportation/pale_oak_boat": {
+              "has_the_recipe": false,
+              "in_water": true
+            },
+            "minecraft:recipes/transportation/spruce_boat": {
+              "has_the_recipe": false,
+              "in_water": true
+            }
+          },
+          true
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "60d600c8b588f7c4896d65e1e36b34e71df0e1b547ec59488324dea2ff6610ac",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T15:36:16.920590+00:00",
+  "scenario_id": "advance_water",
+  "scenario_sha256": "a81413d0364e1b07f9ba30ed45629aed672c2f490751e49e0762d22e252381e3",
+  "schema_version": 1
+}

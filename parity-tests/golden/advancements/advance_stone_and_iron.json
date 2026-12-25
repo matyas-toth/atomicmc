@@ -1,0 +1,1041 @@
+{
+  "category": "advancements",
+  "checks": {
+    "step_0": {
+      "kind": "exact",
+      "value": [
+        [
+          "chat",
+          {
+            "translate": "chat.type.advancement.task",
+            "with": [
+              {
+                "click_event": {
+                  "action": "suggest_command",
+                  "command": "/tell OracleA"
+                },
+                "hover_event": {
+                  "action": "show_entity",
+                  "id": "minecraft:player",
+                  "name": "OracleA"
+                },
+                "insertion": "OracleA",
+                "text": "OracleA"
+              },
+              {
+                "color": "green",
+                "translate": "chat.square_brackets",
+                "with": [
+                  {
+                    "hover_event": {
+                      "action": "show_text",
+                      "value": {
+                        "color": "green",
+                        "extra": [
+                          "",
+                          {
+                            "translate": "advancements.story.mine_stone.description"
+                          }
+                        ],
+                        "translate": "advancements.story.mine_stone.title"
+                      }
+                    },
+                    "translate": "advancements.story.mine_stone.title"
+                  }
+                ]
+              }
+            ]
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "1143": "020701022301030101000002c202c8013dcccccd000501010223/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "1144": "01020306041e6d696e6563726166743a73746f6e655f746f6f6c5f6d6174657269616c73041e6d696e6563726166743a73746f6e655f746f6f6c5f6d6174657269616c73041e6d696e6563726166743a73746f6e655f746f6f6c5f6d6174657269616c7307010289070007010289070301f306000002c00200020105001e6d696e6563726166743a73746f6e655f746f6f6c5f6d6174657269616c73001e6d696e6563726166743a73746f6e655f746f6f6c5f6d6174657269616c73001e6d696e6563726166743a73746f6e655f746f6f6c5f6d6174657269616c73028907028907/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "1157": "01020306041e6d696e6563726166743a73746f6e655f746f6f6c5f6d6174657269616c73041e6d696e6563726166743a73746f6e655f746f6f6c5f6d6174657269616c730007010289070007010289070301f406000002c00200020104001e6d696e6563726166743a73746f6e655f746f6f6c5f6d6174657269616c73001e6d696e6563726166743a73746f6e655f746f6f6c5f6d6174657269616c73028907028907/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "1158": "01030309041e6d696e6563726166743a73746f6e655f746f6f6c5f6d6174657269616c73041e6d696e6563726166743a73746f6e655f746f6f6c5f6d6174657269616c73041e6d696e6563726166743a73746f6e655f746f6f6c5f6d6174657269616c7300070102890700000701028907000301f206000002c00200020105001e6d696e6563726166743a73746f6e655f746f6f6c5f6d6174657269616c73001e6d696e6563726166743a73746f6e655f746f6f6c5f6d6174657269616c73001e6d696e6563726166743a73746f6e655f746f6f6c5f6d6174657269616c73028907028907/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "1160": "01010303041e6d696e6563726166743a73746f6e655f746f6f6c5f6d6174657269616c73070102890707010289070301f106000002c00200020103001e6d696e6563726166743a73746f6e655f746f6f6c5f6d6174657269616c73028907028907/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "1165": "01010303041e6d696e6563726166743a73746f6e655f746f6f6c5f6d6174657269616c73041e6d696e6563726166743a73746f6e655f746f6f6c5f6d6174657269616c7307010289070301f006000002c00200020103001e6d696e6563726166743a73746f6e655f746f6f6c5f6d6174657269616c73001e6d696e6563726166743a73746f6e655f746f6f6c5f6d6174657269616c73028907/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "210": "010301030701022307010223070102230306a002000002c00200000103022302230223/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "211": "03070102230302a002000002900a000a01010223/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "212": "010303090701022300000701022307010223000701022307010223070102230304c402000002c00200000106022302230223022302230223/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "213": "03070102230301c402000002900a000a01010223/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "214": "010302060701022307010223070102230701022307010223070102230306ab03000002c00200030106022302230223022302230223/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "215": "03070102230301ab03000002900a000a01010223/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "514": "0103030904226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c7304226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c7304226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c7304226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c730004226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c7304226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c7304226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c7304226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c730301c202000002c0020003010800226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c7300226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c7300226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c7300226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c7300226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c7300226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c7300226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c7300226d696e6563726166743a73746f6e655f6372616674696e675f6d6174657269616c73/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "651": "010102020701028907070102230301bf05000002c002000101020289070223/3"
+          },
+          false
+        ],
+        [
+          "update_advancements",
+          false,
+          {
+            "minecraft:recipes/building_blocks/cobblestone_slab": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650f6861735f636f62626c6573746f6e65",
+              "00"
+            ],
+            "minecraft:recipes/building_blocks/cobblestone_slab_from_cobblestone_stonecutting": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650f6861735f636f62626c6573746f6e65",
+              "00"
+            ],
+            "minecraft:recipes/building_blocks/cobblestone_stairs": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650f6861735f636f62626c6573746f6e65",
+              "00"
+            ],
+            "minecraft:recipes/building_blocks/cobblestone_stairs_from_cobblestone_stonecutting": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650f6861735f636f62626c6573746f6e65",
+              "00"
+            ],
+            "minecraft:recipes/building_blocks/stone": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650f6861735f636f62626c6573746f6e65",
+              "00"
+            ],
+            "minecraft:recipes/combat/stone_sword": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650f6861735f636f62626c6573746f6e65",
+              "00"
+            ],
+            "minecraft:recipes/decorations/cobblestone_wall": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650f6861735f636f62626c6573746f6e65",
+              "00"
+            ],
+            "minecraft:recipes/decorations/cobblestone_wall_from_cobblestone_stonecutting": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650f6861735f636f62626c6573746f6e65",
+              "00"
+            ],
+            "minecraft:recipes/decorations/furnace": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650f6861735f636f62626c6573746f6e65",
+              "00"
+            ],
+            "minecraft:recipes/redstone/lever": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650f6861735f636f62626c6573746f6e65",
+              "00"
+            ],
+            "minecraft:recipes/tools/stone_axe": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650f6861735f636f62626c6573746f6e65",
+              "00"
+            ],
+            "minecraft:recipes/tools/stone_hoe": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650f6861735f636f62626c6573746f6e65",
+              "00"
+            ],
+            "minecraft:recipes/tools/stone_pickaxe": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650f6861735f636f62626c6573746f6e65",
+              "00"
+            ],
+            "minecraft:recipes/tools/stone_shovel": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650f6861735f636f62626c6573746f6e65",
+              "00"
+            ],
+            "minecraft:story/mine_stone": [
+              "01146d696e6563726166743a73746f72792f726f6f74",
+              "010a0800097472616e736c6174650023616476616e63656d656e74732e73746f72792e6d696e655f73746f6e652e7469746c65000a0800097472616e736c6174650029616476616e63656d656e74732e73746f72792e6d696e655f73746f6e652e6465736372697074696f6e0001ed06000000000000023f80000000000000",
+              "0101096765745f73746f6e65",
+              "01"
+            ],
+            "minecraft:story/root": [
+              "00",
+              "010a0800097472616e736c617465001d616476616e63656d656e74732e73746f72792e726f6f742e7469746c65000a0800097472616e736c6174650023616476616e63656d656e74732e73746f72792e726f6f742e6465736372697074696f6e00011b000000000000012c6d696e6563726166743a6775692f616476616e63656d656e74732f6261636b67726f756e64732f73746f6e650000000000000000",
+              "01010e6372616674696e675f7461626c65",
+              "01"
+            ],
+            "minecraft:story/smelt_iron": [
+              "011d6d696e6563726166743a73746f72792f757067726164655f746f6f6c73",
+              "010a0800097472616e736c6174650023616476616e63656d656e74732e73746f72792e736d656c745f69726f6e2e7469746c65000a0800097472616e736c6174650029616476616e63656d656e74732e73746f72792e736d656c745f69726f6e2e6465736372697074696f6e0001e406000000000000024040000000000000",
+              "01010469726f6e",
+              "01"
+            ],
+            "minecraft:story/upgrade_tools": [
+              "011a6d696e6563726166743a73746f72792f6d696e655f73746f6e65",
+              "010a0800097472616e736c6174650026616476616e63656d656e74732e73746f72792e757067726164655f746f6f6c732e7469746c65000a0800097472616e736c617465002c616476616e63656d656e74732e73746f72792e757067726164655f746f6f6c732e6465736372697074696f6e0001f206000000000000024000000000000000",
+              "01010d73746f6e655f7069636b617865",
+              "01"
+            ]
+          },
+          [],
+          {
+            "minecraft:recipes/building_blocks/cobblestone_slab": {
+              "has_cobblestone": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/building_blocks/cobblestone_slab_from_cobblestone_stonecutting": {
+              "has_cobblestone": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/building_blocks/cobblestone_stairs": {
+              "has_cobblestone": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/building_blocks/cobblestone_stairs_from_cobblestone_stonecutting": {
+              "has_cobblestone": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/building_blocks/stone": {
+              "has_cobblestone": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/combat/stone_sword": {
+              "has_cobblestone": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/decorations/cobblestone_wall": {
+              "has_cobblestone": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/decorations/cobblestone_wall_from_cobblestone_stonecutting": {
+              "has_cobblestone": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/decorations/furnace": {
+              "has_cobblestone": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/redstone/lever": {
+              "has_cobblestone": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/tools/stone_axe": {
+              "has_cobblestone": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/tools/stone_hoe": {
+              "has_cobblestone": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/tools/stone_pickaxe": {
+              "has_cobblestone": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/tools/stone_shovel": {
+              "has_cobblestone": true,
+              "has_the_recipe": false
+            },
+            "minecraft:story/mine_stone": {
+              "get_stone": true
+            },
+            "minecraft:story/root": {
+              "crafting_table": false
+            },
+            "minecraft:story/smelt_iron": {
+              "iron": false
+            },
+            "minecraft:story/upgrade_tools": {
+              "stone_pickaxe": false
+            }
+          },
+          true
+        ]
+      ]
+    },
+    "step_1": {
+      "kind": "exact",
+      "value": [
+        [
+          "chat",
+          {
+            "translate": "chat.type.advancement.task",
+            "with": [
+              {
+                "click_event": {
+                  "action": "suggest_command",
+                  "command": "/tell OracleA"
+                },
+                "hover_event": {
+                  "action": "show_entity",
+                  "id": "minecraft:player",
+                  "name": "OracleA"
+                },
+                "insertion": "OracleA",
+                "text": "OracleA"
+              },
+              {
+                "color": "green",
+                "translate": "chat.square_brackets",
+                "with": [
+                  {
+                    "hover_event": {
+                      "action": "show_text",
+                      "value": {
+                        "color": "green",
+                        "extra": [
+                          "",
+                          {
+                            "translate": "advancements.story.smelt_iron.description"
+                          }
+                        ],
+                        "translate": "advancements.story.smelt_iron.title"
+                      }
+                    },
+                    "translate": "advancements.story.smelt_iron.title"
+                  }
+                ]
+              }
+            ]
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "1085": "0102020400070102e406070102e406000301a408000002c0020002010202e40602e406/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "1086": "01030309041f6d696e6563726166743a776f6f64656e5f746f6f6c5f6d6174657269616c73070102e406041f6d696e6563726166743a776f6f64656e5f746f6f6c5f6d6174657269616c73041f6d696e6563726166743a776f6f64656e5f746f6f6c5f6d6174657269616c73041f6d696e6563726166743a776f6f64656e5f746f6f6c5f6d6174657269616c73041f6d696e6563726166743a776f6f64656e5f746f6f6c5f6d6174657269616c7300041f6d696e6563726166743a776f6f64656e5f746f6f6c5f6d6174657269616c73000301db09000002c00200020107001f6d696e6563726166743a776f6f64656e5f746f6f6c5f6d6174657269616c7302e406001f6d696e6563726166743a776f6f64656e5f746f6f6c5f6d6174657269616c73001f6d696e6563726166743a776f6f64656e5f746f6f6c5f6d6174657269616c73001f6d696e6563726166743a776f6f64656e5f746f6f6c5f6d6174657269616c73001f6d696e6563726166743a776f6f64656e5f746f6f6c5f6d6174657269616c73001f6d696e6563726166743a776f6f64656e5f746f6f6c5f6d6174657269616c73/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "1093": "01020306070102e406070102e40604106d696e6563726166743a706c616e6b7304106d696e6563726166743a706c616e6b7304106d696e6563726166743a706c616e6b7304106d696e6563726166743a706c616e6b7303018f0a000002c0020003010602e40602e40600106d696e6563726166743a706c616e6b7300106d696e6563726166743a706c616e6b7300106d696e6563726166743a706c616e6b7300106d696e6563726166743a706c616e6b73/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "138": "01030206070102e40600070102e40600070102e406000301c707000002c0020003010302e40602e40602e406/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "147": "01010303070102de09070102e406070102de090301fa02000002c0020003010302de0902e40602de09/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "277": "010303090701028907070102e40607010289070701028b07070102c4050701028b07000701028907000301fa09000002c0020002010702890702e406028907028b0702c405028b07028907/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "585": "01020102070102e406070102e4060301da05000002c0020001010202e40602e406/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "589": "01030309070102e40600070102e406070102e406070102bf02070102e40600070102e406000301ba05000002c0020001010602e40602e40602e40602bf0202e40602e406/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "593": "01020306041d6d696e6563726166743a69726f6e5f746f6f6c5f6d6174657269616c73041d6d696e6563726166743a69726f6e5f746f6f6c5f6d6174657269616c73041d6d696e6563726166743a69726f6e5f746f6f6c5f6d6174657269616c7307010289070007010289070301fd06000002c00200020105001d6d696e6563726166743a69726f6e5f746f6f6c5f6d6174657269616c73001d6d696e6563726166743a69726f6e5f746f6f6c5f6d6174657269616c73001d6d696e6563726166743a69726f6e5f746f6f6c5f6d6174657269616c73028907028907/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "594": "01030206070102e406070102e406070102e406070102e406070102e406070102e4060310f902000002c0020003010602e40602e40602e40602e40602e40602e406/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "595": "01030309070102e406070102e406070102e406070102e406070102e406070102e406070102e406070102e406070102e40603015a000002c0020000010902e40602e40602e40602e40602e40602e40602e40602e40602e406/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "596": "01030206070102e40600070102e406070102e40600070102e40603019c07000002c0020002010402e40602e40602e40602e406/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "597": "01030309070102e40600070102e406070102e406070102e406070102e406070102e406070102e406070102e40603019a07000002c0020002010802e40602e40602e40602e40602e40602e40602e40602e406/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "598": "01020306070102e406070102e406070102e406070102e406070102e406070102e4060303e705000002c0020001010602e40602e40602e40602e40602e40602e406/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "599": "01030206070102e406070102e406070102e406070102e40600070102e40603019907000002c0020002010502e40602e40602e40602e40602e406/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "600": "01020306041d6d696e6563726166743a69726f6e5f746f6f6c5f6d6174657269616c73041d6d696e6563726166743a69726f6e5f746f6f6c5f6d6174657269616c730007010289070007010289070301fe06000002c00200020104001d6d696e6563726166743a69726f6e5f746f6f6c5f6d6174657269616c73001d6d696e6563726166743a69726f6e5f746f6f6c5f6d6174657269616c73028907028907/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "609": "01030309070102e406070102e406070102e406070102e40600070102e406070102e40600070102e40603019b07000002c0020002010702e40602e40602e40602e40602e40602e40602e406/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "610": "0001070102e4060309de09000002c0020003010102e406/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "613": "01030309041d6d696e6563726166743a69726f6e5f746f6f6c5f6d6174657269616c73041d6d696e6563726166743a69726f6e5f746f6f6c5f6d6174657269616c73041d6d696e6563726166743a69726f6e5f746f6f6c5f6d6174657269616c7300070102890700000701028907000301fc06000002c00200020105001d6d696e6563726166743a69726f6e5f746f6f6c5f6d6174657269616c73001d6d696e6563726166743a69726f6e5f746f6f6c5f6d6174657269616c73001d6d696e6563726166743a69726f6e5f746f6f6c5f6d6174657269616c73028907028907/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "614": "01010303041d6d696e6563726166743a69726f6e5f746f6f6c5f6d6174657269616c73070102890707010289070301fb06000002c00200020103001d6d696e6563726166743a69726f6e5f746f6f6c5f6d6174657269616c73028907028907/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "615": "01010303041d6d696e6563726166743a69726f6e5f746f6f6c5f6d6174657269616c73041d6d696e6563726166743a69726f6e5f746f6f6c5f6d6174657269616c7307010289070301fa06000002c00200020103001d6d696e6563726166743a69726f6e5f746f6f6c5f6d6174657269616c73001d6d696e6563726166743a69726f6e5f746f6f6c5f6d6174657269616c73028907/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "616": "01020204070102e406070102e406070102e406070102e4060301fc05000002c0020001010402e40602e40602e40602e406/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "635": "01030309070102de09070102de09070102de09070102de09070102b602070102de09070102de09070102de09070102de090301920a000002c0020003010902de0902de0902de0902de0902b60202de0902de0902de0902de09/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "702": "01030309070102ed02070102ed02070102ed02070102ed02070102e406070102ed02070102ed02070102ed02070102ed0203019e0a000002c0020003010902ed0202ed0202ed0202ed0202e40602ed0202ed0202ed0202ed02/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "743": "01030206070102e40600070102e406070102e406070102e406070102e4060301b206000002c0020003010502e40602e40602e40602e40602e406/3"
+          },
+          false
+        ],
+        [
+          "update_advancements",
+          false,
+          {
+            "minecraft:recipes/building_blocks/iron_block": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650e6861735f69726f6e5f696e676f74",
+              "00"
+            ],
+            "minecraft:recipes/combat/crossbow": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01040e6861735f7468655f7265636970650a6861735f737472696e670e6861735f69726f6e5f696e676f74116861735f74726970776972655f686f6f6b",
+              "00"
+            ],
+            "minecraft:recipes/combat/iron_boots": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650e6861735f69726f6e5f696e676f74",
+              "00"
+            ],
+            "minecraft:recipes/combat/iron_chestplate": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650e6861735f69726f6e5f696e676f74",
+              "00"
+            ],
+            "minecraft:recipes/combat/iron_helmet": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650e6861735f69726f6e5f696e676f74",
+              "00"
+            ],
+            "minecraft:recipes/combat/iron_leggings": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650e6861735f69726f6e5f696e676f74",
+              "00"
+            ],
+            "minecraft:recipes/combat/iron_sword": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650e6861735f69726f6e5f696e676f74",
+              "00"
+            ],
+            "minecraft:recipes/combat/shield": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650e6861735f69726f6e5f696e676f74",
+              "00"
+            ],
+            "minecraft:recipes/decorations/chain": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01030e6861735f7468655f7265636970650f6861735f69726f6e5f6e75676765740e6861735f69726f6e5f696e676f74",
+              "00"
+            ],
+            "minecraft:recipes/decorations/iron_bars": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650e6861735f69726f6e5f696e676f74",
+              "00"
+            ],
+            "minecraft:recipes/decorations/lantern": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01030e6861735f7468655f7265636970650f6861735f69726f6e5f6e75676765740e6861735f69726f6e5f696e676f74",
+              "00"
+            ],
+            "minecraft:recipes/decorations/lodestone": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01030e6861735f7468655f7265636970650e6861735f69726f6e5f696e676f740d6861735f6c6f646573746f6e65",
+              "00"
+            ],
+            "minecraft:recipes/decorations/smithing_table": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650e6861735f69726f6e5f696e676f74",
+              "00"
+            ],
+            "minecraft:recipes/misc/bucket": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650e6861735f69726f6e5f696e676f74",
+              "00"
+            ],
+            "minecraft:recipes/misc/iron_nugget": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650e6861735f69726f6e5f696e676f74",
+              "00"
+            ],
+            "minecraft:recipes/redstone/heavy_weighted_pressure_plate": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650e6861735f69726f6e5f696e676f74",
+              "00"
+            ],
+            "minecraft:recipes/redstone/hopper": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650e6861735f69726f6e5f696e676f74",
+              "00"
+            ],
+            "minecraft:recipes/redstone/iron_door": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650e6861735f69726f6e5f696e676f74",
+              "00"
+            ],
+            "minecraft:recipes/redstone/iron_trapdoor": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650e6861735f69726f6e5f696e676f74",
+              "00"
+            ],
+            "minecraft:recipes/tools/iron_axe": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650e6861735f69726f6e5f696e676f74",
+              "00"
+            ],
+            "minecraft:recipes/tools/iron_hoe": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650e6861735f69726f6e5f696e676f74",
+              "00"
+            ],
+            "minecraft:recipes/tools/iron_pickaxe": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650e6861735f69726f6e5f696e676f74",
+              "00"
+            ],
+            "minecraft:recipes/tools/iron_shovel": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650e6861735f69726f6e5f696e676f74",
+              "00"
+            ],
+            "minecraft:recipes/tools/shears": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650e6861735f69726f6e5f696e676f74",
+              "00"
+            ],
+            "minecraft:recipes/transportation/minecart": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "01020e6861735f7468655f7265636970650e6861735f69726f6e5f696e676f74",
+              "00"
+            ],
+            "minecraft:story/deflect_arrow": [
+              "011c6d696e6563726166743a73746f72792f6f627461696e5f61726d6f72",
+              "010a0800097472616e736c6174650026616476616e63656d656e74732e73746f72792e6465666c6563745f6172726f772e7469746c65000a0800097472616e736c617465002c616476616e63656d656e74732e73746f72792e6465666c6563745f6172726f772e6465736372697074696f6e0001db090000000000000240a0000000000000",
+              "0101146465666c65637465645f70726f6a656374696c65",
+              "01"
+            ],
+            "minecraft:story/form_obsidian": [
+              "011b6d696e6563726166743a73746f72792f6c6176615f6275636b6574",
+              "010a0800097472616e736c6174650026616476616e63656d656e74732e73746f72792e666f726d5f6f6273696469616e2e7469746c65000a0800097472616e736c617465002c616476616e63656d656e74732e73746f72792e666f726d5f6f6273696469616e2e6465736372697074696f6e0001b5020000000000000240a0000000000000",
+              "0101086f6273696469616e",
+              "01"
+            ],
+            "minecraft:story/iron_tools": [
+              "011a6d696e6563726166743a73746f72792f736d656c745f69726f6e",
+              "010a0800097472616e736c6174650023616476616e63656d656e74732e73746f72792e69726f6e5f746f6f6c732e7469746c65000a0800097472616e736c6174650029616476616e63656d656e74732e73746f72792e69726f6e5f746f6f6c732e6465736372697074696f6e0001fc06000000000000024080000000000000",
+              "01010c69726f6e5f7069636b617865",
+              "01"
+            ],
+            "minecraft:story/lava_bucket": [
+              "011a6d696e6563726166743a73746f72792f736d656c745f69726f6e",
+              "010a0800097472616e736c6174650024616476616e63656d656e74732e73746f72792e6c6176615f6275636b65742e7469746c65000a0800097472616e736c617465002a616476616e63656d656e74732e73746f72792e6c6176615f6275636b65742e6465736372697074696f6e0001c907000000000000024080000000000000",
+              "01010b6c6176615f6275636b6574",
+              "01"
+            ],
+            "minecraft:story/mine_diamond": [
+              "011a6d696e6563726166743a73746f72792f69726f6e5f746f6f6c73",
+              "010a0800097472616e736c6174650025616476616e63656d656e74732e73746f72792e6d696e655f6469616d6f6e642e7469746c65000a0800097472616e736c617465002b616476616e63656d656e74732e73746f72792e6d696e655f6469616d6f6e642e6465736372697074696f6e0001de060000000000000240a0000000000000",
+              "0101076469616d6f6e64",
+              "01"
+            ],
+            "minecraft:story/obtain_armor": [
+              "011a6d696e6563726166743a73746f72792f736d656c745f69726f6e",
+              "010a0800097472616e736c6174650025616476616e63656d656e74732e73746f72792e6f627461696e5f61726d6f722e7469746c65000a0800097472616e736c617465002b616476616e63656d656e74732e73746f72792e6f627461696e5f61726d6f722e6465736372697074696f6e00019a07000000000000024080000000000000",
+              "01040b69726f6e5f68656c6d65740f69726f6e5f6368657374706c6174650d69726f6e5f6c656767696e67730a69726f6e5f626f6f7473",
+              "01"
+            ]
+          },
+          [],
+          {
+            "minecraft:recipes/building_blocks/iron_block": {
+              "has_iron_ingot": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/combat/crossbow": {
+              "has_iron_ingot": true,
+              "has_string": false,
+              "has_the_recipe": false,
+              "has_tripwire_hook": false
+            },
+            "minecraft:recipes/combat/iron_boots": {
+              "has_iron_ingot": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/combat/iron_chestplate": {
+              "has_iron_ingot": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/combat/iron_helmet": {
+              "has_iron_ingot": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/combat/iron_leggings": {
+              "has_iron_ingot": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/combat/iron_sword": {
+              "has_iron_ingot": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/combat/shield": {
+              "has_iron_ingot": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/decorations/chain": {
+              "has_iron_ingot": true,
+              "has_iron_nugget": false,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/decorations/iron_bars": {
+              "has_iron_ingot": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/decorations/lantern": {
+              "has_iron_ingot": true,
+              "has_iron_nugget": false,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/decorations/lodestone": {
+              "has_iron_ingot": true,
+              "has_lodestone": false,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/decorations/smithing_table": {
+              "has_iron_ingot": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/misc/bucket": {
+              "has_iron_ingot": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/misc/iron_nugget": {
+              "has_iron_ingot": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/redstone/heavy_weighted_pressure_plate": {
+              "has_iron_ingot": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/redstone/hopper": {
+              "has_iron_ingot": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/redstone/iron_door": {
+              "has_iron_ingot": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/redstone/iron_trapdoor": {
+              "has_iron_ingot": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/tools/iron_axe": {
+              "has_iron_ingot": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/tools/iron_hoe": {
+              "has_iron_ingot": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/tools/iron_pickaxe": {
+              "has_iron_ingot": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/tools/iron_shovel": {
+              "has_iron_ingot": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/tools/shears": {
+              "has_iron_ingot": true,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/transportation/minecart": {
+              "has_iron_ingot": true,
+              "has_the_recipe": false
+            },
+            "minecraft:story/deflect_arrow": {
+              "deflected_projectile": false
+            },
+            "minecraft:story/form_obsidian": {
+              "obsidian": false
+            },
+            "minecraft:story/iron_tools": {
+              "iron_pickaxe": false
+            },
+            "minecraft:story/lava_bucket": {
+              "lava_bucket": false
+            },
+            "minecraft:story/mine_diamond": {
+              "diamond": false
+            },
+            "minecraft:story/obtain_armor": {
+              "iron_boots": false,
+              "iron_chestplate": false,
+              "iron_helmet": false,
+              "iron_leggings": false
+            },
+            "minecraft:story/smelt_iron": {
+              "iron": true
+            }
+          },
+          true
+        ]
+      ]
+    },
+    "step_2": {
+      "kind": "exact",
+      "value": [
+        [
+          "chat",
+          {
+            "translate": "chat.type.advancement.task",
+            "with": [
+              {
+                "click_event": {
+                  "action": "suggest_command",
+                  "command": "/tell OracleA"
+                },
+                "hover_event": {
+                  "action": "show_entity",
+                  "id": "minecraft:player",
+                  "name": "OracleA"
+                },
+                "insertion": "OracleA",
+                "text": "OracleA"
+              },
+              {
+                "color": "green",
+                "translate": "chat.square_brackets",
+                "with": [
+                  {
+                    "hover_event": {
+                      "action": "show_text",
+                      "value": {
+                        "color": "green",
+                        "extra": [
+                          "",
+                          {
+                            "translate": "advancements.story.iron_tools.description"
+                          }
+                        ],
+                        "translate": "advancements.story.iron_tools.title"
+                      }
+                    },
+                    "translate": "advancements.story.iron_tools.title"
+                  }
+                ]
+              }
+            ]
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "611": "02070e02fc0602fb0602fd0602fe0602fa06029907029a07029b07029c0702b509029507029607029707029807010301de090000028b0a643dcccccd000801010ffc06fb06fd06fe06fa0699079a079b079c07b5099507960797079807/3"
+          },
+          false
+        ],
+        [
+          "recipe_book_add",
+          {
+            "612": "02070e02fc0602fb0602fd0602fe0602fa06029907029a07029b07029c0702b509029507029607029707029807010301de09000002c202c8013dcccccd000601010ffc06fb06fd06fe06fa0699079a079b079c07b5099507960797079807/3"
+          },
+          false
+        ],
+        [
+          "update_advancements",
+          false,
+          {
+            "minecraft:recipes/misc/iron_nugget_from_blasting": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "010f0e6861735f7468655f726563697065106861735f69726f6e5f7069636b6178650f6861735f69726f6e5f73686f76656c0c6861735f69726f6e5f6178650c6861735f69726f6e5f686f650e6861735f69726f6e5f73776f72640f6861735f69726f6e5f68656c6d6574136861735f69726f6e5f6368657374706c617465116861735f69726f6e5f6c656767696e67730e6861735f69726f6e5f626f6f7473146861735f69726f6e5f686f7273655f61726d6f72146861735f636861696e6d61696c5f68656c6d6574186861735f636861696e6d61696c5f6368657374706c617465166861735f636861696e6d61696c5f6c656767696e6773136861735f636861696e6d61696c5f626f6f7473",
+              "00"
+            ],
+            "minecraft:recipes/misc/iron_nugget_from_smelting": [
+              "01166d696e6563726166743a726563697065732f726f6f74",
+              "00",
+              "010f0e6861735f7468655f726563697065106861735f69726f6e5f7069636b6178650f6861735f69726f6e5f73686f76656c0c6861735f69726f6e5f6178650c6861735f69726f6e5f686f650e6861735f69726f6e5f73776f72640f6861735f69726f6e5f68656c6d6574136861735f69726f6e5f6368657374706c617465116861735f69726f6e5f6c656767696e67730e6861735f69726f6e5f626f6f7473146861735f69726f6e5f686f7273655f61726d6f72146861735f636861696e6d61696c5f68656c6d6574186861735f636861696e6d61696c5f6368657374706c617465166861735f636861696e6d61696c5f6c656767696e6773136861735f636861696e6d61696c5f626f6f7473",
+              "00"
+            ],
+            "minecraft:story/enchant_item": [
+              "011c6d696e6563726166743a73746f72792f6d696e655f6469616d6f6e64",
+              "010a0800097472616e736c6174650025616476616e63656d656e74732e73746f72792e656e6368616e745f6974656d2e7469746c65000a0800097472616e736c617465002b616476616e63656d656e74732e73746f72792e656e6368616e745f6974656d2e6465736372697074696f6e0001aa090000000000000240c0000000000000",
+              "01010e656e6368616e7465645f6974656d",
+              "01"
+            ],
+            "minecraft:story/shiny_gear": [
+              "011c6d696e6563726166743a73746f72792f6d696e655f6469616d6f6e64",
+              "010a0800097472616e736c6174650023616476616e63656d656e74732e73746f72792e7368696e795f676561722e7469746c65000a0800097472616e736c6174650029616476616e63656d656e74732e73746f72792e7368696e795f676561722e6465736372697074696f6e00019e070000000000000240c0000000000000",
+              "01040e6469616d6f6e645f68656c6d6574126469616d6f6e645f6368657374706c617465106469616d6f6e645f6c656767696e67730d6469616d6f6e645f626f6f7473",
+              "01"
+            ]
+          },
+          [],
+          {
+            "minecraft:recipes/misc/iron_nugget_from_blasting": {
+              "has_chainmail_boots": false,
+              "has_chainmail_chestplate": false,
+              "has_chainmail_helmet": false,
+              "has_chainmail_leggings": false,
+              "has_iron_axe": false,
+              "has_iron_boots": false,
+              "has_iron_chestplate": false,
+              "has_iron_helmet": false,
+              "has_iron_hoe": false,
+              "has_iron_horse_armor": false,
+              "has_iron_leggings": false,
+              "has_iron_pickaxe": true,
+              "has_iron_shovel": false,
+              "has_iron_sword": false,
+              "has_the_recipe": false
+            },
+            "minecraft:recipes/misc/iron_nugget_from_smelting": {
+              "has_chainmail_boots": false,
+              "has_chainmail_chestplate": false,
+              "has_chainmail_helmet": false,
+              "has_chainmail_leggings": false,
+              "has_iron_axe": false,
+              "has_iron_boots": false,
+              "has_iron_chestplate": false,
+              "has_iron_helmet": false,
+              "has_iron_hoe": false,
+              "has_iron_horse_armor": false,
+              "has_iron_leggings": false,
+              "has_iron_pickaxe": true,
+              "has_iron_shovel": false,
+              "has_iron_sword": false,
+              "has_the_recipe": false
+            },
+            "minecraft:story/enchant_item": {
+              "enchanted_item": false
+            },
+            "minecraft:story/iron_tools": {
+              "iron_pickaxe": true
+            },
+            "minecraft:story/shiny_gear": {
+              "diamond_boots": false,
+              "diamond_chestplate": false,
+              "diamond_helmet": false,
+              "diamond_leggings": false
+            }
+          },
+          true
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "7639799e13688e1c3f4ffff09e15c788f235f00a9f1603a0ad03c937efb84b9c",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T15:36:16.909062+00:00",
+  "scenario_id": "advance_stone_and_iron",
+  "scenario_sha256": "b277d4b65b73b5b45025e89a84c1b5a1ea8b1852402aa2f97f3041a56fb62aa9",
+  "schema_version": 1
+}

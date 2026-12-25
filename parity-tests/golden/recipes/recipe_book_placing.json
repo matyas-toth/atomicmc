@@ -1,0 +1,311 @@
+{
+  "category": "recipes",
+  "checks": {
+    "furnace_ore": {
+      "kind": "exact",
+      "value": {
+        "inventory": [
+          "commands.data.entity.query(OracleA, [{Slot: 1b, id: \"minecraft:cobblestone\", count: 16}, {Slot: 9b, id: \"minecraft:oak_planks\", count: 45}, {Slot: 11b, id: \"minecraft:iron_ore\", count: 2}, {Slot: 12b, id: \"minecraft:oak_log\", count: 2}, {Slot: 13b, id: \"minecraft:oak_planks\", count: 10, components: {\"minecraft:custom_name\": \"X\"}}, {Slot: 14b, id: \"minecraft:iron_ingot\", count: 5}])"
+        ],
+        "seen": {
+          "events": [
+            [
+              "container_set_data",
+              2,
+              "000300c8"
+            ]
+          ],
+          "slots": {
+            "2": {
+              "0": "01420000",
+              "5": "02420000"
+            }
+          }
+        }
+      }
+    },
+    "furnace_ore_all": {
+      "kind": "exact",
+      "value": {
+        "inventory": [
+          "commands.data.entity.query(OracleA, [{Slot: 1b, id: \"minecraft:cobblestone\", count: 16}, {Slot: 9b, id: \"minecraft:oak_planks\", count: 45}, {Slot: 12b, id: \"minecraft:oak_log\", count: 2}, {Slot: 13b, id: \"minecraft:oak_planks\", count: 10, components: {\"minecraft:custom_name\": \"X\"}}, {Slot: 14b, id: \"minecraft:iron_ingot\", count: 5}])"
+        ],
+        "seen": {
+          "slots": {
+            "2": {
+              "0": "03420000",
+              "5": "00"
+            }
+          }
+        }
+      }
+    },
+    "furnace_ore_more": {
+      "kind": "exact",
+      "value": {
+        "inventory": [
+          "commands.data.entity.query(OracleA, [{Slot: 1b, id: \"minecraft:cobblestone\", count: 16}, {Slot: 9b, id: \"minecraft:oak_planks\", count: 45}, {Slot: 11b, id: \"minecraft:iron_ore\", count: 1}, {Slot: 12b, id: \"minecraft:oak_log\", count: 2}, {Slot: 13b, id: \"minecraft:oak_planks\", count: 10, components: {\"minecraft:custom_name\": \"X\"}}, {Slot: 14b, id: \"minecraft:iron_ingot\", count: 5}])"
+        ],
+        "seen": {
+          "slots": {
+            "2": {
+              "0": "02420000",
+              "5": "01420000"
+            }
+          }
+        }
+      }
+    },
+    "ids": {
+      "kind": "exact",
+      "value": {
+        "crafting_table": 262,
+        "furnace": 514,
+        "hopper": 589,
+        "iron_ingot_from_smelting_iron_ore": 607,
+        "oak_door": 801,
+        "oak_planks": 805,
+        "stick": 1140
+      }
+    },
+    "own_furnace_too_big": {
+      "kind": "exact",
+      "value": {
+        "inventory": [
+          "commands.data.entity.query(OracleA, [{Slot: 0b, id: \"minecraft:oak_planks\", count: 5}, {Slot: 9b, id: \"minecraft:oak_planks\", count: 40}, {Slot: 10b, id: \"minecraft:cobblestone\", count: 16}, {Slot: 11b, id: \"minecraft:iron_ore\", count: 3}, {Slot: 12b, id: \"minecraft:oak_log\", count: 2}, {Slot: 13b, id: \"minecraft:oak_planks\", count: 10, components: {\"minecraft:custom_name\": \"X\"}}, {Slot: 14b, id: \"minecraft:iron_ingot\", count: 5}])"
+        ],
+        "seen": {
+          "slots": {
+            "0": {
+              "0": "00",
+              "1": "01230000",
+              "10": "10230000",
+              "2": "01230000",
+              "3": "01230000",
+              "36": "05240000",
+              "4": "01230000"
+            }
+          }
+        }
+      }
+    },
+    "own_stick": {
+      "kind": "exact",
+      "value": {
+        "inventory": [
+          "commands.data.entity.query(OracleA, [{Slot: 0b, id: \"minecraft:oak_planks\", count: 3}, {Slot: 9b, id: \"minecraft:oak_planks\", count: 40}, {Slot: 10b, id: \"minecraft:cobblestone\", count: 20}, {Slot: 11b, id: \"minecraft:iron_ore\", count: 3}, {Slot: 12b, id: \"minecraft:oak_log\", count: 2}, {Slot: 13b, id: \"minecraft:oak_planks\", count: 10, components: {\"minecraft:custom_name\": \"X\"}}, {Slot: 14b, id: \"minecraft:iron_ingot\", count: 5}])"
+        ],
+        "seen": {
+          "slots": {
+            "0": {
+              "0": "0489070000",
+              "1": "01240000",
+              "3": "01240000",
+              "36": "03240000"
+            }
+          }
+        }
+      }
+    },
+    "own_stick_more": {
+      "kind": "exact",
+      "value": {
+        "inventory": [
+          "commands.data.entity.query(OracleA, [{Slot: 0b, id: \"minecraft:oak_planks\", count: 1}, {Slot: 9b, id: \"minecraft:oak_planks\", count: 40}, {Slot: 10b, id: \"minecraft:cobblestone\", count: 20}, {Slot: 11b, id: \"minecraft:iron_ore\", count: 3}, {Slot: 12b, id: \"minecraft:oak_log\", count: 2}, {Slot: 13b, id: \"minecraft:oak_planks\", count: 10, components: {\"minecraft:custom_name\": \"X\"}}, {Slot: 14b, id: \"minecraft:iron_ingot\", count: 5}])"
+        ],
+        "seen": {
+          "slots": {
+            "0": {
+              "0": "0489070000",
+              "1": "02240000",
+              "3": "02240000",
+              "36": "01240000"
+            }
+          }
+        }
+      }
+    },
+    "own_table": {
+      "kind": "exact",
+      "value": {
+        "inventory": [
+          "commands.data.entity.query(OracleA, [{Slot: 0b, id: \"minecraft:oak_planks\", count: 1}, {Slot: 9b, id: \"minecraft:oak_planks\", count: 40}, {Slot: 10b, id: \"minecraft:cobblestone\", count: 20}, {Slot: 11b, id: \"minecraft:iron_ore\", count: 3}, {Slot: 12b, id: \"minecraft:oak_log\", count: 2}, {Slot: 13b, id: \"minecraft:oak_planks\", count: 10, components: {\"minecraft:custom_name\": \"X\"}}, {Slot: 14b, id: \"minecraft:iron_ingot\", count: 5}])"
+        ],
+        "seen": {
+          "slots": {
+            "0": {
+              "0": "01c0020000",
+              "1": "01240000",
+              "2": "01240000",
+              "3": "01240000",
+              "4": "01240000"
+            }
+          }
+        }
+      }
+    },
+    "own_unknown_window": {
+      "kind": "exact",
+      "value": {
+        "inventory": [
+          "commands.data.entity.query(OracleA, [{Slot: 0b, id: \"minecraft:oak_planks\", count: 5}, {Slot: 9b, id: \"minecraft:oak_planks\", count: 40}, {Slot: 10b, id: \"minecraft:cobblestone\", count: 16}, {Slot: 11b, id: \"minecraft:iron_ore\", count: 3}, {Slot: 12b, id: \"minecraft:oak_log\", count: 2}, {Slot: 13b, id: \"minecraft:oak_planks\", count: 10, components: {\"minecraft:custom_name\": \"X\"}}, {Slot: 14b, id: \"minecraft:iron_ingot\", count: 5}])"
+        ],
+        "seen": {}
+      }
+    },
+    "table_door": {
+      "kind": "exact",
+      "value": {
+        "inventory": [
+          "commands.data.entity.query(OracleA, [{Slot: 1b, id: \"minecraft:cobblestone\", count: 16}, {Slot: 9b, id: \"minecraft:oak_planks\", count: 39}, {Slot: 11b, id: \"minecraft:iron_ore\", count: 3}, {Slot: 12b, id: \"minecraft:oak_log\", count: 2}, {Slot: 13b, id: \"minecraft:oak_planks\", count: 10, components: {\"minecraft:custom_name\": \"X\"}}, {Slot: 14b, id: \"minecraft:iron_ingot\", count: 5}])"
+        ],
+        "seen": {
+          "slots": {
+            "1": {
+              "0": "03e8050000",
+              "1": "01240000",
+              "10": "27240000",
+              "2": "01240000",
+              "4": "01240000",
+              "5": "01240000",
+              "7": "01240000",
+              "8": "01240000"
+            }
+          }
+        }
+      }
+    },
+    "table_forgotten": {
+      "kind": "exact",
+      "value": {
+        "inventory": [
+          "commands.data.entity.query(OracleA, [{Slot: 1b, id: \"minecraft:cobblestone\", count: 16}, {Slot: 9b, id: \"minecraft:oak_planks\", count: 45}, {Slot: 11b, id: \"minecraft:iron_ore\", count: 3}, {Slot: 12b, id: \"minecraft:oak_log\", count: 2}, {Slot: 13b, id: \"minecraft:oak_planks\", count: 10, components: {\"minecraft:custom_name\": \"X\"}}, {Slot: 14b, id: \"minecraft:iron_ingot\", count: 5}])"
+        ],
+        "seen": {
+          "events": [
+            [
+              "recipe_book_remove",
+              [
+                1140
+              ]
+            ]
+          ]
+        }
+      }
+    },
+    "table_furnace": {
+      "kind": "exact",
+      "value": {
+        "inventory": [
+          "commands.data.entity.query(OracleA, [{Slot: 0b, id: \"minecraft:oak_planks\", count: 5}, {Slot: 9b, id: \"minecraft:oak_planks\", count: 40}, {Slot: 10b, id: \"minecraft:cobblestone\", count: 8}, {Slot: 11b, id: \"minecraft:iron_ore\", count: 3}, {Slot: 12b, id: \"minecraft:oak_log\", count: 2}, {Slot: 13b, id: \"minecraft:oak_planks\", count: 10, components: {\"minecraft:custom_name\": \"X\"}}, {Slot: 14b, id: \"minecraft:iron_ingot\", count: 5}])"
+        ],
+        "seen": {
+          "slots": {
+            "1": {
+              "0": "01c2020000",
+              "1": "01230000",
+              "11": "08230000",
+              "2": "01230000",
+              "3": "01230000",
+              "4": "01230000",
+              "6": "01230000",
+              "7": "01230000",
+              "8": "01230000",
+              "9": "01230000"
+            }
+          }
+        }
+      }
+    },
+    "table_furnace_all": {
+      "kind": "exact",
+      "value": {
+        "inventory": [
+          "commands.data.entity.query(OracleA, [{Slot: 0b, id: \"minecraft:oak_planks\", count: 5}, {Slot: 9b, id: \"minecraft:oak_planks\", count: 40}, {Slot: 11b, id: \"minecraft:iron_ore\", count: 3}, {Slot: 12b, id: \"minecraft:oak_log\", count: 2}, {Slot: 13b, id: \"minecraft:oak_planks\", count: 10, components: {\"minecraft:custom_name\": \"X\"}}, {Slot: 14b, id: \"minecraft:iron_ingot\", count: 5}])"
+        ],
+        "seen": {
+          "slots": {
+            "1": {
+              "1": "02230000",
+              "11": "00",
+              "2": "02230000",
+              "3": "02230000",
+              "4": "02230000",
+              "6": "02230000",
+              "7": "02230000",
+              "8": "02230000",
+              "9": "02230000"
+            }
+          }
+        }
+      }
+    },
+    "table_hopper_ghost": {
+      "kind": "exact",
+      "value": {
+        "inventory": [
+          "commands.data.entity.query(OracleA, [{Slot: 1b, id: \"minecraft:cobblestone\", count: 16}, {Slot: 9b, id: \"minecraft:oak_planks\", count: 45}, {Slot: 11b, id: \"minecraft:iron_ore\", count: 3}, {Slot: 12b, id: \"minecraft:oak_log\", count: 2}, {Slot: 13b, id: \"minecraft:oak_planks\", count: 10, components: {\"minecraft:custom_name\": \"X\"}}, {Slot: 14b, id: \"minecraft:iron_ingot\", count: 5}])"
+        ],
+        "seen": {
+          "events": [
+            [
+              "place_ghost_recipe",
+              1,
+              "01030309070102e40600070102e406070102e406070102bf02070102e40600070102e406000301ba05000002c002"
+            ]
+          ],
+          "slots": {
+            "1": {
+              "0": "00",
+              "1": "00",
+              "10": "2d240000",
+              "2": "00",
+              "4": "00",
+              "5": "00",
+              "7": "00",
+              "8": "00"
+            }
+          }
+        }
+      }
+    },
+    "table_stick_all": {
+      "kind": "exact",
+      "value": {
+        "inventory": [
+          "commands.data.entity.query(OracleA, [{Slot: 1b, id: \"minecraft:cobblestone\", count: 16}, {Slot: 9b, id: \"minecraft:oak_planks\", count: 1}, {Slot: 11b, id: \"minecraft:iron_ore\", count: 3}, {Slot: 12b, id: \"minecraft:oak_log\", count: 2}, {Slot: 13b, id: \"minecraft:oak_planks\", count: 10, components: {\"minecraft:custom_name\": \"X\"}}, {Slot: 14b, id: \"minecraft:iron_ingot\", count: 5}])"
+        ],
+        "seen": {
+          "slots": {
+            "1": {
+              "0": "0489070000",
+              "1": "00",
+              "10": "01240000",
+              "2": "16240000",
+              "3": "00",
+              "37": "00",
+              "38": "10230000",
+              "4": "00",
+              "5": "16240000",
+              "6": "00",
+              "7": "00",
+              "8": "00",
+              "9": "00"
+            }
+          }
+        }
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "1db203894a1f18d28fb601376597c447d9b2da188f66632f532f699c7ed8fcf9",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T15:47:12.980142+00:00",
+  "scenario_id": "recipe_book_placing",
+  "scenario_sha256": "6bfb31942d9f0e4ca2666758367e748ff17027210be6b364a793196b3b4b3bd6",
+  "schema_version": 1
+}

@@ -1072,6 +1072,7 @@ impl TenantRuntime {
             self.assets.recipes.clone(),
         ];
         out.extend(self.permission_packets(g, p));
+        out.extend(self.recipe_book(p));
         out.extend(self.join_state_packets(g, p.uuid));
         out.push(encode_server_data(&Text::lit(g.meta.motd.clone()), comp));
         out.push(msg.clone());
@@ -2159,6 +2160,9 @@ impl TenantRuntime {
             self.stop_riding(guard, target_eid);
             self.close_menu(guard, target_eid, true, false);
             self.announce_death(guard, target_eid);
+            if let Some(killer) = attacker_eid.filter(|a| *a != target_eid).and_then(|a| guard.subject(a)) {
+                self.criterion_blow_by(guard, target_eid, &killer, damage_type);
+            }
             let keep_inventory = guard.gamerules.get_bool(crate::vanilla::gamerules::rule::KEEP_INVENTORY);
             let mut death_drops = Vec::new();
             let mut feet = (0.0, 64.0, 0.0);

@@ -1,0 +1,89 @@
+{
+  "category": "recipes",
+  "checks": {
+    "shield": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [])"
+        ],
+        "made": [
+          "commands.data.entity.query(item.minecraft.shield.white, {id: \"minecraft:shield\", count: 1, components: {\"minecraft:banner_patterns\": [{color: \"red\", pattern: \"minecraft:cross\"}], \"minecraft:base_color\": \"white\", \"minecraft:damage\": 7}})"
+        ]
+      }
+    },
+    "shield_decorated": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 0b, id: \"minecraft:white_banner\", count: 1, components: {\"minecraft:banner_patterns\": [{color: \"red\", pattern: \"minecraft:cross\"}]}}, {Slot: 1b, id: \"minecraft:shield\", count: 1, components: {\"minecraft:banner_patterns\": [{color: \"red\", pattern: \"minecraft:cross\"}]}}])"
+        ],
+        "made": []
+      }
+    },
+    "shield_plain_banner": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 0b, id: \"minecraft:blue_banner\", count: 1}, {Slot: 1b, id: \"minecraft:shield\", count: 1}])"
+        ],
+        "made": [
+          "commands.data.entity.query(item.minecraft.shield.blue, {id: \"minecraft:shield\", count: 2, components: {\"minecraft:base_color\": \"blue\"}})"
+        ]
+      }
+    },
+    "shulker_dye": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 1b, id: \"minecraft:red_dye\", count: 1}])"
+        ],
+        "made": [
+          "commands.data.entity.query(block.minecraft.red_shulker_box, {id: \"minecraft:red_shulker_box\", count: 1, components: {\"minecraft:custom_name\": \"Box\", \"minecraft:container\": [{slot: 0, item: {id: \"minecraft:stone\", count: 3}}]}})"
+        ]
+      }
+    },
+    "shulker_same_dye": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 0b, id: \"minecraft:red_shulker_box\", count: 1}, {Slot: 1b, id: \"minecraft:red_dye\", count: 2}])"
+        ],
+        "made": []
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "tipped_arrows": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 0b, id: \"minecraft:arrow\", count: 1}, {Slot: 1b, id: \"minecraft:arrow\", count: 1}, {Slot: 2b, id: \"minecraft:arrow\", count: 1}, {Slot: 3b, id: \"minecraft:arrow\", count: 1}, {Slot: 5b, id: \"minecraft:arrow\", count: 1}, {Slot: 6b, id: \"minecraft:arrow\", count: 1}, {Slot: 7b, id: \"minecraft:arrow\", count: 1}, {Slot: 8b, id: \"minecraft:arrow\", count: 1}])"
+        ],
+        "made": [
+          "commands.data.entity.query(item.minecraft.tipped_arrow.effect.poison, {id: \"minecraft:tipped_arrow\", count: 8, components: {\"minecraft:potion_contents\": {potion: \"minecraft:poison\"}}})"
+        ]
+      }
+    },
+    "tipped_arrows_water": {
+      "kind": "exact",
+      "value": {
+        "left": [
+          "commands.data.block.query(162, 120, 0, [{Slot: 0b, id: \"minecraft:arrow\", count: 1}, {Slot: 1b, id: \"minecraft:arrow\", count: 1}, {Slot: 2b, id: \"minecraft:arrow\", count: 1}, {Slot: 3b, id: \"minecraft:arrow\", count: 1}, {Slot: 4b, id: \"minecraft:lingering_potion\", count: 1}, {Slot: 5b, id: \"minecraft:arrow\", count: 1}, {Slot: 6b, id: \"minecraft:arrow\", count: 1}, {Slot: 7b, id: \"minecraft:arrow\", count: 1}, {Slot: 8b, id: \"minecraft:arrow\", count: 1}])"
+        ],
+        "made": [
+          "commands.data.entity.query(item.minecraft.tipped_arrow.effect.empty, {id: \"minecraft:tipped_arrow\", count: 8})"
+        ]
+      }
+    }
+  },
+  "content_sha256": "27429e3174fd7aa9dac42f2ad0ce4fd82735f3aa35f9dc8a3cbde5be40b9215c",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T15:36:16.862355+00:00",
+  "scenario_id": "craft_special_3",
+  "scenario_sha256": "49682cccc4343e0742b939cb36f6daa03e5e077abd5ff19bdac0ba9d2ae15115",
+  "schema_version": 1
+}
