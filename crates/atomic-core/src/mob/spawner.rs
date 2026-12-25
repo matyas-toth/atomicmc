@@ -314,9 +314,6 @@ impl TenantRuntime {
 
     pub(crate) fn add_mob(&self, g: &mut TenantInner, m: WorldMob) -> i32 {
         let id = m.entity_id;
-        for b in self.mob_spawn_packets(&m) {
-            g.broadcast_dim(m.dimension, b);
-        }
         g.mobs.push(m);
         id
     }
@@ -325,7 +322,7 @@ impl TenantRuntime {
         let m = &g.mobs[i];
         let MobExtra::Sheep { sheared } = m.extra else { return };
         let p = encode_entity_byte_metadata(m.entity_id, 17, m.color | (sheared as u8) << 4, self.compression());
-        g.broadcast_dim(m.dimension, p);
+        g.to_watchers(m.entity_id, p);
     }
 
     /// `Animal.spawnChildFromBreeding`
@@ -346,7 +343,7 @@ impl TenantRuntime {
             g.mobs[k].love_ticks = 0;
         }
         self.add_mob(g, baby);
-        g.broadcast_dim(dim, encode_entity_event(a, 18, self.compression()));
+        g.to_watchers(a, encode_entity_event(a, 18, self.compression()));
         if g.gamerules.get_bool(rule::DO_MOB_LOOT) {
             let xp = g.world_for_mut(dim).rand_int(7) as i32 + 1;
             self.award_xp_locked(g, dim, (p[0], p[1], p[2]), xp);

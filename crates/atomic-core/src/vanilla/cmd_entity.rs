@@ -143,8 +143,6 @@ impl TenantRuntime {
                 self.follow_player(g, e.eid);
             }
             _ => {
-                let mut yaw_out = rot.map(|r| r.0).unwrap_or(0.0);
-                let pitch_out = rot.map(|r| r.1).unwrap_or(0.0);
                 match e.kind {
                     EntityKind::Mob => {
                         if let Some(m) = g.mobs.iter_mut().find(|m| m.entity_id == e.eid) {
@@ -154,7 +152,6 @@ impl TenantRuntime {
                             if let Some((yaw, _)) = rot {
                                 m.yaw = yaw;
                             }
-                            yaw_out = m.yaw;
                             if let Some(a) = &mut m.ai {
                                 a.sent.pos = [pos.0, pos.1, pos.2];
                             }
@@ -222,7 +219,6 @@ impl TenantRuntime {
                     }
                     EntityKind::Player => unreachable!(),
                 }
-                g.broadcast_dim(e.dim, encode_teleport_entity(e.eid, pos.0, pos.1, pos.2, yaw_out, pitch_out, false, comp));
             }
         }
     }
@@ -240,7 +236,6 @@ impl TenantRuntime {
             EntityKind::Generic => g.generic_entities.retain(|v| v.entity_id != e.eid),
             EntityKind::Player | EntityKind::Mob => return,
         }
-        g.broadcast_dim(e.dim, encode_remove_entities(&[e.eid], self.compression));
     }
 
     /// Returns `true` if handled.

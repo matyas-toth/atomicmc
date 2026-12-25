@@ -246,8 +246,7 @@ impl TenantRuntime {
         self.set_hand_item(g, eid, hand, s);
         if broke {
             // LivingEntity.onEquippedItemBroken: event 47 main hand, 48 off hand
-            let dim = g.players.get(&eid).map(|p| p.dimension).unwrap_or_default();
-            g.broadcast_dim(dim, encode_entity_event(eid, if hand == 1 { 48 } else { 47 }, self.compression));
+            g.to_watchers(eid, encode_entity_event(eid, if hand == 1 { 48 } else { 47 }, self.compression));
         }
     }
 
@@ -416,7 +415,7 @@ impl TenantRuntime {
                             }
                         });
                     }
-                    g.broadcast_dim(dim, encode_level_event(1500, pos, raise as i32, false, self.compression));
+                    g.level_event(dim, 1500, pos, raise as i32, false, self.compression);
                     self.consume_hand(g, eid, c.hand);
                 }
                 Use::Success
@@ -466,7 +465,7 @@ impl TenantRuntime {
                     eng::update_neighbors_at(w, cx, pos, b);
                 });
                 if let Some(song) = atomic_data::jukebox_song_id(&iname["music_disc_".len()..]) {
-                    g.broadcast_dim(dim, encode_level_event(1010, pos, song, false, self.compression));
+                    g.level_event(dim, 1010, pos, song, false, self.compression);
                 }
                 Use::Success
             }
@@ -750,7 +749,7 @@ impl TenantRuntime {
                     let b = atomic_data::state_to_block_id(st);
                     eng::update_neighbors_at(w, cx, pos, b);
                 });
-                g.broadcast_dim(dim, encode_level_event(1011, pos, 0, false, self.compression));
+                g.level_event(dim, 1011, pos, 0, false, self.compression);
                 self.spawn_dropped_item_locked(g, dim, disc, pos.x as f64 + 0.5, pos.y as f64 + 1.01, pos.z as f64 + 0.5);
                 Use::Success
             }
@@ -1187,7 +1186,7 @@ impl TenantRuntime {
         g.block_changed(c.dim, c.pos);
         match snd {
             Some(s) => self.block_sound(g, c.dim, c.pos, s, 1.0, 1.0, None),
-            None => g.broadcast_dim(c.dim, encode_level_event(3003, c.pos, 0, false, self.compression)),
+            None => g.level_event(c.dim, 3003, c.pos, 0, false, self.compression),
         }
         self.consume_hand(g, c.eid, c.hand);
         Use::Success
@@ -1284,7 +1283,7 @@ impl TenantRuntime {
             };
             self.block_sound(g, dim, pos, snd, 1.0, 1.0, Some(eid));
             if let Some(e) = event {
-                g.broadcast_dim(dim, encode_level_event(e, pos, 0, false, self.compression));
+                g.level_event(dim, e, pos, 0, false, self.compression);
             }
             self.set_state(g, dim, interner, pos, ns, 11);
             self.hurt_hand(g, eid, hand, 1);
@@ -1299,7 +1298,7 @@ impl TenantRuntime {
                 self.block_sound(g, dim, pos, "item.shovel.flatten", 1.0, 1.0, Some(eid));
                 dflt("dirt_path")
             } else if block_class(st) == C::CampfireBlock && flag(st, "lit") {
-                g.broadcast_dim(dim, encode_level_event(1009, pos, 0, false, self.compression));
+                g.level_event(dim, 1009, pos, 0, false, self.compression);
                 setb(st, "lit", false)
             } else {
                 return Use::Pass;
@@ -1329,13 +1328,13 @@ impl TenantRuntime {
                 let ok = self.world_act(g, dim, interner, |w, cx| bonemeal::grow_crop(w, cx, pos));
                 if ok {
                     self.consume_hand(g, eid, hand);
-                    g.broadcast_dim(dim, encode_level_event(1505, pos, 15, false, self.compression));
+                    g.level_event(dim, 1505, pos, 15, false, self.compression);
                     return Use::Success;
                 }
                 let sturdy = eng::face_sturdy(st, c.face);
                 if sturdy && self.world_act(g, dim, interner, |w, cx| bonemeal::grow_water_plant(w, cx, relative, Some(c.face), false)) {
                     self.consume_hand(g, eid, hand);
-                    g.broadcast_dim(dim, encode_level_event(1505, relative, 15, false, self.compression));
+                    g.level_event(dim, 1505, relative, 15, false, self.compression);
                     return Use::Success;
                 }
                 Use::Pass
@@ -1344,7 +1343,7 @@ impl TenantRuntime {
                 let Some(ns) = atomic_data::wax_copper_state(st) else { return Use::Pass };
                 self.consume_hand(g, eid, hand);
                 self.set_state(g, dim, interner, pos, ns, 11);
-                g.broadcast_dim(dim, encode_level_event(3003, pos, 0, false, self.compression));
+                g.level_event(dim, 3003, pos, 0, false, self.compression);
                 Use::Success
             }
             "flint_and_steel" | "fire_charge" => {
@@ -1478,7 +1477,7 @@ impl TenantRuntime {
                     eng::update_neighbour_for_output_signal(w, cx, pos, b);
                 });
                 self.consume_hand(g, eid, hand);
-                g.broadcast_dim(dim, encode_level_event(1503, pos, 0, false, self.compression));
+                g.level_event(dim, 1503, pos, 0, false, self.compression);
                 if let Some(corner) = end_portal_corner(g.world_for_mut(dim), pos) {
                     for x in 0..3 {
                         for z in 0..3 {
@@ -1486,7 +1485,7 @@ impl TenantRuntime {
                         }
                     }
                     for d in [Dimension::Overworld, Dimension::TheNether, Dimension::TheEnd] {
-                        g.broadcast_dim(d, encode_level_event(1038, BlockPos::new(corner.x + 1, corner.y, corner.z + 1), 0, true, self.compression));
+                        g.level_event(d, 1038, BlockPos::new(corner.x + 1, corner.y, corner.z + 1), 0, true, self.compression);
                     }
                 }
                 Use::Success
@@ -1695,7 +1694,7 @@ impl TenantRuntime {
             }
             C::PowderSnowBlock => {
                 self.set_state(g, dim, interner, pos, blocks::AIR, 11);
-                g.broadcast_dim(dim, encode_level_event(2001, pos, st as i32, false, self.compression));
+                g.level_event(dim, 2001, pos, st as i32, false, self.compression);
                 ("powder_snow_bucket", "item.bucket.fill_powder_snow")
             }
             C::BarrierBlock if !Self::creative(g, eid) => return Use::Fail,

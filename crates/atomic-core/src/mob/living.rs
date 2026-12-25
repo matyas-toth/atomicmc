@@ -1078,6 +1078,6 @@ impl Cx<'_> {
             w.write_varint(id);
             w.write_u8(0);
         });
-        self.g.broadcast_dim(self.dim, p);
+        self.g.to_watchers(id, p);
     }
 }

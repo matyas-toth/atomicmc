@@ -48,7 +48,6 @@
           "events": [],
           "state": {
             "B": {
-              "ground": false,
               "pos": [
                 164.0,
                 120.42,
@@ -69,7 +68,6 @@
           "events": [],
           "state": {
             "B": {
-              "ground": true,
               "pos": [
                 164.0,
                 120.0,
@@ -77,6 +75,17 @@
               ]
             }
           }
+        }
+      }
+    },
+    "rest": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "events": []
+        },
+        "watcher": {
+          "events": []
         }
       }
     },
@@ -162,50 +171,6 @@
                 ]
               },
               false
-            ],
-            [
-              "sound",
-              1451,
-              7,
-              [
-                166.5,
-                120.0,
-                0.5
-              ],
-              0.15
-            ],
-            [
-              "sound",
-              1451,
-              7,
-              [
-                167.5,
-                120.0,
-                1.375
-              ],
-              0.15
-            ],
-            [
-              "sound",
-              1451,
-              7,
-              [
-                168.375,
-                120.0,
-                2.125
-              ],
-              0.15
-            ],
-            [
-              "sound",
-              1451,
-              7,
-              [
-                170.0,
-                120.0,
-                3.5
-              ],
-              0.15
             ]
           ],
           "own": {
@@ -285,10 +250,10 @@
       }
     }
   },
-  "content_sha256": "08d1a83b6fddad334c6ba13c514d392fc3d9a0a0dbf4040ff66d0c3832f292b6",
+  "content_sha256": "bce11ab16ec29fae860250e52c283cacc353c646fcb9ec5ed3fa87d21709cdfa",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T08:14:08.341352+00:00",
+  "recorded_at": "2026-12-25T08:47:10.076684+00:00",
   "scenario_id": "client_view_movement",
   "scenario_sha256": "dc7effa0ffaa3a2a514abc48aa3229fd146819c62a4814d77d8b7ab969348e2b",
   "schema_version": 1

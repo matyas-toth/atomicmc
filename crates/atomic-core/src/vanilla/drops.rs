@@ -169,7 +169,7 @@ impl TenantRuntime {
             return false;
         }
         if atomic_data::block_class(st) != C::BaseFireBlock {
-            g.broadcast_dim(dim, encode_level_event(2001, pos, st as i32, false, self.compression()));
+            g.level_event(dim, 2001, pos, st as i32, false, self.compression());
         }
         let left = match atomic_data::state_bits::fluid_kind(st) {
             1 => atomic_data::default_state_by_name("water").unwrap_or(0),
@@ -204,7 +204,7 @@ impl TenantRuntime {
         if name_of(st).starts_with("infested_") && !silk {
             let at = [pos.x as f64 + 0.5, pos.y as f64, pos.z as f64 + 0.5];
             if let Some(id) = self.spawn_mob_at(g, "silverfish", dim, at, 0.0) {
-                g.broadcast_dim(dim, encode_entity_event(id, 20, self.compression()));
+                g.to_watchers(id, encode_entity_event(id, 20, self.compression()));
             }
         }
     }
@@ -248,7 +248,7 @@ impl TenantRuntime {
         let comp = self.compression();
         let Some(p) = g.players.get(&eid) else { return false };
         let (dim, creative, tool) = (p.dimension, p.gamemode == 1, p.inventory.hotbar_slot(p.held_slot));
-        g.broadcast_dim(dim, encode_block_destruction(eid, pos, 255, comp));
+        g.broadcast_near(dim, pos, 32.0, eid, encode_block_destruction(eid, pos, 255, comp));
         let st = g.world_for_mut(dim).get_block(pos);
         let tool_name = if tool.is_empty() { "air" } else { items::item_name(tool.item_id) };
         // Item.canDestroyBlock
@@ -260,7 +260,7 @@ impl TenantRuntime {
         self.will_destroy(g, dim, pos, st, creative, eid, interner);
         self.unpack_loot(g, dim, pos, Some(eid));
         let Some((old, ev)) = g.world_for_mut(dim).set_block_with_events(pos, blocks::AIR, tick, interner) else { return false };
-        g.broadcast_dim(dim, encode_level_event(2001, pos, old as i32, false, comp));
+        g.level_event(dim, 2001, pos, old as i32, false, comp);
         self.broadcast_world_events_locked(g, dim, ev);
         let (be, extra) = self.take_block_entity(g, dim, pos);
         if be.is_some() {
@@ -310,7 +310,7 @@ impl TenantRuntime {
             let other = g.world_for_mut(dim).get_block(head);
             if name_of(other) == name_of(st) && prop(other, "part") == Some("head") {
                 self.set_state(g, dim, interner, head, blocks::AIR, 35);
-                g.broadcast_dim(dim, encode_level_event(2001, head, other as i32, false, self.compression()));
+                g.level_event(dim, 2001, head, other as i32, false, self.compression());
             }
         }
         if creative && (is_instance(st, C::DoorBlock) || is_instance(st, C::DoublePlantBlock)) && prop(st, "half") == Some("upper") {
@@ -320,7 +320,7 @@ impl TenantRuntime {
                 let wet = prop(other, "waterlogged") == Some("true") || atomic_data::state_bits::fluid_kind(other) == 1;
                 let left = if wet { atomic_data::default_state_by_name("water").unwrap_or(0) } else { blocks::AIR };
                 self.set_state(g, dim, interner, low, left, 35);
-                g.broadcast_dim(dim, encode_level_event(2001, low, other as i32, false, self.compression()));
+                g.level_event(dim, 2001, low, other as i32, false, self.compression());
             }
         }
         if !creative && is_instance(st, C::DoublePlantBlock) && prop(st, "half").is_some() {

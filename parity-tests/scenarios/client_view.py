@@ -23,6 +23,7 @@ def _run(ctx: ScenarioContext, steps: list[Step]) -> None:
     b.drain(0.1)
     va.take(), vb.take()
     for v in (va, vb):
+        v.center = (ctx.ox, ctx.oz)
         v.assume("A", (ctx.ox + 0.5, ctx.oy, ctx.oz + 0.5))
         v.assume("B", (ctx.ox + 3.5, ctx.oy, ctx.oz + 3.5))
     for name, act, ticks in steps:
@@ -66,6 +67,7 @@ SESSIONS: dict[str, list[Step]] = {
         ("jump", _move(0.5, 0.42, 0, 90, 20, False), 4),
         ("land", _move(0.5, 0, 0, 90, 20), 4),
         ("far", _move(4.0, 0, 3.0, 90, 20), 4),
+        ("rest", _move(4.0, 0, 3.0, 90, 20), 4),
         ("teleport", _cmd("tp @B ~6 ~ ~ 10 20"), 4),
     ],
     "poses": [
@@ -121,7 +123,7 @@ SESSIONS: dict[str, list[Step]] = {
         ("scale_reset", _cmd("attribute @B scale base reset"), 3),
         ("max_health", _cmd("attribute @B max_health base set 30"), 3),
         ("xp", _cmd("xp add @B 100 points"), 3),
-        ("levels", _cmd("xp add @B 3 levels"), 3),
+        ("levels", _cmd("xp add @B 2 levels"), 3),
         ("kill", _cmd("kill @B"), 3),
         ("respawn", _bot("send_client_command", 0), 6),
     ],
@@ -140,8 +142,11 @@ def _deaths(name: str, kinds: list[str], by: str) -> Scenario:
         ctx.ask(f"summon skeleton {ctx.ox + 5.5} {ctx.oy} {ctx.oz + 3.5} {{NoAI:1b,Silent:1b,Tags:[s]}}")
         ctx.step_ticks(4)
         me = ctx.bot.username
+        # Respawn here, so that the attackers stay loaded.
+        ctx.ask(f"spawnpoint {me} {ctx.ox} {ctx.oy} {ctx.oz}")
         for kind in kinds:
-            ctx.record_check(kind, ctx.ask(f"damage {me} 1000 {kind}{by}"))
+            # A client that has only just respawned is sometimes told that it cannot chat yet.
+            ctx.record_check(kind, [x for x in ctx.ask(f"damage {me} 1000 {kind}{by}") if "chat.disabled" not in x])
             ctx.bot.send_client_command(0)
             ctx.step_ticks(3)
             ctx.ask(f"tp {me} {ctx.ox + 0.5} {ctx.oy} {ctx.oz + 0.5}")

@@ -478,7 +478,7 @@
                   {
                     "translate": "commands.experience.add.levels.success.single",
                     "with": [
-                      "3",
+                      "2",
                       {
                         "click_event": {
                           "action": "suggest_command",
@@ -497,22 +497,11 @@
                 ]
               },
               false
-            ],
-            [
-              "sound",
-              1181,
-              7,
-              [
-                163.5,
-                120.0,
-                3.5
-              ],
-              0.25
             ]
           ],
           "own": {
             "set_experience": {
-              "": "3edb6db20a64"
+              "": "3edb6db20964"
             }
           }
         },
@@ -523,7 +512,7 @@
               {
                 "translate": "commands.experience.add.levels.success.single",
                 "with": [
-                  "3",
+                  "2",
                   {
                     "click_event": {
                       "action": "suggest_command",
@@ -540,17 +529,6 @@
                 ]
               },
               false
-            ],
-            [
-              "sound",
-              1181,
-              7,
-              [
-                163.5,
-                120.0,
-                3.5
-              ],
-              0.25
             ]
           ]
         }
@@ -681,39 +659,29 @@
               "0000"
             ],
             [
-              "set_chunk_cache_radius",
-              "04"
-            ],
-            [
-              "set_chunk_cache_radius",
-              "04"
-            ],
-            [
               "set_default_spawn_position",
               "0000000000000fc400000000"
             ],
             [
               "set_default_spawn_position",
               "0000000000000fc400000000"
-            ],
-            [
-              "set_simulation_distance",
-              "04"
-            ],
-            [
-              "set_simulation_distance",
-              "04"
             ]
           ],
           "own": {
             "player_abilities": {
               "": "003d4ccccd3dcccccd"
             },
+            "set_chunk_cache_radius": {
+              "": "04"
+            },
             "set_health": {
               "": "41f000001440a00000"
             },
             "set_held_slot": {
               "": "00"
+            },
+            "set_simulation_distance": {
+              "": "04"
             },
             "waypoints": {
               "0f6d9e43-3915-37b6-bef3-402cb1ccdc27": "116d696e6563726166743a64656661756c7400020a00"
@@ -935,10 +903,10 @@
       }
     }
   },
-  "content_sha256": "293277d7a1a1ef1bfa851c607d50c24ca2551d8d508305ba0b9198cea1b4b8d5",
+  "content_sha256": "7291fe1c628137ff488a62009ab9e08587f9664006239a672447f3fedbb6e544",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T08:14:08.353873+00:00",
+  "recorded_at": "2026-12-25T08:47:10.089714+00:00",
   "scenario_id": "client_view_damage",
   "scenario_sha256": "bc90fc5fdda25cd51097f2642202c9ef35fea8cfb583552fe7eec083a4c3190a",
   "schema_version": 1

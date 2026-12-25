@@ -261,7 +261,7 @@ pub struct PlayerVitals {
     /// Entity `tickCount` (periodic regen, infinite-effect timing).
     pub tick_count: u32,
     /// `lastLevelUpTime`, and the level-up sound still to be played.
-    pub last_level_up: Option<u32>,
+    pub last_level_up: u32,
     pub level_up_volume: Option<f32>,
     /// Ticks since death; the body is gone after 20.
     pub death_time: u8,
@@ -298,7 +298,7 @@ impl Default for PlayerVitals {
             tick_count: 0,
             take_xp_delay: 0,
             score: 0,
-            last_level_up: None,
+            last_level_up: 0,
             level_up_volume: None,
             death_time: 0,
         }
@@ -739,9 +739,9 @@ impl PlayerVitals {
             self.xp_total = 0;
         }
         self.dirty_xp = true;
-        if levels > 0 && self.xp_level % 5 == 0 && self.last_level_up.is_none_or(|t| self.tick_count.wrapping_sub(t) > 100) {
+        if levels > 0 && self.xp_level % 5 == 0 && self.tick_count > self.last_level_up + 100 {
             self.level_up_volume = Some(if self.xp_level > 30 { 0.75 } else { self.xp_level as f32 / 30.0 * 0.75 });
-            self.last_level_up = Some(self.tick_count);
+            self.last_level_up = self.tick_count;
         }
     }
 

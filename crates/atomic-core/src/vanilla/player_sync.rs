@@ -194,7 +194,21 @@ pub fn player_spawn_packets(p: &ConnectedPlayer, comp: Option<usize>) -> Vec<Byt
 pub fn own_data(p: &ConnectedPlayer, all: bool, comp: Option<usize>) -> Vec<Bytes> {
     let m = player_meta(p);
     let mut out = vec![at::encode_attributes(p.entity_id, AttrHolder::Player, &synced_attributes(p), comp)];
-    out.extend(data_packet(p, m.entries().iter().filter(|e| all || e.2 != default_of(e.0)), comp));
+    if all {
+        // SynchedEntityData.packAll
+        out.push(build_packet(play_cb::SET_ENTITY_DATA, comp, |w| {
+            w.write_varint(p.entity_id);
+            m.entries().iter().for_each(|e| write_entry(w, e, p));
+            for (i, kind) in [(2, 6), (3, 8), (4, 8), (5, 8), (7, 1), (12, 1), (13, 1)] {
+                if m.entries().iter().all(|e| e.0 != i) {
+                    w.write_bytes(&[i, kind, 0]);
+                }
+            }
+            w.write_bytes(&[19, 16, 0x0A, 0, 20, 16, 0x0A, 0, 0xFF]);
+        }));
+    } else {
+        out.extend(data_packet(p, m.entries().iter().filter(|e| e.2 != default_of(e.0)), comp));
+    }
     out
 }
 
@@ -248,10 +262,7 @@ impl TenantRuntime {
         let comp = self.compression();
         let ids: Vec<i32> = g.players.keys().copied().collect();
         for eid in ids {
-            let watched = {
-                let dim = g.players[&eid].dimension;
-                g.players.values().filter(|o| o.dimension == dim).count() > 1
-            };
+            let watched = g.players.values().any(|o| o.tracks(eid));
             let Some(p) = g.players.get_mut(&eid) else { continue };
             let mut sent = std::mem::take(&mut p.sent);
             let p = &g.players[&eid];
@@ -314,7 +325,7 @@ impl TenantRuntime {
             }
             sent.ticks = sent.ticks.wrapping_add(1).max(1);
             let (dim, at) = (p.dimension, (p.x, p.y, p.z));
-            for o in g.players.values().filter(|o| o.dimension == dim && (o.entity_id == eid || o.sees(p))) {
+            for o in g.players.values().filter(|o| o.entity_id == eid || o.tracks(eid)) {
                 let mine = others.iter().filter(|_| o.entity_id != eid);
                 for b in mine.chain(&all) {
                     let _ = o.tx.try_send(b.clone());
@@ -353,7 +364,6 @@ impl TenantRuntime {
     pub(crate) fn set_gamemode(&self, g: &mut TenantInner, eid: i32, mode: u8) -> bool {
         let comp = self.compression();
         let Some(p) = g.players.get_mut(&eid).filter(|p| p.gamemode != mode) else { return false };
-        let (dim, was_spectator) = (p.dimension, p.gamemode == 3);
         p.prev_gamemode = p.gamemode as i8;
         p.gamemode = mode;
         p.flying = mode == 3 || p.flying && mode == 1;
@@ -366,25 +376,6 @@ impl TenantRuntime {
         let _ = g.players[&eid].tx.try_send(encode_game_event(3, mode as f32, comp));
         if mode == 3 {
             self.stop_riding(g, eid);
-        }
-        if was_spectator != (mode == 3) {
-            let p = &g.players[&eid];
-            let shown = player_spawn_packets(p, comp);
-            for o in g.players.values().filter(|o| o.entity_id != eid && o.dimension == dim) {
-                // Others come into or out of sight of each other.
-                if o.gamemode != 3 {
-                    let pkts = if mode == 3 { vec![encode_remove_entities(&[eid], comp)] } else { shown.clone() };
-                    for b in pkts {
-                        let _ = o.tx.try_send(b);
-                    }
-                } else if mode == 3 {
-                    for b in player_spawn_packets(o, comp) {
-                        let _ = p.tx.try_send(b);
-                    }
-                } else {
-                    let _ = p.tx.try_send(encode_remove_entities(&[o.entity_id], comp));
-                }
-            }
         }
         true
     }
@@ -406,12 +397,11 @@ impl TenantRuntime {
             return;
         }
         p.pending.swing = now;
-        let dim = p.dimension;
         let pkt = build_packet(play_cb::ANIMATE, self.compression(), |w| {
             w.write_varint(eid);
             w.write_u8(if off_hand { 3 } else { 0 });
         });
-        for o in g.players.values().filter(|o| o.entity_id != eid && o.dimension == dim) {
+        for o in g.players.values().filter(|o| o.tracks(eid)) {
             let _ = o.tx.try_send(pkt.clone());
         }
     }

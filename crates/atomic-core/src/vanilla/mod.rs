@@ -36,6 +36,7 @@ pub mod respawn;
 pub mod selector;
 pub mod server_state;
 pub mod tick_rate;
+pub mod tracker;
 pub mod use_item;
 pub mod waypoints;
 pub mod vehicle;

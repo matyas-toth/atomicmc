@@ -220,7 +220,6 @@ impl TenantRuntime {
             it.vz += kb[2];
         }
         if !gone.is_empty() {
-            g.broadcast_dim(dim, encode_remove_entities(&gone, self.compression));
         }
         for i in 0..g.primed_tnts.len() {
             let t = &g.primed_tnts[i];

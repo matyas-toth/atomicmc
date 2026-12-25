@@ -73,6 +73,7 @@ class View:
         self.names = names
         self.count: dict[str, int] = {}
         self.pos: dict[str, list[float]] = {}
+        self.center: tuple[int, int] | None = None
         self.raw: list[tuple[str, bytes]] = []
         self.known: dict[tuple[str, str, Any], Any] = {}
         bot.packet_tap = self
@@ -91,7 +92,7 @@ class View:
     def assume(self, who: str, at: tuple[float, float, float]) -> None:
         """What a client that has been around for a while knows about a player at rest."""
         self.pos[who] = list(at)
-        for k, v in (("pos", [round(x, 2) for x in at]), ("rot", [0, 0]), ("head", 0), ("ground", True)):
+        for k, v in (("pos", [round(x, 2) for x in at]), ("rot", [0, 0]), ("head", 0)):
             self.known[("state", who, k)] = v
         self.known[("attributes", who, MAX_HEALTH)] = [20.0, []]
         self.known[("own", "set_experience", "")] = "00" * 6
@@ -131,9 +132,12 @@ class View:
         elif name == "add_entity":
             eid, _, kind = r.read_varint(), r.read_uuid(), r.read_varint()
             who = self._entity(eid, f"type{kind}")
-            self.pos[who] = [r.read_f64() for _ in range(3)]
+            p = self.pos[who] = [r.read_f64() for _ in range(3)]
+            pitch, yaw, head, extra = r.read_u8(), r.read_u8(), r.read_u8(), r.read_varint()
+            for k, v in (("pos", [round(v, 2) for v in p]), ("rot", [yaw, pitch]), ("head", head)):
+                self.known[("state", who, k)] = v
             if about(who):
-                ev.append(["add", who, *[round(v, 3) for v in self.pos[who]], r.read_u8(), r.read_u8(), r.read_u8(), r.read_varint()])
+                ev.append(["add", who, *[round(v, 3) for v in p], pitch, yaw, head, extra])
         elif name == "remove_entities":
             gone = [self._entity(r.read_varint()) for _ in range(r.read_varint())]
             for k in [k for k in self.known if k[1] in gone]:
@@ -153,6 +157,8 @@ class View:
                 if attr == MAX_HEALTH:
                     # Paper folds the modifiers of a player's own maximum into the base every other time.
                     base, mods = base + sum(m[1] for m in mods if m[2] == 0), []
+                    if base == 20.0 and ("attributes", who, attr) not in self.known:
+                        continue  # what a client assumes anyway
                 put("attributes", who, attr, [round(base, 6), mods])
         elif name == "set_equipment":
             who = self._entity(r.read_varint())
@@ -172,7 +178,6 @@ class View:
                 put("state", who, "pos", [round(v, 2) for v in p])
             if name != "move_entity_pos":
                 put("state", who, "rot", [r.read_u8(), r.read_u8()])
-            put("state", who, "ground", r.read_bool())
         elif name in ("entity_position_sync", "teleport_entity"):
             who = self._entity(r.read_varint())
             self.pos[who] = [r.read_f64() for _ in range(3)]
@@ -180,7 +185,6 @@ class View:
                 r.read_f64()
             put("state", who, "pos", [round(v, 2) for v in self.pos[who]])
             put("state", who, "rot", [int(r.read_f32() * 256 / 360 // 1) & 255 for _ in range(2)])
-            put("state", who, "ground", bool(b[-1]))
         elif name == "rotate_head":
             put("state", self._entity(r.read_varint()), "head", r.read_u8())
         elif name == "set_entity_motion":
@@ -221,7 +225,7 @@ class View:
         elif name == "container_set_slot":
             win, _, i, start = r.read_varint(), r.read_varint(), r.read_i16(), r.pos
             put("slots", str(win), i, b[start:].hex())
-        elif name in ("player_abilities", "set_health", "set_experience", "set_held_slot", "set_cursor_item"):
+        elif name in ("player_abilities", "set_health", "set_experience", "set_held_slot", "set_cursor_item", "set_chunk_cache_radius", "set_simulation_distance"):
             put("own", name, "", b.hex())
         elif name == "player_position":
             r.read_varint()
@@ -235,10 +239,26 @@ class View:
             if about(who):
                 ev.append([name, who, rest()])
         elif name == "section_blocks_update":
-            pos = r.read_i64()
-            ev.append([name, pos, sorted(r.read_varlong() for _ in range(r.read_varint()))])
+            v = r.read_u64()
+            sx, sy, sz = _signed(v >> 42, 22), _signed(v, 20), _signed(v >> 20, 22)
+            for _ in range(r.read_varint()):
+                c = r.read_varlong()
+                self._block(out, (sx * 16 + (c >> 8 & 15), sy * 16 + (c & 15), sz * 16 + (c >> 4 & 15)), c >> 12)
+        elif name == "block_update":
+            self._block(out, r.read_block_pos(), r.read_varint())
         else:
             ev.append([name, b.hex()])
+
+
+    def _block(self, out: dict[str, Any], pos: tuple[int, int, int], state: int) -> None:
+        """Block changes in the arena by position; what still goes on in earlier arenas is not ours."""
+        if self.center is not None and max(abs(pos[0] - self.center[0]), abs(pos[2] - self.center[1])) <= 10:
+            out.setdefault("blocks", {})[",".join(map(str, pos))] = state
+
+
+def _signed(v: int, bits: int) -> int:
+    v &= (1 << bits) - 1
+    return v - (1 << bits) if v >> (bits - 1) else v
 
 
 def _data(r: PacketReader) -> list[tuple[int, str]]:

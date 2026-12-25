@@ -72,8 +72,7 @@ impl TenantRuntime {
             }
         };
         if gone {
-            let m = g.mobs.remove(i);
-            g.broadcast_dim(m.dimension, encode_remove_entities(&[m.entity_id], self.compression()));
+            g.mobs.remove(i);
         }
         gone
     }
@@ -172,7 +171,7 @@ impl TenantRuntime {
             }
             super::special::on_hurt(m, attacker.is_some());
             let src = attacker.map(|a| a.0);
-            g.broadcast_dim(dim, encode_damage_event(eid, dtype, src, src, self.compression()));
+            g.to_watchers(eid, encode_damage_event(eid, dtype, src, src, self.compression()));
         }
         let m = &mut g.mobs[idx];
         let died = m.health <= 0.0;
@@ -306,8 +305,8 @@ impl TenantRuntime {
             let pitch = if dead.is_baby { 1.5 } else { 1.0 };
             g.play_sound(dim, (at[0], at[1], at[2]), &format!("entity.{name}.death"), source, 1.0, pitch, None, comp);
         }
-        g.broadcast_dim(
-            dim,
+        g.to_watchers(
+            id,
             build_packet(play_cb::SET_ENTITY_DATA, comp, |w| {
                 w.write_varint(id);
                 w.write_u8(6);
@@ -319,7 +318,7 @@ impl TenantRuntime {
                 w.write_u8(0xFF);
             }),
         );
-        g.broadcast_dim(dim, encode_entity_event(id, 3, comp));
+        g.to_watchers(id, encode_entity_event(id, 3, comp));
         g.dying.push(Dying { id, dim, until: now + 20 });
     }
 
@@ -354,8 +353,7 @@ impl TenantRuntime {
         let done: Vec<Dying> = g.dying.iter().filter(|d| d.until <= now).copied().collect();
         g.dying.retain(|d| d.until > now);
         for d in done {
-            g.broadcast_dim(d.dim, encode_entity_event(d.id, 60, comp));
-            g.broadcast_dim(d.dim, encode_remove_entities(&[d.id], comp));
+            g.to_watchers(d.id, encode_entity_event(d.id, 60, comp));
         }
     }
 
@@ -398,7 +396,7 @@ impl TenantRuntime {
         }
         let (x, y, z, yaw) = (m.x, m.y, m.z, m.yaw);
         if now % 3 == 0 {
-            g.broadcast_dim(dim, encode_teleport_entity(id, x, y, z, yaw, 0.0, false, comp));
+            g.to_watchers(id, encode_teleport_entity(id, x, y, z, yaw, 0.0, false, comp));
         }
         let Some((pid, p)) = near else { return };
         let d2 = (p[0] - x).powi(2) + (p[1] - y).powi(2) + (p[2] - z).powi(2);
@@ -441,7 +439,7 @@ pub(super) fn sun_burn(c: &mut Cx) {
                 *h = ItemStack::EMPTY;
                 c.event(49);
                 let p = super::meta::encode_equipment(id, &[(5, ItemStack::EMPTY)], c.rt.compression());
-                c.g.broadcast_dim(c.dim, p);
+                c.g.to_watchers(id, p);
             }
         }
         return;

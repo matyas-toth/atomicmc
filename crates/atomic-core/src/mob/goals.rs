@@ -1337,8 +1337,7 @@ impl Cx<'_> {
                         if self.mob_griefing() {
                             let below = BlockPos::new(b.x, b.y - 1, b.z);
                             let grass = self.state(below);
-                            let p = atomic_protocol::packets::encode_level_event(2001, below, grass as i32, false, self.rt.compression());
-                            self.g.broadcast_dim(self.dim, p);
+                            self.g.level_event(self.dim, 2001, below, grass as i32, false, self.rt.compression());
                             let dirt = atomic_data::default_state_by_name("dirt").unwrap_or(0);
                             self.set_block(below, dirt, 2);
                         }

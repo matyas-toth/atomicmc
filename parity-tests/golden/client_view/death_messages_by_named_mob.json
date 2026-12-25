@@ -4,43 +4,50 @@
     "arrow": {
       "kind": "exact",
       "value": [
-        "argument.entity.notfound.entity"
+        "death.attack.arrow(OracleA, Bob)",
+        "commands.damage.success(1000.0, OracleA)"
       ]
     },
     "bad_respawn_point": {
       "kind": "exact",
       "value": [
-        "argument.entity.notfound.entity"
+        "death.attack.badRespawnPoint.message(OracleA, chat.square_brackets(death.attack.badRespawnPoint.link))",
+        "commands.damage.success(1000.0, OracleA)"
       ]
     },
     "cactus": {
       "kind": "exact",
       "value": [
-        "argument.entity.notfound.entity"
+        "death.attack.cactus(OracleA, Bob)",
+        "commands.damage.success(1000.0, OracleA)"
       ]
     },
     "explosion": {
       "kind": "exact",
       "value": [
-        "argument.entity.notfound.entity"
+        "death.attack.explosion(OracleA, Bob)",
+        "commands.damage.success(1000.0, OracleA)"
       ]
     },
     "fall": {
       "kind": "exact",
       "value": [
-        "argument.entity.notfound.entity"
+        "death.attack.fall(OracleA, Bob)",
+        "commands.damage.success(1000.0, OracleA)"
       ]
     },
     "fireball": {
       "kind": "exact",
       "value": [
-        "argument.entity.notfound.entity"
+        "death.attack.fireball(OracleA, Bob)",
+        "commands.damage.success(1000.0, OracleA)"
       ]
     },
     "indirect_magic": {
       "kind": "exact",
       "value": [
-        "argument.entity.notfound.entity"
+        "death.attack.indirectMagic(OracleA, Bob)",
+        "commands.damage.success(1000.0, OracleA)"
       ]
     },
     "mob_attack": {
@@ -53,43 +60,50 @@
     "mob_projectile": {
       "kind": "exact",
       "value": [
-        "argument.entity.notfound.entity"
+        "death.attack.mob(OracleA, Bob)",
+        "commands.damage.success(1000.0, OracleA)"
       ]
     },
     "player_explosion": {
       "kind": "exact",
       "value": [
-        "argument.entity.notfound.entity"
+        "death.attack.explosion.player(OracleA, Bob)",
+        "commands.damage.success(1000.0, OracleA)"
       ]
     },
     "sonic_boom": {
       "kind": "exact",
       "value": [
-        "argument.entity.notfound.entity"
+        "death.attack.sonic_boom(OracleA, Bob)",
+        "commands.damage.success(1000.0, OracleA)"
       ]
     },
     "spit": {
       "kind": "exact",
       "value": [
-        "argument.entity.notfound.entity"
+        "death.attack.mob(OracleA, Bob)",
+        "commands.damage.success(1000.0, OracleA)"
       ]
     },
     "sting": {
       "kind": "exact",
       "value": [
-        "argument.entity.notfound.entity"
+        "death.attack.sting(OracleA, Bob)",
+        "commands.damage.success(1000.0, OracleA)"
       ]
     },
     "thorns": {
       "kind": "exact",
       "value": [
-        "argument.entity.notfound.entity"
+        "death.attack.thorns(OracleA, Bob)",
+        "commands.damage.success(1000.0, OracleA)"
       ]
     },
     "thrown": {
       "kind": "exact",
       "value": [
-        "argument.entity.notfound.entity"
+        "death.attack.thrown(OracleA, Bob)",
+        "commands.damage.success(1000.0, OracleA)"
       ]
     },
     "tick_freeze_supported": {
@@ -99,33 +113,37 @@
     "trident": {
       "kind": "exact",
       "value": [
-        "argument.entity.notfound.entity"
+        "death.attack.trident(OracleA, Bob)",
+        "commands.damage.success(1000.0, OracleA)"
       ]
     },
     "unattributed_fireball": {
       "kind": "exact",
       "value": [
-        "argument.entity.notfound.entity"
+        "death.attack.onFire(OracleA, Bob)",
+        "commands.damage.success(1000.0, OracleA)"
       ]
     },
     "wind_charge": {
       "kind": "exact",
       "value": [
-        "argument.entity.notfound.entity"
+        "death.attack.mob(OracleA, Bob)",
+        "commands.damage.success(1000.0, OracleA)"
       ]
     },
     "wither_skull": {
       "kind": "exact",
       "value": [
-        "argument.entity.notfound.entity"
+        "death.attack.witherSkull(OracleA, Bob)",
+        "commands.damage.success(1000.0, OracleA)"
       ]
     }
   },
-  "content_sha256": "fb54afe1eec174d5168a3c36773b67afc9a0b7fe4ae8712a04311752b2a4f022",
+  "content_sha256": "e5ec237ab1b632bc1f431ca96a22f4f381d43b097280686dc95f470d31c503a7",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T08:14:08.357724+00:00",
+  "recorded_at": "2026-12-25T08:47:10.093730+00:00",
   "scenario_id": "death_messages_by_named_mob",
-  "scenario_sha256": "1791ced3959d5848193a7a0ce49854fe9f792a24092f71a63ba72018ce9d7c37",
+  "scenario_sha256": "021f834a7094a3915b7d96eeb793cb6d1faa27ecaa7368d4bc42f209a6144823",
   "schema_version": 1
 }

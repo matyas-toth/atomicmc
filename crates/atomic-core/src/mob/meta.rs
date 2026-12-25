@@ -10,6 +10,7 @@ use atomic_protocol::ids::play_cb;
 use atomic_protocol::items::ItemStack;
 use atomic_protocol::packets::*;
 use atomic_protocol::types::{build_packet, PacketWriter};
+use crate::vanilla::entity_data::VANILLA_ENTITY_TYPES;
 use crate::vanilla::attributes::{self as at, AttrHolder};
 use super::Sent;
 use bytes::Bytes;
@@ -329,7 +330,9 @@ pub fn send_changes(c: &mut Cx) {
     let mut s = a.sent;
     let mut out: Vec<Bytes> = Vec::new();
     let dirty = data != s.data;
-    if n % 3 == 0 || dirty || a.impulse {
+    let interval = VANILLA_ENTITY_TYPES[c.m().entity_type_id as usize].update_interval.max(1) as u32;
+    let a = c.ai();
+    if n % interval == 0 || dirty || a.impulse {
         let dv: f64 = (0..3).map(|i| (v[i] - s.vel[i]).powi(2)).sum();
         if dv > 1.0e-7 || dv > 0.0 && v == [0.0; 3] {
             out.push(encode_set_entity_motion(id, v[0], v[1], v[2], comp));
@@ -337,7 +340,7 @@ pub fn send_changes(c: &mut Cx) {
         }
         let now = Now { pos: p, vel: v, yaw, pitch, head, on_ground };
         out.extend(move_packets(id, &mut s, &now, n % 60 == 0, false, comp));
-        if n % 3 == 0 {
+        if n % interval == 0 {
             let m = c.m();
             let state = attribute_state(m);
             if state.0 != s.attributes.0 {
@@ -365,8 +368,7 @@ pub fn send_changes(c: &mut Cx) {
     }
     c.aim().sent = s;
     c.aim().impulse = false;
-    let dim = c.dim;
     for b in out {
-        c.g.broadcast_dim(dim, b);
+        c.g.to_watchers(id, b);
     }
 }

@@ -359,8 +359,7 @@ fn head_pos(c: &Cx, head: usize) -> [f64; 3] {
 fn wither_shoot(c: &mut Cx, head: usize, to: [f64; 3]) {
     let h = head_pos(c, head);
     let b = c.block();
-    let pkt = encode_level_event(1024, b, 0, false, c.rt.compression());
-    c.g.broadcast_dim(c.dim, pkt);
+    c.g.level_event(c.dim, 1024, b, 0, false, c.rt.compression());
     let d = [to[0] - h[0], to[1] - h[1], to[2] - h[2]];
     let len = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt().max(1.0e-5);
     let blue = head == 0 && c.rng().f32() < 0.001;
@@ -877,7 +876,6 @@ pub fn start(c: &mut Cx, g: &mut SpecialGoal, _every: bool) {
             if let Some(st) = infested(c, b) {
                 c.set_block(b, st, 3);
                 let id = c.id;
-                c.g.broadcast_dim(c.dim, encode_remove_entities(&[id], c.rt.compression()));
                 if let Some(i) = super::index_of(c.g, id) {
                     c.g.mobs.remove(i);
                 }
@@ -1021,7 +1019,7 @@ pub fn stop(c: &mut Cx, g: &mut SpecialGoal) {
 
 fn byte_data(c: &mut Cx, index: u8, v: u8) {
     let p = encode_entity_byte_metadata(c.id, index, v, c.rt.compression());
-    c.g.broadcast_dim(c.dim, p);
+    c.g.to_watchers(c.id, p);
 }
 
 fn blaze_charged(c: &mut Cx, v: bool) {
@@ -1037,7 +1035,7 @@ fn bool_data(c: &mut Cx, index: u8, v: bool) {
         w.write_bool(v);
         w.write_u8(0xFF);
     });
-    c.g.broadcast_dim(c.dim, p);
+    c.g.to_watchers(c.id, p);
 }
 
 fn int_data(c: &mut Cx, index: u8, v: i32) {
@@ -1049,7 +1047,7 @@ fn int_data(c: &mut Cx, index: u8, v: i32) {
         w.write_varint(v);
         w.write_u8(0xFF);
     });
-    c.g.broadcast_dim(c.dim, p);
+    c.g.to_watchers(c.id, p);
 }
 
 fn ghast_charging(c: &mut Cx, v: bool) {
@@ -1172,8 +1170,7 @@ pub fn tick(c: &mut Cx, g: &mut SpecialGoal, every: bool) {
                 *charge += 1;
                 let b = c.block();
                 if *charge == 10 || *charge == 20 {
-                    let p = encode_level_event(if *charge == 10 { 1015 } else { 1016 }, b, 0, false, c.rt.compression());
-                    c.g.broadcast_dim(c.dim, p);
+                    c.g.level_event(c.dim, if *charge == 10 { 1015 } else { 1016 }, b, 0, false, c.rt.compression());
                 }
                 if *charge == 20 {
                     let yaw = -c.m().yaw * RAD;
@@ -1230,8 +1227,7 @@ pub fn tick(c: &mut Cx, g: &mut SpecialGoal, every: bool) {
                     if *step > 1 {
                         let k = 2.297 * d.sqrt().sqrt() * 0.5;
                         let b = c.block();
-                        let pkt = encode_level_event(1018, b, 0, false, c.rt.compression());
-                        c.g.broadcast_dim(c.dim, pkt);
+                        c.g.level_event(c.dim, 1018, b, 0, false, c.rt.compression());
                         let r = c.rng();
                         let dir = [t.x - p[0] + k * (r.f64() - r.f64()), t.y + t.h * 0.5 - mid, t.z - p[2] + k * (r.f64() - r.f64())];
                         let len = (dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]).sqrt().max(1.0e-5);
@@ -1356,8 +1352,7 @@ pub fn tick(c: &mut Cx, g: &mut SpecialGoal, every: bool) {
                     return;
                 }
                 let p = c.block();
-                let pkt = encode_level_event(1039, p, 0, false, c.rt.compression());
-                c.g.broadcast_dim(c.dim, pkt);
+                c.g.level_event(c.dim, 1039, p, 0, false, c.rt.compression());
                 done = true;
             }
             if done {
@@ -1819,8 +1814,7 @@ fn bat_step(c: &mut Cx, resting: bool, to: Option<BlockPos>) {
             }
         }
         c.aim().special = Special::Bat { resting: false, to: None };
-        let p = encode_level_event(1025, b, 0, false, c.rt.compression());
-        c.g.broadcast_dim(c.dim, p);
+        c.g.level_event(c.dim, 1025, b, 0, false, c.rt.compression());
         return;
     }
     let mut to = to.filter(|t| blocks::is_air(c.state(*t)) && t.y > c.dim.min_y());
@@ -1968,7 +1962,6 @@ pub fn after_tick(c: &mut Cx) -> bool {
             c.aim().special = Special::Creeper { swell, dir, ignited };
             if swell >= 30 {
                 let (id, dim, p, powered) = (c.id, c.dim, c.pos(), c.m().charged);
-                c.g.broadcast_dim(dim, encode_remove_entities(&[id], c.rt.compression()));
                 c.g.mobs.remove(c.i);
                 let b = Blast::new(if powered { 6.0 } else { 3.0 }, Interaction::Mob).by(Some(id));
                 c.rt.explode(c.g, dim, (p[0], p[1], p[2]), b, c.interner);

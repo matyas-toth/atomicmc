@@ -6,7 +6,7 @@ use atomic_protocol::text::Text;
 use atomic_world::section::SectionInterner;
 use rustc_hash::FxHashMap;
 
-use super::args::Source;
+use super::args::{parse_vec3, Source};
 use super::attributes::{self as at, AttrHolder, Modifier, Op};
 use super::cmd_entity::Want;
 use super::commands::syntax_error;
@@ -142,7 +142,7 @@ impl TenantRuntime {
                     at::get_mut(list, attr).base = Some(v);
                 }
                 self.after_attribute_change(g, e, attr);
-                self.cmd_success(g, src_eid, Text::tr("commands.attribute.base_value.set.success", vec![aname, e.plain_name(), dnum(v)]), true);
+                self.cmd_success(g, src_eid, Text::tr("commands.attribute.base_value.set.success", vec![aname, e.plain_name(), dnum(v)]), false);
             }
             ["base", "reset"] => {
                 let d = at::default_base(h, attr);
@@ -150,7 +150,7 @@ impl TenantRuntime {
                     at::get_mut(list, attr).base = None;
                 }
                 self.after_attribute_change(g, e, attr);
-                self.cmd_success(g, src_eid, Text::tr("commands.attribute.base_value.reset.success", vec![aname, e.plain_name(), dnum(d)]), true);
+                self.cmd_success(g, src_eid, Text::tr("commands.attribute.base_value.reset.success", vec![aname, e.plain_name(), dnum(d)]), false);
             }
             ["modifier", "add", id, amt, op] => {
                 let (Ok(amount), Some(op)) = (amt.parse::<f64>(), Op::parse(op)) else {
@@ -170,7 +170,7 @@ impl TenantRuntime {
                 }
                 o.modifiers.push(Modifier { id: id.clone(), amount, op });
                 self.after_attribute_change(g, e, attr);
-                self.cmd_success(g, src_eid, Text::tr("commands.attribute.modifier.add.success", vec![Text::lit(id), aname, e.plain_name()]), true);
+                self.cmd_success(g, src_eid, Text::tr("commands.attribute.modifier.add.success", vec![Text::lit(id), aname, e.plain_name()]), false);
             }
             ["modifier", "remove", id] => {
                 let id = if id.contains(':') { id.to_string() } else { format!("minecraft:{id}") };
@@ -183,7 +183,7 @@ impl TenantRuntime {
                     return;
                 }
                 self.after_attribute_change(g, e, attr);
-                self.cmd_success(g, src_eid, Text::tr("commands.attribute.modifier.remove.success", vec![Text::lit(id), aname, e.plain_name()]), true);
+                self.cmd_success(g, src_eid, Text::tr("commands.attribute.modifier.remove.success", vec![Text::lit(id), aname, e.plain_name()]), false);
             }
             ["modifier", "value", "get", id, sc @ ..] => {
                 let id = if id.contains(':') { id.to_string() } else { format!("minecraft:{id}") };
@@ -248,15 +248,23 @@ impl TenantRuntime {
             self.cmd_failure(g, src_eid, Text::tr("argument.resource.not_found", vec![Text::lit(dtype_name), Text::lit("minecraft:damage_type")]));
             return;
         };
-        // `by <entity>` attacker (players only are tracked as attackers here)
-        let attacker = match rest {
-            [_, "by", by_tok, ..] => self
-                .resolve_targets(g, src_eid, src, by_tok, Want::SingleEntity, line)
-                .and_then(|v| v.first().filter(|x| x.kind == EntityKind::Player).map(|x| x.eid)),
-            _ => None,
-        };
+        let mut at = None;
+        let (mut direct, mut attacker) = (None, None);
+        match rest {
+            [_, "at", x, y, z] => at = parse_vec3(&[*x, *y, *z], src, true),
+            [_, "by", by, from @ ..] => {
+                let Some(d) = self.resolve_targets(g, src_eid, src, by, Want::SingleEntity, line) else { return };
+                direct = Some(d[0].eid);
+                attacker = direct;
+                if let ["from", cause] = from {
+                    let Some(c) = self.resolve_targets(g, src_eid, src, cause, Want::SingleEntity, line) else { return };
+                    attacker = Some(c[0].eid);
+                }
+            }
+            _ => {}
+        }
         let hurt = match e.kind {
-            EntityKind::Player => self.damage_player_locked(g, e.eid, amount, dtype as i32, attacker, None),
+            EntityKind::Player => self.damage_player_from(g, e.eid, amount, dtype as i32, attacker, direct, at, None),
             EntityKind::Mob => self.hurt_mob_locked(g, e.eid, amount, dtype as i32, attacker, interner),
             _ => false,
         };
@@ -299,8 +307,8 @@ impl TenantRuntime {
     /// Send the mob's current velocity (`hurtMarked` -> `ClientboundSetEntityMotionPacket`).
     pub(crate) fn sync_mob_motion(&self, g: &mut TenantInner, idx: usize) {
         if let Some(m) = g.mobs.get(idx) {
-            let (eid, dim, v) = (m.entity_id, m.dimension, (m.vx, m.vy, m.vz));
-            g.broadcast_dim(dim, encode_set_entity_motion(eid, v.0, v.1, v.2, self.compression));
+            let (eid, v) = (m.entity_id, (m.vx, m.vy, m.vz));
+            g.to_watchers(eid, encode_set_entity_motion(eid, v.0, v.1, v.2, self.compression));
         }
     }
 

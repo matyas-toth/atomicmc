@@ -1,9 +1,7 @@
 //! `/data get` and `/summon` (vanilla `DataCommands` / `SummonCommand`).
 
 use atomic_protocol::items::ItemStack;
-use atomic_protocol::packets::*;
 use atomic_protocol::text::Text;
-use atomic_protocol::{ITEM_ENTITY_TYPE_ID, PRIMED_TNT_ENTITY_TYPE_ID};
 use atomic_world::section::SectionInterner;
 use uuid::Uuid;
 
@@ -460,7 +458,6 @@ impl TenantRuntime {
     /// Create an entity of `tname` at `pos` from NBT and announce it; returns its display name.
     pub(crate) fn summon_entity(&self, g: &mut TenantInner, dim: atomic_world::Dimension, tname: &str, pos: (f64, f64, f64), nbt: &Compound) -> Option<Text> {
         let etype = atomic_data::entity_id_by_name(tname)?;
-        let comp = self.compression;
         let eid = self.alloc_entity_id();
         let uuid = Uuid::new_v4();
         let motion = match nbt.get("Motion") {
@@ -484,11 +481,6 @@ impl TenantRuntime {
                 }
                 let pickup = nbt.get("PickupDelay").and_then(Tag::as_f64).unwrap_or(0.0) as u16;
                 let age = nbt.get("Age").and_then(Tag::as_f64).unwrap_or(0.0) as u16;
-                g.broadcast_dim(dim, encode_spawn_entity(eid, uuid, ITEM_ENTITY_TYPE_ID, pos.0, pos.1, pos.2, 0.0, 0.0, comp));
-                g.broadcast_dim(dim, encode_item_entity_metadata(eid, stack, comp));
-                if motion != (0.0, 0.0, 0.0) {
-                    g.broadcast_dim(dim, encode_set_entity_motion(eid, motion.0, motion.1, motion.2, comp));
-                }
                 display = match stack.custom_name() {
                     Some(n) => Text::lit(n),
                     None => Text::tr(super::selector::item_description_id(stack.item_id), vec![]),
@@ -515,7 +507,6 @@ impl TenantRuntime {
             }
             "tnt" => {
                 let fuse = nbt.get("fuse").and_then(Tag::as_f64).unwrap_or(80.0) as u16;
-                g.broadcast_dim(dim, encode_spawn_entity(eid, uuid, PRIMED_TNT_ENTITY_TYPE_ID, pos.0, pos.1, pos.2, 0.0, 0.0, comp));
                 g.primed_tnts.push(PrimedTntEntity {
                     entity_id: eid,
                     uuid,
@@ -529,9 +520,6 @@ impl TenantRuntime {
                     vz: motion.2,
                     on_ground: false,
                 });
-                if motion != (0.0, 0.0, 0.0) {
-                    g.broadcast_dim(dim, encode_set_entity_motion(eid, motion.0, motion.1, motion.2, comp));
-                }
                 display = Text::tr("entity.minecraft.tnt", vec![]);
             }
             "falling_block" => {
@@ -552,11 +540,6 @@ impl TenantRuntime {
             "experience_orb" => {
                 let geti = |k: &str, d: f64| nbt.get(k).and_then(Tag::as_f64).unwrap_or(d);
                 let value = geti("Value", 0.0) as i32;
-                g.broadcast_dim(dim, encode_spawn_entity(eid, uuid, etype as i32, pos.0, pos.1, pos.2, 0.0, 0.0, comp));
-                g.broadcast_dim(dim, encode_xp_orb_metadata(eid, value, comp));
-                if motion != (0.0, 0.0, 0.0) {
-                    g.broadcast_dim(dim, encode_set_entity_motion(eid, motion.0, motion.1, motion.2, comp));
-                }
                 g.xp_orbs.push(crate::mob_ai::ExperienceOrbEntity {
                     entity_id: eid,
                     uuid,
@@ -580,10 +563,6 @@ impl TenantRuntime {
             n if crate::mob_ai::ProjectileKind::for_summon(n).is_some() => {
                 let (kind, damage) = crate::mob_ai::ProjectileKind::for_summon(n).unwrap();
                 let damage = nbt.get("damage").and_then(Tag::as_f64).map_or(damage, |d| d as f32);
-                g.broadcast_dim(dim, encode_spawn_entity(eid, uuid, etype as i32, pos.0, pos.1, pos.2, 0.0, 0.0, comp));
-                if motion != (0.0, 0.0, 0.0) {
-                    g.broadcast_dim(dim, encode_set_entity_motion(eid, motion.0, motion.1, motion.2, comp));
-                }
                 let mut a = crate::mob_ai::ArrowProjectile::new(dim, kind, [pos.0, pos.1, pos.2], [motion.0, motion.1, motion.2], damage);
                 a.entity_id = eid;
                 a.uuid = uuid;
@@ -615,7 +594,6 @@ impl TenantRuntime {
                     };
                     let container = matches!(kind, VehicleKind::ChestMinecart | VehicleKind::HopperMinecart)
                         .then(|| Box::new([ItemStack::EMPTY; 27]));
-                    g.broadcast_dim(dim, encode_spawn_entity(eid, uuid, etype as i32, pos.0, pos.1, pos.2, rotation.0, rotation.1, comp));
                     g.vehicles.push(VehicleEntity {
                         entity_id: eid,
                         uuid,
@@ -637,13 +615,6 @@ impl TenantRuntime {
                     return Some(Text::tr(format!("entity.minecraft.{tname}"), vec![]));
                 }
                 if !is_mob {
-                    // Entities with `clientTrackingRange == 0` (markers) are never sent to clients.
-                    let tracked = super::entity_data::VANILLA_ENTITY_TYPES
-                        .get(etype as usize)
-                        .is_none_or(|t| t.tracking_range > 0);
-                    if tracked {
-                        g.broadcast_dim(dim, encode_spawn_entity(eid, uuid, etype as i32, pos.0, pos.1, pos.2, rotation.0, rotation.1, comp));
-                    }
                     let custom = nbt.get("CustomName").and_then(Tag::as_str).map(str::to_string);
                     g.generic_entities.push(crate::mob_ai::GenericEntity {
                         entity_id: eid,

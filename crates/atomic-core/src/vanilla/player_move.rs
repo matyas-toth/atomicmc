@@ -406,12 +406,12 @@ impl TenantRuntime {
             }
             let dmg = if matches!(p.gamemode, 0 | 2) { super::living::player_fall_damage(p, fall as f64, st) } else { 0.0 };
             if dmg >= 1.0 && self.damage_player_locked(g, eid, dmg, damage_id("fall"), None, None) {
-                self.player_sound(g, eid, if dmg > 4.0 { "entity.player.big_fall" } else { "entity.player.small_fall" }, 7, 1.0, 1.0, false);
+                self.player_sound(g, eid, if dmg > 4.0 { "entity.player.big_fall" } else { "entity.player.small_fall" }, 7, 1.0, 1.0, true);
                 let below = BlockPos::new(at[0].floor() as i32, (at[1] - 0.2f32 as f64).floor() as i32, at[2].floor() as i32);
                 let st = g.world_for_mut(dim).get_block(below);
                 if !blocks::is_air(st) {
                     let s = atomic_data::sound_type(st);
-                    self.player_sound(g, eid, s.fall, 7, s.volume * 0.5, s.pitch * 0.75, false);
+                    self.player_sound(g, eid, s.fall, 7, s.volume * 0.5, s.pitch * 0.75, true);
                 }
             }
         }

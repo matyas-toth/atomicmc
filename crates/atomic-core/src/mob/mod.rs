@@ -179,6 +179,8 @@ pub struct Sent {
     pub vel: [f64; 3],
     pub on_ground: bool,
     pub since_teleport: u16,
+    /// Send at the next opportunity (`hasImpulse`).
+    pub impulse: bool,
     pub data: meta::Meta,
     /// What the attributes were made of and which have been sent.
     pub attributes: (u64, u64),
@@ -421,7 +423,7 @@ impl Cx<'_> {
     /// `level.broadcastEntityEvent(this, id)`
     pub fn event(&mut self, id: u8) {
         let p = atomic_protocol::packets::encode_entity_event(self.id, id, self.rt.compression());
-        self.g.broadcast_dim(self.dim, p);
+        self.g.to_watchers(self.id, p);
     }
 
     pub fn set_block(&mut self, p: BlockPos, st: u16, flags: u32) -> bool {

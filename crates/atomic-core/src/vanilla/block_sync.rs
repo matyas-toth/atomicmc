@@ -13,7 +13,7 @@ use rustc_hash::FxHashMap;
 /// Changed blocks (`x << 8 | z << 4 | y`) by dimension and section.
 pub type Changed = FxHashMap<(Dimension, i32, i32, i32), Vec<u16>>;
 
-fn has_chunk(p: &ConnectedPlayer, c: ChunkPos) -> bool {
+pub(crate) fn has_chunk(p: &ConnectedPlayer, c: ChunkPos) -> bool {
     p.loaded_chunks.contains(&c) && !p.chunk_sender.waiting.contains(&c) && !p.chunk_sender.pending.contains(&c)
 }
 

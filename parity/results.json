@@ -1,24 +1,24 @@
 {
-  "generated_at": "2026-12-25T07:06:51.903647+00:00",
+  "generated_at": "2026-12-25T08:50:59.920688+00:00",
   "target": "atomic",
   "reference_server": "PaperMC 1.21.8",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "oracle_selftest": {
-    "checks_passed": 4822,
-    "checks_total": 4822,
+    "checks_passed": 129,
+    "checks_total": 129,
     "overall_match_pct": 100.0,
     "clean": true
   },
   "summary": {
-    "scenarios_total": 300,
-    "scenarios_passed": 299,
-    "checks_total": 5260,
-    "checks_passed": 5259,
-    "checks_failed": 1,
-    "overall_match_pct": 99.98,
-    "hand_written_checks_total": 969,
-    "hand_written_checks_passed": 968,
-    "hand_written_match_pct": 99.9,
+    "scenarios_total": 309,
+    "scenarios_passed": 305,
+    "checks_total": 5390,
+    "checks_passed": 5380,
+    "checks_failed": 10,
+    "overall_match_pct": 99.81,
+    "hand_written_checks_total": 1099,
+    "hand_written_checks_passed": 1089,
+    "hand_written_match_pct": 99.09,
     "generated_checks_total": 4291,
     "generated_checks_passed": 4291,
     "generated_match_pct": 100.0
@@ -26,13 +26,23 @@
   "categories": {
     "blocks": {
       "scenarios_total": 19,
-      "scenarios_passed": 19,
+      "scenarios_passed": 18,
       "checks_total": 63,
-      "checks_passed": 63,
-      "checks_failed": 0,
+      "checks_passed": 62,
+      "checks_failed": 1,
       "generated_checks_total": 0,
       "generated_checks_passed": 0,
-      "match_pct": 100.0
+      "match_pct": 98.41
+    },
+    "client_view": {
+      "scenarios_total": 9,
+      "scenarios_passed": 7,
+      "checks_total": 130,
+      "checks_passed": 122,
+      "checks_failed": 8,
+      "generated_checks_total": 0,
+      "generated_checks_passed": 0,
+      "match_pct": 93.85
     },
     "combat": {
       "scenarios_total": 29,
@@ -832,7 +842,7 @@
       "heightmap_total": 1024,
       "heightmap_match_pct": 100.0,
       "heightmap_mae_blocks": 0.0,
-      "structures_matched": 2,
+      "structures_matched": 3,
       "structures_total": 4,
       "structures": {
         "mineshaft": {
@@ -862,8 +872,11 @@
             2080,
             -64
           ],
-          "actual": "<NO_RESPONSE>",
-          "matched": false
+          "actual": [
+            2080,
+            -64
+          ],
+          "matched": true
         },
         "village_plains": {
           "expected": [
@@ -957,6 +970,26 @@
   "unsupported_commands": {},
   "top_50_mismatches": [
     {
+      "category": "blocks",
+      "scenario_id": "block_break_dirt_hand",
+      "check": "broken_at_expected_time",
+      "kind": "exact",
+      "expected": true,
+      "actual": false,
+      "diff": "$: expected=True actual=False",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter block_break_dirt_hand"
+    },
+    {
+      "category": "client_view",
+      "scenario_id": "client_view_equipment",
+      "check": "enchanted",
+      "kind": "exact",
+      "expected": "{\"self\": {\"attributes\": {\"B\": {\"20\": [0.0, [[\"minecraft:enchantment.efficiency/mainhand\", 10.0, 0]]], \"4\": [4.0, [[\"minecraft:base_attack_speed\", -2.8, 0]]]}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type....",
+      "actual": "{\"self\": {\"attributes\": {\"B\": {\"20\": [0.0, [[\"minecraft:enchantment.efficiency/mainhand\", 10.0, 0]]], \"4\": [4.0, [[\"minecraft:base_attack_speed\", -2.8, 0]]]}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type....",
+      "diff": "$.self.events: len mismatch expected=1 actual=2",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter client_view_equipment"
+    },
+    {
       "category": "worldgen",
       "scenario_id": "worldgen_seed_42424242_overworld",
       "check": "worldgen_snapshot",
@@ -965,6 +998,124 @@
       "actual": "{\"chunks\": {\"-1,-1\": {\"biomes\": [14, 14, 14, 14, 14, 14, 14, 0, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 0, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 0, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14,...",
       "diff": "blocks=99.98% biomes=100.00% heightmap=99.41% (MAE=0.01b)",
       "repro": "python parity-tests/run.py --target atomic --compare --filter worldgen_seed_42424242_overworld"
+    },
+    {
+      "category": "client_view",
+      "scenario_id": "client_view_equipment",
+      "check": "helmet",
+      "kind": "exact",
+      "expected": "{\"self\": {\"attributes\": {\"B\": {\"0\": [0.0, [[\"minecraft:armor.helmet\", 3.0, 0]]], \"1\": [0.0, [[\"minecraft:armor.helmet\", 2.0, 0]]]}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_ev...",
+      "actual": "{\"self\": {\"attributes\": {\"B\": {\"0\": [0.0, [[\"minecraft:armor.helmet\", 3.0, 0]]], \"1\": [0.0, [[\"minecraft:armor.helmet\", 2.0, 0]]]}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_ev...",
+      "diff": "$.self.events: len mismatch expected=3 actual=2",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter client_view_equipment"
+    },
+    {
+      "category": "client_view",
+      "scenario_id": "client_view_effects",
+      "check": "glowing",
+      "kind": "exact",
+      "expected": "{\"self\": {\"data\": {\"B\": {\"0\": \"0:40\", \"11\": \"8:01\"}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_event\": {\"action\": \"suggest_command\", \"command\": \"/tell OracleA\"}, \"hover_event\":...",
+      "actual": "{\"self\": {\"blocks\": {\"169,58,3\": 0}, \"data\": {\"B\": {\"0\": \"0:40\", \"11\": \"8:01\"}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_event\": {\"action\": \"suggest_command\", \"command\": \"/tel...",
+      "diff": "$.self: key mismatch missing=[] extra=['blocks']",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter client_view_effects"
+    },
+    {
+      "category": "client_view",
+      "scenario_id": "client_view_effects",
+      "check": "health_boost",
+      "kind": "exact",
+      "expected": "{\"self\": {\"attributes\": {\"B\": {\"19\": [28.0, []]}}, \"data\": {\"B\": {\"10\": \"18:[(20, -14331227), (20, -492253)]\"}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_event\": {\"action\": \"su...",
+      "actual": "{\"self\": {\"attributes\": {\"B\": {\"19\": [28.0, []]}}, \"blocks\": {\"169,57,2\": 88}, \"data\": {\"B\": {\"10\": \"18:[(20, -14331227), (20, -492253)]\"}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"...",
+      "diff": "$.self: key mismatch missing=[] extra=['blocks']",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter client_view_effects"
+    },
+    {
+      "category": "client_view",
+      "scenario_id": "client_view_effects",
+      "check": "hidden_particles",
+      "kind": "exact",
+      "expected": "{\"self\": {\"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_event\": {\"action\": \"suggest_command\", \"command\": \"/tell OracleA\"}, \"hover_event\": {\"action\": \"show_entity\", \"id\": \"minecraft:...",
+      "actual": "{\"self\": {\"blocks\": {\"169,58,2\": 93}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_event\": {\"action\": \"suggest_command\", \"command\": \"/tell OracleA\"}, \"hover_event\": {\"action\": \"sho...",
+      "diff": "$.self: key mismatch missing=[] extra=['blocks']",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter client_view_effects"
+    },
+    {
+      "category": "client_view",
+      "scenario_id": "client_view_effects",
+      "check": "invisible",
+      "kind": "exact",
+      "expected": "{\"self\": {\"data\": {\"B\": {\"0\": \"0:60\"}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_event\": {\"action\": \"suggest_command\", \"command\": \"/tell OracleA\"}, \"hover_event\": {\"action\": \"s...",
+      "actual": "{\"self\": {\"blocks\": {\"169,57,3\": 87, \"169,58,2\": 0}, \"data\": {\"B\": {\"0\": \"0:60\"}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_event\": {\"action\": \"suggest_command\", \"command\": \"/t...",
+      "diff": "$.self: key mismatch missing=[] extra=['blocks']",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter client_view_effects"
+    },
+    {
+      "category": "client_view",
+      "scenario_id": "client_view_effects",
+      "check": "speed",
+      "kind": "exact",
+      "expected": "{\"self\": {\"attributes\": {\"B\": {\"22\": [0.1, [[\"minecraft:effect.speed\", 0.4, 2]]]}}, \"data\": {\"B\": {\"10\": \"18:[(20, -13374465)]\"}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_even...",
+      "actual": "{\"self\": {\"attributes\": {\"B\": {\"22\": [0.1, [[\"minecraft:effect.speed\", 0.4, 2]]]}}, \"blocks\": {\"169,58,2\": 91}, \"data\": {\"B\": {\"10\": \"18:[(20, -13374465)]\"}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.a...",
+      "diff": "$.self: key mismatch missing=[] extra=['blocks']",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter client_view_effects"
+    },
+    {
+      "category": "client_view",
+      "scenario_id": "client_view_effects",
+      "check": "weaker_but_longer",
+      "kind": "exact",
+      "expected": {
+        "self": {
+          "events": []
+        },
+        "watcher": {
+          "events": [
+            [
+              "chat",
+              {
+                "color": "red",
+                "extra": [
+                  {
+                    "translate": "commands.effect.give.failed"
+                  }
+                ],
+                "text": ""
+              },
+              false
+            ]
+          ]
+        }
+      },
+      "actual": {
+        "self": {
+          "blocks": {
+            "169,58,3": 92
+          },
+          "events": []
+        },
+        "watcher": {
+          "blocks": {
+            "169,58,3": 92
+          },
+          "events": [
+            [
+              "chat",
+              {
+                "color": "red",
+                "extra": [
+                  {
+                    "translate": "commands.effect.give.failed"
+                  }
+                ],
+                "text": ""
+              },
+              false
+            ]
+          ]
+        }
+      },
+      "diff": "$.self: key mismatch missing=[] extra=['blocks']",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter client_view_effects"
     }
   ],
   "all_scenarios": [
@@ -1746,9 +1897,9 @@
       "scenario_id": "block_break_dirt_hand",
       "category": "blocks",
       "generated": false,
-      "passed": true,
+      "passed": false,
       "checks_total": 3,
-      "checks_passed": 3,
+      "checks_passed": 2,
       "error": null
     },
     {
@@ -2762,6 +2913,87 @@
     {
       "scenario_id": "cmd_output_block_data",
       "category": "command_output",
+      "generated": false,
+      "passed": true,
+      "checks_total": 20,
+      "checks_passed": 20,
+      "error": null
+    },
+    {
+      "scenario_id": "client_view_movement",
+      "category": "client_view",
+      "generated": false,
+      "passed": true,
+      "checks_total": 8,
+      "checks_passed": 8,
+      "error": null
+    },
+    {
+      "scenario_id": "client_view_poses",
+      "category": "client_view",
+      "generated": false,
+      "passed": true,
+      "checks_total": 8,
+      "checks_passed": 8,
+      "error": null
+    },
+    {
+      "scenario_id": "client_view_equipment",
+      "category": "client_view",
+      "generated": false,
+      "passed": false,
+      "checks_total": 11,
+      "checks_passed": 9,
+      "error": null
+    },
+    {
+      "scenario_id": "client_view_effects",
+      "category": "client_view",
+      "generated": false,
+      "passed": false,
+      "checks_total": 11,
+      "checks_passed": 5,
+      "error": null
+    },
+    {
+      "scenario_id": "client_view_gamemode",
+      "category": "client_view",
+      "generated": false,
+      "passed": true,
+      "checks_total": 12,
+      "checks_passed": 12,
+      "error": null
+    },
+    {
+      "scenario_id": "client_view_damage",
+      "category": "client_view",
+      "generated": false,
+      "passed": true,
+      "checks_total": 10,
+      "checks_passed": 10,
+      "error": null
+    },
+    {
+      "scenario_id": "death_messages_environment",
+      "category": "client_view",
+      "generated": false,
+      "passed": true,
+      "checks_total": 30,
+      "checks_passed": 30,
+      "error": null
+    },
+    {
+      "scenario_id": "death_messages_by_named_mob",
+      "category": "client_view",
+      "generated": false,
+      "passed": true,
+      "checks_total": 20,
+      "checks_passed": 20,
+      "error": null
+    },
+    {
+      "scenario_id": "death_messages_by_shooter",
+      "category": "client_view",
       "generated": false,
       "passed": true,
       "checks_total": 20,

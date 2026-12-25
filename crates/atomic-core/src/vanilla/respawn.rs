@@ -2,7 +2,7 @@
 //! `ServerPlayer.startSleepInBed`, `SleepStatus`, `DismountHelper`, `PlayerList.respawn`.
 
 use atomic_data::{is_instance, BlockClass as C};
-use super::player_sync::{ability_flags, player_spawn_packets, spawn_info};
+use super::player_sync::{ability_flags, spawn_info};
 use atomic_protocol::packets::*;
 use atomic_protocol::text::Text;
 use atomic_protocol::types::{build_packet, BlockPos};
@@ -492,7 +492,7 @@ impl TenantRuntime {
     pub(crate) fn wake_up(&self, g: &mut TenantInner, eid: i32, immediately: bool, update: bool, interner: &SectionInterner) {
         let comp = self.compression;
         let Some((dim, bed, yaw)) = g.players.get(&eid).and_then(|p| Some((p.dimension, p.sleep.bed?, p.yaw))) else { return };
-        g.broadcast_dim(dim, build_packet(play_cb::ANIMATE, comp, |w| {
+        g.to_watchers(eid, build_packet(play_cb::ANIMATE, comp, |w| {
             w.write_varint(eid);
             w.write_u8(2);
         }));
@@ -570,19 +570,23 @@ impl TenantRuntime {
             return;
         }
         let (dim, at, yaw, missing) = self.find_respawn(g, eid, interner);
-        let old_dim = g.players[&eid].dimension;
         g.world_for_mut(dim);
-        let gone = encode_remove_entities(&[eid], comp);
-        for o in g.players.values().filter(|o| o.entity_id != eid && o.dimension == old_dim) {
-            let _ = o.tx.try_send(gone.clone());
+        // Everyone who still sees the body loses it; the player starts over.
+        for o in g.players.values_mut().filter(|o| o.entity_id != eid) {
+            if let Ok(i) = o.tracked.binary_search(&eid) {
+                o.tracked.remove(i);
+                let _ = o.tx.try_send(encode_remove_entities(&[eid], comp));
+            }
         }
+        self.forget_entities(g, eid, true);
         let keep = g.gamerules.get_bool(super::gamerules::rule::KEEP_INVENTORY);
         self.forget_chunks(g, eid);
         let center = ChunkPos::from_block(at[0].floor() as i32, at[2].floor() as i32);
         let Some(p) = g.players.get_mut(&eid) else { return };
-        let gone_before = p.vitals.death_time >= 20;
         p.vitals.reset_for_respawn();
         p.vitals.death_time = 0;
+        p.vitals.health = super::living::player_max_health(p);
+        p.vitals.sent_health.1 = -1;
         // ServerPlayer.restoreFrom: experience survives death only with keepInventory
         if !keep {
             p.vitals.xp_level = 0;
@@ -632,14 +636,8 @@ impl TenantRuntime {
         for b in out {
             let _ = p.tx.try_send(b);
         }
-        let shown = player_spawn_packets(p, comp);
-        for o in g.players.values().filter(|o| o.entity_id != eid && o.dimension == dim && o.sees(p)) {
-            for b in &shown {
-                let _ = o.tx.try_send(b.clone());
-            }
-        }
-        if dim != old_dim || gone_before {
-            self.show_entities(g, eid);
+        if let Some(p) = g.players.get_mut(&eid) {
+            super::player_sync::mark_sent(p);
         }
         g.unpin_unseen();
         self.update_sleeping_players(g);
@@ -711,55 +709,17 @@ impl TenantRuntime {
             if p.vitals.is_dead && p.vitals.death_time < 20 {
                 p.vitals.death_time += 1;
                 if p.vitals.death_time == 20 {
-                    gone.push((p.entity_id, p.dimension));
+                    gone.push(p.entity_id);
                 }
             }
         }
         for (eid, v) in levels {
             self.player_sound(g, eid, "entity.player.levelup", 7, v, 1.0, false);
         }
-        for (eid, dim) in gone {
-            g.broadcast_dim(dim, encode_entity_event(eid, 60, comp));
-            let me = &g.players[&eid];
+        for eid in gone {
+            g.to_watchers(eid, encode_entity_event(eid, 60, comp));
             // The body leaves the world, and with it everything its client was tracking.
-            let mut lost: Vec<i32> = g.players.values().filter(|o| o.entity_id != eid && o.dimension == dim && me.sees(o)).map(|o| o.entity_id).collect();
-            lost.extend(g.mobs.iter().filter(|m| m.dimension == dim).map(|m| m.entity_id));
-            lost.extend(g.dropped_items.iter().filter(|i| i.dimension == dim).map(|i| i.entity_id));
-            if !lost.is_empty() {
-                let _ = me.tx.try_send(encode_remove_entities(&lost, comp));
-            }
-            let bye = encode_remove_entities(&[eid], comp);
-            for o in g.players.values().filter(|o| o.entity_id != eid && o.dimension == dim) {
-                let _ = o.tx.try_send(bye.clone());
-            }
-        }
-    }
-
-    /// Spawn packets of everything in the dimension a player just entered.
-    pub(crate) fn entity_packets(&self, g: &TenantInner, eid: i32) -> Vec<bytes::Bytes> {
-        let comp = self.compression;
-        let Some(me) = g.players.get(&eid) else { return Vec::new() };
-        let mut out = Vec::new();
-        for o in g.players.values().filter(|o| o.entity_id != eid && o.dimension == me.dimension && me.sees(o)) {
-            out.extend(player_spawn_packets(o, comp));
-        }
-        for m in g.mobs.iter().filter(|m| m.dimension == me.dimension) {
-            out.extend(self.mob_spawn_packets(m));
-        }
-        for i in g.dropped_items.iter().filter(|i| i.dimension == me.dimension) {
-            let t = atomic_protocol::ITEM_ENTITY_TYPE_ID;
-            out.push(encode_spawn_entity(i.entity_id, i.uuid, t, i.x, i.y, i.z, 0.0, 0.0, comp));
-            out.push(encode_item_entity_metadata(i.entity_id, i.item, comp));
-        }
-        out
-    }
-
-    /// Show a player everything in the dimension it just entered.
-    pub(crate) fn show_entities(&self, g: &TenantInner, eid: i32) {
-        if let Some(me) = g.players.get(&eid) {
-            for b in self.entity_packets(g, eid) {
-                let _ = me.tx.try_send(b);
-            }
+            self.forget_entities(g, eid, true);
         }
     }
 

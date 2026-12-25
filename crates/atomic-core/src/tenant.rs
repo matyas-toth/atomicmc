@@ -40,7 +40,6 @@ use atomic_protocol::shared::SharedProtocolAssets;
 use atomic_protocol::text::Text;
 use atomic_protocol::packets::*;
 use atomic_protocol::types::BlockPos;
-use atomic_protocol::{ARROW_ENTITY_TYPE_ID, ITEM_ENTITY_TYPE_ID, PRIMED_TNT_ENTITY_TYPE_ID};
 use atomic_storage::{PersistedPlayerState, PersistedTenantMeta};
 use atomic_world::blocks;
 use atomic_world::source::{LevelType, WorldSource};
@@ -109,6 +108,8 @@ pub struct ConnectedPlayer {
     pub client: crate::vanilla::player_sync::ClientInfo,
     pub properties: ProfileProperties,
     pub sent: crate::vanilla::player_sync::PlayerSent,
+    /// Entities the client knows, sorted by id.
+    pub tracked: Vec<i32>,
     pub ping: crate::vanilla::player_sync::Ping,
     pub moves: crate::vanilla::player_move::Moves,
     pub pending: crate::vanilla::player_sync::Pending,
@@ -336,6 +337,7 @@ pub struct TenantInner {
     /// Block changes not sent yet.
     pub changed: crate::vanilla::block_sync::Changed,
     pub waypoints: Vec<crate::vanilla::waypoints::Waypoint>,
+    pub tracked: FxHashMap<i32, crate::vanilla::tracker::Tracked>,
     /// Positions of the players when their waypoints were last checked.
     pub waypoint_ends: Vec<(i32, ([u64; 3], bool))>,
 }
@@ -733,6 +735,7 @@ impl TenantRuntime {
                 dying: Vec::new(),
                 changed: Default::default(),
                 waypoints: Vec::new(),
+                tracked: FxHashMap::default(),
                 waypoint_ends: Vec::new(),
             }),
         });
@@ -945,6 +948,7 @@ impl TenantRuntime {
                 client,
                 properties,
                 sent: Default::default(),
+                tracked: Vec::new(),
                 ping: Default::default(),
                 moves: crate::vanilla::player_move::Moves::at([x, y, z]),
                 pending: Default::default(),
@@ -1000,7 +1004,7 @@ impl TenantRuntime {
     /// `PlayerList.placeNewPlayer`: what the new player is told, and what the others are.
     fn join_packets(&self, g: &mut TenantInner, eid: i32) -> Vec<Bytes> {
         use crate::vanilla::gamerules::rule;
-        use crate::vanilla::player_sync::{ability_flags, list_players, player_spawn_packets, spawn_info};
+        use crate::vanilla::player_sync::{ability_flags, list_players, spawn_info};
         let comp = self.compression;
         let name = g.entity_views().into_iter().find(|e| e.eid == eid).map(|e| e.display_name());
         let msg = Text::tr("multiplayer.player.joined", vec![name.unwrap_or(Text::lit(""))]).color("yellow");
@@ -1036,18 +1040,11 @@ impl TenantRuntime {
         out.push(encode_set_health(p.vitals.health, p.vitals.food, p.vitals.saturation, comp));
         out.push(encode_set_experience(p.vitals.xp_progress, p.vitals.xp_level, p.vitals.xp_total, comp));
         out.extend(self.player_info(g, p, false));
-        out.extend(self.entity_packets(g, eid));
 
         let listed = list_players(std::iter::once(p), comp);
-        let shown = player_spawn_packets(p, comp);
         for o in g.players.values().filter(|o| o.entity_id != eid) {
             let _ = o.tx.try_send(listed.clone());
             let _ = o.tx.try_send(msg.clone());
-            if o.dimension == dim && o.sees(p) {
-                for b in &shown {
-                    let _ = o.tx.try_send(b.clone());
-                }
-            }
         }
         if let Some(p) = g.players.get_mut(&eid) {
             crate::vanilla::player_sync::mark_sent(p);
@@ -1098,11 +1095,9 @@ impl TenantRuntime {
         guard.survival_dirty = true;
 
         let comp = self.compression;
-        let rm_ent = encode_remove_entities(&[entity_id], comp);
         let rm_info = encode_player_info_remove(&[removed.uuid], comp);
         let leave_msg = encode_system_chat_text(&leave_msg, false, comp);
         for other in guard.players.values() {
-            let _ = other.tx.try_send(rm_ent.clone());
             let _ = other.tx.try_send(rm_info.clone());
             let _ = other.tx.try_send(leave_msg.clone());
         }
@@ -1135,11 +1130,6 @@ impl TenantRuntime {
         }
         let eid = self.alloc_entity_id();
         let uuid = Uuid::new_v4();
-        let comp = self.compression;
-        let add_pkt = encode_spawn_entity(eid, uuid, ITEM_ENTITY_TYPE_ID, x, y, z, 0.0, 0.0, comp);
-        let meta_pkt = encode_item_entity_metadata(eid, item, comp);
-        guard.broadcast_dim(dim, add_pkt);
-        guard.broadcast_dim(dim, meta_pkt);
         guard.dropped_items.push(DroppedItemEntity {
             entity_id: eid,
             uuid,
@@ -1188,8 +1178,6 @@ impl TenantRuntime {
         let it = g.dropped_items.last_mut().unwrap();
         (it.vx, it.vy, it.vz) = (v[0] as f64, v[1] as f64, v[2] as f64);
         it.pickup_delay = 40;
-        let pkt = encode_set_entity_motion(it.entity_id, it.vx, it.vy, it.vz, self.compression);
-        g.broadcast_dim(dim, pkt);
     }
 
     pub(crate) fn spawn_primed_tnt_locked(&self, guard: &mut TenantInner, dim: Dimension, pos: BlockPos) {
@@ -1198,22 +1186,9 @@ impl TenantRuntime {
         let x = pos.x as f64 + 0.5;
         let y = pos.y as f64 + 0.05;
         let z = pos.z as f64 + 0.5;
-        let pkt = encode_spawn_entity(
-            eid,
-            uuid,
-            PRIMED_TNT_ENTITY_TYPE_ID,
-            x,
-            y,
-            z,
-            0.0,
-            0.0,
-            self.compression,
-        );
-        guard.broadcast_dim(dim, pkt);
         // PrimedTnt(level, x, y, z, owner): random horizontal kick + 0.2 up
         let ang = rnd_unit(eid as u64 ^ 0x7A7) * std::f64::consts::TAU;
         let (vx, vy, vz) = (-ang.sin() * 0.02, 0.2, -ang.cos() * 0.02);
-        guard.broadcast_dim(dim, encode_set_entity_motion(eid, vx, vy, vz, self.compression));
         guard.primed_tnts.push(PrimedTntEntity {
             entity_id: eid,
             uuid,
@@ -1244,7 +1219,7 @@ impl TenantRuntime {
         }
         // Blocks broken by block updates (Level.destroyBlock): break particles + drops
         for (pos, old) in ev.destroyed {
-            guard.broadcast_dim(dim, encode_level_event(2001, pos, old as i32, false, comp));
+            guard.level_event(dim, 2001, pos, old as i32, false, comp);
             let (be, extra) = self.take_block_entity(guard, dim, pos);
             let d = Drop { be: be.as_ref(), extra: extra.as_ref(), ..Drop::plain(old) };
             self.drop_block(guard, dim, pos, &d);
@@ -1254,7 +1229,7 @@ impl TenantRuntime {
             self.drop_block(guard, dim, pos, &Drop::plain(old));
         }
         for (id, pos, data) in ev.level_events {
-            guard.broadcast_dim(dim, encode_level_event(id, pos, data, false, comp));
+            guard.level_event(dim, id, pos, data, false, comp);
         }
         for (name, pos, volume, pitch) in ev.sounds {
             let at = (pos.x as f64 + 0.5, pos.y as f64 + 0.5, pos.z as f64 + 0.5);
@@ -1280,7 +1255,7 @@ impl TenantRuntime {
             self.block_entity_check_locked(guard, dim, pos);
         }
         for (pos, id, param, block) in ev.block_events {
-            guard.broadcast_dim(dim, encode_block_event(pos, id, param, block as i32, comp));
+            guard.broadcast_near(dim, pos, 64.0, -1, encode_block_event(pos, id, param, block as i32, comp));
         }
         for (pos, state) in ev.falling_blocks {
             let (x, y, z) = (pos.x as f64 + 0.5, pos.y as f64, pos.z as f64 + 0.5);
@@ -1397,7 +1372,7 @@ impl TenantRuntime {
             _ => None,
         };
         let Some(slot) = slot else {
-            guard.broadcast_dim(dim, encode_level_event(1001, dpos, 0, false, comp));
+            guard.level_event(dim, 1001, dpos, 0, false, comp);
             return;
         };
         let item = match guard.block_entities.get(&(dim, dpos)) {
@@ -1498,7 +1473,7 @@ impl TenantRuntime {
                                 if !inserted {
                                     self.spawn_dispensed_item_locked(guard, dim, dpos, (dx, dy, dz), filled_stack);
                                 }
-                                guard.broadcast_dim(dim, encode_level_event(1000, dpos, 0, false, comp));
+                                guard.level_event(dim, 1000, dpos, 0, false, comp);
                                 return;
                             }
                         }
@@ -1541,7 +1516,7 @@ impl TenantRuntime {
         set_slot(guard, out);
         guard.survival_dirty = true;
         // playSound (1000) + playAnimation (2000, direction 3D data value)
-        guard.broadcast_dim(dim, encode_level_event(1000, dpos, 0, false, comp));
+        guard.level_event(dim, 1000, dpos, 0, false, comp);
         let dir_data = match facing {
             "down" => 0,
             "up" => 1,
@@ -1550,7 +1525,7 @@ impl TenantRuntime {
             "west" => 4,
             _ => 5,
         };
-        guard.broadcast_dim(dim, encode_level_event(2000, dpos, dir_data, false, comp));
+        guard.level_event(dim, 2000, dpos, dir_data, false, comp);
     }
 
     /// `DefaultDispenseItemBehavior.spawnItem` (speed 6) from the dispenser's front face.
@@ -1571,7 +1546,7 @@ impl TenantRuntime {
             it.vy = v.1;
             it.vz = v.2;
             let eid = it.entity_id;
-            guard.broadcast_dim(dim, encode_set_entity_motion(eid, v.0, v.1, v.2, self.compression));
+            guard.to_watchers(eid, encode_set_entity_motion(eid, v.0, v.1, v.2, self.compression));
         }
     }
 
@@ -1750,12 +1725,7 @@ impl TenantRuntime {
                 let _ = tx.try_send(b);
             }
             self.forget_chunks(&mut guard, entity_id);
-            let rm_pkt = encode_remove_entities(&[entity_id], comp);
-            for (&oid, other) in &guard.players {
-                if oid != entity_id && other.dimension == old_dim {
-                    let _ = other.tx.try_send(rm_pkt.clone());
-                }
-            }
+            self.forget_entities(&mut guard, entity_id, true);
 
             let nc = ChunkPos::from_block(nx.floor() as i32, nz.floor() as i32);
             let mut loaded = FxHashSet::default();
@@ -1801,15 +1771,11 @@ impl TenantRuntime {
             let mut out = vec![encode_player_abilities(crate::vanilla::player_sync::ability_flags(gm, p.flying), 0.05, 0.1, comp)];
             out.extend(self.level_info(&guard));
             out.extend(self.player_info(&guard, p, true));
-            out.extend(self.entity_packets(&guard, entity_id));
             for b in out {
                 let _ = tx.try_send(b);
             }
-            let shown = crate::vanilla::player_sync::player_spawn_packets(p, comp);
-            for o in guard.players.values().filter(|o| o.entity_id != entity_id && o.dimension == target_dim && o.sees(p)) {
-                for b in &shown {
-                    let _ = o.tx.try_send(b.clone());
-                }
+            if let Some(p) = guard.players.get_mut(&entity_id) {
+                crate::vanilla::player_sync::mark_sent(p);
             }
             tx
         };
@@ -1912,7 +1878,7 @@ impl TenantRuntime {
                             p.dig.destroying = Some((loc, lag));
                             p.dig.last_sent = stage;
                         }
-                        guard.broadcast_dim(dim, encode_block_destruction(entity_id, loc, stage.clamp(0, 255) as u8, comp));
+                        guard.broadcast_near(dim, loc, 32.0, entity_id, encode_block_destruction(entity_id, loc, stage.clamp(0, 255) as u8, comp));
                         ack(&mut guard, action.sequence);
                         return;
                     }
@@ -1944,7 +1910,7 @@ impl TenantRuntime {
                     if let Some(p) = guard.players.get_mut(&entity_id) {
                         p.dig.destroying = None;
                     }
-                    guard.broadcast_dim(dim, encode_block_destruction(entity_id, loc, 255, comp));
+                    guard.broadcast_near(dim, loc, 32.0, entity_id, encode_block_destruction(entity_id, loc, 255, comp));
                     ack(&mut guard, action.sequence);
                     return;
                 }
@@ -2606,9 +2572,6 @@ impl TenantRuntime {
         }
         let eid = self.alloc_entity_id();
         let uuid = Uuid::new_v4();
-        let comp = self.compression;
-        let etype = atomic_data::entity_id_by_name("area_effect_cloud").unwrap_or(2) as i32;
-        guard.broadcast_dim(dim, encode_spawn_entity(eid, uuid, etype, x, y, z, 0.0, 0.0, comp));
         guard.area_clouds.push(AreaEffectCloud {
             entity_id: eid,
             uuid,
@@ -2644,10 +2607,6 @@ impl TenantRuntime {
         }
         let eid = self.alloc_entity_id();
         let uuid = Uuid::new_v4();
-        let comp = self.compression;
-        let etype = atomic_data::entity_id_by_name(kind.type_name()).map_or(ARROW_ENTITY_TYPE_ID, |t| t as i32);
-        guard.broadcast_dim(dim, encode_spawn_entity(eid, uuid, etype, x, y, z, 0.0, 0.0, comp));
-        guard.broadcast_dim(dim, encode_set_entity_motion(eid, vx, vy, vz, comp));
         let mut a = ArrowProjectile::new(dim, kind, [x, y, z], [vx, vy, vz], damage);
         a.entity_id = eid;
         a.uuid = uuid;
@@ -3782,6 +3741,22 @@ impl TenantRuntime {
         attacker_eid: Option<i32>,
         knockback: Option<(f64, f64, f64)>,
     ) -> bool {
+        self.damage_player_from(guard, target_eid, raw_damage, damage_type, attacker_eid, attacker_eid, None, knockback)
+    }
+
+    /// `ServerPlayer.hurtServer` with a full `DamageSource`: who is behind it, what hit and where.
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn damage_player_from(
+        &self,
+        guard: &mut TenantInner,
+        target_eid: i32,
+        raw_damage: f32,
+        damage_type: i32,
+        attacker_eid: Option<i32>,
+        direct: Option<i32>,
+        at: Option<(f64, f64, f64)>,
+        knockback: Option<(f64, f64, f64)>,
+    ) -> bool {
         let comp = self.compression;
         // ServerPlayer.isInvulnerableTo: nothing hurts a player whose client is still loading.
         if guard.players.get(&target_eid).is_some_and(|p| p.client_wait > 0) {
@@ -3791,13 +3766,13 @@ impl TenantRuntime {
             .map(|d| d.tag_mask)
             .unwrap_or(0);
         // Source position of the attack (`DamageSource.getSourcePosition`).
-        let source_pos = attacker_eid.and_then(|a| {
+        let source_pos = at.map(|p| (p.0, p.2)).or_else(|| attacker_eid.and_then(|a| {
             guard
                 .players
                 .get(&a)
                 .map(|p| (p.x, p.z))
                 .or_else(|| guard.mobs.iter().find(|m| m.entity_id == a).map(|m| (m.x, m.z)))
-        });
+        }));
         let now = guard.meta.world_age.max(0) as u64;
         let Some((dim, armor, tough, ench_mult, has_shield, is_creative)) =
             guard.players.get(&target_eid).map(|p| {
@@ -3894,7 +3869,7 @@ impl TenantRuntime {
                 }
             }
             // Entity events: 29 shield block, 30 shield disabled
-            guard.broadcast_dim(dim, encode_entity_event(target_eid, if disabled { 30 } else { 29 }, comp));
+            guard.to_watchers(target_eid, encode_entity_event(target_eid, if disabled { 30 } else { 29 }, comp));
             return false;
         }
         if !outcome.applied {
@@ -3935,7 +3910,7 @@ impl TenantRuntime {
                 }
             }
             if saved_by_totem {
-                guard.broadcast_dim(dim, encode_entity_event(target_eid, 35, comp));
+                guard.to_watchers(target_eid, encode_entity_event(target_eid, 35, comp));
             }
         }
 
@@ -3964,10 +3939,7 @@ impl TenantRuntime {
         }
 
         if outcome.full_hit {
-            guard.broadcast_dim(
-                dim,
-                encode_damage_event(target_eid, damage_type, attacker_eid, attacker_eid, comp),
-            );
+            guard.to_watchers(target_eid, encode_damage_event(target_eid, damage_type, attacker_eid, direct, comp));
             // ServerPlayer.indicateDamage
             if crate::vanilla::living::damage_tags(damage_type) & crate::vanilla::damage_data::tag::NO_KNOCKBACK == 0 {
                 if let Some(p) = guard.players.get(&target_eid) {
@@ -4014,7 +3986,8 @@ impl TenantRuntime {
             };
             let w = guard.world_for_mut(dim);
             let pitch = (w.rand_f32() - w.rand_f32()) * 0.2 + 1.0;
-            self.player_sound(guard, target_eid, name, 7, 1.0, pitch, false);
+            // Player.playSound: its own client plays it by itself.
+            self.player_sound(guard, target_eid, name, 7, 1.0, pitch, true);
         }
 
         if outcome.died && !saved_by_totem {
@@ -4048,7 +4021,7 @@ impl TenantRuntime {
             if xp_drop > 0 {
                 self.award_xp_locked(guard, dim, feet, xp_drop);
             }
-            guard.broadcast_dim(dim, encode_entity_event(target_eid, 3, comp));
+            guard.to_watchers(target_eid, encode_entity_event(target_eid, 3, comp));
         }
 
         guard.survival_dirty = true;
@@ -4136,7 +4109,7 @@ impl TenantRuntime {
                         p.z = vz;
                         p.vitals.fall_distance = 0.0;
                     }
-                    guard.broadcast_dim(dim, encode_set_passengers(vid, &[attacker_eid], comp));
+                    guard.to_watchers(vid, encode_set_passengers(vid, &[attacker_eid], comp));
                 }
                 return;
             }
@@ -4274,7 +4247,7 @@ impl TenantRuntime {
                             ));
                         }
                     }
-                    guard.broadcast_dim(dim, encode_entity_event(guard.mobs[idx].entity_id, 7, comp));
+                    guard.to_watchers(guard.mobs[idx].entity_id, encode_entity_event(guard.mobs[idx].entity_id, 7, comp));
                     return;
                 }
                 if is_mountable {
@@ -4299,7 +4272,7 @@ impl TenantRuntime {
                             p.y = my + 0.6;
                             p.z = mz;
                         }
-                        guard.broadcast_dim(dim, encode_set_passengers(meid, &[attacker_eid], comp));
+                        guard.to_watchers(meid, encode_set_passengers(meid, &[attacker_eid], comp));
                         return;
                     }
                 }
@@ -4335,7 +4308,7 @@ impl TenantRuntime {
                             ));
                         }
                     }
-                    guard.broadcast_dim(dim, encode_entity_event(meid, 7, comp)); // taming hearts!
+                    guard.to_watchers(meid, encode_entity_event(meid, 7, comp)); // taming hearts!
                     return;
                 }
 
@@ -4463,9 +4436,8 @@ impl TenantRuntime {
                         p.riding_vehicle = None;
                     }
                 }
-                guard.broadcast_dim(dim, encode_set_passengers(v.entity_id, &[], comp));
+                guard.to_watchers(v.entity_id, encode_set_passengers(v.entity_id, &[], comp));
             }
-            guard.broadcast_dim(dim, encode_remove_entities(&[v.entity_id], comp));
             let drop_name = atomic_data::entity_def(v.entity_type_id)
                 .map(|d| d.name)
                 .unwrap_or("oak_boat");
@@ -4490,7 +4462,6 @@ impl TenantRuntime {
         if let Some(idx) = mob_idx {
             if guard.mobs[idx].def().name == "end_crystal" {
                 let ec = guard.mobs.remove(idx);
-                guard.broadcast_dim(dim, encode_remove_entities(&[ec.entity_id], comp));
                 let pos = BlockPos::new(ec.x.floor() as i32, ec.y.floor() as i32, ec.z.floor() as i32);
                 let _ = pos;
                 let blast = Blast::new(6.0, Interaction::Block).by(Some(attacker_eid));
@@ -4890,7 +4861,6 @@ impl TenantRuntime {
     /// `ExperienceOrb.awardWithDirection(level, pos, ZERO, amount)`: split into vanilla orb
     /// denominations, merging into a nearby same-value orb when the id lottery allows.
     pub(crate) fn award_xp_locked(&self, guard: &mut TenantInner, dim: Dimension, pos: (f64, f64, f64), mut amount: i32) {
-        let comp = self.compression;
         let mut salt = 0u64;
         while amount > 0 {
             let value = crate::vanilla::entity_tick::xp_orb_value(amount);
@@ -4913,9 +4883,6 @@ impl TenantRuntime {
             let uuid = Uuid::new_v4();
             let r = |k: u64| rnd_unit(seed ^ (k << 40) ^ eid as u64);
             let v = ((r(1) * 0.2 - 0.1) * 2.0, r(2) * 0.2 * 2.0, (r(3) * 0.2 - 0.1) * 2.0);
-            let etype = atomic_data::entity_id_by_name("experience_orb").unwrap_or(0) as i32;
-            guard.broadcast_dim(dim, encode_spawn_entity_with_data(eid, uuid, etype, pos, 0.0, 0.0, 0, v, comp));
-            guard.broadcast_dim(dim, encode_xp_orb_metadata(eid, value, comp));
             guard.xp_orbs.push(crate::mob_ai::ExperienceOrbEntity {
                 entity_id: eid,
                 uuid,
@@ -5061,12 +5028,11 @@ impl TenantRuntime {
                         if remaining.count != it.count || remaining.is_empty() {
                             sucked = true;
                             if remaining.is_empty() {
-                                let rem = guard.dropped_items.remove(di);
-                                guard.broadcast_dim(dim, encode_remove_entities(&[rem.entity_id], self.compression));
+                                guard.dropped_items.remove(di);
                             } else {
                                 guard.dropped_items[di].item = remaining;
                                 let (eid, stack) = (guard.dropped_items[di].entity_id, remaining);
-                                guard.broadcast_dim(dim, encode_item_entity_metadata(eid, stack, self.compression));
+                                guard.to_watchers(eid, encode_item_entity_metadata(eid, stack, self.compression));
                             }
                         }
                     }
@@ -5110,9 +5076,6 @@ impl TenantRuntime {
         fixed: Option<(i32, Uuid)>,
     ) -> i32 {
         let (eid, uuid) = fixed.unwrap_or_else(|| (self.alloc_entity_id(), Uuid::new_v4()));
-        let etype = atomic_data::entity_id_by_name("falling_block").unwrap_or(0) as i32;
-        let pkt = encode_spawn_entity_with_data(eid, uuid, etype, pos, 0.0, 0.0, state as i32, vel, self.compression);
-        guard.broadcast_dim(dim, pkt);
         guard.falling_blocks.push(crate::mob_ai::FallingBlockEntity {
             entity_id: eid,
             uuid,
@@ -5133,7 +5096,6 @@ impl TenantRuntime {
 
     fn tick_falling_blocks_locked(&self, guard: &mut TenantInner, now_tick: u64, interner: &SectionInterner) {
         use crate::vanilla::entity_tick::{tick_falling_block, FallOutcome};
-        let comp = self.compression;
         let mut outcomes = Vec::new();
         {
             let TenantInner { falling_blocks, world, nether_world, end_world, .. } = &mut *guard;
@@ -5152,7 +5114,7 @@ impl TenantRuntime {
                 let before = (fb.x, fb.y, fb.z);
                 let out = tick_falling_block(w, fb);
                 let moved = (fb.x, fb.y, fb.z) != before;
-                let info = (fb.dimension, fb.entity_id, fb.x, fb.y, fb.z, fb.on_ground, fb.state, fb.drop_item);
+                let info = (fb.dimension, fb.x, fb.y, fb.z, fb.state, fb.drop_item);
                 match out {
                     FallOutcome::Falling => {
                         if moved {
@@ -5168,18 +5130,16 @@ impl TenantRuntime {
             }
         }
         let drops = guard.gamerules.get_bool(crate::vanilla::gamerules::rule::DO_ENTITY_DROPS);
-        for ((dim, eid, x, y, z, og, state, drop_item), out) in outcomes {
+        for ((dim, x, y, z, state, drop_item), out) in outcomes {
             match out {
-                FallOutcome::Falling => guard.broadcast_dim(dim, encode_teleport_entity(eid, x, y, z, 0.0, 0.0, og, comp)),
+                FallOutcome::Falling | FallOutcome::Discard => {}
                 FallOutcome::Land(pos) => {
-                    guard.broadcast_dim(dim, encode_remove_entities(&[eid], comp));
                     if let Some(ev) = guard.world_for_mut(dim).set_block_with_events(pos, state, now_tick, interner).map(|(_, ev)| ev) {
                         self.broadcast_world_events_locked(guard, dim, ev);
                     }
                     guard.block_changed(dim, pos);
                 }
                 FallOutcome::Drop => {
-                    guard.broadcast_dim(dim, encode_remove_entities(&[eid], comp));
                     if drop_item && drops {
                         let item = atomic_data::block_def_for_state(state).name;
                         if let Some(id) = atomic_data::item_id_by_name(item) {
@@ -5187,7 +5147,6 @@ impl TenantRuntime {
                         }
                     }
                 }
-                FallOutcome::Discard => guard.broadcast_dim(dim, encode_remove_entities(&[eid], comp)),
             }
         }
     }
@@ -5206,7 +5165,6 @@ impl TenantRuntime {
                 active: !p.vitals.is_dead && p.gamemode != 3,
             })
             .collect();
-        let mut moved = Vec::new();
         if runs_normally {
             let TenantInner { xp_orbs, world, nether_world, end_world, .. } = &mut *guard;
             let mut i = 0;
@@ -5221,22 +5179,11 @@ impl TenantRuntime {
                     continue;
                 };
                 let o = &mut xp_orbs[i];
-                let before = (o.x, o.y, o.z);
                 if tick_xp_orb(w, o, &players) {
-                    moved.push((o.dimension, o.entity_id, None));
                     xp_orbs.swap_remove(i);
                     continue;
                 }
-                if (o.x, o.y, o.z) != before {
-                    moved.push((o.dimension, o.entity_id, Some((o.x, o.y, o.z, o.on_ground))));
-                }
                 i += 1;
-            }
-        }
-        for (dim, eid, pos) in moved {
-            match pos {
-                Some((x, y, z, og)) => guard.broadcast_dim(dim, encode_teleport_entity(eid, x, y, z, 0.0, 0.0, og, comp)),
-                None => guard.broadcast_dim(dim, encode_remove_entities(&[eid], comp)),
             }
         }
         // Player.aiStep -> touch(entity) -> ExperienceOrb.playerTouch
@@ -5257,7 +5204,7 @@ impl TenantRuntime {
                     i += 1;
                     continue;
                 }
-                let (oeid, odim, value) = (o.entity_id, o.dimension, o.value);
+                let (oeid, value) = (o.entity_id, o.value);
                 let Some(p) = guard.players.get_mut(&pl.eid) else { break };
                 if p.vitals.take_xp_delay != 0 {
                     break;
@@ -5267,12 +5214,11 @@ impl TenantRuntime {
                     p.vitals.give_experience_points(value);
                 }
                 guard.survival_dirty = true;
-                guard.broadcast_dim(odim, encode_take_item_entity(oeid, pl.eid, 1, comp));
+                guard.to_watchers(oeid, encode_take_item_entity(oeid, pl.eid, 1, comp));
                 let o = &mut guard.xp_orbs[i];
                 o.count -= 1;
                 if o.count <= 0 {
                     guard.xp_orbs.swap_remove(i);
-                    guard.broadcast_dim(odim, encode_remove_entities(&[oeid], comp));
                 } else {
                     i += 1;
                 }
@@ -5364,7 +5310,7 @@ impl TenantRuntime {
                 None
             };
             if let Some((mvx, mvz)) = mot {
-                guard.broadcast_dim(dim, encode_set_entity_motion(mid, mvx, vy, mvz, comp));
+                guard.to_watchers(mid, encode_set_entity_motion(mid, mvx, vy, mvz, comp));
             }
         }
         self.sync_player_pose_locked(&mut guard, entity_id);
@@ -5416,7 +5362,7 @@ impl TenantRuntime {
 
     /// `Entity.stopRiding` of a player.
     pub(crate) fn stop_riding(&self, guard: &mut TenantInner, eid: i32) {
-        let Some((vid, dim)) = guard.players.get_mut(&eid).and_then(|p| Some((p.riding_vehicle.take()?, p.dimension))) else { return };
+        let Some(vid) = guard.players.get_mut(&eid).and_then(|p| p.riding_vehicle.take()) else { return };
         if let Some(v) = guard.vehicles.iter_mut().find(|v| v.entity_id == vid) {
             v.passenger_eid = None;
         } else if let Some(m) = guard.mobs.iter_mut().find(|m| m.entity_id == vid) {
@@ -5424,7 +5370,7 @@ impl TenantRuntime {
                 m.extra = MobExtra::Saddled { owner_eid, rider_eid: None };
             }
         }
-        guard.broadcast_dim(dim, encode_set_passengers(vid, &[], self.compression));
+        guard.to_watchers(vid, encode_set_passengers(vid, &[], self.compression));
     }
 
     /// `Entity.startRiding` of a player.
@@ -5447,8 +5393,7 @@ impl TenantRuntime {
         let Some(p) = guard.players.get_mut(&eid) else { return false };
         p.riding_vehicle = Some(vid);
         (p.x, p.y, p.z) = (at[0], at[1], at[2]);
-        let dim = p.dimension;
-        guard.broadcast_dim(dim, encode_set_passengers(vid, &[eid], self.compression));
+        guard.to_watchers(vid, encode_set_passengers(vid, &[eid], self.compression));
         true
     }
 
@@ -5903,7 +5848,7 @@ impl TenantRuntime {
                         }
                     }
                     if !delayed {
-                        guard.broadcast_dim(dim, encode_block_destruction(eid, pos, 255, comp));
+                        guard.broadcast_near(dim, pos, 32.0, eid, encode_block_destruction(eid, pos, 255, comp));
                     }
                     continue;
                 }
@@ -5916,7 +5861,7 @@ impl TenantRuntime {
                     c
                 });
                 if changed == Some(true) {
-                    guard.broadcast_dim(dim, encode_block_destruction(eid, pos, stage.clamp(0, 255) as u8, comp));
+                    guard.broadcast_near(dim, pos, 32.0, eid, encode_block_destruction(eid, pos, stage.clamp(0, 255) as u8, comp));
                 }
                 if delayed && f >= 1.0 {
                     if let Some(p) = guard.players.get_mut(&eid) {
@@ -5968,7 +5913,6 @@ impl TenantRuntime {
         // 4. Primed TNT (PrimedTnt.tick: gravity, move, drag, fuse) & explosions
         if !guard.primed_tnts.is_empty() {
             let mut exploded = Vec::new();
-            let mut moved = Vec::new();
             {
                 let TenantInner { primed_tnts, world, nether_world, end_world, .. } = &mut *guard;
                 let mut i = 0;
@@ -5983,22 +5927,14 @@ impl TenantRuntime {
                         continue;
                     };
                     let t = &mut primed_tnts[i];
-                    let before = (t.x, t.y, t.z);
                     if crate::vanilla::entity_tick::tick_tnt(w, t) {
                         exploded.push(primed_tnts.remove(i));
                         continue;
                     }
-                    if (t.x, t.y, t.z) != before {
-                        moved.push((t.dimension, t.entity_id, t.x, t.y, t.z, t.on_ground));
-                    }
                     i += 1;
                 }
             }
-            for (dim, eid, x, y, z, og) in moved {
-                guard.broadcast_dim(dim, encode_teleport_entity(eid, x, y, z, 0.0, 0.0, og, comp));
-            }
             for tnt in exploded {
-                guard.broadcast_dim(tnt.dimension, encode_remove_entities(&[tnt.entity_id], comp));
                 // PrimedTnt.explode(): center at getY(0.0625)
                 let cy = tnt.y + 0.0625 * 0.98;
                 self.explode(&mut guard, tnt.dimension, (tnt.x, cy, tnt.z), Blast::new(4.0, Interaction::Tnt), interner);
@@ -6024,16 +5960,12 @@ impl TenantRuntime {
                     }
                 }
             }
-            let mut gone: Vec<(Dimension, i32)> = Vec::new();
-            guard.dropped_items.retain(|e| !below(e.dimension, e.y) || { gone.push((e.dimension, e.entity_id)); false });
-            guard.xp_orbs.retain(|e| !below(e.dimension, e.y) || { gone.push((e.dimension, e.entity_id)); false });
-            guard.falling_blocks.retain(|e| !below(e.dimension, e.y) || { gone.push((e.dimension, e.entity_id)); false });
-            guard.primed_tnts.retain(|e| !below(e.dimension, e.y) || { gone.push((e.dimension, e.entity_id)); false });
-            guard.vehicles.retain(|e| !below(e.dimension, e.y) || { gone.push((e.dimension, e.entity_id)); false });
-            guard.generic_entities.retain(|e| !below(e.dimension, e.y) || { gone.push((e.dimension, e.entity_id)); false });
-            for (dim, eid) in gone {
-                guard.broadcast_dim(dim, encode_remove_entities(&[eid], comp));
-            }
+            guard.dropped_items.retain(|e| !below(e.dimension, e.y));
+            guard.xp_orbs.retain(|e| !below(e.dimension, e.y));
+            guard.falling_blocks.retain(|e| !below(e.dimension, e.y));
+            guard.primed_tnts.retain(|e| !below(e.dimension, e.y));
+            guard.vehicles.retain(|e| !below(e.dimension, e.y));
+            guard.generic_entities.retain(|e| !below(e.dimension, e.y));
         }
 
         // 5. Mobs, then vehicles
@@ -6048,8 +5980,7 @@ impl TenantRuntime {
 
             // 5a. Boats and minecarts (AbstractBoat.tick / OldMinecartBehavior)
             if !guard.vehicles.is_empty() {
-                let mut veh_pkts: Vec<(Dimension, Bytes)> = Vec::new();
-                let mut veh_ejects: Vec<(Dimension, i32, i32)> = Vec::new();
+                let mut veh_ejects: Vec<(i32, i32)> = Vec::new();
                 let mut veh_detectors: Vec<(Dimension, BlockPos)> = Vec::new();
                 for vi in 0..guard.vehicles.len() {
                     let vdim = guard.vehicles[vi].dimension;
@@ -6067,30 +5998,23 @@ impl TenantRuntime {
                     };
                     let Some(w) = w else { continue };
                     let v = &mut g.vehicles[vi];
-                    let (ox, oy, oz, oyaw) = (v.x, v.y, v.z, v.yaw);
                     let step = if boat { crate::vanilla::vehicle::tick_boat(w, v) } else { crate::vanilla::vehicle::tick_minecart(w, v) };
                     if step.eject {
                         if let Some(peid) = v.passenger_eid.take() {
-                            veh_ejects.push((vdim, v.entity_id, peid));
+                            veh_ejects.push((v.entity_id, peid));
                         }
                     }
                     if let Some(dp) = step.detector {
                         veh_detectors.push((vdim, dp));
                     }
-                    if (v.x - ox).abs() > 1e-4 || (v.y - oy).abs() > 1e-4 || (v.z - oz).abs() > 1e-4 || v.yaw != oyaw {
-                        veh_pkts.push((
-                            vdim,
-                            encode_teleport_entity(v.entity_id, v.x, v.y, v.z, v.yaw, v.pitch, v.phys.on_ground, comp),
-                        ));
-                    }
                 }
-                for (dim, vid, peid) in veh_ejects {
+                for (vid, peid) in veh_ejects {
                     if let Some(p) = guard.players.get_mut(&peid) {
                         if p.riding_vehicle == Some(vid) {
                             p.riding_vehicle = None;
                         }
                     }
-                    guard.broadcast_dim(dim, encode_set_passengers(vid, &[], comp));
+                    guard.to_watchers(vid, encode_set_passengers(vid, &[], comp));
                 }
                 for (dim, dp) in veh_detectors {
                     // DetectorRailBlock.entityInside: only an unpowered rail re-checks
@@ -6098,9 +6022,6 @@ impl TenantRuntime {
                     if atomic_data::block_state::get_property(st, "powered") == Some("false") {
                         self.block_entity_check_locked(&mut guard, dim, dp);
                     }
-                }
-                for (dim, pkt) in veh_pkts {
-                    guard.broadcast_dim(dim, pkt);
                 }
                 // HopperMinecart item vacuum: pull dropped items within 1.5 blocks into its 27-slot container!
                 if !guard.dropped_items.is_empty() {
@@ -6132,8 +6053,7 @@ impl TenantRuntime {
                     }
                     rm_di.sort_unstable();
                     for di in rm_di.into_iter().rev() {
-                        let it = guard.dropped_items.remove(di);
-                        guard.broadcast_dim(it.dimension, encode_remove_entities(&[it.entity_id], comp));
+                        guard.dropped_items.remove(di);
                     }
                 }
             }
@@ -6182,8 +6102,7 @@ impl TenantRuntime {
                 }
             }
             for idx in expired_clouds.into_iter().rev() {
-                let c = guard.area_clouds.remove(idx);
-                guard.broadcast_dim(c.dimension, encode_remove_entities(&[c.entity_id], comp));
+                guard.area_clouds.remove(idx);
             }
             for (pid, eff, amp, dur) in cloud_hits {
                 if eff == crate::combat::effect_id::INSTANT_DAMAGE {
@@ -6261,7 +6180,6 @@ impl TenantRuntime {
                             let sz = raid.center.z as f64 + 12.0;
                             let sy = raid.center.y as f64;
                             let mob = WorldMob::new(eid, uuid, etype, raid.dimension, sx, sy, sz);
-                            guard.broadcast_dim(raid.dimension, encode_spawn_entity(eid, uuid, mob.entity_type(), sx, sy, sz, 0.0, 0.0, comp));
                             guard.mobs.push(mob);
                             raid.raider_eids.push(eid);
                         }
@@ -6287,28 +6205,20 @@ impl TenantRuntime {
         // 6. Dropped Item Entities: flowing-water current push, auto-pickup by nearby players & 5-min despawn
         if !guard.dropped_items.is_empty() {
             let t0 = Instant::now();
-            let mut picked_up: Vec<(usize, i32, i32, Dimension, ItemStack)> = Vec::new();
-            let mut despawned: Vec<(usize, i32, Dimension)> = Vec::new();
-            let mut item_moves: Vec<(Dimension, Bytes)> = Vec::new();
+            let mut picked_up: Vec<(usize, i32, i32, ItemStack)> = Vec::new();
+            let mut despawned: Vec<usize> = Vec::new();
             for i in 0..guard.dropped_items.len() {
                 // Vanilla ItemEntity.tick physics (gravity, drag, collisions, fluid push, bubble columns).
                 let cur_dim = guard.dropped_items[i].dimension;
-                let moved = {
+                {
                     let (dropped, w) = guard.dropped_items_and_world(cur_dim);
-                    crate::vanilla::entity_tick::tick_item(w, &mut dropped[i], false)
-                };
-                if moved {
-                    let it = &guard.dropped_items[i];
-                    item_moves.push((
-                        cur_dim,
-                        encode_teleport_entity(it.entity_id, it.x, it.y, it.z, 0.0, 0.0, it.on_ground, comp),
-                    ));
+                    crate::vanilla::entity_tick::tick_item(w, &mut dropped[i], false);
                 }
                 let (it_eid, it_dim, it_x, it_y, it_z, it_item) = {
                     let it = &mut guard.dropped_items[i];
                     it.age_ticks = it.age_ticks.saturating_add(1);
                     if it.age_ticks >= 6000 {
-                        despawned.push((i, it.entity_id, it.dimension));
+                        despawned.push(i);
                         continue;
                     }
                     if it.pickup_delay > 0 {
@@ -6316,27 +6226,30 @@ impl TenantRuntime {
                     }
                     (it.entity_id, it.dimension, it.x, it.y, it.z, it.item)
                 };
+                // Player.aiStep: everything within a block sideways and half a block up and down
+                let item_box = atomic_world::physics::Aabb::of_entity(it_x, it_y, it_z, 0.25, 0.25);
                 for p in guard.players.values() {
-                    if p.dimension != it_dim || p.vitals.is_dead {
+                    if p.dimension != it_dim || p.vitals.is_dead || p.gamemode == 3 {
                         continue;
                     }
-                    let d2 = (p.x - it_x).powi(2) + (p.y + 0.5 - it_y).powi(2) + (p.z - it_z).powi(2);
-                    if d2 <= 2.5 {
-                        picked_up.push((i, it_eid, p.entity_id, it_dim, it_item));
+                    let b = crate::vanilla::player_move::bb(p);
+                    let reach = atomic_world::physics::Aabb {
+                        min: [b.min[0] - 1.0, b.min[1] - 0.5, b.min[2] - 1.0],
+                        max: [b.max[0] + 1.0, b.max[1] + 0.5, b.max[2] + 1.0],
+                    };
+                    if reach.intersects(&item_box) {
+                        picked_up.push((i, it_eid, p.entity_id, it_item));
                         break;
                     }
                 }
             }
-            for (dim, pkt) in item_moves {
-                guard.broadcast_dim(dim, pkt);
-            }
             let mut rm_indices: Vec<usize> = Vec::new();
-            for (idx, item_eid, player_eid, dim, stack) in picked_up {
+            for (idx, item_eid, player_eid, stack) in picked_up {
                 let rem = guard
                     .players
                     .get_mut(&player_eid)
                     .map(|p| {
-                        let r = p.inventory.add_item(stack.item_id, stack.count);
+                        let r = p.inventory.add_stack(stack);
                         if r < stack.count {
                             let sid = p.inventory.next_state_id();
                             let _ = p.tx.try_send(encode_container_set_content(
@@ -6352,12 +6265,8 @@ impl TenantRuntime {
                     .unwrap_or(stack.count);
                 if rem < stack.count {
                     let collected = stack.count - rem;
-                    guard.broadcast_dim(
-                        dim,
-                        encode_take_item_entity(item_eid, player_eid, collected as i32, comp),
-                    );
+                    guard.to_watchers(item_eid, encode_take_item_entity(item_eid, player_eid, collected as i32, comp));
                     if rem == 0 {
-                        guard.broadcast_dim(dim, encode_remove_entities(&[item_eid], comp));
                         rm_indices.push(idx);
                     } else {
                         guard.dropped_items[idx].item.count = rem;
@@ -6365,10 +6274,7 @@ impl TenantRuntime {
                     guard.survival_dirty = true;
                 }
             }
-            for (idx, eid, dim) in despawned {
-                guard.broadcast_dim(dim, encode_remove_entities(&[eid], comp));
-                rm_indices.push(idx);
-            }
+            rm_indices.extend(despawned);
             rm_indices.sort_unstable();
             rm_indices.dedup();
             for idx in rm_indices.into_iter().rev() {
@@ -6380,6 +6286,7 @@ impl TenantRuntime {
         }
 
         } // end runs_normally (sections 4-6)
+        self.track_entities(&mut guard);
         self.sync_players(&mut guard);
         self.sync_waypoints(&mut guard);
         self.send_acks(&mut guard);

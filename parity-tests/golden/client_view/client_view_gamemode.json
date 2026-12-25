@@ -91,10 +91,6 @@
                 3.0,
                 []
               ],
-              "19": [
-                20.0,
-                []
-              ],
               "22": [
                 0.1,
                 []
@@ -154,21 +150,7 @@
               4,
               19
             ]
-          ],
-          "state": {
-            "B": {
-              "ground": true,
-              "pos": [
-                163.5,
-                120.0,
-                3.5
-              ],
-              "rot": [
-                0,
-                0
-              ]
-            }
-          }
+          ]
         }
       }
     },
@@ -978,10 +960,10 @@
       "value": true
     }
   },
-  "content_sha256": "f9ce2cdd5eff342ddda87f4fb02e4a86a868bfe997c481c4814fa84f69a4cf8e",
+  "content_sha256": "c5fc43c1364d6898bf4fa1cae27c83519f075dd1d3babcb915b54bded892507e",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T08:14:08.351874+00:00",
+  "recorded_at": "2026-12-25T08:47:10.087202+00:00",
   "scenario_id": "client_view_gamemode",
   "scenario_sha256": "2487ae36aff2cfb366039f0178a6a3f5a148b601229efd083784d4e56e5fce72",
   "schema_version": 1

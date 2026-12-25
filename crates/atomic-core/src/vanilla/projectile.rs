@@ -35,18 +35,8 @@ fn enchant(s: &ItemStack, name: &str) -> f32 {
 impl TenantRuntime {
     /// Spawn a projectile with default flight state and announce it.
     pub(crate) fn launch(&self, g: &mut TenantInner, mut a: ArrowProjectile) -> usize {
-        let comp = self.compression;
         a.entity_id = self.alloc_entity_id();
         a.uuid = uuid::Uuid::new_v4();
-        let etype = atomic_data::entity_id_by_name(a.kind.type_name()).unwrap_or(0) as i32;
-        let h = (a.vx * a.vx + a.vz * a.vz).sqrt();
-        let yaw = a.vx.atan2(a.vz).to_degrees() as f32;
-        let pitch = a.vy.atan2(h).to_degrees() as f32;
-        g.broadcast_dim(
-            a.dimension,
-            encode_spawn_entity_with_data(a.entity_id, a.uuid, etype, (a.x, a.y, a.z), yaw, pitch, a.shooter_id.max(0), (a.vx, a.vy, a.vz), comp),
-        );
-        g.broadcast_dim(a.dimension, encode_set_entity_motion(a.entity_id, a.vx, a.vy, a.vz, comp));
         g.arrows.push(a);
         g.arrows.len() - 1
     }
@@ -56,7 +46,6 @@ impl TenantRuntime {
         if g.arrows.is_empty() {
             return;
         }
-        let comp = self.compression;
         let ids: Vec<i32> = g.arrows.iter().map(|a| a.entity_id).collect();
         for id in ids {
             let Some(i) = g.arrows.iter().position(|a| a.entity_id == id) else { continue };
@@ -95,11 +84,6 @@ impl TenantRuntime {
             let Some(i) = g.arrows.iter().position(|a| a.entity_id == id) else { continue };
             if remove {
                 g.arrows.remove(i);
-                g.broadcast_dim(dim, encode_remove_entities(&[id], comp));
-            } else if step.moved {
-                let a = &g.arrows[i];
-                let (x, y, z) = (a.x, a.y, a.z);
-                g.broadcast_dim(dim, encode_teleport_entity(id, x, y, z, 0.0, 0.0, false, comp));
             }
         }
     }
@@ -202,7 +186,7 @@ impl TenantRuntime {
         if pickup == PICKUP_ALLOWED || no_phys {
             self.give_or_drop(g, eid, item);
         }
-        g.broadcast_dim(dim, encode_take_item_entity(id, eid, 1, self.compression));
+        g.to_watchers(id, encode_take_item_entity(id, eid, 1, self.compression));
         true
     }
 
@@ -351,7 +335,7 @@ impl TenantRuntime {
             (a.dimension, a.vx, a.vy, a.vz, a.pickup, a.x, a.y, a.z)
         };
         let (dim, vx, vy, vz, pickup, x, y, z) = dim_motion;
-        g.broadcast_dim(dim, encode_set_entity_motion(id, vx, vy, vz, self.compression));
+        g.to_watchers(id, encode_set_entity_motion(id, vx, vy, vz, self.compression));
         if vx * vx + vy * vy + vz * vz < 1.0e-7 {
             if pickup == PICKUP_ALLOWED {
                 let arrow = atomic_data::item_id_by_name("arrow").map_or(ItemStack::EMPTY, |i| ItemStack::new(i as i32, 1));
@@ -521,16 +505,16 @@ impl TenantRuntime {
                     nbt.put("Age", super::nbt::Tag::Int(-24000));
                     self.summon_entity(g, dim, "chicken", pos, &nbt);
                 }
-                g.broadcast_dim(dim, encode_entity_event(id, 3, comp));
+                g.to_watchers(id, encode_entity_event(id, 3, comp));
             }
-            ProjectileKind::Snowball => g.broadcast_dim(dim, encode_entity_event(id, 3, comp)),
+            ProjectileKind::Snowball => g.to_watchers(id, encode_entity_event(id, 3, comp)),
             ProjectileKind::ExperienceBottle => {
                 let w = g.world_for_mut(dim);
                 let xp = 3 + w.rand_int(5) as i32 + w.rand_int(5) as i32;
                 let at = block.map_or(pos, |b| (b.loc[0], b.loc[1], b.loc[2]));
                 self.award_xp_locked(g, dim, at, xp);
                 let bp = BlockPos::new(pos.0.floor() as i32, pos.1.floor() as i32, pos.2.floor() as i32);
-                g.broadcast_dim(dim, encode_level_event(2002, bp, -13083194, false, comp));
+                g.level_event(dim, 2002, bp, -13083194, false, comp);
                 let _ = vel;
             }
             ProjectileKind::Potion { lingering } => self.potion_splash(g, id, lingering, block, interner),
@@ -606,7 +590,7 @@ impl TenantRuntime {
         let instant = effects.iter().any(|e| matches!(e.effect_id, crate::combat::effect_id::INSTANT_HEALTH | crate::combat::effect_id::INSTANT_DAMAGE));
         let color = effects.first().map_or(0x385DC6, |e| atomic_data::STATUS_EFFECTS.get(e.effect_id as usize).map_or(0x385DC6, |s| s.color as i32));
         let bp = BlockPos::new(pos.0.floor() as i32, pos.1.floor() as i32, pos.2.floor() as i32);
-        g.broadcast_dim(dim, encode_level_event(if instant { 2007 } else { 2002 }, bp, color, false, comp));
+        g.level_event(dim, if instant { 2007 } else { 2002 }, bp, color, false, comp);
     }
 
     /// `AbstractThrownPotion.dowseFire`.
@@ -617,7 +601,7 @@ impl TenantRuntime {
             C::FireBlock | C::SoulFireBlock => self.world_act(g, dim, interner, |w, cx| eng::destroy_block(w, cx, p, false, UPDATE_LIMIT)),
             C::CandleBlock | C::CandleCakeBlock | C::CampfireBlock if lit => {
                 if block_class(st) == C::CampfireBlock {
-                    g.broadcast_dim(dim, encode_level_event(1009, p, 0, false, self.compression));
+                    g.level_event(dim, 1009, p, 0, false, self.compression);
                 }
                 let ns = atomic_data::block_state::with_property(st, "lit", "false").unwrap_or(st);
                 self.set_state(g, dim, interner, p, ns, 3);
