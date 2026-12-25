@@ -36,7 +36,7 @@ pub struct Generator {
     settle_cache: Shared<Arc<[(BlockPos, u16)]>>,
     spawn_chunk: OnceLock<(i32, i32)>,
     /// Placed features per step in global index order.
-    steps: Vec<Vec<&'static str>>,
+    pub steps: Vec<Vec<&'static str>>,
     /// `worldgen_region_random`
     pub region_random: PositionalRandom,
     pub structures: Structures,

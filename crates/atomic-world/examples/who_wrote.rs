@@ -4,7 +4,11 @@ use atomic_world::worldgen::pipeline::Generator;
 
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
-    let g = Generator::new(Dimension::from_name(&a[0]).unwrap(), a[1].parse().unwrap());
+    let g = Generator::with_structures(
+        Dimension::from_name(&a[0]).unwrap(),
+        a[1].parse().unwrap(),
+        std::env::var("NOSTRUCT").is_err(),
+    );
     let n = |i: usize| a[i].parse::<i32>().unwrap();
     let (x, y, z, r) = (n(2), n(3), n(4), a.get(5).map_or(0, |v| v.parse().unwrap()));
     let (cx, cz) = (x >> 4, z >> 4);
