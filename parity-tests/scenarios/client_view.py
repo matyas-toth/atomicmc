@@ -23,7 +23,7 @@ def _run(ctx: ScenarioContext, steps: list[Step]) -> None:
     b.drain(0.1)
     va.take(), vb.take()
     for v in (va, vb):
-        v.center = (ctx.ox, ctx.oz)
+        v.center = (ctx.ox, ctx.oy, ctx.oz)
         v.assume("A", (ctx.ox + 0.5, ctx.oy, ctx.oz + 0.5))
         v.assume("B", (ctx.ox + 3.5, ctx.oy, ctx.oz + 3.5))
     for name, act, ticks in steps:

@@ -1,0 +1,121 @@
+{
+  "category": "machines",
+  "checks": {
+    "after_0_2t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 2174
+        },
+        "data get block ~-1 ~0 ~0 OutputSignal": [
+          "commands.data.block.query(159, 120, 0, 0)"
+        ],
+        "data get block ~0 ~-1 ~0 Items": [
+          "commands.data.block.invalid"
+        ],
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, y: 120, id: \"minecraft:chiseled_bookshelf\", x: 160, last_interacted_slot: 0, Items: [{Slot: 0b, id: \"minecraft:book\", count: 1}], components: {}})"
+        ],
+        "data get block ~0 ~1 ~0 Items": [
+          "commands.data.block.query(160, 121, 0, [{Slot: 0b, id: \"minecraft:stick\", count: 1}, {Slot: 1b, id: \"minecraft:book\", count: 2}, {Slot: 2b, id: \"minecraft:written_book\", count: 1}])"
+        ],
+        "events": []
+      }
+    },
+    "after_1_8t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "159,120,0": 9996,
+          "160,120,0": 2158
+        },
+        "data get block ~-1 ~0 ~0 OutputSignal": [
+          "commands.data.block.query(159, 120, 0, 1)"
+        ],
+        "data get block ~0 ~-1 ~0 Items": [
+          "commands.data.block.invalid"
+        ],
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, y: 120, id: \"minecraft:chiseled_bookshelf\", x: 160, last_interacted_slot: 1, Items: [{Slot: 0b, id: \"minecraft:book\", count: 1}, {Slot: 1b, id: \"minecraft:book\", count: 1}], components: {}})"
+        ],
+        "data get block ~0 ~1 ~0 Items": [
+          "commands.data.block.query(160, 121, 0, [{Slot: 0b, id: \"minecraft:stick\", count: 1}, {Slot: 1b, id: \"minecraft:book\", count: 1}, {Slot: 2b, id: \"minecraft:written_book\", count: 1}])"
+        ],
+        "events": []
+      }
+    },
+    "after_2_8t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 2150
+        },
+        "data get block ~-1 ~0 ~0 OutputSignal": [
+          "commands.data.block.query(159, 120, 0, 2)"
+        ],
+        "data get block ~0 ~-1 ~0 Items": [
+          "commands.data.block.invalid"
+        ],
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, y: 120, id: \"minecraft:chiseled_bookshelf\", x: 160, last_interacted_slot: 2, Items: [{Slot: 0b, id: \"minecraft:book\", count: 1}, {Slot: 1b, id: \"minecraft:book\", count: 1}, {Slot: 2b, id: \"minecraft:book\", count: 1}], components: {}})"
+        ],
+        "data get block ~0 ~1 ~0 Items": [
+          "commands.data.block.query(160, 121, 0, [{Slot: 0b, id: \"minecraft:stick\", count: 1}, {Slot: 2b, id: \"minecraft:written_book\", count: 1}])"
+        ],
+        "events": []
+      }
+    },
+    "after_3_10t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,119,0": 10034,
+          "160,120,0": 2182
+        },
+        "data get block ~-1 ~0 ~0 OutputSignal": [
+          "commands.data.block.query(159, 120, 0, 1)"
+        ],
+        "data get block ~0 ~-1 ~0 Items": [
+          "commands.data.block.query(160, 119, 0, [{Slot: 0b, id: \"minecraft:book\", count: 1}, {Slot: 1b, id: \"minecraft:written_book\", count: 1}])"
+        ],
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, y: 120, id: \"minecraft:chiseled_bookshelf\", x: 160, last_interacted_slot: 0, Items: [{Slot: 1b, id: \"minecraft:book\", count: 1}, {Slot: 2b, id: \"minecraft:book\", count: 1}], components: {}})"
+        ],
+        "data get block ~0 ~1 ~0 Items": [
+          "commands.data.block.query(160, 121, 0, [{Slot: 0b, id: \"minecraft:stick\", count: 1}])"
+        ],
+        "events": []
+      }
+    },
+    "after_4_40t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~-1 ~0 ~0 OutputSignal": [
+          "commands.data.block.query(159, 120, 0, 1)"
+        ],
+        "data get block ~0 ~-1 ~0 Items": [
+          "commands.data.block.query(160, 119, 0, [{Slot: 0b, id: \"minecraft:book\", count: 3}, {Slot: 1b, id: \"minecraft:written_book\", count: 1}])"
+        ],
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, y: 120, id: \"minecraft:chiseled_bookshelf\", x: 160, last_interacted_slot: 0, Items: [], components: {}})"
+        ],
+        "data get block ~0 ~1 ~0 Items": [
+          "commands.data.block.query(160, 121, 0, [{Slot: 0b, id: \"minecraft:stick\", count: 1}])"
+        ],
+        "events": []
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "1e295c393b68c13d7705b93141baf032789d2e17dc7def50af3aa0c9334b87ec",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T10:07:29.803792+00:00",
+  "scenario_id": "machine_hopper_bookshelf",
+  "scenario_sha256": "53b88f737a56c11623e362cbd7b2da9062505682285edc95ed19f4b910f1a9ac",
+  "schema_version": 1
+}

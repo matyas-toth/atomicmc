@@ -194,8 +194,8 @@ pub struct TenantWorld {
     /// Exact 0..=15 Comparator analog fullness signals for containers (Chest, Furnace, Hopper, Dispenser, ShulkerBox).
     /// Empty map costs 0 heap bytes until a container is populated!
     pub container_signals: FxHashMap<BlockPos, u8>,
-    /// How many players have a trapped chest open.
-    pub openers: FxHashMap<BlockPos, u8>,
+    /// Redstone power block entities give: open trapped chests, jukeboxes with a song.
+    pub emitted: FxHashMap<BlockPos, u8>,
     /// O(1) index of active Sculk Sensors in this world (0 heap bytes when empty!).
     pub sculk_sensors: FxHashSet<BlockPos>,
     /// Vanilla redstone engine state (scheduled block ticks, torch toggles, comparator
@@ -236,7 +236,7 @@ impl TenantWorld {
             dirty_deltas: Vec::new(),
             total_mutations: 0,
             container_signals: FxHashMap::default(),
-            openers: FxHashMap::default(),
+            emitted: FxHashMap::default(),
             sculk_sensors: FxHashSet::default(),
             vr: None,
             daylight_detectors: FxHashSet::default(),
@@ -331,12 +331,17 @@ impl TenantWorld {
         events
     }
 
-    /// `TrappedChestBlockEntity.signalOpenCount`
-    pub fn set_openers(&mut self, pos: BlockPos, n: u8, tick: u64, interner: &SectionInterner) -> WorldMutationEvents {
+    /// `ComparatorBlockEntity.getOutputSignal`
+    pub fn comparator_output(&self, pos: BlockPos) -> u8 {
+        self.vr.as_ref().and_then(|v| v.comparator_out.get(&pos)).copied().unwrap_or(0)
+    }
+
+    /// `TrappedChestBlockEntity.signalOpenCount` and jukeboxes that start or stop.
+    pub fn set_emitted(&mut self, pos: BlockPos, n: u8, tick: u64, interner: &SectionInterner) -> WorldMutationEvents {
         if n == 0 {
-            self.openers.remove(&pos);
+            self.emitted.remove(&pos);
         } else {
-            self.openers.insert(pos, n);
+            self.emitted.insert(pos, n);
         }
         let block = atomic_data::state_to_block_id(self.get_block(pos));
         self.redstone_action(tick, interner, |w, cx| {

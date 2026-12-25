@@ -44,6 +44,13 @@ pub struct MobExt {
     pub effects: crate::combat::ActiveEffects,
 }
 
+/// What mobs keep that most of them never need.
+#[derive(Debug, Clone, Default)]
+pub struct Keep {
+    /// Bogged without mushrooms, snow golem without its pumpkin.
+    pub sheared: bool,
+}
+
 pub struct WorldMob {
     pub entity_id: i32,
     pub uuid: Uuid,
@@ -63,6 +70,8 @@ pub struct WorldMob {
     pub anger_ticks: u16,
     pub anger_target: Option<i32>,
     pub love_ticks: u16,
+    /// State only some kinds have.
+    pub keep: Option<Box<Keep>>,
     /// `AbstractVillager.offers`
     pub offers: Option<Box<Vec<atomic_protocol::packets::MerchantOfferWire>>>,
     pub is_baby: bool,
@@ -127,6 +136,8 @@ pub struct VehicleEntity {
     pub passenger_eid: Option<i32>,
     /// Lazy 27-slot mobile container for ChestMinecart & HopperMinecart (0 heap bytes for Boat/Minecart!).
     pub container: Option<Box<[ItemStack; 27]>>,
+    /// Hopper minecarts stop collecting on a powered activator rail.
+    pub enabled: bool,
     pub phys: crate::vanilla::vehicle::VehiclePhys,
 }
 
@@ -195,6 +206,7 @@ impl WorldMob {
             anger_target: None,
             love_ticks: 0,
             offers: None,
+            keep: None,
             is_baby: false,
             extra,
             ext: None,
@@ -533,6 +545,16 @@ pub struct ArrowProjectile {
 }
 
 impl ArrowProjectile {
+    /// Entity type: the item decides between arrows.
+    pub fn type_name(&self) -> &'static str {
+        if self.kind.is_arrow_like() && self.kind.type_name() == "arrow" && !self.item.is_empty() {
+            if atomic_protocol::items::item_name(self.item.item_id) == "spectral_arrow" {
+                return "spectral_arrow";
+            }
+        }
+        self.kind.type_name()
+    }
+
     pub fn new(dimension: Dimension, kind: ProjectileKind, pos: [f64; 3], vel: [f64; 3], damage: f32) -> Self {
         ArrowProjectile {
             entity_id: 0,

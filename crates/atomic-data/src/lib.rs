@@ -15,6 +15,7 @@
 pub mod generated {
     pub mod block_class;
     pub mod block_entities;
+    pub mod data_components;
     pub mod block_states;
     pub mod collision;
     pub mod blocks;
@@ -27,6 +28,7 @@ pub mod generated {
 }
 
 pub use generated::block_class::{BlockClass, BLOCK_CLASS, CLASS_PARENT, FIRE_ODDS};
+pub use generated::data_components::DATA_COMPONENTS;
 pub use generated::block_entities::{BLOCK_ENTITY_BLOCKS, BLOCK_ENTITY_TYPES};
 pub use generated::blocks::{
     BLOCKS, BLOCK_LOOT_ENTRIES, BLOCK_NAMES, BLOCK_PLACEMENT, NUM_BLOCKS, NUM_BLOCK_STATES,

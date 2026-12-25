@@ -1,0 +1,68 @@
+{
+  "category": "machines",
+  "checks": {
+    "after_0_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, id: \"minecraft:hopper\", y: 120, x: 160, TransferCooldown: 8, Items: [{Slot: 0b, id: \"minecraft:dirt\", count: 20}], components: {}})"
+        ],
+        "data get block ~2 ~0 ~0 Items": [
+          "commands.data.block.query(162, 120, 0, [])"
+        ],
+        "events": []
+      }
+    },
+    "after_1_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, id: \"minecraft:hopper\", y: 120, x: 160, TransferCooldown: 7, Items: [{Slot: 0b, id: \"minecraft:dirt\", count: 20}], components: {}})"
+        ],
+        "data get block ~2 ~0 ~0 Items": [
+          "commands.data.block.query(162, 120, 0, [])"
+        ],
+        "events": []
+      }
+    },
+    "after_2_10t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, id: \"minecraft:hopper\", y: 120, x: 160, TransferCooldown: 5, Items: [{Slot: 0b, id: \"minecraft:dirt\", count: 20}, {Slot: 1b, id: \"minecraft:stone\", count: 60}], components: {}})"
+        ],
+        "data get block ~2 ~0 ~0 Items": [
+          "commands.data.block.query(162, 120, 0, [])"
+        ],
+        "events": []
+      }
+    },
+    "after_3_20t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, id: \"minecraft:hopper\", y: 120, x: 160, TransferCooldown: 0, Items: [{Slot: 0b, id: \"minecraft:dirt\", count: 20}, {Slot: 1b, id: \"minecraft:stone\", count: 60}], components: {}})"
+        ],
+        "data get block ~2 ~0 ~0 Items": [
+          "commands.data.block.query(162, 120, 0, [])"
+        ],
+        "events": []
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "4cf45cfb83d801e8d4d8dd635532b69c5ea691a362bd8bf981e6238870aba356",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T10:07:29.805799+00:00",
+  "scenario_id": "machine_hopper_items_on_top",
+  "scenario_sha256": "ec2bce7b21343cb3186a1bb07280373892de28d964efd555b78918f35f9352b4",
+  "schema_version": 1
+}

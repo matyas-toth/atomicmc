@@ -1,0 +1,68 @@
+{
+  "category": "machines",
+  "checks": {
+    "after_0_3t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 568,
+          "160,121,0": 10032
+        },
+        "data get block ~0 ~0 ~0 Items": [
+          "commands.data.block.query(160, 120, 0, [{Slot: 4b, id: \"minecraft:splash_potion\", count: 1}])"
+        ],
+        "events": [],
+        "execute as @e[type=!item,type=!player,distance=..40] run data get entity @s OnGround": [],
+        "execute as @e[type=item,distance=..40] run data get entity @s Item": []
+      }
+    },
+    "after_1_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0 Items": [
+          "commands.data.block.query(160, 120, 0, [])"
+        ],
+        "events": [
+          [
+            "level_event",
+            "000003ea00002800000000780000000000"
+          ],
+          [
+            "level_event",
+            "000007d000002800000000780000000500"
+          ]
+        ],
+        "execute as @e[type=!item,type=!player,distance=..40] run data get entity @s OnGround": [
+          "commands.data.entity.query(entity.minecraft.splash_potion, 0b)"
+        ],
+        "execute as @e[type=item,distance=..40] run data get entity @s Item": []
+      }
+    },
+    "after_2_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0 Items": [
+          "commands.data.block.query(160, 120, 0, [])"
+        ],
+        "events": [],
+        "execute as @e[type=!item,type=!player,distance=..40] run data get entity @s OnGround": [
+          "commands.data.entity.query(entity.minecraft.splash_potion, 0b)"
+        ],
+        "execute as @e[type=item,distance=..40] run data get entity @s Item": []
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "626c8b6fbbbfc16bade036fa37bd01713d825ab043aec6c8d2753d8cd3437ede",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T10:07:29.824842+00:00",
+  "scenario_id": "machine_dispenser_splash_potion",
+  "scenario_sha256": "b4bd586a9fe26b05f8329fd8764c6c0ea64aa1aa38c7aceb05977efe9f35d3f7",
+  "schema_version": 1
+}

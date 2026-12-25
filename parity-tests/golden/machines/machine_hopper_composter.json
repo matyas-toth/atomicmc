@@ -1,0 +1,151 @@
+{
+  "category": "machines",
+  "checks": {
+    "after_0_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 20433
+        },
+        "data get block ~0 ~-1 ~0 Items": [
+          "commands.data.block.query(160, 119, 0, [])"
+        ],
+        "data get block ~0 ~1 ~0 Items": [
+          "commands.data.block.query(160, 121, 0, [{Slot: 1b, id: \"minecraft:dirt\", count: 1}, {Slot: 2b, id: \"minecraft:pumpkin_pie\", count: 10}])"
+        ],
+        "events": [
+          [
+            "level_event",
+            "000005dc00002800000000780000000100"
+          ]
+        ]
+      }
+    },
+    "after_1_8t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 20434
+        },
+        "data get block ~0 ~-1 ~0 Items": [
+          "commands.data.block.query(160, 119, 0, [])"
+        ],
+        "data get block ~0 ~1 ~0 Items": [
+          "commands.data.block.query(160, 121, 0, [{Slot: 1b, id: \"minecraft:dirt\", count: 1}, {Slot: 2b, id: \"minecraft:pumpkin_pie\", count: 9}])"
+        ],
+        "events": [
+          [
+            "level_event",
+            "000005dc00002800000000780000000100"
+          ]
+        ]
+      }
+    },
+    "after_2_40t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 20439
+        },
+        "data get block ~0 ~-1 ~0 Items": [
+          "commands.data.block.query(160, 119, 0, [])"
+        ],
+        "data get block ~0 ~1 ~0 Items": [
+          "commands.data.block.query(160, 121, 0, [{Slot: 1b, id: \"minecraft:dirt\", count: 1}, {Slot: 2b, id: \"minecraft:pumpkin_pie\", count: 4}])"
+        ],
+        "events": [
+          [
+            "level_event",
+            "000005dc00002800000000780000000100"
+          ],
+          [
+            "level_event",
+            "000005dc00002800000000780000000100"
+          ],
+          [
+            "level_event",
+            "000005dc00002800000000780000000100"
+          ],
+          [
+            "level_event",
+            "000005dc00002800000000780000000100"
+          ],
+          [
+            "level_event",
+            "000005dc00002800000000780000000100"
+          ]
+        ]
+      }
+    },
+    "after_3_30t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 20434
+        },
+        "data get block ~0 ~-1 ~0 Items": [
+          "commands.data.block.query(160, 119, 0, [{Slot: 0b, id: \"minecraft:bone_meal\", count: 1}])"
+        ],
+        "data get block ~0 ~1 ~0 Items": [
+          "commands.data.block.query(160, 121, 0, [{Slot: 1b, id: \"minecraft:dirt\", count: 1}, {Slot: 2b, id: \"minecraft:pumpkin_pie\", count: 2}])"
+        ],
+        "events": [
+          [
+            "level_event",
+            "000005dc00002800000000780000000100"
+          ],
+          [
+            "level_event",
+            "000005dc00002800000000780000000100"
+          ],
+          [
+            "sound",
+            338,
+            4,
+            [
+              160.5,
+              120.5,
+              0.5
+            ],
+            1.0
+          ]
+        ]
+      }
+    },
+    "after_4_30t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 20436
+        },
+        "data get block ~0 ~-1 ~0 Items": [
+          "commands.data.block.query(160, 119, 0, [{Slot: 0b, id: \"minecraft:bone_meal\", count: 1}])"
+        ],
+        "data get block ~0 ~1 ~0 Items": [
+          "commands.data.block.query(160, 121, 0, [{Slot: 1b, id: \"minecraft:dirt\", count: 1}])"
+        ],
+        "events": [
+          [
+            "level_event",
+            "000005dc00002800000000780000000100"
+          ],
+          [
+            "level_event",
+            "000005dc00002800000000780000000100"
+          ]
+        ]
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "90b8207624a51f112265b5067427badc0f6d5576d6a8bb52487bfd35db3d0607",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T10:07:29.800279+00:00",
+  "scenario_id": "machine_hopper_composter",
+  "scenario_sha256": "5f3e567598a3bacd9241afe9e4068eb690e3b4c6d6e7a9751d8ef79f132d136d",
+  "schema_version": 1
+}

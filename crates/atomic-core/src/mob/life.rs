@@ -149,7 +149,7 @@ impl TenantRuntime {
         if fresh {
             m.invulnerable_ticks = 20;
         }
-        let (eid, dim) = (m.entity_id, m.dimension);
+        let eid = m.entity_id;
         m.last_damage = Some((dtype, now));
         // resolveMobResponsibleForDamage, resolvePlayerResponsibleForDamage
         if let Some((a, ..)) = attacker {
@@ -182,17 +182,13 @@ impl TenantRuntime {
             }
         }
         if fresh && !died {
-            let m = &g.mobs[idx];
-            let at = (m.x, m.y, m.z);
-            let kind = match dtype {
-                _ if is(tag::IS_DROWNING) && name == "player" => "hurt_drown",
-                _ => "hurt",
-            };
-            let pitch = if m.is_baby { 1.5 } else { 1.0 };
-            let source = if m.is_hostile() { 5 } else { 6 };
-            if !m.ext.as_ref().is_some_and(|e| e.silent) {
-                g.play_sound(dim, at, &format!("entity.{name}.{kind}"), source, 1.0, pitch, None, self.compression());
+            // Mob.playHurtSound
+            let m = &mut g.mobs[idx];
+            let d = m.def();
+            if let Some(a) = m.ai.as_mut() {
+                a.ambient_time = -super::sounds::interval(d.name, d.category);
             }
+            self.mob_sound(g, &g.mobs[idx], super::sounds::Kind::Hurt);
         }
         MobHurt { hurt: true, fresh, died }
     }
@@ -300,11 +296,7 @@ impl TenantRuntime {
                 }
             }
         }
-        if !dead.ext.as_ref().is_some_and(|e| e.silent) {
-            let source = if hostile { 5 } else { 6 };
-            let pitch = if dead.is_baby { 1.5 } else { 1.0 };
-            g.play_sound(dim, (at[0], at[1], at[2]), &format!("entity.{name}.death"), source, 1.0, pitch, None, comp);
-        }
+        self.mob_sound(g, &dead, super::sounds::Kind::Death);
         g.to_watchers(
             id,
             build_packet(play_cb::SET_ENTITY_DATA, comp, |w| {

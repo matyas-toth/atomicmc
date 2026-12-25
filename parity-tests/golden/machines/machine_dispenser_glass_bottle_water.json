@@ -1,0 +1,68 @@
+{
+  "category": "machines",
+  "checks": {
+    "after_0_3t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 568,
+          "160,121,0": 10032
+        },
+        "data get block ~0 ~0 ~0 Items": [
+          "commands.data.block.query(160, 120, 0, [{Slot: 4b, id: \"minecraft:glass_bottle\", count: 2}])"
+        ],
+        "events": [],
+        "execute as @e[type=!item,type=!player,distance=..40] run data get entity @s OnGround": [],
+        "execute as @e[type=item,distance=..40] run data get entity @s Item": []
+      }
+    },
+    "after_1_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0 Items": [
+          "commands.data.block.query(160, 120, 0, [{Slot: 0b, id: \"minecraft:potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:water\"}}}, {Slot: 4b, id: \"minecraft:glass_bottle\", count: 1}])"
+        ],
+        "events": [
+          [
+            "level_event",
+            "000003e800002800000000780000000000"
+          ],
+          [
+            "level_event",
+            "000007d000002800000000780000000500"
+          ]
+        ],
+        "execute as @e[type=!item,type=!player,distance=..40] run data get entity @s OnGround": [],
+        "execute as @e[type=item,distance=..40] run data get entity @s Item": []
+      }
+    },
+    "after_2_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "161,120,-1": 87,
+          "161,120,1": 87,
+          "162,120,0": 87
+        },
+        "data get block ~0 ~0 ~0 Items": [
+          "commands.data.block.query(160, 120, 0, [{Slot: 0b, id: \"minecraft:potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:water\"}}}, {Slot: 4b, id: \"minecraft:glass_bottle\", count: 1}])"
+        ],
+        "events": [],
+        "execute as @e[type=!item,type=!player,distance=..40] run data get entity @s OnGround": [],
+        "execute as @e[type=item,distance=..40] run data get entity @s Item": []
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "ca2ec4173af4ef78068e301145072396aaee7d689e1ea625f64d6a98aed7a6c8",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T10:07:29.863570+00:00",
+  "scenario_id": "machine_dispenser_glass_bottle_water",
+  "scenario_sha256": "a09a31307881ea5e843caaa670db9627dbf7159ee13e59134bedda42a34f85e5",
+  "schema_version": 1
+}

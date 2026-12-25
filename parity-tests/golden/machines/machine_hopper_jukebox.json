@@ -1,0 +1,105 @@
+{
+  "category": "machines",
+  "checks": {
+    "after_0_2t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 5994,
+          "160,121,0": 10039,
+          "161,120,0": 3904
+        },
+        "data get block ~-1 ~0 ~0 OutputSignal": [
+          "commands.data.block.query(159, 120, 0, 0)"
+        ],
+        "data get block ~0 ~-1 ~0 Items": [
+          "commands.data.block.invalid"
+        ],
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {ticks_since_song_started: 1L, z: 0, y: 120, id: \"minecraft:jukebox\", RecordItem: {id: \"minecraft:music_disc_11\", count: 1}, x: 160, components: {}})"
+        ],
+        "data get block ~0 ~1 ~0 Items": [
+          "commands.data.block.query(160, 121, 0, [{Slot: 0b, id: \"minecraft:dirt\", count: 1}, {Slot: 2b, id: \"minecraft:music_disc_13\", count: 1}])"
+        ],
+        "events": [
+          [
+            "level_event",
+            "000003f200002800000000780000000000"
+          ]
+        ]
+      }
+    },
+    "after_1_10t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "159,120,0": 9996
+        },
+        "data get block ~-1 ~0 ~0 OutputSignal": [
+          "commands.data.block.query(159, 120, 0, 11)"
+        ],
+        "data get block ~0 ~-1 ~0 Items": [
+          "commands.data.block.invalid"
+        ],
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {ticks_since_song_started: 11L, z: 0, y: 120, id: \"minecraft:jukebox\", RecordItem: {id: \"minecraft:music_disc_11\", count: 1}, x: 160, components: {}})"
+        ],
+        "data get block ~0 ~1 ~0 Items": [
+          "commands.data.block.query(160, 121, 0, [{Slot: 0b, id: \"minecraft:dirt\", count: 1}, {Slot: 2b, id: \"minecraft:music_disc_13\", count: 1}])"
+        ],
+        "events": []
+      }
+    },
+    "after_2_12t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,119,0": 10039
+        },
+        "data get block ~-1 ~0 ~0 OutputSignal": [
+          "commands.data.block.query(159, 120, 0, 11)"
+        ],
+        "data get block ~0 ~-1 ~0 Items": [
+          "commands.data.block.query(160, 119, 0, [])"
+        ],
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {ticks_since_song_started: 23L, z: 0, y: 120, id: \"minecraft:jukebox\", RecordItem: {id: \"minecraft:music_disc_11\", count: 1}, x: 160, components: {}})"
+        ],
+        "data get block ~0 ~1 ~0 Items": [
+          "commands.data.block.query(160, 121, 0, [{Slot: 0b, id: \"minecraft:dirt\", count: 1}, {Slot: 2b, id: \"minecraft:music_disc_13\", count: 1}])"
+        ],
+        "events": []
+      }
+    },
+    "after_3_20t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~-1 ~0 ~0 OutputSignal": [
+          "commands.data.block.query(159, 120, 0, 11)"
+        ],
+        "data get block ~0 ~-1 ~0 Items": [
+          "commands.data.block.query(160, 119, 0, [])"
+        ],
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {ticks_since_song_started: 43L, z: 0, y: 120, id: \"minecraft:jukebox\", RecordItem: {id: \"minecraft:music_disc_11\", count: 1}, x: 160, components: {}})"
+        ],
+        "data get block ~0 ~1 ~0 Items": [
+          "commands.data.block.query(160, 121, 0, [{Slot: 0b, id: \"minecraft:dirt\", count: 1}, {Slot: 2b, id: \"minecraft:music_disc_13\", count: 1}])"
+        ],
+        "events": []
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "bcb48621fa935f248d43bdeb6487b2c8b705874794c44c4eee8d5ec67d7b95cf",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T10:07:29.801785+00:00",
+  "scenario_id": "machine_hopper_jukebox",
+  "scenario_sha256": "3f6539bbbb0c3105dfa1bfff8d82523bb82cdd2d92543aa7de41034f298a6bbc",
+  "schema_version": 1
+}

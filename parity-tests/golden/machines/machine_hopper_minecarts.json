@@ -1,0 +1,85 @@
+{
+  "category": "machines",
+  "checks": {
+    "after_0_2t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~-1 ~0 Items": [
+          "commands.data.block.query(160, 119, 0, [{Slot: 0b, id: \"minecraft:dirt\", count: 1}])"
+        ],
+        "data get block ~3 ~1 ~0 Items": [
+          "commands.data.block.query(163, 121, 0, [{Slot: 0b, id: \"minecraft:stone\", count: 3}])"
+        ],
+        "data get block ~6 ~1 ~0 Items": [
+          "commands.data.block.query(166, 121, 0, [{Slot: 0b, id: \"minecraft:stone\", count: 1}])"
+        ],
+        "events": [],
+        "execute as @e[type=chest_minecart] run data get entity @s Items": [
+          "commands.data.entity.query(entity.minecraft.chest_minecart, [{Slot: 0b, id: \"minecraft:dirt\", count: 2}])",
+          "commands.data.entity.query(entity.minecraft.chest_minecart, [{Slot: 0b, id: \"minecraft:stone\", count: 1}])"
+        ],
+        "execute as @e[type=hopper_minecart] run data get entity @s Items": [
+          "commands.data.entity.query(entity.minecraft.hopper_minecart, [])"
+        ]
+      }
+    },
+    "after_1_8t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~-1 ~0 Items": [
+          "commands.data.block.query(160, 119, 0, [{Slot: 0b, id: \"minecraft:dirt\", count: 2}])"
+        ],
+        "data get block ~3 ~1 ~0 Items": [
+          "commands.data.block.query(163, 121, 0, [{Slot: 0b, id: \"minecraft:stone\", count: 3}])"
+        ],
+        "data get block ~6 ~1 ~0 Items": [
+          "commands.data.block.query(166, 121, 0, [])"
+        ],
+        "events": [],
+        "execute as @e[type=chest_minecart] run data get entity @s Items": [
+          "commands.data.entity.query(entity.minecraft.chest_minecart, [{Slot: 0b, id: \"minecraft:dirt\", count: 1}])",
+          "commands.data.entity.query(entity.minecraft.chest_minecart, [{Slot: 0b, id: \"minecraft:stone\", count: 2}])"
+        ],
+        "execute as @e[type=hopper_minecart] run data get entity @s Items": [
+          "commands.data.entity.query(entity.minecraft.hopper_minecart, [])"
+        ]
+      }
+    },
+    "after_2_30t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~-1 ~0 Items": [
+          "commands.data.block.query(160, 119, 0, [{Slot: 0b, id: \"minecraft:dirt\", count: 3}])"
+        ],
+        "data get block ~3 ~1 ~0 Items": [
+          "commands.data.block.query(163, 121, 0, [{Slot: 0b, id: \"minecraft:stone\", count: 3}])"
+        ],
+        "data get block ~6 ~1 ~0 Items": [
+          "commands.data.block.query(166, 121, 0, [])"
+        ],
+        "events": [],
+        "execute as @e[type=chest_minecart] run data get entity @s Items": [
+          "commands.data.entity.query(entity.minecraft.chest_minecart, [])",
+          "commands.data.entity.query(entity.minecraft.chest_minecart, [{Slot: 0b, id: \"minecraft:stone\", count: 2}])"
+        ],
+        "execute as @e[type=hopper_minecart] run data get entity @s Items": [
+          "commands.data.entity.query(entity.minecraft.hopper_minecart, [])"
+        ]
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "4a9aa17704451a1a842605761f94d11cd29a1e2008db646f43014062c6e0a079",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T10:07:29.806806+00:00",
+  "scenario_id": "machine_hopper_minecarts",
+  "scenario_sha256": "750d492da72ea4d14840bf732c0d32e90f6d9f2ca7bf132a1cdf52c0f5681578",
+  "schema_version": 1
+}

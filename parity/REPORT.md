@@ -1,6 +1,6 @@
 # AtomicMC vs PaperMC 1.21.8 Behavioral Parity Report
 
-- **Generated:** `2026-12-25T09:10:53.629158+00:00`
+- **Generated:** `2026-12-25T10:27:18.006276+00:00`
 - **Target:** `atomic`
 - **Reference Oracle:** `PaperMC 1.21.8` (`sha256:8de7c52c3b024035...`)
 - **Oracle Self-Test (Paper vs Paper):** `129/129` (`100.0%`, clean=True)
@@ -9,8 +9,8 @@
 
 | Metric | Passed | Failed | Total | Exact Match % |
 | --- | ---: | ---: | ---: | ---: |
-| **Overall (All Checks)** | 5382 | 8 | 5390 | **99.85%** |
-| Hand-Written Scenarios (309 total) | 1091 | 8 | 1099 | **99.27%** |
+| **Overall (All Checks)** | 5731 | 12 | 5743 | **99.79%** |
+| Hand-Written Scenarios (388 total) | 1440 | 12 | 1452 | **99.17%** |
 | Registry-Generated Checks | 4291 | 0 | 4291 | **100.00%** |
 
 ## Per-Category Breakdown
@@ -18,7 +18,7 @@
 | Category | Scenarios (Pass/Total) | Checks Passed | Checks Failed | Total Checks | Match % |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | `blocks` | 19/19 | 63 | 0 | 63 | **100.00%** |
-| `client_view` | 7/9 | 123 | 7 | 130 | **94.62%** |
+| `client_view` | 8/9 | 129 | 1 | 130 | **99.23%** |
 | `combat` | 29/29 | 99 | 0 | 99 | **100.00%** |
 | `command_output` | 15/15 | 240 | 0 | 240 | **100.00%** |
 | `commands` | 14/14 | 44 | 0 | 44 | **100.00%** |
@@ -35,6 +35,7 @@
 | `gen_recipes` | 24/24 | 1336 | 0 | 1336 | **100.00%** |
 | `inventory` | 18/18 | 43 | 0 | 43 | **100.00%** |
 | `loot` | 10/10 | 132 | 0 | 132 | **100.00%** |
+| `machines` | 75/79 | 343 | 10 | 353 | **97.17%** |
 | `mob_behavior` | 10/10 | 25 | 0 | 25 | **100.00%** |
 | `mob_physics` | 22/22 | 66 | 0 | 66 | **100.00%** |
 | `persistence` | 8/8 | 24 | 0 | 24 | **100.00%** |
@@ -51,10 +52,10 @@ Worldgen is reported as exact percentages (never collapsed to pass/fail).
 | `1` | `minecraft:overworld` | 4/4 | **99.97%** (393083/393216) | **100.00%** | **100.00%** | 0.00b | 4/4 |
 | `1` | `minecraft:the_nether` | 4/4 | **100.00%** (262144/262144) | **100.00%** | **100.00%** | 0.00b | 2/2 |
 | `1` | `minecraft:the_end` | 4/4 | **100.00%** (262144/262144) | **100.00%** | **100.00%** | 0.00b | 1/1 |
-| `42` | `minecraft:overworld` | 4/4 | **99.96%** (393049/393216) | **100.00%** | **100.00%** | 0.00b | 3/4 |
+| `42` | `minecraft:overworld` | 4/4 | **99.96%** (393049/393216) | **100.00%** | **100.00%** | 0.00b | 2/4 |
 | `42` | `minecraft:the_nether` | 4/4 | **99.98%** (262079/262144) | **100.00%** | **100.00%** | 0.00b | 1/2 |
 | `42` | `minecraft:the_end` | 4/4 | **100.00%** (262144/262144) | **100.00%** | **100.00%** | 0.00b | 1/1 |
-| `1337` | `minecraft:overworld` | 4/4 | **99.97%** (393091/393216) | **100.00%** | **99.90%** | 0.00b | 3/4 |
+| `1337` | `minecraft:overworld` | 4/4 | **99.97%** (393091/393216) | **100.00%** | **99.90%** | 0.00b | 2/4 |
 | `1337` | `minecraft:the_nether` | 4/4 | **100.00%** (262144/262144) | **100.00%** | **100.00%** | 0.00b | 1/2 |
 | `1337` | `minecraft:the_end` | 4/4 | **100.00%** (262144/262144) | **100.00%** | **100.00%** | 0.00b | 1/1 |
 | `42424242` | `minecraft:overworld` | 4/4 | **99.98%** (393145/393216) | **100.00%** | **99.41%** | 0.01b | 4/4 |
@@ -78,44 +79,68 @@ _None detected._
 - **Actual (atomic):** `"{\"self\": {\"attributes\": {\"B\": {\"0\": [0.0, [[\"minecraft:armor.helmet\", 3.0, 0]]], \"1\": [0.0, [[\"minecraft:armor.helmet\", 2.0, 0]]]}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_ev..."`
 - **Repro:** `python parity-tests/run.py --target atomic --compare --filter client_view_equipment`
 
-### 2. `worldgen` / `worldgen_seed_42424242_overworld` -> `worldgen_snapshot` (`worldgen`)
+### 2. `machines` / `machine_beacon` -> `after_1_1t` (`exact`)
+- **Diff:** `$.execute as @a run data get entity @s active_effects[0].id: len mismatch expected=1 actual=0`
+- **Expected (Paper 1.21.8):** `"{\"blocks\": {}, \"data get block ~0 ~2 ~0\": [\"commands.data.block.query(160, 122, 0, {Paper.Range: -1.0d, z: 0, y: 122, id: \\\"minecraft:beacon\\\", x: 160, primary_effect: \\\"minecraft:speed\\\", components: {}, Levels: 2})\"], \"events\": [[\"soun..."`
+- **Actual (atomic):** `"{\"blocks\": {}, \"data get block ~0 ~2 ~0\": [\"commands.data.block.query(160, 122, 0, {Paper.Range: -1.0d, z: 0, y: 122, id: \\\"minecraft:beacon\\\", x: 160, primary_effect: \\\"minecraft:speed\\\", components: {}, Levels: 2})\"], \"events\": [[\"soun..."`
+- **Repro:** `python parity-tests/run.py --target atomic --compare --filter machine_beacon`
+
+### 3. `worldgen` / `worldgen_seed_42424242_overworld` -> `worldgen_snapshot` (`worldgen`)
 - **Diff:** `blocks=99.98% biomes=100.00% heightmap=99.41% (MAE=0.01b)`
 - **Expected (Paper 1.21.8):** `"{\"chunks\": {\"-1,-1\": {\"biomes\": [14, 14, 14, 14, 14, 14, 14, 0, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 0, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 0, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14,..."`
 - **Actual (atomic):** `"{\"chunks\": {\"-1,-1\": {\"biomes\": [14, 14, 14, 14, 14, 14, 14, 0, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 0, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 0, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14,..."`
 - **Repro:** `python parity-tests/run.py --target atomic --compare --filter worldgen_seed_42424242_overworld`
 
-### 3. `client_view` / `client_view_effects` -> `glowing` (`exact`)
-- **Diff:** `$.self: key mismatch missing=[] extra=['blocks']`
-- **Expected (Paper 1.21.8):** `"{\"self\": {\"data\": {\"B\": {\"0\": \"0:40\", \"11\": \"8:01\"}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_event\": {\"action\": \"suggest_command\", \"command\": \"/tell OracleA\"}, \"hover_event\`
-- **Actual (atomic):** `"{\"self\": {\"blocks\": {\"169,57,2\": 88}, \"data\": {\"B\": {\"0\": \"0:40\", \"11\": \"8:01\"}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_event\": {\"action\": \"suggest_command\", \"command\": \"`
-- **Repro:** `python parity-tests/run.py --target atomic --compare --filter client_view_effects`
+### 4. `machines` / `machine_beacon` -> `after_2_80t` (`exact`)
+- **Diff:** `$.execute as @a run data get entity @s active_effects[0].id: len mismatch expected=1 actual=0`
+- **Expected (Paper 1.21.8):** `"{\"blocks\": {}, \"data get block ~0 ~2 ~0\": [\"commands.data.block.query(160, 122, 0, {Paper.Range: -1.0d, z: 0, y: 122, id: \\\"minecraft:beacon\\\", x: 160, primary_effect: \\\"minecraft:speed\\\", components: {}, Levels: 2})\"], \"events\": [[\"soun..."`
+- **Actual (atomic):** `"{\"blocks\": {}, \"data get block ~0 ~2 ~0\": [\"commands.data.block.query(160, 122, 0, {Paper.Range: -1.0d, z: 0, y: 122, id: \\\"minecraft:beacon\\\", x: 160, primary_effect: \\\"minecraft:speed\\\", components: {}, Levels: 2})\"], \"events\": [[\"soun..."`
+- **Repro:** `python parity-tests/run.py --target atomic --compare --filter machine_beacon`
 
-### 4. `client_view` / `client_view_effects` -> `health_boost` (`exact`)
-- **Diff:** `$.self: key mismatch missing=[] extra=['blocks']`
-- **Expected (Paper 1.21.8):** `"{\"self\": {\"attributes\": {\"B\": {\"19\": [28.0, []]}}, \"data\": {\"B\": {\"10\": \"18:[(20, -14331227), (20, -492253)]\"}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_event\": {\"action\": \"su...`
-- **Actual (atomic):** `"{\"self\": {\"attributes\": {\"B\": {\"19\": [28.0, []]}}, \"blocks\": {\"169,57,2\": 90}, \"data\": {\"B\": {\"10\": \"18:[(20, -14331227), (20, -492253)]\"}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"...`
-- **Repro:** `python parity-tests/run.py --target atomic --compare --filter client_view_effects`
+### 5. `machines` / `machine_beacon` -> `after_3_80t` (`exact`)
+- **Diff:** `$.execute as @a run data get entity @s active_effects[0].id: len mismatch expected=1 actual=0`
+- **Expected (Paper 1.21.8):** `"{\"blocks\": {}, \"data get block ~0 ~2 ~0\": [\"commands.data.block.query(160, 122, 0, {Paper.Range: -1.0d, z: 0, y: 122, id: \\\"minecraft:beacon\\\", x: 160, primary_effect: \\\"minecraft:speed\\\", components: {}, Levels: 2})\"], \"events\": [[\"soun..."`
+- **Actual (atomic):** `"{\"blocks\": {}, \"data get block ~0 ~2 ~0\": [\"commands.data.block.query(160, 122, 0, {Paper.Range: -1.0d, z: 0, y: 122, id: \\\"minecraft:beacon\\\", x: 160, primary_effect: \\\"minecraft:speed\\\", components: {}, Levels: 2})\"], \"events\": [[\"soun..."`
+- **Repro:** `python parity-tests/run.py --target atomic --compare --filter machine_beacon`
 
-### 5. `client_view` / `client_view_effects` -> `hidden_particles` (`exact`)
-- **Diff:** `$.self: key mismatch missing=[] extra=['blocks']`
-- **Expected (Paper 1.21.8):** `"{\"self\": {\"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_event\": {\"action\": \"suggest_command\", \"command\": \"/tell OracleA\"}, \"hover_event\": {\"action\": \"show_entity\", \"id\": \"minecraft:...`
-- **Actual (atomic):** `"{\"self\": {\"blocks\": {\"169,57,3\": 87, \"169,58,2\": 0}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_event\": {\"action\": \"suggest_command\", \"command\": \"/tell OracleA\"}, \"hover_event\": ..."`
-- **Repro:** `python parity-tests/run.py --target atomic --compare --filter client_view_effects`
+### 6. `machines` / `machine_beacon` -> `after_4_30t` (`exact`)
+- **Diff:** `$.execute as @a run data get entity @s active_effects[0].id: len mismatch expected=1 actual=0`
+- **Expected (Paper 1.21.8):** `"{\"blocks\": {\"160,125,0\": 1}, \"data get block ~0 ~2 ~0\": [\"commands.data.block.query(160, 122, 0, {Paper.Range: -1.0d, z: 0, y: 122, id: \\\"minecraft:beacon\\\", x: 160, primary_effect: \\\"minecraft:speed\\\", components: {}, Levels: 2})\"], \"ev..."`
+- **Actual (atomic):** `"{\"blocks\": {\"160,125,0\": 1}, \"data get block ~0 ~2 ~0\": [\"commands.data.block.query(160, 122, 0, {Paper.Range: -1.0d, z: 0, y: 122, id: \\\"minecraft:beacon\\\", x: 160, primary_effect: \\\"minecraft:speed\\\", components: {}, Levels: 2})\"], \"ev..."`
+- **Repro:** `python parity-tests/run.py --target atomic --compare --filter machine_beacon`
 
-### 6. `client_view` / `client_view_effects` -> `invisible` (`exact`)
-- **Diff:** `$.self: key mismatch missing=[] extra=['blocks']`
-- **Expected (Paper 1.21.8):** `"{\"self\": {\"data\": {\"B\": {\"0\": \"0:60\"}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_event\": {\"action\": \"suggest_command\", \"command\": \"/tell OracleA\"}, \"hover_event\": {\"action\": \"`
-- **Actual (atomic):** `"{\"self\": {\"blocks\": {\"169,57,3\": 89}, \"data\": {\"B\": {\"0\": \"0:60\"}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_event\": {\"action\": \"suggest_command\", \"command\": \"/tell OracleA\"}, `
-- **Repro:** `python parity-tests/run.py --target atomic --compare --filter client_view_effects`
+### 7. `machines` / `machine_beacon` -> `after_7_80t` (`exact`)
+- **Diff:** `$.execute as @a run data get entity @s active_effects[0].id: len mismatch expected=1 actual=0`
+- **Expected (Paper 1.21.8):** `"{\"blocks\": {}, \"data get block ~0 ~2 ~0\": [\"commands.data.block.query(160, 122, 0, {Paper.Range: -1.0d, z: 0, y: 122, id: \\\"minecraft:beacon\\\", x: 160, primary_effect: \\\"minecraft:speed\\\", components: {}, Levels: 2})\"], \"events\": [[\"soun..."`
+- **Actual (atomic):** `"{\"blocks\": {}, \"data get block ~0 ~2 ~0\": [\"commands.data.block.query(160, 122, 0, {Paper.Range: -1.0d, z: 0, y: 122, id: \\\"minecraft:beacon\\\", x: 160, primary_effect: \\\"minecraft:speed\\\", components: {}, Levels: 2})\"], \"events\": [[\"soun..."`
+- **Repro:** `python parity-tests/run.py --target atomic --compare --filter machine_beacon`
 
-### 7. `client_view` / `client_view_effects` -> `speed` (`exact`)
-- **Diff:** `$.self: key mismatch missing=[] extra=['blocks']`
-- **Expected (Paper 1.21.8):** `"{\"self\": {\"attributes\": {\"B\": {\"22\": [0.1, [[\"minecraft:effect.speed\", 0.4, 2]]]}}, \"data\": {\"B\": {\"10\": \"18:[(20, -13374465)]\"}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.admin\", \"with\": [{\"click_even..."`
-- **Actual (atomic):** `"{\"self\": {\"attributes\": {\"B\": {\"22\": [0.1, [[\"minecraft:effect.speed\", 0.4, 2]]]}}, \"blocks\": {\"169,58,2\": 93}, \"data\": {\"B\": {\"10\": \"18:[(20, -13374465)]\"}}, \"events\": [[\"chat\", {\"color\": \"gray\", \"italic\": \"1\", \"translate\": \"chat.type.a..."`
-- **Repro:** `python parity-tests/run.py --target atomic --compare --filter client_view_effects`
+### 8. `machines` / `machine_dispenser_firework` -> `after_1_1t` (`exact`)
+- **Diff:** `$.events: len mismatch expected=3 actual=2`
+- **Expected (Paper 1.21.8):** `"{\"blocks\": {}, \"data get block ~0 ~0 ~0 Items\": [\"commands.data.block.query(160, 120, 0, [])\"], \"events\": [[\"level_event\", \"000003ec00002800000000780000000000\"], [\"level_event\", \"000007d000002800000000780000000500\"], [\"sound\", 549, 8, [1..."`
+- **Actual (atomic):** `"{\"blocks\": {}, \"data get block ~0 ~0 ~0 Items\": [\"commands.data.block.query(160, 120, 0, [])\"], \"events\": [[\"level_event\", \"000003ec00002800000000780000000000\"], [\"level_event\", \"000007d000002800000000780000000500\"]], \"execute as @e[type..."`
+- **Repro:** `python parity-tests/run.py --target atomic --compare --filter machine_dispenser_firework`
 
-### 8. `client_view` / `client_view_effects` -> `weaker_but_longer` (`exact`)
-- **Diff:** `$.self: key mismatch missing=[] extra=['blocks']`
-- **Expected (Paper 1.21.8):** `{"self": {"events": []}, "watcher": {"events": [["chat", {"color": "red", "extra": [{"translate": "commands.effect.give.failed"}], "text": ""}, false]]}}`
-- **Actual (atomic):** `{"self": {"blocks": {"169,58,3": 0}, "events": []}, "watcher": {"blocks": {"169,58,3": 0}, "events": [["chat", {"color": "red", "extra": [{"translate": "commands.effect.give.failed"}], "text": ""}, false]]}}`
-- **Repro:** `python parity-tests/run.py --target atomic --compare --filter client_view_effects`
+### 9. `machines` / `machine_dispenser_armor_stand` -> `after_2_1t` (`exact`)
+- **Diff:** `$.execute as @e[type=!item,type=!player,distance=..40] run data get entity @s OnGround[0]: expected='commands.data.entity.query(entity.minecraft.armor_stand, 1b)' actual='commands.data.entity.query(entity.minecraft.armor_stand, 0b)'`
+- **Expected (Paper 1.21.8):** `"{\"blocks\": {}, \"data get block ~0 ~0 ~0 Items\": [\"commands.data.block.query(160, 120, 0, [])\"], \"events\": [], \"execute as @e[type=!item,type=!player,distance=..40] run data get entity @s OnGround\": [\"commands.data.entity.query(entity.min..."`
+- **Actual (atomic):** `"{\"blocks\": {}, \"data get block ~0 ~0 ~0 Items\": [\"commands.data.block.query(160, 120, 0, [])\"], \"events\": [], \"execute as @e[type=!item,type=!player,distance=..40] run data get entity @s OnGround\": [\"commands.data.entity.query(entity.min..."`
+- **Repro:** `python parity-tests/run.py --target atomic --compare --filter machine_dispenser_armor_stand`
+
+### 10. `machines` / `machine_dispenser_helmet_stand` -> `after_0_3t` (`exact`)
+- **Diff:** `$.execute as @e[type=!item,type=!player,distance=..40] run data get entity @s OnGround[0]: expected='commands.data.entity.query(entity.minecraft.armor_stand, 1b)' actual='commands.data.entity.query(entity.minecraft.armor_stand, 0b)'`
+- **Expected (Paper 1.21.8):** `"{\"blocks\": {\"160,120,0\": 568, \"160,121,0\": 10032}, \"data get block ~0 ~0 ~0 Items\": [\"commands.data.block.query(160, 120, 0, [{Slot: 4b, id: \\\"minecraft:diamond_helmet\\\", count: 1}])\"], \"events\": [], \"execute as @e[type=!item,type=!playe..."`
+- **Actual (atomic):** `"{\"blocks\": {\"160,120,0\": 568, \"160,121,0\": 10032}, \"data get block ~0 ~0 ~0 Items\": [\"commands.data.block.query(160, 120, 0, [{Slot: 4b, id: \\\"minecraft:diamond_helmet\\\", count: 1}])\"], \"events\": [], \"execute as @e[type=!item,type=!playe..."`
+- **Repro:** `python parity-tests/run.py --target atomic --compare --filter machine_dispenser_helmet_stand`
+
+### 11. `machines` / `machine_dispenser_helmet_stand` -> `after_1_1t` (`exact`)
+- **Diff:** `$.events: len mismatch expected=3 actual=2`
+- **Expected (Paper 1.21.8):** `"{\"blocks\": {}, \"data get block ~0 ~0 ~0 Items\": [\"commands.data.block.query(160, 120, 0, [])\"], \"events\": [[\"level_event\", \"000003e800002800000000780000000000\"], [\"level_event\", \"000007d000002800000000780000000500\"], [\"sound\", 69, 6, [16..."`
+- **Actual (atomic):** `"{\"blocks\": {}, \"data get block ~0 ~0 ~0 Items\": [\"commands.data.block.query(160, 120, 0, [])\"], \"events\": [[\"level_event\", \"000003e800002800000000780000000000\"], [\"level_event\", \"000007d000002800000000780000000500\"]], \"execute as @e[type..."`
+- **Repro:** `python parity-tests/run.py --target atomic --compare --filter machine_dispenser_helmet_stand`
+
+### 12. `machines` / `machine_dispenser_helmet_stand` -> `after_2_1t` (`exact`)
+- **Diff:** `$.execute as @e[type=!item,type=!player,distance=..40] run data get entity @s OnGround[0]: expected='commands.data.entity.query(entity.minecraft.armor_stand, 1b)' actual='commands.data.entity.query(entity.minecraft.armor_stand, 0b)'`
+- **Expected (Paper 1.21.8):** `"{\"blocks\": {}, \"data get block ~0 ~0 ~0 Items\": [\"commands.data.block.query(160, 120, 0, [])\"], \"events\": [], \"execute as @e[type=!item,type=!player,distance=..40] run data get entity @s OnGround\": [\"commands.data.entity.query(entity.min..."`
+- **Actual (atomic):** `"{\"blocks\": {}, \"data get block ~0 ~0 ~0 Items\": [\"commands.data.block.query(160, 120, 0, [])\"], \"events\": [], \"execute as @e[type=!item,type=!player,distance=..40] run data get entity @s OnGround\": [\"commands.data.entity.query(entity.min..."`
+- **Repro:** `python parity-tests/run.py --target atomic --compare --filter machine_dispenser_helmet_stand`

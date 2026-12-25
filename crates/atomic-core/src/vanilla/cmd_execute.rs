@@ -86,16 +86,19 @@ impl TenantRuntime {
                         fail_syntax(self, g, "command.unknown.command");
                         return;
                     }
-                    let saved = g.exec_source;
+                    let saved = (g.exec_source, g.quiet);
+                    // Only a source that was not forked hears about failures.
+                    g.quiet |= a[..i].iter().any(|w| matches!(*w, "as" | "at" | "if" | "unless" | "on" | "summon"));
                     for ctx in ctxs {
                         g.exec_source = Some(ctx);
                         if !self.vanilla_command(g, src_eid, &sub, interner) {
+                            g.quiet = saved.1;
                             let cursor = line.len().saturating_sub(sub.len());
                             self.cmd_failure(g, src_eid, syntax_error(Text::tr("command.unknown.command", vec![]), line, cursor));
                             break;
                         }
                     }
-                    g.exec_source = saved;
+                    (g.exec_source, g.quiet) = saved;
                     return;
                 }
                 "as" | "at" => {

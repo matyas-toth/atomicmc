@@ -1,0 +1,128 @@
+{
+  "category": "machines",
+  "checks": {
+    "after_0_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0 Items": [
+          "commands.data.block.query(160, 120, 0, [{Slot: 0b, id: \"minecraft:stone\", count: 1}])"
+        ],
+        "data get block ~0 ~1 ~0 Items": [
+          "commands.data.block.query(160, 121, 0, [{Slot: 26b, id: \"minecraft:dirt\", count: 3}])"
+        ],
+        "data get block ~1 ~1 ~0 Items": [
+          "commands.data.block.query(161, 121, 0, [{Slot: 0b, id: \"minecraft:stone\", count: 1}])"
+        ],
+        "data get block ~3 ~1 ~-1 OutputSignal": [
+          "commands.data.block.invalid"
+        ],
+        "data get block ~3 ~1 ~0 Items": [
+          "commands.data.block.query(163, 121, 0, [])"
+        ],
+        "data get block ~4 ~1 ~-1 OutputSignal": [
+          "commands.data.block.invalid"
+        ],
+        "data get block ~4 ~1 ~0 Items": [
+          "commands.data.block.query(164, 121, 0, [{Slot: 0b, id: \"minecraft:cobblestone\", count: 1}])"
+        ],
+        "events": []
+      }
+    },
+    "after_1_8t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0 Items": [
+          "commands.data.block.query(160, 120, 0, [{Slot: 0b, id: \"minecraft:stone\", count: 2}])"
+        ],
+        "data get block ~0 ~1 ~0 Items": [
+          "commands.data.block.query(160, 121, 0, [{Slot: 26b, id: \"minecraft:dirt\", count: 3}])"
+        ],
+        "data get block ~1 ~1 ~0 Items": [
+          "commands.data.block.query(161, 121, 0, [])"
+        ],
+        "data get block ~3 ~1 ~-1 OutputSignal": [
+          "commands.data.block.invalid"
+        ],
+        "data get block ~3 ~1 ~0 Items": [
+          "commands.data.block.query(163, 121, 0, [])"
+        ],
+        "data get block ~4 ~1 ~-1 OutputSignal": [
+          "commands.data.block.invalid"
+        ],
+        "data get block ~4 ~1 ~0 Items": [
+          "commands.data.block.query(164, 121, 0, [{Slot: 0b, id: \"minecraft:cobblestone\", count: 2}])"
+        ],
+        "events": []
+      }
+    },
+    "after_2_8t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0 Items": [
+          "commands.data.block.query(160, 120, 0, [{Slot: 0b, id: \"minecraft:stone\", count: 2}, {Slot: 1b, id: \"minecraft:dirt\", count: 1}])"
+        ],
+        "data get block ~0 ~1 ~0 Items": [
+          "commands.data.block.query(160, 121, 0, [{Slot: 26b, id: \"minecraft:dirt\", count: 2}])"
+        ],
+        "data get block ~1 ~1 ~0 Items": [
+          "commands.data.block.query(161, 121, 0, [])"
+        ],
+        "data get block ~3 ~1 ~-1 OutputSignal": [
+          "commands.data.block.invalid"
+        ],
+        "data get block ~3 ~1 ~0 Items": [
+          "commands.data.block.query(163, 121, 0, [])"
+        ],
+        "data get block ~4 ~1 ~-1 OutputSignal": [
+          "commands.data.block.invalid"
+        ],
+        "data get block ~4 ~1 ~0 Items": [
+          "commands.data.block.query(164, 121, 0, [{Slot: 0b, id: \"minecraft:cobblestone\", count: 3}])"
+        ],
+        "events": []
+      }
+    },
+    "after_3_16t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0 Items": [
+          "commands.data.block.query(160, 120, 0, [{Slot: 0b, id: \"minecraft:stone\", count: 2}, {Slot: 1b, id: \"minecraft:dirt\", count: 3}])"
+        ],
+        "data get block ~0 ~1 ~0 Items": [
+          "commands.data.block.query(160, 121, 0, [])"
+        ],
+        "data get block ~1 ~1 ~0 Items": [
+          "commands.data.block.query(161, 121, 0, [])"
+        ],
+        "data get block ~3 ~1 ~-1 OutputSignal": [
+          "commands.data.block.invalid"
+        ],
+        "data get block ~3 ~1 ~0 Items": [
+          "commands.data.block.query(163, 121, 0, [])"
+        ],
+        "data get block ~4 ~1 ~-1 OutputSignal": [
+          "commands.data.block.invalid"
+        ],
+        "data get block ~4 ~1 ~0 Items": [
+          "commands.data.block.query(164, 121, 0, [{Slot: 0b, id: \"minecraft:cobblestone\", count: 3}])"
+        ],
+        "events": []
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "b483d7f3acd969da5e42095b95fb1571c40602d6445eaba49f074edca8452241",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T10:07:29.797283+00:00",
+  "scenario_id": "machine_hopper_double_chest",
+  "scenario_sha256": "9f7c7cac45e46f4031cbc605145f19b0a2f6797008ab6a2de47e9ac830c947f5",
+  "schema_version": 1
+}

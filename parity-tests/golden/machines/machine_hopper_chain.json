@@ -1,0 +1,187 @@
+{
+  "category": "machines",
+  "checks": {
+    "after_0_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~1 ~0": [
+          "commands.data.block.query(160, 121, 0, {z: 0, id: \"minecraft:hopper\", y: 121, x: 160, TransferCooldown: 8, Items: [{Slot: 0b, id: \"minecraft:cobblestone\", count: 1}], components: {}})"
+        ],
+        "data get block ~0 ~2 ~0 Items": [
+          "commands.data.block.query(160, 122, 0, [{Slot: 0b, id: \"minecraft:cobblestone\", count: 4}, {Slot: 3b, id: \"minecraft:dirt\", count: 2}])"
+        ],
+        "data get block ~1 ~0 ~0 Items": [
+          "commands.data.block.query(161, 120, 0, [])"
+        ],
+        "data get block ~1 ~1 ~0": [
+          "commands.data.block.query(161, 121, 0, {z: 0, id: \"minecraft:hopper\", y: 121, x: 161, TransferCooldown: 0, Items: [], components: {}})"
+        ],
+        "events": []
+      }
+    },
+    "after_1_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~1 ~0": [
+          "commands.data.block.query(160, 121, 0, {z: 0, id: \"minecraft:hopper\", y: 121, x: 160, TransferCooldown: 7, Items: [{Slot: 0b, id: \"minecraft:cobblestone\", count: 1}], components: {}})"
+        ],
+        "data get block ~0 ~2 ~0 Items": [
+          "commands.data.block.query(160, 122, 0, [{Slot: 0b, id: \"minecraft:cobblestone\", count: 4}, {Slot: 3b, id: \"minecraft:dirt\", count: 2}])"
+        ],
+        "data get block ~1 ~0 ~0 Items": [
+          "commands.data.block.query(161, 120, 0, [])"
+        ],
+        "data get block ~1 ~1 ~0": [
+          "commands.data.block.query(161, 121, 0, {z: 0, id: \"minecraft:hopper\", y: 121, x: 161, TransferCooldown: 0, Items: [], components: {}})"
+        ],
+        "events": []
+      }
+    },
+    "after_2_6t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~1 ~0": [
+          "commands.data.block.query(160, 121, 0, {z: 0, id: \"minecraft:hopper\", y: 121, x: 160, TransferCooldown: 1, Items: [{Slot: 0b, id: \"minecraft:cobblestone\", count: 1}], components: {}})"
+        ],
+        "data get block ~0 ~2 ~0 Items": [
+          "commands.data.block.query(160, 122, 0, [{Slot: 0b, id: \"minecraft:cobblestone\", count: 4}, {Slot: 3b, id: \"minecraft:dirt\", count: 2}])"
+        ],
+        "data get block ~1 ~0 ~0 Items": [
+          "commands.data.block.query(161, 120, 0, [])"
+        ],
+        "data get block ~1 ~1 ~0": [
+          "commands.data.block.query(161, 121, 0, {z: 0, id: \"minecraft:hopper\", y: 121, x: 161, TransferCooldown: 0, Items: [], components: {}})"
+        ],
+        "events": []
+      }
+    },
+    "after_3_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~1 ~0": [
+          "commands.data.block.query(160, 121, 0, {z: 0, id: \"minecraft:hopper\", y: 121, x: 160, TransferCooldown: 8, Items: [{Slot: 0b, id: \"minecraft:cobblestone\", count: 1}], components: {}})"
+        ],
+        "data get block ~0 ~2 ~0 Items": [
+          "commands.data.block.query(160, 122, 0, [{Slot: 0b, id: \"minecraft:cobblestone\", count: 3}, {Slot: 3b, id: \"minecraft:dirt\", count: 2}])"
+        ],
+        "data get block ~1 ~0 ~0 Items": [
+          "commands.data.block.query(161, 120, 0, [])"
+        ],
+        "data get block ~1 ~1 ~0": [
+          "commands.data.block.query(161, 121, 0, {z: 0, id: \"minecraft:hopper\", y: 121, x: 161, TransferCooldown: 7, Items: [{Slot: 0b, id: \"minecraft:cobblestone\", count: 1}], components: {}})"
+        ],
+        "events": []
+      }
+    },
+    "after_4_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~1 ~0": [
+          "commands.data.block.query(160, 121, 0, {z: 0, id: \"minecraft:hopper\", y: 121, x: 160, TransferCooldown: 7, Items: [{Slot: 0b, id: \"minecraft:cobblestone\", count: 1}], components: {}})"
+        ],
+        "data get block ~0 ~2 ~0 Items": [
+          "commands.data.block.query(160, 122, 0, [{Slot: 0b, id: \"minecraft:cobblestone\", count: 3}, {Slot: 3b, id: \"minecraft:dirt\", count: 2}])"
+        ],
+        "data get block ~1 ~0 ~0 Items": [
+          "commands.data.block.query(161, 120, 0, [])"
+        ],
+        "data get block ~1 ~1 ~0": [
+          "commands.data.block.query(161, 121, 0, {z: 0, id: \"minecraft:hopper\", y: 121, x: 161, TransferCooldown: 6, Items: [{Slot: 0b, id: \"minecraft:cobblestone\", count: 1}], components: {}})"
+        ],
+        "events": []
+      }
+    },
+    "after_5_7t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~1 ~0": [
+          "commands.data.block.query(160, 121, 0, {z: 0, id: \"minecraft:hopper\", y: 121, x: 160, TransferCooldown: 8, Items: [{Slot: 0b, id: \"minecraft:cobblestone\", count: 1}], components: {}})"
+        ],
+        "data get block ~0 ~2 ~0 Items": [
+          "commands.data.block.query(160, 122, 0, [{Slot: 0b, id: \"minecraft:cobblestone\", count: 2}, {Slot: 3b, id: \"minecraft:dirt\", count: 2}])"
+        ],
+        "data get block ~1 ~0 ~0 Items": [
+          "commands.data.block.query(161, 120, 0, [{Slot: 0b, id: \"minecraft:cobblestone\", count: 1}])"
+        ],
+        "data get block ~1 ~1 ~0": [
+          "commands.data.block.query(161, 121, 0, {z: 0, id: \"minecraft:hopper\", y: 121, x: 161, TransferCooldown: 7, Items: [{Slot: 0b, id: \"minecraft:cobblestone\", count: 1}], components: {}})"
+        ],
+        "events": []
+      }
+    },
+    "after_6_8t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~1 ~0": [
+          "commands.data.block.query(160, 121, 0, {z: 0, id: \"minecraft:hopper\", y: 121, x: 160, TransferCooldown: 8, Items: [{Slot: 0b, id: \"minecraft:cobblestone\", count: 1}], components: {}})"
+        ],
+        "data get block ~0 ~2 ~0 Items": [
+          "commands.data.block.query(160, 122, 0, [{Slot: 0b, id: \"minecraft:cobblestone\", count: 1}, {Slot: 3b, id: \"minecraft:dirt\", count: 2}])"
+        ],
+        "data get block ~1 ~0 ~0 Items": [
+          "commands.data.block.query(161, 120, 0, [{Slot: 0b, id: \"minecraft:cobblestone\", count: 2}])"
+        ],
+        "data get block ~1 ~1 ~0": [
+          "commands.data.block.query(161, 121, 0, {z: 0, id: \"minecraft:hopper\", y: 121, x: 161, TransferCooldown: 7, Items: [{Slot: 0b, id: \"minecraft:cobblestone\", count: 1}], components: {}})"
+        ],
+        "events": []
+      }
+    },
+    "after_7_30t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~1 ~0": [
+          "commands.data.block.query(160, 121, 0, {z: 0, id: \"minecraft:hopper\", y: 121, x: 160, TransferCooldown: 2, Items: [{Slot: 0b, id: \"minecraft:dirt\", count: 1}], components: {}})"
+        ],
+        "data get block ~0 ~2 ~0 Items": [
+          "commands.data.block.query(160, 122, 0, [])"
+        ],
+        "data get block ~1 ~0 ~0 Items": [
+          "commands.data.block.query(161, 120, 0, [{Slot: 0b, id: \"minecraft:cobblestone\", count: 5}])"
+        ],
+        "data get block ~1 ~1 ~0": [
+          "commands.data.block.query(161, 121, 0, {z: 0, id: \"minecraft:hopper\", y: 121, x: 161, TransferCooldown: 1, Items: [{Slot: 0b, id: \"minecraft:dirt\", count: 1}], components: {}})"
+        ],
+        "events": []
+      }
+    },
+    "after_8_30t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~1 ~0": [
+          "commands.data.block.query(160, 121, 0, {z: 0, id: \"minecraft:hopper\", y: 121, x: 160, TransferCooldown: 0, Items: [], components: {}})"
+        ],
+        "data get block ~0 ~2 ~0 Items": [
+          "commands.data.block.query(160, 122, 0, [])"
+        ],
+        "data get block ~1 ~0 ~0 Items": [
+          "commands.data.block.query(161, 120, 0, [{Slot: 0b, id: \"minecraft:cobblestone\", count: 5}, {Slot: 1b, id: \"minecraft:dirt\", count: 2}])"
+        ],
+        "data get block ~1 ~1 ~0": [
+          "commands.data.block.query(161, 121, 0, {z: 0, id: \"minecraft:hopper\", y: 121, x: 161, TransferCooldown: 0, Items: [], components: {}})"
+        ],
+        "events": []
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "acfea6ea863dac52af9a3970ecea8983edea9f628657f12f394ca25b9fc123a2",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T10:07:29.795280+00:00",
+  "scenario_id": "machine_hopper_chain",
+  "scenario_sha256": "0044a64ec035d3d776732a3b62dd3f97ea39c648592cde1e82e8ddfbfc05489f",
+  "schema_version": 1
+}

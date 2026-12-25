@@ -8,7 +8,7 @@ use super::args::{parse_block_pos, Source};
 use super::cmd_entity::Want;
 use super::commands::syntax_error;
 use super::nbt::{Compound, SnbtParser, Tag};
-use super::selector::{item_description_id, EntityKind};
+use super::selector::EntityKind;
 use crate::inventory::BlockEntityState;
 use crate::tenant::{TenantInner, TenantRuntime};
 
@@ -60,6 +60,27 @@ pub fn apply_components(stack: &mut ItemStack, comps: &Compound) -> Result<(), S
                 };
                 stack.set_dyed_color(rgb.map(|x| x as u32));
             }
+            "container" => {
+                let Tag::List(l) = v else { return Err("container must be a list".into()) };
+                let items = l.iter().filter_map(Tag::as_compound).filter_map(|c| {
+                    let s = super::cmd_data::item_from_nbt(c.get("item")?.as_compound()?)?;
+                    Some((c.get("slot")?.as_f64()? as u8, s.item_id, s.count, s.damage, s.potion_id, s.enchant_bits))
+                });
+                let items = items.collect();
+                stack.modify_extra(|e| e.container_items = items);
+            }
+            "suspicious_stew_effects" => {
+                let Tag::List(l) = v else { return Err("stew effects must be a list".into()) };
+                let effects = l.iter().filter_map(Tag::as_compound).filter_map(|c| {
+                    let n = c.get("id")?.as_str()?.trim_start_matches("minecraft:").to_string();
+                    let id = atomic_data::STATUS_EFFECTS.iter().find(|d| d.name == n)?.id;
+                    Some((id, c.get("duration").and_then(Tag::as_f64).unwrap_or(160.0) as i32))
+                });
+                let effects = effects.collect();
+                stack.modify_extra(|e| e.stew_effects = effects);
+            }
+            // Kept as it is
+            _ if atomic_data::DATA_COMPONENTS.contains(&key) => stack.set_component(key, &super::nbt::to_snbt(v)),
             _ => return Err(format!("unsupported component {key}")),
         }
     }
@@ -111,7 +132,7 @@ pub fn parse_item_arg(s: &str) -> Result<ItemStack, Text> {
 pub fn item_display(stack: &ItemStack) -> Text {
     let name = match stack.custom_name() {
         Some(n) => Text::Concat(vec![Text::lit(n)]).flag("italic"),
-        None => Text::Concat(vec![Text::tr(item_description_id(stack.item_id), vec![])]),
+        None => Text::Concat(vec![Text::tr(super::selector::item_name_key(stack), vec![])]),
     };
     let shown = Text::tr("chat.square_brackets", vec![name]);
     if stack.is_empty() {
@@ -432,7 +453,7 @@ impl TenantRuntime {
                     self.cmd_failure(
                         g,
                         src_eid,
-                        Text::tr("commands.enchant.failed.incompatible", vec![Text::tr(item_description_id(item.item_id), vec![])]),
+                        Text::tr("commands.enchant.failed.incompatible", vec![Text::tr(super::selector::item_name_key(&item), vec![])]),
                     );
                     return;
                 }

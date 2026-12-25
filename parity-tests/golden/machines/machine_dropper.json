@@ -1,0 +1,119 @@
+{
+  "category": "machines",
+  "checks": {
+    "after_0_5t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 10155,
+          "160,120,3": 10161,
+          "160,120,6": 10155,
+          "160,121,0": 10032,
+          "160,121,6": 10032,
+          "161,120,3": 10032,
+          "164,120,0": 10153,
+          "164,121,0": 10032
+        },
+        "data get block ~0 ~0 ~0 Items": [
+          "commands.data.block.query(160, 120, 0, [{Slot: 4b, id: \"minecraft:arrow\", count: 2}])"
+        ],
+        "data get block ~0 ~0 ~3 Items": [
+          "commands.data.block.query(160, 120, 3, [])"
+        ],
+        "data get block ~0 ~0 ~6 Items": [
+          "commands.data.block.query(160, 120, 6, [{Slot: 4b, id: \"minecraft:red_shulker_box\", count: 1}])"
+        ],
+        "data get block ~1 ~0 ~0 Items": [
+          "commands.data.block.query(161, 120, 0, [{Slot: 0b, id: \"minecraft:arrow\", count: 1}])"
+        ],
+        "data get block ~1 ~0 ~6 Items": [
+          "arguments.nbtpath.nothing_found(Items)"
+        ],
+        "events": [
+          [
+            "level_event",
+            "000003e800002800000030780000000000"
+          ],
+          [
+            "level_event",
+            "000003e900002900000000780000000000"
+          ],
+          [
+            "level_event",
+            "000007d000002800000030780000000100"
+          ]
+        ],
+        "execute as @e[type=item,distance=..40] run data get entity @s Item": [
+          "commands.data.entity.query(item.minecraft.water_bucket, {id: \"minecraft:water_bucket\", count: 1})"
+        ]
+      }
+    },
+    "after_1_5t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 10156,
+          "160,121,0": 0
+        },
+        "data get block ~0 ~0 ~0 Items": [
+          "commands.data.block.query(160, 120, 0, [{Slot: 4b, id: \"minecraft:arrow\", count: 2}])"
+        ],
+        "data get block ~0 ~0 ~3 Items": [
+          "commands.data.block.query(160, 120, 3, [])"
+        ],
+        "data get block ~0 ~0 ~6 Items": [
+          "commands.data.block.query(160, 120, 6, [{Slot: 4b, id: \"minecraft:red_shulker_box\", count: 1}])"
+        ],
+        "data get block ~1 ~0 ~0 Items": [
+          "commands.data.block.query(161, 120, 0, [{Slot: 0b, id: \"minecraft:arrow\", count: 1}])"
+        ],
+        "data get block ~1 ~0 ~6 Items": [
+          "arguments.nbtpath.nothing_found(Items)"
+        ],
+        "events": [],
+        "execute as @e[type=item,distance=..40] run data get entity @s Item": [
+          "commands.data.entity.query(item.minecraft.water_bucket, {id: \"minecraft:water_bucket\", count: 1})"
+        ]
+      }
+    },
+    "after_2_5t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 10155,
+          "160,121,0": 10032
+        },
+        "data get block ~0 ~0 ~0 Items": [
+          "commands.data.block.query(160, 120, 0, [{Slot: 4b, id: \"minecraft:arrow\", count: 1}])"
+        ],
+        "data get block ~0 ~0 ~3 Items": [
+          "commands.data.block.query(160, 120, 3, [])"
+        ],
+        "data get block ~0 ~0 ~6 Items": [
+          "commands.data.block.query(160, 120, 6, [{Slot: 4b, id: \"minecraft:red_shulker_box\", count: 1}])"
+        ],
+        "data get block ~1 ~0 ~0 Items": [
+          "commands.data.block.query(161, 120, 0, [{Slot: 0b, id: \"minecraft:arrow\", count: 2}])"
+        ],
+        "data get block ~1 ~0 ~6 Items": [
+          "arguments.nbtpath.nothing_found(Items)"
+        ],
+        "events": [],
+        "execute as @e[type=item,distance=..40] run data get entity @s Item": [
+          "commands.data.entity.query(item.minecraft.water_bucket, {id: \"minecraft:water_bucket\", count: 1})"
+        ]
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "b9593d66c4c0fa2b5e3f6bad643e57e5016d156b24df4f06162ebde8738b6671",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T10:07:29.809806+00:00",
+  "scenario_id": "machine_dropper",
+  "scenario_sha256": "f6b7c9680f13f526216d26560619e977969811a3500fc7cd18c4263f27c21d5d",
+  "schema_version": 1
+}

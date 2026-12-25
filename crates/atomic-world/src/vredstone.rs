@@ -289,7 +289,7 @@ fn kind_of_name(n: &str) -> Kind {
         "moving_piston" => Kind::MovingPiston,
         "light_weighted_pressure_plate" | "heavy_weighted_pressure_plate" => Kind::Plate { weighted: true },
         "daylight_detector" | "target" | "sculk_sensor" | "calibrated_sculk_sensor" | "lightning_rod"
-        | "tripwire_hook" | "detector_rail" | "trapped_chest" | "lectern" => Kind::PowerSource,
+        | "tripwire_hook" | "detector_rail" | "trapped_chest" | "lectern" | "jukebox" => Kind::PowerSource,
         "torch" | "soul_torch" | "copper_torch" => Kind::FloorTorch,
         "wall_torch" | "soul_wall_torch" | "copper_wall_torch" => Kind::WallTorchPlain,
         "rail" | "powered_rail" | "activator_rail" => Kind::Rail,
@@ -743,8 +743,8 @@ fn block_signal(w: &TenantWorld, cx: &Cx, pos: BlockPos, st: u16, side: Dir) -> 
             }
         }
         Kind::PowerSource => {
-            if atomic_data::block_def_for_state(st).name == "trapped_chest" {
-                w.openers.get(&pos).copied().unwrap_or(0).min(15)
+            if matches!(atomic_data::block_def_for_state(st).name, "trapped_chest" | "jukebox") {
+                w.emitted.get(&pos).copied().unwrap_or(0).min(15)
             } else if prop(st, "power").is_some() {
                 int(st, "power")
             } else if flag(st, "powered") {
@@ -916,6 +916,7 @@ pub(crate) fn has_analog_output(st: u16) -> bool {
             n,
             "cake" | "composter" | "water_cauldron" | "lava_cauldron" | "powder_snow_cauldron" | "cauldron"
                 | "end_portal_frame" | "respawn_anchor" | "beehive" | "bee_nest" | "jukebox" | "lectern"
+                | "chiseled_bookshelf" | "crafter" | "decorated_pot"
         )
 }
 
@@ -2500,7 +2501,18 @@ pub fn run_block_events(w: &mut TenantWorld, cx: &mut Cx) {
         }
         let fired = match kind(st) {
             Kind::Piston => piston_trigger_event(w, cx, pos, st, id, param),
-            _ => false,
+            // Block.triggerEvent and BlockEntity.triggerEvent of the others
+            _ => {
+                let n = atomic_data::block_def_for_state(st).name;
+                match id {
+                    0 => n == "note_block",
+                    1 => {
+                        matches!(n, "bell" | "spawner" | "decorated_pot" | "chest" | "trapped_chest" | "ender_chest" | "end_gateway")
+                            || n.ends_with("shulker_box")
+                    }
+                    _ => false,
+                }
+            }
         };
         if fired {
             cx.out.block_events.push((pos, id, param, block));

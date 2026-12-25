@@ -1,0 +1,68 @@
+{
+  "category": "machines",
+  "checks": {
+    "after_0_6t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 27692,
+          "161,120,0": 10032
+        },
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {crafting_ticks_remaining: 3, z: 0, id: \"minecraft:crafter\", y: 120, x: 160, Items: [], components: {}, disabled_slots: [I;], triggered: 1})"
+        ],
+        "events": [
+          [
+            "level_event",
+            "0000041900002800000000780000000000"
+          ],
+          [
+            "level_event",
+            "0000041900002800000000780000000000"
+          ],
+          [
+            "level_event",
+            "0000041900002800000000780000000000"
+          ],
+          [
+            "level_event",
+            "0000041900002800000000780000000000"
+          ],
+          [
+            "level_event",
+            "000007da00002800000000780000000100"
+          ],
+          [
+            "level_event",
+            "000007da00002800000000780000000100"
+          ],
+          [
+            "level_event",
+            "000007da00002800000000780000000100"
+          ],
+          [
+            "level_event",
+            "000007da00002800000000780000000100"
+          ]
+        ],
+        "execute as @e[type=item,distance=..40] run data get entity @s Item": [
+          "commands.data.entity.query(block.minecraft.cake, {id: \"minecraft:cake\", count: 1})",
+          "commands.data.entity.query(item.minecraft.bucket, {id: \"minecraft:bucket\", count: 1})",
+          "commands.data.entity.query(item.minecraft.bucket, {id: \"minecraft:bucket\", count: 1})",
+          "commands.data.entity.query(item.minecraft.bucket, {id: \"minecraft:bucket\", count: 1})"
+        ]
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "0e19661b7cf8e68279931388f75f8755c4bcf1e0fec36fcfae736c8d1aca24a7",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T10:07:29.808807+00:00",
+  "scenario_id": "machine_crafter_throws",
+  "scenario_sha256": "ec9f35615ba5bb25097cc81902d14104bf7f1e34a2c60f2337953ef95609f5e6",
+  "schema_version": 1
+}

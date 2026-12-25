@@ -21,21 +21,31 @@ pub fn item_from_nbt(c: &Compound) -> Option<ItemStack> {
     let count = c.get("count").and_then(Tag::as_f64).unwrap_or(1.0) as i32;
     let mut s = ItemStack::new(item_id, count.clamp(1, 99) as u8);
     if let Some(Tag::Compound(comps)) = c.get("components") {
-        if let Some(d) = comps.get("minecraft:damage").and_then(Tag::as_f64) {
-            s.damage = d as u16;
-        }
-        if let Some(Tag::Compound(e)) = comps.get("minecraft:enchantments") {
-            for (k, v) in &e.0 {
-                if let (Some(def), Some(lvl)) = (atomic_data::enchantment_by_name(k), v.as_f64()) {
-                    s.set_enchant(def.id, lvl as u8);
-                }
-            }
-        }
-        if let Some(n) = comps.get("minecraft:custom_name").and_then(Tag::as_str) {
-            s.set_custom_name(Some(n.to_string()));
+        // Each on its own: one that cannot be read does not take the others with it.
+        for (k, v) in &comps.0 {
+            let mut one = Compound::new();
+            one.put(k.clone(), v.clone());
+            let _ = super::cmd_items::apply_components(&mut s, &one);
         }
     }
     Some(s)
+}
+
+/// Slots of a vehicle with a chest or hopper and what its NBT puts there.
+pub fn vehicle_items(kind: &str, nbt: &Compound) -> Option<Box<[ItemStack; 27]>> {
+    if !matches!(kind, "chest_minecart" | "hopper_minecart") && !kind.ends_with("_chest_boat") && !kind.ends_with("_chest_raft") {
+        return None;
+    }
+    let mut out = Box::new([ItemStack::EMPTY; 27]);
+    if let Some(Tag::List(l)) = nbt.get("Items") {
+        for c in l.iter().filter_map(Tag::as_compound) {
+            let k = c.get("Slot").and_then(Tag::as_f64).unwrap_or(0.0) as usize;
+            if let (Some(s), Some(i)) = (out.get_mut(k), item_from_nbt(c)) {
+                *s = i;
+            }
+        }
+    }
+    Some(out)
 }
 
 /// Load vanilla mob NBT keys AtomicMC simulates into a mob (`readAdditionalSaveData` subset).
@@ -382,24 +392,8 @@ impl TenantRuntime {
                 }
             }
             Acc::Block(pos) => {
-                // Only keys the block entity stores survive the reload (vanilla drops unknown
-                // keys). Containers and beacons are `Nameable` and lockable.
-                let mut extra = g.block_entity_extra.remove(&(src.dim, pos)).unwrap_or_default();
-                let state = g.world_for_mut(src.dim).get_block(pos);
-                for key in super::be_nbt::kept_keys(state) {
-                    match nc.get(key) {
-                        Some(v) => {
-                            extra.put(key, v.clone());
-                        }
-                        None => {
-                            extra.remove(key);
-                        }
-                    }
-                }
-                if !extra.is_empty() {
-                    g.block_entity_extra.insert((src.dim, pos), extra);
-                }
-                g.survival_dirty = true;
+                self.set_block_entity(g, src.dim, pos, &nc);
+                g.block_changed(src.dim, pos);
             }
         }
         let msg = if is_block {
@@ -483,7 +477,7 @@ impl TenantRuntime {
                 let age = nbt.get("Age").and_then(Tag::as_f64).unwrap_or(0.0) as u16;
                 display = match stack.custom_name() {
                     Some(n) => Text::lit(n),
-                    None => Text::tr(super::selector::item_description_id(stack.item_id), vec![]),
+                    None => Text::tr(super::selector::item_name_key(&stack), vec![]),
                 };
                 g.dropped_items.push(DroppedItemEntity {
                     entity_id: eid,
@@ -592,8 +586,7 @@ impl TenantRuntime {
                         "hopper_minecart" => VehicleKind::HopperMinecart,
                         _ => VehicleKind::Boat,
                     };
-                    let container = matches!(kind, VehicleKind::ChestMinecart | VehicleKind::HopperMinecart)
-                        .then(|| Box::new([ItemStack::EMPTY; 27]));
+                    let container = vehicle_items(tname, nbt);
                     g.vehicles.push(VehicleEntity {
                         entity_id: eid,
                         uuid,
@@ -609,6 +602,7 @@ impl TenantRuntime {
                         vy: motion.1,
                         vz: motion.2,
                         passenger_eid: None,
+                        enabled: nbt.get("Enabled").and_then(Tag::as_f64) != Some(0.0),
                         container,
                         phys: Default::default(),
                     });

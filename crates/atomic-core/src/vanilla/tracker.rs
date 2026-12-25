@@ -224,7 +224,7 @@ fn others(g: &TenantInner) -> Vec<Seen> {
     }
     for e in g.arrows.iter().filter(|e| watched(e.dimension)) {
         let (yaw, pitch) = angles([e.vx, e.vy, e.vz]);
-        let kind = atomic_data::entity_id_by_name(e.kind.type_name()).unwrap_or(0);
+        let kind = atomic_data::entity_id_by_name(e.type_name()).unwrap_or(0);
         out.push(Seen {
             id: e.entity_id,
             uuid: e.uuid,

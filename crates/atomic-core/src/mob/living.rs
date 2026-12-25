@@ -112,6 +112,7 @@ fn base_tick(c: &mut Cx) -> bool {
     if a.in_lava {
         a.fall_distance *= 0.5;
     }
+    super::sounds::ambient(c);
     let name = c.name();
     if !first && in_wall(c) && !c.hurt_me(1.0, "in_wall") {
         return false;
@@ -488,6 +489,7 @@ pub fn do_move(c: &mut Cx) -> bool {
     }
     let on_ground = a.on_ground;
     let legacy = on_pos(c, 0.2f32 as f64);
+    let below = on_pos(c, 1.0e-5f32 as f64);
     let st = c.state(legacy);
     if !never_falls(c.name()) && !fall(c, v[1], on_ground, st) {
         return false;
@@ -506,6 +508,7 @@ pub fn do_move(c: &mut Cx) -> bool {
             _ => m.vy = 0.0,
         }
     }
+    super::sounds::steps(c, v, legacy, below);
     // getBlockSpeedFactor with MOVEMENT_EFFICIENCY
     let factor = |st: u16| if matches!(name_of(st), "soul_sand" | "honey_block") { 0.4f32 } else { 1.0 };
     let here = c.state(c.block());

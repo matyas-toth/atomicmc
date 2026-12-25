@@ -422,16 +422,28 @@ impl TenantRuntime {
 
     /// `ServerLevel.sendParticles` of block fragments.
     pub(crate) fn block_particles(&self, g: &TenantInner, dim: Dimension, at: [f64; 3], st: u16, count: i32, speed: f32) {
-        let kind = super::cmd_admin::particle_id("block").unwrap_or(0);
+        self.particles(g, dim, ("block", Some(st as i32)), at, count, [0.0; 3], speed);
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn send_particles(&self, g: &TenantInner, dim: Dimension, kind: &str, at: [f64; 3], count: i32, delta: [f32; 3], speed: f32) {
+        self.particles(g, dim, (kind, None), at, count, delta, speed);
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn particles(&self, g: &TenantInner, dim: Dimension, kind: (&str, Option<i32>), at: [f64; 3], count: i32, delta: [f32; 3], speed: f32) {
+        let id = super::cmd_admin::particle_id(kind.0).unwrap_or(0);
         let pkt = build_packet(play_cb::LEVEL_PARTICLES, self.compression(), |w| {
             w.write_bool(false);
             w.write_bool(false);
             at.iter().for_each(|v| w.write_f64(*v));
-            (0..3).for_each(|_| w.write_f32(0.0));
+            delta.iter().for_each(|v| w.write_f32(*v));
             w.write_f32(speed);
             w.write_i32(count);
-            w.write_varint(kind);
-            w.write_varint(st as i32);
+            w.write_varint(id);
+            if let Some(o) = kind.1 {
+                w.write_varint(o);
+            }
         });
         for p in g.players.values().filter(|p| p.dimension == dim) {
             let c = [p.x.floor() + 0.5, p.y.floor() + 0.5, p.z.floor() + 0.5];

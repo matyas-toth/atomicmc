@@ -1,0 +1,70 @@
+{
+  "category": "machines",
+  "checks": {
+    "after_0_3t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 568,
+          "160,121,0": 10032
+        },
+        "data get block ~0 ~0 ~0 Items": [
+          "commands.data.block.query(160, 120, 0, [{Slot: 4b, id: \"minecraft:bone_meal\", count: 2}])"
+        ],
+        "events": [],
+        "execute as @e[type=!item,type=!player,distance=..40] run data get entity @s OnGround": [],
+        "execute as @e[type=item,distance=..40] run data get entity @s Item": []
+      }
+    },
+    "after_1_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "161,120,0": 4346
+        },
+        "data get block ~0 ~0 ~0 Items": [
+          "commands.data.block.query(160, 120, 0, [{Slot: 4b, id: \"minecraft:bone_meal\", count: 1}])"
+        ],
+        "events": [
+          [
+            "level_event",
+            "000003e800002800000000780000000000"
+          ],
+          [
+            "level_event",
+            "000005e100002840000000780000000f00"
+          ],
+          [
+            "level_event",
+            "000007d000002800000000780000000500"
+          ]
+        ],
+        "execute as @e[type=!item,type=!player,distance=..40] run data get entity @s OnGround": [],
+        "execute as @e[type=item,distance=..40] run data get entity @s Item": []
+      }
+    },
+    "after_2_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0 Items": [
+          "commands.data.block.query(160, 120, 0, [{Slot: 4b, id: \"minecraft:bone_meal\", count: 1}])"
+        ],
+        "events": [],
+        "execute as @e[type=!item,type=!player,distance=..40] run data get entity @s OnGround": [],
+        "execute as @e[type=item,distance=..40] run data get entity @s Item": []
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "4a38c0863375ee16b19531b60d918e81b51134b3956f067da4a17663f79ea37a",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T10:07:29.858056+00:00",
+  "scenario_id": "machine_dispenser_bone_meal_crop",
+  "scenario_sha256": "05b99de1e22a025e2780f6dc2ba56f4a341bcdded321f35d293a373b03b54e6f",
+  "schema_version": 1
+}

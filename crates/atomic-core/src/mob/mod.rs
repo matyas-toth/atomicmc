@@ -12,6 +12,7 @@ pub mod living;
 pub mod meta;
 pub mod nav;
 pub mod path;
+pub mod sounds;
 pub mod spawner;
 pub mod special;
 pub mod wander;
@@ -168,6 +169,11 @@ pub struct MobAi {
     pub malus: path::Malus,
     pub special: special::Special,
     pub sent: Sent,
+    /// `ambientSoundTime`
+    pub ambient_time: i16,
+    /// `moveDist` and `nextStep`
+    pub move_dist: f32,
+    pub next_step: f32,
 }
 
 /// What clients know about the mob's movement (`ServerEntity`).
@@ -415,6 +421,9 @@ impl Cx<'_> {
     }
 
     pub fn sound(&mut self, name: &str, vol: f32, pitch: f32) {
+        if self.m().ext.as_ref().is_some_and(|e| e.silent) {
+            return;
+        }
         let source = if self.m().is_hostile() { 5 } else { 6 };
         let p = self.pos();
         self.g.play_sound(self.dim, (p[0], p[1], p[2]), name, source, vol, pitch, None, self.rt.compression());

@@ -1,0 +1,133 @@
+{
+  "category": "machines",
+  "checks": {
+    "after_0_3t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 27724,
+          "160,121,0": 10032
+        },
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {crafting_ticks_remaining: 0, z: 0, id: \"minecraft:crafter\", y: 120, x: 160, Items: [{Slot: 0b, id: \"minecraft:oak_planks\", count: 2}, {Slot: 1b, id: \"minecraft:oak_planks\", count: 1}, {Slot: 3b, id: \"minecraft:oak_planks\", count: 1}, {Slot: 4b, id: \"minecraft:oak_planks\", count: 1}], components: {}, disabled_slots: [I;], triggered: 1})"
+        ],
+        "data get block ~1 ~0 ~0 Items": [
+          "commands.data.block.query(161, 120, 0, [])"
+        ],
+        "events": []
+      }
+    },
+    "after_1_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 27700
+        },
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {crafting_ticks_remaining: 5, z: 0, id: \"minecraft:crafter\", y: 120, x: 160, Items: [{Slot: 0b, id: \"minecraft:oak_planks\", count: 1}], components: {}, disabled_slots: [I;], triggered: 1})"
+        ],
+        "data get block ~1 ~0 ~0 Items": [
+          "commands.data.block.query(161, 120, 0, [{Slot: 0b, id: \"minecraft:crafting_table\", count: 1}])"
+        ],
+        "events": []
+      }
+    },
+    "after_2_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {crafting_ticks_remaining: 4, z: 0, id: \"minecraft:crafter\", y: 120, x: 160, Items: [{Slot: 0b, id: \"minecraft:oak_planks\", count: 1}], components: {}, disabled_slots: [I;], triggered: 1})"
+        ],
+        "data get block ~1 ~0 ~0 Items": [
+          "commands.data.block.query(161, 120, 0, [{Slot: 0b, id: \"minecraft:crafting_table\", count: 1}])"
+        ],
+        "events": []
+      }
+    },
+    "after_3_4t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 27724
+        },
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {crafting_ticks_remaining: 0, z: 0, id: \"minecraft:crafter\", y: 120, x: 160, Items: [{Slot: 0b, id: \"minecraft:oak_planks\", count: 1}], components: {}, disabled_slots: [I;], triggered: 1})"
+        ],
+        "data get block ~1 ~0 ~0 Items": [
+          "commands.data.block.query(161, 120, 0, [{Slot: 0b, id: \"minecraft:crafting_table\", count: 1}])"
+        ],
+        "events": []
+      }
+    },
+    "after_4_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {crafting_ticks_remaining: 0, z: 0, id: \"minecraft:crafter\", y: 120, x: 160, Items: [{Slot: 0b, id: \"minecraft:oak_planks\", count: 1}], components: {}, disabled_slots: [I;], triggered: 1})"
+        ],
+        "data get block ~1 ~0 ~0 Items": [
+          "commands.data.block.query(161, 120, 0, [{Slot: 0b, id: \"minecraft:crafting_table\", count: 1}])"
+        ],
+        "events": []
+      }
+    },
+    "after_5_3t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {crafting_ticks_remaining: 0, z: 0, id: \"minecraft:crafter\", y: 120, x: 160, Items: [{Slot: 0b, id: \"minecraft:oak_planks\", count: 1}], components: {}, disabled_slots: [I;], triggered: 1})"
+        ],
+        "data get block ~1 ~0 ~0 Items": [
+          "commands.data.block.query(161, 120, 0, [{Slot: 0b, id: \"minecraft:crafting_table\", count: 1}])"
+        ],
+        "events": []
+      }
+    },
+    "after_6_6t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 27725,
+          "160,121,0": 0
+        },
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {crafting_ticks_remaining: 0, z: 0, id: \"minecraft:crafter\", y: 120, x: 160, Items: [{Slot: 0b, id: \"minecraft:oak_planks\", count: 1}], components: {}, disabled_slots: [I;], triggered: 0})"
+        ],
+        "data get block ~1 ~0 ~0 Items": [
+          "commands.data.block.query(161, 120, 0, [{Slot: 0b, id: \"minecraft:crafting_table\", count: 1}])"
+        ],
+        "events": []
+      }
+    },
+    "after_7_6t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 27700,
+          "160,121,0": 10032
+        },
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {crafting_ticks_remaining: 3, z: 0, id: \"minecraft:crafter\", y: 120, x: 160, Items: [], components: {}, disabled_slots: [I;], triggered: 1})"
+        ],
+        "data get block ~1 ~0 ~0 Items": [
+          "commands.data.block.query(161, 120, 0, [{Slot: 0b, id: \"minecraft:crafting_table\", count: 1}, {Slot: 1b, id: \"minecraft:oak_button\", count: 1}])"
+        ],
+        "events": []
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "3537b8c41f762d3987e9a3b6b79b6f660e8eb6ec5dd3ffe8d12ad54553dc88a5",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T10:07:29.807806+00:00",
+  "scenario_id": "machine_crafter_pulse",
+  "scenario_sha256": "47c9d32a595b02f531f8b54690d7c52b5290a9dbf5f42ce6cd26428de78b1cc8",
+  "schema_version": 1
+}

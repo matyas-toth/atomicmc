@@ -173,8 +173,7 @@ pub fn restore_entities(g: &mut TenantInner, saved: &[String], mut alloc: impl F
                         "hopper_minecart" => VehicleKind::HopperMinecart,
                         _ => VehicleKind::Boat,
                     };
-                    let container = matches!(kind, VehicleKind::ChestMinecart | VehicleKind::HopperMinecart)
-                        .then(|| Box::new([ItemStack::EMPTY; 27]));
+                    let container = super::cmd_data::vehicle_items(n, &c);
                     g.vehicles.push(VehicleEntity {
                         entity_id: eid,
                         uuid,
@@ -190,6 +189,7 @@ pub fn restore_entities(g: &mut TenantInner, saved: &[String], mut alloc: impl F
                         vy: 0.0,
                         vz: 0.0,
                         passenger_eid: None,
+                        enabled: c.get("Enabled").and_then(Tag::as_f64) != Some(0.0),
                         container,
                         phys: Default::default(),
                     });

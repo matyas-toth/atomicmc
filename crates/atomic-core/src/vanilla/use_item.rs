@@ -283,7 +283,7 @@ impl TenantRuntime {
     }
 
     /// `isInWaterOrRain()`.
-    fn wet(&self, g: &mut TenantInner, eid: i32) -> bool {
+    pub(crate) fn wet(&self, g: &mut TenantInner, eid: i32) -> bool {
         let Some(p) = g.players.get(&eid) else { return false };
         let (dim, x, y, z) = (p.dimension, p.x, p.y, p.z);
         let w = g.world_for_mut(dim);

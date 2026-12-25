@@ -5,6 +5,7 @@
 //! preserving AtomicMC's ~58 B RAM / ~87 B disk dormant world baseline!
 
 use crate::combat::PlayerVitals;
+use crate::vanilla::block_entities::BlockEntities;
 use crate::inventory::{
     BeaconState, BlockEntityState, BrewingStandState, ChestState, DispenserState, FurnaceState,
     HopperState, PlayerInventory, SerItem,
@@ -13,7 +14,6 @@ use crate::panel::tenant_root_dir;
 use atomic_protocol::items::ItemStack;
 use atomic_protocol::types::BlockPos;
 use atomic_world::Dimension;
-use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::Path;
@@ -76,7 +76,10 @@ pub enum SavedBlockEntity {
         lit_rem: u16,
         lit_tot: u16,
         cook_spent: u16,
-        stored_xp: f32,
+        #[serde(default)]
+        recipes: Vec<(u16, u16)>,
+        #[serde(default)]
+        cook_total: u16,
     },
     BrewingStand {
         dim: u8,
@@ -93,6 +96,8 @@ pub enum SavedBlockEntity {
         y: i32,
         z: i32,
         slots: Vec<(u8, SerItem)>,
+        #[serde(default)]
+        cooldown: u8,
     },
     Dispenser {
         dim: u8,
@@ -175,8 +180,8 @@ pub fn save_survival_state(
 
 pub fn hydrate_block_entities(
     saved: &[SavedBlockEntity],
-) -> FxHashMap<(Dimension, BlockPos), BlockEntityState> {
-    let mut map = FxHashMap::default();
+) -> BlockEntities {
+    let mut map = BlockEntities::default();
     for entry in saved {
         match entry {
             SavedBlockEntity::Chest {
@@ -209,7 +214,8 @@ pub fn hydrate_block_entities(
                 lit_rem,
                 lit_tot,
                 cook_spent,
-                stored_xp,
+                recipes,
+                cook_total,
             } => {
                 let f = FurnaceState {
                     station: *station,
@@ -219,8 +225,8 @@ pub fn hydrate_block_entities(
                     lit_time_remaining: *lit_rem,
                     lit_total_time: *lit_tot,
                     cook_time_spent: *cook_spent,
-                    cook_total_time: if *station == 0 { 200 } else { 100 },
-                    stored_xp: *stored_xp,
+                    cook_total_time: *cook_total,
+                    recipes: recipes.clone(),
                 };
                 map.insert(
                     (Dimension::from_u8(*dim), BlockPos::new(*x, *y, *z)),
@@ -258,8 +264,9 @@ pub fn hydrate_block_entities(
                 y,
                 z,
                 slots,
+                cooldown,
             } => {
-                let mut h = HopperState::default();
+                let mut h = HopperState { cooldown: *cooldown, ..HopperState::default() };
                 for (idx, it) in slots {
                     if (*idx as usize) < 5 {
                         h.slots[*idx as usize] = it.clone().into();
@@ -320,11 +327,7 @@ pub fn hydrate_block_entities(
             } => {
                 map.insert(
                     (Dimension::from_u8(*dim), BlockPos::new(*x, *y, *z)),
-                    BlockEntityState::Beacon(BeaconState {
-                        level: *level,
-                        primary_effect: *primary_effect,
-                        secondary_effect: *secondary_effect,
-                    }),
+                    BlockEntityState::Beacon(BeaconState { level: *level, ..BeaconState::new(*primary_effect, *secondary_effect) }),
                 );
             }
         }
@@ -333,10 +336,10 @@ pub fn hydrate_block_entities(
 }
 
 pub fn serialize_block_entities(
-    map: &FxHashMap<(Dimension, BlockPos), BlockEntityState>,
+    map: &BlockEntities,
 ) -> Vec<SavedBlockEntity> {
     let mut out = Vec::with_capacity(map.len());
-    for (&(dim, pos), state) in map {
+    for ((dim, pos), state) in map.ordered() {
         match state {
             BlockEntityState::Chest(ch) => {
                 let slots: Vec<(u8, SerItem)> = ch
@@ -367,7 +370,8 @@ pub fn serialize_block_entities(
                     lit_rem: f.lit_time_remaining,
                     lit_tot: f.lit_total_time,
                     cook_spent: f.cook_time_spent,
-                    stored_xp: f.stored_xp,
+                    recipes: f.recipes.clone(),
+                    cook_total: f.cook_total_time,
                 });
             }
             BlockEntityState::BrewingStand(bs) => {
@@ -402,6 +406,7 @@ pub fn serialize_block_entities(
                     y: pos.y,
                     z: pos.z,
                     slots,
+                    cooldown: h.cooldown,
                 });
             }
             BlockEntityState::Dispenser(d) => {

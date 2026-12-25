@@ -127,6 +127,9 @@ impl TenantRuntime {
 
     /// `CommandSourceStack.sendFailure(message)`.
     pub fn cmd_failure(&self, g: &mut TenantInner, src: i32, msg: Text) {
+        if g.quiet {
+            return;
+        }
         if let Some(p) = g.players.get(&src) {
             let msg = Text::Concat(vec![msg]).color("red");
             let _ = p.tx.try_send(encode_system_chat_text(&msg, false, self.compression));

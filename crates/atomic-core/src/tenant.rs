@@ -17,7 +17,7 @@ use crate::combat::{
     PlayerVitals,
 };
 use crate::vanilla::menus;
-use crate::inventory::{default_villager_offers, BeaconState, BlockEntityState, PlayerInventory};
+use crate::inventory::{default_villager_offers, PlayerInventory};
 use crate::vanilla::drops::Drop;
 use crate::mob_ai::{
     ActiveRaid,
@@ -284,7 +284,7 @@ pub struct TenantInner {
     pub world: TenantWorld,
     pub nether_world: Option<Box<TenantWorld>>,
     pub end_world: Option<Box<TenantWorld>>,
-    pub block_entities: FxHashMap<(Dimension, BlockPos), BlockEntityState>,
+    pub block_entities: crate::vanilla::block_entities::BlockEntities,
     pub players: FxHashMap<i32, ConnectedPlayer>,
     pub offline_players: FxHashMap<Uuid, PersistedPlayerState>,
     pub offline_survival: FxHashMap<Uuid, SavedPlayerSurvival>,
@@ -315,6 +315,8 @@ pub struct TenantInner {
     pub gamerules: crate::vanilla::gamerules::GameRules,
     /// `/execute` source override for the command currently executing (vanilla `CommandSourceStack`).
     pub exec_source: Option<crate::vanilla::args::Source>,
+    /// A forked `/execute` runs: failures stay unsaid.
+    pub quiet: bool,
     /// Cross-dimension player teleports requested by commands; applied after the lock is released.
     pub pending_dim_teleports: Vec<(i32, Dimension, (f64, f64, f64), (f32, f32))>,
     /// Vanilla scoreboard (empty = no heap).
@@ -616,7 +618,7 @@ impl TenantRuntime {
 
         let mut nether_world = None;
         let mut end_world = None;
-        let mut block_entities = FxHashMap::default();
+        let mut block_entities = crate::vanilla::block_entities::BlockEntities::default();
         let mut offline_survival = FxHashMap::default();
         let world_spawn = survival_save.as_ref().and_then(|s| s.world_spawn);
         let mut state = survival_save.as_ref().and_then(|s| s.state.clone()).unwrap_or_default();
@@ -718,6 +720,7 @@ impl TenantRuntime {
                 tick_rate: Default::default(),
                 gamerules: Default::default(),
                 exec_source: None,
+                quiet: false,
                 pending_dim_teleports: Vec::new(),
                 scoreboard: crate::vanilla::cmd_misc::Scoreboard {
                     objectives: std::mem::take(&mut state.objectives),
@@ -1179,6 +1182,13 @@ impl TenantRuntime {
         it.pickup_delay = 40;
     }
 
+    /// `TntBlock.prime`; TNT set off by an explosion makes no sound.
+    pub(crate) fn prime_tnt(&self, guard: &mut TenantInner, dim: Dimension, pos: BlockPos) {
+        self.spawn_primed_tnt_locked(guard, dim, pos);
+        let at = (pos.x as f64 + 0.5, pos.y as f64, pos.z as f64 + 0.5);
+        guard.play_sound(dim, at, "entity.tnt.primed", SOUND_BLOCKS, 1.0, 1.0, None, self.compression);
+    }
+
     pub(crate) fn spawn_primed_tnt_locked(&self, guard: &mut TenantInner, dim: Dimension, pos: BlockPos) {
         let eid = self.alloc_entity_id();
         let uuid = Uuid::new_v4();
@@ -1214,7 +1224,7 @@ impl TenantRuntime {
             guard.block_changed(dim, pos);
         }
         for tnt_pos in ev.ignited_tnt {
-            self.spawn_primed_tnt_locked(guard, dim, tnt_pos);
+            self.prime_tnt(guard, dim, tnt_pos);
         }
         // Blocks broken by block updates (Level.destroyBlock): break particles + drops
         for (pos, old) in ev.destroyed {
@@ -1262,7 +1272,10 @@ impl TenantRuntime {
         }
         // DispenserBlock.dispenseFrom for dispensers/droppers whose scheduled tick fired
         for dpos in ev.triggered_dispensers {
-            self.dispense_from_locked(guard, dim, dpos);
+            self.dispense_from(guard, dim, dpos);
+        }
+        for pos in ev.golem_checks {
+            self.build_golem(guard, dim, pos);
         }
     }
 
@@ -1332,221 +1345,6 @@ impl TenantRuntime {
             _ => return,
         };
         self.broadcast_world_events_locked(guard, dim, ev);
-    }
-
-    /// Vanilla `DispenserBlock.dispenseFrom` / `DropperBlock.dispenseFrom`.
-    fn dispense_from_locked(&self, guard: &mut TenantInner, dim: Dimension, dpos: BlockPos) {
-        let comp = self.compression;
-        let st = guard.world_for(dim).map(|w| w.get_block(dpos)).unwrap_or(blocks::AIR);
-        let name = atomic_data::block_def_for_state(st).name;
-        if name != "dispenser" && name != "dropper" {
-            return;
-        }
-        let is_dropper = name == "dropper";
-        let facing = atomic_data::block_state::get_property(st, "facing").unwrap_or("north");
-        let (dx, dy, dz) = match facing {
-            "north" => (0, 0, -1),
-            "south" => (0, 0, 1),
-            "west" => (-1, 0, 0),
-            "east" => (1, 0, 0),
-            "up" => (0, 1, 0),
-            _ => (0, -1, 0),
-        };
-        // DispenserBlockEntity.getRandomSlot: reservoir sampling over non-empty slots
-        let seed = guard.meta.world_age as u64 ^ (dpos.x as u64).wrapping_mul(31) ^ ((dpos.z as u64) << 12) ^ (dpos.y as u64);
-        let slot = match guard.block_entities.get(&(dim, dpos)) {
-            Some(BlockEntityState::Dispenser(ds)) => {
-                let mut pick = None;
-                let mut n = 1u64;
-                for (i, it) in ds.slots.iter().enumerate() {
-                    if !it.is_empty() {
-                        if (rnd_unit(seed ^ (n << 32)) * n as f64) as u64 == 0 {
-                            pick = Some(i);
-                        }
-                        n += 1;
-                    }
-                }
-                pick
-            }
-            _ => None,
-        };
-        let Some(slot) = slot else {
-            guard.level_event(dim, 1001, dpos, 0, false, comp);
-            return;
-        };
-        let item = match guard.block_entities.get(&(dim, dpos)) {
-            Some(BlockEntityState::Dispenser(ds)) => ds.slots[slot],
-            _ => return,
-        };
-        let front = BlockPos::new(dpos.x + dx, dpos.y + dy, dpos.z + dz);
-        let item_name = items::item_name(item.item_id);
-        let set_slot = |g: &mut TenantInner, v: ItemStack| {
-            if let Some(BlockEntityState::Dispenser(ds)) = g.block_entities.get_mut(&(dim, dpos)) {
-                ds.slots[slot] = v;
-            }
-        };
-        let mut shrunk = item;
-        shrunk.count -= 1;
-        if shrunk.count == 0 {
-            shrunk = ItemStack::EMPTY;
-        }
-        let face = match facing {
-            "north" => "south",
-            "south" => "north",
-            "west" => "east",
-            "east" => "west",
-            "up" => "down",
-            _ => "up",
-        };
-
-        // Droppers insert into a facing container (HopperBlockEntity.addItem)
-        if is_dropper {
-            if let Some(mut dst) = guard.block_entities.get(&(dim, front)).cloned() {
-                let mut one = item;
-                one.count = 1;
-                if container_add_one(&mut dst, one, face) {
-                    guard.block_entities.insert((dim, front), dst);
-                    set_slot(guard, shrunk);
-                    guard.survival_dirty = true;
-                    return;
-                }
-                // a full container: vanilla dispenses nothing
-                return;
-            }
-        }
-
-        let front_state = guard.world_for(dim).map(|w| w.get_block(front)).unwrap_or(blocks::AIR);
-        let now = guard.meta.world_age.max(0) as u64;
-        let mut result: Option<ItemStack> = None;
-        if !is_dropper {
-            match item_name {
-                // BucketItem.emptyContents at the front block
-                "water_bucket" | "lava_bucket" | "powder_snow_bucket" | "cod_bucket" | "salmon_bucket" | "pufferfish_bucket"
-                | "tropical_fish_bucket" | "axolotl_bucket" | "tadpole_bucket" => {
-                    let fluid = match item_name {
-                        "lava_bucket" => Some(blocks::LAVA),
-                        "powder_snow_bucket" => atomic_data::default_state_by_name("powder_snow"),
-                        _ => Some(blocks::WATER),
-                    };
-                    if let Some(f) = fluid {
-                        let placed = if blocks::is_air(front_state) || blocks::is_replaceable_by_fluid(front_state) || blocks::is_fluid(front_state) {
-                            Some(f)
-                        } else if f == blocks::WATER && atomic_data::is_waterloggable(front_state) && !atomic_data::is_waterlogged(front_state) {
-                            Some(atomic_data::set_waterlogged(front_state, true))
-                        } else {
-                            None
-                        };
-                        if let Some(ns) = placed {
-                            if let Some((_, ev)) = guard.world_for_mut(dim).set_block_with_events(front, ns, now, &self.interner) {
-                                self.broadcast_world_events_locked(guard, dim, ev);
-                            }
-                            if let Some(b) = atomic_data::item_id_by_name("bucket") {
-                                result = Some(ItemStack::new(b as i32, 1));
-                            }
-                        }
-                    }
-                }
-                // Empty bucket picks up a source block (BucketPickup)
-                "bucket" => {
-                    let filled = if front_state == blocks::WATER {
-                        Some(("water_bucket", blocks::AIR))
-                    } else if front_state == blocks::LAVA {
-                        Some(("lava_bucket", blocks::AIR))
-                    } else {
-                        None
-                    };
-                    if let Some((fill, rest)) = filled {
-                        if let Some((_, ev)) = guard.world_for_mut(dim).set_block_with_events(front, rest, now, &self.interner) {
-                            self.broadcast_world_events_locked(guard, dim, ev);
-                        }
-                        if let Some(fid) = atomic_data::item_id_by_name(fill) {
-                            let filled_stack = ItemStack::new(fid as i32, 1);
-                            if item.count == 1 {
-                                result = Some(filled_stack);
-                            } else {
-                                set_slot(guard, shrunk);
-                                let inserted = match guard.block_entities.get_mut(&(dim, dpos)) {
-                                    Some(BlockEntityState::Dispenser(ds)) => ds.insert_one(filled_stack),
-                                    _ => false,
-                                };
-                                if !inserted {
-                                    self.spawn_dispensed_item_locked(guard, dim, dpos, (dx, dy, dz), filled_stack);
-                                }
-                                guard.level_event(dim, 1000, dpos, 0, false, comp);
-                                return;
-                            }
-                        }
-                    }
-                }
-                "arrow" | "spectral_arrow" | "tipped_arrow" => {
-                    let (px, py, pz) = (dpos.x as f64 + 0.5 + dx as f64 * 0.7, dpos.y as f64 + 0.5 + dy as f64 * 0.7, dpos.z as f64 + 0.5 + dz as f64 * 0.7);
-                    self.spawn_arrow_locked(guard, -1, dim, px, py, pz, dx as f64 * 1.1, dy as f64 * 1.1 + 0.1, dz as f64 * 1.1, 2.0);
-                    result = Some(shrunk);
-                }
-                "tnt" => {
-                    self.spawn_primed_tnt_locked(guard, dim, front);
-                    result = Some(shrunk);
-                }
-                "flint_and_steel" => {
-                    if blocks::is_air(front_state) {
-                        if let Some(fire) = atomic_data::default_state_by_name("fire") {
-                            if let Some((_, ev)) = guard.world_for_mut(dim).set_block_with_events(front, fire, now, &self.interner) {
-                                self.broadcast_world_events_locked(guard, dim, ev);
-                            }
-                        }
-                        let mut fs = item;
-                        fs.apply_durability_damage(1, seed);
-                        result = Some(fs);
-                    }
-                }
-                _ => {}
-            }
-        }
-        let out = match result {
-            Some(r) => r,
-            None => {
-                // DefaultDispenseItemBehavior: shoot one item out of the front face
-                let mut one = item;
-                one.count = 1;
-                self.spawn_dispensed_item_locked(guard, dim, dpos, (dx, dy, dz), one);
-                shrunk
-            }
-        };
-        set_slot(guard, out);
-        guard.survival_dirty = true;
-        // playSound (1000) + playAnimation (2000, direction 3D data value)
-        guard.level_event(dim, 1000, dpos, 0, false, comp);
-        let dir_data = match facing {
-            "down" => 0,
-            "up" => 1,
-            "north" => 2,
-            "south" => 3,
-            "west" => 4,
-            _ => 5,
-        };
-        guard.level_event(dim, 2000, dpos, dir_data, false, comp);
-    }
-
-    /// `DefaultDispenseItemBehavior.spawnItem` (speed 6) from the dispenser's front face.
-    fn spawn_dispensed_item_locked(&self, guard: &mut TenantInner, dim: Dimension, dpos: BlockPos, d: (i32, i32, i32), item: ItemStack) {
-        let (dx, dy, dz) = (d.0 as f64, d.1 as f64, d.2 as f64);
-        let x = dpos.x as f64 + 0.5 + dx * 0.7;
-        let mut y = dpos.y as f64 + 0.5 + dy * 0.7;
-        let z = dpos.z as f64 + 0.5 + dz * 0.7;
-        y -= if d.1 != 0 { 0.125 } else { 0.15625 };
-        let seed = guard.meta.world_age as u64 ^ ((dpos.x as u64) << 7) ^ (dpos.z as u64);
-        let r = |k: u64| rnd_unit(seed ^ (k << 24));
-        let tri = |c: f64, k: u64| c + 0.0172275 * 6.0 * (r(k) - r(k + 100));
-        let speed = r(1) * 0.1 + 0.2;
-        let v = (tri(dx * speed, 2), tri(0.2, 3), tri(dz * speed, 4));
-        self.spawn_dropped_item_locked(guard, dim, item, x, y, z);
-        if let Some(it) = guard.dropped_items.last_mut() {
-            it.vx = v.0;
-            it.vy = v.1;
-            it.vz = v.2;
-            let eid = it.entity_id;
-            guard.to_watchers(eid, encode_set_entity_motion(eid, v.0, v.1, v.2, self.compression));
-        }
     }
 
     /// A movement packet; absent parts stay as they are.
@@ -2029,35 +1827,6 @@ impl TenantRuntime {
         a.uuid = uuid;
         a.shooter_id = shooter_id;
         guard.arrows.push(a);
-    }
-
-    #[allow(clippy::too_many_arguments)]
-    fn spawn_arrow_locked(
-        &self,
-        guard: &mut TenantInner,
-        shooter_id: i32,
-        dim: Dimension,
-        x: f64,
-        y: f64,
-        z: f64,
-        vx: f64,
-        vy: f64,
-        vz: f64,
-        damage: f32,
-    ) {
-        self.spawn_projectile_locked(
-            guard,
-            shooter_id,
-            dim,
-            x,
-            y,
-            z,
-            vx,
-            vy,
-            vz,
-            damage,
-            ProjectileKind::Arrow { punch: 0, flame: false, pierce_left: 0 },
-        );
     }
 
     pub fn handle_set_held_slot(&self, entity_id: i32, slot: u8) {
@@ -2923,160 +2692,20 @@ impl TenantRuntime {
         }
     }
 
-    /// Vanilla `HopperBlockEntity.tryMoveItems` (cooldown already elapsed): eject one item
-    /// into the container it faces, then suck one item from the container above or from item
-    /// entities in its collection area; a successful move sets an 8-tick cooldown.
-    fn hopper_try_move_items_locked(&self, guard: &mut TenantInner, dim: Dimension, pos: BlockPos, interner: &SectionInterner) {
-        let state = guard.world_for(dim).map(|w| w.get_block(pos)).unwrap_or(blocks::AIR);
-        let prop = |k: &str| atomic_data::block_state::get_property(state, k);
-        if prop("enabled") == Some("false") {
-            return;
-        }
-        let facing = prop("facing").unwrap_or("down");
-        let (fx, fy, fz) = match facing {
-            "north" => (0, 0, -1),
-            "south" => (0, 0, 1),
-            "west" => (-1, 0, 0),
-            "east" => (1, 0, 0),
-            _ => (0, -1, 0),
-        };
-        let Some(BlockEntityState::Hopper(h)) = guard.block_entities.get(&(dim, pos)).cloned() else { return };
-        let mut hopper = h;
-        let mut changed: Vec<BlockPos> = Vec::new();
-        let mut moved = false;
-
-        // ejectItems: one item from the first non-empty slot that the target accepts
-        if hopper.slots.iter().any(|s| !s.is_empty()) {
-            let target = BlockPos::new(pos.x + fx, pos.y + fy, pos.z + fz);
-            // the face of the target that touches the hopper (`facing.getOpposite()`)
-            let face = match facing {
-                "north" => "south",
-                "south" => "north",
-                "west" => "east",
-                "east" => "west",
-                _ => "up",
-            };
-            if let Some(mut dst) = guard.block_entities.get(&(dim, target)).cloned() {
-                if container_slots_mut(&mut dst).is_some() && !container_full(&dst, face) {
-                    for i in 0..5 {
-                        if hopper.slots[i].is_empty() {
-                            continue;
-                        }
-                        let mut one = hopper.slots[i];
-                        one.count = 1;
-                        if container_add_one(&mut dst, one, face) {
-                            hopper.slots[i].count -= 1;
-                            if hopper.slots[i].count == 0 {
-                                hopper.slots[i] = ItemStack::EMPTY;
-                            }
-                            // An empty receiving hopper waits 8 ticks (7 if it already ticked).
-                            if let BlockEntityState::Hopper(dh) = &mut dst {
-                                if dh.slots.iter().filter(|s| !s.is_empty()).count() == 1 && dh.slots.iter().any(|s| s.count == 1 && s.can_stack_with(&one)) {
-                                    dh.cooldown = 8;
-                                }
-                            }
-                            guard.block_entities.insert((dim, target), dst);
-                            changed.push(target);
-                            moved = true;
-                            break;
-                        }
-                    }
-                }
-            }
-        }
-
-        // suckInItems (only while the hopper has room)
-        let full = hopper.slots.iter().all(|s| !s.is_empty() && s.count >= s.max_stack_size());
-        if !full {
-            let above = BlockPos::new(pos.x, pos.y + 1, pos.z);
-            let mut sucked = false;
-            if let Some(mut src) = guard.block_entities.get(&(dim, above)).cloned() {
-                if let Some(order) = extract_slots_down(&src) {
-                    for slot in order {
-                        let Some(slots) = container_slots_mut(&mut src) else { break };
-                        let item = slots[slot];
-                        if item.is_empty() || !can_take_down(&src, slot, item) {
-                            continue;
-                        }
-                        let mut one = item;
-                        one.count = 1;
-                        if hopper_add_one(&mut hopper.slots, one) {
-                            let slots = container_slots_mut(&mut src).expect("container");
-                            slots[slot].count -= 1;
-                            if slots[slot].count == 0 {
-                                slots[slot] = ItemStack::EMPTY;
-                            }
-                            guard.block_entities.insert((dim, above), src);
-                            changed.push(above);
-                            sucked = true;
-                            break;
-                        }
-                    }
-                }
-            } else {
-                let above_state = guard.world_for(dim).map(|w| w.get_block(above)).unwrap_or(blocks::AIR);
-                let blocks_suck = atomic_data::collision_boxes(above_state).iter().any(|b| b[0] <= 0.0 && b[1] <= 0.0 && b[2] <= 0.0 && b[3] >= 1.0 && b[4] >= 1.0 && b[5] >= 1.0);
-                if !blocks_suck {
-                    // getItemsAtAndAbove: item entities intersecting the suck shape (y 11/16..2)
-                    let area = atomic_world::physics::Aabb {
-                        min: [pos.x as f64, pos.y as f64 + 0.6875, pos.z as f64],
-                        max: [pos.x as f64 + 1.0, pos.y as f64 + 2.0, pos.z as f64 + 1.0],
-                    };
-                    let idx = guard.dropped_items.iter().position(|d| {
-                        d.dimension == dim && atomic_world::physics::Aabb::of_entity(d.x, d.y, d.z, 0.25, 0.25).intersects(&area)
-                    });
-                    if let Some(di) = idx {
-                        let it = guard.dropped_items[di].item;
-                        let mut remaining = it;
-                        for s in hopper.slots.iter_mut() {
-                            if remaining.is_empty() {
-                                break;
-                            }
-                            if s.is_empty() {
-                                *s = remaining;
-                                remaining = ItemStack::EMPTY;
-                            } else if s.can_stack_with(&remaining) && s.count < s.max_stack_size() {
-                                let take = (s.max_stack_size() - s.count).min(remaining.count);
-                                s.count += take;
-                                remaining.count -= take;
-                                if remaining.count == 0 {
-                                    remaining = ItemStack::EMPTY;
-                                }
-                            }
-                        }
-                        if remaining.count != it.count || remaining.is_empty() {
-                            sucked = true;
-                            if remaining.is_empty() {
-                                guard.dropped_items.remove(di);
-                            } else {
-                                guard.dropped_items[di].item = remaining;
-                                let (eid, stack) = (guard.dropped_items[di].entity_id, remaining);
-                                guard.to_watchers(eid, encode_item_entity_metadata(eid, stack, self.compression));
-                            }
-                        }
-                    }
-                }
-            }
-            moved |= sucked;
-        }
-
-        if moved {
-            hopper.cooldown = 8;
-            changed.push(pos);
-        }
-        guard.block_entities.insert((dim, pos), BlockEntityState::Hopper(hopper));
-        if moved {
-            guard.survival_dirty = true;
-        }
-        for c in changed {
-            self.block_entity_changed_locked(guard, dim, c, interner);
-        }
-    }
-
     /// `BlockEntity.setChanged`: refresh the container's comparator output signal and notify
     /// comparators reading it (`updateNeighbourForOutputSignal`).
     pub(crate) fn block_entity_changed_locked(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos, interner: &SectionInterner) {
-        let sig = g.block_entities.get(&(dim, pos)).map(|be| be.comparator_signal()).unwrap_or(0);
+        if let Some((q, _)) = crate::vanilla::menus::chest_partner(g, dim, pos) {
+            // Both halves show how full the whole chest is.
+            let sig = self.container_fullness(g, dim, pos);
+            let tick = g.meta.world_age.max(0) as u64;
+            for p in [pos, q] {
+                let ev = g.world_for_mut(dim).update_container_signal(p, sig, tick, interner);
+                self.broadcast_world_events_locked(g, dim, ev);
+            }
+            return;
+        }
+        let sig = self.container_fullness(g, dim, pos);
         let tick = g.meta.world_age.max(0) as u64;
         let ev = g.world_for_mut(dim).update_container_signal(pos, sig, tick, interner);
         self.broadcast_world_events_locked(g, dim, ev);
@@ -3574,6 +3203,7 @@ impl TenantRuntime {
             }
             for (dim, c) in fresh {
                 self.populate_chunk(&mut guard, dim, c);
+                self.adopt_generated(&mut guard, dim, c);
             }
         }
         self.tick_night_skip(&mut guard, interner);
@@ -3641,123 +3271,6 @@ impl TenantRuntime {
         self.tick_campfires(&mut guard, interner);
         self.tick_using(&mut guard, interner);
         self.tick_mob_effects(&mut guard, interner);
-
-        // 2. Tick active Furnaces / Blast Furnaces / Smokers, Brewing Stands & Hoppers!
-        if !guard.block_entities.is_empty() {
-            let t0 = Instant::now();
-            let mut lit_flips: Vec<(Dimension, BlockPos, u8, bool)> = Vec::new();
-            let mut dirty_furnaces: Vec<(Dimension, BlockPos, u16, u16, u16, u16, ItemStack, ItemStack, ItemStack)> = Vec::new();
-            let mut dirty_brews: Vec<(Dimension, BlockPos, u16, u8, [ItemStack; 5])> = Vec::new();
-            let mut hopper_positions: Vec<(Dimension, BlockPos)> = Vec::new();
-
-            for (&(dim, pos), be) in &mut guard.block_entities {
-                match be {
-                    BlockEntityState::Furnace(f) => {
-                        if f.is_lit() || !f.input.is_empty() {
-                            let (flipped, now_lit, dirty) = f.tick();
-                            if flipped {
-                                lit_flips.push((dim, pos, f.station, now_lit));
-                            }
-                            if dirty {
-                                dirty_furnaces.push((
-                                    dim,
-                                    pos,
-                                    f.lit_time_remaining,
-                                    f.lit_total_time,
-                                    f.cook_time_spent,
-                                    f.cook_total_time,
-                                    f.input,
-                                    f.fuel,
-                                    f.output,
-                                ));
-                            }
-                        }
-                    }
-                    BlockEntityState::BrewingStand(bs) => {
-                        if bs.tick() {
-                            dirty_brews.push((dim, pos, bs.brew_time, bs.fuel_charges, bs.slots));
-                        }
-                    }
-                    BlockEntityState::Hopper(h) => {
-                        // HopperBlockEntity.pushItemsTick: cooldownTime-- then act when <= 0
-                        h.cooldown = h.cooldown.saturating_sub(1);
-                        if h.cooldown == 0 {
-                            hopper_positions.push((dim, pos));
-                        }
-                    }
-                    BlockEntityState::Chest(_)
-                    | BlockEntityState::ShulkerBox(_)
-                    | BlockEntityState::Dispenser(_)
-                    | BlockEntityState::Beacon(_)
-                    | BlockEntityState::Generic => {}
-                }
-            }
-
-            // Beacon status-effect aura pulse every 80 ticks (4s, exact vanilla interval!)
-            if global_tick % 80 == 0 {
-                let beacons: Vec<(Dimension, BlockPos, i32, i32)> = guard
-                    .block_entities
-                    .iter()
-                    .filter_map(|(&(bdim, bpos), be)| match be {
-                        BlockEntityState::Beacon(b) if b.primary_effect >= 0 || b.secondary_effect >= 0 => {
-                            Some((bdim, bpos, b.primary_effect, b.secondary_effect))
-                        }
-                        _ => None,
-                    })
-                    .collect();
-                for (bdim, bpos, prim, sec) in beacons {
-                    let level = guard
-                        .world_for(bdim)
-                        .map(|w| BeaconState::scan_pyramid(w, bpos))
-                        .unwrap_or(0);
-                    if let Some(BlockEntityState::Beacon(b)) = guard.block_entities.get_mut(&(bdim, bpos)) {
-                        b.level = level;
-                    }
-                    if level == 0 {
-                        continue;
-                    }
-                    let range = (10 + 10 * (level as i32)) as f64;
-                    let dur_ticks = (9 + 2 * (level as i32)) * 20;
-                    let same_boost = level >= 4 && prim >= 0 && sec == prim;
-                    let amp = if same_boost { 1u8 } else { 0u8 };
-                    for p in guard.players.values_mut() {
-                        if p.dimension == bdim
-                            && (p.x - bpos.x as f64).abs() <= range
-                            && (p.z - bpos.z as f64).abs() <= range
-                        {
-                            if prim >= 0 {
-                                p.vitals.effects.add(prim as u8, amp, dur_ticks);
-                            }
-                            if level >= 4 && sec >= 0 && sec != prim {
-                                p.vitals.effects.add(sec as u8, 0, dur_ticks);
-                            }
-                        }
-                    }
-                }
-            }
-
-            // HopperBlockEntity.tryMoveItems for every hopper off cooldown
-            for (hdim, hpos) in hopper_positions {
-                self.hopper_try_move_items_locked(&mut guard, hdim, hpos, interner);
-            }
-
-            for (dim, pos, station, now_lit) in lit_flips {
-                let st = if station == 0 {
-                    if now_lit { blocks::FURNACE_LIT } else { blocks::FURNACE_UNLIT }
-                } else {
-                    // Preserve Blast Furnace / Smoker block state cleanly
-                    guard.world_for_mut(dim).get_block(pos)
-                };
-                if station == 0 && guard.world_for_mut(dim).set_block_raw(pos, st, interner).is_some() {
-                    guard.block_changed(dim, pos);
-                }
-            }
-            // Viewers are synchronised by `broadcastChanges` (vanilla::menu) every player tick.
-            if !dirty_furnaces.is_empty() || !dirty_brews.is_empty() {
-                guard.survival_dirty = true;
-            }
-            timings.furnaces_ns += t0.elapsed().as_nanos() as u64;
-        }
 
         } else {
             self.flush_blocks(&mut guard);
@@ -4039,39 +3552,7 @@ impl TenantRuntime {
                         self.block_entity_check_locked(&mut guard, dim, dp);
                     }
                 }
-                // HopperMinecart item vacuum: pull dropped items within 1.5 blocks into its 27-slot container!
-                if !guard.dropped_items.is_empty() {
-                    let mut sucked: Vec<(usize, usize)> = Vec::new();
-                    for (vi, v) in guard.vehicles.iter().enumerate() {
-                        if v.kind != VehicleKind::HopperMinecart || v.container.is_none() {
-                            continue;
-                        }
-                        for (di, it) in guard.dropped_items.iter().enumerate() {
-                            if it.dimension == v.dimension
-                                && (it.x - v.x).powi(2) + (it.y - v.y).powi(2) + (it.z - v.z).powi(2) <= 2.25
-                            {
-                                sucked.push((vi, di));
-                            }
-                        }
-                    }
-                    let mut rm_di: Vec<usize> = Vec::new();
-                    for (vi, di) in sucked {
-                        if rm_di.contains(&di) {
-                            continue;
-                        }
-                        let st = guard.dropped_items[di].item;
-                        if let Some(c) = guard.vehicles[vi].container.as_deref_mut() {
-                            if let Some(slot) = c.iter_mut().find(|s| s.is_empty()) {
-                                *slot = st;
-                                rm_di.push(di);
-                            }
-                        }
-                    }
-                    rm_di.sort_unstable();
-                    for di in rm_di.into_iter().rev() {
-                        guard.dropped_items.remove(di);
-                    }
-                }
+                self.tick_hopper_minecarts(&mut guard);
             }
             timings.mob_ai_ns += t0.elapsed().as_nanos() as u64;
         }
@@ -4266,8 +3747,6 @@ impl TenantRuntime {
                     .get_mut(&player_eid)
                     .map(|p| {
                         let r = p.inventory.add_stack(stack);
-                        if r < stack.count {
-                        }
                         r
                     })
                     .unwrap_or(stack.count);
@@ -4293,6 +3772,10 @@ impl TenantRuntime {
             timings.items_ns += t0.elapsed().as_nanos() as u64;
         }
 
+        // 7. Block entities, after every entity
+        let t0 = Instant::now();
+        self.tick_block_entities(&mut guard);
+        timings.furnaces_ns += t0.elapsed().as_nanos() as u64;
         } // end runs_normally (sections 4-6)
         self.track_entities(&mut guard);
         self.sync_players(&mut guard);
@@ -4713,94 +4196,6 @@ pub(crate) fn player_destroy_progress(g: &TenantInner, p: &ConnectedPlayer, stat
         f *= 0.2;
     }
     f / hardness / if harvest { 30.0 } else { 100.0 }
-}
-
-/// Mutable item slots of a container block entity (None for non-containers).
-fn container_slots_mut(be: &mut BlockEntityState) -> Option<&mut [ItemStack]> {
-    match be {
-        BlockEntityState::Chest(c) | BlockEntityState::ShulkerBox(c) => Some(&mut c.slots[..]),
-        BlockEntityState::Hopper(h) => Some(&mut h.slots[..]),
-        BlockEntityState::Dispenser(d) => Some(&mut d.slots[..]),
-        BlockEntityState::BrewingStand(b) => Some(&mut b.slots[..]),
-        _ => None,
-    }
-}
-
-/// `HopperBlockEntity.isFullContainer` for the slots reachable through `face`.
-fn container_full(be: &BlockEntityState, face: &str) -> bool {
-    let mut c = be.clone();
-    match &mut c {
-        BlockEntityState::Furnace(f) => {
-            let s = if face == "up" { f.input } else { f.fuel };
-            !s.is_empty() && s.count >= s.max_stack_size()
-        }
-        other => container_slots_mut(other).is_none_or(|sl| sl.iter().all(|s| !s.is_empty() && s.count >= s.max_stack_size())),
-    }
-}
-
-/// `HopperBlockEntity.addItem` of a single item into a container through `face`.
-fn container_add_one(be: &mut BlockEntityState, one: ItemStack, face: &str) -> bool {
-    match be {
-        BlockEntityState::Furnace(f) => {
-            // AbstractFurnaceBlockEntity.getSlotsForFace: UP -> input, sides -> fuel
-            let is_fuel = atomic_data::item_def(one.item_id.max(0) as u16).fuel_ticks > 0 || one.item_id == items::BUCKET;
-            let slot = if face == "up" {
-                &mut f.input
-            } else if is_fuel {
-                &mut f.fuel
-            } else {
-                return false;
-            };
-            if slot.is_empty() {
-                *slot = one;
-                true
-            } else if slot.can_stack_with(&one) && slot.count < slot.max_stack_size() {
-                slot.count += 1;
-                true
-            } else {
-                false
-            }
-        }
-        BlockEntityState::ShulkerBox(_) if items::item_name(one.item_id).ends_with("shulker_box") => false,
-        other => match container_slots_mut(other) {
-            Some(sl) => hopper_add_one(sl, one),
-            None => false,
-        },
-    }
-}
-
-/// `tryMoveInItem` over slots in order: first slot that is empty or can merge.
-fn hopper_add_one(slots: &mut [ItemStack], one: ItemStack) -> bool {
-    for s in slots.iter_mut() {
-        if s.is_empty() {
-            *s = one;
-            return true;
-        }
-        if s.can_stack_with(&one) && s.count < s.max_stack_size() {
-            s.count += 1;
-            return true;
-        }
-    }
-    false
-}
-
-/// Slots a hopper below may extract from (`getSlots(container, DOWN)`).
-fn extract_slots_down(be: &BlockEntityState) -> Option<Vec<usize>> {
-    Some(match be {
-        BlockEntityState::Chest(c) | BlockEntityState::ShulkerBox(c) => (0..c.slots.len()).collect(),
-        BlockEntityState::Hopper(h) => (0..h.slots.len()).collect(),
-        BlockEntityState::Dispenser(d) => (0..d.slots.len()).collect(),
-        BlockEntityState::BrewingStand(_) => vec![0, 1, 2, 3],
-        _ => return None,
-    })
-}
-
-/// `canTakeItemThroughFace(slot, stack, DOWN)` rules of worldly containers.
-fn can_take_down(be: &BlockEntityState, slot: usize, item: ItemStack) -> bool {
-    match be {
-        BlockEntityState::BrewingStand(_) => slot != 3 || items::item_name(item.item_id) == "glass_bottle",
-        _ => true,
-    }
 }
 
 /// `Level.updateSkyBrightness` skyDarken and `getTimeOfDay(1.0)` (celestial angle, 0..1).

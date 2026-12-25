@@ -1,0 +1,99 @@
+{
+  "category": "machines",
+  "checks": {
+    "after_0_2t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 8175,
+          "162,120,0": 8177,
+          "164,120,0": 8175
+        },
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, y: 120, id: \"minecraft:brewing_stand\", x: 160, Fuel: 2b, BrewTime: 399s, Items: [{Slot: 0b, id: \"minecraft:potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:healing\"}}}, {Slot: 1b, id: \"minecraft:splash_potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:swiftness\"}}}, {Slot: 3b, id: \"minecraft:gunpowder\", count: 1}], components: {}})"
+        ],
+        "data get block ~2 ~0 ~0": [
+          "commands.data.block.query(162, 120, 0, {z: 0, y: 120, id: \"minecraft:brewing_stand\", x: 162, Fuel: 0b, BrewTime: 399s, Items: [{Slot: 0b, id: \"minecraft:splash_potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:strong_healing\"}}}, {Slot: 3b, id: \"minecraft:dragon_breath\", count: 1}], components: {}})"
+        ],
+        "data get block ~4 ~0 ~0": [
+          "commands.data.block.query(164, 120, 0, {z: 0, y: 120, id: \"minecraft:brewing_stand\", x: 164, Fuel: 0b, BrewTime: 399s, Items: [{Slot: 0b, id: \"minecraft:potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:night_vision\"}}}, {Slot: 1b, id: \"minecraft:potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:swiftness\"}}}, {Slot: 3b, id: \"minecraft:fermented_spider_eye\", count: 1}], components: {}})"
+        ],
+        "events": []
+      }
+    },
+    "after_1_398t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, y: 120, id: \"minecraft:brewing_stand\", x: 160, Fuel: 2b, BrewTime: 1s, Items: [{Slot: 0b, id: \"minecraft:potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:healing\"}}}, {Slot: 1b, id: \"minecraft:splash_potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:swiftness\"}}}, {Slot: 3b, id: \"minecraft:gunpowder\", count: 1}], components: {}})"
+        ],
+        "data get block ~2 ~0 ~0": [
+          "commands.data.block.query(162, 120, 0, {z: 0, y: 120, id: \"minecraft:brewing_stand\", x: 162, Fuel: 0b, BrewTime: 1s, Items: [{Slot: 0b, id: \"minecraft:splash_potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:strong_healing\"}}}, {Slot: 3b, id: \"minecraft:dragon_breath\", count: 1}], components: {}})"
+        ],
+        "data get block ~4 ~0 ~0": [
+          "commands.data.block.query(164, 120, 0, {z: 0, y: 120, id: \"minecraft:brewing_stand\", x: 164, Fuel: 0b, BrewTime: 1s, Items: [{Slot: 0b, id: \"minecraft:potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:night_vision\"}}}, {Slot: 1b, id: \"minecraft:potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:swiftness\"}}}, {Slot: 3b, id: \"minecraft:fermented_spider_eye\", count: 1}], components: {}})"
+        ],
+        "events": []
+      }
+    },
+    "after_2_3t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, y: 120, id: \"minecraft:brewing_stand\", x: 160, Fuel: 2b, BrewTime: 0s, Items: [{Slot: 0b, id: \"minecraft:splash_potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:healing\"}}}, {Slot: 1b, id: \"minecraft:splash_potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:swiftness\"}}}], components: {}})"
+        ],
+        "data get block ~2 ~0 ~0": [
+          "commands.data.block.query(162, 120, 0, {z: 0, y: 120, id: \"minecraft:brewing_stand\", x: 162, Fuel: 0b, BrewTime: 0s, Items: [{Slot: 0b, id: \"minecraft:lingering_potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:strong_healing\"}}}], components: {}})"
+        ],
+        "data get block ~4 ~0 ~0": [
+          "commands.data.block.query(164, 120, 0, {z: 0, y: 120, id: \"minecraft:brewing_stand\", x: 164, Fuel: 0b, BrewTime: 0s, Items: [{Slot: 0b, id: \"minecraft:potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:invisibility\"}}}, {Slot: 1b, id: \"minecraft:potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:slowness\"}}}], components: {}})"
+        ],
+        "events": [
+          [
+            "level_event",
+            "0000040b00002800000000780000000000"
+          ],
+          [
+            "level_event",
+            "0000040b00002880000000780000000000"
+          ],
+          [
+            "level_event",
+            "0000040b00002900000000780000000000"
+          ]
+        ]
+      }
+    },
+    "after_3_3t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "164,120,0": 8179
+        },
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, y: 120, id: \"minecraft:brewing_stand\", x: 160, Fuel: 2b, BrewTime: 0s, Items: [{Slot: 0b, id: \"minecraft:splash_potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:healing\"}}}, {Slot: 1b, id: \"minecraft:splash_potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:swiftness\"}}}], components: {}})"
+        ],
+        "data get block ~2 ~0 ~0": [
+          "commands.data.block.query(162, 120, 0, {z: 0, y: 120, id: \"minecraft:brewing_stand\", x: 162, Fuel: 0b, BrewTime: 0s, Items: [{Slot: 0b, id: \"minecraft:lingering_potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:strong_healing\"}}}], components: {}})"
+        ],
+        "data get block ~4 ~0 ~0": [
+          "commands.data.block.query(164, 120, 0, {z: 0, y: 120, id: \"minecraft:brewing_stand\", x: 164, Fuel: 0b, BrewTime: 0s, Items: [{Slot: 1b, id: \"minecraft:potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:slowness\"}}}], components: {}})"
+        ],
+        "events": []
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "61ecb601b9ae9072224a7738ca097f8ca4dd577679251c67a4da8eae52762585",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T10:07:29.815323+00:00",
+  "scenario_id": "machine_brewing_containers",
+  "scenario_sha256": "f47dee98c5a918a057ff1cad29b63a1be0af4010399e2e21b3338bc7370a2271",
+  "schema_version": 1
+}

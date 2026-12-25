@@ -1,0 +1,73 @@
+{
+  "category": "machines",
+  "checks": {
+    "after_0_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 8175
+        },
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, y: 120, id: \"minecraft:brewing_stand\", x: 160, Fuel: 19b, BrewTime: 400s, Items: [{Slot: 0b, id: \"minecraft:potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:water\"}}}, {Slot: 1b, id: \"minecraft:potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:awkward\"}}}, {Slot: 3b, id: \"minecraft:nether_wart\", count: 2}, {Slot: 4b, id: \"minecraft:blaze_powder\", count: 1}], components: {}})"
+        ],
+        "events": []
+      }
+    },
+    "after_1_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, y: 120, id: \"minecraft:brewing_stand\", x: 160, Fuel: 19b, BrewTime: 399s, Items: [{Slot: 0b, id: \"minecraft:potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:water\"}}}, {Slot: 1b, id: \"minecraft:potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:awkward\"}}}, {Slot: 3b, id: \"minecraft:nether_wart\", count: 2}, {Slot: 4b, id: \"minecraft:blaze_powder\", count: 1}], components: {}})"
+        ],
+        "events": []
+      }
+    },
+    "after_2_398t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, y: 120, id: \"minecraft:brewing_stand\", x: 160, Fuel: 19b, BrewTime: 1s, Items: [{Slot: 0b, id: \"minecraft:potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:water\"}}}, {Slot: 1b, id: \"minecraft:potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:awkward\"}}}, {Slot: 3b, id: \"minecraft:nether_wart\", count: 2}, {Slot: 4b, id: \"minecraft:blaze_powder\", count: 1}], components: {}})"
+        ],
+        "events": []
+      }
+    },
+    "after_3_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, y: 120, id: \"minecraft:brewing_stand\", x: 160, Fuel: 19b, BrewTime: 0s, Items: [{Slot: 0b, id: \"minecraft:potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:awkward\"}}}, {Slot: 1b, id: \"minecraft:potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:awkward\"}}}, {Slot: 3b, id: \"minecraft:nether_wart\", count: 1}, {Slot: 4b, id: \"minecraft:blaze_powder\", count: 1}], components: {}})"
+        ],
+        "events": [
+          [
+            "level_event",
+            "0000040b00002800000000780000000000"
+          ]
+        ]
+      }
+    },
+    "after_4_3t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, y: 120, id: \"minecraft:brewing_stand\", x: 160, Fuel: 19b, BrewTime: 0s, Items: [{Slot: 0b, id: \"minecraft:potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:awkward\"}}}, {Slot: 1b, id: \"minecraft:potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:awkward\"}}}, {Slot: 3b, id: \"minecraft:nether_wart\", count: 1}, {Slot: 4b, id: \"minecraft:blaze_powder\", count: 1}], components: {}})"
+        ],
+        "events": []
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "b612550e2cc44adad239b21ad0859eca67cd644370027e3ec6dcd811640a9b9c",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T10:07:29.814323+00:00",
+  "scenario_id": "machine_brewing",
+  "scenario_sha256": "dad0610ad806435070c0dcdf2f16d740a9d2b3944bd0cfeb3b82cebba8a6625f",
+  "schema_version": 1
+}

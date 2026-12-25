@@ -1,0 +1,89 @@
+{
+  "category": "machines",
+  "checks": {
+    "after_0_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "156,122,0": 6045,
+          "159,121,0": 0,
+          "160,120,0": 0,
+          "160,121,0": 0,
+          "160,122,0": 0,
+          "161,121,0": 0,
+          "164,120,0": 5950,
+          "164,121,0": 0,
+          "164,122,0": 0
+        },
+        "events": [
+          [
+            "level_event",
+            "000007d1000027c0000000780000000000"
+          ],
+          [
+            "level_event",
+            "000007d1000027c0000000790000085a00"
+          ],
+          [
+            "level_event",
+            "000007d1000027c00000007a0000000000"
+          ],
+          [
+            "level_event",
+            "000007d100002800000000780000085a00"
+          ],
+          [
+            "level_event",
+            "000007d100002800000000790000085a00"
+          ],
+          [
+            "level_event",
+            "000007d1000028000000007a0000179d00"
+          ],
+          [
+            "level_event",
+            "000007d100002840000000780000000000"
+          ],
+          [
+            "level_event",
+            "000007d100002840000000790000085a00"
+          ],
+          [
+            "level_event",
+            "000007d1000028400000007a0000000000"
+          ],
+          [
+            "level_event",
+            "000007d100002900000000780000174700"
+          ],
+          [
+            "level_event",
+            "000007d100002900000000790000174700"
+          ],
+          [
+            "level_event",
+            "000007d1000029000000007a000017a100"
+          ]
+        ],
+        "execute as @e[type=!item,type=!player,distance=..40] run data get entity @s Pos": [
+          "entity.minecraft.iron_golem [0.5, 0.0, 0.5]",
+          "entity.minecraft.snow_golem [4.5, 0.0, 0.5]"
+        ],
+        "execute as @e[type=iron_golem] run data get entity @s PlayerCreated": [
+          "commands.data.entity.query(entity.minecraft.iron_golem, 1b)"
+        ]
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "ff5031c846736551924a830e14d06ac673c17958cc691cd4684f6a3ec63305e8",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T10:07:29.819322+00:00",
+  "scenario_id": "machine_golems",
+  "scenario_sha256": "25b876cf20bd57964af4cc6fbcaa179f474ea203d5a053b1eaf40ff4975f5651",
+  "schema_version": 1
+}

@@ -14,7 +14,7 @@ use atomic_world::overlay::{TenantWorld, WorldMutationEvents};
 use atomic_world::physics::{self, Aabb, ClipFluid};
 use atomic_world::placement::{self, PlaceCtx};
 use atomic_world::section::SectionInterner;
-use atomic_world::vredstone::{self as eng, rel, Cx, Dir, UPDATE_ALL, UPDATE_LIMIT};
+use atomic_world::vredstone::{self as eng, rel, Cx, Dir, UPDATE_LIMIT};
 use atomic_world::Dimension;
 
 use super::nbt::{Compound, Tag};
@@ -254,13 +254,7 @@ impl TenantRuntime {
             return;
         }
         let Some(p) = g.players.get_mut(&eid) else { return };
-        let before = p.inventory.slots;
         let left = p.inventory.add_stack(stack);
-        let after = p.inventory.slots;
-        for i in 0..after.len() {
-            if before[i] != after[i] {
-            }
-        }
         g.survival_dirty = true;
         if left > 0 {
             let mut rest = stack;
@@ -387,29 +381,19 @@ impl TenantRuntime {
                 if flag(st, &p) {
                     return Use::TryEmpty;
                 }
-                let mut one = stack;
-                one.count = 1;
                 self.consume_hand(g, eid, c.hand);
-                self.be_set_item(g, dim, pos, &format!("slot{slot}"), one);
-                self.set_state(g, dim, interner, pos, setb(st, &p, true), 3);
+                self.set_shelf_slot(g, dim, pos, slot, super::container::one(&stack));
                 let s = if iname == "enchanted_book" { "block.chiseled_bookshelf.insert.enchanted" } else { "block.chiseled_bookshelf.insert" };
                 self.block_sound(g, dim, pos, s, 1.0, 1.0, None);
                 Use::Success
             }
             C::ComposterBlock => {
                 let level = int(st, "level");
-                let Some(chance) = atomic_data::compost_chance(iname).filter(|_| level < 8) else { return Use::TryEmpty };
+                if level == 8 || atomic_data::compost_chance(iname).is_none() {
+                    return Use::TryEmpty;
+                }
                 if level < 7 {
-                    let raise = (level == 0 && chance > 0.0) || g.world_for_mut(dim).rand_f64() < chance as f64;
-                    if raise {
-                        self.world_act(g, dim, interner, |w, cx| {
-                            eng::set_block(w, cx, pos, with(st, "level", &(level + 1).to_string()), UPDATE_ALL, UPDATE_LIMIT);
-                            if level + 1 == 7 {
-                                let b = atomic_data::state_to_block_id(st);
-                                eng::schedule_tick(w, cx, pos, b, 20, eng::prio::NORMAL);
-                            }
-                        });
-                    }
+                    let raise = self.compost(g, dim, pos, level, &stack);
                     g.level_event(dim, 1500, pos, raise as i32, false, self.compression);
                     self.consume_hand(g, eid, c.hand);
                 }
@@ -449,19 +433,8 @@ impl TenantRuntime {
                 if flag(st, "has_record") || !iname.starts_with("music_disc_") {
                     return Use::TryEmpty;
                 }
-                let mut one = stack;
-                one.count = 1;
                 self.consume_hand(g, eid, c.hand);
-                self.be_set_item(g, dim, pos, "RecordItem", one);
-                self.world_act(g, dim, interner, |w, cx| {
-                    eng::set_block(w, cx, pos, setb(st, "has_record", true), 2, UPDATE_LIMIT);
-                    eng::container_changed(w, cx, pos);
-                    let b = atomic_data::state_to_block_id(st);
-                    eng::update_neighbors_at(w, cx, pos, b);
-                });
-                if let Some(song) = atomic_data::jukebox_song_id(&iname["music_disc_".len()..]) {
-                    g.level_event(dim, 1010, pos, song, false, self.compression);
-                }
+                self.set_record(g, dim, pos, super::container::one(&stack));
                 Use::Success
             }
             C::LecternBlock => {
@@ -560,7 +533,7 @@ impl TenantRuntime {
                 if !g.gamerules.get_bool(super::gamerules::rule::TNT_EXPLODES) {
                     return Use::Pass;
                 }
-                self.spawn_primed_tnt_locked(g, dim, pos);
+                self.prime_tnt(g, dim, pos);
                 self.set_state(g, dim, interner, pos, blocks::AIR, 11);
                 if iname == "flint_and_steel" {
                     self.hurt_hand(g, eid, c.hand, 1);
@@ -703,12 +676,10 @@ impl TenantRuntime {
                 if !flag(st, &p) {
                     return Use::Consume;
                 }
-                let key = format!("slot{slot}");
-                let book = self.be_item(g, dim, pos, &key);
-                self.be_set_item(g, dim, pos, &key, ItemStack::EMPTY);
+                let book = self.nbt_items(g, dim, pos, 6)[slot];
                 let s = if item_name(&book) == "enchanted_book" { "block.chiseled_bookshelf.pickup.enchanted" } else { "block.chiseled_bookshelf.pickup" };
                 self.block_sound(g, dim, pos, s, 1.0, 1.0, None);
-                self.set_state(g, dim, interner, pos, setb(st, &p, false), 3);
+                self.set_shelf_slot(g, dim, pos, slot, ItemStack::EMPTY);
                 self.give_or_drop(g, eid, book);
                 Use::Success
             }
@@ -737,14 +708,7 @@ impl TenantRuntime {
                     return Use::Pass;
                 }
                 let disc = self.be_item(g, dim, pos, "RecordItem");
-                self.be_set_item(g, dim, pos, "RecordItem", ItemStack::EMPTY);
-                self.world_act(g, dim, interner, |w, cx| {
-                    eng::set_block(w, cx, pos, setb(st, "has_record", false), 2, UPDATE_LIMIT);
-                    eng::container_changed(w, cx, pos);
-                    let b = atomic_data::state_to_block_id(st);
-                    eng::update_neighbors_at(w, cx, pos, b);
-                });
-                g.level_event(dim, 1011, pos, 0, false, self.compression);
+                self.set_record(g, dim, pos, ItemStack::EMPTY);
                 self.spawn_dropped_item_locked(g, dim, disc, pos.x as f64 + 0.5, pos.y as f64 + 1.01, pos.z as f64 + 0.5);
                 Use::Success
             }
@@ -893,7 +857,7 @@ impl TenantRuntime {
     }
 
     /// Block entity created by a placed block, filled from the item (`updateBlockEntityComponents`).
-    fn placed_block_entity(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos, st: u16, stack: &ItemStack, interner: &SectionInterner) {
+    pub(crate) fn placed_block_entity(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos, st: u16, stack: &ItemStack, interner: &SectionInterner) {
         use crate::inventory::BlockEntityState;
         let Some(mut be) = super::cmd_world::default_block_entity(st) else { return };
         if g.block_entities.contains_key(&(dim, pos)) {
@@ -907,9 +871,6 @@ impl TenantRuntime {
                     }
                 }
             }
-        }
-        if let BlockEntityState::Beacon(b) = &mut be {
-            b.level = g.world_for(dim).map(|w| crate::inventory::BeaconState::scan_pyramid(w, pos)).unwrap_or(0);
         }
         let signal = be.comparator_signal();
         g.block_entities.insert((dim, pos), be);
@@ -1500,10 +1461,7 @@ impl TenantRuntime {
                         y = y.min(top.max(p.y as f64 - 1.0)).min(p.y as f64);
                     }
                 }
-                let yaw = g.world_for_mut(dim).rand_f32() * 360.0 - 180.0;
-                let mut nbt = Compound::new();
-                nbt.put("Rotation", Tag::List(vec![Tag::Float(yaw), Tag::Float(0.0)]));
-                self.summon_entity(g, dim, etype, (p.x as f64 + 0.5, y, p.z as f64 + 0.5), &nbt);
+                self.spawn_from_item(g, dim, etype, (p.x as f64 + 0.5, y, p.z as f64 + 0.5), &Compound::new());
                 self.consume_hand(g, eid, hand);
                 Use::Success
             }
@@ -1754,7 +1712,7 @@ impl TenantRuntime {
         }
         let Some(p) = done else { return Use::Fail };
         if let Some(m) = mob {
-            self.summon_entity(g, dim, m, (p.x as f64 + 0.5, p.y as f64, p.z as f64 + 0.5), &Compound::new());
+            self.spawn_from_item(g, dim, m, (p.x as f64 + 0.5, p.y as f64, p.z as f64 + 0.5), &Compound::new());
         }
         if !Self::creative(g, eid) {
             self.fill_result(g, eid, hand, item("bucket", 1));

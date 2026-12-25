@@ -177,6 +177,8 @@ struct Light {
     dark: i32,
     thunder: bool,
     difficulty: u8,
+    /// A mob spawner asks (`EntitySpawnReason.isSpawner`).
+    spawner: bool,
 }
 
 fn raw(w: &TenantWorld, p: BlockPos, dark: i32) -> i32 {
@@ -209,8 +211,8 @@ fn rules(w: &TenantWorld, kind: u16, p: BlockPos, l: &Light, natural: bool, r: &
     let bright = |w: &TenantWorld| !natural || raw(w, p, 0) > 8;
     let water = |q: BlockPos| state_bits::fluid_kind(w.get_block(q)) == 1;
     let peaceful = l.difficulty == 0;
-    let floor = || valid_floor(w.get_block(below), kind);
-    let sky = |q: BlockPos| lighting::sample_light_at(w, q).0 >= 15;
+    let floor = || l.spawner || valid_floor(w.get_block(below), kind);
+    let sky = |q: BlockPos| l.spawner || lighting::sample_light_at(w, q).0 >= 15;
     let monster = |r: &mut Rng| !peaceful && dark_enough(w, p, l, r) && floor();
     match name(kind) {
         "cod" | "salmon" | "pufferfish" | "tropical_fish" | "squid" | "dolphin" => {
@@ -219,8 +221,11 @@ fn rules(w: &TenantWorld, kind: u16, p: BlockPos, l: &Light, natural: bool, r: &
         }
         "axolotl" => on("axolotls_spawnable_on"),
         "glow_squid" => p.y <= 30 && raw(w, p, 0) == 0 && is(w, p, "water"),
-        "guardian" => (r.int(20) == 0 || !sky(p)) && !peaceful && water(p) && water(below),
+        "guardian" => (r.int(20) == 0 || l.spawner || !sky(p)) && !peaceful && (l.spawner || water(p)) && water(below),
         "drowned" => {
+            if l.spawner {
+                return !peaceful && dark_enough(w, p, l, r);
+            }
             if !water(below) || peaceful || !dark_enough(w, p, l, r) || !water(p) {
                 return false;
             }
@@ -243,7 +248,7 @@ fn rules(w: &TenantWorld, kind: u16, p: BlockPos, l: &Light, natural: bool, r: &
         "magma_cube" => !peaceful,
         "zombified_piglin" => !peaceful && !is(w, below, "nether_wart_block"),
         "hoglin" | "piglin" => !is(w, below, "nether_wart_block"),
-        "blaze" | "zoglin" | "breeze" => !peaceful && floor(),
+        "blaze" | "zoglin" | "breeze" | "silverfish" | "endermite" => !peaceful && floor(),
         "strider" => {
             let mut q = rel(p, Dir::Up);
             while state_bits::fluid_kind(w.get_block(q)) == 2 {
@@ -252,8 +257,8 @@ fn rules(w: &TenantWorld, kind: u16, p: BlockPos, l: &Light, natural: bool, r: &
             blocks::is_air(w.get_block(q))
         }
         "slime" => {
-            if peaceful {
-                return false;
+            if peaceful || l.spawner {
+                return !peaceful;
             }
             let b = biome::biome_name(w.biome(p));
             if matches!(b, "swamp" | "mangrove_swamp") && p.y > 50 && p.y < 70 {
@@ -354,7 +359,47 @@ impl TenantRuntime {
     fn light(&self, g: &TenantInner) -> Light {
         let dark = crate::tenant::sky_darken_and_angle(g).0;
         let moon = (g.meta.time_of_day / 24_000).rem_euclid(8) as i32;
-        Light { dark: dark | moon << 8, thunder: g.thundering, difficulty: g.settings.difficulty }
+        Light { dark: dark | moon << 8, thunder: g.thundering, difficulty: g.settings.difficulty, spawner: false }
+    }
+
+    /// Whether a mob spawner may put a mob at `at`: room, light and what its data asks for.
+    pub(crate) fn spawner_position(&self, g: &TenantInner, dim: Dimension, kind: &str, at: [f64; 3], custom: Option<&crate::vanilla::nbt::Compound>) -> bool {
+        let (Some(id), Some(w)) = (atomic_data::entity_id_by_name(kind), g.world_for(dim)) else { return false };
+        if !block_collisions(w, &spawn_box(id, at)).is_empty() {
+            return false;
+        }
+        let p = BlockPos::new(at[0].floor() as i32, at[1].floor() as i32, at[2].floor() as i32);
+        let mut light = self.light(g);
+        light.spawner = true;
+        if dim != Dimension::Overworld {
+            light.dark &= !0xFF;
+        }
+        let mut r = Rng(g.meta.world_age as u64 ^ self.tenant_hash ^ (at[0].to_bits() ^ at[2].to_bits()));
+        if let Some(c) = custom {
+            let friendly = !matches!(atomic_data::entity_def(id).map(|d| d.category), Some(MobCategory::Monster));
+            if !friendly && light.difficulty == 0 {
+                return false;
+            }
+            let (sky, block) = lighting::sample_light_at(w, p);
+            let within = |k: &str, v: u8| {
+                use crate::vanilla::nbt::Tag;
+                let n = |t: Option<&Tag>, d: f64| t.and_then(Tag::as_f64).unwrap_or(d);
+                let (lo, hi) = match c.get(k) {
+                    Some(Tag::Compound(r)) => (n(r.get("min_inclusive"), 0.0), n(r.get("max_inclusive"), 15.0)),
+                    Some(Tag::List(l)) if l.len() == 2 => (n(l.first(), 0.0), n(l.get(1), 15.0)),
+                    Some(Tag::IntArray(l)) if l.len() == 2 => (l[0] as f64, l[1] as f64),
+                    t => (n(t, 0.0), n(t, 15.0)),
+                };
+                (lo..=hi).contains(&(v as f64))
+            };
+            if !within("block_light_limit", block) || !within("sky_light_limit", sky) {
+                return false;
+            }
+        } else if !rules(w, id, p, &light, true, &mut r) {
+            return false;
+        }
+        let m = WorldMob::new(0, Uuid::nil(), id, dim, at[0], at[1], at[2]);
+        free_of_liquid(w, &m) && (custom.is_some() || likes(w, &m, &light)) && unobstructed(g, &m)
     }
 
     /// `ServerChunkCache.tickChunks`: natural spawning around every player.
@@ -497,7 +542,7 @@ impl TenantRuntime {
                 }
                 let mut m = WorldMob::new(self.alloc_entity_id(), Uuid::new_v4(), e.kind, dim, at[0], at[1], at[2]);
                 m.yaw = r.f32() * 360.0;
-                if !free_of_liquid(w, &m) || !likes(w, &m, light) {
+                if !free_of_liquid(w, &m) || !likes(w, &m, light) || !unobstructed(g, &m) {
                     continue;
                 }
                 finalize(&mut m, light.difficulty, leader.as_ref(), r);
@@ -633,6 +678,18 @@ fn top_position(w: &TenantWorld, kind: u16, map: HeightmapKind, x: i32, z: i32) 
 }
 
 /// `checkSpawnObstruction`: water mobs spawn in water, the rest where it is dry.
+/// `Level.isUnobstructed(entity)`: nothing living and no vehicle in the way.
+fn unobstructed(g: &TenantInner, m: &WorldMob) -> bool {
+    let b = crate::vanilla::dispenser::mob_box(m);
+    let dim = m.dimension;
+    !g.mobs.iter().any(|o| o.dimension == dim && o.health > 0.0 && (o.x - m.x).abs() < 8.0 && crate::vanilla::dispenser::mob_box(o).intersects(&b))
+        && !g.players.values().any(|p| p.dimension == dim && p.gamemode != 3 && crate::vanilla::player_move::bb(p).intersects(&b))
+        && !g.vehicles.iter().any(|v| {
+            let d = atomic_data::entity_def(v.entity_type_id).map_or((0.98, 0.7), |d| (d.width as f64, d.height as f64));
+            v.dimension == dim && Aabb::of_entity(v.x, v.y, v.z, d.0, d.1).intersects(&b)
+        })
+}
+
 fn free_of_liquid(w: &TenantWorld, m: &WorldMob) -> bool {
     if matches!(
         m.def().category,

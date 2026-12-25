@@ -236,7 +236,24 @@ impl TenantRuntime {
         let extra = g.block_entity_extra.remove(&(dim, pos));
         let be = g.block_entities.remove(&(dim, pos));
         if let Some(b) = &be {
-            let items = spilled(b);
+            let mut items = spilled(b);
+            if let Some(e) = &extra {
+                if let Some(Tag::List(l)) = e.get("Items") {
+                    items.extend(l.iter().filter_map(Tag::as_compound).filter_map(super::cmd_data::item_from_nbt));
+                }
+                for k in ["item", "Book"] {
+                    items.extend(e.get(k).and_then(Tag::as_compound).and_then(super::cmd_data::item_from_nbt));
+                }
+                // JukeboxBlockEntity.popOutTheItem
+                if let Some(disc) = e.get("RecordItem").and_then(Tag::as_compound).and_then(super::cmd_data::item_from_nbt) {
+                    g.level_event(dim, 1011, pos, 0, false, self.compression());
+                    self.spawn_dropped_item_locked(g, dim, disc, pos.x as f64 + 0.5, pos.y as f64 + 1.01, pos.z as f64 + 0.5);
+                }
+            }
+            if matches!(b, BlockEntityState::Beacon(_)) {
+                self.sound_at(g, dim, pos, "block.beacon.deactivate");
+            }
+            g.world_for_mut(dim).emitted.remove(&pos);
             self.drop_contents(g, dim, pos, &items);
             g.survival_dirty = true;
         }

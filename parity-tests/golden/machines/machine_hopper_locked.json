@@ -1,0 +1,74 @@
+{
+  "category": "machines",
+  "checks": {
+    "after_0_10t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0 Items": [
+          "commands.data.block.query(160, 120, 0, [])"
+        ],
+        "data get block ~0 ~1 ~0": [
+          "commands.data.block.query(160, 121, 0, {z: 0, id: \"minecraft:hopper\", y: 121, x: 160, TransferCooldown: 0, Items: [{Slot: 0b, id: \"minecraft:dirt\", count: 4}], components: {}})"
+        ],
+        "events": []
+      }
+    },
+    "after_1_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,121,0": 10034,
+          "161,121,0": 0
+        },
+        "data get block ~0 ~0 ~0 Items": [
+          "commands.data.block.query(160, 120, 0, [{Slot: 0b, id: \"minecraft:dirt\", count: 1}])"
+        ],
+        "data get block ~0 ~1 ~0": [
+          "commands.data.block.query(160, 121, 0, {z: 0, id: \"minecraft:hopper\", y: 121, x: 160, TransferCooldown: 8, Items: [{Slot: 0b, id: \"minecraft:dirt\", count: 3}], components: {}})"
+        ],
+        "events": []
+      }
+    },
+    "after_2_10t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0 Items": [
+          "commands.data.block.query(160, 120, 0, [{Slot: 0b, id: \"minecraft:dirt\", count: 2}])"
+        ],
+        "data get block ~0 ~1 ~0": [
+          "commands.data.block.query(160, 121, 0, {z: 0, id: \"minecraft:hopper\", y: 121, x: 160, TransferCooldown: 6, Items: [{Slot: 0b, id: \"minecraft:dirt\", count: 2}], components: {}})"
+        ],
+        "events": []
+      }
+    },
+    "after_3_10t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,121,0": 10039,
+          "161,121,0": 10032
+        },
+        "data get block ~0 ~0 ~0 Items": [
+          "commands.data.block.query(160, 120, 0, [{Slot: 0b, id: \"minecraft:dirt\", count: 2}])"
+        ],
+        "data get block ~0 ~1 ~0": [
+          "commands.data.block.query(160, 121, 0, {z: 0, id: \"minecraft:hopper\", y: 121, x: 160, TransferCooldown: 0, Items: [{Slot: 0b, id: \"minecraft:dirt\", count: 2}], components: {}})"
+        ],
+        "events": []
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "b1c6f8596099cedde8474bc301a38127018131c6aaecc615b84f14c2a0346be9",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T10:07:29.798281+00:00",
+  "scenario_id": "machine_hopper_locked",
+  "scenario_sha256": "97d6e2481ee62588ab0720156d6d329b4c6a5fcffb5339d7ae014dde02dfcf38",
+  "schema_version": 1
+}

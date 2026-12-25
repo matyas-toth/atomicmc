@@ -73,8 +73,9 @@ class View:
         self.names = names
         self.count: dict[str, int] = {}
         self.pos: dict[str, list[float]] = {}
-        self.center: tuple[int, int] | None = None
+        self.center: tuple[int, int, int] | None = None
         self.raw: list[tuple[str, bytes]] = []
+        self.known: dict[tuple[str, str, Any], Any] = {}
         self.known: dict[tuple[str, str, Any], Any] = {}
         bot.packet_tap = self
 
@@ -251,8 +252,8 @@ class View:
 
 
     def _block(self, out: dict[str, Any], pos: tuple[int, int, int], state: int) -> None:
-        """Block changes in the arena by position; what still goes on in earlier arenas is not ours."""
-        if self.center is not None and max(abs(pos[0] - self.center[0]), abs(pos[2] - self.center[1])) <= 10:
+        """Block changes in the arena by position; what goes on in the terrain far below is not ours."""
+        if self.center is not None and max(abs(a - b) for a, b in zip(pos, self.center)) <= 14:
             out.setdefault("blocks", {})[",".join(map(str, pos))] = state
 
 

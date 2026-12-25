@@ -1,0 +1,115 @@
+{
+  "category": "machines",
+  "checks": {
+    "after_0_99t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 4358
+        },
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, cooking_total_time: 200s, y: 120, id: \"minecraft:furnace\", lit_time_remaining: 2s, x: 160, Items: [{Slot: 0b, id: \"minecraft:beef\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 100s, RecipesUsed: {}, cooking_time_spent: 99s})"
+        ],
+        "data get block ~2 ~0 ~0": [
+          "commands.data.block.query(162, 120, 0, {z: 0, cooking_total_time: 0s, y: 120, id: \"minecraft:furnace\", lit_time_remaining: 0s, x: 162, Items: [{Slot: 0b, id: \"minecraft:beef\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:porkchop\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 0s, RecipesUsed: {}, cooking_time_spent: 0s})"
+        ],
+        "events": []
+      }
+    },
+    "after_1_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, cooking_total_time: 200s, y: 120, id: \"minecraft:furnace\", lit_time_remaining: 1s, x: 160, Items: [{Slot: 0b, id: \"minecraft:beef\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 100s, RecipesUsed: {}, cooking_time_spent: 100s})"
+        ],
+        "data get block ~2 ~0 ~0": [
+          "commands.data.block.query(162, 120, 0, {z: 0, cooking_total_time: 0s, y: 120, id: \"minecraft:furnace\", lit_time_remaining: 0s, x: 162, Items: [{Slot: 0b, id: \"minecraft:beef\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:porkchop\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 0s, RecipesUsed: {}, cooking_time_spent: 0s})"
+        ],
+        "events": []
+      }
+    },
+    "after_2_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 4359
+        },
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, cooking_total_time: 200s, y: 120, id: \"minecraft:furnace\", lit_time_remaining: 0s, x: 160, Items: [{Slot: 0b, id: \"minecraft:beef\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 100s, RecipesUsed: {}, cooking_time_spent: 98s})"
+        ],
+        "data get block ~2 ~0 ~0": [
+          "commands.data.block.query(162, 120, 0, {z: 0, cooking_total_time: 0s, y: 120, id: \"minecraft:furnace\", lit_time_remaining: 0s, x: 162, Items: [{Slot: 0b, id: \"minecraft:beef\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:porkchop\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 0s, RecipesUsed: {}, cooking_time_spent: 0s})"
+        ],
+        "events": []
+      }
+    },
+    "after_3_10t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, cooking_total_time: 200s, y: 120, id: \"minecraft:furnace\", lit_time_remaining: 0s, x: 160, Items: [{Slot: 0b, id: \"minecraft:beef\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 100s, RecipesUsed: {}, cooking_time_spent: 78s})"
+        ],
+        "data get block ~2 ~0 ~0": [
+          "commands.data.block.query(162, 120, 0, {z: 0, cooking_total_time: 0s, y: 120, id: \"minecraft:furnace\", lit_time_remaining: 0s, x: 162, Items: [{Slot: 0b, id: \"minecraft:beef\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:porkchop\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 0s, RecipesUsed: {}, cooking_time_spent: 0s})"
+        ],
+        "events": []
+      }
+    },
+    "after_4_45t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, cooking_total_time: 200s, y: 120, id: \"minecraft:furnace\", lit_time_remaining: 0s, x: 160, Items: [{Slot: 0b, id: \"minecraft:beef\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 100s, RecipesUsed: {}, cooking_time_spent: 0s})"
+        ],
+        "data get block ~2 ~0 ~0": [
+          "commands.data.block.query(162, 120, 0, {z: 0, cooking_total_time: 0s, y: 120, id: \"minecraft:furnace\", lit_time_remaining: 0s, x: 162, Items: [{Slot: 0b, id: \"minecraft:beef\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:porkchop\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 0s, RecipesUsed: {}, cooking_time_spent: 0s})"
+        ],
+        "events": []
+      }
+    },
+    "after_5_5t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 4358
+        },
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, cooking_total_time: 200s, y: 120, id: \"minecraft:furnace\", lit_time_remaining: 96s, x: 160, Items: [{Slot: 0b, id: \"minecraft:beef\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 100s, RecipesUsed: {}, cooking_time_spent: 5s})"
+        ],
+        "data get block ~2 ~0 ~0": [
+          "commands.data.block.query(162, 120, 0, {z: 0, cooking_total_time: 0s, y: 120, id: \"minecraft:furnace\", lit_time_remaining: 0s, x: 162, Items: [{Slot: 0b, id: \"minecraft:beef\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:porkchop\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 0s, RecipesUsed: {}, cooking_time_spent: 0s})"
+        ],
+        "events": []
+      }
+    },
+    "after_6_3t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 4358
+        },
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, cooking_total_time: 200s, y: 120, id: \"minecraft:furnace\", lit_time_remaining: 93s, x: 160, Items: [{Slot: 0b, id: \"minecraft:porkchop\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 100s, RecipesUsed: {}, cooking_time_spent: 8s})"
+        ],
+        "data get block ~2 ~0 ~0": [
+          "commands.data.block.query(162, 120, 0, {z: 0, cooking_total_time: 0s, y: 120, id: \"minecraft:furnace\", lit_time_remaining: 0s, x: 162, Items: [{Slot: 0b, id: \"minecraft:beef\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:porkchop\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 0s, RecipesUsed: {}, cooking_time_spent: 0s})"
+        ],
+        "events": []
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "4a5466859952753027843170ddd5763178713874ebd0de68b0bb4f034b8c6f26",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T10:07:29.813315+00:00",
+  "scenario_id": "machine_furnace_goes_out",
+  "scenario_sha256": "8e8da1755ab0a7c47b405490b6e67c5056cf49390a4b6c77c4e7d54d0c677bc5",
+  "schema_version": 1
+}

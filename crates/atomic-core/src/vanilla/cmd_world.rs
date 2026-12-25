@@ -26,7 +26,7 @@ pub fn default_block_entity(state: u16) -> Option<BlockEntityState> {
         "brewing_stand" => BlockEntityState::BrewingStand(BrewingStandState::default()),
         "hopper" => BlockEntityState::Hopper(HopperState::default()),
         "dispenser" | "dropper" => BlockEntityState::Dispenser(DispenserState::default()),
-        "beacon" => BlockEntityState::Beacon(BeaconState { level: 0, primary_effect: -1, secondary_effect: -1 }),
+        "beacon" => BlockEntityState::Beacon(BeaconState::new(-1, -1)),
         _ if atomic_data::state_props::has_block_entity(state) => BlockEntityState::Generic,
         _ => return None,
     })

@@ -106,6 +106,17 @@ pub fn item_description_id(item_id: i32) -> String {
     }
 }
 
+/// `Item.getName` as a translation key: potions are called after what is in them.
+pub fn item_name_key(s: &atomic_protocol::items::ItemStack) -> String {
+    let key = item_description_id(s.item_id);
+    let n = atomic_data::item_def(s.item_id.max(0) as u16).name;
+    if !matches!(n, "potion" | "splash_potion" | "lingering_potion" | "tipped_arrow") {
+        return key;
+    }
+    let p = s.potion().and_then(|p| atomic_data::POTIONS.iter().find(|d| d.id == p)).map_or("empty", |p| p.name);
+    format!("{key}.effect.{}", p.trim_start_matches("long_").trim_start_matches("strong_"))
+}
+
 fn entity_dims(type_name: &str) -> (f64, f64) {
     super::entity_data::VANILLA_ENTITY_TYPES
         .iter()
@@ -210,7 +221,7 @@ impl TenantInner {
                 xp_level: None,
                 alive: true,
                 tags: Vec::new(),
-                display_key: Some(item_description_id(it.item.item_id)),
+                display_key: Some(item_name_key(&it.item)),
                 affix: None,
             });
         }
@@ -272,7 +283,7 @@ impl TenantInner {
             });
         }
         for a in &self.arrows {
-            let tn = a.kind.type_name();
+            let tn = a.type_name();
             let (w, h) = entity_dims(tn);
             out.push(EntityView {
                 kind: EntityKind::Projectile,

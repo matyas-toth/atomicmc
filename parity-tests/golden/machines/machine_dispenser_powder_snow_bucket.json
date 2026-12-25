@@ -1,0 +1,77 @@
+{
+  "category": "machines",
+  "checks": {
+    "after_0_3t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 568,
+          "160,121,0": 10032
+        },
+        "data get block ~0 ~0 ~0 Items": [
+          "commands.data.block.query(160, 120, 0, [{Slot: 4b, id: \"minecraft:powder_snow_bucket\", count: 1}])"
+        ],
+        "events": [],
+        "execute as @e[type=!item,type=!player,distance=..40] run data get entity @s OnGround": [],
+        "execute as @e[type=item,distance=..40] run data get entity @s Item": []
+      }
+    },
+    "after_1_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "161,120,0": 23378
+        },
+        "data get block ~0 ~0 ~0 Items": [
+          "commands.data.block.query(160, 120, 0, [{Slot: 4b, id: \"minecraft:bucket\", count: 1}])"
+        ],
+        "events": [
+          [
+            "level_event",
+            "000003e800002800000000780000000000"
+          ],
+          [
+            "level_event",
+            "000007d000002800000000780000000500"
+          ],
+          [
+            "sound",
+            216,
+            4,
+            [
+              161.5,
+              120.5,
+              0.5
+            ],
+            1.0
+          ]
+        ],
+        "execute as @e[type=!item,type=!player,distance=..40] run data get entity @s OnGround": [],
+        "execute as @e[type=item,distance=..40] run data get entity @s Item": []
+      }
+    },
+    "after_2_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0 Items": [
+          "commands.data.block.query(160, 120, 0, [{Slot: 4b, id: \"minecraft:bucket\", count: 1}])"
+        ],
+        "events": [],
+        "execute as @e[type=!item,type=!player,distance=..40] run data get entity @s OnGround": [],
+        "execute as @e[type=item,distance=..40] run data get entity @s Item": []
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "222e5fa73d1d2911f8d14155f2c8f5ff2dee318a35b896746ff85d151e2511af",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T10:07:29.844882+00:00",
+  "scenario_id": "machine_dispenser_powder_snow_bucket",
+  "scenario_sha256": "cabff6184cb40249712b8aae88d9996234c78865c53d365255f95a93b07d5605",
+  "schema_version": 1
+}

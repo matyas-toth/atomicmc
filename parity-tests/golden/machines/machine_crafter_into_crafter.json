@@ -1,0 +1,32 @@
+{
+  "category": "machines",
+  "checks": {
+    "after_0_6t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 27700,
+          "160,121,0": 10032
+        },
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {crafting_ticks_remaining: 3, z: 0, id: \"minecraft:crafter\", y: 120, x: 160, Items: [], components: {}, disabled_slots: [I;], triggered: 1})"
+        ],
+        "data get block ~1 ~0 ~0": [
+          "commands.data.block.query(161, 120, 0, {crafting_ticks_remaining: 0, z: 0, id: \"minecraft:crafter\", y: 120, x: 161, Items: [{Slot: 0b, id: \"minecraft:oak_planks\", count: 1}, {Slot: 2b, id: \"minecraft:oak_planks\", count: 1}, {Slot: 3b, id: \"minecraft:oak_planks\", count: 1}, {Slot: 4b, id: \"minecraft:oak_planks\", count: 1}], components: {}, disabled_slots: [I; 1], triggered: 0})"
+        ],
+        "events": []
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "ae8a8605c60af4fd710422b874b3bee602a3a905a07f0cd15e04af038b051155",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T10:07:29.809806+00:00",
+  "scenario_id": "machine_crafter_into_crafter",
+  "scenario_sha256": "544a03b7247d7a9fb37d745634bd84c230160ac07176f97842fe144770ccdc40",
+  "schema_version": 1
+}

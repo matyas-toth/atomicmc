@@ -1,0 +1,113 @@
+{
+  "category": "machines",
+  "checks": {
+    "after_0_2t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 4358
+        },
+        "data get block ~0 ~-1 ~0 Items": [
+          "commands.data.block.query(160, 119, 0, [])"
+        ],
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, cooking_total_time: 200s, y: 120, id: \"minecraft:furnace\", lit_time_remaining: 100s, x: 160, Items: [{Slot: 0b, id: \"minecraft:raw_iron\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 100s, RecipesUsed: {}, cooking_time_spent: 1s})"
+        ],
+        "data get block ~0 ~1 ~0 Items": [
+          "commands.data.block.query(160, 121, 0, [{Slot: 0b, id: \"minecraft:raw_iron\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 2}])"
+        ],
+        "data get block ~1 ~0 ~0 Items": [
+          "commands.data.block.query(161, 120, 0, [{Slot: 1b, id: \"minecraft:coal\", count: 2}, {Slot: 2b, id: \"minecraft:raw_gold\", count: 1}])"
+        ],
+        "events": []
+      }
+    },
+    "after_1_10t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~-1 ~0 Items": [
+          "commands.data.block.query(160, 119, 0, [])"
+        ],
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, cooking_total_time: 200s, y: 120, id: \"minecraft:furnace\", lit_time_remaining: 90s, x: 160, Items: [{Slot: 0b, id: \"minecraft:raw_iron\", count: 2}, {Slot: 1b, id: \"minecraft:coal\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 100s, RecipesUsed: {}, cooking_time_spent: 11s})"
+        ],
+        "data get block ~0 ~1 ~0 Items": [
+          "commands.data.block.query(160, 121, 0, [{Slot: 1b, id: \"minecraft:coal\", count: 2}])"
+        ],
+        "data get block ~1 ~0 ~0 Items": [
+          "commands.data.block.query(161, 120, 0, [{Slot: 1b, id: \"minecraft:coal\", count: 1}, {Slot: 2b, id: \"minecraft:raw_gold\", count: 1}])"
+        ],
+        "events": []
+      }
+    },
+    "after_2_20t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~-1 ~0 Items": [
+          "commands.data.block.query(160, 119, 0, [])"
+        ],
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, cooking_total_time: 200s, y: 120, id: \"minecraft:furnace\", lit_time_remaining: 70s, x: 160, Items: [{Slot: 0b, id: \"minecraft:raw_iron\", count: 2}, {Slot: 1b, id: \"minecraft:coal\", count: 2}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 100s, RecipesUsed: {}, cooking_time_spent: 31s})"
+        ],
+        "data get block ~0 ~1 ~0 Items": [
+          "commands.data.block.query(160, 121, 0, [{Slot: 1b, id: \"minecraft:coal\", count: 2}])"
+        ],
+        "data get block ~1 ~0 ~0 Items": [
+          "commands.data.block.query(161, 120, 0, [{Slot: 2b, id: \"minecraft:raw_gold\", count: 1}])"
+        ],
+        "events": []
+      }
+    },
+    "after_3_180t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~-1 ~0 Items": [
+          "commands.data.block.query(160, 119, 0, [{Slot: 0b, id: \"minecraft:iron_ingot\", count: 1}])"
+        ],
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, cooking_total_time: 200s, y: 120, id: \"minecraft:furnace\", lit_time_remaining: 1490s, x: 160, Items: [{Slot: 0b, id: \"minecraft:raw_iron\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 1600s, RecipesUsed: {\"minecraft:iron_ingot_from_smelting_raw_iron\": 1}, cooking_time_spent: 11s})"
+        ],
+        "data get block ~0 ~1 ~0 Items": [
+          "commands.data.block.query(160, 121, 0, [{Slot: 1b, id: \"minecraft:coal\", count: 2}])"
+        ],
+        "data get block ~1 ~0 ~0 Items": [
+          "commands.data.block.query(161, 120, 0, [{Slot: 2b, id: \"minecraft:raw_gold\", count: 1}])"
+        ],
+        "events": []
+      }
+    },
+    "after_4_30t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~-1 ~0 Items": [
+          "commands.data.block.query(160, 119, 0, [{Slot: 0b, id: \"minecraft:iron_ingot\", count: 1}])"
+        ],
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, cooking_total_time: 200s, y: 120, id: \"minecraft:furnace\", lit_time_remaining: 1460s, x: 160, Items: [{Slot: 0b, id: \"minecraft:raw_iron\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 1600s, RecipesUsed: {\"minecraft:iron_ingot_from_smelting_raw_iron\": 1}, cooking_time_spent: 41s})"
+        ],
+        "data get block ~0 ~1 ~0 Items": [
+          "commands.data.block.query(160, 121, 0, [{Slot: 1b, id: \"minecraft:coal\", count: 2}])"
+        ],
+        "data get block ~1 ~0 ~0 Items": [
+          "commands.data.block.query(161, 120, 0, [{Slot: 2b, id: \"minecraft:raw_gold\", count: 1}])"
+        ],
+        "events": []
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "69bfdf9bb52854452aeebbd16c2375f511161bba1ce49e291be85f4a39b1b190",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T10:07:29.796279+00:00",
+  "scenario_id": "machine_hopper_furnace_sides",
+  "scenario_sha256": "fa92bceedddb9cdaa51a668d8e9cce92a175751cb90e64716aae54038a0bc16e",
+  "schema_version": 1
+}

@@ -281,6 +281,16 @@ pub fn entity_nbt(g: &TenantInner, e: &EntityView) -> Compound {
                 c.put("PierceLevel", Tag::Byte(0));
             }
         }
+        EntityKind::Vehicle => {
+            let Some(v) = g.vehicles.iter().find(|v| v.entity_id == e.eid) else { return c };
+            base_entity(&mut c, e, [v.vx, v.vy, v.vz], [v.yaw, v.pitch], -1, 300, v.phys.on_ground);
+            if let Some(items) = v.container.as_deref() {
+                c.put("Items", items_with_slots(items));
+                if v.kind == crate::mob_ai::VehicleKind::HopperMinecart {
+                    c.put("Enabled", Tag::Byte(v.enabled as i8));
+                }
+            }
+        }
         EntityKind::Generic => {
             let Some(ge) = g.generic_entities.iter().find(|x| x.entity_id == e.eid) else { return c };
             base_entity(&mut c, e, [0.0, 0.0, 0.0], [ge.yaw, ge.pitch], -1, 300, false);
@@ -345,6 +355,46 @@ pub fn be_nbt(g: &TenantInner, dim: atomic_world::Dimension, pos: atomic_protoco
             c.put(k.clone(), v.clone());
         }
     }
+    match atomic_data::block_def_for_state(st).name {
+        "crafter" => {
+            let mut n = Compound::new();
+            n.put("crafting_ticks_remaining", Tag::Int(g.block_entities.crafting_left(&(dim, pos)) as i32));
+            n.put("Items", c.remove("Items").unwrap_or(Tag::List(Vec::new())));
+            n.put("disabled_slots", c.remove("disabled_slots").unwrap_or(Tag::IntArray(Vec::new())));
+            let on = atomic_data::block_state::get_property(st, "triggered") == Some("true");
+            n.put("triggered", Tag::Int(on as i32));
+            n.0.append(&mut c.0);
+            c = n;
+        }
+        "comparator" => {
+            c.put("OutputSignal", Tag::Int(g.world_for(dim)?.comparator_output(pos) as i32));
+        }
+        "jukebox" => {
+            if let Some(t) = g.block_entities.song_ticks(&(dim, pos)) {
+                c.put("ticks_since_song_started", Tag::Long(t as i64));
+            }
+        }
+        "spawner" => {
+            // BaseSpawner.save
+            let mut n = Compound::new();
+            for k in [
+                "Delay", "MinSpawnDelay", "MaxSpawnDelay", "SpawnCount", "MaxNearbyEntities", "RequiredPlayerRange", "SpawnRange", "SpawnData",
+                "SpawnPotentials",
+            ] {
+                if let Some(v) = c.remove(k) {
+                    n.put(k, v);
+                }
+            }
+            c = n;
+        }
+        "chiseled_bookshelf" => {
+            let items = c.remove("Items").unwrap_or(Tag::List(Vec::new()));
+            let last = c.remove("last_interacted_slot").unwrap_or(Tag::Int(-1));
+            c.put("Items", items);
+            c.put("last_interacted_slot", last);
+        }
+        _ => {}
+    }
     // BlockEntity.saveWithFullMetadata
     let name = atomic_data::generated::block_entities::BLOCK_ENTITY_TYPES.get(ty as usize).copied().unwrap_or("");
     c.put("components", Tag::Compound(Compound::new()));
@@ -355,12 +405,24 @@ pub fn be_nbt(g: &TenantInner, dim: atomic_world::Dimension, pos: atomic_protoco
     Some(c)
 }
 
+/// Name of the cooking recipe of an item in a kind of furnace.
+fn recipe_name(station: u8, item: u16) -> Option<&'static str> {
+    let n = atomic_data::item_def(item).name;
+    let all = atomic_world::vdata::require("cooking_recipes").as_object()?;
+    all.iter().find(|(_, v)| v[station as usize].as_str() == Some(n)).map(|(k, _)| k.as_str())
+}
+
 /// Block entity NBT (`saveWithoutMetadata`) for `/data get block`.
 pub fn block_entity_nbt(be: &BlockEntityState) -> Compound {
     let mut c = Compound::new();
     match be {
-        BlockEntityState::Chest(s) | BlockEntityState::ShulkerBox(s) => {
+        BlockEntityState::Chest(s) => {
             c.put("Items", items_with_slots(&s.slots));
+        }
+        BlockEntityState::ShulkerBox(s) => {
+            if s.slots.iter().any(|s| !s.is_empty()) {
+                c.put("Items", items_with_slots(&s.slots));
+            }
         }
         BlockEntityState::Hopper(h) => {
             c.put("Items", items_with_slots(&h.slots));
@@ -375,6 +437,14 @@ pub fn block_entity_nbt(be: &BlockEntityState) -> Compound {
             c.put("lit_time_remaining", Tag::Short(f.lit_time_remaining as i16));
             c.put("lit_total_time", Tag::Short(f.lit_total_time as i16));
             c.put("Items", items_with_slots(&[f.input, f.fuel, f.output]));
+            let mut used = Compound::new();
+            for (item, n) in &f.recipes {
+                if let Some(r) = recipe_name(f.station, *item) {
+                    used.put(format!("minecraft:{r}"), Tag::Int(*n as i32));
+                }
+            }
+            c.put("RecipesUsed", Tag::Compound(used));
+            c.put("Paper.CookSpeedMultiplier", Tag::Double(1.0));
         }
         BlockEntityState::BrewingStand(b) => {
             c.put("Items", items_with_slots(&b.slots));
@@ -393,6 +463,7 @@ pub fn block_entity_nbt(be: &BlockEntityState) -> Compound {
                 }
             }
             c.put("Levels", Tag::Int(b.level as i32));
+            c.put("Paper.Range", Tag::Double(-1.0));
         }
         BlockEntityState::Generic => {}
     }

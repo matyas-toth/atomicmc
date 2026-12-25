@@ -6,7 +6,6 @@
 //! -> **0 bytes RAM overhead per tenant!**
 
 use atomic_protocol::items::{self, ItemStack};
-use atomic_protocol::types::BlockPos;
 use serde::{Deserialize, Serialize};
 
 pub const PLAYER_INV_SLOTS: usize = 46;
@@ -76,19 +75,6 @@ impl From<SerItem> for ItemStack {
         }
         st
     }
-}
-
-#[derive(Debug, Clone, Default)]
-pub struct QuickCraftDrag {
-    /// Vanilla `quickcraftStatus` (0 idle, 1 collecting slots, 2 finishing).
-    pub status: u8,
-    /// Vanilla `quickcraftType` (0 split evenly, 1 one each, 2 full stacks in creative).
-    pub kind: u8,
-    pub slots: Vec<usize>,
-    /// Player has infinite materials (creative) for type-2 drags and middle-click clone.
-    pub creative: bool,
-    /// The result slot's `mayPickup` is false for this click (e.g. anvil without enough XP).
-    pub result_locked: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -442,7 +428,8 @@ pub struct FurnaceState {
     pub lit_total_time: u16,
     pub cook_time_spent: u16,
     pub cook_total_time: u16,
-    pub stored_xp: f32,
+    /// `recipesUsed`: input item and how often it was cooked.
+    pub recipes: Vec<(u16, u16)>,
 }
 
 impl Default for FurnaceState {
@@ -461,94 +448,13 @@ impl FurnaceState {
             lit_time_remaining: 0,
             lit_total_time: 0,
             cook_time_spent: 0,
-            cook_total_time: if station == 0 { 200 } else { 100 },
-            stored_xp: 0.0,
+            cook_total_time: 0,
+            recipes: Vec::new(),
         }
     }
 
     pub fn is_lit(&self) -> bool {
         self.lit_time_remaining > 0
-    }
-
-    /// Tick furnace/blast-furnace/smoker once (20 TPS). Returns `(lit_state_changed, became_lit, dirty_ui)`.
-    pub fn tick(&mut self) -> (bool, bool, bool) {
-        let was_lit = self.is_lit();
-        let mut dirty = false;
-
-        if self.lit_time_remaining > 0 {
-            self.lit_time_remaining -= 1;
-            dirty = true;
-        }
-
-        let recipe = if !self.input.is_empty() {
-            cooking_result(self.station, self.input.item_id)
-        } else {
-            None
-        };
-
-        let can_smelt = if let Some((out_id, _, cook_t)) = recipe {
-            self.cook_total_time = cook_t;
-            self.output.is_empty()
-                || (self.output.item_id == out_id
-                    && self.output.count < items::max_stack_size(out_id))
-        } else {
-            false
-        };
-
-        if can_smelt {
-            if self.lit_time_remaining == 0 {
-                if let Some(raw_burn) = items::fuel_burn_ticks(self.fuel.item_id) {
-                    if !self.fuel.is_empty() {
-                        // Blast Furnace & Smoker burn fuel at 2x rate (half burn duration per item)
-                        let burn = if self.station == 0 {
-                            raw_burn
-                        } else {
-                            (raw_burn / 2).max(1)
-                        };
-                        self.lit_time_remaining = burn;
-                        self.lit_total_time = burn;
-                        let rem = atomic_data::item_def(self.fuel.item_id as u16).crafting_remainder;
-                        if rem != 0 && self.fuel.count == 1 {
-                            self.fuel = ItemStack::new(rem as i32, 1);
-                        } else {
-                            self.fuel.count -= 1;
-                            if self.fuel.count == 0 {
-                                self.fuel = ItemStack::EMPTY;
-                            }
-                        }
-                        dirty = true;
-                    }
-                }
-            }
-            if self.lit_time_remaining > 0 {
-                self.cook_time_spent += 1;
-                dirty = true;
-                if self.cook_time_spent >= self.cook_total_time {
-                    self.cook_time_spent = 0;
-                    if let Some((out_id, xp, _)) = recipe {
-                        self.input.count -= 1;
-                        if self.input.count == 0 {
-                            self.input = ItemStack::EMPTY;
-                        }
-                        if self.output.is_empty() {
-                            self.output = ItemStack::new(out_id, 1);
-                        } else {
-                            self.output.count += 1;
-                        }
-                        self.stored_xp += xp;
-                    }
-                }
-            } else if self.cook_time_spent > 0 {
-                self.cook_time_spent = self.cook_time_spent.saturating_sub(2);
-                dirty = true;
-            }
-        } else if self.cook_time_spent > 0 {
-            self.cook_time_spent = 0;
-            dirty = true;
-        }
-
-        let now_lit = self.is_lit();
-        (was_lit != now_lit, now_lit, dirty)
     }
 }
 
@@ -573,57 +479,12 @@ impl Default for BrewingStandState {
     }
 }
 
-impl BrewingStandState {
-    /// Vanilla `BrewingStandBlockEntity.serverTick`.
-    pub fn tick(&mut self) -> bool {
-        let mut dirty = false;
-        if self.fuel_charges == 0 && !self.slots[4].is_empty() && self.slots[4].item_id == items::BLAZE_POWDER {
-            self.fuel_charges = 20;
-            self.slots[4].count -= 1;
-            if self.slots[4].count == 0 {
-                self.slots[4] = ItemStack::EMPTY;
-            }
-            dirty = true;
-        }
-        let ing = self.slots[3];
-        let brewable = !ing.is_empty()
-            && (0..3).any(|i| {
-                let b = self.slots[i];
-                !b.is_empty() && b.potion().is_some_and(|p| atomic_data::match_brewing(p, ing.item_id as u16).is_some())
-            });
-        if self.brew_time > 0 {
-            self.brew_time -= 1;
-            if self.brew_time == 0 && brewable {
-                for i in 0..3 {
-                    let b = &mut self.slots[i];
-                    if !b.is_empty() {
-                        if let Some(new_pot) = b.potion().and_then(|p| atomic_data::match_brewing(p, ing.item_id as u16)) {
-                            b.set_potion(Some(new_pot));
-                        }
-                    }
-                }
-                self.slots[3].count -= 1;
-                if self.slots[3].count == 0 {
-                    self.slots[3] = ItemStack::EMPTY;
-                }
-            } else if !brewable || ing.item_id != self.ingredient {
-                self.brew_time = 0;
-            }
-            dirty = true;
-        } else if brewable && self.fuel_charges > 0 {
-            self.fuel_charges -= 1;
-            self.brew_time = 400;
-            self.ingredient = ing.item_id;
-            dirty = true;
-        }
-        dirty
-    }
-}
-
 #[derive(Debug, Clone)]
 pub struct HopperState {
     pub slots: [ItemStack; 5],
     pub cooldown: u8,
+    /// `tickedGameTime`
+    pub ticked: i64,
 }
 
 impl Default for HopperState {
@@ -631,46 +492,8 @@ impl Default for HopperState {
         Self {
             slots: [ItemStack::EMPTY; 5],
             cooldown: 0,
+            ticked: 0,
         }
-    }
-}
-
-impl HopperState {
-    pub fn insert_one(&mut self, item: ItemStack) -> bool {
-        if item.is_empty() {
-            return false;
-        }
-        let mut single = item;
-        single.count = 1;
-        let max_s = single.max_stack_size();
-        for s in &mut self.slots {
-            if s.can_stack_with(&single) && s.count < max_s {
-                s.count += 1;
-                return true;
-            }
-        }
-        for s in &mut self.slots {
-            if s.is_empty() {
-                *s = single;
-                return true;
-            }
-        }
-        false
-    }
-
-    pub fn take_one(&mut self) -> Option<ItemStack> {
-        for s in &mut self.slots {
-            if !s.is_empty() {
-                let mut one = *s;
-                one.count = 1;
-                s.count -= 1;
-                if s.count == 0 {
-                    *s = ItemStack::EMPTY;
-                }
-                return Some(one);
-            }
-        }
-        None
     }
 }
 
@@ -687,80 +510,22 @@ impl Default for DispenserState {
     }
 }
 
-impl DispenserState {
-    /// Pick a uniform random non-empty slot index (`0..9`) and pop 1 item from it!
-    pub fn take_random_one(&mut self, seed: u64) -> Option<ItemStack> {
-        let mut non_empty = [0usize; 9];
-        let mut n = 0usize;
-        for (i, s) in self.slots.iter().enumerate() {
-            if !s.is_empty() {
-                non_empty[n] = i;
-                n += 1;
-            }
-        }
-        if n == 0 {
-            return None;
-        }
-        let chosen = non_empty[(seed as usize) % n];
-        let mut one = self.slots[chosen];
-        one.count = 1;
-        self.slots[chosen].count -= 1;
-        if self.slots[chosen].count == 0 {
-            self.slots[chosen] = ItemStack::EMPTY;
-        }
-        Some(one)
-    }
-
-    pub fn insert_one(&mut self, item: ItemStack) -> bool {
-        let mut one = item;
-        one.count = 1;
-        insert_into_slice(&mut self.slots, one)
-    }
-}
-
 #[derive(Debug, Clone, Default)]
 pub struct BeaconState {
     pub level: u8,
     /// MC 1.21.8 status effect registry ID (-1 = none)
     pub primary_effect: i32,
     pub secondary_effect: i32,
+    /// The beam reaches the sky.
+    pub beam: bool,
+    /// How far the current look at the sky has come, and whether it is clear so far.
+    pub check_y: i32,
+    pub checking: bool,
 }
 
 impl BeaconState {
-    /// Scan vanilla 1..=4 tier mineral pyramid beneath a Beacon (`iron/gold/diamond/emerald/netherite` blocks)
-    /// and verify clear sky access above the Beacon!
-    pub fn scan_pyramid(world: &atomic_world::overlay::TenantWorld, pos: BlockPos) -> u8 {
-        // Sky beam check: every block above pos up to y=pos.y+32 must be non-opaque (or glass/bedrock)
-        for dy in 1..=32 {
-            let st = world.get_block(BlockPos::new(pos.x, pos.y + dy, pos.z));
-            if atomic_data::state_opacity(st) >= 15 && st != atomic_world::blocks::BEDROCK {
-                return 0;
-            }
-        }
-        let mut level = 0u8;
-        for tier in 1..=4i32 {
-            let y = pos.y - tier;
-            let mut full = true;
-            'layer: for dx in -tier..=tier {
-                for dz in -tier..=tier {
-                    let st = world.get_block(BlockPos::new(pos.x + dx, y, pos.z + dz));
-                    let name = atomic_data::block_def_for_state(st).name;
-                    if !matches!(
-                        name,
-                        "iron_block" | "gold_block" | "diamond_block" | "emerald_block" | "netherite_block"
-                    ) {
-                        full = false;
-                        break 'layer;
-                    }
-                }
-            }
-            if full {
-                level = tier as u8;
-            } else {
-                break;
-            }
-        }
-        level
+    pub fn new(primary_effect: i32, secondary_effect: i32) -> Self {
+        BeaconState { level: 0, primary_effect, secondary_effect, beam: false, check_y: i32::MIN / 2, checking: false }
     }
 }
 
@@ -795,27 +560,6 @@ impl BlockEntityState {
             BlockEntityState::Beacon(_) | BlockEntityState::Generic => 0,
         }
     }
-}
-
-pub fn insert_into_slice(dst: &mut [ItemStack], mut item: ItemStack) -> bool {
-    let max_s = item.max_stack_size();
-    for s in dst.iter_mut() {
-        if s.can_stack_with(&item) && s.count < max_s {
-            let take = (max_s - s.count).min(item.count);
-            s.count += take;
-            item.count -= take;
-            if item.count == 0 {
-                return true;
-            }
-        }
-    }
-    for s in dst.iter_mut() {
-        if s.is_empty() {
-            *s = item;
-            return true;
-        }
-    }
-    false
 }
 
 #[cfg(test)]
@@ -881,13 +625,5 @@ mod tests {
         assert_eq!(atomic_data::POTIONS[bs.slots[0].potion().unwrap() as usize].name, "awkward");
         assert!(bs.slots[3].is_empty());
         assert_eq!(bs.fuel_charges, 19);
-    }
-
-    #[test]
-    fn a_dispenser_gives_what_it_holds() {
-        let mut disp = DispenserState::default();
-        assert!(disp.insert_one(ItemStack::new(items::ARROW, 1)));
-        assert_eq!(disp.take_random_one(7), Some(ItemStack::new(items::ARROW, 1)));
-        assert_eq!(disp.take_random_one(7), None);
     }
 }

@@ -879,5 +879,8 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
         malus,
         special,
         sent: Sent::default(),
+        ambient_time: 0,
+        move_dist: 0.0,
+        next_step: 1.0,
     }
 }

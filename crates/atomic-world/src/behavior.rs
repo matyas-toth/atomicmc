@@ -948,6 +948,18 @@ fn portal_edge(w: &dyn BlockView, pos: BlockPos, d: Dir) -> i32 {
     0
 }
 
+/// `BaseFireBlock.isPortal`: fire here would light a portal.
+pub fn portal_fits(w: &mut TenantWorld, pos: BlockPos, d: Dir) -> bool {
+    if w.dimension == Dimension::TheEnd || !Dir::ALL.iter().any(|o| is(w.get_block(rel(pos, *o)), "obsidian")) {
+        return false;
+    }
+    let axis_x = match d.axis() {
+        1 => w.rand_int(2) == 0,
+        a => a == 2,
+    };
+    PortalShape::find_empty(w, pos, axis_x).is_some()
+}
+
 impl PortalShape {
     /// `findAnyShape`.
     pub fn find_any(w: &dyn BlockView, pos: BlockPos, axis_x: bool) -> PortalShape {

@@ -52,7 +52,7 @@ fn export_inner(g: &TenantInner, root: &Path) -> std::io::Result<usize> {
 
         // Chunk set: modified chunks + chunks holding block entities.
         let mut chunk_bes: BTreeMap<(i32, i32), Vec<Tag>> = BTreeMap::new();
-        for (&(bdim, pos), be) in &g.block_entities {
+        for (&(bdim, pos), be) in g.block_entities.iter() {
             if bdim != dim {
                 continue;
             }

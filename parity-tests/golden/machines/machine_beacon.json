@@ -1,0 +1,177 @@
+{
+  "category": "machines",
+  "checks": {
+    "after_0_79t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~2 ~0": [
+          "commands.data.block.query(160, 122, 0, {Paper.Range: -1.0d, z: 0, y: 122, id: \"minecraft:beacon\", x: 160, primary_effect: \"minecraft:speed\", components: {}, Levels: 0})"
+        ],
+        "events": [],
+        "execute as @a run data get entity @s active_effects[0].id": []
+      }
+    },
+    "after_1_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~2 ~0": [
+          "commands.data.block.query(160, 122, 0, {Paper.Range: -1.0d, z: 0, y: 122, id: \"minecraft:beacon\", x: 160, primary_effect: \"minecraft:speed\", components: {}, Levels: 2})"
+        ],
+        "events": [
+          [
+            "sound",
+            141,
+            4,
+            [
+              160.5,
+              122.5,
+              0.5
+            ],
+            1.0
+          ],
+          [
+            "sound",
+            142,
+            4,
+            [
+              160.5,
+              122.5,
+              0.5
+            ],
+            1.0
+          ]
+        ],
+        "execute as @a run data get entity @s active_effects[0].id": [
+          "commands.data.entity.query(OracleA, \"minecraft:speed\")"
+        ]
+      }
+    },
+    "after_2_80t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~2 ~0": [
+          "commands.data.block.query(160, 122, 0, {Paper.Range: -1.0d, z: 0, y: 122, id: \"minecraft:beacon\", x: 160, primary_effect: \"minecraft:speed\", components: {}, Levels: 2})"
+        ],
+        "events": [
+          [
+            "sound",
+            142,
+            4,
+            [
+              160.5,
+              122.5,
+              0.5
+            ],
+            1.0
+          ]
+        ],
+        "execute as @a run data get entity @s active_effects[0].id": [
+          "commands.data.entity.query(OracleA, \"minecraft:speed\")"
+        ]
+      }
+    },
+    "after_3_80t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~2 ~0": [
+          "commands.data.block.query(160, 122, 0, {Paper.Range: -1.0d, z: 0, y: 122, id: \"minecraft:beacon\", x: 160, primary_effect: \"minecraft:speed\", components: {}, Levels: 2})"
+        ],
+        "events": [
+          [
+            "sound",
+            142,
+            4,
+            [
+              160.5,
+              122.5,
+              0.5
+            ],
+            1.0
+          ]
+        ],
+        "execute as @a run data get entity @s active_effects[0].id": [
+          "commands.data.entity.query(OracleA, \"minecraft:speed\")"
+        ]
+      }
+    },
+    "after_4_30t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,125,0": 1
+        },
+        "data get block ~0 ~2 ~0": [
+          "commands.data.block.query(160, 122, 0, {Paper.Range: -1.0d, z: 0, y: 122, id: \"minecraft:beacon\", x: 160, primary_effect: \"minecraft:speed\", components: {}, Levels: 2})"
+        ],
+        "events": [],
+        "execute as @a run data get entity @s active_effects[0].id": [
+          "commands.data.entity.query(OracleA, \"minecraft:speed\")"
+        ]
+      }
+    },
+    "after_5_80t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~2 ~0": [
+          "commands.data.block.query(160, 122, 0, {Paper.Range: -1.0d, z: 0, y: 122, id: \"minecraft:beacon\", x: 160, primary_effect: \"minecraft:speed\", components: {}, Levels: 2})"
+        ],
+        "events": [],
+        "execute as @a run data get entity @s active_effects[0].id": []
+      }
+    },
+    "after_6_20t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,125,0": 6138
+        },
+        "data get block ~0 ~2 ~0": [
+          "commands.data.block.query(160, 122, 0, {Paper.Range: -1.0d, z: 0, y: 122, id: \"minecraft:beacon\", x: 160, primary_effect: \"minecraft:speed\", components: {}, Levels: 2})"
+        ],
+        "events": [],
+        "execute as @a run data get entity @s active_effects[0].id": []
+      }
+    },
+    "after_7_80t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~2 ~0": [
+          "commands.data.block.query(160, 122, 0, {Paper.Range: -1.0d, z: 0, y: 122, id: \"minecraft:beacon\", x: 160, primary_effect: \"minecraft:speed\", components: {}, Levels: 2})"
+        ],
+        "events": [
+          [
+            "sound",
+            142,
+            4,
+            [
+              160.5,
+              122.5,
+              0.5
+            ],
+            1.0
+          ]
+        ],
+        "execute as @a run data get entity @s active_effects[0].id": [
+          "commands.data.entity.query(OracleA, \"minecraft:speed\")"
+        ]
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "66fa591e8d5661e440af6f6ca4877b58dd253d7c495dc370b74bff10ed0adbba",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T10:07:29.816323+00:00",
+  "scenario_id": "machine_beacon",
+  "scenario_sha256": "d3ba013e79d4c81a44e4526d2d551b801478e5071201c7269f94199ad264cc2c",
+  "schema_version": 1
+}

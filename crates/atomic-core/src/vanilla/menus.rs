@@ -7,7 +7,7 @@ use super::attributes;
 use super::living::player_attribute;
 use super::menu::{do_click, move_item_stack_to, place_item_back_in_inventory, ClickHooks, DragState, MenuType};
 use super::nbt::Tag;
-use crate::inventory::{consume_craft_slot, match_crafting_recipe, BeaconState, BlockEntityState, FurnaceState, PlayerInventory};
+use crate::inventory::{consume_craft_slot, match_crafting_recipe, BlockEntityState, FurnaceState, PlayerInventory};
 use crate::tenant::{ConnectedPlayer, TenantInner, TenantRuntime};
 use atomic_protocol::items::{item_name, ItemStack};
 use atomic_protocol::packets::*;
@@ -370,12 +370,12 @@ fn smithing_result(s: &[ItemStack]) -> ItemStack {
         return ItemStack::EMPTY;
     }
     let trim = format!("{{\"material\":\"minecraft:{m}\",\"pattern\":\"minecraft:{pattern}\"}}");
-    if s[1].component("minecraft:trim").as_deref() == Some(&trim) {
+    if s[1].component("trim").as_deref() == Some(&trim) {
         return ItemStack::EMPTY;
     }
     let mut r = s[1];
     r.count = 1;
-    r.set_component("minecraft:trim", &trim);
+    r.set_component("trim", &trim);
     r
 }
 
@@ -404,17 +404,17 @@ fn banner_patterns(item: &ItemStack) -> Vec<&'static str> {
 fn loom_result(banner: &ItemStack, dye: &ItemStack, pattern: &str) -> ItemStack {
     let mut out = *banner;
     out.count = 1;
-    let old = banner.component("minecraft:banner_patterns").unwrap_or_else(|| "[]".into());
+    let old = banner.component("banner_patterns").unwrap_or_else(|| "[]".into());
     let inner = old.trim().trim_start_matches('[').trim_end_matches(']').to_string();
     let color = name(dye).trim_end_matches("_dye");
     let layer = format!("{{\"pattern\":\"minecraft:{pattern}\",\"color\":\"{color}\"}}");
     let all = if inner.trim().is_empty() { layer } else { format!("{inner},{layer}") };
-    out.set_component("minecraft:banner_patterns", &format!("[{all}]"));
+    out.set_component("banner_patterns", &format!("[{all}]"));
     out
 }
 
 fn banner_layers(banner: &ItemStack) -> usize {
-    banner.component("minecraft:banner_patterns").map_or(0, |c| c.matches("\"pattern\"").count())
+    banner.component("banner_patterns").map_or(0, |c| c.matches("\"pattern\"").count())
 }
 
 fn cartography_result(map: &ItemStack, with: &ItemStack) -> ItemStack {
@@ -425,8 +425,8 @@ fn cartography_result(map: &ItemStack, with: &ItemStack) -> ItemStack {
     out.count = 1;
     match name(with) {
         "map" => out.count = 2,
-        "paper" => out.set_component("minecraft:map_post_processing", "1"),
-        "glass_pane" => out.set_component("minecraft:map_post_processing", "0"),
+        "paper" => out.set_component("map_post_processing", "1"),
+        "glass_pane" => out.set_component("map_post_processing", "0"),
         _ => return ItemStack::EMPTY,
     }
     out
@@ -787,7 +787,7 @@ impl TenantRuntime {
         }
     }
 
-    fn crafter_disabled(&self, g: &TenantInner, dim: Dimension, pos: BlockPos) -> u16 {
+    pub(crate) fn crafter_disabled(&self, g: &TenantInner, dim: Dimension, pos: BlockPos) -> u16 {
         match g.block_entity_extra.get(&(dim, pos)).and_then(|e| e.get("disabled_slots")) {
             Some(Tag::IntArray(l)) => l.iter().filter(|i| (0..9).contains(*i)).fold(0, |b, i| b | 1 << i),
             _ => 0,
@@ -970,7 +970,7 @@ impl TenantRuntime {
             }
             Kind::Furnace(pos) => {
                 if let Some(BlockEntityState::Furnace(f)) = g.block_entities.get_mut(&(dim, *pos)) {
-                    (f.input, f.fuel, f.output) = (s[0], s[1], s[2]);
+                    f.set_items(&s[..3]);
                 }
                 touched.push(*pos);
                 3
@@ -1004,7 +1004,7 @@ impl TenantRuntime {
     }
 
     /// Comparators next to a crafter count its filled or disabled slots.
-    fn crafter_changed(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos) {
+    pub(crate) fn crafter_changed(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos) {
         let off = self.crafter_disabled(g, dim, pos);
         let n = self.nbt_items(g, dim, pos, 9).iter().enumerate().filter(|(i, s)| !s.is_empty() || off >> i & 1 != 0).count();
         let now = g.meta.world_age.max(0) as u64;
@@ -1272,7 +1272,7 @@ impl TenantRuntime {
             let last = !opening && n == 0;
             let st = g.world_for_mut(dim).get_block(pos);
             let kind = block_name(st);
-            let block = atomic_data::state_to_block_id(st) as i32;
+            let block = atomic_data::state_to_block_id(st);
             let (sound, mut at) = match kind {
                 "ender_chest" => ("block.ender_chest", Some([0.0; 3])),
                 "barrel" => ("block.barrel", prop(st, "facing").and_then(Dir::from_name).map(|d| {
@@ -1299,12 +1299,13 @@ impl TenantRuntime {
                     self.set_state(g, dim, &interner, pos, ns, 3);
                 }
             } else {
-                g.broadcast_near(dim, pos, 64.0, -1, encode_block_event(pos, 1, n, block, self.compression()));
+                let interner = self.interner.clone();
+                self.world_act(g, dim, &interner, |w, _| atomic_world::vredstone::block_event(w, pos, block, 1, n));
             }
             if kind == "trapped_chest" {
                 let now = g.meta.world_age.max(0) as u64;
                 let interner = self.interner.clone();
-                let ev = g.world_for_mut(dim).set_openers(pos, n, now, &interner);
+                let ev = g.world_for_mut(dim).set_emitted(pos, n, now, &interner);
                 self.broadcast_world_events_locked(g, dim, ev);
             }
         }
@@ -1413,14 +1414,18 @@ impl TenantRuntime {
         let centre = (pos.x as f64 + 0.5, pos.y as f64 + 0.5, pos.z as f64 + 0.5);
         match e {
             Effect::FurnaceXp => {
-                let chance = g.world_for_mut(dim).rand_f32();
                 let Some(BlockEntityState::Furnace(f)) = g.block_entities.get_mut(&(dim, pos)) else { return };
-                let xp = std::mem::take(&mut f.stored_xp);
-                let n = xp.floor() as i32 + (chance < xp.fract()) as i32;
+                // createExperience per recipe
+                let (station, recipes) = (f.station, std::mem::take(&mut f.recipes));
                 let p = &g.players[&eid];
                 let at = (p.x, p.y, p.z);
-                if n > 0 {
-                    self.award_xp_locked(g, dim, at, n);
+                for (input, n) in recipes {
+                    let each = atomic_data::match_cooking(station, input).map_or(0.0, |r| r.xp_x100 as f32 / 100.0);
+                    let xp = each * n as f32;
+                    let xp = xp.floor() as i32 + (xp.fract() != 0.0 && g.world_for_mut(dim).rand_f32() < xp.fract()) as i32;
+                    if xp > 0 {
+                        self.award_xp_locked(g, dim, at, xp);
+                    }
                 }
             }
             Effect::AnvilUsed(cost) => {
@@ -1698,7 +1703,10 @@ impl TenantRuntime {
         if self.menu_valid(g, eid, &m) && !m.local.first().is_none_or(ItemStack::is_empty) {
             if let Kind::Beacon(pos) = m.kind {
                 let dim = g.players[&eid].dimension;
-                let level = g.world_for(dim).map_or(0, |w| BeaconState::scan_pyramid(w, pos));
+                let level = match g.block_entities.get(&(dim, pos)) {
+                    Some(BlockEntityState::Beacon(b)) => b.level,
+                    _ => 0,
+                };
                 // BeaconBlockEntity.filterEffect with the tiers of every effect
                 let tier = |e: i32| match atomic_data::STATUS_EFFECTS.get(e.max(0) as usize).map_or("", |d| d.name) {
                     "speed" | "haste" => 1,
@@ -1710,7 +1718,7 @@ impl TenantRuntime {
                 let first = primary.filter(|e| tier(*e) <= 3 && tier(*e) <= level as i32);
                 let second = secondary.filter(|e| level >= 4 && (Some(*e) == first || tier(*e) == 4));
                 if let Some(BlockEntityState::Beacon(b)) = g.block_entities.get_mut(&(dim, pos)) {
-                    (b.level, b.primary_effect, b.secondary_effect) = (level, first.unwrap_or(-1), second.unwrap_or(-1));
+                    (b.primary_effect, b.secondary_effect) = (first.unwrap_or(-1), second.unwrap_or(-1));
                 }
                 shrink(&mut m.local[0]);
                 g.survival_dirty = true;

@@ -10,7 +10,7 @@ import zlib
 
 from gen_worldgen_pack import DATA, files, records
 
-DIRS = ["loot_table", "enchantment", "enchantment_provider", "instrument", "tags/enchantment", "tags/instrument", "tags/item", "tags/banner_pattern", "trial_spawner"]
+DIRS = ["loot_table", "enchantment", "enchantment_provider", "instrument", "tags/enchantment", "tags/instrument", "tags/item", "tags/banner_pattern", "trial_spawner", "jukebox_song"]
 
 
 def strip(v):
@@ -60,6 +60,18 @@ if __name__ == "__main__":
     names = {strip(n): lang.get(d["components"]["minecraft:item_name"].get("translate", ""), "") for n, d in items.items() if isinstance(d["components"].get("minecraft:item_name"), dict)}
     for k, v in (("item_repair", repair), ("item_patterns", patterns), ("trim_materials", trims), ("item_names", names)):
         entries.append((k, json.dumps(v, separators=(",", ":")).encode()))
+    # Cooking recipes by name: the item each kind of furnace takes.
+    cooking = {}
+    for path, p in files(os.path.join(DATA, "recipe"), ".json"):
+        with open(p, encoding="utf8") as f:
+            r = strip(json.load(f))
+        if r["type"] in ("smelting", "blasting", "smoking"):
+            v = r["ingredient"]
+            v = tag_values(v)[0] if isinstance(v, str) and v.startswith("#") else v[0] if isinstance(v, list) else v
+            row = [None, None, None]
+            row[("smelting", "blasting", "smoking").index(r["type"])] = v
+            cooking[path.split("/")[-1]] = row
+    entries.append(("cooking_recipes", json.dumps(cooking, separators=(",", ":")).encode()))
     equip, rarity = {}, {}
     for name, d in items.items():
         c = d["components"]

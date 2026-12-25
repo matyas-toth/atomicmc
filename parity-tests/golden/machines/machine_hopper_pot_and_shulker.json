@@ -1,0 +1,97 @@
+{
+  "category": "machines",
+  "checks": {
+    "after_0_10t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "161,120,0": 9992
+        },
+        "data get block ~0 ~-1 ~0 Items": [
+          "commands.data.block.invalid"
+        ],
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, y: 120, id: \"minecraft:decorated_pot\", x: 160, item: {id: \"minecraft:dirt\", count: 2}, components: {}})"
+        ],
+        "data get block ~0 ~1 ~0 Items": [
+          "commands.data.block.query(160, 121, 0, [{Slot: 1b, id: \"minecraft:stone\", count: 1}])"
+        ],
+        "data get block ~3 ~-1 ~0 Items": [
+          "commands.data.block.invalid"
+        ],
+        "data get block ~3 ~0 ~0 Items": [
+          "commands.data.block.query(163, 120, 0, [{Slot: 0b, id: \"minecraft:stone\", count: 2}])"
+        ],
+        "data get block ~3 ~1 ~0 Items": [
+          "commands.data.block.query(163, 121, 0, [{Slot: 0b, id: \"minecraft:red_shulker_box\", count: 1}])"
+        ],
+        "events": []
+      }
+    },
+    "after_1_30t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~-1 ~0 Items": [
+          "commands.data.block.invalid"
+        ],
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, y: 120, id: \"minecraft:decorated_pot\", x: 160, item: {id: \"minecraft:dirt\", count: 2}, components: {}})"
+        ],
+        "data get block ~0 ~1 ~0 Items": [
+          "commands.data.block.query(160, 121, 0, [{Slot: 1b, id: \"minecraft:stone\", count: 1}])"
+        ],
+        "data get block ~3 ~-1 ~0 Items": [
+          "commands.data.block.invalid"
+        ],
+        "data get block ~3 ~0 ~0 Items": [
+          "commands.data.block.query(163, 120, 0, [{Slot: 0b, id: \"minecraft:stone\", count: 2}])"
+        ],
+        "data get block ~3 ~1 ~0 Items": [
+          "commands.data.block.query(163, 121, 0, [{Slot: 0b, id: \"minecraft:red_shulker_box\", count: 1}])"
+        ],
+        "events": []
+      }
+    },
+    "after_2_20t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,119,0": 10034,
+          "161,120,0": 9993,
+          "163,119,0": 10034
+        },
+        "data get block ~0 ~-1 ~0 Items": [
+          "commands.data.block.query(160, 119, 0, [{Slot: 0b, id: \"minecraft:dirt\", count: 2}, {Slot: 1b, id: \"minecraft:stone\", count: 1}])"
+        ],
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, id: \"minecraft:decorated_pot\", y: 120, x: 160, components: {}})"
+        ],
+        "data get block ~0 ~1 ~0 Items": [
+          "commands.data.block.query(160, 121, 0, [])"
+        ],
+        "data get block ~3 ~-1 ~0 Items": [
+          "commands.data.block.query(163, 119, 0, [{Slot: 0b, id: \"minecraft:stone\", count: 2}])"
+        ],
+        "data get block ~3 ~0 ~0 Items": [
+          "arguments.nbtpath.nothing_found(Items)"
+        ],
+        "data get block ~3 ~1 ~0 Items": [
+          "commands.data.block.query(163, 121, 0, [{Slot: 0b, id: \"minecraft:red_shulker_box\", count: 1}])"
+        ],
+        "events": []
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "7b5528e3035fc55f154c05285442eb26507b564d82930146cc959f531f6bcca5",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T10:07:29.803792+00:00",
+  "scenario_id": "machine_hopper_pot_and_shulker",
+  "scenario_sha256": "c900e704afb095f391ed26b4493f2d86e03332f03528c87ea041b08486ebd02e",
+  "schema_version": 1
+}

@@ -130,7 +130,15 @@ def _worker_run_batch(
         srv.start(timeout=240.0)
         vhost = f"w{worker_id}.parity.local"
         srv.tenant_host = vhost
-        bot = ProtocolClient.connect("127.0.0.1", port, username="OracleA", virtual_host=vhost, view_distance=4)
+        for attempt in range(4):
+            try:
+                bot = ProtocolClient.connect("127.0.0.1", port, username="OracleA", virtual_host=vhost, view_distance=4)
+                break
+            except (OSError, TimeoutError, EOFError):
+                # A server that has just started may still be too busy to let anyone in.
+                if attempt == 3:
+                    raise
+                time.sleep(3.0)
 
         for idx, sc in enumerate(scenarios):
             # Fixed canonical sky arena origin (160, 120, 0) cleared fresh in setup_arena()

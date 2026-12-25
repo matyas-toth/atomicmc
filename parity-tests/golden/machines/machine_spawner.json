@@ -1,0 +1,117 @@
+{
+  "category": "machines",
+  "checks": {
+    "after_0_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0 Delay": [
+          "commands.data.block.query(160, 120, 0, 2s)"
+        ],
+        "events": [],
+        "execute as @e[type=pig] run data get entity @s Pos": []
+      }
+    },
+    "after_1_3t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 2919
+        },
+        "data get block ~0 ~0 ~0 Delay": [
+          "commands.data.block.query(160, 120, 0, 20s)"
+        ],
+        "events": [
+          [
+            "level_event",
+            "000007d400002800000000780000000000"
+          ]
+        ],
+        "execute as @e[type=pig] run data get entity @s Pos": [
+          "commands.data.entity.query(entity.minecraft.pig, [162.5d, 120.0d, 2.5d])"
+        ]
+      }
+    },
+    "after_2_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0 Delay": [
+          "commands.data.block.query(160, 120, 0, 19s)"
+        ],
+        "events": [
+          [
+            "block_event",
+            "00002800000000780100b901"
+          ]
+        ],
+        "execute as @e[type=pig] run data get entity @s Pos": [
+          "commands.data.entity.query(entity.minecraft.pig, [162.5d, 120.0d, 2.5d])"
+        ]
+      }
+    },
+    "after_3_20t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0 Delay": [
+          "commands.data.block.query(160, 120, 0, 0s)"
+        ],
+        "events": [],
+        "execute as @e[type=pig] run data get entity @s Pos": [
+          "commands.data.entity.query(entity.minecraft.pig, [162.5d, 120.0d, 2.5d])"
+        ]
+      }
+    },
+    "after_4_21t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0 Delay": [
+          "commands.data.block.query(160, 120, 0, 0s)"
+        ],
+        "events": [],
+        "execute as @e[type=pig] run data get entity @s Pos": [
+          "commands.data.entity.query(entity.minecraft.pig, [162.5d, 120.0d, 2.5d])"
+        ]
+      }
+    },
+    "after_5_21t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0 Delay": [
+          "commands.data.block.query(160, 120, 0, 0s)"
+        ],
+        "events": [],
+        "execute as @e[type=pig] run data get entity @s Pos": [
+          "commands.data.entity.query(entity.minecraft.pig, [162.5d, 120.0d, 2.5d])"
+        ]
+      }
+    },
+    "after_6_21t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0 Delay": [
+          "commands.data.block.query(160, 120, 0, 0s)"
+        ],
+        "events": [],
+        "execute as @e[type=pig] run data get entity @s Pos": [
+          "commands.data.entity.query(entity.minecraft.pig, [162.5d, 120.0d, 2.5d])"
+        ]
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "56d82df48a4c69c3e994b3aa07f52140f30bc1171043c8e0f74544d0b0bf054c",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T10:19:38.189888+00:00",
+  "scenario_id": "machine_spawner",
+  "scenario_sha256": "0530999dda59953d3efae292e07529ddb88dfe0ab8c88813e9876cdab7860125",
+  "schema_version": 1
+}

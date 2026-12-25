@@ -1,0 +1,118 @@
+{
+  "category": "machines",
+  "checks": {
+    "after_0_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 19483,
+          "162,120,0": 19475,
+          "166,120,0": 4358
+        },
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, cooking_total_time: 100s, y: 120, id: \"minecraft:blast_furnace\", lit_time_remaining: 10000s, x: 160, Items: [{Slot: 0b, id: \"minecraft:raw_gold\", count: 1}, {Slot: 1b, id: \"minecraft:bucket\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 10000s, RecipesUsed: {}, cooking_time_spent: 1s})"
+        ],
+        "data get block ~2 ~0 ~0": [
+          "commands.data.block.query(162, 120, 0, {z: 0, cooking_total_time: 100s, y: 120, id: \"minecraft:smoker\", lit_time_remaining: 50s, x: 162, Items: [{Slot: 0b, id: \"minecraft:beef\", count: 2}, {Slot: 1b, id: \"minecraft:stick\", count: 2}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 50s, RecipesUsed: {}, cooking_time_spent: 1s})"
+        ],
+        "data get block ~4 ~0 ~0": [
+          "commands.data.block.query(164, 120, 0, {z: 0, cooking_total_time: 0s, y: 120, id: \"minecraft:smoker\", lit_time_remaining: 0s, x: 164, Items: [{Slot: 0b, id: \"minecraft:raw_iron\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 0s, RecipesUsed: {}, cooking_time_spent: 0s})"
+        ],
+        "data get block ~6 ~0 ~0": [
+          "commands.data.block.query(166, 120, 0, {z: 0, cooking_total_time: 200s, y: 120, id: \"minecraft:furnace\", lit_time_remaining: 100s, x: 166, Items: [{Slot: 0b, id: \"minecraft:wet_sponge\", count: 1}, {Slot: 1b, id: \"minecraft:stick\", count: 1}, {Slot: 2b, id: \"minecraft:sponge\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 100s, RecipesUsed: {}, cooking_time_spent: 1s})"
+        ],
+        "events": []
+      }
+    },
+    "after_1_48t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, cooking_total_time: 100s, y: 120, id: \"minecraft:blast_furnace\", lit_time_remaining: 9952s, x: 160, Items: [{Slot: 0b, id: \"minecraft:raw_gold\", count: 1}, {Slot: 1b, id: \"minecraft:bucket\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 10000s, RecipesUsed: {}, cooking_time_spent: 49s})"
+        ],
+        "data get block ~2 ~0 ~0": [
+          "commands.data.block.query(162, 120, 0, {z: 0, cooking_total_time: 100s, y: 120, id: \"minecraft:smoker\", lit_time_remaining: 2s, x: 162, Items: [{Slot: 0b, id: \"minecraft:beef\", count: 2}, {Slot: 1b, id: \"minecraft:stick\", count: 2}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 50s, RecipesUsed: {}, cooking_time_spent: 49s})"
+        ],
+        "data get block ~4 ~0 ~0": [
+          "commands.data.block.query(164, 120, 0, {z: 0, cooking_total_time: 0s, y: 120, id: \"minecraft:smoker\", lit_time_remaining: 0s, x: 164, Items: [{Slot: 0b, id: \"minecraft:raw_iron\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 0s, RecipesUsed: {}, cooking_time_spent: 0s})"
+        ],
+        "data get block ~6 ~0 ~0": [
+          "commands.data.block.query(166, 120, 0, {z: 0, cooking_total_time: 200s, y: 120, id: \"minecraft:furnace\", lit_time_remaining: 52s, x: 166, Items: [{Slot: 0b, id: \"minecraft:wet_sponge\", count: 1}, {Slot: 1b, id: \"minecraft:stick\", count: 1}, {Slot: 2b, id: \"minecraft:sponge\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 100s, RecipesUsed: {}, cooking_time_spent: 49s})"
+        ],
+        "events": []
+      }
+    },
+    "after_2_2t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, cooking_total_time: 100s, y: 120, id: \"minecraft:blast_furnace\", lit_time_remaining: 9950s, x: 160, Items: [{Slot: 0b, id: \"minecraft:raw_gold\", count: 1}, {Slot: 1b, id: \"minecraft:bucket\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 10000s, RecipesUsed: {}, cooking_time_spent: 51s})"
+        ],
+        "data get block ~2 ~0 ~0": [
+          "commands.data.block.query(162, 120, 0, {z: 0, cooking_total_time: 100s, y: 120, id: \"minecraft:smoker\", lit_time_remaining: 50s, x: 162, Items: [{Slot: 0b, id: \"minecraft:beef\", count: 2}, {Slot: 1b, id: \"minecraft:stick\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 50s, RecipesUsed: {}, cooking_time_spent: 51s})"
+        ],
+        "data get block ~4 ~0 ~0": [
+          "commands.data.block.query(164, 120, 0, {z: 0, cooking_total_time: 0s, y: 120, id: \"minecraft:smoker\", lit_time_remaining: 0s, x: 164, Items: [{Slot: 0b, id: \"minecraft:raw_iron\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 0s, RecipesUsed: {}, cooking_time_spent: 0s})"
+        ],
+        "data get block ~6 ~0 ~0": [
+          "commands.data.block.query(166, 120, 0, {z: 0, cooking_total_time: 200s, y: 120, id: \"minecraft:furnace\", lit_time_remaining: 50s, x: 166, Items: [{Slot: 0b, id: \"minecraft:wet_sponge\", count: 1}, {Slot: 1b, id: \"minecraft:stick\", count: 1}, {Slot: 2b, id: \"minecraft:sponge\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 100s, RecipesUsed: {}, cooking_time_spent: 51s})"
+        ],
+        "events": []
+      }
+    },
+    "after_3_60t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, cooking_total_time: 100s, y: 120, id: \"minecraft:blast_furnace\", lit_time_remaining: 9890s, x: 160, Items: [{Slot: 1b, id: \"minecraft:bucket\", count: 1}, {Slot: 2b, id: \"minecraft:gold_ingot\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 10000s, RecipesUsed: {\"minecraft:gold_ingot_from_blasting_raw_gold\": 1}, cooking_time_spent: 0s})"
+        ],
+        "data get block ~2 ~0 ~0": [
+          "commands.data.block.query(162, 120, 0, {z: 0, cooking_total_time: 100s, y: 120, id: \"minecraft:smoker\", lit_time_remaining: 40s, x: 162, Items: [{Slot: 0b, id: \"minecraft:beef\", count: 1}, {Slot: 2b, id: \"minecraft:cooked_beef\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 50s, RecipesUsed: {\"minecraft:cooked_beef_from_smoking\": 1}, cooking_time_spent: 11s})"
+        ],
+        "data get block ~4 ~0 ~0": [
+          "commands.data.block.query(164, 120, 0, {z: 0, cooking_total_time: 0s, y: 120, id: \"minecraft:smoker\", lit_time_remaining: 0s, x: 164, Items: [{Slot: 0b, id: \"minecraft:raw_iron\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 0s, RecipesUsed: {}, cooking_time_spent: 0s})"
+        ],
+        "data get block ~6 ~0 ~0": [
+          "commands.data.block.query(166, 120, 0, {z: 0, cooking_total_time: 200s, y: 120, id: \"minecraft:furnace\", lit_time_remaining: 90s, x: 166, Items: [{Slot: 0b, id: \"minecraft:wet_sponge\", count: 1}, {Slot: 2b, id: \"minecraft:sponge\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 100s, RecipesUsed: {}, cooking_time_spent: 111s})"
+        ],
+        "events": []
+      }
+    },
+    "after_4_100t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "162,120,0": 19476,
+          "166,120,0": 4359
+        },
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, cooking_total_time: 100s, y: 120, id: \"minecraft:blast_furnace\", lit_time_remaining: 9790s, x: 160, Items: [{Slot: 1b, id: \"minecraft:bucket\", count: 1}, {Slot: 2b, id: \"minecraft:gold_ingot\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 10000s, RecipesUsed: {\"minecraft:gold_ingot_from_blasting_raw_gold\": 1}, cooking_time_spent: 0s})"
+        ],
+        "data get block ~2 ~0 ~0": [
+          "commands.data.block.query(162, 120, 0, {z: 0, cooking_total_time: 100s, y: 120, id: \"minecraft:smoker\", lit_time_remaining: 0s, x: 162, Items: [{Slot: 0b, id: \"minecraft:beef\", count: 1}, {Slot: 2b, id: \"minecraft:cooked_beef\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 50s, RecipesUsed: {\"minecraft:cooked_beef_from_smoking\": 1}, cooking_time_spent: 0s})"
+        ],
+        "data get block ~4 ~0 ~0": [
+          "commands.data.block.query(164, 120, 0, {z: 0, cooking_total_time: 0s, y: 120, id: \"minecraft:smoker\", lit_time_remaining: 0s, x: 164, Items: [{Slot: 0b, id: \"minecraft:raw_iron\", count: 1}, {Slot: 1b, id: \"minecraft:coal\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 0s, RecipesUsed: {}, cooking_time_spent: 0s})"
+        ],
+        "data get block ~6 ~0 ~0": [
+          "commands.data.block.query(166, 120, 0, {z: 0, cooking_total_time: 200s, y: 120, id: \"minecraft:furnace\", lit_time_remaining: 0s, x: 166, Items: [{Slot: 2b, id: \"minecraft:sponge\", count: 2}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 100s, RecipesUsed: {\"minecraft:sponge\": 1}, cooking_time_spent: 0s})"
+        ],
+        "events": []
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "6dabf1b1b364f32ec161738fa4476f3be9a4d0aa2f93811fd015443039dd61ba",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T10:07:29.812310+00:00",
+  "scenario_id": "machine_furnace_kinds",
+  "scenario_sha256": "0f17f41caf8e1fca18c144418aec409de4d2c331c24a3cdf647f8105a2820ecc",
+  "schema_version": 1
+}

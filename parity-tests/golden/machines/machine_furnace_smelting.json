@@ -1,0 +1,88 @@
+{
+  "category": "machines",
+  "checks": {
+    "after_0_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {
+          "160,120,0": 4358
+        },
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, cooking_total_time: 200s, y: 120, id: \"minecraft:furnace\", lit_time_remaining: 1600s, x: 160, Items: [{Slot: 0b, id: \"minecraft:raw_iron\", count: 3}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 1600s, RecipesUsed: {}, cooking_time_spent: 1s})"
+        ],
+        "events": []
+      }
+    },
+    "after_1_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, cooking_total_time: 200s, y: 120, id: \"minecraft:furnace\", lit_time_remaining: 1599s, x: 160, Items: [{Slot: 0b, id: \"minecraft:raw_iron\", count: 3}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 1600s, RecipesUsed: {}, cooking_time_spent: 2s})"
+        ],
+        "events": []
+      }
+    },
+    "after_2_198t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, cooking_total_time: 200s, y: 120, id: \"minecraft:furnace\", lit_time_remaining: 1401s, x: 160, Items: [{Slot: 0b, id: \"minecraft:raw_iron\", count: 2}, {Slot: 2b, id: \"minecraft:iron_ingot\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 1600s, RecipesUsed: {\"minecraft:iron_ingot_from_smelting_raw_iron\": 1}, cooking_time_spent: 0s})"
+        ],
+        "events": []
+      }
+    },
+    "after_3_1t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, cooking_total_time: 200s, y: 120, id: \"minecraft:furnace\", lit_time_remaining: 1400s, x: 160, Items: [{Slot: 0b, id: \"minecraft:raw_iron\", count: 2}, {Slot: 2b, id: \"minecraft:iron_ingot\", count: 1}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 1600s, RecipesUsed: {\"minecraft:iron_ingot_from_smelting_raw_iron\": 1}, cooking_time_spent: 1s})"
+        ],
+        "events": []
+      }
+    },
+    "after_4_200t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, cooking_total_time: 200s, y: 120, id: \"minecraft:furnace\", lit_time_remaining: 1200s, x: 160, Items: [{Slot: 0b, id: \"minecraft:raw_iron\", count: 1}, {Slot: 2b, id: \"minecraft:iron_ingot\", count: 2}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 1600s, RecipesUsed: {\"minecraft:iron_ingot_from_smelting_raw_iron\": 2}, cooking_time_spent: 1s})"
+        ],
+        "events": []
+      }
+    },
+    "after_5_200t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, cooking_total_time: 200s, y: 120, id: \"minecraft:furnace\", lit_time_remaining: 1000s, x: 160, Items: [{Slot: 2b, id: \"minecraft:iron_ingot\", count: 3}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 1600s, RecipesUsed: {\"minecraft:iron_ingot_from_smelting_raw_iron\": 3}, cooking_time_spent: 0s})"
+        ],
+        "events": []
+      }
+    },
+    "after_6_2t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, cooking_total_time: 200s, y: 120, id: \"minecraft:furnace\", lit_time_remaining: 998s, x: 160, Items: [{Slot: 2b, id: \"minecraft:iron_ingot\", count: 3}], components: {}, Paper.CookSpeedMultiplier: 1.0d, lit_total_time: 1600s, RecipesUsed: {\"minecraft:iron_ingot_from_smelting_raw_iron\": 3}, cooking_time_spent: 0s})"
+        ],
+        "events": []
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "3e3ed748bdd658fb57d547b70a1b61bf400b9222cc198ac4ebc0f5cd8a3ef311",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T10:07:29.810805+00:00",
+  "scenario_id": "machine_furnace_smelting",
+  "scenario_sha256": "8b5fddb7b29be892fc4456ce6a27708820ba77c002385c29209e86cc10a67211",
+  "schema_version": 1
+}

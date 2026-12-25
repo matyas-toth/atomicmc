@@ -14,6 +14,7 @@ from .entities_physics import get_scenarios as get_entities_physics
 from .fluids import get_scenarios as get_fluids
 from .inventory import get_scenarios as get_inventory
 from .loot import get_scenarios as get_loot
+from .machines import get_scenarios as get_machines
 from .mob_behavior import get_scenarios as get_mob_behavior
 from .mob_physics import get_scenarios as get_mob_physics
 from .persistence import get_scenarios as get_persistence
@@ -40,4 +41,5 @@ def get_handwritten_scenarios() -> list[Scenario]:
     out.extend(get_client_view())
     out.extend(get_loot())
     out.extend(get_mob_physics())
+    out.extend(get_machines())
     return out

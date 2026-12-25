@@ -1,0 +1,111 @@
+{
+  "category": "machines",
+  "checks": {
+    "after_0_2t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~-1 ~0 Items": [
+          "commands.data.block.query(160, 119, 0, [{Slot: 0b, id: \"minecraft:potion\", count: 1}])"
+        ],
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, y: 120, id: \"minecraft:brewing_stand\", x: 160, Fuel: 0b, BrewTime: 0s, Items: [{Slot: 3b, id: \"minecraft:nether_wart\", count: 1}], components: {}})"
+        ],
+        "data get block ~0 ~1 ~0 Items": [
+          "commands.data.block.query(160, 121, 0, [{Slot: 0b, id: \"minecraft:dirt\", count: 1}, {Slot: 1b, id: \"minecraft:nether_wart\", count: 1}])"
+        ],
+        "data get block ~1 ~0 ~0 Items": [
+          "commands.data.block.query(161, 120, 0, [{Slot: 0b, id: \"minecraft:potion\", count: 1}, {Slot: 1b, id: \"minecraft:blaze_powder\", count: 2}, {Slot: 2b, id: \"minecraft:glass_bottle\", count: 1}])"
+        ],
+        "events": []
+      }
+    },
+    "after_1_10t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~-1 ~0 Items": [
+          "commands.data.block.query(160, 119, 0, [{Slot: 0b, id: \"minecraft:potion\", count: 1}, {Slot: 1b, id: \"minecraft:potion\", count: 1}])"
+        ],
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, y: 120, id: \"minecraft:brewing_stand\", x: 160, Fuel: 0b, BrewTime: 0s, Items: [{Slot: 3b, id: \"minecraft:nether_wart\", count: 2}], components: {}})"
+        ],
+        "data get block ~0 ~1 ~0 Items": [
+          "commands.data.block.query(160, 121, 0, [{Slot: 0b, id: \"minecraft:dirt\", count: 1}])"
+        ],
+        "data get block ~1 ~0 ~0 Items": [
+          "commands.data.block.query(161, 120, 0, [{Slot: 1b, id: \"minecraft:blaze_powder\", count: 2}, {Slot: 2b, id: \"minecraft:glass_bottle\", count: 1}])"
+        ],
+        "events": []
+      }
+    },
+    "after_2_30t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~-1 ~0 Items": [
+          "commands.data.block.query(160, 119, 0, [{Slot: 0b, id: \"minecraft:potion\", count: 1}, {Slot: 1b, id: \"minecraft:potion\", count: 1}, {Slot: 2b, id: \"minecraft:glass_bottle\", count: 1}])"
+        ],
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, y: 120, id: \"minecraft:brewing_stand\", x: 160, Fuel: 20b, BrewTime: 0s, Items: [{Slot: 3b, id: \"minecraft:nether_wart\", count: 2}, {Slot: 4b, id: \"minecraft:blaze_powder\", count: 1}], components: {}})"
+        ],
+        "data get block ~0 ~1 ~0 Items": [
+          "commands.data.block.query(160, 121, 0, [{Slot: 0b, id: \"minecraft:dirt\", count: 1}])"
+        ],
+        "data get block ~1 ~0 ~0 Items": [
+          "commands.data.block.query(161, 120, 0, [])"
+        ],
+        "events": []
+      }
+    },
+    "after_3_400t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~-1 ~0 Items": [
+          "commands.data.block.query(160, 119, 0, [{Slot: 0b, id: \"minecraft:potion\", count: 1}, {Slot: 1b, id: \"minecraft:potion\", count: 1}, {Slot: 2b, id: \"minecraft:glass_bottle\", count: 1}])"
+        ],
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, y: 120, id: \"minecraft:brewing_stand\", x: 160, Fuel: 20b, BrewTime: 0s, Items: [{Slot: 3b, id: \"minecraft:nether_wart\", count: 2}, {Slot: 4b, id: \"minecraft:blaze_powder\", count: 1}], components: {}})"
+        ],
+        "data get block ~0 ~1 ~0 Items": [
+          "commands.data.block.query(160, 121, 0, [{Slot: 0b, id: \"minecraft:dirt\", count: 1}])"
+        ],
+        "data get block ~1 ~0 ~0 Items": [
+          "commands.data.block.query(161, 120, 0, [])"
+        ],
+        "events": []
+      }
+    },
+    "after_4_60t": {
+      "kind": "exact",
+      "value": {
+        "blocks": {},
+        "data get block ~0 ~-1 ~0 Items": [
+          "commands.data.block.query(160, 119, 0, [{Slot: 0b, id: \"minecraft:potion\", count: 1}, {Slot: 1b, id: \"minecraft:potion\", count: 1}, {Slot: 2b, id: \"minecraft:glass_bottle\", count: 1}])"
+        ],
+        "data get block ~0 ~0 ~0": [
+          "commands.data.block.query(160, 120, 0, {z: 0, y: 120, id: \"minecraft:brewing_stand\", x: 160, Fuel: 20b, BrewTime: 0s, Items: [{Slot: 3b, id: \"minecraft:nether_wart\", count: 2}, {Slot: 4b, id: \"minecraft:blaze_powder\", count: 1}], components: {}})"
+        ],
+        "data get block ~0 ~1 ~0 Items": [
+          "commands.data.block.query(160, 121, 0, [{Slot: 0b, id: \"minecraft:dirt\", count: 1}])"
+        ],
+        "data get block ~1 ~0 ~0 Items": [
+          "commands.data.block.query(161, 120, 0, [])"
+        ],
+        "events": []
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "15ffe206acb1e0a22280bbc2d2b1771984e65e7c75b77020904b1ab0f99274fd",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-25T10:07:29.799280+00:00",
+  "scenario_id": "machine_hopper_brewing",
+  "scenario_sha256": "c5390315eeeaa9321f2c1c6bfdbd974e62ec9ca02b19234eefaad5a35cf55504",
+  "schema_version": 1
+}

@@ -424,7 +424,7 @@ impl TenantRuntime {
                 });
             }
             C::TntBlock if fire => {
-                self.spawn_primed_tnt_locked(g, dim, pos);
+                self.prime_tnt(g, dim, pos);
                 self.set_state(g, dim, interner, pos, blocks::AIR, 3);
             }
             C::CampfireBlock if fire && prop("lit") == Some("false") && prop("waterlogged") == Some("false") => {

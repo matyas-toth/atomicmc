@@ -570,6 +570,11 @@ pub fn tick_falling_block(world: &TenantWorld, fb: &mut FallingBlockEntity) -> F
     outcome
 }
 
+/// `RandomSource.triangle(0, deviation)`
+pub fn triangle(w: &mut TenantWorld, deviation: f64) -> f64 {
+    deviation * (w.rand_f64() - w.rand_f64())
+}
+
 /// `ExperienceOrb.getExperienceValue`: the largest orb denomination for `v` remaining points.
 pub fn xp_orb_value(v: i32) -> i32 {
     const TIERS: [i32; 26] = [
