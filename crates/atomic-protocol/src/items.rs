@@ -539,6 +539,10 @@ impl ItemStack {
         self.extra()?.components.iter().find(|c| c.0 == name).map(|c| c.1.clone())
     }
 
+    pub fn remove_component(&mut self, name: &str) {
+        self.modify_extra(|e| e.components.retain(|c| c.0 != name));
+    }
+
     pub fn set_component(&mut self, name: &str, value: &str) {
         self.modify_extra(|e| {
             e.components.retain(|c| c.0 != name);

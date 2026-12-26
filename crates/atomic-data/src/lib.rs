@@ -275,6 +275,14 @@ pub mod state_props {
         get(state) & (1 << 12) != 0
     }
 
+    static MAP_COLOR: &[u8] = include_bytes!("generated/state_map_color.bin");
+
+    /// `MapColor.id` of a state (`tools/dumpers/DumpMapColors.java`).
+    #[inline]
+    pub fn map_color(state: u16) -> u8 {
+        MAP_COLOR.get(state as usize).copied().unwrap_or(0)
+    }
+
     static INSTRUMENT: &[u8] = include_bytes!("generated/state_instrument.bin");
 
     /// `NoteBlockInstrument` serialized names in ordinal order.

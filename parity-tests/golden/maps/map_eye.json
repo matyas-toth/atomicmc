@@ -1,0 +1,33 @@
+{
+  "category": "maps",
+  "checks": {
+    "flown": {
+      "kind": "exact",
+      "value": [
+        true,
+        true,
+        true,
+        true
+      ]
+    },
+    "item": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.eye_of_ender, {id: \"minecraft:ender_eye\", count: 1})"
+      ]
+    },
+    "over": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    }
+  },
+  "content_sha256": "90bd8dd33fbdc31ba40d4d26370793991ec65d132efd15cee72dc6e2fa2ed742",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T04:50:21.255718+00:00",
+  "scenario_id": "map_eye",
+  "scenario_sha256": "199745efe6e69e5136262690ee00e8427550c4830061f658b8bd616a490b239c",
+  "schema_version": 1
+}

@@ -235,6 +235,8 @@ impl TenantRuntime {
                 self.start_using(g, eid, hand);
             }
             "writable_book" => self.award_used(g, eid, &s),
+            "map" => self.use_empty_map(g, eid, hand),
+            "ender_eye" => self.throw_eye(g, eid, hand),
             "written_book" => {
                 if let Some(p) = g.players.get(&eid) {
                     let _ = p.tx.try_send(encode_open_book(hand as i32, self.compression));

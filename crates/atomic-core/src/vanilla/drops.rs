@@ -503,6 +503,13 @@ impl TenantRuntime {
             BlockEntityState::Dispenser(d) => t.fill(&p, &w.loot, seed, &mut d.slots[..]),
             _ => {}
         }
+        if let BlockEntityState::Chest(c) | BlockEntityState::ShulkerBox(c) = &mut be {
+            for s in c.slots.iter_mut().filter(|s| !s.is_empty()) {
+                if let Some(m) = self.resolve_explorer(g, dim, pos, s) {
+                    *s = m;
+                }
+            }
+        }
         g.block_entities.insert((dim, pos), be);
         g.survival_dirty = true;
     }

@@ -149,6 +149,7 @@ pub mod play_cb {
     pub const LEVEL_EVENT: i32 = 0x28;
     pub const LIGHT_UPDATE: i32 = 0x2A;
     pub const LOGIN: i32 = 0x2B;
+    pub const MAP_ITEM_DATA: i32 = 0x2C;
     pub const MERCHANT_OFFERS: i32 = 0x2D;
     pub const MOVE_ENTITY_POS: i32 = 0x2E;
     pub const MOVE_ENTITY_POS_ROT: i32 = 0x2F;

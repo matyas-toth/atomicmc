@@ -2665,6 +2665,7 @@ impl TenantRuntime {
             }
             self.tick_player_moves(&mut guard);
             // ServerPlayer.tick: containerMenu.broadcastChanges()
+            self.tick_maps(&mut guard);
             self.tick_menus(&mut guard);
             timings.vitals_ns += t0.elapsed().as_nanos() as u64;
         }

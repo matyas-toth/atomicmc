@@ -90,7 +90,7 @@ fn item(name: &str, n: u8) -> ItemStack {
     atomic_data::item_id_by_name(name).map_or(ItemStack::EMPTY, |id| ItemStack::new(id as i32, n))
 }
 
-fn item_tagged(s: &ItemStack, tag: &str) -> bool {
+pub(crate) fn item_tagged(s: &ItemStack, tag: &str) -> bool {
     let id = atomic_data::generated::tags::ITEM_TAG_NAMES.iter().find(|(n, _)| *n == tag).map(|t| t.1);
     !s.is_empty() && id.is_some_and(|t| atomic_data::item_has_tag(t, s.item_id.max(0) as u16))
 }
@@ -1499,6 +1499,9 @@ impl TenantRuntime {
                 self.block_sound(g, dim, pos, "item.bottle.empty", 1.0, 1.0, None);
                 self.set_state(g, dim, interner, pos, dflt("mud"), 3);
                 Use::Success
+            }
+            "filled_map" if atomic_world::vredstone::tagged(st, "banners") => {
+                if self.mark_banner(g, &stack, dim, pos) { Use::Success } else { Use::Fail }
             }
             "ender_eye" => {
                 if name != "end_portal_frame" || flag(st, "eye") {

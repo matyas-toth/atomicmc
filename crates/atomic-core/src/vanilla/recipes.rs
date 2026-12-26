@@ -478,6 +478,16 @@ impl Recipe {
                 out.set_component("firework_explosion", &to_snbt(&Tag::Compound(c)));
                 Some(out)
             }
+            "mapextending" => {
+                let map = i.full.get(4).filter(|s| i.full.len() == 9 && name(s) == "filled_map")?;
+                if i.full.iter().filter(|s| name(s) == "paper").count() != 8 {
+                    return None;
+                }
+                let mut out = **map;
+                out.count = 1;
+                out.set_component("map_post_processing", "1");
+                Some(out)
+            }
             "mapcloning" => {
                 let (map, n) = i.one_and(|s| s.component("map_id").is_some(), is("map"))?;
                 let mut out = *map;

@@ -42,6 +42,7 @@ pub mod gamerules;
 pub mod interact;
 pub mod leash;
 pub mod living;
+pub mod maps;
 pub mod menu;
 pub mod menus;
 pub mod mob_interact;

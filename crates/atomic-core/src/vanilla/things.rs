@@ -342,6 +342,7 @@ impl TenantRuntime {
                     e.nbt_mut().put("Age", Tag::Int(age));
                     e.value("Duration") < 0.0 || (age as f64) < e.value("WaitTime") + e.value("Duration")
                 }
+                "eye_of_ender" => self.tick_eye(g, i),
                 "ominous_item_spawner" => {
                     let e = &mut g.generic_entities[i];
                     e.age += 1;
@@ -373,6 +374,96 @@ impl TenantRuntime {
                 i = k;
             }
         }
+    }
+
+    /// `EnderEyeItem.use`: flies towards the nearest stronghold.
+    pub(crate) fn throw_eye(&self, g: &mut TenantInner, eid: i32, hand: u8) {
+        let Some((dim, x, y, z)) = g.players.get(&eid).map(|p| (p.dimension, p.x, p.y, p.z)) else { return };
+        g.world_for_mut(dim);
+        let wanted = atomic_world::worldgen::data::tag_entries("worldgen/structure", "eye_of_ender_located");
+        let found = g.world_for(dim).and_then(|w| {
+            let s = w.source.generator()?;
+            s.structures.locate(s, &wanted, x.floor() as i32, z.floor() as i32, 100)
+        });
+        let Some((to, _)) = found else { return };
+        let from = [x, y + super::player_move::dims(&g.players[&eid]).1 * 0.5, z];
+        let d = [to.x as f64 - from[0], to.z as f64 - from[2]];
+        let len = (d[0] * d[0] + d[1] * d[1]).sqrt();
+        let to = if len > 12.0 {
+            [from[0] + d[0] / len * 12.0, from[1] + 8.0, from[2] + d[1] / len * 12.0]
+        } else {
+            [to.x as f64, to.y as f64, to.z as f64]
+        };
+        let lasts = g.world_for_mut(dim).rand_int(5) > 0;
+        let mut s = self.hand_item(g, eid, hand);
+        let used = s;
+        s.count = 1;
+        let mut n = Compound::new();
+        n.put("Item", Tag::Compound(super::entity_nbt::item_nbt(&s)));
+        // Relative to where it starts, in 1/4096 of a block
+        let rel = |k: usize| ((to[k] - from[k]) * 4096.0).round() as i32;
+        g.generic_entities.push(GenericEntity {
+            entity_id: self.alloc_entity_id(),
+            uuid: uuid::Uuid::new_v4(),
+            entity_type_id: atomic_data::entity_id_by_name("eye_of_ender").unwrap_or(0),
+            dimension: dim,
+            x: from[0],
+            y: from[1],
+            z: from[2],
+            yaw: 0.0,
+            pitch: 0.0,
+            vel: [0.0; 3],
+            age: 0,
+            state: [rel(0), rel(1), rel(2), lasts as i32, 1],
+            collided: false,
+            nbt: Some(Box::new(n)),
+        });
+        self.criterion(g, eid, "used_ender_eye", &|_, _, _| true);
+        let pitch = 0.33 + g.world_for_mut(dim).rand_f32() * 0.17;
+        g.play_sound(dim, (x, y, z), "entity.ender_eye.launch", 6, 1.0, pitch, None, self.compression());
+        self.consume_hand(g, eid, hand);
+        self.award_used(g, eid, &used);
+    }
+
+    /// `EyeOfEnder.tick`; false when it is over.
+    fn tick_eye(&self, g: &mut TenantInner, i: usize) -> bool {
+        let e = &mut g.generic_entities[i];
+        let p = [e.x + e.vel[0], e.y + e.vel[1], e.z + e.vel[2]];
+        if e.state[4] != 0 {
+            // updateDeltaMovement; the target is kept relative to where the eye is.
+            let to = [0, 1, 2].map(|k| [e.x, e.y, e.z][k] + e.state[k] as f64 / 4096.0);
+            let d = [to[0] - p[0], to[2] - p[2]];
+            let len = (d[0] * d[0] + d[1] * d[1]).sqrt();
+            let flat = (e.vel[0] * e.vel[0] + e.vel[2] * e.vel[2]).sqrt();
+            let mut v = flat + 0.0025 * (len - flat);
+            let mut up = e.vel[1];
+            if len < 1.0 {
+                (v, up) = (v * 0.8, up * 0.8);
+            }
+            let want = if p[1] - e.vel[1] < to[1] { 1.0 } else { -1.0 };
+            e.vel = [d[0] * v / len, up + (want - up) * 0.015, d[1] * v / len];
+            for (k, t) in to.iter().enumerate() {
+                e.state[k] = ((t - p[k]) * 4096.0).round() as i32;
+            }
+        }
+        (e.x, e.y, e.z) = (p[0], p[1], p[2]);
+        e.age += 1;
+        if e.age <= 80 {
+            return true;
+        }
+        let (dim, lasts) = (e.dimension, e.state[3] != 0);
+        let item = e.nbt.as_ref().and_then(|n| n.get("Item")).and_then(Tag::as_compound).and_then(super::cmd_data::item_from_nbt);
+        g.play_sound(dim, (p[0], p[1], p[2]), "entity.ender_eye.death", 6, 1.0, 1.0, None, self.compression());
+        match item.filter(|_| lasts) {
+            Some(s) => {
+                self.spawn_dropped_item_locked(g, dim, s, p[0], p[1], p[2]);
+            }
+            None => {
+                let b = atomic_protocol::types::BlockPos::new(p[0].floor() as i32, p[1].floor() as i32, p[2].floor() as i32);
+                g.level_event(dim, 2003, b, 0, false, self.compression());
+            }
+        }
+        false
     }
 
     /// `EvokerFangs.tick`; false when it is over.

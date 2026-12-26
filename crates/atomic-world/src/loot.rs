@@ -198,7 +198,8 @@ enum Func {
     Ominous(Num),
     Instrument(Vec<&'static str>),
     CopyState(Vec<&'static str>),
-    Map,
+    /// What an explorer map leads to, as SNBT.
+    Map(String),
     Item(i32),
     Several(Vec<Apply>),
 }
@@ -458,7 +459,17 @@ fn func(v: &'static Value) -> Apply {
         "set_ominous_bottle_amplifier" => Func::Ominous(num(&v["amplifier"], 0.0)),
         "set_instrument" => Func::Instrument(vdata::tag("instrument", s(&v["options"]).trim_start_matches('#'))),
         "copy_state" => Func::CopyState(arr(&v["properties"]).map(s).collect()),
-        "exploration_map" => Func::Map,
+        "exploration_map" => {
+            let or = |k: &str, d: &str| v[k].as_str().unwrap_or(d).trim_start_matches("minecraft:").to_string();
+            let n = |k: &str, d: i64| v[k].as_i64().unwrap_or(d);
+            Func::Map(format!(
+                "{{to:\"{}\",mark:\"{}\",zoom:{},radius:{}}}",
+                or("destination", "on_treasure_maps"),
+                or("decoration", "mansion"),
+                n("zoom", 2),
+                n("search_radius", 50)
+            ))
+        }
         "set_item" => Func::Item(item_id(s(&v["item"]))),
         "sequence" => return Apply { f: Func::Several(funcs(&v["functions"])), when: Vec::new() },
         "filtered" | "reference" | "discard" => Func::Several(Vec::new()),
@@ -791,7 +802,12 @@ impl Func {
                     d.item.set_component("block_state", &format!("{{{}}}", v.join(",")));
                 }
             }
-            Func::Map => {}
+            // Whoever rolls the table finds the place (`TenantRuntime::resolve_explorer`).
+            Func::Map(how) => {
+                if atomic_data::item_def(d.item.item_id.max(0) as u16).name == "map" {
+                    d.item.set_component("atomic_explore", how);
+                }
+            }
             Func::Item(i) => d.item.item_id = *i,
             Func::Several(l) => apply(l, d, c),
         }

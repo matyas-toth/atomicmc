@@ -68,6 +68,7 @@ CB_LEVEL_CHUNK_WITH_LIGHT = 0x27
 CB_LEVEL_EVENT = 0x28
 CB_LEVEL_PARTICLES = 0x29
 CB_LOGIN = 0x2B
+CB_MAP_ITEM_DATA = 0x2C
 CB_MERCHANT_OFFERS = 0x2D
 CB_MOVE_ENTITY_POS = 0x2E
 CB_MOVE_ENTITY_POS_ROT = 0x2F
@@ -1491,6 +1492,22 @@ class ProtocolClient:
                 self.chat_log.append(f"[{kind_name}] " + " | ".join(shown))
                 self.chat_styles.append(styles([name, target or "", message]))
                 self._emit("chat", chat_type=kind_name, signed=pid == CB_PLAYER_CHAT, text=shown)
+            elif pid == CB_MAP_ITEM_DATA:
+                r = PacketReader(payload)
+                mid, scale, locked = r.read_varint(), r.read_u8(), r.read_bool()
+                marks = None
+                if r.read_bool():
+                    marks = []
+                    for _ in range(r.read_varint()):
+                        mark = [r.read_varint(), r.read_u8(), r.read_u8(), r.read_u8()]
+                        mark.append(nbt_text_to_plain(r.read_nbt()) if r.read_bool() else None)
+                        marks.append(mark)
+                patch = None
+                width = r.read_u8()
+                if width:
+                    height, x, z = r.read_u8(), r.read_u8(), r.read_u8()
+                    patch = [x, z, width, height, r.read_bytes(r.read_varint())]
+                self._emit("map_data", id=mid, scale=scale, locked=locked, marks=marks, patch=patch)
             elif pid == CB_BOSS_EVENT:
                 r = PacketReader(payload)
                 buuid = r.read_uuid()

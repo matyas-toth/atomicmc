@@ -244,6 +244,8 @@ class ManagedServer:
         if not os.path.exists(os.path.join(root, "ops.json")):
             self._write_ops(os.path.join(root, "ops.json"))
         metrics_port = self.port + 1000
+        if wait_tcp("127.0.0.1", self.port, timeout=0.05):
+            raise RuntimeError(f"Port {self.port} is taken, likely by a server a killed run left behind")
         self._ready_event.clear()
         self.proc = subprocess.Popen(
             [

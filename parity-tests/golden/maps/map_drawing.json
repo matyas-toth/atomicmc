@@ -1,0 +1,91 @@
+{
+  "category": "maps",
+  "checks": {
+    "about": {
+      "kind": "exact",
+      "value": {
+        "locked": false,
+        "scale": 0
+      }
+    },
+    "changed": {
+      "kind": "exact",
+      "value": [
+        "050505050505050505050505050505050505",
+        "052e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e",
+        "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
+        "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
+        "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
+        "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
+        "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
+        "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
+        "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
+        "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
+        "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
+        "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
+        "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
+        "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
+        "3032323276061e722d66327a2d2d2d2d2d2d",
+        "3032321212061d722d20327a2d2d2d2d2d2d",
+        "042c2c32112c2c2c2d2c32322d2d2d2d2d2d",
+        "052d2d322c2d2d2d2d2d32322d2d2d2d2d2d"
+      ]
+    },
+    "held": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, {id: \"minecraft:filled_map\", count: 1, components: {\"minecraft:map_id\": (id)}})"
+      ]
+    },
+    "marks": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          65,
+          1,
+          0,
+          null
+        ]
+      ]
+    },
+    "near": {
+      "kind": "exact",
+      "value": [
+        "050505050505050505050505050505050505",
+        "052e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e",
+        "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
+        "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
+        "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
+        "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
+        "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
+        "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
+        "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
+        "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
+        "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
+        "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
+        "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
+        "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
+        "3132323276061e722d22327a2d2d2d2d2d2d",
+        "3132323212061d722d21327a2d2d2d2d2d2d",
+        "042c2c322c2c2c2c2d2c32322d2d2d2d2d2d",
+        "052d2d322d2d2d2d2d2d32322d2d2d2d2d2d"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "wide": {
+      "kind": "exact",
+      "value": "11d311324a90f027c828a1c289b965555f97ccd1"
+    }
+  },
+  "content_sha256": "9aab71e6bf8e332f1222de6d4fb98293a3d6804df2d4dd9a959e674df3e0d97d",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T04:46:46.570567+00:00",
+  "scenario_id": "map_drawing",
+  "scenario_sha256": "f2922f41897cbfb49dd214652ec845360c23d583040904c7226deba975e157c5",
+  "schema_version": 1
+}

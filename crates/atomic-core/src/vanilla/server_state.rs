@@ -326,6 +326,10 @@ pub struct ServerState {
     pub raids: Vec<crate::mob::raids::Raid>,
     #[serde(default)]
     pub raid_ids: i32,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub maps: Vec<super::maps::Map>,
+    #[serde(default)]
+    pub map_ids: i32,
     /// `CommandStorage`
     #[serde(default, skip_serializing_if = "Vec::is_empty", with = "snbt_list")]
     pub storage: Vec<(String, super::nbt::Compound)>,
@@ -364,5 +368,6 @@ impl ServerState {
             && self.weather == Default::default()
             && self.storage.is_empty()
             && self.raids.is_empty()
+            && self.map_ids == 0
     }
 }

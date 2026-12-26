@@ -1,0 +1,47 @@
+{
+  "category": "maps",
+  "checks": {
+    "hung": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          65,
+          1,
+          0,
+          null
+        ],
+        [
+          1,
+          70,
+          4,
+          8,
+          null
+        ]
+      ]
+    },
+    "taken_down": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          65,
+          1,
+          0,
+          null
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "8bced768071530a6b074de35695dd96779c4011cd8628c11c909f6c5f5001e54",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T04:46:46.573571+00:00",
+  "scenario_id": "map_frames",
+  "scenario_sha256": "961b0c22f6c6385d949062869fe1446bae49ae4fd974fd2648cf4fdead43243f",
+  "schema_version": 1
+}

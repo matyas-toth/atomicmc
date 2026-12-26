@@ -94,6 +94,15 @@ pub fn slot_ids(name: &str) -> Vec<i32> {
     }
 }
 
+/// Where things that show an item keep it.
+fn shown_in(kind: &str) -> Option<&'static str> {
+    match kind {
+        "item_frame" | "glow_item_frame" => Some("Item"),
+        "item_display" => Some("item"),
+        _ => None,
+    }
+}
+
 /// Index of an equipment slot in `Subject::gear`.
 fn worn(slot: i32) -> Option<usize> {
     match slot {
@@ -145,6 +154,10 @@ impl TenantInner {
         if let Some(i) = self.dropped_items.iter().find(|i| i.entity_id == eid) {
             return (slot == 0).then_some(i.item);
         }
+        if let Some((e, k)) = self.generic_entities.iter().find(|i| i.entity_id == eid).and_then(|e| Some((e, shown_in(e.kind())?))) {
+            let s = e.nbt.as_ref().and_then(|n| n.get(k)).and_then(super::nbt::Tag::as_compound).and_then(super::cmd_data::item_from_nbt);
+            return (slot == 0).then_some(s.unwrap_or(ItemStack::EMPTY));
+        }
         let v = self.vehicles.iter().find(|v| v.entity_id == eid)?;
         let len = if v.kind == crate::mob_ai::VehicleKind::HopperMinecart { 5 } else { 27 };
         v.container.as_ref()?.get(..len)?.get(slot as usize).copied()
@@ -186,6 +199,16 @@ impl TenantInner {
         }
         if let Some(i) = self.dropped_items.iter_mut().find(|i| i.entity_id == eid) {
             i.item = s;
+            return true;
+        }
+        if let Some((e, k)) = self.generic_entities.iter_mut().find(|i| i.entity_id == eid).and_then(|e| shown_in(e.kind()).map(|k| (e, k))) {
+            if s.is_empty() {
+                e.nbt_mut().remove(k);
+            } else {
+                // Frames show one of it.
+                let one = if k == "Item" { ItemStack { count: 1, ..s } } else { s };
+                e.nbt_mut().put(k, super::nbt::Tag::Compound(super::entity_nbt::item_nbt(&one)));
+            }
             return true;
         }
         let to = self.vehicles.iter_mut().find(|v| v.entity_id == eid).and_then(|v| v.container.as_mut()).and_then(|c| c.get_mut(slot as usize));

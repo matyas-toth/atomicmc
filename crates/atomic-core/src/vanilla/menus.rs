@@ -421,16 +421,15 @@ fn banner_layers(banner: &ItemStack) -> usize {
     banner.component("banner_patterns").map_or(0, |c| c.matches("\"pattern\"").count())
 }
 
-fn cartography_result(map: &ItemStack, with: &ItemStack) -> ItemStack {
-    if name(map) != "filled_map" {
-        return ItemStack::EMPTY;
-    }
+/// `facts`: scale of the map, whether it is locked and whether it leads somewhere.
+fn cartography_result(map: &ItemStack, with: &ItemStack, facts: Option<(u8, bool, bool)>) -> ItemStack {
+    let Some((scale, locked, _)) = facts.filter(|_| name(map) == "filled_map") else { return ItemStack::EMPTY };
     let mut out = *map;
     out.count = 1;
     match name(with) {
         "map" => out.count = 2,
-        "paper" => out.set_component("map_post_processing", "1"),
-        "glass_pane" => out.set_component("map_post_processing", "0"),
+        "paper" if !locked && scale < 4 => out.set_component("map_post_processing", "1"),
+        "glass_pane" if !locked => out.set_component("map_post_processing", "0"),
         _ => return ItemStack::EMPTY,
     }
     out
@@ -461,12 +460,25 @@ struct Env {
     time: i64,
     /// The only recipes that work with `doLimitedCrafting`
     limited: Option<Vec<&'static str>>,
+    /// Scale, lock and purpose of maps by their id.
+    maps: Vec<(i32, (u8, bool, bool))>,
 }
 
 impl Env {
+    fn map(&self, s: &ItemStack) -> Option<(u8, bool, bool)> {
+        let id = super::maps::map_id(s)?;
+        self.maps.iter().find(|m| m.0 == id).map(|m| m.1)
+    }
+
     fn crafted(&self, n: usize, grid: &[ItemStack]) -> ItemStack {
         let known = |r: u16| self.limited.as_ref().is_none_or(|l| recipes::get(r).special() || l.contains(&recipes::get(r).id));
-        recipes::craft(n, n, grid).filter(|(r, _)| known(*r)).map_or(ItemStack::EMPTY, |r| r.1)
+        let made = recipes::craft(n, n, grid).filter(|(r, _)| known(*r)).map_or(ItemStack::EMPTY, |r| r.1);
+        // MapExtendingRecipe: not beyond the largest, and not those that lead somewhere.
+        let grows = name(&made) == "filled_map" && made.component("map_post_processing").is_some();
+        if grows && self.map(&made).is_none_or(|(scale, _, leads)| scale >= 4 || leads) {
+            return ItemStack::EMPTY;
+        }
+        made
     }
 }
 
@@ -511,7 +523,7 @@ fn recompute(kind: &mut Kind, s: &mut [ItemStack], env: &Env) {
             };
         }
         Kind::Cartography { .. } => {
-            s[2] = if s[0].is_empty() || s[1].is_empty() { ItemStack::EMPTY } else { cartography_result(&s[0], &s[1]) }
+            s[2] = if s[0].is_empty() || s[1].is_empty() { ItemStack::EMPTY } else { cartography_result(&s[0], &s[1], env.map(&s[0])) }
         }
         Kind::Enchanting { costs, clues, levels, .. } => {
             (*costs, *clues, *levels) = ([0; 3], [-1; 3], [-1; 3]);
@@ -759,6 +771,7 @@ impl TenantRuntime {
             seed: p.enchant_seed,
             bookshelves: if let Kind::Enchanting { pos, .. } = kind { bookshelves(g, p.dimension, *pos) } else { 0 },
             time: g.meta.world_age,
+            maps: g.state.maps.iter().map(|m| (m.id, g.facts_of(m))).collect(),
             limited: g.gamerules.get_bool(super::gamerules::rule::DO_LIMITED_CRAFTING).then(|| p.adv.recipes.clone()),
         }
     }
@@ -2078,7 +2091,7 @@ mod tests {
 
     #[test]
     fn enchanting_costs_rise_with_shelves() {
-        let env = Env { creative: false, level: 30, seed: 12345, bookshelves: 15, time: 0, limited: None };
+        let env = Env { creative: false, level: 30, seed: 12345, bookshelves: 15, time: 0, limited: None, maps: Vec::new() };
         let mut k = Kind::Enchanting { pos: BlockPos::new(0, 0, 0), costs: [0; 3], clues: [-1; 3], levels: [-1; 3] };
         let mut s = vec![st("diamond_pickaxe", 1), ItemStack::EMPTY];
         recompute(&mut k, &mut s, &env);

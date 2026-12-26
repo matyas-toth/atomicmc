@@ -311,7 +311,13 @@ fn listing(l: &Value, village: &str, r: &mut dyn RandomSource) -> Option<Merchan
             offer((l.get(i + 1)?.as_str()?, n(1, 1)), None, stack("emerald", 1), n(2, 12), n(3, 1), 0.05)
         }
         "oneTradeInBiomes" => return if a[2..].iter().any(|v| v.as_str() == Some(village)) { listing(&a[1], village, r) } else { None },
-        // Maps lead to structures; without one in reach there is no offer.
+        "TreasureMapForEmeralds" => {
+            // Where to is looked up once somebody sees the offer.
+            let mut out = stack("map", 1);
+            out.set_component("atomic_explore", &format!("{{to:\"{}\",mark:\"{}\",zoom:2,radius:100}}", s(2), s(4)));
+            out.set_component("item_name", &format!("{{translate:\"{}\"}}", s(3)));
+            offer(("emerald", n(1, 1)), Some(("compass", 1)), out, n(5, 12), n(6, 1), 0.2)
+        }
         _ => return None,
     })
 }
@@ -581,6 +587,8 @@ impl TenantRuntime {
         }
         let Some(m) = g.mobs.iter_mut().find(|m| m.entity_id == id) else { return R::Pass };
         ensure_offers(m, seed);
+        self.find_ways(g, id);
+        let Some(m) = g.mobs.iter_mut().find(|m| m.entity_id == id) else { return R::Pass };
         let who = g.players.get(&eid).map(|p| (p.uuid, p.vitals.effects.level(crate::combat::effect_id::HERO_OF_THE_VILLAGE)));
         if m.sleeping().is_some() {
             return R::Pass;
@@ -619,6 +627,28 @@ impl TenantRuntime {
         self.open_menu(g, eid, menus::Kind::Merchant { eid: id, hint: 0, offers, active: None }, &title);
         self.send_offers(g, id);
         R::Success
+    }
+
+    /// Offers of maps get the map; what leads nowhere is not on offer.
+    fn find_ways(&self, g: &mut TenantInner, id: i32) {
+        let Some(m) = g.mobs.iter_mut().find(|m| m.entity_id == id) else { return };
+        let (dim, at) = (m.dimension, atomic_protocol::types::BlockPos::new(m.x.floor() as i32, m.y.floor() as i32, m.z.floor() as i32));
+        let Some(l) = villager_mut(m).and_then(|v| v.offers.as_mut()) else { return };
+        if l.iter().all(|o| o.result.component("atomic_explore").is_none()) {
+            return;
+        }
+        let mut l = std::mem::take(l);
+        l.retain_mut(|o| match self.resolve_explorer(g, dim, at, &o.result) {
+            Some(s) if atomic_protocol::items::item_name(s.item_id) == "map" => false,
+            Some(s) => {
+                o.result = s;
+                true
+            }
+            None => true,
+        });
+        if let Some(v) = g.mobs.iter_mut().find(|m| m.entity_id == id).and_then(villager_mut) {
+            v.offers = Some(l);
+        }
     }
 
     /// `ServerPlayer.sendMerchantOffers`

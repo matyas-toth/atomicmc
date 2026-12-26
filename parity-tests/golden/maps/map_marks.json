@@ -1,0 +1,80 @@
+{
+  "category": "maps",
+  "checks": {
+    "back": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          71,
+          7,
+          2,
+          null
+        ]
+      ]
+    },
+    "behind": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          65,
+          1,
+          9,
+          null
+        ]
+      ]
+    },
+    "carried": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          71,
+          7,
+          2,
+          null
+        ]
+      ]
+    },
+    "far": {
+      "kind": "exact",
+      "value": []
+    },
+    "off": {
+      "kind": "exact",
+      "value": [
+        [
+          6,
+          127,
+          1,
+          0,
+          null
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "turned": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          65,
+          1,
+          4,
+          null
+        ]
+      ]
+    }
+  },
+  "content_sha256": "5b6f041310f2956d7b74f3c31cc76bac223d61e87a1639a1db11eb078d952009",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T04:46:46.571568+00:00",
+  "scenario_id": "map_marks",
+  "scenario_sha256": "7e81005cc720e9ffcf4eccd35de6a6ecda5ede315b895077f86810257cb9ed0e",
+  "schema_version": 1
+}
