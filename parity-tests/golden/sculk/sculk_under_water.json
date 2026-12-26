@@ -1,0 +1,62 @@
+{
+  "category": "sculk",
+  "checks": {
+    "data": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 1, {z: 1, id: \"minecraft:sculk_sensor\", listener: {selector: {tick: -1L}, event_delay: 0}, y: 120, x: 160, last_vibration_frequency: 12, components: {}})"
+      ]
+    },
+    "line": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          "inactive",
+          "0"
+        ],
+        [
+          3,
+          "active",
+          "10"
+        ],
+        [
+          33,
+          "cooldown",
+          "0"
+        ],
+        [
+          43,
+          "inactive",
+          "0"
+        ]
+      ]
+    },
+    "particles": {
+      "kind": "exact",
+      "value": [
+        [
+          0.5,
+          0.5,
+          4.5,
+          1
+        ]
+      ]
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "c1ba5dd389f4f9bd16a4f4f84a88bfcd88d3a7172a29d06bd655361c68ac104c",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T05:35:14.853046+00:00",
+  "scenario_id": "sculk_under_water",
+  "scenario_sha256": "3ce1a82a66eecf894693447158dfc22d39121fa72566e49f4f13911a53e612de",
+  "schema_version": 1
+}

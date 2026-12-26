@@ -313,6 +313,7 @@ impl TenantRuntime {
             }
             let struck = BlockPos::new(here.x, (at[1] - 1.0e-6).floor() as i32, here.z);
             self.strike_block(g, dim, struck, interner);
+            g.game_event(dim, atomic_world::sculk::Event::LightningStrike, at, id, 0);
         }
         let find = |g: &TenantInner| g.generic_entities.iter().position(|e| e.entity_id == id);
         let Some(i) = find(g) else { return true };

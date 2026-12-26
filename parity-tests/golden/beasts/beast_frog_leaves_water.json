@@ -1,0 +1,20 @@
+{
+  "category": "beasts",
+  "checks": {
+    "lands": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "e0ddb5d9aa043f120b01a75988301f6306146fdf8fab17c2d93c7e5c9bc3ad7c",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.481624+00:00",
+  "scenario_id": "beast_frog_leaves_water",
+  "scenario_sha256": "71e01b10ca2d7ec4b8af07d479447b4192b2fbda1f1d98eb6a3c1f357e7cf930",
+  "schema_version": 1
+}

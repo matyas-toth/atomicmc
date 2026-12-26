@@ -1,0 +1,20 @@
+{
+  "category": "flying",
+  "checks": {
+    "spits": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "ab9ecb28aad8d139f954c439ede337f19536cf7747be388cc41e5845860e5e49",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:46:21.167734+00:00",
+  "scenario_id": "flying_llama",
+  "scenario_sha256": "910e5c520fb96d00a3a1785c3252ba8bc037ed41955319ff45015f87ffb46980",
+  "schema_version": 1
+}

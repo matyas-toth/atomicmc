@@ -1,0 +1,42 @@
+{
+  "category": "winds",
+  "checks": {
+    "hurts": {
+      "kind": "exact",
+      "value": true
+    },
+    "jumps": {
+      "kind": "exact",
+      "value": true
+    },
+    "shoots": {
+      "kind": "exact",
+      "value": true
+    },
+    "slides": {
+      "kind": "exact",
+      "value": true
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.breeze.charge",
+        "entity.breeze.inhale",
+        "entity.breeze.jump",
+        "entity.breeze.shoot",
+        "entity.breeze.slide"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "56ee68a465744313d8e241853422e57b85ec0bb5ca72b7359a2cdb0097618f60",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T09:02:27.474784+00:00",
+  "scenario_id": "winds_breeze_fights",
+  "scenario_sha256": "d0f1f86a0ad4cd4d5611ec88c0d85f1b9b776f975d48dc7e78a0cf619911885d",
+  "schema_version": 1
+}

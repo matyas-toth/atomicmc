@@ -1,0 +1,30 @@
+{
+  "category": "nether",
+  "checks": {
+    "kills": {
+      "kind": "exact",
+      "value": true
+    },
+    "rests": {
+      "kind": "exact",
+      "value": true
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.piglin.celebrate"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "2abdc369530e3bb7d6023046d867ff8ac592390a606a776ecb95502f340e20cc",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.515261+00:00",
+  "scenario_id": "nether_piglin_celebrates",
+  "scenario_sha256": "748f53ea180541ec4f21b0edbbec91c224830fef74ecaee3867ce84ee0751adf",
+  "schema_version": 1
+}

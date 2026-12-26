@@ -60,6 +60,11 @@ pub trait WorldGenLevel: ShapeLevel {
     fn level_random(&mut self) -> Rand<'_>;
     /// `destroyBlock(pos, drop)`.
     fn destroy_block(&mut self, pos: BlockPos, drop: bool);
+    /// `playSound` and `levelEvent`, which nobody hears while a world is made.
+    fn sound(&mut self, _id: &'static str, _pos: BlockPos) {}
+    fn level_event(&mut self, _id: i32, _pos: BlockPos, _data: i32) {}
+    /// `Block.pushEntitiesUp`
+    fn push_up(&mut self, _pos: BlockPos) {}
 }
 
 /// `isEmptyBlock`.

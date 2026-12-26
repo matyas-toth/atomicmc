@@ -18,10 +18,20 @@ from .births import get_scenarios as get_births
 from .command_blocks import get_scenarios as get_command_blocks
 from .pistons import get_scenarios as get_pistons
 from .completion import get_scenarios as get_completion
+from .components import get_scenarios as get_components
+from .winds import get_scenarios as get_winds
+from .trials import get_scenarios as get_trials
+from .enchants import get_scenarios as get_enchants
 from .stats import get_scenarios as get_stats
 from .requests import get_scenarios as get_requests
 from .illagers import get_scenarios as get_illagers
 from .bees import get_scenarios as get_bees
+from .wardens import get_scenarios as get_wardens
+from .beasts import get_scenarios as get_beasts
+from .lying import get_scenarios as get_lying
+from .nether import get_scenarios as get_nether
+from .flying import get_scenarios as get_flying
+from .sculk import get_scenarios as get_sculk
 from .maps import get_scenarios as get_maps
 from .hurting import get_scenarios as get_hurting
 from .fluids import get_scenarios as get_fluids
@@ -77,5 +87,15 @@ def get_handwritten_scenarios() -> list[Scenario]:
     out.extend(get_hurting())
     out.extend(get_maps())
     out.extend(get_bees())
+    out.extend(get_wardens())
+    out.extend(get_beasts())
+    out.extend(get_lying())
+    out.extend(get_nether())
+    out.extend(get_flying())
+    out.extend(get_components())
+    out.extend(get_winds())
+    out.extend(get_trials())
+    out.extend(get_enchants())
+    out.extend(get_sculk())
     out.extend(get_illagers())
     return out

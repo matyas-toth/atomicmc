@@ -1,0 +1,24 @@
+{
+  "category": "beasts",
+  "checks": {
+    "never_digs": {
+      "kind": "exact",
+      "value": []
+    },
+    "sniffs": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "7ae9cdad15a8286e46464d40873735ba482f499716c764b27727960e0147eff3",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.487971+00:00",
+  "scenario_id": "beast_sniffer_happy",
+  "scenario_sha256": "5ff8819388b9c7f9727754b4dc774779b5abdfb5178d55f4dca226b94ff0427d",
+  "schema_version": 1
+}

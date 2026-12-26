@@ -1,0 +1,28 @@
+{
+  "category": "lying",
+  "checks": {
+    "Age": {
+      "kind": "exact",
+      "value": true
+    },
+    "PickupDelay": {
+      "kind": "exact",
+      "value": true
+    },
+    "count": {
+      "kind": "exact",
+      "value": "8)"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "3416b89dfa60d33a732b236e976c8a13422da60b1128787e3355eb852dc0c9eb",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.490569+00:00",
+  "scenario_id": "lying_merged_state",
+  "scenario_sha256": "55373979926d2f16fdf2900acb927b0f01cae8913b89b01aba5ff4e5e84ef4dc",
+  "schema_version": 1
+}

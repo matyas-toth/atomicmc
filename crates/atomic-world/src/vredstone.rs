@@ -15,6 +15,7 @@ use std::collections::{BTreeMap, VecDeque};
 use atomic_protocol::types::BlockPos;
 use rustc_hash::{FxHashMap, FxHashSet};
 
+use crate::sculk::{game_event, Event};
 use crate::blocks;
 use crate::view::{BlockView, Live, ShapeLevel};
 use crate::overlay::{TenantWorld, WorldMutationEvents};
@@ -135,7 +136,7 @@ pub(crate) fn bid(st: u16) -> u16 {
 
 /// Block path (`"stone"`).
 #[inline]
-pub(crate) fn bname(st: u16) -> &'static str {
+pub fn bname(st: u16) -> &'static str {
     atomic_data::block_def_for_state(st).name
 }
 
@@ -146,22 +147,22 @@ pub fn tagged(st: u16, tag: &str) -> bool {
 }
 
 #[inline]
-pub(crate) fn prop(st: u16, name: &str) -> Option<&'static str> {
+pub fn prop(st: u16, name: &str) -> Option<&'static str> {
     atomic_data::block_state::get_property(st, name)
 }
 
 #[inline]
-pub(crate) fn flag(st: u16, name: &str) -> bool {
+pub fn flag(st: u16, name: &str) -> bool {
     prop(st, name) == Some("true")
 }
 
 #[inline]
-pub(crate) fn set(st: u16, name: &str, v: &str) -> u16 {
+pub fn set(st: u16, name: &str, v: &str) -> u16 {
     atomic_data::block_state::with_property(st, name, v).unwrap_or(st)
 }
 
 #[inline]
-pub(crate) fn setb(st: u16, name: &str, v: bool) -> u16 {
+pub fn setb(st: u16, name: &str, v: bool) -> u16 {
     set(st, name, if v { "true" } else { "false" })
 }
 
@@ -543,7 +544,9 @@ pub fn destroy_block(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, drop: bool
     } else if !crate::behavior::is(st, "fire") && !crate::behavior::is(st, "soul_fire") {
         cx.out.level_events.push((2001, pos, st as i32));
     }
-    set_block(w, cx, pos, crate::fluids::legacy_block_of(st), UPDATE_ALL, recursion);
+    if set_block(w, cx, pos, crate::fluids::legacy_block_of(st), UPDATE_ALL, recursion) {
+        game_event(w, cx, Event::BlockDestroy, pos, -1, st);
+    }
 }
 
 pub fn update_neighbors_at(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, block: u16) {
@@ -926,7 +929,7 @@ pub(crate) fn has_analog_output(st: u16) -> bool {
             n,
             "cake" | "composter" | "water_cauldron" | "lava_cauldron" | "powder_snow_cauldron" | "cauldron"
                 | "end_portal_frame" | "respawn_anchor" | "beehive" | "bee_nest" | "jukebox" | "lectern"
-                | "chiseled_bookshelf" | "crafter" | "decorated_pot" | "command_block" | "chain_command_block" | "repeating_command_block"
+                | "sculk_sensor" | "calibrated_sculk_sensor" | "chiseled_bookshelf" | "crafter" | "decorated_pot" | "creaking_heart" | "command_block" | "chain_command_block" | "repeating_command_block"
         )
 }
 
@@ -953,6 +956,8 @@ fn analog_output(w: &TenantWorld, pos: BlockPos, st: u16) -> u8 {
             ((c * 15 + 2) / 4).min(15) as u8
         }
         "beehive" | "bee_nest" => int(st, "honey_level"),
+        // The frequency heard last
+        "sculk_sensor" | "calibrated_sculk_sensor" if prop(st, "sculk_sensor_phase") != Some("active") => 0,
         _ => w.container_signal(pos),
     }
 }
@@ -1046,7 +1051,11 @@ pub(crate) fn handle_neighbor_changed(w: &mut TenantWorld, cx: &mut Cx, pos: Blo
             let lower = prop(st, "half") == Some("lower");
             let other = rel(pos, if lower { Dir::Up } else { Dir::Down });
             let powered = has_neighbor_signal(w, cx, pos) || has_neighbor_signal(w, cx, other);
-            if from != bid(st) && powered != flag(st, "powered") {
+            // Paper asks whoever tells it, the other half too.
+            if powered != flag(st, "powered") {
+                if powered != flag(st, "open") {
+                    swings(w, cx, pos, st, powered);
+                }
                 let ns = setb(setb(st, "powered", powered), "open", powered);
                 set_block(w, cx, pos, ns, UPDATE_CLIENTS, UPDATE_LIMIT);
             }
@@ -1057,6 +1066,7 @@ pub(crate) fn handle_neighbor_changed(w: &mut TenantWorld, cx: &mut Cx, pos: Blo
                 let mut ns = st;
                 if flag(st, "open") != powered {
                     ns = setb(ns, "open", powered);
+                    swings(w, cx, pos, st, powered);
                 }
                 set_block(w, cx, pos, setb(ns, "powered", powered), UPDATE_CLIENTS, UPDATE_LIMIT);
             }
@@ -1065,6 +1075,9 @@ pub(crate) fn handle_neighbor_changed(w: &mut TenantWorld, cx: &mut Cx, pos: Blo
             let powered = has_neighbor_signal(w, cx, pos);
             if flag(st, "powered") != powered {
                 set_block(w, cx, pos, setb(setb(st, "powered", powered), "open", powered), UPDATE_CLIENTS, UPDATE_LIMIT);
+                if flag(st, "open") != powered {
+                    swings(w, cx, pos, st, powered);
+                }
             }
         }
         Kind::NoteBlock => {
@@ -1461,21 +1474,10 @@ fn tick_block(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
                 set_block(w, cx, pos, setb(st, "lit", false), UPDATE_CLIENTS, UPDATE_LIMIT);
             }
         }
-        Kind::Button { .. } => {
-            if flag(st, "powered") {
-                let ns = setb(st, "powered", false);
-                set_block(w, cx, pos, ns, UPDATE_ALL, UPDATE_LIMIT);
-                face_attached_update_neighbours(w, cx, pos, ns);
-            }
-        }
-        Kind::Plate { weighted } => {
-            // Entity presence is re-asserted by the server each step; a scheduled check with no
-            // presence releases the plate (BasePressurePlateBlock.checkPressed with no entities).
+        // Whoever knows the entities looks whether it is still pressed.
+        Kind::Button { .. } | Kind::Plate { .. } => {
             if block_signal(w, cx, pos, st, Dir::Up) > 0 {
-                let ns = if weighted { seti(st, "power", 0) } else { setb(st, "powered", false) };
-                set_block(w, cx, pos, ns, UPDATE_CLIENTS, UPDATE_LIMIT);
-                update_neighbors_at(w, cx, pos, bid(st));
-                update_neighbors_at(w, cx, rel(pos, Dir::Down), bid(st));
+                cx.out.entity_checks.push(pos);
             }
         }
         Kind::Dispenser | Kind::Crafter => cx.out.triggered_dispensers.push(pos),
@@ -1906,6 +1908,7 @@ fn bulb_check_and_flip(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16)
         let mut ns = st;
         if !flag(st, "powered") {
             ns = setb(ns, "lit", !flag(st, "lit"));
+            cx.out.sound(if flag(ns, "lit") { "block.copper_bulb.turn_on" } else { "block.copper_bulb.turn_off" }, pos, 1.0, 1.0);
         }
         set_block(w, cx, pos, setb(ns, "powered", s), UPDATE_ALL, UPDATE_LIMIT);
     }
@@ -1954,6 +1957,40 @@ pub fn run_fluid_ticks(w: &mut TenantWorld, cx: &mut Cx) {
     }
 }
 
+/// Sounds of the `BlockSetType` and `WoodType` of doors, trapdoors, gates, buttons and plates:
+/// closing or releasing, and opening or pressing.
+pub fn set_sound(st: u16, on: bool) -> &'static str {
+    static ALL: std::sync::OnceLock<Vec<[&'static str; 2]>> = std::sync::OnceLock::new();
+    let of = |name: &str| -> [&'static str; 2] {
+        let parts = ["fence_gate", "trapdoor", "door", "button", "pressure_plate"];
+        let Some(part) = parts.iter().find(|p| name.ends_with(&format!("_{p}"))) else { return [""; 2] };
+        let wood = name.trim_end_matches(&format!("_{part}"));
+        let click = matches!(*part, "button" | "pressure_plate");
+        let own = match wood {
+            "stone" | "polished_blackstone" => Some("stone"),
+            "iron" => Some("iron"),
+            "light_weighted" | "heavy_weighted" => Some("metal"),
+            "cherry" => Some("cherry_wood"),
+            "bamboo" => Some("bamboo_wood"),
+            "crimson" | "warped" => Some("nether_wood"),
+            w if w.contains("copper") => Some("copper"),
+            _ if *part == "fence_gate" => None,
+            _ => Some("wooden"),
+        };
+        let base = own.map_or_else(|| format!("block.{part}"), |o| format!("block.{o}_{part}"));
+        let ends = if click { ["click_off", "click_on"] } else { ["close", "open"] };
+        ends.map(|e| &*Box::leak(format!("{base}.{e}").into_boxed_str()))
+    };
+    ALL.get_or_init(|| atomic_data::BLOCKS.iter().map(|b| of(b.name)).collect())[bid(st) as usize][on as usize]
+}
+
+/// Doors, trapdoors and gates moved by redstone.
+fn swings(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, open: bool) {
+    let pitch = w.rand_f32() * 0.1 + 0.9;
+    cx.out.sound(set_sound(st, open), pos, 1.0, pitch);
+    game_event(w, cx, if open { Event::BlockOpen } else { Event::BlockClose }, pos, -1, 0);
+}
+
 /// Lever `pull` (`LeverBlock.pull`): toggle, notify the block and its support.
 pub fn pull_lever(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos) {
     let st = w.get_block(pos);
@@ -1965,32 +2002,44 @@ pub fn pull_lever(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos) {
     face_attached_update_neighbours(w, cx, pos, ns);
 }
 
-/// `ButtonBlock.press`: power, notify, schedule the release.
-pub fn press_button(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos) {
+/// `ButtonBlock.press` and `checkPressed`: power or release, and schedule the next look. Without
+/// `heard` the click is left to the caller, as whoever presses it does not get to hear it.
+pub fn set_button(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, on: bool, by: i32, heard: bool) {
     let st = w.get_block(pos);
     let Kind::Button { ticks } = kind(st) else { return };
-    if flag(st, "powered") {
-        return;
+    if flag(st, "powered") != on {
+        let ns = setb(st, "powered", on);
+        set_block(w, cx, pos, ns, UPDATE_ALL, UPDATE_LIMIT);
+        face_attached_update_neighbours(w, cx, pos, ns);
+        if heard {
+            cx.out.sound(set_sound(st, on), pos, 1.0, 1.0);
+        }
+        game_event(w, cx, if on { Event::BlockActivate } else { Event::BlockDeactivate }, pos, by, 0);
     }
-    let ns = setb(st, "powered", true);
-    set_block(w, cx, pos, ns, UPDATE_ALL, UPDATE_LIMIT);
-    face_attached_update_neighbours(w, cx, pos, ns);
-    schedule_tick(w, cx, pos, bid(st), ticks as u64, prio::NORMAL);
+    if on {
+        schedule_tick(w, cx, pos, bid(st), ticks as u64, prio::NORMAL);
+    }
 }
 
-/// Pressure plate pressed by an entity (`checkPressed` with entities present): power and
-/// schedule the periodic re-check (20 ticks, weighted plates 10).
-pub fn press_plate(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, power: u8) {
+/// `BasePressurePlateBlock.checkPressed` with the strength of whoever stands on it.
+pub fn set_plate(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, signal: u8, by: i32) {
     let st = w.get_block(pos);
     let Kind::Plate { weighted } = kind(st) else { return };
     let cur = block_signal(w, cx, pos, st, Dir::Up);
-    if cur == 0 {
-        let ns = if weighted { seti(st, "power", power.clamp(1, 15)) } else { setb(st, "powered", true) };
+    if cur != signal {
+        let ns = if weighted { seti(st, "power", signal.min(15)) } else { setb(st, "powered", signal > 0) };
         set_block(w, cx, pos, ns, UPDATE_CLIENTS, UPDATE_LIMIT);
         update_neighbors_at(w, cx, pos, bid(st));
         update_neighbors_at(w, cx, rel(pos, Dir::Down), bid(st));
     }
-    schedule_tick(w, cx, pos, bid(st), if weighted { 10 } else { 20 }, prio::NORMAL);
+    let on = signal > 0;
+    if on != (cur > 0) {
+        cx.out.sound(set_sound(st, on), pos, 1.0, 1.0);
+        game_event(w, cx, if on { Event::BlockActivate } else { Event::BlockDeactivate }, pos, by, 0);
+    }
+    if on {
+        schedule_tick(w, cx, pos, bid(st), if weighted { 10 } else { 20 }, prio::NORMAL);
+    }
 }
 
 /// A container's comparator signal changed (`BlockEntity.setChanged` ->
@@ -2396,6 +2445,7 @@ fn piston_move_blocks(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, facing: D
         let st = w.get_block(p);
         cx.out.destroyed.push((p, st));
         set_block(w, cx, p, blocks::AIR, UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE, UPDATE_LIMIT);
+        game_event(w, cx, Event::BlockDestroy, p, -1, st);
         states.push(st);
     }
     let moving_base = atomic_data::default_state_by_name("moving_piston").unwrap_or(0);
@@ -2471,6 +2521,9 @@ fn piston_trigger_event(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16
             return false;
         }
         set_block(w, cx, pos, extended_state, 67, UPDATE_LIMIT);
+        let pitch = w.rand_f32() * 0.25 + 0.6;
+        cx.out.sound("block.piston.extend", pos, 0.5, pitch);
+        game_event(w, cx, Event::BlockActivate, pos, -1, extended_state);
     } else {
         let head = rel(pos, pf);
         if block_named(w.get_block(head), "moving_piston") {
@@ -2514,6 +2567,9 @@ fn piston_trigger_event(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16
                 cx.out.block_updates.push((head, w.get_block(head)));
             }
         }
+        let pitch = w.rand_f32() * 0.15 + 0.6;
+        cx.out.sound("block.piston.contract", pos, 0.5, pitch);
+        game_event(w, cx, Event::BlockDeactivate, pos, -1, ms);
     }
     true
 }

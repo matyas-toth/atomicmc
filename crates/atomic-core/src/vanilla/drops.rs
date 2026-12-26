@@ -1,6 +1,7 @@
 //! What blocks and mobs leave behind: loot tables, container contents, experience, and breaking
 //! blocks as a player (`ServerPlayerGameMode.destroyBlock`).
 
+use atomic_world::sculk::Event;
 use super::gamerules::rule;
 use super::living::damage_tags;
 use super::nbt::{Compound, Tag};
@@ -30,11 +31,7 @@ pub fn correct_tool(st: u16, tool: ItemStack) -> bool {
     if atomic_data::state_flags(st) & atomic_data::block_flags::TOOL_REQUIRED == 0 {
         return true;
     }
-    let (b, i) = (atomic_data::block_def_for_state(st), atomic_data::item_def(tool.item_id.max(0) as u16));
-    if matches!(b.name, "cobweb") && i.name == "shears" || b.name == "cobweb" && i.name.ends_with("_sword") {
-        return true;
-    }
-    i.tool_kind != 0 && b.tool_mask & (1 << i.tool_kind) != 0 && i.tool_tier >= b.min_tool_tier
+    super::traits::tool(&tool).is_some_and(|t| t.correct(st))
 }
 
 /// A mob as loot conditions see it.
@@ -119,20 +116,39 @@ impl TenantRuntime {
                 }
             }
             if let (Some(BlockEntityState::ShulkerBox(c)), true) = (d.be, names.contains(&"container")) {
-                let packed: Vec<(u8, i32, u8, u16, u8, u64)> = c
+                let packed: Vec<items::Inside> = c
                     .slots
                     .iter()
                     .enumerate()
                     .filter(|(_, s)| !s.is_empty())
-                    .map(|(i, s)| (i as u8, s.item_id, s.count, s.damage, s.potion_id, s.enchant_bits))
+                    .map(|(i, s)| items::Inside { slot: i as u8, item: *s })
                     .collect();
                 if !packed.is_empty() {
                     s.modify_extra(|x| x.container_items = packed);
                 }
             }
-            for (component, key) in [("banner_patterns", "patterns"), ("pot_decorations", "sherds"), ("bees", "bees"), ("profile", "profile")] {
-                if let (true, Some(v)) = (names.contains(&component), d.extra.and_then(|e| e.get(key))) {
+            let key = |k: &str| d.extra.and_then(|e| e.get(k));
+            for (component, k) in super::be_nbt::KEYS {
+                if let (true, Some(v)) = (names.contains(&component), key(k)) {
                     s.set_component(component, &super::nbt::to_snbt(v));
+                }
+            }
+            if let (true, Some(n)) = (names.contains(&"custom_name"), key("custom_name")) {
+                s.set_custom_name(Some(super::server_state::raw_name(n)));
+            }
+            if let (true, Some(t)) = (names.contains(&"container_loot"), key("LootTable").filter(|t| t.as_str() != Some(""))) {
+                let mut l = Compound::new();
+                l.put("loot_table", t.clone());
+                if let Some(n) = key("LootTableSeed").filter(|n| n.as_f64() != Some(0.0)) {
+                    l.put("seed", n.clone());
+                }
+                s.set_component("container_loot", &super::nbt::to_snbt(&Tag::Compound(l)));
+            }
+            for (k, v) in key("components").and_then(Tag::as_compound).into_iter().flat_map(|c| &c.0) {
+                if names.contains(&k.trim_start_matches("minecraft:")) {
+                    let mut one = Compound::new();
+                    one.put(k.clone(), v.clone());
+                    let _ = super::cmd_items::apply_components(s, &one);
                 }
             }
         };
@@ -186,6 +202,7 @@ impl TenantRuntime {
             _ => blocks::AIR,
         };
         self.set_state(g, dim, interner, pos, left, 3);
+        g.game_event(dim, Event::BlockDestroy, super::sculk::mid(pos), -1, st);
         let (be, extra) = self.take_block_entity(g, dim, pos);
         if drop {
             self.drop_block(g, dim, pos, &Drop { be: be.as_ref(), extra: extra.as_ref(), ..Drop::plain(st) });
@@ -243,6 +260,9 @@ impl TenantRuntime {
 
     /// Remove the block entity of a block that is gone, spilling its contents.
     pub(crate) fn take_block_entity(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos) -> (Option<BlockEntityState>, Option<Compound>) {
+        if g.block_entity_extra.get(&(dim, pos)).is_some_and(|e| e.get("creaking").is_some()) {
+            self.lose_protector(g, dim, pos, None);
+        }
         let extra = g.block_entity_extra.remove(&(dim, pos));
         let be = g.block_entities.remove(&(dim, pos));
         if let Some(b) = &be {
@@ -279,7 +299,8 @@ impl TenantRuntime {
         let st = g.world_for_mut(dim).get_block(pos);
         let tool_name = if tool.is_empty() { "air" } else { items::item_name(tool.item_id) };
         // Item.canDestroyBlock
-        let no_dig = creative && (tool_name.ends_with("_sword") || matches!(tool_name, "trident" | "mace")) || tool_name == "debug_stick";
+        let does = super::traits::tool(&tool);
+        let no_dig = creative && does.as_ref().is_some_and(|t| !t.creative) || tool_name == "debug_stick";
         if blocks::is_air(st) || !creative && !blocks::is_breakable(st) || no_dig {
             let _ = g.players[&eid].tx.try_send(encode_block_update(pos, st as i32, comp));
             return false;
@@ -288,6 +309,7 @@ impl TenantRuntime {
         self.unpack_loot(g, dim, pos, Some(eid));
         let Some((old, ev)) = g.world_for_mut(dim).set_block_with_events(pos, blocks::AIR, tick, interner) else { return false };
         g.level_event(dim, 2001, pos, old as i32, false, comp);
+        g.game_event(dim, Event::BlockDestroy, super::sculk::mid(pos), eid, old);
         self.broadcast_world_events_locked(g, dim, ev);
         let (be, extra) = self.take_block_entity(g, dim, pos);
         if be.is_some() {
@@ -316,12 +338,12 @@ impl TenantRuntime {
             return true;
         }
         let correct = correct_tool(old, tool);
-        if atomic_data::item_def(tool.item_id.max(0) as u16).tool_damage_per_block > 0 {
+        // ItemStack.mineBlock
+        if does.is_some() {
             self.award_used(g, eid, &tool);
         }
-        // ItemStack.mineBlock
-        let wear = atomic_data::item_def(tool.item_id.max(0) as u16).tool_damage_per_block as u16;
-        if tool.max_damage() > 0 && wear > 0 && atomic_data::block_def_for_state(old).hardness != 0.0 {
+        let wear = does.map_or(0, |t| t.wear);
+        if wear > 0 && atomic_data::block_def_for_state(old).hardness != 0.0 {
             self.hurt_hand(g, eid, 0, wear);
         }
         if correct {
@@ -373,7 +395,14 @@ impl TenantRuntime {
             // DoublePlantBlock.playerWillDestroy drops with the tool, playerDestroy with air again
         }
         if tagged(st, "guarded_by_piglins") {
-            crate::mob::special::anger_piglins(g, dim, eid);
+            self.anger_piglins(g, eid, true);
+        }
+        if name_of(st) == "creaking_heart" {
+            self.lose_protector(g, dim, pos, Some(eid));
+            if !creative && prop(st, "natural") == Some("true") {
+                let n = 20 + g.world_for_mut(dim).rand_int(5) as i32;
+                self.award_xp_locked(g, dim, (pos.x as f64 + 0.5, pos.y as f64 + 0.5, pos.z as f64 + 0.5), n);
+            }
         }
     }
 
@@ -396,6 +425,8 @@ impl TenantRuntime {
             // TurtleEggBlock.playerDestroy: one egg at a time
             "turtle_egg" => {
                 let n = prop(st, "eggs").and_then(|v| v.parse::<i32>().ok()).unwrap_or(1);
+                let pitch = 0.9 + g.world_for_mut(dim).rand_f32() * 0.2;
+                g.play_sound(dim, super::sculk::mid(pos).into(), "entity.turtle.egg_break", 4, 0.7, pitch, None, self.compression());
                 if n > 1 {
                     let left = atomic_data::block_state::with_property(st, "eggs", &(n - 1).to_string()).unwrap_or(st);
                     self.set_state(g, dim, interner, pos, left, 2);

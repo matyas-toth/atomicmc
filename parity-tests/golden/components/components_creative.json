@@ -1,0 +1,48 @@
+{
+  "category": "components",
+  "checks": {
+    "box": {
+      "kind": "exact",
+      "value": "{components: {\"minecraft:container\": [{item: {count: 4, id: \"minecraft:stone\"}, slot: 1}]}, count: 1, id: \"minecraft:shulker_box\"}"
+    },
+    "flag": {
+      "kind": "exact",
+      "value": "{components: {\"minecraft:banner_patterns\": [{color: \"red\", pattern: \"minecraft:circle\"}]}, count: 1, id: \"minecraft:white_banner\"}"
+    },
+    "horn": {
+      "kind": "exact",
+      "value": "{components: {\"minecraft:instrument\": \"minecraft:dream_goat_horn\"}, count: 1, id: \"minecraft:goat_horn\"}"
+    },
+    "named": {
+      "kind": "exact",
+      "value": "{components: {\"minecraft:custom_name\": \"Rock\", \"minecraft:lore\": [\"a\", \"b\"]}, count: 1, id: \"minecraft:stone\"}"
+    },
+    "plain": {
+      "kind": "exact",
+      "value": "{count: 5, id: \"minecraft:stone\"}"
+    },
+    "potion": {
+      "kind": "exact",
+      "value": "{components: {\"minecraft:potion_contents\": {custom_color: 255, custom_effects: [{amplifier: 2b, duration: 100, id: \"minecraft:glowing\", show_icon: 1b}], potion: \"minecraft:long_night_vision\"}}, count: 1, id: \"minecraft:potion\"}"
+    },
+    "rocket": {
+      "kind": "exact",
+      "value": "{components: {\"minecraft:fireworks\": {explosions: [{colors: [5], has_trail: 1b, shape: \"star\"}], flight_duration: 3b}}, count: 3, id: \"minecraft:firework_rocket\"}"
+    },
+    "sword": {
+      "kind": "exact",
+      "value": "{components: {\"minecraft:damage\": 7, \"minecraft:enchantments\": {\"minecraft:channeling\": 2}}, count: 1, id: \"minecraft:diamond_sword\"}"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "474308c3b76423241d5429f77e4ba30a6aafb5bd49f636469d5d002e14cf36e3",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:56:09.637811+00:00",
+  "scenario_id": "components_creative",
+  "scenario_sha256": "b4ae84080fb4313d036201c1ceef8b87ad7a33995af36e784176eb18959f017c",
+  "schema_version": 1
+}

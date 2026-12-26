@@ -1,0 +1,47 @@
+{
+  "category": "components",
+  "checks": {
+    "lost": {
+      "kind": "exact",
+      "value": [
+        [
+          "front",
+          2.5,
+          "{\"minecraft:blocks_attacks\": {block_delay_seconds: 0.5f, block_sound: \"minecraft:block.anvil.land\", damage_reductions: [{base: 1.0f, factor: 0.5f}], item_damage: {base: 1.0f, factor: 1.0f, threshold: 2.0f}}, \"minecraft:damage\": 5, \"minecraft:max_damage\": 50, \"minecraft:max_stack_size\": 1}"
+        ],
+        [
+          "back",
+          7.0,
+          "{\"minecraft:blocks_attacks\": {block_delay_seconds: 0.5f, block_sound: \"minecraft:block.anvil.land\", damage_reductions: [{base: 1.0f, factor: 0.5f}], item_damage: {base: 1.0f, factor: 1.0f, threshold: 2.0f}}, \"minecraft:damage\": 5, \"minecraft:max_damage\": 50, \"minecraft:max_stack_size\": 1}"
+        ],
+        [
+          "small",
+          0.0,
+          "{\"minecraft:blocks_attacks\": {block_delay_seconds: 0.5f, block_sound: \"minecraft:block.anvil.land\", damage_reductions: [{base: 1.0f, factor: 0.5f}], item_damage: {base: 1.0f, factor: 1.0f, threshold: 2.0f}}, \"minecraft:damage\": 5, \"minecraft:max_damage\": 50, \"minecraft:max_stack_size\": 1}"
+        ],
+        [
+          "magic",
+          7.0,
+          "{\"minecraft:blocks_attacks\": {block_delay_seconds: 0.5f, block_sound: \"minecraft:block.anvil.land\", damage_reductions: [{base: 1.0f, factor: 0.5f}], item_damage: {base: 1.0f, factor: 1.0f, threshold: 2.0f}}, \"minecraft:damage\": 5, \"minecraft:max_damage\": 50, \"minecraft:max_stack_size\": 1}"
+        ]
+      ]
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "block.anvil.land"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "10242d0f97a3963c9652e61fa658004fc73d603657aa404ab3765a52cbbe8a60",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:56:09.633812+00:00",
+  "scenario_id": "components_blocks",
+  "scenario_sha256": "25c8b9d1a4ee117384b89ee68013f5e0528da12aa407b675ab75a901281a417b",
+  "schema_version": 1
+}

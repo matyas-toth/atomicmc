@@ -1,0 +1,36 @@
+{
+  "category": "sculk",
+  "checks": {
+    "before": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 0, 40)"
+      ]
+    },
+    "data": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 0, 1)"
+      ]
+    },
+    "sculk": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "vein": {
+      "kind": "exact",
+      "value": []
+    }
+  },
+  "content_sha256": "3ec3ea5859878554054b8e22a11648cb38ee3181d98ba54f3bd69039dd529d30",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T05:29:18.657336+00:00",
+  "scenario_id": "sculk_charge",
+  "scenario_sha256": "5935adeee4d2a3e9b4f0fb9b252eab453e35a6a53de8639c2c53388dcc77086a",
+  "schema_version": 1
+}

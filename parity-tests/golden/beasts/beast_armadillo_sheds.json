@@ -1,0 +1,34 @@
+{
+  "category": "beasts",
+  "checks": {
+    "item": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(item.minecraft.armadillo_scute, {id: \"minecraft:armadillo_scute\", count: 1})"
+    },
+    "next": {
+      "kind": "exact",
+      "value": true
+    },
+    "not_yet": {
+      "kind": "exact",
+      "value": 0
+    },
+    "sound": {
+      "kind": "exact",
+      "value": [
+        "entity.armadillo.scute_drop"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "1a602618c6e44845c5d0191187074a5764c6a9a3544b47cf8640a32469aa1f19",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.445190+00:00",
+  "scenario_id": "beast_armadillo_sheds",
+  "scenario_sha256": "0a385cd2771d1461040bf5d2d03fa5f7993473d4d4807eb859ead4461e17ce4c",
+  "schema_version": 1
+}

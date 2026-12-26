@@ -1,0 +1,42 @@
+{
+  "category": "flying",
+  "checks": {
+    "falls": {
+      "kind": "exact",
+      "value": true
+    },
+    "floats": {
+      "kind": "exact",
+      "value": "\"minecraft:levitation\")"
+    },
+    "health": {
+      "kind": "exact",
+      "value": "896.064f)"
+    },
+    "hits": {
+      "kind": "exact",
+      "value": true
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.shulker_bullet.hit"
+      ]
+    },
+    "target": {
+      "kind": "exact",
+      "value": "8)"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "f3cbc2b2e38b42b279c23772b8f2ef3f778e7041bc95562d6e0a0e5d5a7efde7",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.547303+00:00",
+  "scenario_id": "flying_bullet",
+  "scenario_sha256": "890457a7e8a52a5be0660de5054c6559e76f6f43575e62bfa98d93db887b3a98",
+  "schema_version": 1
+}

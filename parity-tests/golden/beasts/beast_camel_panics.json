@@ -1,0 +1,28 @@
+{
+  "category": "beasts",
+  "checks": {
+    "calms_down": {
+      "kind": "exact",
+      "value": false
+    },
+    "health": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.camel, 7.0f)"
+    },
+    "panics": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "b673dac9f39ce19876d1e41a0e47754dcd46d7abdc4ab469d5924bba0caf24ea",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.420178+00:00",
+  "scenario_id": "beast_camel_panics",
+  "scenario_sha256": "e579154a8ca5140926161d88bea58f88fd5a89ccd650215dc592dc83b0d84995",
+  "schema_version": 1
+}

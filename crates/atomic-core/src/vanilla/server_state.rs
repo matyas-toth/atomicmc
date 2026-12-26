@@ -351,6 +351,15 @@ mod snbt_list {
 }
 
 impl ServerState {
+    /// `WorldBorder.isWithinBounds`
+    pub fn in_border(&self, p: atomic_protocol::types::BlockPos) -> bool {
+        self.border.is_none_or(|b| b.distance(p.x as f64 + 0.5, p.z as f64 + 0.5) > 0.0)
+    }
+
+    pub fn box_in_border(&self, b: &atomic_world::physics::Aabb) -> bool {
+        self.border.is_none_or(|w| w.distance(b.min[0], b.min[2]) >= 0.0 && w.distance(b.max[0] - 1.0e-5, b.max[2] - 1.0e-5) >= 0.0)
+    }
+
     pub fn team_of(&self, who: &str) -> Option<&Team> {
         self.teams.iter().find(|t| t.members.iter().any(|m| m == who))
     }

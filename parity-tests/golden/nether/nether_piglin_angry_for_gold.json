@@ -1,0 +1,24 @@
+{
+  "category": "nether",
+  "checks": {
+    "after": {
+      "kind": "exact",
+      "value": true
+    },
+    "before": {
+      "kind": "exact",
+      "value": false
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "27ea0d1a4d2b2bb1bf0479aeaa6693f3af06c7d0a8fb26615ffe95911809e359",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.503766+00:00",
+  "scenario_id": "nether_piglin_angry_for_gold",
+  "scenario_sha256": "9a327e771c4585d5f35992146d5e852f1e7f465c2041d50178c5c7da76e94e53",
+  "schema_version": 1
+}

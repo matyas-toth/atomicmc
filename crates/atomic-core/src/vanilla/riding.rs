@@ -1,6 +1,7 @@
 //! Who sits on whom: mounting, dismounting and carrying passengers (`Entity.startRiding`,
 //! `positionRider`, `getDismountLocationForPassenger`).
 
+use atomic_world::sculk::Event;
 use super::nbt::Tag;
 use super::player_move::{relative, send_teleport};
 use crate::mob_ai::VehicleKind;
@@ -463,6 +464,7 @@ impl TenantRuntime {
         g.set_link(rider, Some(vehicle));
         g.set_first(vehicle);
         self.seat_rider(g, vehicle, rider);
+        g.entity_event(Event::EntityMount, vehicle, rider);
         let comp = self.compression();
         if let Some(p) = g.players.get_mut(&rider) {
             p.pose = 0;
@@ -522,6 +524,7 @@ impl TenantRuntime {
         }
         self.send_effects_of(g, vehicle, rider, false);
         self.tell_passengers(g, vehicle, Some(rider));
+        g.entity_event(Event::EntityDismount, vehicle, rider);
         Some(vehicle)
     }
 

@@ -1,0 +1,44 @@
+{
+  "category": "winds",
+  "checks": {
+    "after": {
+      "kind": "exact",
+      "value": [
+        "entity.creaking.attack",
+        "entity.creaking.unfreeze"
+      ]
+    },
+    "lets_go": {
+      "kind": "exact",
+      "value": [
+        "entity.creaking.deactivate"
+      ]
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.creaking.activate",
+        "entity.creaking.freeze"
+      ]
+    },
+    "stays": {
+      "kind": "exact",
+      "value": true
+    },
+    "strikes": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "7a9ee08610a8b052d62790ce39d3fe8b323adce3a2f458b7640c3424b0836196",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T09:02:27.480557+00:00",
+  "scenario_id": "winds_creaking_stops",
+  "scenario_sha256": "3a7a4bff283bab78e0ed920a99eef9e205634934d0b65d78f326545d6875b9f5",
+  "schema_version": 1
+}

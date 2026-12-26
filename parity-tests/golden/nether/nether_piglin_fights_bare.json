@@ -1,0 +1,30 @@
+{
+  "category": "nether",
+  "checks": {
+    "attacks": {
+      "kind": "exact",
+      "value": true
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.piglin.angry"
+      ]
+    },
+    "spares": {
+      "kind": "exact",
+      "value": false
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "b5eda927f51ff265bd27027f6d33ca54a17d9ec92516ede712076986413b032f",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.503235+00:00",
+  "scenario_id": "nether_piglin_fights_bare",
+  "scenario_sha256": "e4a5f7a9bdbff4183872d04bc735df91578280664fd267eff6660902dafbfe0b",
+  "schema_version": 1
+}

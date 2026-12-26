@@ -1,0 +1,56 @@
+{
+  "category": "sculk",
+  "checks": {
+    "bloom": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          true
+        ],
+        [
+          8,
+          false
+        ]
+      ]
+    },
+    "done": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 0, {z: 0, id: \"minecraft:sculk_catalyst\", y: 120, x: 160, cursors: [], components: {}})"
+      ]
+    },
+    "no_orbs": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "sculk": {
+      "kind": "exact",
+      "value": true
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "block.sculk.spread",
+        "block.sculk_catalyst.bloom"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "veins": {
+      "kind": "exact",
+      "value": []
+    }
+  },
+  "content_sha256": "8af94aaa5dcc62171caec80eb84dc0c104e95816ec0bb54e14a6602a53e841dd",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T05:29:18.656312+00:00",
+  "scenario_id": "sculk_catalyst",
+  "scenario_sha256": "eb1e418ac1a649e15b865f9433e02c2347f2133f57605a0b212666ca023c2d57",
+  "schema_version": 1
+}

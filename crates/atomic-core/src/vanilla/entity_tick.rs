@@ -160,14 +160,31 @@ pub fn tick_item(world: &TenantWorld, it: &mut DroppedItemEntity) -> bool {
         it.vy -= 0.04;
     }
     let start = (it.x, it.y, it.z);
+    // Whatever is in a block goes through it on its way out.
+    let bb = Aabb::of_entity(it.x, it.y, it.z, 0.25, 0.25);
+    let stuck = !block_collisions(world, &bb.deflate(1.0e-7)).is_empty();
+    if stuck {
+        let r = crate::tenant::rnd_unit((it.entity_id as u64) << 16 ^ it.tick_count as u64) as f32;
+        let mut v = [it.vx, it.vy, it.vz];
+        super::lying::nudge_out(world, [it.x, it.y + 0.125, it.z], &mut v, r);
+        (it.vx, it.vy, it.vz) = (v[0], v[1], v[2]);
+    }
     let h2 = it.vx * it.vx + it.vz * it.vz;
     if !it.on_ground || h2 > 1.0e-5 || (it.tick_count as i64 + it.entity_id as i64) % 4 == 0 {
         let mut pos = [it.x, it.y, it.z];
         let mut vel = [it.vx, it.vy, it.vz];
-        let r = entity_move(world, &mut pos, &mut vel, (0.25, 0.25), false);
+        let r = if stuck {
+            (0..3).for_each(|k| pos[k] += vel[k]);
+            MoveResult { on_ground: it.on_ground, horizontal_collision: false, vertical_collision: false }
+        } else {
+            entity_move(world, &mut pos, &mut vel, (0.25, 0.25), false)
+        };
         apply_block_effects(world, &pos, &mut vel, (0.25, 0.25));
         it.on_ground = r.on_ground;
-        fall(&mut it.fall_distance, pos[1] - it.y, r.on_ground, it.in_water);
+        let dy = pos[1] - it.y;
+        let fell = if r.on_ground { it.fall_distance + if it.in_water { 0.0 } else { (-dy).max(0.0) } } else { 0.0 };
+        it.step = Some(crate::mob_ai::ItemStep { from: [it.x, it.y, it.z], fell });
+        fall(&mut it.fall_distance, dy, r.on_ground, it.in_water);
         // `float f = 0.98F` / `getFriction() * 0.98F`, widened to double; Y drag is the double 0.98.
         let f: f32 = if it.on_ground { friction_below(world, pos[0], pos[1], pos[2]) * 0.98f32 } else { 0.98f32 };
         vel[0] *= f as f64;
@@ -272,18 +289,24 @@ fn sign(x: f64) -> f64 {
     }
 }
 
+/// Width and height
+pub fn projectile_size(k: &ProjectileKind) -> (f64, f64) {
+    use ProjectileKind::*;
+    match k {
+        Arrow { .. } | Trident { .. } => (0.5, 0.5),
+        WindCharge | BreezeWindCharge | WitherSkull { .. } | SmallFireball | ShulkerBullet { .. } => (0.3125, 0.3125),
+        Fireball { .. } | DragonFireball => (1.0, 1.0),
+        _ => (0.25, 0.25),
+    }
+}
+
 /// Vanilla projectile tick (`AbstractArrow.tick` for arrows/tridents, `ThrowableProjectile.tick`
 /// for pearls/snowballs/eggs, a straight unpowered flight for wind charges and skulls).
 /// Applies motion and reports hits; the caller applies hit consequences.
 pub fn tick_projectile(world: &TenantWorld, a: &mut ArrowProjectile, targets: &[HitBox]) -> ProjectileStep {
     a.age_ticks = a.age_ticks.saturating_add(1);
     let tick_count = a.age_ticks as f64;
-    let dims = match a.kind {
-        ProjectileKind::Arrow { .. } | ProjectileKind::Trident { .. } => (0.5, 0.5),
-        ProjectileKind::WindCharge | ProjectileKind::WitherSkull { .. } | ProjectileKind::SmallFireball => (0.3125, 0.3125),
-        ProjectileKind::Fireball { .. } => (1.0, 1.0),
-        _ => (0.25, 0.25),
-    };
+    let dims = projectile_size(&a.kind);
     let mut step = ProjectileStep { old_pos: [a.x, a.y, a.z], ..Default::default() };
     let margin = ((tick_count - 2.0) / 20.0).clamp(0.0, 0.3) as f32 as f64;
     let mut pos = [a.x, a.y, a.z];
@@ -294,12 +317,11 @@ pub fn tick_projectile(world: &TenantWorld, a: &mut ArrowProjectile, targets: &[
         return step;
     }
 
-    // Projectile.checkLeftOwner: a few ticks of flight clear the shooter's box
-    a.left_owner = tick_count > 5.0;
     if a.no_physics {
         a.x += a.vx;
         a.y += a.vy;
         a.z += a.vz;
+        a.turns(v);
         step.moved = true;
         return step;
     }
@@ -342,6 +364,7 @@ pub fn tick_projectile(world: &TenantWorld, a: &mut ArrowProjectile, targets: &[
                 return step;
             }
         }
+        a.turns(v);
         let in_water = projectile_in_water(world, pos, dims);
         if in_water {
             let wi = if matches!(a.kind, ProjectileKind::Trident { .. }) { 0.99f32 } else { 0.6f32 } as f64;
@@ -386,9 +409,45 @@ pub fn tick_projectile(world: &TenantWorld, a: &mut ArrowProjectile, targets: &[
         if !a.in_ground {
             v[1] -= if a.no_gravity { 0.0 } else { 0.05 };
         }
+    } else if matches!(a.kind, ProjectileKind::LlamaSpit | ProjectileKind::ShulkerBullet { .. }) {
+        let target = [pos[0] + v[0], pos[1] + v[1], pos[2] + v[2]];
+        let block = clip_blocks(world, pos, target);
+        let end = block.map_or(target, |b| b.loc);
+        match nearest_entity_hit(pos, end, targets, margin, &[]) {
+            Some((t, _)) => step.entity_hits.push(t),
+            None => step.block_hit = block,
+        }
+        a.turns(v);
+        if matches!(a.kind, ProjectileKind::LlamaSpit) {
+            // It does not get anywhere through blocks or water.
+            let b = Aabb::of_entity(pos[0], pos[1], pos[2], dims.0, dims.1);
+            let r = |k: usize| b.min[k].floor() as i32..=b.max[k].floor() as i32;
+            let air = r(0).any(|x| r(1).any(|y| r(2).any(|z| blocks::is_air(world.get_block(BlockPos::new(x, y, z))))));
+            if !air || projectile_in_water(world, pos, dims) {
+                step.despawn = step.block_hit.is_none() && step.entity_hits.is_empty();
+                return step;
+            }
+            v = v.map(|x| x * 0.99f32 as f64);
+            v[1] -= if a.no_gravity { 0.0 } else { 0.06 };
+        }
+        pos = target;
     } else {
         let (gravity, inertia) = match a.kind {
-            ProjectileKind::WindCharge | ProjectileKind::WitherSkull { .. } | ProjectileKind::Fireball { .. } | ProjectileKind::SmallFireball => (0.0, 1.0),
+            k if k.flies() => {
+                // applyInertia
+                let len = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
+                if len > 1.0e-5 {
+                    v = v.map(|x| x + x / len * a.power);
+                }
+                let wind = matches!(k, ProjectileKind::WindCharge | ProjectileKind::BreezeWindCharge);
+                let keep = match k {
+                    _ if wind => 1.0f32,
+                    _ if projectile_in_water(world, pos, dims) => 0.8,
+                    ProjectileKind::WitherSkull { blue: true } => 0.73,
+                    _ => 0.95,
+                };
+                (0.0, keep as f64)
+            }
             ProjectileKind::ExperienceBottle | ProjectileKind::Potion { .. } => {
                 let in_water = projectile_in_water(world, pos, dims);
                 let g = if matches!(a.kind, ProjectileKind::ExperienceBottle) { 0.07 } else { 0.05 };
@@ -401,6 +460,7 @@ pub fn tick_projectile(world: &TenantWorld, a: &mut ArrowProjectile, targets: &[
         };
         v[1] -= if a.no_gravity { 0.0 } else { gravity };
         v = [v[0] * inertia, v[1] * inertia, v[2] * inertia];
+        a.turns(v);
         let target = [pos[0] + v[0], pos[1] + v[1], pos[2] + v[2]];
         let block = clip_blocks(world, pos, target);
         let end = block.map_or(target, |b| b.loc);
@@ -514,6 +574,9 @@ pub fn tick_xp_orb(world: &TenantWorld, o: &mut ExperienceOrbEntity, players: &[
         let n = atomic_world::physics::normalize(d);
         let s = f * f * 0.1;
         v = [v[0] + n[0] * s, v[1] + n[1] * s, v[2] + n[2] * s];
+    } else if colliding && !block_collisions(world, &bb.moved(v)).is_empty() {
+        let r = crate::tenant::rnd_unit((o.entity_id as u64) << 16 ^ o.tick_count as u64 ^ 5) as f32;
+        super::lying::nudge_out(world, [o.x, o.y + 0.25, o.z], &mut v, r);
     }
 
     let dy = v[1];

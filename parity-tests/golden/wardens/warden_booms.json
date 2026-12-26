@@ -1,0 +1,31 @@
+{
+  "category": "wardens",
+  "checks": {
+    "charges": {
+      "kind": "exact",
+      "value": true
+    },
+    "hurt": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.zombie, 890.0f)"
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.warden.sonic_boom",
+        "entity.warden.sonic_charge"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "99d3a1e05d8f85501efc730047d23287701e5a4c238046ea1460d1d59f9b43c3",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.409663+00:00",
+  "scenario_id": "warden_booms",
+  "scenario_sha256": "b8c591c9493af3b9836a9277cd5db1c057600e2ccd2741a3b5cbb1640a487f44",
+  "schema_version": 1
+}

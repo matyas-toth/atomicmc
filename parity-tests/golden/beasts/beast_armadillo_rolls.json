@@ -1,0 +1,58 @@
+{
+  "category": "beasts",
+  "checks": {
+    "health": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.armadillo, 10.0f)"
+    },
+    "peeks": {
+      "kind": "exact",
+      "value": true
+    },
+    "rolls": {
+      "kind": "exact",
+      "value": true
+    },
+    "scared": {
+      "kind": "exact",
+      "value": true
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.armadillo.hurt_reduced",
+        "entity.armadillo.land",
+        "entity.armadillo.roll",
+        "entity.armadillo.unroll_finish",
+        "entity.armadillo.unroll_start"
+      ]
+    },
+    "state": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.armadillo, \"rolling\")"
+    },
+    "stays": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.armadillo, \"scared\")"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "unrolls": {
+      "kind": "exact",
+      "value": true
+    },
+    "walks": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "c24da8576d6fb449dac96764cac5d335929c69dedd83e11ccef7e521df703be4",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.444190+00:00",
+  "scenario_id": "beast_armadillo_rolls",
+  "scenario_sha256": "8421d18b5ec193ac42ac9cf0d7cc533effcb9519a2291a908404353d3c857476",
+  "schema_version": 1
+}

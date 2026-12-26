@@ -1,0 +1,32 @@
+{
+  "category": "enchants",
+  "checks": {
+    "none_hits": {
+      "kind": "exact",
+      "value": true
+    },
+    "none_speed": {
+      "kind": "exact",
+      "value": 0.4
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "two_hits": {
+      "kind": "exact",
+      "value": true
+    },
+    "two_speed": {
+      "kind": "exact",
+      "value": 1.2
+    }
+  },
+  "content_sha256": "f0f0034e6a99988b121d86956a87c07286b25014893226e48232a1ae2c06796f",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T09:44:40.010940+00:00",
+  "scenario_id": "enchants_knockback",
+  "scenario_sha256": "b2249784e95b655e883d60c3c8dcc1f4213301da890af904719607d45abdca62",
+  "schema_version": 1
+}

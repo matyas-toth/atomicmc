@@ -1,0 +1,28 @@
+{
+  "category": "components",
+  "checks": {
+    "block": {
+      "kind": "exact",
+      "value": "minecraft:chest[facing=north,type=single,waterlogged=false]"
+    },
+    "data": {
+      "kind": "exact",
+      "value": "commands.data.block.query(160, 120, 2, {CustomName: \"Box\", Items: [{Slot: 2b, count: 3, id: \"minecraft:stone\"}], components: {}, id: \"minecraft:chest\", lock: {items: \"minecraft:stick\"}, x: 160, y: 120, z: 2})"
+    },
+    "drops": {
+      "kind": "exact",
+      "value": "{components: {\"minecraft:custom_name\": \"Box\"}, count: 1, id: \"minecraft:chest\"}"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "65d40ba28c165712a51d4d6c0e775cffe21003f7161931f626f958073d630c76",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:56:09.638814+00:00",
+  "scenario_id": "components_keeps_chest",
+  "scenario_sha256": "108ca5863e4a2dc1b2c6271656e10c858ec007cc07d3ddcffd9ce8c5f13e8c60",
+  "schema_version": 1
+}

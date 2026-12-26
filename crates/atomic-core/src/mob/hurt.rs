@@ -20,7 +20,7 @@ fn in_tag(kind: u16, t: &str) -> bool {
     atomic_data::entity_tag_id_by_name(t).is_some_and(|t| atomic_data::entity_has_tag(t, kind))
 }
 
-fn note(m: &WorldMob, k: &str) -> f64 {
+pub(super) fn note(m: &WorldMob, k: &str) -> f64 {
     m.keep.as_ref().and_then(|k| k.nbt.as_ref()).and_then(|n| n.get(k)).and_then(Tag::as_f64).unwrap_or(0.0)
 }
 
@@ -69,6 +69,7 @@ impl TenantRuntime {
                 }
                 return None;
             }
+            "armadillo" if super::beasts::scared(m) => return Some((amount - 1.0) / 2.0),
             "ghast" if struck_by.is_some() && dtype == damage_id("fireball") => return Some(1000.0),
             "panda" | "bat" => m.sitting = false,
             "guardian" | "elder_guardian" => {
@@ -150,8 +151,23 @@ impl TenantRuntime {
                 }
             }
             "zombie" | "husk" | "drowned" | "zombie_villager" | "zombified_piglin" => self.call_for_help(g, i, from, &mut r),
+            "piglin" | "piglin_brute" | "hoglin" | "zoglin" => self.nether_hurt(g, i, from),
+            "shulker" => {
+                let bullet = from.direct.is_some_and(|d| g.arrows.iter().any(|a| a.entity_id == d && matches!(a.kind, crate::mob_ai::ProjectileKind::ShulkerBullet { .. })));
+                self.shulker_hurt(g, i, bullet);
+            }
+            "camel" => self.beast_hurt(g, i, from),
+            "armadillo" if m.ai.is_some() => self.beast_hurt(g, i, from),
             _ => {}
         }
+    }
+
+    fn beast_hurt(&self, g: &mut TenantInner, i: usize, from: &Blame) {
+        let m = &g.mobs[i];
+        let (id, dim, now) = (m.entity_id, m.dimension, g.meta.world_age.max(0) as u64);
+        let burns = m.last_damage.is_some_and(|d| crate::vanilla::damage_data::has_tag(d.0, "panic_environmental_causes"));
+        let mut c = super::Cx { rt: self, g, interner: &self.interner, id, i, dim, now };
+        super::beasts::hurt(&mut c, from.by.is_some(), burns);
     }
 
     /// `Zombie.hurtServer`: others come to help on hard.

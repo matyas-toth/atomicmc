@@ -1,0 +1,46 @@
+{
+  "category": "trials",
+  "checks": {
+    "item": {
+      "kind": "exact",
+      "value": false
+    },
+    "no_key": {
+      "kind": "exact",
+      "value": [
+        "active",
+        false
+      ]
+    },
+    "opens": {
+      "kind": "exact",
+      "value": [
+        "inactive!",
+        "commands.data.entity.query(OracleA, 5)"
+      ]
+    },
+    "shows": {
+      "kind": "exact",
+      "value": "commands.data.block.query(163, 120, 0, {})"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "wakes": {
+      "kind": "exact",
+      "value": false
+    },
+    "which": {
+      "kind": "exact",
+      "value": "argument.entity.notfound.entity"
+    }
+  },
+  "content_sha256": "ba42e1ac151b21f4a22cbde2eea03c80e8d1a166f2b489f6ab972879f2e975d7",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T09:28:19.190011+00:00",
+  "scenario_id": "trials_vault_other",
+  "scenario_sha256": "b8ddd044c7051cb035bcd3693eb885bebbc752a3924cfc47ff0d33f7b5c3f2a9",
+  "schema_version": 1
+}

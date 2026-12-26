@@ -1,0 +1,20 @@
+{
+  "category": "flying",
+  "checks": {
+    "comes_out": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "d5eb95b1f16e93333bb1a846bcb52053d6dbec49e9e491efb08c713aa1ef2a6b",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.568661+00:00",
+  "scenario_id": "flying_infested",
+  "scenario_sha256": "a51dfbcbf27e01fa5f3ff8351769c5a6acd2356550c0be93bdf2f03bd99a9c75",
+  "schema_version": 1
+}

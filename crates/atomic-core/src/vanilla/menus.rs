@@ -3,6 +3,7 @@
 //! player, the menu itself); clicks work on that list and the changes are written back. What the
 //! client believes to see is remembered per slot, so only differences are sent.
 
+use atomic_world::sculk::Event;
 use super::attributes;
 use super::living::player_attribute;
 use super::menu::{do_click, move_item_stack_to, place_item_back_in_inventory, ClickHooks, DragState, MenuType};
@@ -1383,6 +1384,9 @@ impl TenantRuntime {
             let st = g.world_for_mut(dim).get_block(pos);
             let kind = block_name(st);
             let block = atomic_data::state_to_block_id(st);
+            if (first || last) && !matches!(kind, "hopper" | "dispenser" | "dropper") {
+                g.block_event(dim, if first { Event::ContainerOpen } else { Event::ContainerClose }, pos, eid);
+            }
             let (sound, mut at) = match kind {
                 "ender_chest" => ("block.ender_chest", Some([0.0; 3])),
                 "barrel" => ("block.barrel", prop(st, "facing").and_then(Dir::from_name).map(|d| {
@@ -2022,8 +2026,30 @@ impl TenantRuntime {
             _ => return false,
         };
         self.ensure_block_entity(g, dim, pos);
+        let halves: Vec<BlockPos> = match &kind {
+            Kind::Storage(l) => l.iter().filter_map(|s| if let Store::Block(p) = s { Some(*p) } else { None }).collect(),
+            _ => vec![pos],
+        };
+        if halves.into_iter().any(|p| self.locked(g, eid, dim, p, custom.as_ref().unwrap_or(&title))) {
+            return true;
+        }
         self.open_menu(g, eid, kind, &custom.unwrap_or(title));
         self.opened(g, eid, n);
+        true
+    }
+
+    /// `BaseContainerBlockEntity.canUnlock`: whether a block stays closed to what a player holds.
+    fn locked(&self, g: &TenantInner, eid: i32, dim: Dimension, pos: BlockPos, title: &Text) -> bool {
+        let Some(key) = g.block_entity_extra.get(&(dim, pos)).and_then(|e| e.get("lock")) else { return false };
+        let Some(p) = g.players.get(&eid).filter(|p| p.gamemode != 3) else { return false };
+        if super::advancements::item_matches(&super::cmd_execute::json(key), &p.inventory.hotbar_slot(p.held_slot)) {
+            return false;
+        }
+        let t = Text::tr("container.isLocked", vec![title.clone()]);
+        let _ = p.tx.try_send(encode_system_chat_text(&t, true, self.compression()));
+        if let Some(id) = atomic_data::sound_event_id("block.chest.locked") {
+            let _ = p.tx.try_send(encode_sound(id, 4, (p.x, p.y, p.z), 1.0, 1.0, g.meta.world_age, self.compression()));
+        }
         true
     }
 

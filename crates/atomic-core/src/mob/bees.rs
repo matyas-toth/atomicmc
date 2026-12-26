@@ -701,6 +701,7 @@ impl TenantRuntime {
         for b in l {
             let Some(id) = self.release_bee(g, dim, p, st, &b, how) else { continue };
             let Some(at) = player.and_then(|e| g.players.get(&e)).map(|p| [p.x, p.y, p.z]) else { continue };
+            let uuid = player.and_then(|e| g.players.get(&e)).map(|p| p.uuid).unwrap_or_default();
             let Some(m) = g.mobs.iter_mut().find(|m| m.entity_id == id) else { continue };
             if (m.x - at[0]).powi(2) + (m.y - at[1]).powi(2) + (m.z - at[2]).powi(2) > 16.0 {
                 continue;
@@ -708,7 +709,7 @@ impl TenantRuntime {
             if calm {
                 super::raids::set_note(m, "CannotEnterHiveTicks", Tag::Int(400));
             } else {
-                anger(m, player.unwrap_or(0));
+                anger(m, player.unwrap_or(0), uuid);
             }
         }
     }
@@ -788,7 +789,8 @@ impl TenantRuntime {
                 continue;
             }
             let who = l[g.world_for_mut(dim).rand_int(l.len() as u32) as usize];
-            anger(&mut g.mobs[i], who);
+            let uuid = g.players.get(&who).map(|p| p.uuid).unwrap_or_default();
+            anger(&mut g.mobs[i], who, uuid);
         }
     }
 
@@ -805,12 +807,12 @@ impl TenantRuntime {
     }
 }
 
-/// `setTarget` of a bee; what it is after makes it angry.
-fn anger(m: &mut WorldMob, who: i32) {
-    m.anger_target = Some(who);
-    let r = m.uuid.as_u128() as u32 ^ m.x.to_bits() as u32;
-    m.anger_ticks = (400 + r % 381) as u16;
+/// `setTarget` of a bee
+fn anger(m: &mut WorldMob, who: i32, uuid: uuid::Uuid) {
     if let Some(a) = m.ai.as_mut() {
         a.target = Some(who);
+    } else {
+        let r = m.uuid.as_u128() as u32 ^ m.x.to_bits() as u32;
+        super::angry::hold(m, who, uuid, 400 + (r % 381) as i32);
     }
 }

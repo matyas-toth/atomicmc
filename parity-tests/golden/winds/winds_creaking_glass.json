@@ -1,0 +1,32 @@
+{
+  "category": "winds",
+  "checks": {
+    "glass": {
+      "kind": "exact",
+      "value": [
+        "entity.creaking.activate"
+      ]
+    },
+    "pumpkin": {
+      "kind": "exact",
+      "value": [
+        "entity.creaking.activate"
+      ]
+    },
+    "stone": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "59733bd8775a2ac851c75577835d3eea72758c46b293efdd6c6bb52cbe1b7e69",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T09:02:27.482066+00:00",
+  "scenario_id": "winds_creaking_glass",
+  "scenario_sha256": "e8b954ef265ef7c0d6b005090bde38d462b8a2999d8750eae7b5c0ddb1611017",
+  "schema_version": 1
+}

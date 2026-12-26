@@ -1,0 +1,28 @@
+{
+  "category": "components",
+  "checks": {
+    "block": {
+      "kind": "exact",
+      "value": "minecraft:oak_sign[rotation=8,waterlogged=false]"
+    },
+    "data": {
+      "kind": "exact",
+      "value": "commands.data.block.query(160, 120, 2, {back_text: {color: \"black\", has_glowing_text: 0b, messages: [\"\", \"\", \"\", \"\"]}, components: {}, front_text: {color: \"black\", has_glowing_text: 0b, messages: [\"\", \"\", \"\", \"\"]}, id: \"minecraft:sign\", is_waxed: 0b, x: 160, y: 120, z: 2})"
+    },
+    "drops": {
+      "kind": "exact",
+      "value": "{count: 1, id: \"minecraft:oak_sign\"}"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "1dd9b0ee6be9c6a07932e3f121975aadc6fe0ca55fc0e33f5b670f1da7eb412b",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:56:09.644969+00:00",
+  "scenario_id": "components_keeps_sign",
+  "scenario_sha256": "1479e38320704985c36fd9740fe86041d1827b5b3187423b3b11aca11f74cb1e",
+  "schema_version": 1
+}

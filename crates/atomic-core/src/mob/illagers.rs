@@ -536,7 +536,7 @@ fn cast(c: &mut Cx, spell: Spell) {
             let Some(t) = c.target() else { return };
             let p = c.pos();
             let (lo, hi) = (t.y.min(p[1]), t.y.max(p[1]) + 1.0);
-            let a = (t.z - p[2]).atan2(t.x - p[0]) as f32;
+            let a = crate::mob::atan2(t.z - p[2], t.x - p[0]) as f32;
             let pi = std::f32::consts::PI;
             let put = |c: &mut Cx, a: f32, d: f64, turn: f32, wait: i32| {
                 fang(c, p[0] + cos(a) as f64 * d, p[2] + sin(a) as f64 * d, lo, hi, turn, wait);

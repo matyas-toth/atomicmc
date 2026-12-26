@@ -1,0 +1,37 @@
+{
+  "category": "beasts",
+  "checks": {
+    "eats": {
+      "kind": "exact",
+      "value": true
+    },
+    "left": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(block.minecraft.pearlescent_froglight, \"minecraft:pearlescent_froglight\")"
+    },
+    "poses": {
+      "kind": "exact",
+      "value": [
+        9
+      ]
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.frog.eat",
+        "entity.frog.tongue"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "b7f1b12510241324a1fc11e48bb2e7fa333d86120b4c16dddaf1d5855ae7b577",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.468217+00:00",
+  "scenario_id": "beast_frog_eats_magma",
+  "scenario_sha256": "93a4fd529821c530a17bdeca3033fbbc2d27e3fbc0211f15c6fab775240238b5",
+  "schema_version": 1
+}

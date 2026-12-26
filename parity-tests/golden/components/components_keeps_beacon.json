@@ -1,0 +1,28 @@
+{
+  "category": "components",
+  "checks": {
+    "block": {
+      "kind": "exact",
+      "value": "minecraft:beacon"
+    },
+    "data": {
+      "kind": "exact",
+      "value": "commands.data.block.query(160, 120, 2, {CustomName: \"B\", Levels: 0, Paper.Range: -1.0d, components: {\"minecraft:custom_data\": {a: 1}}, id: \"minecraft:beacon\", x: 160, y: 120, z: 2})"
+    },
+    "drops": {
+      "kind": "exact",
+      "value": "{components: {\"minecraft:custom_name\": \"B\"}, count: 1, id: \"minecraft:beacon\"}"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "9c288325d6f11c26c87d98288fc724a54845972773acb36372dc4884bf97860d",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:56:09.647474+00:00",
+  "scenario_id": "components_keeps_beacon",
+  "scenario_sha256": "d7a1e0601d689dd81168939da96e68ec67bdbd5a94675614730b029b3a9a184c",
+  "schema_version": 1
+}

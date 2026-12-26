@@ -1,0 +1,44 @@
+{
+  "category": "beasts",
+  "checks": {
+    "digs": {
+      "kind": "exact",
+      "value": true
+    },
+    "explored": {
+      "kind": "exact",
+      "value": true
+    },
+    "finds": {
+      "kind": "exact",
+      "value": true
+    },
+    "rests": {
+      "kind": "exact",
+      "value": true
+    },
+    "seed": {
+      "kind": "exact",
+      "value": true
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.sniffer.digging_stop",
+        "entity.sniffer.drop_seed",
+        "entity.sniffer.sniffing"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "1f5b22f9c19f7095675be81b6099e639802db4d0697cd1b20ef519bce7874eb5",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.487450+00:00",
+  "scenario_id": "beast_sniffer_digs",
+  "scenario_sha256": "cea1f88ccbe2177fcf2e15d4e2df8d34c61587a8886caa45f05fda4e878b3ef3",
+  "schema_version": 1
+}

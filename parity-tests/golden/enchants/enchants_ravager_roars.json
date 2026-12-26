@@ -1,0 +1,70 @@
+{
+  "category": "enchants",
+  "checks": {
+    "health": {
+      "kind": "exact",
+      "value": [
+        4.0,
+        24.0,
+        20.0,
+        20.0
+      ]
+    },
+    "over": {
+      "kind": "exact",
+      "value": [
+        [
+          "0"
+        ],
+        [
+          "0"
+        ]
+      ]
+    },
+    "roars": {
+      "kind": "exact",
+      "value": [
+        [
+          "0"
+        ],
+        [
+          "18"
+        ]
+      ]
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.ravager.roar"
+      ]
+    },
+    "stunned": {
+      "kind": "exact",
+      "value": [
+        [
+          "1"
+        ],
+        [
+          "0"
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "told": {
+      "kind": "exact",
+      "value": [
+        69
+      ]
+    }
+  },
+  "content_sha256": "70e39066a6ba4cffead47eb5e5fbf63c69dd34383010bcc9aa78d72c658bcea9",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T09:44:40.025669+00:00",
+  "scenario_id": "enchants_ravager_roars",
+  "scenario_sha256": "f01b9cb1020da986f35f54e8f3aa6838a3f4f47a44eabffd774612a85cc68a67",
+  "schema_version": 1
+}

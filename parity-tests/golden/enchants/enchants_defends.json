@@ -1,0 +1,24 @@
+{
+  "category": "enchants",
+  "checks": {
+    "defends": {
+      "kind": "exact",
+      "value": false
+    },
+    "nothing_wrong": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "8a812d4bb0d580de742ed1bd8f26896b065bd7bd8a02ede80fb7032d220c84c3",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T09:52:59.234098+00:00",
+  "scenario_id": "enchants_defends",
+  "scenario_sha256": "2d679a900fabf1aae3451e2595c8c5e3992b36f57744bd5882ee19d16ec6b5da",
+  "schema_version": 1
+}

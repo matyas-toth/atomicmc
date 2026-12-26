@@ -1,0 +1,46 @@
+{
+  "category": "components",
+  "checks": {
+    "effects": {
+      "kind": "exact",
+      "value": [
+        "glowing",
+        "luck",
+        "speed"
+      ]
+    },
+    "one_left": {
+      "kind": "exact",
+      "value": "{components: {\"minecraft:consumable\": {animation: \"drink\", consume_seconds: 0.5f, on_consume_effects: [{effects: [{amplifier: 1b, duration: 20000, id: \"minecraft:speed\", show_icon: 1b}, {duration: 10000, id: \"minecraft:glowing\", show_icon: 1b}], type: \"minecraft:apply_effects\"}, {effects: \"minecraft:haste\", type: \"minecraft:remove_effects\"}, {sound: \"minecraft:entity.cow.milk\", type: \"minecraft:play_sound\"}], sound: \"minecraft:entity.generic.drink\"}, \"minecraft:food\": {can_always_eat: 1b, nutrition: 5, saturation: 2.0f}, \"minecraft:use_remainder\": {count: 1, id: \"minecraft:bowl\"}}, count: 1, id: \"minecraft:stick\"}"
+    },
+    "rest": {
+      "kind": "exact",
+      "value": [
+        "speed",
+        "glowing",
+        "bowl",
+        "stick",
+        "bowl"
+      ]
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.cow.milk",
+        "entity.generic.drink",
+        "entity.player.burp"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "33ca2151671b3628fefa7780853b5e52b012972f66b3af4c341ddf47200e2487",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:56:09.627818+00:00",
+  "scenario_id": "components_eats",
+  "scenario_sha256": "a9cf84d50303753b1716659c1fa1da6a924e128082cd255ad2d4c793f67b4758",
+  "schema_version": 1
+}

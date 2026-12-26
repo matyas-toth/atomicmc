@@ -1,0 +1,116 @@
+{
+  "category": "lying",
+  "checks": {
+    "far": {
+      "kind": "exact",
+      "value": [
+        2,
+        [
+          3,
+          5
+        ]
+      ]
+    },
+    "forever": {
+      "kind": "exact",
+      "value": [
+        2,
+        [
+          3,
+          5
+        ]
+      ]
+    },
+    "full": {
+      "kind": "exact",
+      "value": [
+        2,
+        [
+          40,
+          40
+        ]
+      ]
+    },
+    "just_full": {
+      "kind": "exact",
+      "value": [
+        1,
+        [
+          64,
+          64
+        ]
+      ]
+    },
+    "named": {
+      "kind": "exact",
+      "value": [
+        2,
+        [
+          3,
+          5
+        ]
+      ]
+    },
+    "never": {
+      "kind": "exact",
+      "value": [
+        2,
+        [
+          3,
+          5
+        ]
+      ]
+    },
+    "other": {
+      "kind": "exact",
+      "value": [
+        2,
+        [
+          3,
+          5
+        ]
+      ]
+    },
+    "owned": {
+      "kind": "exact",
+      "value": [
+        2,
+        [
+          3,
+          5
+        ]
+      ]
+    },
+    "three": {
+      "kind": "exact",
+      "value": [
+        1,
+        [
+          9,
+          9
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "two": {
+      "kind": "exact",
+      "value": [
+        1,
+        [
+          8,
+          8
+        ]
+      ]
+    }
+  },
+  "content_sha256": "dc98a35ba942fe547aea6d10cd16b9101c8785773c8dad55ec51de4dd8aaffbe",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.489560+00:00",
+  "scenario_id": "lying_merges",
+  "scenario_sha256": "6ffff6ed5a9fa015a35358417ce916dd9352d002957ee0901f8140833ae24c97",
+  "schema_version": 1
+}

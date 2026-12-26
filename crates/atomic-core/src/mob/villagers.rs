@@ -131,7 +131,7 @@ pub fn fill(br: &mut Brain, key: u32) {
     let show = || (10, beh(B::ShowTrades { shown: Vec::new(), held: -1, cycle: 0, index: 0, time: 0 }).lasts(400, 1600));
     let gift = || (3, beh(B::Gift { wait: 600, given: false, since: 0 }).lasts(100, 100));
     let jump = || beh(B::JumpOnBed { speed: s, bed: None, reach: 0, jumps: 0, wait: 0 });
-    let gate = |exit: Mem, b: Beh| (3, beh(B::Gate { shuffled: false, exit: bit(exit), list: vec![(b, 1)] }));
+    let gate = |exit: Mem, b: Beh| (3, beh(B::Gate { shuffled: false, all: false, exit: bit(exit), list: vec![(b, 1)] }));
     let trade = || gate(Mem::Interaction, beh(B::Trade { give: Vec::new() }));
     let trades = || (3, show().1);
 
@@ -417,7 +417,7 @@ impl Cx<'_> {
 }
 
 /// `golemSpawnConditionsMet` and no golem seen lately
-fn wants_golem(m: &WorldMob, now: i64) -> bool {
+pub fn wants_golem(m: &WorldMob, now: i64) -> bool {
     brain(m).is_some_and(|b| !b.has(Mem::Golem) && b.time(Mem::LastSlept).is_some_and(|t| now - t < 24000))
 }
 

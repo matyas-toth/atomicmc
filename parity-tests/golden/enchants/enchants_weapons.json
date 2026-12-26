@@ -1,0 +1,88 @@
+{
+  "category": "enchants",
+  "checks": {
+    "fire_burns": {
+      "kind": "exact",
+      "value": true
+    },
+    "fire_damage": {
+      "kind": "exact",
+      "value": 8.0
+    },
+    "fire_hits": {
+      "kind": "exact",
+      "value": true
+    },
+    "impaling_burns": {
+      "kind": "exact",
+      "value": false
+    },
+    "impaling_damage": {
+      "kind": "exact",
+      "value": 15.5
+    },
+    "impaling_hits": {
+      "kind": "exact",
+      "value": true
+    },
+    "plain_burns": {
+      "kind": "exact",
+      "value": false
+    },
+    "plain_damage": {
+      "kind": "exact",
+      "value": 8.0
+    },
+    "plain_hits": {
+      "kind": "exact",
+      "value": true
+    },
+    "sharp_burns": {
+      "kind": "exact",
+      "value": false
+    },
+    "sharp_damage": {
+      "kind": "exact",
+      "value": 10.0
+    },
+    "sharp_hits": {
+      "kind": "exact",
+      "value": true
+    },
+    "smite_burns": {
+      "kind": "exact",
+      "value": false
+    },
+    "smite_damage": {
+      "kind": "exact",
+      "value": 8.0
+    },
+    "smite_hits": {
+      "kind": "exact",
+      "value": true
+    },
+    "smite_undead_burns": {
+      "kind": "exact",
+      "value": false
+    },
+    "smite_undead_damage": {
+      "kind": "exact",
+      "value": 19.5
+    },
+    "smite_undead_hits": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "d81c0c26705f1955f778c015ad21c007148b31fb7c889ae49bf08bfc83567ef6",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T09:52:59.231886+00:00",
+  "scenario_id": "enchants_weapons",
+  "scenario_sha256": "2547cfbfb45f030fdce407e72efd08a70902d558ac114bd3a036f50fd11afbfb",
+  "schema_version": 1
+}

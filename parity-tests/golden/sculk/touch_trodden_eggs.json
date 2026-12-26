@@ -1,0 +1,26 @@
+{
+  "category": "sculk",
+  "checks": {
+    "gone": {
+      "kind": "exact",
+      "value": true
+    },
+    "sound": {
+      "kind": "exact",
+      "value": [
+        "entity.turtle.egg_break"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "7ba7796a3d6114735845926d9ec7594234a74bae4ef4f607628716159ab10a80",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T05:29:18.657336+00:00",
+  "scenario_id": "touch_trodden_eggs",
+  "scenario_sha256": "cd9b3a0bdc078dbc567c4a2115edc50962c699b19a6b2df15a6c5cc99ac1317e",
+  "schema_version": 1
+}

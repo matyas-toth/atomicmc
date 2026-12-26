@@ -1,0 +1,37 @@
+{
+  "category": "beasts",
+  "checks": {
+    "eats": {
+      "kind": "exact",
+      "value": true
+    },
+    "left": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(item.minecraft.slime_ball, \"minecraft:slime_ball\")"
+    },
+    "poses": {
+      "kind": "exact",
+      "value": [
+        9
+      ]
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.frog.eat",
+        "entity.frog.tongue"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "ea79d34d5b3272e033c3aa208e00facf95ad1a83b701ac240033595370e81496",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.467219+00:00",
+  "scenario_id": "beast_frog_eats_slime",
+  "scenario_sha256": "12566f64081d5ed0f8472d87e4e96b97b8e774d1325fd32cbd10b47525f410cc",
+  "schema_version": 1
+}

@@ -1,6 +1,7 @@
 //! `LivingEntity` ticking: fluids, air, input, jumping, travel, collisions, block effects,
 //! pushing and movement packets.
 
+use crate::vanilla::contact;
 use crate::vanilla::player_hurt::Blame;
 use super::control::MoveKind;
 use super::special::Special;
@@ -68,15 +69,27 @@ fn never_falls(name: &str) -> bool {
 }
 
 pub fn tick(c: &mut Cx, no_ai: bool) {
+    if !super::creaking::lives(c) {
+        return;
+    }
     let p = c.pos();
     let a = c.aim();
     a.tick_count += 1;
+    let cell = |p: [f64; 3]| p.map(|v| v.floor() as i32);
+    let moved = a.tick_count == 1 || cell(a.old) != cell(p);
     a.old = p;
     if a.swing > 0 {
         a.swing -= 1;
     }
+    if c.ai().tick_count == 1 && super::angry::is_neutral(c.name()) {
+        super::angry::begin(c);
+    }
     if !base_tick(c) {
         return;
+    }
+    if c.m().equipment.is_some() || c.ai().soul > 0 {
+        let i = c.i;
+        c.rt.mob_walks(c.g, i, moved);
     }
     let stand = armor_stand::is_stand(c.m());
     make_room(c);
@@ -90,6 +103,11 @@ pub fn tick(c: &mut Cx, no_ai: bool) {
     if !ai_step(c, no_ai || stand, stand) {
         return;
     }
+    match c.name() {
+        "ravager" => super::ravager::tick(c),
+        "iron_golem" | "polar_bear" | "wolf" => super::angry::update(c, true),
+        _ => {}
+    }
     if stand {
         let yaw = c.m().yaw;
         let a = c.aim();
@@ -100,7 +118,14 @@ pub fn tick(c: &mut Cx, no_ai: bool) {
             return;
         }
     } else if !no_ai {
-        c.tick_body();
+        // Rolled up or sitting, it does not turn.
+        if super::beasts::keeps_still(c) {
+            let max = super::control::max_head_yaw(c.name());
+            let a = c.aim();
+            a.head_yaw = super::rotate_if_necessary(a.head_yaw, a.body_yaw, max);
+        } else if !super::creaking::frozen(c.m()) {
+            c.tick_body();
+        }
         if !super::special::after_tick(c) {
             return;
         }
@@ -115,6 +140,9 @@ pub fn tick(c: &mut Cx, no_ai: bool) {
                 let _ = p.tx.try_send(pkt.clone());
             }
         }
+    }
+    if super::beasts::is_beast(c.name()) {
+        super::beasts::tick(c, no_ai);
     }
     c.aim().unsent = true;
 }
@@ -158,9 +186,13 @@ fn base_tick(c: &mut Cx) -> bool {
         || c.m().ext.as_ref().is_some_and(|e| e.effects.has(effect_id::WATER_BREATHING));
     let water_animal = water_animal(name);
     let drowns = if name == "dolphin" { false } else if water_animal { !c.ai().in_water } else { in_water && !bubble && !breathes };
+    let held = drowns && {
+        let bonus = crate::vanilla::attributes::attr_id("oxygen_bonus").map_or(0.0, |a| c.attr(a));
+        bonus > 0.0 && crate::vanilla::enchants::holds_breath(bonus, c.rng().f64())
+    };
     let a = c.aim();
     if drowns {
-        a.air -= 1;
+        a.air -= !held as i16;
         if a.air == -20 {
             a.air = 0;
             if !water_animal {
@@ -184,8 +216,12 @@ fn base_tick(c: &mut Cx) -> bool {
     let m = c.mm();
     if m.age != 0 && name != "tadpole" {
         m.age -= m.age.signum();
+        let grew = m.is_baby && m.age == 0;
         m.is_baby = m.age < 0;
         m.love_ticks = 0;
+        if grew {
+            super::beasts::came_of_age(m);
+        }
     }
     if m.love_ticks > 0 {
         m.love_ticks -= 1;
@@ -259,10 +295,7 @@ fn make_room(c: &mut Cx) {
 fn timers(c: &mut Cx) {
     let name = c.name();
     match name {
-        "enderman" | "polar_bear" | "wolf" | "iron_golem" if c.m().no_ai() => {
-            let m = c.mm();
-            m.anger_ticks = m.anger_ticks.saturating_sub(1);
-        }
+        "enderman" => super::angry::update(c, true),
         "chicken" if c.m().no_ai() && !c.m().is_baby => c.mm().egg_time -= 1,
         "endermite" => {
             c.mm().keep_mut().life += 1;
@@ -279,7 +312,10 @@ fn timers(c: &mut Cx) {
                 let (i, id) = (c.i, c.id);
                 let at = c.pos();
                 if let Some(f) = c.rt.convert_mob(c.g, i, "frog") {
+                    let b = c.g.birth_at(c.dim, at, super::birth::Reason::Event);
+                    let mut r = super::Rng(f as u64 ^ c.now << 20);
                     if let Some(m) = c.g.mobs.iter_mut().find(|m| m.entity_id == f) {
+                        super::birth::be_born(m, &b, &mut Default::default(), &mut r);
                         m.age = 0;
                         m.is_baby = false;
                         m.ext_mut().persistence_required = true;
@@ -307,17 +343,6 @@ fn timers(c: &mut Cx) {
                 }
             }
         }
-        "ravager" => {
-            // isImmobile: stunned, roaring or biting it stands still.
-            let busy = |k: &str| c.m().keep.as_ref().and_then(|k| k.nbt.as_ref()).and_then(|n| n.get(k)).and_then(Tag::as_f64).is_some_and(|v| v > 0.0);
-            let still = busy("RoarTick") || busy("StunTick") || busy("AttackTick");
-            let want = if c.ai().target.is_some() { 0.35 } else { 0.3 };
-            let now = crate::vanilla::attributes::get(c.m().ext.as_ref().map_or(&[], |e| &e.attributes), attr::MOVEMENT_SPEED).and_then(|o| o.base);
-            let new = if still { 0.0 } else { now.map_or(want, |b| b + 0.1 * (want - b)) };
-            if now != Some(new) && (still || now.is_some()) {
-                crate::vanilla::attributes::get_mut(&mut c.mm().ext_mut().attributes, attr::MOVEMENT_SPEED).base = Some(new);
-            }
-        }
         _ => {}
     }
     let Some(n) = c.mm().keep.as_mut().and_then(|k| k.nbt.as_mut()) else { return };
@@ -332,17 +357,15 @@ fn timers(c: &mut Cx) {
     };
     match name {
         "allay" => count("DuplicationCooldown", -1, 0),
-        "ravager" => {
-            count("RoarTick", -1, 0);
-            count("StunTick", -1, 0);
-            count("AttackTick", -1, 0);
-        }
         "skeleton_horse" => count("SkeletonTrapTime", 1, 0),
         _ => {}
     }
 }
 
 fn ai_step(c: &mut Cx, no_ai: bool, stand: bool) -> bool {
+    if c.name() == "creaking" {
+        super::creaking::step(c);
+    }
     // ArmorStand.hasPhysics
     let falls = stand && armor_stand::stand(c.m()).is_some_and(|s| !s.marker()) && !c.m().ext.as_ref().is_some_and(|e| e.no_gravity);
     let a = c.aim();
@@ -356,7 +379,9 @@ fn ai_step(c: &mut Cx, no_ai: bool, stand: bool) -> bool {
     let a = c.aim();
     a.xxa *= 0.98;
     a.zza *= 0.98;
-    if no_ai {
+    a.darts.tick();
+    if no_ai || c.name() == "ravager" && super::ravager::stands_still(c) {
+        let a = c.aim();
         (a.jumping, a.xxa, a.zza) = (false, 0.0, 0.0);
     } else {
         server_ai_step(c);
@@ -366,7 +391,7 @@ fn ai_step(c: &mut Cx, no_ai: bool, stand: bool) -> bool {
     }
     // Jumping
     if c.ai().jumping {
-        let threshold = if c.name() == "breeze" { 0.4 } else if c.dims().2 < 0.4 { 0.0 } else { 0.4 };
+        let threshold = jump_threshold(c);
         let a = c.ai();
         let h = if a.in_lava { a.lava_h } else { a.water_h };
         let water = a.in_water && h > 0.0;
@@ -390,7 +415,12 @@ fn ai_step(c: &mut Cx, no_ai: bool, stand: bool) -> bool {
     if driven {
         c.set_vel([0.0; 3]);
     }
-    if (!no_ai || falls) && !driven && !travel(c) || !block_effects(c) {
+    if c.name() == "shulker" {
+        super::shulkers::tick(c);
+        if !block_effects(c) {
+            return false;
+        }
+    } else if (!no_ai || falls) && !driven && !travel(c) || !block_effects(c) {
         return false;
     }
     // Freezing
@@ -447,11 +477,17 @@ fn server_ai_step(c: &mut Cx) {
         c.go_to(to, speed);
     }
     // Bees at a flower do not go anywhere.
-    if !matches!(c.ai().special, super::special::Special::Bee(b) if b.pollinating) {
+    let still = super::creaking::frozen(c.m());
+    if !still && !matches!(c.ai().special, super::special::Special::Bee(b) if b.pollinating) {
         c.tick_nav();
     }
     super::special::server_step(c);
     if !c.sync() {
+        return;
+    }
+    if super::creaking::frozen(c.m()) {
+        let a = c.aim();
+        a.jumping = false;
         return;
     }
     c.tick_move();
@@ -693,6 +729,8 @@ fn fall(c: &mut Cx, dy: f64, on_ground: bool, st: u16) -> bool {
     if dist <= 0.0 {
         return true;
     }
+    let (id, on) = (c.id, on_pos(c, 0.2f32 as f64));
+    c.rt.hit_the_ground(c.g, id, dist, on);
     let mult = match name_of(st) {
         "hay_block" | "honey_block" => 0.2,
         "slime_block" | "powder_snow" => 0.0,
@@ -705,13 +743,22 @@ fn fall(c: &mut Cx, dy: f64, on_ground: bool, st: u16) -> bool {
     hit_ground(c, dist, mult)
 }
 
+/// `getFluidJumpThreshold`
+pub fn jump_threshold(c: &Cx) -> f64 {
+    let eye = c.dims().2;
+    if c.name() == "breeze" { eye } else if eye < 0.4 { 0.0 } else { 0.4 }
+}
+
 fn hit_ground(c: &mut Cx, dist: f64, mult: f32) -> bool {
     hit_ground_as(c, dist, mult, "fall")
 }
 
 fn hit_ground_as(c: &mut Cx, dist: f64, mult: f32, source: &str) -> bool {
     let name = c.name();
-    if matches!(name, "breeze") || has_tag(c.m(), "fall_damage_immune") {
+    if name == "breeze" && dist > 3.0 {
+        c.sound("entity.breeze.land", 1.0, 1.0);
+    }
+    if has_tag(c.m(), "fall_damage_immune") {
         return true;
     }
     let safe = c.attr(attr::SAFE_FALL_DISTANCE);
@@ -735,9 +782,16 @@ fn hit_ground_as(c: &mut Cx, dist: f64, mult: f32, source: &str) -> bool {
 fn travel(c: &mut Cx) -> bool {
     let name = c.name();
     let a = c.ai();
-    let input = [a.xxa as f64, a.yya as f64, a.zza as f64];
+    let mut input = [a.xxa as f64, a.yya as f64, a.zza as f64];
     let speed = a.speed;
     let water = a.in_water;
+    if a.on_ground && super::beasts::refuses(c) {
+        // Camel.travel
+        (input[0], input[2]) = (0.0, 0.0);
+        let m = c.mm();
+        (m.vx, m.vz) = (0.0, 0.0);
+    }
+    let a = c.ai();
     let idle_sink = |c: &mut Cx| {
         if c.ai().target.is_none() {
             c.mm().vy -= 0.005;
@@ -865,12 +919,17 @@ fn travel_air(c: &mut Cx, input: [f64; 3]) -> bool {
     let lev = c.m().ext.as_ref().map_or(0, |e| e.effects.level(effect_id::LEVITATION));
     let g = gravity(c);
     let flying = matches!(c.name(), "bee" | "parrot" | "happy_ghast");
+    let slides = c.ai().frictionless;
     let m = c.mm();
     let mut y = m.vy;
     if lev > 0 {
         y += (0.05 * lev as f64 - y) * 0.2;
     } else {
         y -= g;
+    }
+    if slides {
+        m.vy = y;
+        return true;
     }
     m.vx *= f1 as f64;
     m.vz *= f1 as f64;
@@ -957,8 +1016,14 @@ pub fn liquid_in(c: &Cx, b: &Aabb) -> bool {
 fn block_effects(c: &mut Cx) -> bool {
     let name = c.name();
     let fire_immune = c.m().def().flags & atomic_data::entity_flags::FIRE_IMMUNE != 0;
+    let mut touched: Vec<(BlockPos, u16)> = Vec::new();
     if c.ai().on_ground {
-        let st = c.state(on_pos(c, 0.2f32 as f64));
+        let on = on_pos(c, 0.2f32 as f64);
+        let st = c.state(on);
+        if contact::touchy(st) & contact::STEP != 0 {
+            let id = c.id;
+            c.rt.stands_on(c.g, id, on, st);
+        }
         if name_of(st) == "magma_block" && !fire_immune && !c.hurt_me(1.0, "hot_floor") {
             return false;
         }
@@ -975,6 +1040,9 @@ fn block_effects(c: &mut Cx) -> bool {
                 let st = c.state(q);
                 if blocks::is_air(st) {
                     continue;
+                }
+                if contact::touchy(st) & contact::INSIDE != 0 {
+                    touched.push((q, st));
                 }
                 let n = name_of(st);
                 let bit = |i: u32| 1u32 << i;
@@ -1030,6 +1098,10 @@ fn block_effects(c: &mut Cx) -> bool {
             }
         }
     }
+    for (q, st) in touched {
+        let id = c.id;
+        c.rt.is_inside(c.g, id, q, st);
+    }
     if seen == 0 {
         return true;
     }
@@ -1040,10 +1112,10 @@ fn block_effects(c: &mut Cx) -> bool {
     if !fire_immune {
         let m = c.mm();
         if on(3) || on(4) {
-            m.fire_ticks = m.fire_ticks.max(160);
+            super::set_alight(m, 160);
         }
         if on(8) {
-            m.fire_ticks = m.fire_ticks.max(300);
+            super::set_alight(m, 300);
         }
         for (i, dmg, kind) in [(3, 1.0, "in_fire"), (4, 2.0, "in_fire"), (5, 1.0, "campfire"), (6, 2.0, "campfire"), (8, 4.0, "lava")] {
             if on(i) && !c.hurt_me(dmg, kind) {
@@ -1067,7 +1139,7 @@ pub fn blocked(c: &Cx) -> bool {
 /// `LivingEntity.pushEntities`
 fn push_entities(c: &mut Cx) {
     let name = c.name();
-    if matches!(name, "bat" | "ender_dragon") || matches!(name, "creaking" | "warden") && !matches!(c.ai().special, Special::None) {
+    if matches!(name, "bat" | "ender_dragon") || super::warden::underground(c.m()) {
         return;
     }
     let bb = c.bb();
@@ -1089,6 +1161,9 @@ fn push_entities(c: &mut Cx) {
     for e in near.into_iter().take(8) {
         if e.player && matches!(name, "parrot") {
             continue;
+        }
+        if name == "warden" {
+            super::warden::pushed(c, &e);
         }
         if name == "iron_golem" && !e.player {
             super::special::golem_bump(c, &e);
@@ -1189,7 +1264,7 @@ impl Cx<'_> {
         let r = self.rt.hurt_mob_at(self.g, self.i, amount, damage_id(kind), &Blame::default());
         if r.died {
             let seed = self.rng().next();
-            self.rt.kill_mob_locked(self.g, self.i, None, 0, seed, self.interner);
+            self.rt.kill_mob_locked(self.g, self.i, None, seed, self.interner);
             return false;
         }
         true
@@ -1213,23 +1288,79 @@ impl Cx<'_> {
         let r = self.rt.hurt_mob_at(self.g, i, amount, damage_id(kind), &from);
         if r.died {
             let seed = self.rng().next();
-            self.rt.kill_mob_locked(self.g, i, Some(self.id), 0, seed, self.interner);
+            self.rt.kill_mob_locked(self.g, i, Some(self.id), seed, self.interner);
             self.sync();
         }
         r.hurt
     }
 
-    /// `Mob.doHurtTarget`
+    /// `doHurtTarget` of golems and bees, which only care for the damage
+    fn blow(&mut self, e: &Ent, amount: f32, kind: &str) -> bool {
+        let hit = self.hurt(e, amount, kind);
+        if hit && self.sync() {
+            self.post_attack(e.id);
+        }
+        hit
+    }
+
+    /// `doHurtTarget`
     pub fn attack(&mut self, e: &Ent) -> bool {
+        let f = self.attr(attr::ATTACK_DAMAGE) as f32;
+        let hit = match self.name() {
+            "iron_golem" => {
+                self.event(4);
+                let f = if f as i32 > 0 { f / 2.0 + self.rng().int(f as i32) as f32 } else { f };
+                let hit = self.blow(e, f, "mob_attack");
+                if hit {
+                    let id = crate::vanilla::attributes::attr_id("knockback_resistance").unwrap_or(0);
+                    if let Some(i) = super::index_of(self.g, e.id) {
+                        let up = 0.4f32 as f64 * (1.0 - super::attribute(&self.g.mobs[i], id)).max(0.0);
+                        self.g.mobs[i].vy += up;
+                    } else if let Some(p) = self.g.players.get(&e.id) {
+                        let up = 0.4f32 as f64 * (1.0 - crate::vanilla::living::player_attribute(p, "knockback_resistance")).max(0.0);
+                        self.g.shift_player(e.id, [0.0, up, 0.0]);
+                    }
+                }
+                self.sound("entity.iron_golem.attack", 1.0, 1.0);
+                hit
+            }
+            "bee" => self.blow(e, f as i32 as f32, "sting"),
+            n => {
+                if n == "ravager" {
+                    super::ravager::bites(self);
+                }
+                self.strike(e)
+            }
+        };
+        if hit && self.alive() {
+            super::special::struck(self, e);
+        }
+        hit
+    }
+
+    /// `Mob.doHurtTarget`
+    fn strike(&mut self, e: &Ent) -> bool {
         let mut f = self.attr(attr::ATTACK_DAMAGE) as f32;
         if let MobExtra::Slime { size } = self.m().extra {
             f = size as f32;
         }
-        let kind = if self.name() == "bee" { "sting" } else { "mob_attack" };
-        if !self.hurt(e, f, kind) {
+        let weapon = self.m().equipment.as_ref().map_or(super::ItemStack::EMPTY, |e| e[0]);
+        f += crate::vanilla::enchants::damage_bonus(self.g, &weapon, e.id);
+        if !self.hurt(e, f, "mob_attack") {
             return false;
         }
-        let kb = self.attr(attr::ATTACK_KNOCKBACK);
+        // playAttackSound
+        match self.name() {
+            "axolotl" => self.sound("entity.axolotl.attack", 1.0, 1.0),
+            "dolphin" => self.sound("entity.dolphin.attack", 1.0, 1.0),
+            "panda" => self.sound("entity.panda.bite", 1.0, 1.0),
+            "creaking" => {
+                let voice = super::sounds::voice_pitch(self);
+                self.sound("entity.creaking.attack", 1.0, voice);
+            }
+            _ => {}
+        }
+        let kb = self.attr(attr::ATTACK_KNOCKBACK) + weapon.enchant_level_by_name("knockback") as f64;
         if kb > 0.0 {
             let yaw = self.m().yaw * RAD;
             self.knock(e.id, kb * 0.5, sin(yaw) as f64, -cos(yaw) as f64);
@@ -1237,7 +1368,16 @@ impl Cx<'_> {
             m.vx *= 0.6;
             m.vz *= 0.6;
         }
+        self.post_attack(e.id);
         true
+    }
+
+    /// `EnchantmentHelper.doPostAttackEffects` after a blow of this mob.
+    pub fn post_attack(&mut self, victim: i32) {
+        let from = Blame::of(self.g, Some(self.id));
+        let weapon = self.m().equipment.as_ref().map(|e| e[0]);
+        self.rt.post_attack(self.g, victim, &from, weapon);
+        self.sync();
     }
 
     /// `LivingEntity.knockback` on another entity.
@@ -1253,11 +1393,20 @@ impl Cx<'_> {
 
     /// `swing(MAIN_HAND)`
     pub fn swing(&mut self) {
+        self.swing_with(0);
+    }
+
+    /// `swing(OFF_HAND)`
+    pub fn swing_off(&mut self) {
+        self.swing_with(3);
+    }
+
+    fn swing_with(&mut self, what: u8) {
         let id = self.id;
         self.aim().swing = 6;
         let p = atomic_protocol::types::build_packet(atomic_protocol::ids::play_cb::ANIMATE, self.rt.compression(), |w| {
             w.write_varint(id);
-            w.write_u8(0);
+            w.write_u8(what);
         });
         self.g.to_watchers(id, p);
     }

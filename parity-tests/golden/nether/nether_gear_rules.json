@@ -1,0 +1,28 @@
+{
+  "category": "nether",
+  "checks": {
+    "may_not": {
+      "kind": "exact",
+      "value": 1
+    },
+    "no_griefing": {
+      "kind": "exact",
+      "value": 1
+    },
+    "then": {
+      "kind": "exact",
+      "value": 0
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "62902d0ff3ae569d3a1a89d37900977cfc61cd7c74a44a94c32690e8591cb490",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.536793+00:00",
+  "scenario_id": "nether_gear_rules",
+  "scenario_sha256": "32d12f3eb0e7366f6057f45f2adcd47480ad6400324ae2b5934813168b6cc417",
+  "schema_version": 1
+}

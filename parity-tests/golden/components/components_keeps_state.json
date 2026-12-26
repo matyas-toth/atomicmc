@@ -1,0 +1,28 @@
+{
+  "category": "components",
+  "checks": {
+    "block": {
+      "kind": "exact",
+      "value": "minecraft:oak_slab[type=top,waterlogged=false]"
+    },
+    "data": {
+      "kind": "exact",
+      "value": "commands.data.block.invalid"
+    },
+    "drops": {
+      "kind": "exact",
+      "value": "{count: 1, id: \"minecraft:oak_slab\"}"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "2919ac121fc6887150d327afb64455134d63b2f0799d537087e8720eafc2ff24",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:56:09.645968+00:00",
+  "scenario_id": "components_keeps_state",
+  "scenario_sha256": "03daa9d4741ca4500ea78b330e30f72ec138384ed27c33e23b2f86f4e211f5e2",
+  "schema_version": 1
+}

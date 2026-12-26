@@ -1,0 +1,46 @@
+{
+  "category": "nether",
+  "checks": {
+    "CustomName": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(Bob, \"Bob\")"
+    },
+    "active_effects[0].id": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(Bob, \"minecraft:nausea\")"
+    },
+    "equipment.mainhand": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(Bob, {id: \"minecraft:golden_sword\", count: 1})"
+    },
+    "one": {
+      "kind": "exact",
+      "value": 0
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.piglin_brute.converted_to_zombified"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "time": {
+      "kind": "exact",
+      "value": true
+    },
+    "turns": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "0fafa6845974b019f28fdcc8f210591901d3330980043f7137b191c30582c77e",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.518263+00:00",
+  "scenario_id": "nether_brute_zombifies",
+  "scenario_sha256": "57a7455cd535cc5aa6c6f8bebe568d5c53efcd10e3ea1896951b5e426b65a693",
+  "schema_version": 1
+}

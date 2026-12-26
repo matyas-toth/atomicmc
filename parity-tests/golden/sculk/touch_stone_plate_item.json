@@ -1,0 +1,30 @@
+{
+  "category": "sculk",
+  "checks": {
+    "gone": {
+      "kind": "exact",
+      "value": [
+        "false",
+        []
+      ]
+    },
+    "there": {
+      "kind": "exact",
+      "value": [
+        "false",
+        []
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "40a47289012b99b61c30d5d1239b5a33d7a225406470052ce7ac915dc72cee9b",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T05:29:18.659350+00:00",
+  "scenario_id": "touch_stone_plate_item",
+  "scenario_sha256": "0aa86ef414a1b7367b8d129734855052e39a46998eda5f9e4fab6e83f2038445",
+  "schema_version": 1
+}

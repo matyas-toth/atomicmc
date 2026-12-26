@@ -156,6 +156,7 @@ impl Cx<'_> {
             on_lava: self.name() == "strider",
             malus,
             rng: a.rng.0,
+            home: super::creaking::state(self.m()).and_then(|s| s.home),
         }
     }
 

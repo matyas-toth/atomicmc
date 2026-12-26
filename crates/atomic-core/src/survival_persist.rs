@@ -53,6 +53,8 @@ pub struct SavedPlayerSurvival {
     pub recipes: Vec<String>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub seen_credits: bool,
+    #[serde(default)]
+    pub warned: crate::vanilla::sculk::Warned,
     /// Kind and value of a statistic, and its count
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub stats: Vec<(String, i32)>,
@@ -482,6 +484,7 @@ pub fn build_player_survival_record(
     respawn: Option<crate::vanilla::respawn::RespawnConfig>,
     tags: &[String],
     adv: &crate::vanilla::advancements::Progress,
+    warned: crate::vanilla::sculk::Warned,
 ) -> SavedPlayerSurvival {
     let ender_chest = inv
         .ender_chest
@@ -514,6 +517,7 @@ pub fn build_player_survival_record(
         advancements: adv.save(),
         recipes: adv.recipes.iter().map(|r| r.to_string()).collect(),
         seen_credits: adv.seen_credits,
+        warned,
         stats: adv.stats.save(),
     }
 }

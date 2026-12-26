@@ -1,0 +1,46 @@
+{
+  "category": "components",
+  "checks": {
+    "breaks": {
+      "kind": "exact",
+      "value": [
+        "minecraft:air",
+        "arguments.nbtpath.nothing_found(SelectedItem"
+      ]
+    },
+    "glass": {
+      "kind": "exact",
+      "value": [
+        "minecraft:glass",
+        "{components: {\"minecraft:damage\": 2, \"minecraft:max_damage\": 5, \"minecraft:max_stack_size\": 1, \"minecraft:tool\": {damage_per_block: 2, default_mining_speed: 1000.0f, rules: [{blocks: \"minecraft:stone\", correct_for_drops: 1b}, {blocks: \"minecraft:glass\", speed: 0.01f}]}}, count: 1, id: \"minecraft:stick\"}"
+      ]
+    },
+    "iron": {
+      "kind": "exact",
+      "value": [
+        "minecraft:air",
+        1,
+        "{components: {\"minecraft:damage\": 4, \"minecraft:max_damage\": 5, \"minecraft:max_stack_size\": 1, \"minecraft:tool\": {damage_per_block: 2, default_mining_speed: 1000.0f, rules: [{blocks: \"minecraft:stone\", correct_for_drops: 1b}, {blocks: \"minecraft:glass\", speed: 0.01f}]}}, count: 1, id: \"minecraft:stick\"}"
+      ]
+    },
+    "stone": {
+      "kind": "exact",
+      "value": [
+        "minecraft:air",
+        1,
+        "{components: {\"minecraft:damage\": 2, \"minecraft:max_damage\": 5, \"minecraft:max_stack_size\": 1, \"minecraft:tool\": {damage_per_block: 2, default_mining_speed: 1000.0f, rules: [{blocks: \"minecraft:stone\", correct_for_drops: 1b}, {blocks: \"minecraft:glass\", speed: 0.01f}]}}, count: 1, id: \"minecraft:stick\"}"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "107528984146eed3aceecec9a27fd8644629b932659b23f7294ed822415252ff",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:56:09.625805+00:00",
+  "scenario_id": "components_digs",
+  "scenario_sha256": "5ecfc3a5e151995738c554b81ec1040837a6e9dd6dca6ea63cd11ad5ff29aa7d",
+  "schema_version": 1
+}

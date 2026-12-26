@@ -51,7 +51,7 @@ fn show(s: &ConnectedPlayer, r: &ConnectedPlayer) -> Shown {
     if distance(s, r) as f32 > 332.0 {
         // Vec3.rotateClockwise90: (-z, x)
         let (x, z) = (r.x - s.x, r.z - s.z);
-        return Shown::Angle(x.atan2(-z) as f32);
+        return Shown::Angle(crate::mob::atan2(x, -z) as f32);
     }
     let c = ChunkPos::from_block(s.x.floor() as i32, s.z.floor() as i32);
     let sent = r.loaded_chunks.contains(&c) && !r.chunk_sender.waiting.contains(&c) && !r.chunk_sender.pending.contains(&c);

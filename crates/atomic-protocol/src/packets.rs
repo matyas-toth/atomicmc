@@ -931,7 +931,10 @@ pub fn write_slot(w: &mut PacketWriter, item: ItemStack) {
     let has_dmg = item.damage > 0;
     let has_unbreak = extra.as_ref().map(|e| e.unbreakable).unwrap_or(false);
     let encode = |name: &str, value: &str| COMPONENT_ENCODER.get().and_then(|f| f(name, value));
-    let mut others: Vec<Vec<u8>> = extra.iter().flat_map(|e| &e.components).filter_map(|(k, v)| encode(k, v)).collect();
+    let own = || extra.iter().flat_map(|e| &e.components);
+    let mut others: Vec<Vec<u8>> =
+        own().filter(|(k, _)| !k.starts_with('!') && (k != "damage" || item.damage == 0)).filter_map(|(k, v)| encode(k, v)).collect();
+    let gone: Vec<Vec<u8>> = own().filter(|(k, _)| k.starts_with('!')).filter_map(|(k, v)| encode(k, v)).collect();
     let styled = extra.as_ref().and_then(|e| e.custom_name.as_deref()).filter(|n| n.starts_with(['{', '['])).and_then(|n| encode("custom_name", n));
     let has_name = styled.is_none() && extra.as_ref().and_then(|e| e.custom_name.as_deref()).is_some();
     others.extend(styled);
@@ -940,7 +943,7 @@ pub fn write_slot(w: &mut PacketWriter, item: ItemStack) {
     let has_repair = extra.as_ref().map(|e| e.repair_cost > 0).unwrap_or(false);
     let has_stored = !stored_enchs.is_empty();
     let has_dyed = extra.as_ref().and_then(|e| e.dyed_color).is_some();
-    let has_potion = item.potion().is_some();
+    let has_potion = item.potion().is_some() && !extra.as_ref().is_some_and(|e| e.components.iter().any(|c| c.0 == "potion_contents"));
     let stew: Vec<(u8, i32)> = extra.as_ref().map(|e| e.stew_effects.clone()).unwrap_or_default();
     let has_stew = !stew.is_empty();
     let charged = extra.as_ref().map(|e| e.charged.clone()).unwrap_or_default();
@@ -960,7 +963,7 @@ pub fn write_slot(w: &mut PacketWriter, item: ItemStack) {
         + (has_potion as i32)
         + others.len() as i32;
     w.write_varint(add_cnt);
-    w.write_varint(0); // removed components
+    w.write_varint(gone.len() as i32);
     others.iter().for_each(|b| w.write_bytes(b));
 
     if has_dmg {
@@ -1018,19 +1021,17 @@ pub fn write_slot(w: &mut PacketWriter, item: ItemStack) {
     if !charged.is_empty() {
         w.write_varint(40); // minecraft:charged_projectiles
         w.write_varint(charged.len() as i32);
-        for &(id, potion) in &charged {
-            write_slot(w, ItemStack { item_id: id, count: 1, potion_id: potion, ..ItemStack::EMPTY });
+        for i in &charged {
+            write_slot(w, i.item);
         }
     }
     if !contents.is_empty() {
         w.write_varint(66); // minecraft:container (dense up to the last filled slot)
-        let n = contents.iter().map(|c| c.0 as usize + 1).max().unwrap_or(0);
+        let n = contents.iter().map(|c| c.slot as usize + 1).max().unwrap_or(0);
         w.write_varint(n as i32);
         for i in 0..n {
-            match contents.iter().find(|c| c.0 as usize == i) {
-                Some(&(_, id, count, damage, potion_id, enchant_bits)) => {
-                    write_slot(w, ItemStack { item_id: id, count, damage, potion_id, enchant_bits })
-                }
+            match contents.iter().find(|c| c.slot as usize == i) {
+                Some(c) => write_slot(w, c.item),
                 None => w.write_varint(0),
             }
         }
@@ -1051,6 +1052,7 @@ pub fn write_slot(w: &mut PacketWriter, item: ItemStack) {
             w.write_varint(*dur);
         }
     }
+    gone.iter().for_each(|b| w.write_bytes(b));
 }
 
 fn read_nbt_text_string(r: &mut PacketReader<'_>) -> ProtoResult<String> {

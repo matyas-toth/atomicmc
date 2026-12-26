@@ -1,0 +1,28 @@
+{
+  "category": "components",
+  "checks": {
+    "block": {
+      "kind": "exact",
+      "value": "minecraft:shulker_box[facing=up]"
+    },
+    "data": {
+      "kind": "exact",
+      "value": "commands.data.block.query(160, 120, 2, {CustomName: {color: \"red\", text: \"Red\"}, Items: [{Slot: 5b, count: 3, id: \"minecraft:apple\"}], components: {\"minecraft:lore\": [\"x\"]}, id: \"minecraft:shulker_box\", x: 160, y: 120, z: 2})"
+    },
+    "drops": {
+      "kind": "exact",
+      "value": "{components: {\"minecraft:container\": [{item: {count: 3, id: \"minecraft:apple\"}, slot: 5}], \"minecraft:custom_name\": {color: \"red\", text: \"Red\"}}, count: 1, id: \"minecraft:shulker_box\"}"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "1d9495610695f5e80672c08afdac9e6ac8f6100dd6f3aa855031d68efcfbcaf0",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:56:09.639812+00:00",
+  "scenario_id": "components_keeps_shulker",
+  "scenario_sha256": "495eac81d13377735196cba2b6ece67efb5cd6ffec4c4d89c9d352d8eb3b5a7e",
+  "schema_version": 1
+}

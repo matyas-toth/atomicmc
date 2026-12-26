@@ -1,0 +1,20 @@
+{
+  "category": "sculk",
+  "checks": {
+    "block": {
+      "kind": "exact",
+      "value": "air"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "b575fcd06d26dfa9fa3e9bf64ce0098e5e6a633e999d307606d05b5c51eb25fe",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T05:29:18.674254+00:00",
+  "scenario_id": "touch_lily_boat",
+  "scenario_sha256": "e23dd897d5b7e904266ea4a702b2c4e69cdd3810de3af91d8b46ba16bb89e28b",
+  "schema_version": 1
+}

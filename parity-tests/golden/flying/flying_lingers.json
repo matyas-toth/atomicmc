@@ -1,0 +1,72 @@
+{
+  "category": "flying",
+  "checks": {
+    "Duration": {
+      "kind": "exact",
+      "value": "600)"
+    },
+    "DurationOnUse": {
+      "kind": "exact",
+      "value": "0)"
+    },
+    "RadiusOnUse": {
+      "kind": "exact",
+      "value": "-0.5f)"
+    },
+    "RadiusPerTick": {
+      "kind": "exact",
+      "value": "-0.005f)"
+    },
+    "ReapplicationDelay": {
+      "kind": "exact",
+      "value": "20)"
+    },
+    "WaitTime": {
+      "kind": "exact",
+      "value": "10)"
+    },
+    "duration": {
+      "kind": "exact",
+      "value": false
+    },
+    "ends": {
+      "kind": "exact",
+      "value": true
+    },
+    "lands": {
+      "kind": "exact",
+      "value": true
+    },
+    "on": {
+      "kind": "exact",
+      "value": [
+        "arguments.nbtpath.nothing_found(active_effects)",
+        "arguments.nbtpath.nothing_found(active_effects)",
+        "arguments.nbtpath.nothing_found(active_effects)"
+      ]
+    },
+    "potion_contents": {
+      "kind": "exact",
+      "value": "{potion: \"minecraft:swiftness\"})"
+    },
+    "potion_duration_scale": {
+      "kind": "exact",
+      "value": "0.25f)"
+    },
+    "smaller": {
+      "kind": "exact",
+      "value": false
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "b654d7748a44db0faf7e2550a4ce90e7ecd51b37f759361e19f50d0f34cc1cab",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.551822+00:00",
+  "scenario_id": "flying_lingers",
+  "scenario_sha256": "66f802e5796172fde3d5ab3c50b7a546feedf5175e95d400680771e0d8e2526e",
+  "schema_version": 1
+}

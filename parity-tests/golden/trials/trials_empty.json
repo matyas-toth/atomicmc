@@ -1,0 +1,38 @@
+{
+  "category": "trials",
+  "checks": {
+    "known": {
+      "kind": "exact",
+      "value": [
+        "waiting_for_players",
+        "commands.data.block.query(163, 120, 0, \"minecraft:trial_chamber/melee/zombie/normal\")",
+        true
+      ]
+    },
+    "nobody": {
+      "kind": "exact",
+      "value": [
+        "inactive",
+        "command.unknown.argument\n... 163 120 0 command.context.here"
+      ]
+    },
+    "placed": {
+      "kind": "exact",
+      "value": [
+        "minecraft:air",
+        "command.unknown.argument\n... 163 120 0 command.context.here"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "6bbac280935aebe72d2d8c9105c9e8ec18a5b2a51bacf50a8167f214ff330b10",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T09:28:19.184009+00:00",
+  "scenario_id": "trials_empty",
+  "scenario_sha256": "4ffcbaeac937d4008315751fddca0ea20bf30c4b7da07b96def217838646df06",
+  "schema_version": 1
+}

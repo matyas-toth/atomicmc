@@ -1,0 +1,46 @@
+{
+  "category": "enchants",
+  "checks": {
+    "four": {
+      "kind": "exact",
+      "value": [
+        "10.0"
+      ]
+    },
+    "four_mob": {
+      "kind": "exact",
+      "value": 10.0
+    },
+    "none": {
+      "kind": "exact",
+      "value": [
+        "14.266666"
+      ]
+    },
+    "none_mob": {
+      "kind": "exact",
+      "value": 15.066667
+    },
+    "one": {
+      "kind": "exact",
+      "value": [
+        "12.766666"
+      ]
+    },
+    "one_mob": {
+      "kind": "exact",
+      "value": 13.566667
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "615fb894727b08fa83c70495cdf55b85c693d014b24d56d074b4d63a952b4f3b",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T09:44:40.011867+00:00",
+  "scenario_id": "enchants_breach",
+  "scenario_sha256": "0c2de045d5a94d2aa9898c0e42182d5066ddfa9cc44cd61b9dcb7fa78cfbd9bf",
+  "schema_version": 1
+}

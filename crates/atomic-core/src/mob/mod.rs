@@ -4,24 +4,35 @@
 //! [`MobAi`] that is created when the mob first gets close to a player, so mobs in quiet parts of
 //! a world stay small.
 
+pub mod angry;
+pub mod beasts;
+pub mod breeze;
 pub mod bees;
 pub mod birth;
 pub mod brain;
 pub mod control;
+pub mod creaking;
+pub mod gear;
 pub mod goals;
+pub mod golem;
 pub mod kinds;
 pub mod hurt;
 pub mod illagers;
 pub mod life;
 pub mod living;
 pub mod meta;
+pub mod minds;
 pub mod nav;
 pub mod path;
+pub mod piglins;
 pub mod raids;
+pub mod ravager;
+pub mod shulkers;
 pub mod sounds;
 pub mod spawner;
 pub mod special;
 pub mod villagers;
+pub mod warden;
 pub mod wander;
 pub mod wanderers;
 
@@ -110,6 +121,35 @@ pub fn cos(v: f32) -> f32 {
     table()[(v * 10430.378 + 16384.0) as i32 as usize & 65535]
 }
 
+/// `Mth.atan2`: a table of arc sines and one step of refinement.
+pub fn atan2(y: f64, x: f64) -> f64 {
+    static T: std::sync::OnceLock<Vec<(f64, f64)>> = std::sync::OnceLock::new();
+    const BIAS: f64 = f64::from_bits(4805340802404319232);
+    let d = x * x + y * y;
+    let (minus, back) = (y < 0.0, x < 0.0);
+    let (mut y, mut x) = (y.abs(), x.abs());
+    let steep = y > x;
+    if steep {
+        std::mem::swap(&mut x, &mut y);
+    }
+    // fastInvSqrt
+    let g = f64::from_bits((6910469410427058090i64 - (d.to_bits() as i64 >> 1)) as u64);
+    let inv = g * (1.5 - 0.5 * d * g * g);
+    (x, y) = (x * inv, y * inv);
+    let d2 = BIAS + y;
+    let t = T.get_or_init(|| (0..257).map(|i| (i as f64 / 256.0).asin()).map(|a| (a, a.cos())).collect());
+    let (asin, cos) = t[(d2.to_bits() as i32).clamp(0, 256) as usize];
+    let d6 = y * cos - x * (d2 - BIAS);
+    let mut a = asin + (6.0 + d6 * d6) * d6 * 0.16666666666666666;
+    if steep {
+        a = std::f64::consts::FRAC_PI_2 - a;
+    }
+    if back {
+        a = std::f64::consts::PI - a;
+    }
+    if minus { -a } else { a }
+}
+
 fn table() -> &'static [f32; 65536] {
     static T: std::sync::OnceLock<Box<[f32; 65536]>> = std::sync::OnceLock::new();
     T.get_or_init(|| {
@@ -122,7 +162,7 @@ pub const RAD: f32 = std::f32::consts::PI / 180.0;
 
 /// Yaw looking along `(dx, dz)`.
 pub fn yaw_to(dx: f64, dz: f64) -> f32 {
-    (dz.atan2(dx) * 180.0 / std::f32::consts::PI as f64) as f32 - 90.0
+    (atan2(dz, dx) * 180.0 / std::f32::consts::PI as f64) as f32 - 90.0
 }
 
 /// AI and physics state of an active mob.
@@ -154,6 +194,8 @@ pub struct MobAi {
     pub jumping: bool,
     pub no_jump_delay: u8,
     pub no_physics: bool,
+    /// `shouldDiscardFriction`
+    pub frictionless: bool,
     /// `hasImpulse`: tell clients right away.
     pub impulse: bool,
     /// Last position (`xo`, `zo`).
@@ -183,6 +225,8 @@ pub struct MobAi {
     pub follow: Option<([f64; 3], f64)>,
     /// Boss bar as last shown.
     pub bar: f32,
+    /// `getPose`, when nothing else tells
+    pub pose: u8,
     /// `Raider.isCelebrating`
     pub celebrating: bool,
     /// `isInSittingPose`
@@ -192,6 +236,13 @@ pub struct MobAi {
     /// It ticked, and nobody has been told what changed.
     pub unsent: bool,
     pub sent_gear: Option<Box<[ItemStack; 8]>>,
+    /// Arrows and stings stuck in it
+    pub darts: crate::vanilla::living::Stuck,
+    /// Of zombified piglins
+    pub grudge: angry::Grudge,
+    /// Boots whose enchantments work, and the soul speed that does.
+    pub boots: ItemStack,
+    pub soul: u8,
     pub sent_attributes: Vec<crate::vanilla::attributes::AttrOverride>,
     /// `ambientSoundTime`
     pub ambient_time: i16,
@@ -277,6 +328,9 @@ pub fn dims(m: &WorldMob) -> (f64, f64, f64) {
     if m.sleeping().is_some() {
         return (0.2, 0.2, 0.2);
     }
+    if warden::underground(m) {
+        return (0.9f32 as f64, 1.0, 0.85);
+    }
     let d = &crate::vanilla::entity_data::VANILLA_ENTITY_TYPES[m.entity_type_id as usize];
     let mut s = attribute(m, attr::SCALE);
     if let MobExtra::Slime { size } = m.extra {
@@ -286,14 +340,27 @@ pub fn dims(m: &WorldMob) -> (f64, f64, f64) {
         s *= match d.name {
             "turtle" => 0.3,
             "happy_ghast" => 0.2375,
+            "armadillo" => 0.6,
+            "camel" => 0.45f32 as f64,
+            "dolphin" => 0.65f32 as f64,
             _ => 0.5,
         };
+    }
+    if d.name == "shulker" {
+        return (s, shulkers::height(m) * s, d.eye_height as f64 * s);
+    }
+    if let Some([w, h, eye]) = beasts::dims(m, d.name) {
+        return (w * s, h * s, eye * s);
     }
     (d.width as f64 * s, d.height as f64 * s, d.eye_height as f64 * s)
 }
 
 /// Current attribute value of a mob.
 pub fn attribute(m: &WorldMob, a: u8) -> f64 {
+    if m.equipment.as_ref().is_some_and(|e| crate::vanilla::equipment::changes(&e[..], a)) || m.ai.as_ref().is_some_and(|x| x.soul > 0) {
+        let all = crate::vanilla::equipment::mob_attributes(m);
+        return attributes::compute_value(AttrHolder::Mob(m.entity_type_id), a, attributes::get(&all, a));
+    }
     let ov = m.ext.as_ref().and_then(|e| attributes::get(&e.attributes, a));
     let base = attributes::compute_value(AttrHolder::Mob(m.entity_type_id), a, ov);
     let Some(e) = m.ext.as_ref().filter(|e| !e.effects.list.is_empty()) else { return base };
@@ -426,6 +493,9 @@ impl Cx<'_> {
 
     /// `Sensing.hasLineOfSight`
     pub fn sees(&mut self, e: &Ent) -> bool {
+        if self.name() == "ravager" && ravager::dazed(self) {
+            return false;
+        }
         if let Some(s) = self.ai().seen.iter().find(|s| s.0 == e.id) {
             return s.1;
         }
@@ -561,6 +631,17 @@ impl MobAi {
         if let Some(v) = take("fall_distance") {
             self.fall_distance = v;
         }
+        if let special::Special::Beast(b) = &mut self.special {
+            b.scute = take("scute_time").map_or(b.scute, |v| v as i32);
+            use crate::vanilla::nbt::Tag;
+            if let Some(Tag::String(s)) = n.remove("state") {
+                b.state = beasts::STATES.iter().position(|x| *x == s).unwrap_or(0) as u8;
+            }
+            if let Some(Tag::List(l)) = n.remove("Inventory") {
+                b.bag = l.first().and_then(Tag::as_compound).and_then(crate::vanilla::cmd_data::item_from_nbt).unwrap_or(ItemStack::EMPTY);
+            }
+            return;
+        }
         if let special::Special::Bee(b) = &mut self.special {
             use crate::vanilla::nbt::Tag;
             let on = |v: Option<f64>| v.is_some_and(|v| v != 0.0);
@@ -591,10 +672,29 @@ fn activation_range(m: &WorldMob) -> f64 {
     }
 }
 
+/// `LivingEntity.igniteForTicks`
+pub fn set_alight(m: &mut WorldMob, ticks: i32) {
+    let k = crate::vanilla::attributes::attr_id("burning_time").map_or(1.0, |a| attribute(m, a));
+    m.fire_ticks = m.fire_ticks.max((ticks as f64 * k).ceil() as u16);
+}
+
+/// Mobs with a `DynamicGameEventListener`.
+pub fn listens(m: &WorldMob) -> bool {
+    m.def().name == "warden"
+}
+
 impl TenantRuntime {
     /// `ServerLevel.tick`: every mob near a player.
     pub(crate) fn tick_mobs(&self, g: &mut TenantInner, now: u64, interner: &SectionInterner) {
         self.tick_dying(g, now);
+        if now % 20 == 0 {
+            for dim in [Dimension::Overworld, Dimension::TheNether, Dimension::TheEnd] {
+                if g.world_for(dim).is_some_and(|w| w.mobs_listen) {
+                    let any = g.mobs.iter().any(|m| m.dimension == dim && listens(m));
+                    g.world_for_mut(dim).mobs_listen = any;
+                }
+            }
+        }
         if g.mobs.is_empty() {
             return;
         }
@@ -621,6 +721,7 @@ impl TenantRuntime {
                 continue;
             }
             self.tick_mob(g, i, now, interner);
+            self.bury_doomed(g);
             self.tick_passengers(g, id, now, interner);
         }
     }
@@ -662,7 +763,11 @@ impl TenantRuntime {
             if (now - m.active_until) % 20 != 0 {
                 if m.age != 0 {
                     m.age -= m.age.signum();
+                    let grew = m.is_baby && m.age == 0;
                     m.is_baby = m.age < 0;
+                    if grew {
+                        beasts::came_of_age(m);
+                    }
                 }
                 return;
             }
@@ -700,6 +805,10 @@ impl TenantRuntime {
         }
         let mut c = Cx { rt: self, g: &mut *g, interner, id, i, dim, now };
         c.g.world_for_mut(dim);
+        if listens(c.m()) {
+            c.g.world_for_mut(dim).mobs_listen = true;
+            warden::tick_ears(&mut c);
+        }
         living::tick(&mut c, no_ai);
     }
 }

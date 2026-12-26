@@ -8,6 +8,7 @@ use super::nbt::{parse_snbt_compound, Compound, Tag};
 use crate::inventory::BlockEntityState;
 use crate::tenant::{TenantInner, TenantRuntime};
 use atomic_data::BlockClass as C;
+use atomic_protocol::items::ItemStack;
 use atomic_protocol::types::BlockPos;
 use atomic_world::Dimension;
 
@@ -23,7 +24,10 @@ pub fn kept_keys(state: u16) -> Vec<&'static str> {
             "Delay", "MinSpawnDelay", "MaxSpawnDelay", "SpawnCount", "MaxNearbyEntities", "RequiredPlayerRange", "SpawnRange", "SpawnData",
             "SpawnPotentials",
         ],
-        "trial_spawner" => vec!["normal_config", "ominous_config", "required_player_range", "target_cooldown_length", "spawn_data"],
+        "trial_spawner" => vec![
+            "normal_config", "ominous_config", "required_player_range", "target_cooldown_length", "spawn_data", "registered_players", "current_mobs",
+            "cooldown_ends_at", "next_mob_spawns_at", "total_mobs_spawned", "ejecting_loot_table",
+        ],
         "vault" => vec!["config", "server_data", "shared_data"],
         "beehive" | "bee_nest" => vec!["bees", "flower_pos"],
         "suspicious_sand" | "suspicious_gravel" => vec!["item", "LootTable", "LootTableSeed"],
@@ -37,8 +41,9 @@ pub fn kept_keys(state: u16) -> Vec<&'static str> {
         "jigsaw" => vec!["name", "target", "pool", "final_state", "joint", "placement_priority", "selection_priority"],
         "jukebox" => vec!["RecordItem"],
         "lectern" => vec!["Book", "Page"],
-        "sculk_sensor" | "calibrated_sculk_sensor" => vec!["last_vibration_frequency", "listener"],
-        "sculk_shrieker" => vec!["warning_level", "listener"],
+        "sculk_sensor" | "calibrated_sculk_sensor" => vec!["last_vibration_frequency"],
+        "sculk_shrieker" => vec!["warning_level"],
+        "sculk_catalyst" => vec![],
         "end_gateway" => vec!["Age", "exit_portal", "ExactTeleport"],
         "enchanting_table" => vec!["CustomName"],
         "command_block" | "chain_command_block" | "repeating_command_block" => {
@@ -106,7 +111,8 @@ pub fn load(state: u16, nbt: &Compound) -> Option<(BlockEntityState, Option<Comp
         _ => {}
     }
     let mut extra = default_block_entity_extra(state).unwrap_or_default();
-    for (k, v) in nbt.0.iter().filter(|(k, _)| keep.contains(&k.as_str())) {
+    let more = |k: &str, v: &Tag| k == "components" && v.as_compound().is_some_and(|c| !c.is_empty());
+    for (k, v) in nbt.0.iter().filter(|(k, v)| keep.contains(&k.as_str()) || more(k, v)) {
         extra.put(k.clone(), v.clone());
     }
     if atomic_data::block_def_for_state(state).name == "chain_command_block" && nbt.get("auto").is_none() {
@@ -151,7 +157,137 @@ pub fn load(state: u16, nbt: &Compound) -> Option<(BlockEntityState, Option<Comp
     Some((be, (!extra.is_empty()).then_some(extra)))
 }
 
+/// `BlockEntity.applyComponentsFromItemStack`: what a stack says about the block entity of the
+/// block it becomes, over what is there already.
+pub fn from_stack(state: u16, s: &ItemStack, c: &mut Compound) {
+    let Some(x) = s.extra() else { return };
+    let name = atomic_data::block_def_for_state(state).name;
+    let head = name.ends_with("_skull") || name.ends_with("_head");
+    let keep = kept_keys(state);
+    let holds = keep.contains(&"lock") || matches!(name, "campfire" | "soul_campfire" | "chiseled_bookshelf");
+    let mut taken = vec!["block_entity_data", "block_state"];
+    let own = |k: &str| super::traits::get(s, k).filter(|_| x.components.iter().any(|(n, _)| n == k)).map(|t| (*t).clone());
+    let key = if head { "custom_name" } else { "CustomName" };
+    if keep.contains(&key) {
+        taken.push("custom_name");
+        if let Some(n) = &x.custom_name {
+            c.put(key, super::server_state::name_tag(n));
+        }
+    }
+    for (component, key) in KEYS {
+        if keep.contains(&key) {
+            taken.push(component);
+            if let Some(t) = own(component) {
+                c.put(key, t);
+            }
+        }
+    }
+    if keep.contains(&"LootTable") {
+        taken.push("container_loot");
+        if let Some(Tag::Compound(t)) = own("container_loot") {
+            if let Some(n) = t.get("loot_table").and_then(Tag::as_str) {
+                c.put("LootTable", Tag::String(if n.contains(':') { n.into() } else { format!("minecraft:{n}") }));
+            }
+            if let Some(n) = t.get("seed").and_then(Tag::as_f64) {
+                c.put("LootTableSeed", Tag::Long(n as i64));
+            }
+        }
+    }
+    if name == "decorated_pot" {
+        taken.push("container");
+        if let Some(i) = x.container_items.first() {
+            c.put("item", Tag::Compound(super::entity_nbt::item_nbt(&i.item)));
+        }
+    } else if holds {
+        taken.push("container");
+        if !x.container_items.is_empty() {
+            let l = x.container_items.iter().map(|i| {
+                let mut c = super::entity_nbt::item_nbt(&i.item);
+                c.put("Slot", Tag::Byte(i.slot as i8));
+                Tag::Compound(c)
+            });
+            c.put("Items", Tag::List(l.collect()));
+        }
+    }
+    // What the block has no use for stays with it.
+    if let Some(Tag::Compound(l)) = super::entity_nbt::item_nbt(s).remove("components") {
+        let mut more = Compound::new();
+        for (k, v) in l.0 {
+            if !k.starts_with('!') && !taken.contains(&k.trim_start_matches("minecraft:")) {
+                more.put(k, v);
+            }
+        }
+        if !more.is_empty() {
+            c.put("components", Tag::Compound(more));
+        }
+    }
+}
+
+/// Components a block entity keeps under a name of its own.
+pub const KEYS: [(&str, &str); 6] =
+    [("banner_patterns", "patterns"), ("pot_decorations", "sherds"), ("bees", "bees"), ("profile", "profile"), ("note_block_sound", "note_block_sound"), ("lock", "lock")];
+
+/// `SpawnEggItem.getType` when its data names one
+pub fn egg_kind(s: &ItemStack) -> Option<String> {
+    let t = super::traits::get(s, "entity_data")?;
+    t.as_compound()?.get("id")?.as_str().map(|i| i.trim_start_matches("minecraft:").to_string())
+}
+
 impl TenantRuntime {
+    /// `EntityType.appendDefaultStackConfig`: name and data an item gives to the entity it becomes.
+    pub(crate) fn dress_entity(&self, g: &mut TenantInner, id: i32, s: &ItemStack, by: Option<i32>) {
+        let Some(x) = s.extra() else { return };
+        let Some(view) = g.entity_view(id) else { return };
+        let mut more = Compound::new();
+        if let Some(n) = &x.custom_name {
+            more.put("CustomName", super::server_state::name_tag(n));
+        }
+        if let Some(t) = super::traits::get(s, "custom_data") {
+            more.put("data", (*t).clone());
+        }
+        // Looks of its own (`applyImplicitComponent`)
+        for (k, v) in x.components.iter().filter(|c| c.0.contains('/')) {
+            let (kind, what) = k.split_once('/').unwrap_or_default();
+            let v = v.trim_matches('"');
+            let kinds = [view.type_name, if view.type_name == "trader_llama" { "llama" } else { "" }];
+            if !kinds.contains(&kind) {
+                continue;
+            }
+            let at = |l: &[&str]| l.iter().position(|n| *n == v).unwrap_or(0) as i32;
+            let dye = || at(&super::components::DYES);
+            match (kind, what) {
+                (_, "collar") => more.put("CollarColor", Tag::Byte(dye() as i8)),
+                ("sheep", _) | ("shulker", _) => more.put("Color", Tag::Byte(dye() as i8)),
+                ("fox", _) | ("mooshroom", _) => more.put("Type", Tag::String(v.into())),
+                ("salmon", _) => more.put("type", Tag::String(v.into())),
+                ("wolf", "sound_variant") => more.put("sound_variant", Tag::String(v.into())),
+                ("parrot" | "llama" | "axolotl", _) => more.put("Variant", Tag::Int(at(crate::mob_ai::variants(kind)))),
+                ("horse", _) => more.put("Variant", Tag::Int(at(&["white", "creamy", "chestnut", "brown", "black", "gray", "dark_brown"]))),
+                ("rabbit", _) => {
+                    let n = if v == "evil" { 99 } else { at(&["brown", "white", "black", "white_splotched", "gold", "salt"]) };
+                    more.put("RabbitType", Tag::Int(n))
+                }
+                ("tropical_fish" | "villager", _) => continue,
+                _ => more.put("variant", Tag::String(v.into())),
+            };
+        }
+        let op = by.and_then(|e| g.players.get(&e)).is_some_and(|p| g.is_op(&p.username));
+        if egg_kind(s).as_deref() == Some(view.type_name) && (op || !matches!(view.type_name, "falling_block" | "command_block_minecart" | "spawner_minecart")) {
+            if let Some(Tag::Compound(d)) = super::traits::get(s, "entity_data").as_deref() {
+                super::nbt::merge_into(&mut more, d);
+            }
+        }
+        ["id", "UUID"].iter().for_each(|k| {
+            more.remove(k);
+        });
+        if more.is_empty() {
+            return;
+        }
+        let mut nbt = g.entity_nbt(&view, false);
+        super::nbt::merge_into(&mut nbt, &more);
+        let _ = self.store_data(g, &super::data_access::Place::Entity(Box::new(view)), nbt);
+    }
+
     /// Give the block at `pos` the block entity described by `nbt`.
     pub(crate) fn set_block_entity(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos, nbt: &Compound) -> bool {
         let st = g.world_for_mut(dim).get_block(pos);
@@ -165,6 +301,21 @@ impl TenantRuntime {
         };
         if food {
             g.campfires.insert((dim, pos));
+        }
+        if atomic_world::overlay::listens(st) {
+            g.forget_deafened();
+            g.sculk.ears.remove(&(dim, pos));
+            g.sculk.spreading.remove(&(dim, pos));
+            if let Some(e) = nbt.get("listener").and_then(Tag::as_compound).map(super::sculk::ears_from).filter(|e| !e.idle()) {
+                g.sculk.ears.insert((dim, pos), e);
+            }
+            let l = super::sculk::cursors_from(nbt.get("cursors"));
+            if !l.is_empty() {
+                g.sculk.spreading.insert((dim, pos), l);
+            }
+            if let Some(n) = nbt.get("last_vibration_frequency").and_then(Tag::as_f64) {
+                g.world_for_mut(dim).container_signals.insert(pos, n as u8);
+            }
         }
         g.survival_dirty = true;
         let interner = self.interner.clone();

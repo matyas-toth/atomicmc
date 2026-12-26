@@ -379,23 +379,34 @@ impl TenantRuntime {
     pub(crate) fn spawn_child_from_breeding(&self, g: &mut TenantInner, a: i32, b: i32) {
         let (Some(i), Some(j)) = (index_of(g, a), index_of(g, b)) else { return };
         let m = &g.mobs[i];
-        let (kind, dim, p, color) = (m.entity_type_id, m.dimension, [m.x, m.y, m.z], m.color);
-        let mut baby = WorldMob::new(self.alloc_entity_id(), Uuid::new_v4(), kind, dim, p[0], p[1], p[2]);
+        let mut baby = WorldMob::new(self.alloc_entity_id(), Uuid::new_v4(), m.entity_type_id, m.dimension, m.x, m.y, m.z);
         baby.age = -24000;
         baby.is_baby = true;
-        baby.color = color;
+        baby.color = m.color;
         if let MobExtra::Tamed { owner_eid } = m.extra {
             baby.extra = MobExtra::Tamed { owner_eid };
             baby.owner_uuid = m.owner_uuid;
         }
+        super::beasts::damage_of_age(&mut baby);
+        super::beasts::takes_after(&mut baby, &g.mobs[i], &g.mobs[j]);
+        self.bred(g, a, b, Some(baby));
+    }
+
+    /// `Animal.finalizeSpawnChildFromBreeding`
+    pub(crate) fn bred(&self, g: &mut TenantInner, a: i32, b: i32, baby: Option<WorldMob>) {
+        let (Some(i), Some(j)) = (index_of(g, a), index_of(g, b)) else { return };
+        let m = &g.mobs[i];
+        let (dim, p) = (m.dimension, [m.x, m.y, m.z]);
         // The one who fed either of them had a hand in it.
         let feeder = [i, j].iter().find_map(|k| g.mobs[*k].keep.as_ref()?.love_cause);
         for k in [i, j] {
             g.mobs[k].age = 6000;
             g.mobs[k].love_ticks = 0;
         }
-        let child = crate::vanilla::advancements::mob_subject(&baby);
-        self.add_mob(g, baby);
+        let child = baby.as_ref().map(crate::vanilla::advancements::mob_subject);
+        if let Some(baby) = baby {
+            self.add_mob(g, baby);
+        }
         let feeder = feeder.and_then(|u| g.players.values().find(|p| p.uuid == u)).map(|p| p.entity_id);
         if let Some(p) = feeder {
             self.award_custom(g, p, "animals_bred", 1);
@@ -404,7 +415,8 @@ impl TenantRuntime {
             use crate::vanilla::advancements::about;
             self.criterion(g, p, "bred_animals", &|g, w, me| {
                 let is = |k: &str, s| about(g, &w[k], s, me.pos);
-                is("child", &child) && (is("parent", &x) && is("partner", &y) || is("parent", &y) && is("partner", &x))
+                child.as_ref().map_or(w["child"].is_null(), |c| is("child", c))
+                    && (is("parent", &x) && is("partner", &y) || is("parent", &y) && is("partner", &x))
             });
         }
         g.to_watchers(a, encode_entity_event(a, 18, self.compression()));

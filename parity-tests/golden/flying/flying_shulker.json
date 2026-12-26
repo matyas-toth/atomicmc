@@ -1,0 +1,47 @@
+{
+  "category": "flying",
+  "checks": {
+    "armor": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.value.get.success(attribute.name.armor, entity.minecraft.shulker, 0.0)"
+      ]
+    },
+    "armor_closed": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.value.get.success(attribute.name.armor, entity.minecraft.shulker, 20.0)"
+      ]
+    },
+    "closes": {
+      "kind": "exact",
+      "value": true
+    },
+    "peek": {
+      "kind": "exact",
+      "value": "100b)"
+    },
+    "shoots": {
+      "kind": "exact",
+      "value": true
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.shulker.open",
+        "entity.shulker.shoot"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "a8a318d4d3b815db60b016fc9e3fcd463ae785bba42c55f695c79489dd685ff8",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.548809+00:00",
+  "scenario_id": "flying_shulker",
+  "scenario_sha256": "11463941268aa060d4f1256700a6938c04e2a1a26552412304c62a3ab4a40a52",
+  "schema_version": 1
+}

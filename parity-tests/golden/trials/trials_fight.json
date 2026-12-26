@@ -1,0 +1,88 @@
+{
+  "category": "trials",
+  "checks": {
+    "again": {
+      "kind": "exact",
+      "value": true
+    },
+    "data": {
+      "kind": "exact",
+      "value": "command.unknown.argument\n... 163 120 0 command.context.here"
+    },
+    "ejects": {
+      "kind": "exact",
+      "value": true
+    },
+    "flames": {
+      "kind": "exact",
+      "value": [
+        "(3011, 0)",
+        "(3012, 0)"
+      ]
+    },
+    "items": {
+      "kind": "exact",
+      "value": true
+    },
+    "kept": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.zombie, 1b)"
+    },
+    "last": {
+      "kind": "exact",
+      "value": true
+    },
+    "no_more": {
+      "kind": "exact",
+      "value": [
+        2,
+        2
+      ]
+    },
+    "over": {
+      "kind": "exact",
+      "value": true
+    },
+    "rests": {
+      "kind": "exact",
+      "value": true
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        [
+          "(3014, 0)"
+        ],
+        [
+          "block.trial_spawner.close_shutter",
+          "block.trial_spawner.open_shutter"
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "told": {
+      "kind": "exact",
+      "value": [
+        "(3013, 1)"
+      ]
+    },
+    "two": {
+      "kind": "exact",
+      "value": true
+    },
+    "wakes": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "f8ec41582dbc1da5e0144beea1ac6fa3c39731369e2c6ce377f255bcba9f7fce",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T09:28:19.185009+00:00",
+  "scenario_id": "trials_fight",
+  "scenario_sha256": "74c4328cc04ba1c73cf451d037cd3ccc1dafa83719530c5ccacbc23294497500",
+  "schema_version": 1
+}

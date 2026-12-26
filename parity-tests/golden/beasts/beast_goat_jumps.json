@@ -1,0 +1,39 @@
+{
+  "category": "beasts",
+  "checks": {
+    "health": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.goat, 10.0f)"
+    },
+    "jumps": {
+      "kind": "exact",
+      "value": true
+    },
+    "poses": {
+      "kind": "exact",
+      "value": [
+        0,
+        6
+      ]
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "waits": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "3f593b56828c6bf8dd8a0f3d3dc2d54ebdf6d55420678c99e355d8eefb3f66df",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.441191+00:00",
+  "scenario_id": "beast_goat_jumps",
+  "scenario_sha256": "7dd4ff33c66672796f819791f8be62ad92a452da4310b547294a1658c0f80c4d",
+  "schema_version": 1
+}

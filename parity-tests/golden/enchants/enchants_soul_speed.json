@@ -1,0 +1,88 @@
+{
+  "category": "enchants",
+  "checks": {
+    "bare_efficiency": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.value.get.success(attribute.name.movement_efficiency, OracleA, 0.0)"
+      ]
+    },
+    "bare_speed": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.value.get.success(attribute.name.movement_speed, OracleA, 0.10000000149011612)"
+      ]
+    },
+    "off_efficiency": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.value.get.success(attribute.name.movement_efficiency, OracleA, 0.0)"
+      ]
+    },
+    "off_speed": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.value.get.success(attribute.name.movement_speed, OracleA, 0.10000000149011612)"
+      ]
+    },
+    "off_up_efficiency": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.value.get.success(attribute.name.movement_efficiency, OracleA, 0.0)"
+      ]
+    },
+    "off_up_speed": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.value.get.success(attribute.name.movement_speed, OracleA, 0.10000000149011612)"
+      ]
+    },
+    "on_again_efficiency": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.value.get.success(attribute.name.movement_efficiency, OracleA, 1.0)"
+      ]
+    },
+    "on_again_speed": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.value.get.success(attribute.name.movement_speed, OracleA, 0.1614999994635582)"
+      ]
+    },
+    "on_efficiency": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.value.get.success(attribute.name.movement_efficiency, OracleA, 1.0)"
+      ]
+    },
+    "on_speed": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.value.get.success(attribute.name.movement_speed, OracleA, 0.1614999994635582)"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "up_efficiency": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.value.get.success(attribute.name.movement_efficiency, OracleA, 1.0)"
+      ]
+    },
+    "up_speed": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.value.get.success(attribute.name.movement_speed, OracleA, 0.1614999994635582)"
+      ]
+    }
+  },
+  "content_sha256": "3cc1ae83245d7a2e3583296965f720dae03c02b8c815437fca1e8e3adb9fc61f",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T09:44:40.017197+00:00",
+  "scenario_id": "enchants_soul_speed",
+  "scenario_sha256": "8295832e851f51f71a8837cfcc426b4ec4bcfdee0a4d2d2d7f8c5188cbd10409",
+  "schema_version": 1
+}

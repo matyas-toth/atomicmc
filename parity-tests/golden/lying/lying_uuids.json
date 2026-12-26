@@ -1,0 +1,98 @@
+{
+  "category": "lying",
+  "checks": {
+    "armor_stand": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.summon.success(entity.minecraft.armor_stand)"
+        ],
+        [
+          "commands.data.entity.query(entity.minecraft.armor_stand, [I; 11, 22, 33, 44])"
+        ],
+        [
+          "commands.summon.failed.uuid"
+        ]
+      ]
+    },
+    "arrow": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.summon.success(entity.minecraft.arrow)"
+        ],
+        [
+          "commands.data.entity.query(entity.minecraft.arrow, [I; 11, 22, 33, 44])"
+        ],
+        [
+          "commands.summon.failed.uuid"
+        ]
+      ]
+    },
+    "cow": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.summon.success(entity.minecraft.cow)"
+        ],
+        [
+          "commands.data.entity.query(entity.minecraft.cow, [I; 11, 22, 33, 44])"
+        ],
+        [
+          "commands.summon.failed.uuid"
+        ]
+      ]
+    },
+    "item": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.summon.success(block.minecraft.stone)"
+        ],
+        [
+          "commands.data.entity.query(block.minecraft.stone, [I; 11, 22, 33, 44])"
+        ],
+        [
+          "commands.summon.failed.uuid"
+        ]
+      ]
+    },
+    "oak_boat": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.summon.success(entity.minecraft.oak_boat)"
+        ],
+        [
+          "commands.data.entity.query(entity.minecraft.oak_boat, [I; 11, 22, 33, 44])"
+        ],
+        [
+          "commands.summon.failed.uuid"
+        ]
+      ]
+    },
+    "rider": {
+      "kind": "exact",
+      "value": [
+        "commands.summon.success(entity.minecraft.cow)"
+      ]
+    },
+    "rider_again": {
+      "kind": "exact",
+      "value": [
+        "commands.summon.failed.uuid"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "02680540148c8920be1c296a824673cfc9ccafd022ebd4d1774bb17afb737e3a",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.499477+00:00",
+  "scenario_id": "lying_uuids",
+  "scenario_sha256": "ab6dfae3ab1bb23b50881ba40e995a8a111bff04d0f8456a4949c26b4fd480f8",
+  "schema_version": 1
+}

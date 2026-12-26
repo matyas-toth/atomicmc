@@ -1,0 +1,32 @@
+{
+  "category": "beasts",
+  "checks": {
+    "child": {
+      "kind": "exact",
+      "value": true
+    },
+    "item": {
+      "kind": "exact",
+      "value": "argument.entity.notfound.entity"
+    },
+    "there": {
+      "kind": "exact",
+      "value": [
+        3,
+        0,
+        true
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "81d90a313c19856a88c71db7913651b59484bee34e3c8e0bb8fcbf62459ed96c",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.433179+00:00",
+  "scenario_id": "beast_camel_breeds",
+  "scenario_sha256": "26a8a62a41eab0bf89b9882d08c0c13acdb551be7cfbd6adb60524a66faab573",
+  "schema_version": 1
+}

@@ -1,0 +1,34 @@
+{
+  "category": "components",
+  "checks": {
+    "held": {
+      "kind": "exact",
+      "value": "2"
+    },
+    "jukebox": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {id: \"minecraft:stick\", count: 1, components: {\"minecraft:jukebox_playable\": \"minecraft:cat\"}})"
+      ]
+    },
+    "no_disc": {
+      "kind": "exact",
+      "value": "minecraft:jukebox[has_record=false]"
+    },
+    "playing": {
+      "kind": "exact",
+      "value": "minecraft:jukebox[has_record=true]"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "5cacf1824be400eb4709be5d39c0c9ce40a4f997352c3ab830da0a42d3d05d81",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:56:09.634812+00:00",
+  "scenario_id": "components_plays",
+  "scenario_sha256": "0bc6b6bf3b73a6d302a8149810bfed8d0d9720af54b892f56fdd23479a5c07dd",
+  "schema_version": 1
+}

@@ -1,0 +1,34 @@
+{
+  "category": "sculk",
+  "checks": {
+    "gone": {
+      "kind": "exact",
+      "value": [
+        "false",
+        [
+          "block.tripwire.click_off"
+        ]
+      ]
+    },
+    "there": {
+      "kind": "exact",
+      "value": [
+        "true",
+        [
+          "block.tripwire.click_on"
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "684ebf5d91a4a04d09d5ae0288b47cc7283a02c0aec76a105785cf013b0dc2d0",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T05:29:18.665803+00:00",
+  "scenario_id": "touch_tripwire_item",
+  "scenario_sha256": "dc1b76dfab2f35e2f844e778d6d739c460a3c3c64ebb6ecc012de488f314af43",
+  "schema_version": 1
+}

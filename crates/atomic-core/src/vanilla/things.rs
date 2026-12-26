@@ -89,24 +89,36 @@ impl Data<'_> {
 }
 
 /// `PotionContents.getColor` of `potion_contents` as NBT.
-fn contents_color(t: Option<&Tag>) -> Option<i32> {
+pub fn contents_color(t: Option<&Tag>) -> Option<i32> {
     let c = t.and_then(Tag::as_compound)?;
     if let Some(v) = c.get("custom_color").and_then(Tag::as_f64) {
-        return Some(v as i32);
+        return Some(0xFF00_0000u32 as i32 | v as i32);
     }
-    let name = c.get("potion").and_then(Tag::as_str)?.trim_start_matches("minecraft:");
-    potion_color(atomic_data::POTIONS.iter().find(|p| p.name == name)?.id)
+    mixed(super::clouds::doses(c, 1.0).into_iter().filter(|d| d.flags & crate::combat::effect_flag::VISIBLE != 0).map(|d| (d.effect_id, d.amplifier)))
 }
 
 /// The mixed colour of the effects of a potion.
 pub fn potion_color(potion: u8) -> Option<i32> {
     let p = atomic_data::POTIONS.iter().find(|p| p.id == potion)?;
     let l = &atomic_data::POTION_EFFECTS[p.effect_start as usize..p.effect_start as usize + p.effect_len as usize];
+    mixed(l.iter().map(|e| (e.effect_id, e.amplifier)))
+}
+
+/// `Arrow.updateColor`: the colour of the potion of an item, if it has any.
+pub fn item_color(s: &atomic_protocol::items::ItemStack) -> Option<i32> {
+    match s.component("potion_contents") {
+        Some(_) => Some(contents_color(Some(&Tag::Compound(super::clouds::contents_of(s)))).unwrap_or(NO_POTION)),
+        None => s.potion().map(|p| potion_color(p).unwrap_or(NO_POTION)),
+    }
+}
+
+/// `PotionContents.getColorOptional`
+fn mixed(l: impl Iterator<Item = (u8, u8)>) -> Option<i32> {
     let mut sum = [0i32; 3];
     let mut n = 0;
-    for e in l {
-        let c = atomic_data::STATUS_EFFECTS.iter().find(|d| d.id == e.effect_id).map_or(0, |d| d.color) as i32;
-        let k = e.amplifier as i32 + 1;
+    for (id, amplifier) in l {
+        let c = atomic_data::STATUS_EFFECTS.iter().find(|d| d.id == id).map_or(0, |d| d.color) as i32;
+        let k = amplifier as i32 + 1;
         for (i, s) in sum.iter_mut().enumerate() {
             *s += k * (c >> (16 - 8 * i) & 255);
         }
@@ -168,9 +180,14 @@ pub fn thing_data(kind: &str, n: Option<&Compound>) -> Vec<(u8, Vec<u8>)> {
             d.float(8, "Radius", 3.0);
             d.bool(9, d.num("Age", 0.0) < d.num("WaitTime", 20.0), false);
             let c = contents_color(d.get("potion_contents")).unwrap_or(NO_POTION);
-            d.put(10, PARTICLE, |w| {
-                w.write_varint(super::cmd_admin::particle_id("entity_effect").unwrap_or(0));
-                w.write_i32(c);
+            let own = d.get("custom_particle").and_then(Tag::as_compound).and_then(|c| c.get("type")).and_then(Tag::as_str);
+            let own = own.and_then(|n| super::cmd_admin::particle_id(n.trim_start_matches("minecraft:")));
+            d.put(10, PARTICLE, |w| match own {
+                Some(p) => w.write_varint(p),
+                None => {
+                    w.write_varint(super::cmd_admin::particle_id("entity_effect").unwrap_or(0));
+                    w.write_i32(c);
+                }
             });
         }
         "end_crystal" => {
@@ -336,25 +353,9 @@ impl TenantRuntime {
                 "lightning_bolt" => self.tick_lightning(g, i, interner),
                 "evoker_fangs" => self.tick_fangs(g, i, interner),
                 "fishing_bobber" => self.tick_hook(g, i),
-                "area_effect_cloud" => {
-                    let e = &mut g.generic_entities[i];
-                    let age = e.value("Age") as i32 + 1;
-                    e.nbt_mut().put("Age", Tag::Int(age));
-                    e.value("Duration") < 0.0 || (age as f64) < e.value("WaitTime") + e.value("Duration")
-                }
+                "area_effect_cloud" => self.tick_cloud(g, i, interner),
                 "eye_of_ender" => self.tick_eye(g, i),
-                "ominous_item_spawner" => {
-                    let e = &mut g.generic_entities[i];
-                    e.age += 1;
-                    (e.age as f64) < e.value("spawn_item_after_ticks")
-                }
-                "dragon_fireball" | "breeze_wind_charge" | "llama_spit" | "shulker_bullet" => {
-                    let n = g.generic_entities[i].nbt_mut();
-                    if n.get("HasBeenShot").is_none() {
-                        n.put("HasBeenShot", Tag::Byte(1)).put("LeftOwner", Tag::Byte(1));
-                    }
-                    true
-                }
+                "ominous_item_spawner" => self.tick_ominous_item(g, i),
                 "item_frame" | "glow_item_frame" | "painting" | "leash_knot" => {
                 let e = &mut g.generic_entities[i];
                 e.age += 1;
@@ -562,7 +563,7 @@ impl TenantRuntime {
         (e.x, e.y, e.z, e.vel) = (p[0], p[1], p[2], v);
         // Projectile.updateRotation
         let h = (v[0] * v[0] + v[2] * v[2]).sqrt();
-        let want = [v[0].atan2(v[2]).to_degrees() as f32, v[1].atan2(h).to_degrees() as f32];
+        let want = [crate::mob::atan2(v[0], v[2]).to_degrees() as f32, crate::mob::atan2(v[1], h).to_degrees() as f32];
         let turn = |a: f32, b: f32| {
             let mut a = a;
             while b - a < -180.0 {

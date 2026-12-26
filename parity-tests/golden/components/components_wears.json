@@ -1,0 +1,51 @@
+{
+  "category": "components",
+  "checks": {
+    "armor": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.value.get.success(attribute.name.armor, OracleA, 4.0)"
+      ]
+    },
+    "head": {
+      "kind": "exact",
+      "value": "{components: {\"minecraft:attribute_modifiers\": [{amount: 4.0d, id: \"a:b\", operation: \"add_value\", slot: \"head\", type: \"minecraft:armor\"}], \"minecraft:equippable\": {equip_sound: \"minecraft:item.armor.equip_iron\", slot: \"head\"}}, count: 1, id: \"minecraft:stick\"}"
+    },
+    "held": {
+      "kind": "exact",
+      "value": "{components: {\"minecraft:attribute_modifiers\": [{amount: 4.0d, id: \"a:b\", operation: \"add_value\", slot: \"head\", type: \"minecraft:armor\"}], \"minecraft:equippable\": {equip_sound: \"minecraft:item.armor.equip_iron\", slot: \"head\"}}, count: 2, id: \"minecraft:stick\"}"
+    },
+    "no_boots": {
+      "kind": "exact",
+      "value": "\"minecraft:iron_boots\""
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "item.armor.equip_iron"
+      ]
+    },
+    "stays": {
+      "kind": "exact",
+      "value": "arguments.nbtpath.nothing_found(equipment.head.components"
+    },
+    "swapped": {
+      "kind": "exact",
+      "value": [
+        "\"minecraft:stick\"",
+        "\"minecraft:iron_helmet\""
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "21764068484c6ff4bcb082101aee157065f32b93a1d10c8927580f0f55395768",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:56:09.631814+00:00",
+  "scenario_id": "components_wears",
+  "scenario_sha256": "75c9b7786aa27358d472fa2b99712f928c985dbdd09d8fc5c13847a0f07257c4",
+  "schema_version": 1
+}

@@ -726,7 +726,8 @@ fn dispatch_play_packet(
             tenant.handle_container_close(entity_id);
         }
         play_sb::SET_CREATIVE_MODE_SLOT => {
-            if let Ok((slot, item)) = decode_set_creative_slot(payload) {
+            let mut r = PacketReader::new(payload);
+            if let Some((slot, item)) = r.read_i16().ok().and_then(|s| Some((s, crate::vanilla::components_in::untrusted(&mut r)?))) {
                 tenant.handle_set_creative_slot(entity_id, slot, item);
             }
         }

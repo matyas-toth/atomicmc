@@ -1,6 +1,7 @@
 //! What mobs sound like: idle, when hurt, dying and walking (`getAmbientSound` and its siblings of
 //! every entity class).
 
+use atomic_world::sculk::Event;
 use super::special::Special;
 use super::{Cx, Rng};
 use crate::mob_ai::{MobExtra, WorldMob};
@@ -63,6 +64,12 @@ pub fn sound(m: &WorldMob, kind: Kind, r: &mut Rng, bright: bool, trading: bool)
             };
             Some(format!("entity.{w}.{x}"))
         }
+        ("warden", Kind::Ambient) => match super::warden::active_anger(m) {
+            _ if matches!(super::warden::pose(m), 11 | super::warden::EMERGING | super::warden::DIGGING) => None,
+            80.. => s("angry"),
+            40.. => s("agitated"),
+            _ => s("ambient"),
+        },
         ("bat", Kind::Ambient) if matches!(ai.map(|a| &a.special), Some(Special::Bat { resting: true, .. })) && r.int(4) != 0 => None,
         ("bee" | "tadpole" | "creeper" | "slime" | "magma_cube" | "iron_golem" | "pufferfish", Kind::Ambient) => None,
         ("cat", Kind::Ambient) => match tame {
@@ -88,11 +95,16 @@ pub fn sound(m: &WorldMob, kind: Kind, r: &mut Rng, bright: bool, trading: bool)
         }
         ("axolotl", Kind::Ambient) => s(if wet { "idle_water" } else { "idle_air" }),
         ("skeleton_horse", Kind::Ambient) if ai.is_some_and(|a| a.eye_in_water) => s("ambient_water"),
+        ("sniffer", Kind::Ambient) if super::beasts::state(m).is_some_and(|x| matches!(x.state, 4 | 5)) => None,
         ("sniffer", Kind::Ambient) => s("idle"),
+        ("armadillo", Kind::Ambient) if super::beasts::scared(m) => None,
+        ("armadillo", Kind::Hurt) if super::beasts::scared(m) => s("hurt_reduced"),
+        ("goat", _) if super::beasts::screams(m) => s(&format!("screaming.{what}")),
         ("breeze", Kind::Ambient) => s(if grounded { "idle_ground" } else { "idle_air" }),
         ("enderman", Kind::Ambient) if matches!(ai.map(|a| &a.special), Some(Special::Enderman { stared: true, .. })) => s("scream"),
         ("slime" | "magma_cube", _) if tiny => s(&format!("{what}_small")),
-        ("zoglin" | "zombified_piglin" | "hoglin" | "piglin", Kind::Ambient) if angry => s("angry"),
+        ("hoglin" | "piglin", Kind::Ambient) => Some(super::piglins::voice(m, false).to_string()),
+        ("zoglin" | "zombified_piglin", Kind::Ambient) if angry => s("angry"),
         ("villager", Kind::Ambient) if m.sleeping().is_some() => None,
         ("villager" | "wandering_trader", Kind::Ambient) if trading => s("trade"),
         ("ender_dragon", Kind::Death) => None,
@@ -121,7 +133,7 @@ pub fn interval(name: &str, category: atomic_data::MobCategory) -> i16 {
 }
 
 /// `getSoundVolume`
-fn volume(m: &WorldMob) -> f32 {
+pub fn volume(m: &WorldMob) -> f32 {
     match m.def().name {
         "bat" => 0.1,
         "cow" | "mooshroom" | "bee" | "squid" | "glow_squid" | "allay" | "wolf" => 0.4,
@@ -194,7 +206,7 @@ pub fn ambient(c: &mut Cx) {
     c.aim().ambient_time = n;
     let name = c.name();
     let has_target = c.ai().target.is_some();
-    if name == "breeze" && has_target && c.ai().on_ground || matches!(name, "piglin" | "piglin_brute") && has_target {
+    if name == "breeze" && has_target && c.ai().on_ground || matches!(name, "piglin" | "piglin_brute") && c.br().active != super::brain::Activity::Idle {
         return;
     }
     let i = c.i;
@@ -231,10 +243,11 @@ fn step(m: &WorldMob, st: u16, lava: bool) -> Option<(String, f32, f32)> {
 /// `Entity.applyMovementEmissionAndPlaySound` after a move of `d`.
 pub fn steps(c: &mut Cx, d: [f64; 3], legacy: BlockPos, below: BlockPos) {
     let name = c.name();
-    // Only events, no sounds
-    if matches!(name, "bat" | "squid" | "glow_squid" | "breeze" | "endermite" | "guardian" | "elder_guardian" | "shulker" | "silverfish") {
+    if name == "shulker" {
         return;
     }
+    // Only events, no sounds
+    let mute = matches!(name, "bat" | "squid" | "glow_squid" | "breeze" | "endermite" | "guardian" | "elder_guardian" | "silverfish");
     let under = c.state(below);
     let climbs = tagged(under, "climbable") || atomic_data::block_def_for_state(under).name == "powder_snow";
     let k = 0.6f32 as f64;
@@ -253,8 +266,10 @@ pub fn steps(c: &mut Cx, d: [f64; 3], legacy: BlockPos, below: BlockPos) {
     }
     let a = c.aim();
     a.next_step = a.move_dist.trunc() + 1.0;
+    let (dim, at, id) = (c.dim, c.pos(), c.id);
+    c.g.game_event(dim, if steps { Event::Step } else { Event::Swim }, at, id, if steps { under } else { 0 });
     let quiet = c.m().ext.as_ref().is_some_and(|e| e.silent);
-    if quiet {
+    if quiet || mute {
         return;
     }
     if !steps {

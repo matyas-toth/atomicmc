@@ -1,0 +1,24 @@
+{
+  "category": "beasts",
+  "checks": {
+    "follows": {
+      "kind": "exact",
+      "value": true
+    },
+    "size": {
+      "kind": "exact",
+      "value": 1
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "403a1895b4e55aae4781c1a029cc4c1c32978acf145237dd48c05ebc80551184",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.440191+00:00",
+  "scenario_id": "beast_camel_child",
+  "scenario_sha256": "a541e9778eac3002459597c43ea1380dd6db504ad408215d6893a0bdea2ccd95",
+  "schema_version": 1
+}

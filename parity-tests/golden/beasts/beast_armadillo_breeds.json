@@ -1,0 +1,32 @@
+{
+  "category": "beasts",
+  "checks": {
+    "child": {
+      "kind": "exact",
+      "value": true
+    },
+    "item": {
+      "kind": "exact",
+      "value": "argument.entity.notfound.entity"
+    },
+    "there": {
+      "kind": "exact",
+      "value": [
+        3,
+        0,
+        true
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "81d90a313c19856a88c71db7913651b59484bee34e3c8e0bb8fcbf62459ed96c",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.436182+00:00",
+  "scenario_id": "beast_armadillo_breeds",
+  "scenario_sha256": "d43b9c13672828af96bddf76c85c475141025c44c5c0a4ef806853f06d2ec73d",
+  "schema_version": 1
+}

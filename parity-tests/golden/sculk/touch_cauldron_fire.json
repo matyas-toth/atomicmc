@@ -1,0 +1,20 @@
+{
+  "category": "sculk",
+  "checks": {
+    "block": {
+      "kind": "exact",
+      "value": "water_cauldron[level=2]"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "06a2a5549bcb8aed4a448ec7138c89b8275734ea7432834c738be302ab60b249",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T05:29:18.676253+00:00",
+  "scenario_id": "touch_cauldron_fire",
+  "scenario_sha256": "8a096b13d5cd6b89933b82256717ba37f795241366b28e3f915e517446e8b34b",
+  "schema_version": 1
+}

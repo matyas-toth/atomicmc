@@ -1,7 +1,7 @@
 //! Data-Driven Vanilla Minecraft 1.21.8 Survival Combat, Status Effects (39 effects),
 //! Enchantment Math (42 enchantments), Armor/EPF Reduction, 10-Tick I-Frames, Hunger & XP.
 
-use atomic_data::{damage_flags, item_flags, CONSUME_EFFECTS, POTIONS, POTION_EFFECTS};
+use atomic_data::damage_flags;
 use atomic_protocol::items::ItemStack;
 
 /// Official MC 1.21.8 status effect registry IDs (matched to `atomic_data::STATUS_EFFECTS`).
@@ -35,6 +35,7 @@ pub mod effect_id {
     pub const DOLPHINS_GRACE: u8 = 29;
     pub const HERO_OF_THE_VILLAGE: u8 = 31;
     pub const SLOW_FALLING: u8 = 27;
+    pub const DARKNESS: u8 = 32;
 }
 
 /// `MobEffectInstance` display flags.
@@ -330,47 +331,13 @@ pub fn apply_armor_reduction(damage: f32, armor_points: f32, toughness: f32) -> 
     damage * (1.0 - protection / 25.0)
 }
 
-/// Compute vanilla melee weapon enchantment bonuses:
-/// `(extra_damage, extra_knockback_levels, fire_aspect_ticks, looting_level)`.
-pub fn weapon_enchant_bonuses(
-    held: ItemStack,
-    target_undead: bool,
-    target_arthropod: bool,
-) -> (f32, u8, u16, u8) {
-    if held.is_empty() || held.enchant_bits == 0 {
-        return (0.0, 0, 0, 0);
-    }
-    let mut bonus_dmg = 0.0f32;
-    let sharp = held.enchant_level_by_name("sharpness");
-    if sharp > 0 {
-        bonus_dmg += 0.5 * (sharp as f32) + 0.5;
-    }
-    if target_undead {
-        let smite = held.enchant_level_by_name("smite");
-        if smite > 0 {
-            bonus_dmg += 2.5 * (smite as f32);
-        }
-    }
-    if target_arthropod {
-        let bane = held.enchant_level_by_name("bane_of_arthropods");
-        if bane > 0 {
-            bonus_dmg += 2.5 * (bane as f32);
-        }
-    }
-    let kb = held.enchant_level_by_name("knockback");
-    let fire = held.enchant_level_by_name("fire_aspect") as u16 * 80;
-    let looting = held.enchant_level_by_name("looting");
-    (bonus_dmg, kb, fire, looting)
-}
-
-/// Compute vanilla armor EPF damage multiplier (`0.2..=1.0`) and Thorns reflect damage.
-pub fn armor_enchant_mitigation(armor: &[ItemStack; 4], dmg_flags: u32) -> (f32, f32) {
+/// Compute vanilla armor EPF damage multiplier (`0.2..=1.0`).
+pub fn armor_enchant_mitigation(armor: &[ItemStack; 4], dmg_flags: u32) -> f32 {
     // Every one of them asks for damage that does not bypass invulnerability.
     if dmg_flags & (damage_flags::BYPASSES_ENCHANTMENTS | damage_flags::BYPASSES_INVULNERABILITY) != 0 {
-        return (1.0, 0.0);
+        return 1.0;
     }
     let mut epf = 0u32;
-    let mut thorns_lvl = 0u32;
     for &piece in armor {
         if piece.is_empty() || piece.enchant_bits == 0 {
             continue;
@@ -388,16 +355,9 @@ pub fn armor_enchant_mitigation(armor: &[ItemStack; 4], dmg_flags: u32) -> (f32,
         if (dmg_flags & damage_flags::IS_FALL) != 0 {
             epf += piece.enchant_level_by_name("feather_falling") as u32 * 3;
         }
-        thorns_lvl += piece.enchant_level_by_name("thorns") as u32;
     }
     let capped_epf = epf.min(20) as f32;
-    let mult = 1.0 - capped_epf / 25.0;
-    let thorns_dmg = if thorns_lvl > 0 {
-        (thorns_lvl.min(4) as f32) * 1.0
-    } else {
-        0.0
-    };
-    (mult, thorns_dmg)
+    1.0 - capped_epf / 25.0
 }
 
 impl PlayerVitals {
@@ -433,52 +393,16 @@ impl PlayerVitals {
         self.effects.level(effect_id::HASTE)
     }
 
-    /// Apply a status effect (including instantaneous effects like Instant Health / Instant Damage).
     pub fn apply_status_effect(&mut self, id: u8, amplifier: u8, duration_ticks: i32) {
-        match id {
-            effect_id::INSTANT_HEALTH => {
-                let heal = (4 << amplifier.min(4)) as f32;
-                self.health = (self.health + heal).min(20.0);
-            }
-            effect_id::INSTANT_DAMAGE => {
-                let dmg = (6 << amplifier.min(4)) as f32;
-                self.health = (self.health - dmg).max(0.0);
-                if self.health <= 0.0 {
-                    self.is_dead = true;
-                }
-            }
-            effect_id::ABSORPTION => {
-                let amt = 4.0 * (amplifier.saturating_add(1) as f32);
-                self.absorption = self.absorption.max(amt);
-                self.effects.add(id, amplifier, duration_ticks);
-            }
-            _ => {
-                self.effects.add(id, amplifier, duration_ticks);
-            }
-        }
+        self.receive(ActiveEffect { effect_id: id, amplifier, duration_ticks, flags: effect_flag::SHOWN });
     }
 
-    /// Apply all effects from a brewed potion ID (`atomic_data::POTIONS`).
-    pub fn drink_potion(&mut self, potion_id: u8) -> bool {
-        let Some(pdef) = POTIONS.get(potion_id as usize) else {
-            return false;
-        };
-        let s = pdef.effect_start as usize;
-        let e = (s + pdef.effect_len as usize).min(POTION_EFFECTS.len());
-        for pe in &POTION_EFFECTS[s..e] {
-            self.apply_status_effect(pe.effect_id, pe.amplifier, pe.duration_ticks as i32);
+    /// `LivingEntity.addEffect` with `MobEffect.onEffectStarted`
+    pub fn receive(&mut self, e: ActiveEffect) {
+        if e.effect_id == effect_id::ABSORPTION {
+            self.absorption = self.absorption.max(4.0 * (e.amplifier as f32 + 1.0));
         }
-        true
-    }
-
-    /// Trigger Totem of Undying (`item_flags::DEATH_PROTECTION`): save player at 1.0 HP with vanilla buffs!
-    pub fn trigger_totem_of_undying(&mut self) {
-        self.is_dead = false;
-        self.health = 1.0;
-        self.effects.clear();
-        self.apply_status_effect(effect_id::REGENERATION, 1, 900);
-        self.apply_status_effect(effect_id::ABSORPTION, 1, 100);
-        self.apply_status_effect(effect_id::FIRE_RESISTANCE, 0, 800);
+        self.effects.add_effect(e);
     }
 
     /// `ServerPlayer.doTick`: whether the client needs a health packet. Saturation alone is not
@@ -492,39 +416,10 @@ impl PlayerVitals {
         self.exhaustion = (self.exhaustion + amount).min(40.0);
     }
 
-    /// Eat ANY of the official MC 1.21.8 food items from `atomic_data::ITEMS` + trigger `CONSUME_EFFECTS`!
-    pub fn try_eat(&mut self, item_id: i32) -> bool {
-        self.try_eat_with_rng(item_id, 0)
-    }
-
-    pub fn try_eat_with_rng(&mut self, item_id: i32, rng_seed: u64) -> bool {
-        if self.is_dead || item_id <= 0 {
-            return false;
-        }
-        let def = atomic_data::item_def(item_id as u16);
-        if (def.flags & item_flags::FOOD) == 0 {
-            return false;
-        }
-        let always_edible = (def.flags & item_flags::ALWAYS_EAT) != 0;
-        if !always_edible && self.food >= 20 {
-            return false;
-        }
-        self.food = (self.food + def.food_nutrition as i32).min(20);
-        let sat = (def.food_saturation_x10 as f32) * 0.1;
-        self.saturation = (self.saturation + sat).min(self.food as f32);
-
-        // Apply compiled vanilla consume effects (Golden Apple, Enchanted Golden Apple, Rotten Flesh, Spider Eye, etc.)
-        let cs = def.consume_effect_start as usize;
-        let ce = (cs + def.consume_effect_len as usize).min(CONSUME_EFFECTS.len());
-        let mut h = rng_seed.wrapping_mul(6364136223846793005) ^ (item_id as u64);
-        for eff in &CONSUME_EFFECTS[cs..ce] {
-            h = h.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
-            let roll = ((h >> 32) % 1000) as u16;
-            if roll < eff.probability_x1000 {
-                self.apply_status_effect(eff.effect_id, eff.amplifier, eff.duration_ticks as i32);
-            }
-        }
-        true
+    /// `FoodData.eat`
+    pub fn eat(&mut self, nutrition: i32, saturation: f32) {
+        self.food = (self.food + nutrition).clamp(0, 20);
+        self.saturation = (self.saturation + saturation).clamp(0.0, self.food as f32);
     }
 
     pub fn add_xp(&mut self, amount: i32) {
@@ -641,27 +536,4 @@ pub fn knockback_vector(ax: f64, az: f64, vx: f64, vz: f64, sprinting: bool) -> 
     }
     let strength = if sprinting { 0.9 } else { 0.4 };
     (dx * strength, 0.36, dz * strength)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use atomic_protocol::items;
-
-    #[test]
-    fn vanilla_armor_iframes_effects_and_enchantments() {
-        let mut v = PlayerVitals { saturation: 0.0, food: 17, ..PlayerVitals::default() };
-        // Golden Apple applies Regeneration & Absorption via compiled CONSUME_EFFECTS!
-        assert!(v.try_eat(items::GOLDEN_APPLE));
-        assert!(v.effects.has(effect_id::REGENERATION));
-        assert!(v.effects.has(effect_id::ABSORPTION));
-        assert!(v.absorption >= 4.0);
-
-        // Sharpness V + Smite check
-        let mut sword = ItemStack::new(items::DIAMOND_SWORD, 1);
-        let sharp_id = atomic_data::enchantment_by_name("sharpness").unwrap().id;
-        sword.set_enchant(sharp_id, 5);
-        let (extra, _, _, _) = weapon_enchant_bonuses(sword, false, false);
-        assert!((extra - 3.0).abs() < 1e-4);
-    }
 }

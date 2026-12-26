@@ -1,0 +1,31 @@
+{
+  "category": "lying",
+  "checks": {
+    "health": {
+      "kind": "exact",
+      "value": [
+        "3s)",
+        "2s)",
+        "1s)",
+        "gone",
+        "gone",
+        "gone"
+      ]
+    },
+    "lit": {
+      "kind": "exact",
+      "value": "2s)"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "e17ac1cb8394eac7afbc4a6af9a745f3cccee7921b17f760fec4bd5775b2ccb0",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.493575+00:00",
+  "scenario_id": "lying_keeps_burning",
+  "scenario_sha256": "f347793d0403b8fb04b2cdba755409f26d3f99506ffc98646ef0822091ef4438",
+  "schema_version": 1
+}

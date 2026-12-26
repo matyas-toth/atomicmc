@@ -1,0 +1,36 @@
+{
+  "category": "lying",
+  "checks": {
+    "east": {
+      "kind": "exact",
+      "value": true
+    },
+    "only_north": {
+      "kind": "exact",
+      "value": true
+    },
+    "south": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "up": {
+      "kind": "exact",
+      "value": true
+    },
+    "west": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "1d56d83ac5344f7794bb99bfca979a7a6c5be435324da0197fb58cdd772bc7ea",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.495225+00:00",
+  "scenario_id": "lying_gets_out",
+  "scenario_sha256": "b5fdbd30070273321941e86846ba96da06447427da35b320bb6f46c76e004390",
+  "schema_version": 1
+}

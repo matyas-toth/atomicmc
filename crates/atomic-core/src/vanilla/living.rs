@@ -14,6 +14,8 @@ pub struct TickEnv {
     pub max_health: f32,
     /// Eyes in water (and not in a bubble column).
     pub eye_in_water: bool,
+    /// Respiration holds the breath for this tick.
+    pub holds_breath: bool,
     pub max_absorption: f32,
     pub in_water: bool,
     pub in_lava: bool,
@@ -57,6 +59,32 @@ pub fn heal(v: &mut PlayerVitals, amount: f32, max_health: f32) {
     }
 }
 
+/// Arrows and stings stuck in somebody, and when the next one falls out.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Stuck {
+    pub arrows: u8,
+    pub stings: u8,
+    wait: [i16; 2],
+}
+
+impl Stuck {
+    pub fn tick(&mut self) {
+        for (n, w) in [(&mut self.arrows, 0), (&mut self.stings, 1)] {
+            if *n == 0 {
+                continue;
+            }
+            let t = &mut self.wait[w];
+            if *t <= 0 {
+                *t = 20 * (30 - *n as i16);
+            }
+            *t -= 1;
+            if *t <= 0 {
+                *n -= 1;
+            }
+        }
+    }
+}
+
 /// One vanilla player tick. Returns damage to apply (via [`hurt_player`]) in order.
 pub fn tick_player(v: &mut PlayerVitals, env: &TickEnv) -> Vec<DamageRequest> {
     let mut out: Vec<DamageRequest> = Vec::new();
@@ -91,7 +119,9 @@ pub fn tick_player(v: &mut PlayerVitals, env: &TickEnv) -> Vec<DamageRequest> {
     // LivingEntity.baseTick: air supply / drowning.
     let can_breathe = v.effects.has(effect_id::WATER_BREATHING) || env.invulnerable;
     if env.eye_in_water && !can_breathe {
-        v.air_ticks -= 1;
+        if !env.holds_breath {
+            v.air_ticks -= 1;
+        }
         if v.air_ticks == -20 {
             v.air_ticks = 0;
             out.push((2.0, damage_id("drown")));
@@ -204,10 +234,12 @@ pub fn damage_id(name: &str) -> i32 {
 }
 
 /// Inputs to [`hurt_player`] that depend on equipment / attacker.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Default)]
 pub struct HurtCtx {
     pub armor: f32,
     pub toughness: f32,
+    /// How much of the armor the weapon ignores.
+    pub breach: f32,
     /// Sum of enchantment protection points for this damage source (EPF).
     pub enchant_protection: f32,
     pub creative: bool,
@@ -215,8 +247,8 @@ pub struct HurtCtx {
     /// Damage caused by a living, non-player entity (for `when_caused_by_living_non_player`).
     pub by_living_non_player: bool,
     pub has_attacker: bool,
-    /// All of it goes into a shield.
-    pub blocks: bool,
+    /// What a shield does about it (`traits::Guard::against`)
+    pub guard: Vec<(f32, f32)>,
     /// A helmet takes a quarter of what falls on it.
     pub hard_hat: bool,
 }
@@ -242,10 +274,10 @@ pub struct HurtResult {
 }
 
 /// `CombatRules.getDamageAfterAbsorb`
-pub fn damage_after_armor(damage: f32, armor: f32, toughness: f32) -> f32 {
+pub fn damage_after_armor(damage: f32, armor: f32, toughness: f32, breach: f32) -> f32 {
     let f = 2.0 + toughness / 4.0;
     let f1 = (armor - damage / f).clamp(armor * 0.2, 20.0);
-    let f2 = f1 / 25.0;
+    let f2 = (f1 / 25.0 - breach).clamp(0.0, 1.0);
     damage * (1.0 - f2)
 }
 
@@ -306,15 +338,15 @@ pub fn hurt_player(v: &mut PlayerVitals, amount: f32, dtype: i32, ctx: &HurtCtx)
     if ctx.hard_hat {
         d *= 0.75;
     }
-    if ctx.blocks {
-        res.blocked = d;
-        d = 0.0;
+    if !ctx.guard.is_empty() {
+        res.blocked = super::traits::held_back(&ctx.guard, d);
+        d -= res.blocked;
     }
     res.before_armor = d;
     v.last_hurt_damage = amount - (dealt - d);
     res.last = v.last_hurt_damage;
     if tags & tag::BYPASSES_ARMOR == 0 {
-        d = damage_after_armor(d, ctx.armor, ctx.toughness);
+        d = damage_after_armor(d, ctx.armor, ctx.toughness, ctx.breach);
     }
     if tags & tag::BYPASSES_EFFECTS == 0 {
         let res_lvl = v.effects.level(effect_id::RESISTANCE);
@@ -363,6 +395,9 @@ pub fn player_attributes(p: &crate::tenant::ConnectedPlayer) -> Vec<super::attri
     let effs: Vec<(u8, u8)> = p.vitals.effects.list.iter().map(|x| (x.effect_id, x.amplifier)).collect();
     let mut ov = at::with_effect_modifiers(&p.attributes, &effs);
     super::equipment::add_modifiers(&mut ov, &super::equipment::of_player(p));
+    if p.moves.soul > 0 {
+        super::enchants::soul_speed(&mut ov, p.moves.soul);
+    }
     let mut add = |a: u8, id: &str, amount: f64, op: Op| {
         at::get_mut(&mut ov, a).modifiers.push(Modifier { id: format!("minecraft:{id}"), amount, op });
     };

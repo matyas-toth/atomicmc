@@ -1,0 +1,20 @@
+{
+  "category": "wardens",
+  "checks": {
+    "dark": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "9986bf36b26d72b6c15c40775ed9cc1e169f589030fe57a7f8128d1b0933d218",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.411664+00:00",
+  "scenario_id": "warden_scares",
+  "scenario_sha256": "22e568100321485fccffe0990477b10dfc39d22e177c27405ccbf19b68747a8c",
+  "schema_version": 1
+}

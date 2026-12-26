@@ -1,0 +1,28 @@
+{
+  "category": "beasts",
+  "checks": {
+    "calms_down": {
+      "kind": "exact",
+      "value": false
+    },
+    "health": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.armadillo, 7.0f)"
+    },
+    "panics": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "b03d05e6f04af1ab5f22484ece22841babcb5ed84cdd4a898d8546b577d41c58",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.422177+00:00",
+  "scenario_id": "beast_armadillo_panics",
+  "scenario_sha256": "1c14ce55fce9e90a7170ee226832b333f29fcd8ea33b4b491934ec2b8bc53ce0",
+  "schema_version": 1
+}

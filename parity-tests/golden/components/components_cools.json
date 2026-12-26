@@ -1,0 +1,36 @@
+{
+  "category": "components",
+  "checks": {
+    "again": {
+      "kind": "exact",
+      "value": "4"
+    },
+    "others": {
+      "kind": "exact",
+      "value": "4"
+    },
+    "same_group": {
+      "kind": "exact",
+      "value": "5"
+    },
+    "thrown": {
+      "kind": "exact",
+      "value": "4"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "waits": {
+      "kind": "exact",
+      "value": "4"
+    }
+  },
+  "content_sha256": "e6dbcc84956165f2cd2551f4c96463e6e570f5c023ba89acae96541faff28d49",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:56:09.630812+00:00",
+  "scenario_id": "components_cools",
+  "scenario_sha256": "982157810b58f446ae8dd8bb353e3105ee84cba18835b84b57850e325ecb87b9",
+  "schema_version": 1
+}

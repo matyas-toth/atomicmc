@@ -1,0 +1,27 @@
+{
+  "category": "nether",
+  "checks": {
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.hoglin.angry",
+        "entity.hoglin.attack"
+      ]
+    },
+    "strikes": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "65c7e6ca7249ea3fa594ea59ba6ef04d374d41113ebd8a647ff80785e30b037e",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.522264+00:00",
+  "scenario_id": "nether_hoglin_attacks",
+  "scenario_sha256": "a8c70669524b2d497ee815fd43e3048740fe9062ea2bfc409fab058b1beeec3c",
+  "schema_version": 1
+}

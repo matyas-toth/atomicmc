@@ -1,0 +1,33 @@
+{
+  "category": "sculk",
+  "checks": {
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "wire": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          "0"
+        ],
+        [
+          5,
+          "12"
+        ],
+        [
+          35,
+          "0"
+        ]
+      ]
+    }
+  },
+  "content_sha256": "3d71bb262acd22c51ccadc6f9492ae318513b1dc319c2f880f9dc5bca4b8451b",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T05:29:18.649196+00:00",
+  "scenario_id": "sculk_comparator",
+  "scenario_sha256": "e0371973dbb7ec1391e6fb32bde5749d2087563f3751a3ba235b8f9dd398881d",
+  "schema_version": 1
+}

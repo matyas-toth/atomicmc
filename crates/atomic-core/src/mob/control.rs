@@ -100,7 +100,7 @@ pub struct Body {
 }
 
 /// `Mob.getMaxHeadYRot`
-fn max_head_yaw(name: &str) -> f32 {
+pub fn max_head_yaw(name: &str) -> f32 {
     match name {
         "axolotl" | "dolphin" => 1.0,
         "frog" => 5.0,
@@ -160,7 +160,7 @@ impl Cx<'_> {
         let (dx, dz) = (e.x - m.x, e.z - m.z);
         let dy = e.eye_y() - self.eye_y();
         let f = yaw_to(dx, dz);
-        let f1 = -((dy.atan2((dx * dx + dz * dz).sqrt()) * 180.0 / std::f32::consts::PI as f64) as f32);
+        let f1 = -((crate::mob::atan2(dy, (dx * dx + dz * dz).sqrt()) * 180.0 / std::f32::consts::PI as f64) as f32);
         let m = self.mm();
         m.yaw += wrap_degrees(f - m.yaw).clamp(-yaw, yaw);
         let a = self.aim();
@@ -174,6 +174,12 @@ impl Cx<'_> {
     }
 
     pub fn tick_move(&mut self) {
+        if super::beasts::plays_dead(self.m()) {
+            return;
+        }
+        if self.ai().mv.op == Op::MoveTo {
+            super::beasts::gets_up(self);
+        }
         match self.ai().mv.kind {
             MoveKind::Ground => self.move_ground(),
             MoveKind::Fly { max_turn, hover } => self.move_fly(max_turn, hover),
@@ -295,7 +301,7 @@ impl Cx<'_> {
             self.set_speed(speed);
             let h = (dx * dx + dz * dz).sqrt();
             if dy.abs() > 1.0e-5 || h.abs() > 1.0e-5 {
-                let f = -((dy.atan2(h) * 180.0 / std::f32::consts::PI as f64) as f32);
+                let f = -((crate::mob::atan2(dy, h) * 180.0 / std::f32::consts::PI as f64) as f32);
                 let a = self.aim();
                 a.pitch += wrap_degrees(f - a.pitch).clamp(-max_turn, max_turn);
                 a.yya = if dy > 0.0 { speed } else { -speed };
@@ -345,7 +351,7 @@ impl Cx<'_> {
             let h = (dx * dx + dz * dz).sqrt();
             let a = self.aim();
             if dy.abs() > 1.0e-5 || h.abs() > 1.0e-5 {
-                let f = -((dy.atan2(h) * 180.0 / std::f32::consts::PI as f64) as f32);
+                let f = -((crate::mob::atan2(dy, h) * 180.0 / std::f32::consts::PI as f64) as f32);
                 let f = wrap_degrees(f).clamp(-max_x, max_x);
                 a.pitch += wrap_degrees(f - a.pitch).clamp(-5.0, 5.0);
             }
@@ -489,7 +495,7 @@ impl Cx<'_> {
 
     pub fn tick_look(&mut self) {
         let l = self.ai().look;
-        if l.kind == LookKind::None {
+        if l.kind == LookKind::None || super::beasts::plays_dead(self.m()) {
             return;
         }
         let p = self.pos();
@@ -502,7 +508,7 @@ impl Cx<'_> {
         }
         let (dx, dy, dz) = (l.x - p[0], l.y - eye, l.z - p[2]);
         let h = (dx * dx + dz * dz).sqrt();
-        let pitch = (dy.abs() > 1.0e-5 || h > 1.0e-5).then(|| -((dy.atan2(h) * 180.0 / std::f32::consts::PI as f64) as f32));
+        let pitch = (dy.abs() > 1.0e-5 || h > 1.0e-5).then(|| -((crate::mob::atan2(dy, h) * 180.0 / std::f32::consts::PI as f64) as f32));
         let yaw = (dz.abs() > 1.0e-5 || dx.abs() > 1.0e-5).then(|| yaw_to(dx, dz));
         if l.cooldown > 0 {
             a.look.cooldown -= 1;

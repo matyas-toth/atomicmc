@@ -1,0 +1,71 @@
+{
+  "category": "winds",
+  "checks": {
+    "by_day": {
+      "kind": "exact",
+      "value": "minecraft:creaking_heart[axis=y,creaking_heart_state=dormant,natural=false]"
+    },
+    "comes": {
+      "kind": "exact",
+      "value": true
+    },
+    "death": {
+      "kind": "exact",
+      "value": [
+        "entity.creaking.death"
+      ]
+    },
+    "goes": {
+      "kind": "exact",
+      "value": true
+    },
+    "harmless": {
+      "kind": "exact",
+      "value": 1
+    },
+    "home": {
+      "kind": "exact",
+      "value": "I; 163, 121, 3])"
+    },
+    "signal": {
+      "kind": "exact",
+      "value": true
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "block.creaking_heart.spawn",
+        "entity.creaking.spawn"
+      ]
+    },
+    "state": {
+      "kind": "exact",
+      "value": "minecraft:creaking_heart[axis=y,creaking_heart_state=awake,natural=false]"
+    },
+    "sways": {
+      "kind": "exact",
+      "value": [
+        1,
+        [
+          66
+        ],
+        [
+          "block.creaking_heart.hurt",
+          "block.resin.place",
+          "entity.creaking.sway"
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "63252ab0c3a76e4892a9f79668216f6fda7ac75202d49ef6a3fd1ac88af0ec71",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T10:02:29.758527+00:00",
+  "scenario_id": "winds_heart_wakes",
+  "scenario_sha256": "ef94f2742bdc17edcfa9d0f2f5c936ce06f6e5ee74e04d4bb6f9230f19a77708",
+  "schema_version": 1
+}

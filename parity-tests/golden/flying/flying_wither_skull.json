@@ -1,0 +1,29 @@
+{
+  "category": "flying",
+  "checks": {
+    "power": {
+      "kind": "exact",
+      "value": "0.1d)"
+    },
+    "ratio": {
+      "kind": "exact",
+      "value": [
+        0.095,
+        0.095,
+        0.095,
+        0.095
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "b8445580ec8fa3dad01b789968f5ccba6210c3866644e35c577663db14364afb",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.539792+00:00",
+  "scenario_id": "flying_wither_skull",
+  "scenario_sha256": "f07b2833c363ccad42e4e4b6a9af7f9c4b5c227a8eb0d128053c3bf71645a188",
+  "schema_version": 1
+}

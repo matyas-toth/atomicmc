@@ -1,0 +1,60 @@
+{
+  "category": "flying",
+  "checks": {
+    "Duration": {
+      "kind": "exact",
+      "value": "600)"
+    },
+    "DurationOnUse": {
+      "kind": "exact",
+      "value": "0)"
+    },
+    "RadiusOnUse": {
+      "kind": "exact",
+      "value": "0.0f)"
+    },
+    "RadiusPerTick": {
+      "kind": "exact",
+      "value": "0.006666667f)"
+    },
+    "ReapplicationDelay": {
+      "kind": "exact",
+      "value": "20)"
+    },
+    "WaitTime": {
+      "kind": "exact",
+      "value": "20)"
+    },
+    "at_the_cow": {
+      "kind": "exact",
+      "value": 2.5
+    },
+    "hurts": {
+      "kind": "exact",
+      "value": true
+    },
+    "lands": {
+      "kind": "exact",
+      "value": true
+    },
+    "potion_contents": {
+      "kind": "exact",
+      "value": "show_icon: 1b}]})"
+    },
+    "potion_duration_scale": {
+      "kind": "exact",
+      "value": "0.25f)"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "53ef459ae32cd25b51608204899d46982508aadfd971a85a18d10df091ad7a31",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.550821+00:00",
+  "scenario_id": "flying_breath",
+  "scenario_sha256": "c1f35a2f7cf5cf7887e8cc020ca43d975ae6fee964e7f2c573c70d5d9e12fefb",
+  "schema_version": 1
+}

@@ -1,0 +1,33 @@
+{
+  "category": "beasts",
+  "checks": {
+    "frogs": {
+      "kind": "exact",
+      "value": [
+        2,
+        0
+      ]
+    },
+    "lays": {
+      "kind": "exact",
+      "value": true
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.frog.lay_spawn"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "8da7b329c4c376021dc5082f52f7c9bbc4ea2bb50232b42ef8ca09aaaa9c8f3f",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.470091+00:00",
+  "scenario_id": "beast_frog_lays_spawn",
+  "scenario_sha256": "3f6f77cd39362f693054e5129b64a73085047929502e2d9b7ddbd7906895bf57",
+  "schema_version": 1
+}

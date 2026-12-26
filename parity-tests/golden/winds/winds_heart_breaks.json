@@ -1,0 +1,28 @@
+{
+  "category": "winds",
+  "checks": {
+    "comes": {
+      "kind": "exact",
+      "value": true
+    },
+    "gone": {
+      "kind": "exact",
+      "value": 0
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "22c716fcc840d13d9ffc95504fba997547ac36ec396f02fd33f146005a455445",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T09:08:04.177601+00:00",
+  "scenario_id": "winds_heart_breaks",
+  "scenario_sha256": "5d90d876e32785377a29e2702a5bd4c93d7a2620bc65795484c505d1b265588f",
+  "schema_version": 1
+}

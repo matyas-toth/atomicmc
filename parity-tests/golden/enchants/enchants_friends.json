@@ -1,0 +1,50 @@
+{
+  "category": "enchants",
+  "checks": {
+    "angry": {
+      "kind": "exact",
+      "value": [
+        true,
+        true
+      ]
+    },
+    "calm": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.zombified_piglin, 0)",
+        "arguments.nbtpath.nothing_found(AngryAt)"
+      ]
+    },
+    "fast": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.value.get.success(attribute.name.movement_speed, entity.minecraft.zombified_piglin, 0.2800000041723251)"
+      ]
+    },
+    "lets_go": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.zombified_piglin,"
+    },
+    "other": {
+      "kind": "exact",
+      "value": true
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.zombified_piglin.angry"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "f187b366512bd83f2c4fcdfe336d8fc0fa4b4e4912f795739554e73c4cd5691d",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T09:52:59.233211+00:00",
+  "scenario_id": "enchants_friends",
+  "scenario_sha256": "8ffa1c98afc2e2a750687e56c932b4d091e2ca37929f035ed3a2dc436c2469ba",
+  "schema_version": 1
+}

@@ -1,0 +1,34 @@
+{
+  "category": "components",
+  "checks": {
+    "arrows": {
+      "kind": "exact",
+      "value": [
+        "{components: {\"minecraft:potion_contents\": {potion: \"minecraft:poison\"}}, count: 1, id: \"minecraft:tipped_arrow\"}",
+        "{count: 1, id: \"minecraft:arrow\"}"
+      ]
+    },
+    "empty": {
+      "kind": "exact",
+      "value": "{\"minecraft:damage\": 5}"
+    },
+    "flying": {
+      "kind": "exact",
+      "value": [
+        2,
+        1
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "4d78709e8bcc4f463b4c43e55a26df66ecfc5525793c1eb2260e89055f11a387",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:56:09.636811+00:00",
+  "scenario_id": "components_shoots",
+  "scenario_sha256": "761ce18c18e2de541507a1acf454888b85c41c9caf42dbd5b226319bc58c606d",
+  "schema_version": 1
+}

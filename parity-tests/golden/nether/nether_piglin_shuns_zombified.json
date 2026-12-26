@@ -1,0 +1,20 @@
+{
+  "category": "nether",
+  "checks": {
+    "away": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "1f6500e6e6583e033f44911a9adf31e304bd218cb61b38f04aa6c4111417ae45",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.508597+00:00",
+  "scenario_id": "nether_piglin_shuns_zombified",
+  "scenario_sha256": "e4c541d7d2932acaccd80d2508e4fcdee715532a8f7518f10f30866455895614",
+  "schema_version": 1
+}

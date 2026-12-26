@@ -72,25 +72,34 @@ pub fn item_nbt(stack: &ItemStack) -> Compound {
                 let mut o = Compound::new();
                 let name = atomic_data::STATUS_EFFECTS.iter().find(|d| d.id == *e).map_or("", |d| d.name);
                 o.put("id", Tag::String(format!("minecraft:{name}")));
-                o.put("duration", Tag::Int(*t));
+                if *t != 160 {
+                    o.put("duration", Tag::Int(*t));
+                }
                 Tag::Compound(o)
             });
             comps.put("minecraft:suspicious_stew_effects", Tag::List(list.collect()));
         }
         if !x.container_items.is_empty() {
-            let list = x.container_items.iter().map(|&(slot, item_id, count, damage, potion_id, enchant_bits)| {
+            let list = x.container_items.iter().map(|i| {
                 let mut o = Compound::new();
-                o.put("slot", Tag::Int(slot as i32));
-                o.put("item", Tag::Compound(item_nbt(&ItemStack { item_id, count, damage, potion_id, enchant_bits })));
+                o.put("slot", Tag::Int(i.slot as i32));
+                o.put("item", Tag::Compound(item_nbt(&i.item)));
                 Tag::Compound(o)
             });
             comps.put("minecraft:container", Tag::List(list.collect()));
         }
         if !x.charged.is_empty() {
-            let list = x.charged.iter().map(|&(item_id, potion_id)| Tag::Compound(item_nbt(&ItemStack { item_id, count: 1, potion_id, ..ItemStack::EMPTY })));
+            let list = x.charged.iter().map(|i| Tag::Compound(item_nbt(&i.item)));
             comps.put("minecraft:charged_projectiles", Tag::List(list.collect()));
         }
         for (k, v) in &x.components {
+            if let Some(gone) = k.strip_prefix('!') {
+                comps.put(format!("!minecraft:{gone}"), Tag::Compound(Compound::new()));
+                continue;
+            }
+            if k == "damage" && stack.damage > 0 {
+                continue;
+            }
             let v = match super::nbt::parse_snbt(v) {
                 Ok(Tag::String(s)) if !v.starts_with(['"', '\'']) => Tag::String(format!("minecraft:{s}")),
                 Ok(t) => t,
@@ -206,6 +215,24 @@ pub fn be_nbt(g: &TenantInner, dim: atomic_world::Dimension, pos: atomic_protoco
             n.0.append(&mut c.0);
             c = n;
         }
+        "vault" => {
+            if c.get("config").is_none() {
+                let mut key = Compound::new();
+                key.put("id", Tag::String("minecraft:trial_key".into()));
+                key.put("count", Tag::Int(1));
+                let mut conf = Compound::new();
+                conf.put("key_item", Tag::Compound(key));
+                c.put("config", Tag::Compound(conf));
+            }
+            for k in ["shared_data", "server_data"] {
+                if c.get(k).is_none() {
+                    c.put(k, Tag::Compound(Compound::new()));
+                }
+            }
+        }
+        "beehive" | "bee_nest" => {
+            c.put("Bukkit.MaxEntities", Tag::Int(3));
+        }
         "comparator" => {
             c.put("OutputSignal", Tag::Int(g.world_for(dim)?.comparator_output(pos) as i32));
         }
@@ -232,6 +259,17 @@ pub fn be_nbt(g: &TenantInner, dim: atomic_world::Dimension, pos: atomic_protoco
             let order = super::be_nbt::kept_keys(st);
             c.0.sort_by_key(|(k, _)| order.iter().position(|o| o == k));
         }
+        "sculk_sensor" | "calibrated_sculk_sensor" | "sculk_shrieker" => {
+            let k = if atomic_data::block_def_for_state(st).name == "sculk_shrieker" { "warning_level" } else { "last_vibration_frequency" };
+            let n = c.remove(k).unwrap_or(Tag::Int(0));
+            c.remove("listener");
+            c.put(k, n);
+            let fresh = g.world_for(dim)?.deafened.contains(&pos);
+            c.put("listener", super::sculk::ears_nbt(g.sculk.ears.get(&(dim, pos)).filter(|_| !fresh)));
+        }
+        "sculk_catalyst" => {
+            c.put("cursors", super::sculk::cursors_nbt(g.sculk.spreading.get(&(dim, pos))));
+        }
         "chiseled_bookshelf" => {
             let items = c.remove("Items").unwrap_or(Tag::List(Vec::new()));
             let last = c.remove("last_interacted_slot").unwrap_or(Tag::Int(-1));
@@ -247,7 +285,8 @@ pub fn be_nbt(g: &TenantInner, dim: atomic_world::Dimension, pos: atomic_protoco
     }
     // BlockEntity.saveWithFullMetadata
     let name = atomic_data::generated::block_entities::BLOCK_ENTITY_TYPES.get(ty as usize).copied().unwrap_or("");
-    c.put("components", Tag::Compound(Compound::new()));
+    let more = c.remove("components").unwrap_or(Tag::Compound(Compound::new()));
+    c.put("components", more);
     c.put("id", Tag::String(format!("minecraft:{name}")));
     c.put("x", Tag::Int(pos.x));
     c.put("y", Tag::Int(pos.y));

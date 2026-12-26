@@ -204,9 +204,9 @@ pub struct ItemExtra {
     pub unbreakable: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dyed_color: Option<u32>,
-    /// Nested container items `(slot, item_id, count, damage, potion_id, enchant_bits)`.
+    /// `minecraft:container`
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub container_items: Vec<(u8, i32, u8, u16, u8, u64)>,
+    pub container_items: Vec<Inside>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub firework_flight: Option<u8>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -217,9 +217,58 @@ pub struct ItemExtra {
     /// Other components as `(name, JSON value)`, sorted by name.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub components: Vec<(String, String)>,
-    /// `minecraft:charged_projectiles` as `(item id, potion id)`.
+    /// `minecraft:charged_projectiles`
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub charged: Vec<(i32, u8)>,
+    pub charged: Vec<Inside>,
+}
+
+/// A stack inside of another, saved with everything it has: what `enchant_bits` points at is
+/// only known while the server runs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct Inside {
+    pub slot: u8,
+    pub item: ItemStack,
+}
+
+impl serde::Serialize for Inside {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        let i = &self.item;
+        let extra = i.extra();
+        let bits = if extra.is_some() { 0 } else { i.enchant_bits };
+        (self.slot, i.item_id, i.count, i.damage, i.potion_id, bits, extra.as_deref()).serialize(s)
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for Inside {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct Read;
+        impl<'de> serde::de::Visitor<'de> for Read {
+            type Value = Inside;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("a stack in a slot")
+            }
+            fn visit_seq<A: serde::de::SeqAccess<'de>>(self, mut a: A) -> Result<Inside, A::Error> {
+                let none = || serde::de::Error::custom("too short");
+                let first: i64 = a.next_element()?.ok_or_else(none)?;
+                let second: i64 = a.next_element()?.ok_or_else(none)?;
+                let Some(count) = a.next_element::<u8>()? else {
+                    // Projectiles were an item and its potion once.
+                    return Ok(Inside { slot: 0, item: ItemStack { item_id: first as i32, count: 1, potion_id: second as u8, ..ItemStack::EMPTY } });
+                };
+                let mut item = ItemStack { item_id: second as i32, count, ..ItemStack::EMPTY };
+                item.damage = a.next_element()?.unwrap_or(0);
+                item.potion_id = a.next_element()?.unwrap_or(0);
+                let bits: u64 = a.next_element()?.unwrap_or(0);
+                let extra: Option<Option<ItemExtra>> = a.next_element()?;
+                item.enchant_bits = if bits & OVERFLOW_SENTINEL == OVERFLOW_SENTINEL { 0 } else { bits };
+                if let Some(Some(x)) = extra {
+                    item.set_extra(x);
+                }
+                Ok(Inside { slot: first as u8, item })
+            }
+        }
+        d.deserialize_seq(Read)
+    }
 }
 
 impl ItemExtra {
@@ -228,7 +277,7 @@ impl ItemExtra {
         self.enchantments.dedup_by_key(|x| x.0);
         self.stored_enchantments.sort_unstable_by_key(|&(id, _)| id);
         self.stored_enchantments.dedup_by_key(|x| x.0);
-        self.container_items.sort_unstable_by_key(|&(slot, ..)| slot);
+        self.container_items.sort_unstable_by_key(|i| i.slot);
     }
 
     pub fn is_empty(&self) -> bool {
@@ -307,7 +356,7 @@ pub fn get_item_extra(handle: u32) -> Option<std::sync::Arc<ItemExtra>> {
 /// Compact 16-byte Copy ItemStack with inline fast path (durability, potion ID, 1–4 enchantments)
 /// AND automatic sparse content-addressed overflow (`ItemExtra`) for unlimited vanilla components!
 /// Zero heap allocations per slot on the fast path, zero artificial gameplay caps on the slow path!
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct ItemStack {
     pub item_id: i32,
     pub count: u8,
@@ -445,7 +494,19 @@ impl ItemStack {
 
     #[inline]
     pub fn max_stack_size(&self) -> u8 {
-        max_stack_size(self.item_id)
+        match self.number("max_stack_size") {
+            Some(n) => n.unwrap_or(1).clamp(1, 99) as u8,
+            None => max_stack_size(self.item_id),
+        }
+    }
+
+    /// What a component of its own that is a number says; `Some(None)` when it was taken away.
+    fn number(&self, name: &str) -> Option<Option<u32>> {
+        let x = self.extra()?;
+        x.components.iter().find_map(|(k, v)| match k.strip_prefix('!') {
+            Some(k) => (k == name).then_some(None),
+            None => (k == name).then(|| v.trim_end_matches(|c: char| c.is_ascii_alphabetic()).parse().ok()),
+        })
     }
 
     /// A potion-carrying stack with `minecraft:potion_contents` = potion registry id `potion`.
@@ -477,7 +538,23 @@ impl ItemStack {
 
     #[inline]
     pub fn max_durability(&self) -> u16 {
-        item_def(self.item_id.max(0) as u16).max_damage
+        match self.number("max_damage") {
+            Some(n) => n.unwrap_or(0).min(u16::MAX as u32) as u16,
+            None => item_def(self.item_id.max(0) as u16).max_damage,
+        }
+    }
+
+    /// `isDamageableItem`
+    pub fn is_damageable(&self) -> bool {
+        !self.is_empty()
+            && self.max_damage() > 0
+            && !self.is_unbreakable()
+            && (self.damage > 0 || self.number("damage").map_or(item_def(self.item_id.max(0) as u16).max_damage > 0, |n| n.is_some()))
+    }
+
+    /// `nextDamageWillBreak`
+    pub fn next_damage_breaks(&self) -> bool {
+        self.is_damageable() && self.damage as u32 + 1 >= self.max_damage() as u32
     }
 
     #[inline]
@@ -616,23 +693,29 @@ impl ItemStack {
     /// Apply durability wear respecting `Unbreakable` and `Unbreaking`. Returns `true` if the item broke!
     pub fn apply_durability_damage(&mut self, amount: u16, rng_seed: u64) -> bool {
         let max_d = self.max_durability();
-        if max_d == 0 || amount == 0 || self.is_unbreakable() {
+        if amount == 0 || !self.is_damageable() {
             return false;
         }
-        let unbreaking = self.enchant_level_by_name("unbreaking");
+        let unbreaking = self.enchant_level_by_name("unbreaking") as f32;
+        // Armor only gets so much better.
+        let armor = unbreaking > 0.0 && atomic_data::item_tag_id_by_name("enchantable/armor").is_some_and(|t| atomic_data::item_has_tag(t, self.item_id as u16));
+        let spared = if armor { 2.0 * unbreaking / (10.0 + 5.0 * (unbreaking - 1.0)) } else { unbreaking / (unbreaking + 1.0) };
         let mut applied = 0u16;
         let mut h = rng_seed;
         for _ in 0..amount {
-            if unbreaking > 0 {
-                h = h.wrapping_mul(6364136223846793005).wrapping_add(1);
-                // Vanilla Unbreaking: 1 / (level + 1) chance to take damage
-                if ((h >> 32) % (unbreaking as u64 + 1)) != 0 {
+            if spared > 0.0 {
+                // RemoveBinomial
+                h = h.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                if ((h >> 40) as f32 / (1u64 << 24) as f32) < spared {
                     continue;
                 }
             }
             applied = applied.saturating_add(1);
         }
         self.damage = self.damage.saturating_add(applied);
+        if applied > 0 && self.number("damage").is_some() {
+            self.remove_component("damage");
+        }
         if self.damage >= max_d {
             *self = Self::EMPTY;
             true

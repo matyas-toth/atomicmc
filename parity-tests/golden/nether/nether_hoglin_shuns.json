@@ -1,0 +1,24 @@
+{
+  "category": "nether",
+  "checks": {
+    "away": {
+      "kind": "exact",
+      "value": true
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "23c0860823bf69f2e3c57d26fa1a49afd8f28486634081a23f167227afd08782",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.522264+00:00",
+  "scenario_id": "nether_hoglin_shuns",
+  "scenario_sha256": "33e69564d982eca46b23c0638c36728c50b6b8fa459f7b41cb74396c16966154",
+  "schema_version": 1
+}

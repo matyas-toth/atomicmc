@@ -1,0 +1,28 @@
+{
+  "category": "beasts",
+  "checks": {
+    "hurt": {
+      "kind": "exact",
+      "value": false
+    },
+    "silent": {
+      "kind": "exact",
+      "value": []
+    },
+    "sits": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "cc55f863a9b23ad994401624c0c6241560af0ff16a52dd11f282213fb65440dd",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.448186+00:00",
+  "scenario_id": "beast_camel_gets_up",
+  "scenario_sha256": "67e26064dcaf4cf6028b28f7f94a00c3edbb47477636fa51fc15d953edc31c7c",
+  "schema_version": 1
+}

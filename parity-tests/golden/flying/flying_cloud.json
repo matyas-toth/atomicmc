@@ -1,0 +1,43 @@
+{
+  "category": "flying",
+  "checks": {
+    "again": {
+      "kind": "exact",
+      "value": "40)"
+    },
+    "foe": {
+      "kind": "exact",
+      "value": [
+        "glowing",
+        "poison"
+      ]
+    },
+    "less": {
+      "kind": "exact",
+      "value": "70)"
+    },
+    "spider": {
+      "kind": "exact",
+      "value": [
+        "glowing"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "zombie": {
+      "kind": "exact",
+      "value": [
+        "glowing"
+      ]
+    }
+  },
+  "content_sha256": "3aeea6a374de8591731fae41f348d4f76d3e2b823e3d7b96509c418ba54c38a4",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.552821+00:00",
+  "scenario_id": "flying_cloud",
+  "scenario_sha256": "31d11a532bcdbb534e577363c6c80e765b96cc7c4a5fdf0850662452e57c5763",
+  "schema_version": 1
+}

@@ -1,0 +1,79 @@
+{
+  "category": "trials",
+  "checks": {
+    "ejects": {
+      "kind": "exact",
+      "value": true
+    },
+    "ends": {
+      "kind": "exact",
+      "value": true
+    },
+    "not_again": {
+      "kind": "exact",
+      "value": "inactive"
+    },
+    "opens": {
+      "kind": "exact",
+      "value": [
+        "unlocking",
+        "commands.data.entity.query(OracleA, 2)"
+      ]
+    },
+    "rewarded": {
+      "kind": "exact",
+      "value": "commands.data.block.query(163, 120, 0, [<who>])"
+    },
+    "shows": {
+      "kind": "exact",
+      "value": true
+    },
+    "sleeps": {
+      "kind": "exact",
+      "value": [
+        "inactive",
+        "commands.data.block.query(163, 120, 0, {key_item: {count: 1, id: \"minecraft:trial_key\"}})",
+        "commands.data.block.query(163, 120, 0, {state_updating_resumes_at: nL})"
+      ]
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "block.vault.close_shutter",
+        "block.vault.eject_item",
+        "block.vault.insert_item",
+        "block.vault.open_shutter"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "told": {
+      "kind": "exact",
+      "value": [
+        "(3015, 0)"
+      ]
+    },
+    "wakes": {
+      "kind": "exact",
+      "value": true
+    },
+    "wrong": {
+      "kind": "exact",
+      "value": [
+        "active",
+        [
+          "block.vault.insert_item_fail"
+        ]
+      ]
+    }
+  },
+  "content_sha256": "7f83884bc8035229d64e25545da634c4f8ff6eb6afd1439c292e0c195c977c0b",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T09:28:19.188010+00:00",
+  "scenario_id": "trials_vault",
+  "scenario_sha256": "4d061b28cb5f443a99f06cb402b29a2f6afcfa1f75777fea1022f3773639ed22",
+  "schema_version": 1
+}

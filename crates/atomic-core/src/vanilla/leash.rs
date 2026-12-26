@@ -212,7 +212,8 @@ impl TenantRuntime {
     }
 
     fn sound_of(&self, g: &TenantInner, id: i32, sound: &str) {
-        if let Some(e) = end(g, id) {
+        let silent = g.mobs.iter().any(|m| m.entity_id == id && m.ext.as_ref().is_some_and(|x| x.silent));
+        if let Some(e) = end(g, id).filter(|_| !silent) {
             // Entity.playSound with the source of its kind
             let source = if g.mobs.iter().any(|m| m.entity_id == id && m.is_hostile()) { 5 } else { 6 };
             g.play_sound(e.dim, (e.pos[0], e.pos[1], e.pos[2]), sound, source, 1.0, 1.0, None, self.compression());

@@ -246,6 +246,8 @@ impl TenantRuntime {
                 }
             }
             g.mobs[i].health = left;
+            let id = g.mobs[i].entity_id;
+            g.entity_event(atomic_world::sculk::Event::EntityDamage, id, by.unwrap_or(-1));
             MobHurt::default()
         };
         if is(tag::IGNITES_ARMOR_STANDS) {
@@ -272,6 +274,7 @@ impl TenantRuntime {
         if now - s.last_hit > 5 && !kills {
             s.last_hit = now;
             g.to_watchers(id, encode_entity_event(id, 32, self.compression()));
+            g.entity_event(atomic_world::sculk::Event::EntityDamage, id, by.unwrap_or(-1));
             return MobHurt { hurt: true, ..Default::default() };
         }
         s.how = Break::All;

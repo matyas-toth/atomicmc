@@ -1,0 +1,20 @@
+{
+  "category": "sculk",
+  "checks": {
+    "block": {
+      "kind": "exact",
+      "value": "air"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "b575fcd06d26dfa9fa3e9bf64ce0098e5e6a633e999d307606d05b5c51eb25fe",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T05:29:18.675253+00:00",
+  "scenario_id": "touch_crops_ravager",
+  "scenario_sha256": "b51d543528a4867de5a1b6bbac1c7d9ec7a073664232926ef41b7ec620377cad",
+  "schema_version": 1
+}

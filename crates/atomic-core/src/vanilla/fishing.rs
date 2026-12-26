@@ -1,5 +1,6 @@
 //! Fishing rods and their bobbers (`FishingRodItem`, `FishingHook`).
 
+use atomic_world::sculk::Event;
 use super::entity_tick::entity_move;
 use super::use_item::name_of;
 use crate::mob_ai::{DroppedItemEntity, ExperienceOrbEntity, GenericEntity};
@@ -130,6 +131,7 @@ impl TenantRuntime {
                 self.hurt_hand(g, eid, hand, worn);
             }
             self.player_sound(g, eid, "entity.fishing_bobber.retrieve", 6, 1.0, snd, false);
+            g.entity_event(Event::ItemInteractFinish, eid, eid);
             return;
         }
         self.player_sound(g, eid, "entity.fishing_bobber.throw", 6, 0.5, snd, false);
@@ -144,14 +146,15 @@ impl TenantRuntime {
             x: pos[0] - back[0],
             y: pos[1],
             z: pos[2] - back[1],
-            yaw: vel[0].atan2(vel[2]).to_degrees() as f32,
-            pitch: vel[1].atan2(h).to_degrees() as f32,
+            yaw: crate::mob::atan2(vel[0], vel[2]).to_degrees() as f32,
+            pitch: crate::mob::atan2(vel[1], h).to_degrees() as f32,
             vel,
             age: 0,
             state: [0; 5],
             collided: false,
             nbt: None,
         });
+        g.game_event(dim, Event::ProjectileShoot, [pos[0] - back[0], pos[1], pos[2] - back[1]], eid, 0);
         g.hooks.push(Hook {
             id,
             owner: eid,
@@ -244,6 +247,8 @@ impl TenantRuntime {
                     z: at[2],
                     pickup_delay: 0,
                     age_ticks: 0,
+                    health: super::lying::HEALTH,
+                    fire: 0,
                     vx: to[0] * 0.1,
                     vy: to[1] * 0.1 + len.sqrt() * 0.08,
                     vz: to[2] * 0.1,
@@ -252,6 +257,7 @@ impl TenantRuntime {
                     in_water: false,
                     water_h: 0.0,
                     lava_h: 0.0,
+            step: None,
                 });
                 let value = g.world_for_mut(dim).rand_int(6) as i32 + 1;
                 g.xp_orbs.push(ExperienceOrbEntity {
@@ -270,6 +276,7 @@ impl TenantRuntime {
                     count: 1,
                     age: 0,
                     health: 5,
+                    fire: 0,
                     tick_count: 0,
                     on_ground: false,
                     following: None,
@@ -400,7 +407,7 @@ impl TenantRuntime {
             h.on_ground = r.on_ground;
             // Projectile.updateRotation
             let flat = (v[0] * v[0] + v[2] * v[2]).sqrt();
-            rot = (turn(rot.0, v[0].atan2(v[2]).to_degrees() as f32), turn(rot.1, v[1].atan2(flat).to_degrees() as f32));
+            rot = (turn(rot.0, crate::mob::atan2(v[0], v[2]).to_degrees() as f32), turn(rot.1, crate::mob::atan2(v[1], flat).to_degrees() as f32));
             if h.state == State::Flying && (h.on_ground || r.horizontal_collision) {
                 v = [0.0; 3];
             }

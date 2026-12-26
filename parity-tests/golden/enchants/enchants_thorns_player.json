@@ -1,0 +1,28 @@
+{
+  "category": "enchants",
+  "checks": {
+    "from_afar": {
+      "kind": "exact",
+      "value": true
+    },
+    "pays": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "wears": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "70cb767987015e2a9138e613a31ba1575faacda93b27efb8eb4ccd773f12c73d",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T09:44:40.008543+00:00",
+  "scenario_id": "enchants_thorns_player",
+  "scenario_sha256": "dfade44d91ef969e7b97254d7e5ae2ce99f9b91ea4c8f1e113c89214ee49c586",
+  "schema_version": 1
+}

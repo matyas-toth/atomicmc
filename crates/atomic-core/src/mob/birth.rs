@@ -357,7 +357,11 @@ pub fn be_born(m: &mut WorldMob, b: &Birth, g: &mut Group, r: &mut Rng) -> Optio
         }
     };
     match n {
-        "cow" | "pig" | "chicken" | "frog" | "cat" => m.variant = look(n, b, r),
+        "cow" | "pig" | "chicken" | "cat" => m.variant = look(n, b, r),
+        "frog" => {
+            m.variant = look(n, b, r);
+            super::beasts::born(m, r);
+        }
         "wolf" => {
             m.variant = *g.variant.get_or_insert_with(|| look(n, b, r));
             g.babies.get_or_insert(0.0);
@@ -467,11 +471,16 @@ pub fn be_born(m: &mut WorldMob, b: &Birth, g: &mut Group, r: &mut Rng) -> Optio
             }
             g.babies.get_or_insert(0.2);
         }
+        "warden" => super::warden::born(m),
         "goat" => {
+            super::beasts::born(m, r);
             if r.f64() < 0.02 {
                 note(m, "IsScreamingGoat", Tag::Byte(1));
             }
-            if r.f32() < 0.1 {
+            if m.is_baby {
+                super::beasts::came_of_age(m);
+            }
+            if !m.is_baby && r.f32() < 0.1 {
                 note(m, if r.int(2) == 0 { "HasLeftHorn" } else { "HasRightHorn" }, Tag::Byte(0));
             }
         }
@@ -553,6 +562,7 @@ pub fn be_born(m: &mut WorldMob, b: &Birth, g: &mut Group, r: &mut Rng) -> Optio
             g.babies.get_or_insert(0.0);
         }
         "piglin" => {
+            super::piglins::born(m, r);
             if b.reason != Reason::Structure {
                 born_baby(m, r, 0.2);
                 if !m.is_baby {
@@ -568,7 +578,10 @@ pub fn be_born(m: &mut WorldMob, b: &Birth, g: &mut Group, r: &mut Rng) -> Optio
             }
             enchant(m, b, r);
         }
-        "piglin_brute" => wear(m, 0, stack("golden_axe")),
+        "piglin_brute" => {
+            super::piglins::born(m, r);
+            wear(m, 0, stack("golden_axe"));
+        }
         "illusioner" => wear(m, 0, stack("bow")),
         "vex" => {
             wear(m, 0, stack("iron_sword"));

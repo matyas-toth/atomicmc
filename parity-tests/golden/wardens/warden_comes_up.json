@@ -1,0 +1,50 @@
+{
+  "category": "wardens",
+  "checks": {
+    "came": {
+      "kind": "exact",
+      "value": 1
+    },
+    "can_be_hurt": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.warden, 450.0f)"
+    },
+    "cannot_be_hurt": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.warden, 500.0f)"
+    },
+    "health": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.warden, 500.0f)"
+    },
+    "memories": {
+      "kind": "exact",
+      "value": [
+        "dig_cooldown",
+        "is_emerging"
+      ]
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.warden.agitated",
+        "entity.warden.emerge"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "up": {
+      "kind": "exact",
+      "value": false
+    }
+  },
+  "content_sha256": "d0ac976fb85ffb62582de1e3826f0b703dae7a468ffda4c64069cc4467b7bbf8",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.412664+00:00",
+  "scenario_id": "warden_comes_up",
+  "scenario_sha256": "e47aa4b9174a603654657306545b70a8a5bab092dfaf5558e837272515cb07c2",
+  "schema_version": 1
+}

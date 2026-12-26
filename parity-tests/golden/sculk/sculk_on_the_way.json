@@ -1,0 +1,28 @@
+{
+  "category": "sculk",
+  "checks": {
+    "tick_0": {
+      "kind": "exact",
+      "value": "commands.data.block.query(160, 120, -3, {z: -3, id: \"minecraft:sculk_sensor\", listener: {selector: {tick: (now)L, event: {game_event: \"minecraft:block_destroy\", pos: [160.5d, 120.5d, 2.5d], distance: 5.0f}}, event_delay: 0}, y: 120, x: 160, last_vibration_frequency: 0, components: {}})"
+    },
+    "tick_1": {
+      "kind": "exact",
+      "value": "commands.data.block.query(160, 120, -3, {z: -3, id: \"minecraft:sculk_sensor\", listener: {selector: {tick: -1L}, event_delay: 4, event: {game_event: \"minecraft:block_destroy\", pos: [160.5d, 120.5d, 2.5d], distance: 5.0f}}, y: 120, x: 160, last_vibration_frequency: 0, components: {}})"
+    },
+    "tick_2": {
+      "kind": "exact",
+      "value": "commands.data.block.query(160, 120, -3, {z: -3, id: \"minecraft:sculk_sensor\", listener: {selector: {tick: -1L}, event_delay: 3, event: {game_event: \"minecraft:block_destroy\", pos: [160.5d, 120.5d, 2.5d], distance: 5.0f}}, y: 120, x: 160, last_vibration_frequency: 0, components: {}})"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "dc1ae42900c433dcbd707f0e182bed2ea6613a148e9ef84e1e34eb84b954e12c",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T05:29:18.646681+00:00",
+  "scenario_id": "sculk_on_the_way",
+  "scenario_sha256": "bbf346ac6f31937413bad8c41b3cd78d470dee744b550d9a33440bdf936f6573",
+  "schema_version": 1
+}

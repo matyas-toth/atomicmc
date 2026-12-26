@@ -12,10 +12,21 @@ use crate::tenant::{TenantInner, TenantRuntime};
 /// Apply a data-component patch compound (`minecraft:<component>` keys) to a stack.
 pub fn apply_components(stack: &mut ItemStack, comps: &Compound) -> Result<(), String> {
     for (k, v) in &comps.0 {
+        if let Some(gone) = k.strip_prefix('!') {
+            take_away(stack, gone.trim_start_matches("minecraft:"))?;
+            continue;
+        }
         let key = k.strip_prefix("minecraft:").unwrap_or(k);
+        stack_forget(stack, key);
         match key {
             "custom_name" => stack.set_custom_name(Some(super::server_state::raw_name(v))),
-            "damage" => stack.damage = v.as_f64().ok_or("damage must be int")? as u16,
+            "damage" => {
+                stack.damage = v.as_f64().ok_or("damage must be int")? as u16;
+                // Being whole is worth a word for what has no damage by itself.
+                if stack.damage == 0 && !super::traits::has_default(stack.item_id, "damage") {
+                    stack.set_component("damage", "0");
+                }
+            }
             "enchantments" | "stored_enchantments" => {
                 let Tag::Compound(m) = v else { return Err("enchantments must be a map".into()) };
                 // 1.21.5+: direct map; older `{levels:{..}}` also accepted.
@@ -44,6 +55,13 @@ pub fn apply_components(stack: &mut ItemStack, comps: &Compound) -> Result<(), S
                     let pdef = atomic_data::POTIONS.iter().find(|d| d.name == p).ok_or("unknown potion")?;
                     stack.set_potion(Some(pdef.id));
                 }
+                // Colour, name and effects of its own are kept as they are.
+                match v {
+                    Tag::Compound(c) if c.0.iter().any(|(k, _)| k != "potion") => {
+                        stack.set_component("potion_contents", &super::nbt::to_snbt(&super::components::canonical("potion_contents", v.clone())));
+                    }
+                    _ => stack.remove_component("potion_contents"),
+                }
             }
             "unbreakable" => stack.set_unbreakable(true),
             "repair_cost" => stack.set_repair_cost(v.as_f64().ok_or("repair_cost must be int")? as u32),
@@ -58,7 +76,7 @@ pub fn apply_components(stack: &mut ItemStack, comps: &Compound) -> Result<(), S
                 let Tag::List(l) = v else { return Err("container must be a list".into()) };
                 let items = l.iter().filter_map(Tag::as_compound).filter_map(|c| {
                     let s = super::cmd_data::item_from_nbt(c.get("item")?.as_compound()?)?;
-                    Some((c.get("slot")?.as_f64()? as u8, s.item_id, s.count, s.damage, s.potion_id, s.enchant_bits))
+                    Some(atomic_protocol::items::Inside { slot: c.get("slot")?.as_f64()? as u8, item: s })
                 });
                 let items = items.collect();
                 stack.modify_extra(|e| e.container_items = items);
@@ -73,10 +91,57 @@ pub fn apply_components(stack: &mut ItemStack, comps: &Compound) -> Result<(), S
                 let effects = effects.collect();
                 stack.modify_extra(|e| e.stew_effects = effects);
             }
+            "charged_projectiles" => {
+                let Tag::List(l) = v else { return Err("projectiles must be a list".into()) };
+                let items = l.iter().filter_map(Tag::as_compound).filter_map(super::cmd_data::item_from_nbt);
+                let items = items.map(|item| atomic_protocol::items::Inside { slot: 0, item }).collect();
+                stack.modify_extra(|e| e.charged = items);
+            }
+            _ if super::traits::is_default(stack.item_id, key, v) => stack.remove_component(key),
             // Kept as it is
-            _ if atomic_data::DATA_COMPONENTS.contains(&key) => stack.set_component(key, &super::nbt::to_snbt(v)),
+            _ if atomic_data::DATA_COMPONENTS.contains(&key) => {
+                let v = super::components_in::neat(key, v).unwrap_or_else(|| v.clone());
+                stack.set_component(key, &super::nbt::to_snbt(&v));
+            }
             _ => return Err(format!("unsupported component {key}")),
         }
+    }
+    Ok(())
+}
+
+/// A component is about to be set: it is not gone any more.
+fn stack_forget(stack: &mut ItemStack, key: &str) {
+    if stack.extra().is_some_and(|x| x.components.iter().any(|(k, _)| k.strip_prefix('!') == Some(key))) {
+        stack.remove_component(&format!("!{key}"));
+    }
+}
+
+/// `DataComponentPatch` with nothing for a component
+fn take_away(stack: &mut ItemStack, key: &str) -> Result<(), String> {
+    if !atomic_data::DATA_COMPONENTS.contains(&key) {
+        return Err(format!("unknown component {key}"));
+    }
+    match key {
+        "custom_name" => stack.set_custom_name(None),
+        "damage" => stack.damage = 0,
+        "enchantments" => {
+            stack.enchant_bits = if stack.is_overflow() { stack.enchant_bits } else { 0 };
+            stack.modify_extra(|e| e.enchantments.clear());
+        }
+        "stored_enchantments" => stack.modify_extra(|e| e.stored_enchantments.clear()),
+        "potion_contents" => stack.set_potion(None),
+        "unbreakable" => stack.set_unbreakable(false),
+        "repair_cost" => stack.set_repair_cost(0),
+        "dyed_color" => stack.set_dyed_color(None),
+        "container" => stack.modify_extra(|e| e.container_items.clear()),
+        "suspicious_stew_effects" => stack.modify_extra(|e| e.stew_effects.clear()),
+        "charged_projectiles" => stack.modify_extra(|e| e.charged.clear()),
+        "lore" => stack.modify_extra(|e| e.lore.clear()),
+        _ => {}
+    }
+    stack.remove_component(key);
+    if super::traits::has_default(stack.item_id, key) {
+        stack.set_component(&format!("!{key}"), "{}");
     }
     Ok(())
 }
@@ -104,6 +169,13 @@ pub fn parse_item_arg(s: &str) -> Result<ItemStack, Text> {
                 break;
             }
             let ks = i;
+            if bytes[i] == b'!' {
+                while i < bytes.len() && bytes[i] != b',' {
+                    i += 1;
+                }
+                comp.put(inner[ks..i].trim().to_string(), Tag::Compound(Compound::new()));
+                continue;
+            }
             while i < bytes.len() && bytes[i] != b'=' {
                 i += 1;
             }

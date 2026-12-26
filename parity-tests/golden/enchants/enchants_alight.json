@@ -1,0 +1,34 @@
+{
+  "category": "enchants",
+  "checks": {
+    "four": {
+      "kind": "exact",
+      "value": [
+        "64"
+      ]
+    },
+    "none": {
+      "kind": "exact",
+      "value": [
+        "160"
+      ]
+    },
+    "one": {
+      "kind": "exact",
+      "value": [
+        "136"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "ff8106ea81d6484468bfe9cba1e9d1744b96ad3621a806585e4fe97771e35358",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T09:44:40.020952+00:00",
+  "scenario_id": "enchants_alight",
+  "scenario_sha256": "f1992f0262108ccd8e7862cc289a0f68389c163343f10361e3fec122983be15d",
+  "schema_version": 1
+}

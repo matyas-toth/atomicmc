@@ -1,0 +1,28 @@
+{
+  "category": "enchants",
+  "checks": {
+    "cool_feet": {
+      "kind": "exact",
+      "value": 900.0
+    },
+    "hot_feet": {
+      "kind": "exact",
+      "value": true
+    },
+    "there_is": {
+      "kind": "exact",
+      "value": false
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "6666074b3cc20be7ddc77bca83162d682e9aa2c6d8e4eaae68f03900db9d0081",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T09:44:40.016197+00:00",
+  "scenario_id": "enchants_frost_walker_mob",
+  "scenario_sha256": "be011d30ba90590fc333b71276c85f7cfc3ea67959f59b50f661a21442ee9f30",
+  "schema_version": 1
+}

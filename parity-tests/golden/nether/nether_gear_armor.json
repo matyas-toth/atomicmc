@@ -1,0 +1,138 @@
+{
+  "category": "nether",
+  "checks": {
+    "better_helmet": {
+      "kind": "exact",
+      "value": [
+        "{head: {id: \"minecraft:diamond_helmet\", count: 1}})",
+        [
+          "\"minecraft:iron_helmet\")"
+        ],
+        "1b)",
+        [
+          "item.armor.equip_diamond"
+        ]
+      ]
+    },
+    "cursed": {
+      "kind": "exact",
+      "value": [
+        "{mainhand: {id: \"minecraft:diamond_helmet\", count: 1}, head: {id: \"minecraft:iron_helmet\", count: 1, components: {\"minecraft:enchantments\": {\"minecraft:binding_curse\": 1}}}})",
+        [
+          "argument.entity.notfound.entity"
+        ],
+        "1b)",
+        []
+      ]
+    },
+    "elytra": {
+      "kind": "exact",
+      "value": [
+        "{chest: {id: \"minecraft:elytra\", count: 1}})",
+        [
+          "argument.entity.notfound.entity"
+        ],
+        "1b)",
+        [
+          "item.armor.equip_elytra"
+        ]
+      ]
+    },
+    "helmet": {
+      "kind": "exact",
+      "value": [
+        "{head: {id: \"minecraft:iron_helmet\", count: 1}})",
+        [
+          "argument.entity.notfound.entity"
+        ],
+        "1b)",
+        [
+          "item.armor.equip_iron"
+        ]
+      ]
+    },
+    "helmet_in_hand": {
+      "kind": "exact",
+      "value": [
+        "{mainhand: {id: \"minecraft:iron_helmet\", count: 1}, head: {id: \"minecraft:diamond_helmet\", count: 1}})",
+        [
+          "argument.entity.notfound.entity"
+        ],
+        "1b)",
+        []
+      ]
+    },
+    "ink": {
+      "kind": "exact",
+      "value": [
+        "arguments.nbtpath.nothing_found(equipment)",
+        [
+          "\"minecraft:glow_ink_sac\")"
+        ],
+        "0b)",
+        []
+      ]
+    },
+    "pumpkin": {
+      "kind": "exact",
+      "value": [
+        "{mainhand: {id: \"minecraft:carved_pumpkin\", count: 2}, head: {id: \"minecraft:carved_pumpkin\", count: 1}})",
+        [
+          "argument.entity.notfound.entity"
+        ],
+        "1b)",
+        [
+          "item.armor.equip_generic"
+        ]
+      ]
+    },
+    "shield": {
+      "kind": "exact",
+      "value": [
+        "{offhand: {id: \"minecraft:shield\", count: 1}})",
+        [
+          "argument.entity.notfound.entity"
+        ],
+        "1b)",
+        [
+          "item.armor.equip_generic"
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "tough": {
+      "kind": "exact",
+      "value": [
+        "{chest: {id: \"minecraft:netherite_chestplate\", count: 1}})",
+        [
+          "\"minecraft:diamond_chestplate\")"
+        ],
+        "1b)",
+        [
+          "item.armor.equip_netherite"
+        ]
+      ]
+    },
+    "worse_helmet": {
+      "kind": "exact",
+      "value": [
+        "{mainhand: {id: \"minecraft:stone\", count: 1}, head: {id: \"minecraft:diamond_helmet\", count: 1}})",
+        [
+          "\"minecraft:iron_helmet\")"
+        ],
+        "0b)",
+        []
+      ]
+    }
+  },
+  "content_sha256": "b8d93b3545b1a14622d7a4d77a244d22925776e1e48d5eb3d2e08c3bedf0eabe",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.526792+00:00",
+  "scenario_id": "nether_gear_armor",
+  "scenario_sha256": "6509ce30f94fab5354c1bf64fb1170ec1c06a017ae32a4df13452885418f5510",
+  "schema_version": 1
+}

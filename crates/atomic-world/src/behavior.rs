@@ -6,6 +6,7 @@
 use atomic_data::{block_class, is_instance, state_bits, BlockClass as C};
 use atomic_protocol::types::BlockPos;
 
+use crate::sculk::{game_event, Event};
 use crate::blocks;
 use crate::fluids::{self, Fluid};
 use crate::overlay::TenantWorld;
@@ -1581,7 +1582,7 @@ pub fn neighbor_changed(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16
             let p = has_neighbor_signal(w, cx, pos);
             if p != flag(st, "powered") {
                 if p {
-                    ring_bell(w, cx, pos, st, facing(st));
+                    ring_bell(w, cx, pos, st, facing(st), -1);
                 }
                 set_block(w, cx, pos, setb(st, "powered", p), UPDATE_ALL, UPDATE_LIMIT);
             }
@@ -1612,9 +1613,10 @@ pub fn neighbor_changed(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16
 }
 
 /// `BellBlock.attemptToRing`.
-pub fn ring_bell(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, d: Dir) {
+pub fn ring_bell(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, d: Dir, by: i32) {
     crate::vredstone::block_event(w, pos, bid(st), 1, d as u8);
     cx.out.sound("block.bell.use", pos, 2.0, 1.0);
+    game_event(w, cx, Event::BlockChange, pos, by, 0);
 }
 
 /// `affectNeighborsAfterRemoval` for non-redstone classes.
@@ -1635,6 +1637,11 @@ pub fn after_removal(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, old: u16, 
             if prop(old, "sculk_sensor_phase") == Some("active") {
                 update_neighbors_at(w, cx, pos, bid(old));
                 update_neighbors_at(w, cx, rel(pos, Dir::Down), bid(old));
+            }
+        }
+        C::SculkShriekerBlock => {
+            if flag(old, "shrieking") {
+                cx.out.shrieked.push((pos, old));
             }
         }
         C::TripWireBlock => {
@@ -1690,15 +1697,19 @@ fn tripwire_notify(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, d: Dir, bloc
     update_neighbors_at(w, cx, rel(pos, d.opposite()), block);
 }
 
-fn tripwire_sound(cx: &mut Cx, pos: BlockPos, attached: bool, powered: bool, was_attached: bool, was_powered: bool) {
+fn tripwire_sound(w: &TenantWorld, cx: &mut Cx, pos: BlockPos, attached: bool, powered: bool, was_attached: bool, was_powered: bool) {
     if powered && !was_powered {
         cx.out.sound("block.tripwire.click_on", pos, 0.4, 0.6);
+        game_event(w, cx, Event::BlockActivate, pos, -1, 0);
     } else if !powered && was_powered {
         cx.out.sound("block.tripwire.click_off", pos, 0.4, 0.5);
+        game_event(w, cx, Event::BlockDeactivate, pos, -1, 0);
     } else if attached && !was_attached {
         cx.out.sound("block.tripwire.attach", pos, 0.4, 0.7);
+        game_event(w, cx, Event::BlockAttach, pos, -1, 0);
     } else if !attached && was_attached {
         cx.out.sound("block.tripwire.detach", pos, 0.4, 1.2);
+        game_event(w, cx, Event::BlockDetach, pos, -1, 0);
     }
 }
 
@@ -1754,9 +1765,9 @@ pub fn tripwire_calculate(
         let o = d.opposite();
         set_block(w, cx, p, set(ns, "facing", o.name()), UPDATE_ALL, UPDATE_LIMIT);
         tripwire_notify(w, cx, p, o, block);
-        tripwire_sound(cx, p, attached, powered, was_attached, was_powered);
+        tripwire_sound(w, cx, p, attached, powered, was_attached, was_powered);
     }
-    tripwire_sound(cx, pos, attached, powered, was_attached, was_powered);
+    tripwire_sound(w, cx, pos, attached, powered, was_attached, was_powered);
     if !attaching {
         if is(w.get_block(pos), "tripwire_hook") {
             set_block(w, cx, pos, set(ns, "facing", d.name()), UPDATE_ALL, UPDATE_LIMIT);
@@ -1800,13 +1811,18 @@ pub fn tripwire_check(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, pressed: 
 fn dripleaf_reset(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
     if prop(st, "tilt") != Some("none") {
         set_block(w, cx, pos, set(st, "tilt", "none"), UPDATE_CLIENTS, UPDATE_LIMIT);
+        game_event(w, cx, Event::BlockChange, pos, -1, 0);
         cx.out.sound("block.big_dripleaf.tilt_up", pos, 1.0, 1.0);
     }
 }
 
 /// `BigDripleafBlock.setTiltAndScheduleTick`.
 pub fn dripleaf_tilt(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, tilt: &str) {
+    let was = prop(st, "tilt");
     set_block(w, cx, pos, set(st, "tilt", tilt), UPDATE_CLIENTS, UPDATE_LIMIT);
+    if matches!(tilt, "partial" | "full") && was != Some(tilt) {
+        game_event(w, cx, Event::BlockChange, pos, -1, 0);
+    }
     if tilt != "unstable" {
         cx.out.sound("block.big_dripleaf.tilt_down", pos, 1.0, 1.0);
     }
@@ -1852,6 +1868,7 @@ fn slightly_melt(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) -> bo
 pub fn turn_to_dirt(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos) {
     cx.out.pushed_up.push(pos);
     set_block(w, cx, pos, blocks::DIRT, UPDATE_ALL, UPDATE_LIMIT);
+    game_event(w, cx, Event::BlockChange, pos, -1, blocks::DIRT);
 }
 
 /// Overworld night as seen by eyeblossoms and creaking hearts (`isNaturalNight`).
@@ -1887,6 +1904,7 @@ pub fn eyeblossom_change(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u1
         _ => "block.eyeblossom.close_long",
     };
     cx.out.sound(id, pos, 1.0, 1.0);
+    game_event(w, cx, Event::BlockChange, pos, -1, st);
 }
 
 /// `BlockState.tick` for non-redstone classes.
@@ -1967,6 +1985,7 @@ pub fn tick(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
                 if h < 3 {
                     set_block(w, cx, pos, seti(st, "hydration", h + 1), UPDATE_CLIENTS, UPDATE_LIMIT);
                     cx.out.sound("block.dried_ghast.transition", pos, 1.0, 1.0);
+                    game_event(w, cx, Event::BlockChange, pos, -1, st);
                 } else {
                     remove_block(w, cx, pos);
                     cx.out.spawns.push(("happy_ghast", pos, facing(st)));
@@ -1974,6 +1993,7 @@ pub fn tick(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
                 }
             } else if h > 0 {
                 set_block(w, cx, pos, seti(st, "hydration", h - 1), UPDATE_CLIENTS, UPDATE_LIMIT);
+                game_event(w, cx, Event::BlockChange, pos, -1, st);
             }
         }
         C::EyeblossomBlock => eyeblossom_change(w, cx, pos, st, false),
@@ -2033,7 +2053,8 @@ pub fn tick(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
             Some("cooldown") => {
                 set_block(w, cx, pos, set(st, "sculk_sensor_phase", "inactive"), UPDATE_ALL, UPDATE_LIMIT);
                 if !flag(st, "waterlogged") {
-                    cx.out.sound("block.sculk_sensor.clicking_stop", pos, 1.0, 0.9);
+                    let pitch = w.rand_f32() * 0.2 + 0.8;
+                    cx.out.sound("block.sculk_sensor.clicking_stop", pos, 1.0, pitch);
                 }
             }
             _ => {}
@@ -2041,6 +2062,7 @@ pub fn tick(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
         C::SculkShriekerBlock => {
             if flag(st, "shrieking") {
                 set_block(w, cx, pos, setb(st, "shrieking", false), UPDATE_ALL, UPDATE_LIMIT);
+                cx.out.shrieked.push((pos, st));
             }
         }
         C::SnifferEggBlock => {
@@ -2113,12 +2135,15 @@ fn cauldron_drip(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, f: Fl
         if f.kind == fluids::WATER {
             set_block(w, cx, pos, seti(dflt("water_cauldron"), "level", 1), UPDATE_ALL, UPDATE_LIMIT);
             cx.out.level_events.push((1047, pos, 0));
+            game_event(w, cx, Event::BlockChange, pos, -1, 0);
         } else if f.kind == fluids::LAVA {
             set_block(w, cx, pos, dflt("lava_cauldron"), UPDATE_ALL, UPDATE_LIMIT);
             cx.out.level_events.push((1046, pos, 0));
+            game_event(w, cx, Event::BlockChange, pos, -1, 0);
         }
     } else if is(st, "water_cauldron") && f.kind == fluids::WATER && int(st, "level") < 3 {
         set_block(w, cx, pos, seti(st, "level", int(st, "level") + 1), UPDATE_ALL, UPDATE_LIMIT);
         cx.out.level_events.push((1047, pos, 0));
+        game_event(w, cx, Event::BlockChange, pos, -1, 0);
     }
 }

@@ -1,0 +1,24 @@
+{
+  "category": "enchants",
+  "checks": {
+    "bites": {
+      "kind": "exact",
+      "value": true
+    },
+    "through": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "3341a0d05e66a155a5c4c9198e156f33b9126967792ff910c182d7969617a407",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T09:44:40.026669+00:00",
+  "scenario_id": "enchants_leaves",
+  "scenario_sha256": "53f599b12bd0f8bcf473e255363fdd1937b0d69456aef8b09dfc51f38ec076bc",
+  "schema_version": 1
+}

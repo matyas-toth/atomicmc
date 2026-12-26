@@ -28,6 +28,9 @@ enum Ticker {
     Conduit,
     Spawner,
     Hive,
+    Heart,
+    Trial,
+    Vault,
 }
 
 /// All block entities of a tenant. Whatever is added gets a look at the next tick to see whether
@@ -46,6 +49,10 @@ pub struct BlockEntities {
     /// Suspicious blocks somebody is brushing.
     pub brushing: FxHashMap<Key, super::brush::Brushing>,
     conduits: FxHashMap<Key, Conduit>,
+    /// When vaults last refused something
+    pub vault_fails: FxHashMap<Key, i64>,
+    /// Creaking hearts at work
+    pub hearts: FxHashMap<Key, crate::mob::creaking::Heart>,
     /// Hives nobody could get out of, and when they try again.
     pub hives: FxHashMap<Key, i64>,
 }
@@ -107,6 +114,8 @@ impl BlockEntities {
         self.songs.retain(|t| t.0 != *k);
         self.conduits.remove(k);
         self.hives.remove(k);
+        self.hearts.remove(k);
+        self.vault_fails.remove(k);
         Some(old)
     }
 
@@ -331,6 +340,9 @@ impl TenantRuntime {
                 Some(BlockEntityState::Beacon(_)) => Ticker::Beacon,
                 Some(BlockEntityState::Generic) => match state_name(g.world_for_mut(k.0).get_block(k.1)) {
                     "conduit" => Ticker::Conduit,
+                    "creaking_heart" => Ticker::Heart,
+                    "trial_spawner" => Ticker::Trial,
+                    "vault" => Ticker::Vault,
                     "spawner" => Ticker::Spawner,
                     "beehive" | "bee_nest" => Ticker::Hive,
                     _ => continue,
@@ -380,6 +392,9 @@ impl TenantRuntime {
                 Ticker::Conduit => self.tick_conduit(g, dim, pos),
                 Ticker::Spawner => self.tick_spawner(g, dim, pos),
                 Ticker::Hive => self.tick_hive(g, dim, pos),
+                Ticker::Heart => self.tick_heart(g, dim, pos),
+                Ticker::Trial => self.tick_trial_spawner(g, dim, pos),
+                Ticker::Vault => self.tick_vault(g, dim, pos),
             }
         }
     }
@@ -423,7 +438,7 @@ impl TenantRuntime {
         for (k, t) in std::mem::take(&mut g.block_entities.songs) {
             let (dim, pos) = k;
             let disc = self.be_item(g, dim, pos, "RecordItem");
-            let song = name(&disc).trim_start_matches("music_disc_");
+            let song = super::traits::name(&disc, "jukebox_playable").unwrap_or_default();
             let length = vdata::get(&format!("jukebox_song/{song}")).and_then(|s| s["length_in_seconds"].as_f64()).unwrap_or(0.0);
             // hasFinished: the length and one second
             if t as f64 >= (length * 20.0).ceil() + 20.0 {
@@ -434,9 +449,11 @@ impl TenantRuntime {
                     w.emitted.remove(&pos);
                     atomic_world::vredstone::update_neighbors_at(w, cx, pos, b);
                 });
+                crate::mob::beasts::hear_music(g, dim, pos, false);
                 continue;
             }
             if t % 20 == 0 {
+                crate::mob::beasts::hear_music(g, dim, pos, true);
                 let at = [pos.x as f64 + 0.5, pos.y as f64 + 1.2f32 as f64, pos.z as f64 + 0.5];
                 let note = g.world_for_mut(dim).rand_int(4) as f32 / 24.0;
                 self.send_particles(g, dim, "note", at, 0, [note, 0.0, 0.0], 1.0);
@@ -628,7 +645,7 @@ impl TenantRuntime {
             if r.died {
                 let interner = self.interner.clone();
                 let now = g.meta.world_age as u64;
-                self.kill_mob_locked(g, i, None, 0, now, &interner);
+                self.kill_mob_locked(g, i, None, now, &interner);
             }
         }
         if c.target != old {
@@ -767,13 +784,14 @@ impl TenantRuntime {
 
     /// Spawners and hives that came with the terrain start to work when their chunk is first seen.
     pub(crate) fn adopt_generated(&self, g: &mut TenantInner, dim: Dimension, c: ChunkPos) {
+        g.world_for_mut(dim).find_listeners(c);
         let Some(w) = g.world_for(dim) else { return };
         let base = w.base(c);
         let found: Vec<(BlockPos, String)> = base
             .block_entities
             .iter()
-            .filter(|b| (b.id.ends_with("mob_spawner") || b.id.ends_with("beehive")) && !g.block_entities.contains_key(&(dim, b.pos)))
-            .filter(|b| matches!(state_name(w.get_block(b.pos)), "spawner" | "beehive" | "bee_nest"))
+            .filter(|b| ["mob_spawner", "beehive", "trial_spawner", "vault", "creaking_heart"].contains(&b.id.trim_start_matches("minecraft:")) && !g.block_entities.contains_key(&(dim, b.pos)))
+            .filter(|b| matches!(state_name(w.get_block(b.pos)), "spawner" | "beehive" | "bee_nest" | "trial_spawner" | "vault" | "creaking_heart"))
             .map(|b| (b.pos, b.nbt.clone()))
             .collect();
         for (pos, nbt) in found {

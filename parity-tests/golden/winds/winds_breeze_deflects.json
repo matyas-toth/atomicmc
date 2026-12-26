@@ -1,0 +1,64 @@
+{
+  "category": "winds",
+  "checks": {
+    "arrow": {
+      "kind": "exact",
+      "value": [
+        [
+          -0.48,
+          0.0,
+          0.0
+        ],
+        [
+          "entity.breeze.deflect"
+        ],
+        ", 30.0f)"
+      ]
+    },
+    "small_fireball": {
+      "kind": "exact",
+      "value": [
+        [
+          0.81,
+          0.0,
+          0.0
+        ],
+        [],
+        ", 30.0f)"
+      ]
+    },
+    "snowball": {
+      "kind": "exact",
+      "value": [
+        [
+          -0.48,
+          0.0,
+          0.0
+        ],
+        [
+          "entity.breeze.deflect"
+        ],
+        ", 30.0f)"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "wind_charge": {
+      "kind": "exact",
+      "value": [
+        [],
+        [],
+        ", 29.0f)"
+      ]
+    }
+  },
+  "content_sha256": "1581746a56439a96f0987fbe12fa2792f097c3086b58d02d7c28134ccee16f31",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T09:08:35.345007+00:00",
+  "scenario_id": "winds_breeze_deflects",
+  "scenario_sha256": "20a8ae9628700838265229d2a04cf84c051145e87f78e3bbc4cad6d00a916b9e",
+  "schema_version": 1
+}

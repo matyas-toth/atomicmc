@@ -1,0 +1,28 @@
+{
+  "category": "nether",
+  "checks": {
+    "angry_1": {
+      "kind": "exact",
+      "value": true
+    },
+    "angry_3": {
+      "kind": "exact",
+      "value": true
+    },
+    "attacks": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "dff46c863ec0604c1da91f7a0cb38ded1c29c93a15fd19cb5fea6baafa39a493",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T10:12:09.852030+00:00",
+  "scenario_id": "nether_piglin_hurt",
+  "scenario_sha256": "c0b11ba6b61eee37171696f06e07a6c2a3494c9c116966bef1aa90e0ebc232f5",
+  "schema_version": 1
+}

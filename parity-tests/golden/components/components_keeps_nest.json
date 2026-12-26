@@ -1,0 +1,28 @@
+{
+  "category": "components",
+  "checks": {
+    "block": {
+      "kind": "exact",
+      "value": "minecraft:bee_nest[facing=north,honey_level=3]"
+    },
+    "data": {
+      "kind": "exact",
+      "value": "commands.data.block.query(160, 120, 2, {Bukkit.MaxEntities: 3, bees: [{entity_data: {id: \"bee\"}, min_ticks_in_hive: 2000, ticks_in_hive: 12}], components: {}, id: \"minecraft:beehive\", x: 160, y: 120, z: 2})"
+    },
+    "drops": {
+      "kind": "exact",
+      "value": "{components: {\"minecraft:bees\": [{entity_data: {id: \"bee\"}, min_ticks_in_hive: 2000, ticks_in_hive: 12}], \"minecraft:block_state\": {honey_level: \"3\"}}, count: 1, id: \"minecraft:bee_nest\"}"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "14736ea7f6d8a80620c138215a7c82589762343fa0d4bba07b9171be4b4152a3",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:56:09.640812+00:00",
+  "scenario_id": "components_keeps_nest",
+  "scenario_sha256": "a9f5db9435ebfa56cbce63032b63823f7ed8a62b7b45eaad78a93b95c97aa906",
+  "schema_version": 1
+}

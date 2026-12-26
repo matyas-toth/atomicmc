@@ -1,0 +1,30 @@
+{
+  "category": "sculk",
+  "checks": {
+    "cow": {
+      "kind": "exact",
+      "value": [
+        "1",
+        "15"
+      ]
+    },
+    "sneaking": {
+      "kind": "exact",
+      "value": [
+        "1",
+        "15"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "d502ce401404c0cbb322d29870a3a835c208dd3545425dc7d9691fa6f180eca1",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T05:29:18.650198+00:00",
+  "scenario_id": "sculk_stepped_on",
+  "scenario_sha256": "775976f8006a44b92779ac93e275bc815e9d1f348b04a06b964928d20566c28c",
+  "schema_version": 1
+}

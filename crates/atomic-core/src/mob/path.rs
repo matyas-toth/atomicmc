@@ -228,6 +228,8 @@ pub struct Walker {
     pub on_lava: bool,
     pub malus: Malus,
     pub rng: u64,
+    /// Creakings do not go far from their heart (`HomeNodeEvaluator`).
+    pub home: Option<BlockPos>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -400,6 +402,13 @@ impl<'a> Finder<'a> {
 
     /// `getPathType(context, x, y, z)` of the evaluator.
     fn block_type(&mut self, x: i32, y: i32, z: i32) -> PathType {
+        if let Some(h) = self.m.home {
+            let d2 = |x: i32, y: i32, z: i32| ((x - h.x) as i64).pow(2) + ((y - h.y) as i64).pow(2) + ((z - h.z) as i64).pow(2);
+            let d = d2(x, y, z);
+            if d > 1024 && d >= d2(self.block[0], self.block[1], self.block[2]) {
+                return PathType::Blocked;
+            }
+        }
         match self.m.eval {
             Evaluator::Walk | Evaluator::Swim { .. } => self.ground_type(x, y, z),
             Evaluator::Amphibious { .. } => {
@@ -1060,7 +1069,7 @@ pub fn static_type(w: &TenantWorld, p: BlockPos) -> PathType {
         max_fall: 3,
         on_lava: false,
         malus: DEFAULT_MALUS,
-        rng: 0,
+        rng: 0, home: None,
     };
     Finder::new(w, &m).ground_type(p.x, p.y, p.z)
 }

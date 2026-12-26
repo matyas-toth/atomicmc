@@ -1,0 +1,20 @@
+{
+  "category": "sculk",
+  "checks": {
+    "block": {
+      "kind": "exact",
+      "value": "turtle_egg[eggs=4]"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "452ce40374b623c42bcb5a2d70cf8e5df0f4480f20c1bd1ff6a69d24bf3fd405",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T05:19:07.580758+00:00",
+  "scenario_id": "touch_eggs_cow",
+  "scenario_sha256": "8030c6c45adda7b368538183ea2b77d409a27691f4662654620ac99b0f80c3e8",
+  "schema_version": 1
+}

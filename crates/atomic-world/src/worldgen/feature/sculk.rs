@@ -11,7 +11,6 @@ use crate::blocks;
 use crate::vredstone::{bname, face_sturdy, flag, prop, rel, setb, tagged, Dir};
 use atomic_data::state_bits;
 use atomic_protocol::types::BlockPos;
-use rustc_hash::FxHashMap;
 use serde_json::Value;
 
 /// `SculkPatchConfiguration`.
@@ -25,14 +24,39 @@ pub struct SculkPatch {
     catalyst: f32,
 }
 
-struct Cursor {
-    pos: BlockPos,
-    charge: i32,
-    decay: i32,
-    delay: i32,
+/// `SculkSpreader.ChargeCursor`
+#[derive(Clone, Debug)]
+pub struct Cursor {
+    pub pos: BlockPos,
+    pub charge: i32,
+    pub decay: i32,
+    pub delay: i32,
     /// `None` until the cursor has moved over a sculk block.
-    faces: Option<Vec<Dir>>,
+    pub faces: Option<Vec<Dir>>,
 }
+
+/// `SculkSpreader.addCursors`
+pub fn add_cursors(l: &mut Vec<Cursor>, pos: BlockPos, mut charge: i32) {
+    while charge > 0 {
+        let m = charge.min(1000);
+        if l.len() < 32 {
+            l.push(Cursor { pos, charge: m, decay: 1, delay: 0, faces: None });
+        }
+        charge -= m;
+    }
+}
+
+/// How a `SculkSpreader` grows.
+pub struct Rules {
+    making_world: bool,
+    growth_cost: i32,
+    no_growth: i32,
+    decay_rate: i32,
+    more_decay: i32,
+}
+
+pub const WORLDGEN: Rules = Rules { making_world: true, growth_cost: 50, no_growth: 1, decay_rate: 5, more_decay: 10 };
+pub const LIVE: Rules = Rules { making_world: false, growth_cost: 10, no_growth: 4, decay_rate: 10, more_decay: 5 };
 
 /// `state.getBlock() instanceof SculkBehaviour`.
 fn is_sculk(s: u16) -> bool {
@@ -68,18 +92,11 @@ impl SculkPatch {
         for round in 0..self.spread_rounds + self.growth_rounds {
             let mut cursors: Vec<Cursor> = Vec::new();
             for _ in 0..self.charges {
-                let mut charge = self.amount;
-                while charge > 0 {
-                    let m = charge.min(1000);
-                    if cursors.len() < 32 {
-                        cursors.push(Cursor { pos: p, charge: m, decay: 1, delay: 0, faces: None });
-                    }
-                    charge -= m;
-                }
+                add_cursors(&mut cursors, p, self.amount);
             }
             let convert = round < self.spread_rounds;
             for _ in 0..self.attempts {
-                update_cursors(l, r, p, &mut cursors, convert, &replaceable);
+                update_cursors(l, r, p, &mut cursors, convert, &replaceable, &WORLDGEN);
             }
         }
         let below = up(p, -1);
@@ -97,29 +114,60 @@ impl SculkPatch {
     }
 }
 
-fn update_cursors(l: &mut dyn WorldGenLevel, r: Rand, origin: BlockPos, cursors: &mut Vec<Cursor>, convert: bool, rep: &BlockSet) {
+pub fn update_cursors(l: &mut dyn WorldGenLevel, r: Rand, origin: BlockPos, cursors: &mut Vec<Cursor>, convert: bool, rep: &BlockSet, how: &Rules) {
     if cursors.is_empty() {
         return;
     }
     let mut keep: Vec<Cursor> = Vec::new();
-    let mut at: FxHashMap<BlockPos, i32> = FxHashMap::default();
+    // Charge by place, and the cursor particles are shown for.
+    let mut at: Vec<(BlockPos, i32, usize)> = Vec::new();
     for mut c in cursors.drain(..) {
         let far = (c.pos.x - origin.x).abs().max((c.pos.y - origin.y).abs()).max((c.pos.z - origin.z).abs());
         if far > 1024 {
             continue;
         }
-        c.update(l, r, origin, convert, rep);
-        if c.charge > 0 {
-            // Worldgen spreaders never merge cursors; the map only drives particles.
-            at.insert(c.pos, c.charge);
-            keep.push(c);
+        c.update(l, r, origin, convert, rep, how);
+        if how.making_world {
+            if c.charge > 0 {
+                keep.push(c);
+            }
+            continue;
+        }
+        if c.charge <= 0 {
+            l.level_event(3006, c.pos, 0);
+            continue;
+        }
+        match at.iter_mut().find(|a| a.0 == c.pos) {
+            None => {
+                at.push((c.pos, c.charge, keep.len()));
+                keep.push(c);
+            }
+            Some(a) => {
+                a.1 += c.charge;
+                let first = &mut keep[a.2];
+                if c.charge + first.charge <= 1000 {
+                    first.charge += c.charge;
+                    first.delay = first.delay.min(c.delay);
+                } else {
+                    if c.charge < first.charge {
+                        a.2 = keep.len();
+                    }
+                    keep.push(c);
+                }
+            }
+        }
+    }
+    for (pos, charge, i) in at {
+        if let Some(f) = &keep[i].faces {
+            let n = ((charge as f64).ln_1p() / 2.3f32 as f64) as i32 + 1;
+            l.level_event(3006, pos, (n << 6) + f.iter().map(|d| 1 << *d as i32).sum::<i32>());
         }
     }
     *cursors = keep;
 }
 
 impl Cursor {
-    fn update(&mut self, l: &mut dyn WorldGenLevel, r: Rand, origin: BlockPos, convert: bool, rep: &BlockSet) {
+    fn update(&mut self, l: &mut dyn WorldGenLevel, r: Rand, origin: BlockPos, convert: bool, rep: &BlockSet, how: &Rules) {
         if self.charge <= 0 {
             return;
         }
@@ -128,11 +176,14 @@ impl Cursor {
             return;
         }
         let mut s = l.get_block(self.pos);
-        if convert && spread_vein(l, self.pos, s, &self.faces) && bname(s) != "sculk" {
-            // `canChangeBlockStateOnSpread`
-            s = l.get_block(self.pos);
+        if convert && spread_vein(l, self.pos, s, &self.faces) {
+            if bname(s) != "sculk" {
+                // `canChangeBlockStateOnSpread`
+                s = l.get_block(self.pos);
+            }
+            l.sound("block.sculk.spread", self.pos);
         }
-        self.charge = self.use_charge(l, r, s, origin, convert, rep);
+        self.charge = self.use_charge(l, r, s, origin, convert, rep, how);
         if self.charge <= 0 {
             discharged(l, s, self.pos);
             return;
@@ -141,7 +192,7 @@ impl Cursor {
             discharged(l, s, self.pos);
             self.pos = next;
             let (dx, dz) = ((next.x - origin.x) as f64, (next.z - origin.z) as f64);
-            if dx * dx + dz * dz >= 225.0 {
+            if how.making_world && dx * dx + dz * dz >= 225.0 {
                 self.charge = 0;
                 return;
             }
@@ -154,22 +205,23 @@ impl Cursor {
         self.delay = 1;
     }
 
-    fn use_charge(&self, l: &mut dyn WorldGenLevel, r: Rand, s: u16, origin: BlockPos, convert: bool, rep: &BlockSet) -> i32 {
+    #[allow(clippy::too_many_arguments)]
+    fn use_charge(&self, l: &mut dyn WorldGenLevel, r: Rand, s: u16, origin: BlockPos, convert: bool, rep: &BlockSet, how: &Rules) -> i32 {
         let charge = self.charge;
         match bname(s) {
             "sculk" => {
-                if charge == 0 || r.next_int(5) != 0 {
+                if charge == 0 || r.next_int(how.decay_rate) != 0 {
                     return charge;
                 }
                 let p = self.pos;
                 let (dx, dy, dz) = ((p.x - origin.x) as f64, (p.y - origin.y) as f64, (p.z - origin.z) as f64);
                 let dist = dx * dx + dy * dy + dz * dz;
-                let near = dist < 1.0;
+                let near = dist < (how.no_growth * how.no_growth) as f64;
                 if !near && can_grow(l, p) {
-                    if r.next_int(50) < charge {
+                    if r.next_int(how.growth_cost) < charge {
                         let a = up(p, 1);
                         let mut g = if r.next_int(11) == 0 {
-                            setb(st("sculk_shrieker"), "can_summon", true)
+                            setb(st("sculk_shrieker"), "can_summon", how.making_world)
                         } else {
                             st("sculk_sensor")
                         };
@@ -177,16 +229,18 @@ impl Cursor {
                             g = setb(g, "waterlogged", true);
                         }
                         l.set_block(a, g, 3);
+                        l.sound(atomic_data::sound_type(g).place, p);
                     }
-                    (charge - 50).max(0)
-                } else if r.next_int(10) != 0 {
+                    (charge - how.growth_cost).max(0)
+                } else if r.next_int(how.more_decay) != 0 {
                     charge
                 } else {
                     let penalty = if near {
                         1
                     } else {
-                        let f = dist.sqrt() as f32 - 1.0;
-                        let m = (f * f / (23 * 23) as f32).min(1.0);
+                        let f = dist.sqrt() as f32 - how.no_growth as f32;
+                        let k = 24 - how.no_growth;
+                        let m = (f * f / (k * k) as f32).min(1.0);
                         ((charge as f32 * m * 0.5) as i32).max(1)
                     };
                     charge - penalty
@@ -195,7 +249,7 @@ impl Cursor {
             "sculk_vein" => {
                 if convert && place_sculk(l, r, self.pos, rep) {
                     charge - 1
-                } else if r.next_int(5) == 0 {
+                } else if r.next_int(how.decay_rate) == 0 {
                     (charge as f32 * 0.5).floor() as i32
                 } else {
                     charge
@@ -248,6 +302,8 @@ fn place_sculk(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos, rep: &BlockSet) 
             if rep.has(l.get_block(q)) {
                 let sculk = st("sculk");
                 l.set_block(q, sculk, 3);
+                l.push_up(q);
+                l.sound("block.sculk.spread", q);
                 spread_all(l, q, sculk, false);
                 for e in Dir::ALL {
                     if e != d.opposite() {

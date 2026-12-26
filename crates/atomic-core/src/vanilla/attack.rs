@@ -7,10 +7,9 @@ use super::container::rel;
 use super::damage_data::tag;
 use super::living::{damage_id, damage_tags, player_attribute};
 use super::nbt::Tag;
-use crate::combat::{effect_id, weapon_enchant_bonuses};
+use crate::combat::effect_id;
 use crate::mob_ai::{ProjectileKind, VehicleKind};
 use crate::tenant::{ConnectedPlayer, TenantInner, TenantRuntime};
-use atomic_data::entity_flags;
 use atomic_protocol::ids::play_cb;
 use atomic_protocol::items::{item_name, ItemStack};
 use atomic_protocol::packets::*;
@@ -104,12 +103,22 @@ impl TenantRuntime {
         let scale = strength_scale(p, now);
         let mut f = player_attribute(p, "attack_damage") as f32;
         f *= 0.2 + scale * scale * 0.8;
-        let mut f1 = self.enchanted_damage(g, &weapon, target) * scale;
+        let mut f1 = super::enchants::damage_bonus(g, &weapon, target) * scale;
         let (at, yaw) = ([p.x, p.y, p.z], p.yaw);
         let sound = |rt: &Self, g: &TenantInner, s: &str| rt.player_sound(g, eid, &format!("entity.player.attack.{s}"), 7, 1.0, 1.0, false);
         // Fireballs and wind charges go back where the player looks.
         if let Some(a) = g.arrows.iter_mut().find(|a| a.entity_id == target) {
-            if matches!(a.kind, ProjectileKind::Fireball { .. } | ProjectileKind::WindCharge) {
+            if matches!(a.kind, ProjectileKind::ShulkerBullet { .. }) {
+                // ShulkerBullet.hurtServer
+                let (dim, at) = (a.dimension, [a.x, a.y, a.z]);
+                g.arrows.retain(|a| a.entity_id != target);
+                g.play_sound(dim, (at[0], at[1], at[2]), "entity.shulker_bullet.hurt", 5, 1.0, 1.0, None, self.compression());
+                self.send_particles(g, dim, "crit", at, 15, [0.2; 3], 0.0);
+                g.game_event(dim, atomic_world::sculk::Event::EntityDamage, at, eid, 0);
+                return;
+            }
+            if matches!(a.kind, ProjectileKind::Fireball { .. } | ProjectileKind::WindCharge | ProjectileKind::BreezeWindCharge) {
+                a.power = 0.1;
                 let (y, x) = ((yaw as f64).to_radians(), (g.players[&eid].pitch as f64).to_radians());
                 (a.vx, a.vy, a.vz) = (-y.sin() * x.cos(), -x.sin(), y.cos() * x.cos());
                 a.shooter_id = eid;
@@ -149,7 +158,6 @@ impl TenantRuntime {
         let walks = p.moves.known(at);
         let slow = walks[0] * walks[0] + walks[2] * walks[2] < (player_attribute(p, "movement_speed") * 2.5).powi(2);
         let sweeps = strong && !crit && !shove && p.on_ground && slow && atomic_world::vdata::tag("item", "swords").contains(&name(&weapon));
-        let looting = weapon.enchant_level_by_name("looting");
         let own_kb = player_attribute(p, "attack_knockback") + weapon.enchant_level_by_name("knockback") as f64;
         let ratio = player_attribute(p, "sweeping_damage_ratio") as f32;
         let hurt = self.hit(g, eid, &hit, f + f1, kind, interner);
@@ -177,11 +185,11 @@ impl TenantRuntime {
                 if marker || (0..3).map(|k| (h.at[k] - at[k]).powi(2)).sum::<f64>() >= 9.0 || g.players.contains_key(&o) && !g.settings.pvp {
                     continue;
                 }
-                let f6 = (f5 + self.enchanted_damage(g, &weapon, o)) * scale;
+                let f6 = (f5 + super::enchants::damage_bonus(g, &weapon, o)) * scale;
                 if self.hit(g, eid, &h, f6, kind, interner) {
                     self.knock(g, o, 0.4, sin, -cos);
-                    self.after_attack(g, eid, o, &weapon, interner);
-                    self.finish(g, eid, o, 0, interner);
+                    self.after_attack(g, eid, o, &weapon);
+                    self.finish(g, eid, o, interner);
                 }
             }
             sound(self, g, "sweep");
@@ -225,15 +233,15 @@ impl TenantRuntime {
                 self.smash(g, eid, &hit, fall);
             }
             // Item.hurtEnemy, postHurtEnemy
-            let wear = atomic_world::vdata::require("item_weapon")[name(&weapon)].as_u64();
+            let wear = super::traits::weapon(&weapon).map(|w| w.0);
             if wear.is_some() {
                 self.award_used(g, eid, &weapon);
             }
-            let wear = wear.unwrap_or(0) as u16;
+            let wear = wear.unwrap_or(0);
             if wear > 0 {
                 self.hurt_hand(g, eid, 0, wear);
             }
-            self.after_attack(g, eid, target, &weapon, interner);
+            self.after_attack(g, eid, target, &weapon);
             if smashes {
                 if let Some(p) = g.players.get_mut(&eid) {
                     p.vitals.fall_distance = 0.0;
@@ -250,23 +258,7 @@ impl TenantRuntime {
         if let Some(p) = g.players.get_mut(&eid) {
             p.vitals.add_exhaustion(0.1);
         }
-        self.finish(g, eid, target, looting, interner);
-    }
-
-    /// `EnchantmentHelper.modifyDamage` on top of the plain damage.
-    fn enchanted_damage(&self, g: &TenantInner, weapon: &ItemStack, target: i32) -> f32 {
-        let (undead, arthropod, wet) = match g.mobs.iter().find(|m| m.entity_id == target) {
-            Some(m) => {
-                let has = |t: &str| atomic_data::entity_tag_id_by_name(t).is_some_and(|t| atomic_data::entity_has_tag(t, m.entity_type_id));
-                (has("sensitive_to_smite"), has("sensitive_to_bane_of_arthropods"), has("sensitive_to_impaling"))
-            }
-            None => (false, false, false),
-        };
-        let mut f = weapon_enchant_bonuses(*weapon, undead, arthropod).0;
-        if wet {
-            f += 2.5 * weapon.enchant_level_by_name("impaling") as f32;
-        }
-        f
+        self.finish(g, eid, target, interner);
     }
 
     /// `hurtOrSimulate`: damage without looking after the dead yet. Players remember the push.
@@ -303,60 +295,23 @@ impl TenantRuntime {
     }
 
     /// Whoever has no health left dies now that everything else is done.
-    fn finish(&self, g: &mut TenantInner, eid: i32, id: i32, looting: u8, interner: &SectionInterner) {
+    fn finish(&self, g: &mut TenantInner, eid: i32, id: i32, interner: &SectionInterner) {
         let Some(i) = g.mobs.iter().position(|m| m.entity_id == id) else { return };
         let m = &g.mobs[i];
         let over = m.health <= 0.0 || super::armor_stand::stand(m).is_some_and(|s| s.broken());
         if over {
             let seed = (g.meta.world_age as u64).wrapping_mul(6_364_136_223_846_793_005) ^ id as u64;
-            self.kill_mob_locked(g, i, Some(eid), looting, seed, interner);
+            self.kill_mob_locked(g, i, Some(eid), seed, interner);
         } else {
             self.sync_mob_motion(g, i);
         }
     }
 
-    /// `EnchantmentHelper.doPostAttackEffects`: what the weapon does to the victim, and what the
-    /// victim's armor does to the attacker.
-    fn after_attack(&self, g: &mut TenantInner, eid: i32, target: i32, weapon: &ItemStack, interner: &SectionInterner) {
-        let fire = weapon.enchant_level_by_name("fire_aspect") as u16;
-        let bane = weapon.enchant_level_by_name("bane_of_arthropods") as i32;
-        let gust = weapon.enchant_level_by_name("wind_burst");
-        let mut worn: Vec<ItemStack> = Vec::new();
-        let (dim, now) = (g.players[&eid].dimension, g.meta.world_age);
-        if let Some(p) = g.players.get_mut(&target) {
-            if fire > 0 {
-                p.vitals.fire_ticks = p.vitals.fire_ticks.max(fire * 80);
-            }
-            worn.extend(super::equipment::of_player(p)[2..].iter());
-        } else if let Some(m) = g.mobs.iter_mut().find(|m| m.entity_id == target) {
-            if fire > 0 && m.def().flags & entity_flags::FIRE_IMMUNE == 0 {
-                m.fire_ticks = m.fire_ticks.max(fire * 80);
-            }
-            if bane > 0 && m.is_arthropod() {
-                let ticks = 30 + (now as i32 & 0xFF) * (10 * bane) / 256;
-                m.ext_mut().effects.add(effect_id::SLOWNESS, 3, ticks);
-            }
-            worn.extend(m.equipment.iter().flat_map(|e| e[2..].iter()));
-        }
-        for level in worn.iter().map(|s| s.enchant_level_by_name("thorns")).filter(|l| *l > 0) {
-            let w = g.world_for_mut(dim);
-            if w.rand_f32() < 0.15 * level as f32 {
-                let amount = 1.0 + 4.0 * w.rand_f32();
-                self.damage_player_locked(g, eid, amount, damage_id("thorns"), Some(target));
-            }
-        }
-        let p = &g.players[&eid];
-        if gust > 0 && p.vitals.fall_distance > 1.5 && !p.flying {
-            let at = (p.x, p.y, p.z);
-            let mut b = super::blast::Blast::new(3.5, super::blast::Interaction::Trigger).by(Some(eid));
-            b.lift = Some(match gust {
-                1 => 1.2,
-                2 => 1.75,
-                3 => 2.2,
-                n => 1.5 + 0.35 * (n as f32 - 1.0),
-            });
-            self.explode(g, dim, at, b, interner);
-        }
+    /// `EnchantmentHelper.doPostAttackEffects`
+    fn after_attack(&self, g: &mut TenantInner, eid: i32, target: i32, weapon: &ItemStack) {
+        let from = Blame::of(g, Some(eid));
+        self.post_attack(g, target, &from, Some(*weapon));
+        self.bury_doomed(g);
     }
 
     /// `MaceItem.hurtEnemy`

@@ -1,0 +1,179 @@
+{
+  "category": "sculk",
+  "checks": {
+    "armor": {
+      "kind": "exact",
+      "value": [
+        "5",
+        "10",
+        "block.sculk_sensor.clicking",
+        "item.armor.equip_iron"
+      ]
+    },
+    "armor_off": {
+      "kind": "exact",
+      "value": [
+        "4",
+        "10",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "arrow_lands": {
+      "kind": "exact",
+      "value": [
+        "3",
+        "4",
+        "block.sculk_sensor.clicking",
+        "entity.arrow.hit"
+      ]
+    },
+    "boat_lands": {
+      "kind": "exact",
+      "value": [
+        "0",
+        "0"
+      ]
+    },
+    "cow_armored": {
+      "kind": "exact",
+      "value": [
+        "5",
+        "4",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "cow_lands": {
+      "kind": "exact",
+      "value": [
+        "2",
+        "4",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "held": {
+      "kind": "exact",
+      "value": [
+        "0",
+        "0"
+      ]
+    },
+    "hurt": {
+      "kind": "exact",
+      "value": [
+        "7",
+        "4",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "item_lands": {
+      "kind": "exact",
+      "value": [
+        "2",
+        "4",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "item_lies": {
+      "kind": "exact",
+      "value": [
+        "0",
+        "0"
+      ]
+    },
+    "killed": {
+      "kind": "exact",
+      "value": [
+        "15",
+        "4",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "mount": {
+      "kind": "exact",
+      "value": [
+        "6",
+        "4",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "orb": {
+      "kind": "exact",
+      "value": [
+        "0",
+        "0"
+      ]
+    },
+    "own_hurt": {
+      "kind": "exact",
+      "value": [
+        "7",
+        "10",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "pumpkin_worn": {
+      "kind": "exact",
+      "value": [
+        "4",
+        "10",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "sand_lands": {
+      "kind": "exact",
+      "value": [
+        "2",
+        "4",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "snowball_lands": {
+      "kind": "exact",
+      "value": [
+        "3",
+        "4",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "stand_hit": {
+      "kind": "exact",
+      "value": [
+        "7",
+        "4",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "standing": {
+      "kind": "exact",
+      "value": [
+        "0",
+        "0"
+      ]
+    },
+    "teleported": {
+      "kind": "exact",
+      "value": [
+        "0",
+        "0"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "wool_lands": {
+      "kind": "exact",
+      "value": [
+        "0",
+        "0"
+      ]
+    }
+  },
+  "content_sha256": "f62d9f421e656f0f71b992283235cc50c9b30f2458ba47f1d8bf22799e4d5aeb",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T05:35:14.850037+00:00",
+  "scenario_id": "sculk_hears_entities",
+  "scenario_sha256": "f3c460c8f4eb9f2586b0aec01d071fbf7c23367a840b36d3694230a1ed6936d2",
+  "schema_version": 1
+}

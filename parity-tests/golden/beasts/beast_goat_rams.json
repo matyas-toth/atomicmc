@@ -1,0 +1,46 @@
+{
+  "category": "beasts",
+  "checks": {
+    "hurt": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.husk, 898.08f)"
+    },
+    "prepares": {
+      "kind": "exact",
+      "value": true
+    },
+    "rams": {
+      "kind": "exact",
+      "value": true
+    },
+    "rests": {
+      "kind": "exact",
+      "value": true
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.goat.prepare_ram",
+        "entity.goat.ram_impact"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "told": {
+      "kind": "exact",
+      "value": [
+        58,
+        59
+      ]
+    }
+  },
+  "content_sha256": "c9e9bd4c6c714c1d8585c0fb6c51e7c59aeadf3a8d28984780ab74c7c1cb1be5",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.442191+00:00",
+  "scenario_id": "beast_goat_rams",
+  "scenario_sha256": "41849fb85cc394225cf43bdcbb6af94335b81e7f25e63964a5491873e90261d6",
+  "schema_version": 1
+}

@@ -1,0 +1,62 @@
+{
+  "category": "trials",
+  "checks": {
+    "effects": {
+      "kind": "exact",
+      "value": [
+        "resistance",
+        "trial_omen"
+      ]
+    },
+    "item": {
+      "kind": "exact",
+      "value": false
+    },
+    "item_comes": {
+      "kind": "exact",
+      "value": true
+    },
+    "item_goes": {
+      "kind": "exact",
+      "value": true
+    },
+    "one": {
+      "kind": "exact",
+      "value": true
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "block.trial_spawner.about_to_spawn_item"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "told": {
+      "kind": "exact",
+      "value": [
+        "(3020, 0)",
+        "(3020, 1)"
+      ]
+    },
+    "trial": {
+      "kind": "exact",
+      "value": [
+        35
+      ]
+    },
+    "turns": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "a14b8a86870af1660db4c2aae10fab0fe9c19a66667d4c1c47e2d9bb0410cc24",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T09:28:19.187010+00:00",
+  "scenario_id": "trials_omen",
+  "scenario_sha256": "005cee4eb03d83a28e30d7ca375e315a144613ae01ab05bd8af9716aeeca5a50",
+  "schema_version": 1
+}

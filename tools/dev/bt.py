@@ -21,6 +21,16 @@ def opt(name, default):
     return int(sys.argv[sys.argv.index(name) + 1]) if name in sys.argv else default
 
 
+def apart(a, b):
+    """Both sides as text; long ones from where they part."""
+    a, b = json.dumps(a), json.dumps(b)
+    if max(len(a), len(b)) > 150:
+        n = next((i for i, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+        n = max(0, n - 40)
+        a, b = ("…" if n else "") + a[n:], ("…" if n else "") + b[n:]
+    return a[:190], b[:190]
+
+
 def main():
     if "--no-build" not in sys.argv:
         r = subprocess.run(["cmd", "/c", "tools\\dev\\cargo_vc.cmd build --profile fast -p atomic-server"], cwd=ROOT, capture_output=True,
@@ -65,7 +75,7 @@ def main():
                         a.remove(v)
                         b.remove(v)
                 if a or b:
-                    groups[(k, json.dumps(a)[:150], json.dumps(b)[:150])].append(where)
+                    groups[(k, *apart(a, b))].append(where)
     print(f"{total - bad}/{total} checks pass, {sum(1 for s in res if s['passed'])}/{len(res)} scenarios")
     if "--list" in sys.argv:
         print("\n".join(s["scenario_id"] for s in res if not s["passed"]))

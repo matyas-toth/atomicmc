@@ -1,0 +1,28 @@
+{
+  "category": "beasts",
+  "checks": {
+    "calms_down": {
+      "kind": "exact",
+      "value": false
+    },
+    "health": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.sniffer, 7.0f)"
+    },
+    "panics": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "3c7b391e55b91e7b1e44c95c6f892c5751675249786ef23908704e43d1658b73",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.421178+00:00",
+  "scenario_id": "beast_sniffer_panics",
+  "scenario_sha256": "fa80c0e33787841ace0513d7ca2defdbf0b59f00edf87e316b620677ecdfb8c6",
+  "schema_version": 1
+}

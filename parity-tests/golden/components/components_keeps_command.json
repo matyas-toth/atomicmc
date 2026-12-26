@@ -1,0 +1,28 @@
+{
+  "category": "components",
+  "checks": {
+    "block": {
+      "kind": "exact",
+      "value": "minecraft:furnace[facing=north,lit=false]"
+    },
+    "data": {
+      "kind": "exact",
+      "value": "commands.data.block.query(160, 120, 2, {CustomName: \"Oven\", Items: [], Paper.CookSpeedMultiplier: 1.0d, RecipesUsed: {}, components: {}, cooking_time_spent: 0s, cooking_total_time: 0s, id: \"minecraft:furnace\", lit_time_remaining: 0s, lit_total_time: 0s, x: 160, y: 120, z: 2})"
+    },
+    "drops": {
+      "kind": "exact",
+      "value": "{components: {\"minecraft:custom_name\": \"Oven\"}, count: 1, id: \"minecraft:furnace\"}"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "3355fde4a41e016c99a2a95843a14eb2120c308c182925113d6c464880f81d76",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:56:09.645968+00:00",
+  "scenario_id": "components_keeps_command",
+  "scenario_sha256": "5fb082da6350e5cbe7bbb079b8e06f75a24bf1a2e76aa863f423a391a55ae307",
+  "schema_version": 1
+}

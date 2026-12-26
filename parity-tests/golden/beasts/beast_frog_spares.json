@@ -1,0 +1,20 @@
+{
+  "category": "beasts",
+  "checks": {
+    "slime": {
+      "kind": "exact",
+      "value": 1
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "0bda73cd381f896ba6e23d4f2ce7deff5f79af418c7969d9a16987ccac56ceb8",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.469058+00:00",
+  "scenario_id": "beast_frog_spares",
+  "scenario_sha256": "81a9b584101aeb6d89b386a10b7c1147aa0deeeff55d605eba080a40dc2f30e5",
+  "schema_version": 1
+}

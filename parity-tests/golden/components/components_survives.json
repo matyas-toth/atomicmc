@@ -1,0 +1,44 @@
+{
+  "category": "components",
+  "checks": {
+    "effects": {
+      "kind": "exact",
+      "value": [
+        "luck"
+      ]
+    },
+    "health": {
+      "kind": "exact",
+      "value": "1.0f"
+    },
+    "left": {
+      "kind": "exact",
+      "value": "{components: {\"minecraft:death_protection\": {death_effects: [{type: \"minecraft:clear_all_effects\"}, {effects: [{duration: 200, id: \"minecraft:luck\", show_icon: 1b}], type: \"minecraft:apply_effects\"}]}}, count: 1, id: \"minecraft:stick\"}"
+    },
+    "no_more": {
+      "kind": "exact",
+      "value": false
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "told": {
+      "kind": "exact",
+      "value": [
+        35
+      ]
+    },
+    "void": {
+      "kind": "exact",
+      "value": false
+    }
+  },
+  "content_sha256": "0918c81880b8fb7dbef871eb9c43668ef29acf4e68a06fec797fb4c8d1fd7a05",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:56:09.632812+00:00",
+  "scenario_id": "components_survives",
+  "scenario_sha256": "cf74eb90c9216d25454a0dc187b83021b29f3bfec4e7393a6646dbfe9da23b47",
+  "schema_version": 1
+}

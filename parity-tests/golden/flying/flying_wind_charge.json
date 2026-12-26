@@ -1,0 +1,45 @@
+{
+  "category": "flying",
+  "checks": {
+    "moved": {
+      "kind": "exact",
+      "value": true
+    },
+    "steps": {
+      "kind": "exact",
+      "value": [
+        [
+          0.9,
+          0.0,
+          0.0
+        ],
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          1.1,
+          0.0,
+          0.0
+        ],
+        [
+          1.2,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "f1bc16319fa13a53ae0e4ac6cad2ef941f046c8e496d508f9e7f987177d2f76b",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.542308+00:00",
+  "scenario_id": "flying_wind_charge",
+  "scenario_sha256": "195400a9cbe5e98974316ee6947e1e6c23f34eac69300ccb4840a6de707f5da9",
+  "schema_version": 1
+}

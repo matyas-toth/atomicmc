@@ -1,0 +1,42 @@
+{
+  "category": "beasts",
+  "checks": {
+    "breaks": {
+      "kind": "exact",
+      "value": true
+    },
+    "horn": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(item.minecraft.goat_horn, {id: \"minecraft:goat_horn\", count: 1, components: {\"minecraft:instrument\": \"minecraft:seek_goat_horn\"}})"
+    },
+    "horns": {
+      "kind": "exact",
+      "value": [
+        "0b)",
+        "1b)"
+      ]
+    },
+    "prepares": {
+      "kind": "exact",
+      "value": true
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.goat.horn_break",
+        "entity.goat.ram_impact"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "7aa6ecfc15d72d477c7a7af7be2cad7914ab6125d83c89e74b01f3e413cfedca",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.443191+00:00",
+  "scenario_id": "beast_goat_loses_horn",
+  "scenario_sha256": "01813cfb17b5077f3c3401d17005b42bcf17c41db19b58e2dd8eeb5d7d0f5f7c",
+  "schema_version": 1
+}

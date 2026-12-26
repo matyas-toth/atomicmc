@@ -1,0 +1,27 @@
+{
+  "category": "flying",
+  "checks": {
+    "breaks": {
+      "kind": "exact",
+      "value": true
+    },
+    "effects": {
+      "kind": "exact",
+      "value": [
+        "glowing",
+        "infested"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "9bfb0c3c1bc0c120e42539411595e1d2ca14044b6070794ccf226ff6326cf2ae",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.564068+00:00",
+  "scenario_id": "flying_custom",
+  "scenario_sha256": "4cacb3578c97127b34198757a7d733397d1d218ebe538ee8318847802b224d7f",
+  "schema_version": 1
+}

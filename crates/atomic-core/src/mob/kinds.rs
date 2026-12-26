@@ -233,16 +233,9 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
             cost(PathType::Water, 0.0);
             b.animal(1.4, 1.0, 1.0, "chicken_food", 1.1, 1.0);
         }
-        "goat" | "armadillo" | "sniffer" | "camel" | "axolotl" | "frog" | "allay" => {
-            let (walk, food) = match name {
-                "goat" => (1.0, "goat_food"),
-                "armadillo" => (1.0, "armadillo_food"),
-                "sniffer" => (1.0, "sniffer_food"),
-                "camel" => (2.0, "camel_food"),
-                "axolotl" => (0.5, "axolotl_food"),
-                "frog" => (1.0, "frog_food"),
-                _ => (1.0, "parrot_food"),
-            };
+        "goat" | "armadillo" | "sniffer" | "camel" | "axolotl" | "frog" | "tadpole" | "allay" => {
+            float = !matches!(name, "axolotl" | "tadpole");
+            special = Special::Beast(super::beasts::State { scute: rng.int(6000) + 6000, ..Default::default() });
             match name {
                 "goat" => {
                     cost(PathType::PowderSnow, -1.0);
@@ -253,7 +246,6 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
                     mv = MoveKind::Swim { max_x: 85.0, max_y: 10.0, water: 0.1, land: 0.5, buoyant: false };
                     look = LookKind::Swim { max: 20 };
                     cost(PathType::Water, 0.0);
-                    b.t(2, nearest(Class::SchoolingFish, true)).g(2, melee(0.6, false, MeleeKind::Plain));
                 }
                 "frog" => {
                     nav = NavKind::Amphibious;
@@ -261,25 +253,23 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
                     cost(PathType::Water, 4.0);
                     cost(PathType::Trapdoor, -1.0);
                 }
+                "tadpole" => {
+                    nav = NavKind::Water;
+                    mv = MoveKind::Swim { max_x: 85.0, max_y: 10.0, water: 0.02, land: 0.1, buoyant: true };
+                    look = LookKind::Swim { max: 10 };
+                    cost(PathType::Water, 0.0);
+                }
                 "allay" => {
                     nav = NavKind::Flying;
                     mv = MoveKind::Fly { max_turn: 20.0, hover: true };
                 }
+                "sniffer" => {
+                    cost(PathType::Water, -1.0);
+                    cost(PathType::DangerPowderSnow, -1.0);
+                    cost(PathType::DamageCautious, -1.0);
+                }
                 _ => {}
             }
-            b.g(0, Goal::Float).g(1, panic_goal(if name == "camel" { 4.0 } else { 2.0 }));
-            if name == "allay" {
-                b.g(5, Goal::FlyAround { speed: 1.0, to: [0.0; 3] });
-            } else if nav == NavKind::Amphibious {
-                b.g(4, swim_around(0.5, 40)).g(5, stroll(walk));
-            } else {
-                b.g(5, stroll(walk));
-            }
-            b.g(2, breed_goal(1.0))
-                .g(3, tempt_goal(1.25, Tempt::Tag(food), false))
-                .g(4, follow_parent(1.25))
-                .g(6, look_at(Class::Player, 6.0))
-                .g(7, look_around());
         }
         "rabbit" => {
             special = Special::Rabbit { ticks: 0, duration: 0, delay: 0, on_ground: false };
@@ -498,7 +488,7 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
         "bat" => {
             special = Special::Bat { resting: m.sitting, to: None };
         }
-        "cod" | "salmon" | "tropical_fish" | "pufferfish" | "tadpole" => {
+        "cod" | "salmon" | "tropical_fish" | "pufferfish" => {
             special = Special::Fish { leader: 0, followers: 0 };
             nav = NavKind::Water;
             mv = MoveKind::Fish;
@@ -529,8 +519,9 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
             special = Special::IronGolem { player_created: m.player_created };
             b.g(1, melee(1.0, true, MeleeKind::Plain))
                 .g(2, Goal::ToTarget { speed: 0.9, within: 32.0, target: 0, to: [0.0; 3] })
-                .g(2, Goal::Stroll { speed: 0.6, interval: 10, land: None, check_idle: false, to: [0.0; 3] })
-                .g(4, Goal::Stroll { speed: 0.6, interval: 240, land: Some(0.0), check_idle: false, to: [0.0; 3] })
+                .s(2, S::Golem(super::golem::Duty::Back { to: [0.0; 3] }))
+                .s(4, S::Golem(super::golem::Duty::Rounds { to: [0.0; 3] }))
+                .s(5, S::Golem(super::golem::Duty::Flower { to: 0, time: 0 }))
                 .g(7, look_at(Class::Player, 6.0))
                 .g(8, look_around())
                 .t(1, Goal::DefendVillage { found: 0 })
@@ -841,46 +832,46 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
                 .t(2, every_scan(Class::WitherTarget, false, 0, 60));
         }
         "warden" => {
-            special = Special::Warden { sonic: 200 };
+            float = true;
             cost(PathType::UnpassableRail, 0.0);
             cost(PathType::DamageOther, 8.0);
             cost(PathType::PowderSnow, 8.0);
             cost(PathType::Lava, 8.0);
             cost(PathType::DamageFire, 0.0);
             cost(PathType::DangerFire, 0.0);
-            b.g(1, Goal::Float)
-                .s(2, S::Sonic { time: 0 })
-                .g(3, melee(1.2, true, MeleeKind::Plain))
-                .g(7, stroll(0.5))
-                .g(8, look_at(Class::Player, 16.0))
-                .t(1, hurt_by(false))
-                .t(2, nearest(Class::Player, false));
         }
-        "piglin" | "piglin_brute" | "hoglin" | "zoglin" | "breeze" | "creaking" => {
-            let crossbow = equipped("crossbow");
+        "piglin" | "piglin_brute" => {
             cost(PathType::DangerFire, 16.0);
             cost(PathType::DamageFire, -1.0);
-            b.g(1, Goal::Float);
-            if name == "piglin" && crossbow {
-                b.g(2, Goal::Crossbow { speed: 1.0, radius2: 64.0, state: 0, see: 0, delay: 0, path_delay: 0 });
-            } else {
-                b.g(2, melee(1.0, false, MeleeKind::Plain));
-            }
-            b.g(7, stroll(0.6))
-                .g(8, look_at(Class::Player, 8.0))
-                .g(8, look_around())
-                .t(1, hurt_by(true))
-                .t(2, nearest(Class::Player, true));
-            if matches!(name, "piglin" | "piglin_brute") {
-                b.t(3, nearest(Class::Is("wither_skeleton"), true)).t(3, nearest(Class::Is("wither"), true));
-            }
-            if name == "zoglin" {
-                b.t(3, nearest(Class::Mob, true));
+        }
+        "hoglin" | "zoglin" => {}
+        "breeze" => {
+            // Its brain does the rest.
+            cost(PathType::DangerTrapdoor, -1.0);
+            cost(PathType::DamageFire, -1.0);
+        }
+        "creaking" => {
+            float = true;
+            let home = super::creaking::home_of(m);
+            special = Special::Creaking(super::creaking::Creak { home, ..Default::default() });
+            // setTransient
+            if home.is_some() {
+                for t in [PathType::DamageOther, PathType::PowderSnow, PathType::Lava] {
+                    cost(t, 8.0);
+                }
+                cost(PathType::DamageFire, 0.0);
+                cost(PathType::DangerFire, 0.0);
             }
         }
         "shulker" => {
             look = LookKind::KeepPitch;
-            b.g(1, look_at(Class::Player, 8.0)).g(8, look_around());
+            use super::shulkers::Shell;
+            b.g(1, look_at(Class::Player, 8.0))
+                .s(4, S::Shell(Shell::Attack { time: 0 }))
+                .s(7, S::Shell(Shell::Peek { time: 0 }))
+                .g(8, look_around())
+                .t(1, hurt_by(true))
+                .t(2, nearest_if(Class::Player, true, Pred::ShellReach));
         }
         "giant" => {}
         _ => {
@@ -925,6 +916,7 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
         impulse: false,
         follow: None,
         bar: 1.0,
+        pose: 0,
         celebrating: false,
         sits: m.sitting,
         size: {
@@ -934,9 +926,14 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
             [w / k, h / k]
         },
         sent_gear: None,
+        boots: super::ItemStack::EMPTY,
+        soul: 0,
+        grudge: Default::default(),
+        darts: Default::default(),
         unsent: false,
         sent_attributes: Vec::new(),
         no_physics: false,
+        frictionless: false,
         old: [m.x, m.y, m.z],
         swing: 0,
         mv: Move { kind: mv, ..Default::default() },

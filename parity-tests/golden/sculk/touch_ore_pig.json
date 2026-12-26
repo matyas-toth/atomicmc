@@ -1,0 +1,30 @@
+{
+  "category": "sculk",
+  "checks": {
+    "gone": {
+      "kind": "exact",
+      "value": [
+        "true",
+        []
+      ]
+    },
+    "there": {
+      "kind": "exact",
+      "value": [
+        "true",
+        []
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "e257e99dd4b56289f177f47e074316b313d46d01f118dc09531ec0a59430204a",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T05:29:18.668731+00:00",
+  "scenario_id": "touch_ore_pig",
+  "scenario_sha256": "19072e56b4adec23387b33675e1049c2de51ee586cf14ac0c3c72fdc3deaa5b3",
+  "schema_version": 1
+}

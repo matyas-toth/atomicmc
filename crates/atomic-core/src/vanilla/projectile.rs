@@ -2,6 +2,7 @@
 //! (`AbstractArrow`, `ThrownTrident`, throwables, potions, wind charges, fireballs), arrow
 //! pickup and trident return.
 
+use atomic_world::sculk::Event;
 use super::player_hurt::Blame;
 use atomic_data::{block_class, BlockClass as C};
 use atomic_protocol::items::ItemStack;
@@ -17,6 +18,7 @@ use atomic_world::Dimension;
 use super::blast::{Blast, Interaction};
 use super::entity_tick::{tick_projectile, HitBox, HitTarget};
 use super::living::damage_id;
+use crate::combat::ActiveEffect;
 use crate::mob_ai::{ArrowProjectile, ProjectileKind};
 use crate::tenant::{TenantInner, TenantRuntime};
 
@@ -31,6 +33,35 @@ fn enchant(s: &ItemStack, name: &str) -> f32 {
     } else {
         s.enchant_level_by_name(name) as f32
     }
+}
+
+/// `Projectile.checkLeftOwner`
+fn has_left(g: &TenantInner, a: &ArrowProjectile) -> bool {
+    let bb = match g.players.get(&a.shooter_id) {
+        Some(p) => super::player_move::bb(p),
+        None => match g.mobs.iter().find(|m| m.entity_id == a.shooter_id) {
+            Some(m) => crate::mob::mob_ent(m).bb(),
+            None => return true,
+        },
+    };
+    let (w, h) = super::entity_tick::projectile_size(&a.kind);
+    let b = Aabb::of_entity(a.x, a.y, a.z, w, h);
+    let v = [a.vx, a.vy, a.vz];
+    let b = Aabb { min: [0, 1, 2].map(|k| b.min[k] + v[k].min(0.0) - 1.0), max: [0, 1, 2].map(|k| b.max[k] + v[k].max(0.0) + 1.0) };
+    !b.intersects(&bb)
+}
+
+/// Where the one a bullet follows is, how tall it is, its dimension, and whether it is worth it.
+fn bullet_target(g: &TenantInner, id: i32) -> Option<([f64; 3], f64, Dimension, bool)> {
+    if let Some(p) = g.players.get(&id) {
+        return Some(([p.x, p.y, p.z], crate::mob::player_ent(p).h, p.dimension, !p.vitals.is_dead && p.gamemode != 3));
+    }
+    g.mobs.iter().find(|m| m.entity_id == id).map(|m| ([m.x, m.y, m.z], crate::mob::dims(m).1, m.dimension, m.health > 0.0))
+}
+
+/// `AbstractArrow.soundEvent`
+fn hit_sound(weapon: &ItemStack) -> &'static str {
+    if !weapon.is_empty() && atomic_protocol::items::item_name(weapon.item_id) == "crossbow" { "item.crossbow.hit" } else { "entity.arrow.hit" }
 }
 
 impl TenantRuntime {
@@ -55,6 +86,16 @@ impl TenantRuntime {
                 continue;
             }
             self.trident_return(g, i);
+            if let ProjectileKind::ShulkerBullet { .. } = g.arrows[i].kind {
+                if g.settings.difficulty == 0 {
+                    g.arrows.remove(i);
+                    continue;
+                }
+                self.steer_bullet(g, i);
+            }
+            if !g.arrows[i].left_owner {
+                g.arrows[i].left_owner = g.arrows[i].age_ticks > 0 && has_left(g, &g.arrows[i]);
+            }
             let targets = self.projectile_targets(g, i);
             let step = {
                 let TenantInner { arrows, world, nether_world, end_world, .. } = &mut *g;
@@ -68,6 +109,10 @@ impl TenantRuntime {
                     None => continue,
                 }
             };
+            // Projectile.tick comes last in what the others do.
+            if g.arrows[i].age_ticks == 1 {
+                g.entity_event(Event::ProjectileShoot, id, g.arrows[i].shooter_id);
+            }
             let mut remove = step.despawn;
             if !remove {
                 for t in &step.entity_hits {
@@ -88,6 +133,16 @@ impl TenantRuntime {
             let Some(i) = g.arrows.iter().position(|a| a.entity_id == id) else { continue };
             if remove {
                 g.arrows.remove(i);
+                continue;
+            }
+            if let ProjectileKind::ShulkerBullet { .. } = g.arrows[i].kind {
+                self.turn_bullet(g, i);
+            }
+            let a = &g.arrows[i];
+            if !a.no_physics {
+                let size = if a.kind.is_arrow_like() { 0.5 } else { 0.25 };
+                let (at, ground) = ([a.x, a.y, a.z], a.in_ground);
+                self.touch_blocks(g, id, dim, step.old_pos, at, (size, size), ground);
             }
         }
     }
@@ -206,6 +261,7 @@ impl TenantRuntime {
         let (vel, pos, weapon) = ([a.vx, a.vy, a.vz], (a.x, a.y, a.z), a.weapon);
         let (crit, base, fire) = (a.crit, a.damage as f64, a.fire);
         let attacker = (owner >= 0).then_some(owner);
+        g.game_event(dim, Event::ProjectileLand, [pos.0, pos.1, pos.2], id, 0);
         let from = self.blame(g, id, attacker);
         let target_id = match t {
             HitTarget::Player(p) => p,
@@ -218,6 +274,17 @@ impl TenantRuntime {
             HitTarget::Mob(mi) => g.mobs[mi].def().name,
             _ => "player",
         };
+        // Entity.deflection: breezes blow away what is not wind.
+        if mob_name == "breeze" && !matches!(kind, ProjectileKind::WindCharge | ProjectileKind::BreezeWindCharge) {
+            let Some(a) = g.arrows.iter_mut().find(|a| a.entity_id == id) else { return true };
+            if std::mem::replace(&mut a.turned_by, target_id) != target_id {
+                a.power *= 0.5;
+                let m = g.mobs.iter().find(|m| m.entity_id == target_id).map(|m| (m.x, m.y, m.z));
+                self.play_at(g, dim, m.unwrap_or(pos), "entity.breeze.deflect", 5, 1.0, 1.0);
+                self.bounce(g, id, [-0.5; 3]);
+            }
+            return false;
+        }
         match kind {
             ProjectileKind::Arrow { pierce_left, .. } => {
                 let speed = (vel[0] * vel[0] + vel[1] * vel[1] + vel[2] * vel[2]).sqrt() as f32;
@@ -239,17 +306,25 @@ impl TenantRuntime {
                     if mob_name == "enderman" {
                         return false;
                     }
+                    if pierce_left == 0 && !matches!(kind, ProjectileKind::Arrow { pierce_left, .. } if pierce_left > 0) {
+                        super::enchants::sticks(g, target_id, false);
+                    }
                     let punch = enchant(&weapon, "punch");
                     if punch > 0.0 {
                         let h = (vel[0] * vel[0] + vel[2] * vel[2]).sqrt();
-                        if h > 0.0 {
-                            let k = punch as f64 * 0.6;
+                        let resist = match g.players.get(&target_id) {
+                            Some(p) => super::living::player_attribute(p, "knockback_resistance"),
+                            None => g.mobs.iter().find(|m| m.entity_id == target_id).map_or(0.0, |m| crate::mob::attribute(m, super::attributes::attr::KNOCKBACK_RESISTANCE)),
+                        };
+                        if h > 0.0 && resist < 1.0 {
+                            let k = punch as f64 * 0.6 * (1.0 - resist);
                             self.push_target(g, target_id, [vel[0] / h * k, 0.1, vel[2] / h * k]);
                         }
                     }
+                    self.answered(g, target_id, &from, Some(weapon));
                     self.tipped_effects(g, id, target_id);
                     let pitch = 1.2 / (g.world_for_mut(dim).rand_f32() * 0.2 + 0.9);
-                    self.play_at(g, dim, pos, "entity.arrow.hit", 6, 1.0, pitch);
+                    self.play_at(g, dim, pos, hit_sound(&weapon), 6, 1.0, pitch);
                     if let (HitTarget::Player(_), Some(p)) = (t, attacker.and_then(|a| g.players.get(&a))) {
                         if p.entity_id != target_id {
                             let _ = p.tx.try_send(encode_game_event(6, 0.0, self.compression));
@@ -279,8 +354,11 @@ impl TenantRuntime {
                 if let Some(a) = g.arrows.iter_mut().find(|a| a.entity_id == id) {
                     a.dealt = true;
                 }
-                if self.hurt_target(g, t, dmg, "trident", &from, interner) && mob_name == "enderman" {
-                    return false;
+                if self.hurt_target(g, t, dmg, "trident", &from, interner) {
+                    if mob_name == "enderman" {
+                        return false;
+                    }
+                    self.answered(g, target_id, &from, Some(weapon));
                 }
                 if channeling && g.thundering && behavior::raining_at(g.world_for_mut(dim), BlockPos::new(pos.0.floor() as i32, pos.1.floor() as i32, pos.2.floor() as i32)) {
                     let by = attacker.filter(|a| g.players.contains_key(a));
@@ -302,12 +380,17 @@ impl TenantRuntime {
             }
             ProjectileKind::ExperienceBottle | ProjectileKind::Potion { .. } => self.throwable_landed(g, id, kind, old, None, interner),
             ProjectileKind::WindCharge => {
-                self.hurt_target(g, t, 1.0, "wind_charge", &from, interner);
+                if self.hurt_target(g, t, 1.0, "wind_charge", &from, interner) {
+                    self.answered(g, target_id, &from, None);
+                }
                 self.explode(g, dim, pos, Blast { source: Some(id), ..Blast::new(1.2, Interaction::Trigger) }, interner);
                 true
             }
             ProjectileKind::WitherSkull { blue } => {
                 let hurt = self.hurt_target(g, t, 8.0, "wither_skull", &from, interner);
+                if hurt {
+                    self.answered(g, target_id, &from, None);
+                }
                 let secs = match g.settings.difficulty {
                     2 => 10,
                     3 => 40,
@@ -322,21 +405,61 @@ impl TenantRuntime {
             }
             ProjectileKind::Fireball { power } => {
                 self.hurt_target(g, t, 6.0, "fireball", &from, interner);
+                self.answered(g, target_id, &from, None);
                 self.explode(g, dim, pos, Blast { fire: g.gamerules.get_bool(super::gamerules::rule::MOB_GRIEFING), attacker, ..Blast::new(power as f32, Interaction::Mob) }, interner);
                 true
             }
             ProjectileKind::SmallFireball => {
                 self.ignite(g, t, 100);
-                self.hurt_target(g, t, 5.0, "fireball", &from, interner);
+                if self.hurt_target(g, t, 5.0, "fireball", &from, interner) {
+                    self.answered(g, target_id, &from, None);
+                }
+                true
+            }
+            ProjectileKind::BreezeWindCharge => {
+                if self.hurt_target(g, t, 1.0, "wind_charge", &from, interner) {
+                    self.answered(g, target_id, &from, None);
+                }
+                self.explode(g, dim, pos, Blast { source: Some(id), breeze: true, ..Blast::new(3.0, Interaction::Trigger) }, interner);
+                true
+            }
+            ProjectileKind::DragonFireball => {
+                if attacker != Some(target_id) {
+                    self.breath_lands(g, dim, [pos.0, pos.1, pos.2], attacker);
+                }
+                true
+            }
+            ProjectileKind::LlamaSpit => {
+                if attacker.is_some_and(|a| g.players.contains_key(&a) || g.mobs.iter().any(|m| m.entity_id == a)) {
+                    if self.hurt_target(g, t, 1.0, "spit", &from, interner) {
+                        self.answered(g, target_id, &from, None);
+                    }
+                }
+                false
+            }
+            ProjectileKind::ShulkerBullet { .. } => {
+                if self.hurt_target(g, t, 4.0, "mob_projectile", &from, interner) {
+                    self.answered(g, target_id, &from, None);
+                    self.add_effect(g, target_id, crate::combat::effect_id::LEVITATION, 0, 200);
+                }
+                g.game_event(dim, Event::EntityDamage, [pos.0, pos.1, pos.2], id, 0);
                 true
             }
         }
     }
 
+    /// `doPostAttackEffects` of a projectile: only what the victim wears answers.
+    fn answered(&self, g: &mut TenantInner, target: i32, from: &Blame, weapon: Option<ItemStack>) {
+        self.post_attack(g, target, from, weapon);
+        self.bury_doomed(g);
+    }
+
     /// `Projectile.deflect(REVERSE)` followed by the class's motion scaling.
     fn bounce(&self, g: &mut TenantInner, id: i32, k: [f64; 3]) -> bool {
+        let turn = crate::mob::Rng(g.meta.world_age as u64 ^ (id as u64) << 32).f32();
         let dim_motion = {
             let Some(a) = g.arrows.iter_mut().find(|a| a.entity_id == id) else { return true };
+            a.yaw += 170.0 + turn * 20.0;
             a.vx *= k[0];
             a.vy *= k[1];
             a.vz *= k[2];
@@ -357,7 +480,7 @@ impl TenantRuntime {
     /// `onHitBlock` + `onHit`.
     fn projectile_hits_block(&self, g: &mut TenantInner, id: i32, h: &BlockHit, old: &[f64; 3], interner: &SectionInterner) -> bool {
         let Some(a) = g.arrows.iter_mut().find(|a| a.entity_id == id) else { return true };
-        let (dim, kind, owner, fire) = (a.dimension, a.kind, a.shooter_id, a.fire);
+        let (dim, kind, owner, fire, weapon) = (a.dimension, a.kind, a.shooter_id, a.fire, a.weapon);
         if a.kind.is_arrow_like() {
             a.crit = false;
             a.shake = 7;
@@ -366,6 +489,7 @@ impl TenantRuntime {
         let pos = (a.x, a.y, a.z);
         let face = Dir::ALL[h.face as usize % 6];
         let st = g.world_for_mut(dim).get_block(h.pos);
+        g.game_event(dim, Event::ProjectileLand, super::sculk::mid(h.pos), id, st);
         self.block_projectile_hit(g, dim, h, st, kind, fire, owner, interner);
         if atomic_data::block_def_for_state(st).name == "target" && g.players.contains_key(&owner) {
             let power = atomic_data::block_state::get_property(g.world_for_mut(dim).get_block(h.pos), "power").and_then(|v| v.parse::<f64>().ok()).unwrap_or(0.0);
@@ -379,7 +503,7 @@ impl TenantRuntime {
         match kind {
             ProjectileKind::Arrow { .. } | ProjectileKind::Trident { .. } => {
                 let pitch = 1.2 / (g.world_for_mut(dim).rand_f32() * 0.2 + 0.9);
-                let s = if matches!(kind, ProjectileKind::Trident { .. }) { "item.trident.hit_ground" } else { "entity.arrow.hit" };
+                let s = if matches!(kind, ProjectileKind::Trident { .. }) { "item.trident.hit_ground" } else { hit_sound(&weapon) };
                 self.play_at(g, dim, pos, s, 6, 1.0, pitch);
                 false
             }
@@ -409,8 +533,143 @@ impl TenantRuntime {
                 });
                 true
             }
+            ProjectileKind::BreezeWindCharge => {
+                let (dx, dy, dz) = face.offset();
+                let c = (h.loc[0] + dx as f64 * 0.25, h.loc[1] + dy as f64 * 0.25, h.loc[2] + dz as f64 * 0.25);
+                self.explode(g, dim, c, Blast { source: Some(id), breeze: true, ..Blast::new(3.0, Interaction::Trigger) }, interner);
+                true
+            }
+            ProjectileKind::DragonFireball => {
+                self.breath_lands(g, dim, [pos.0, pos.1, pos.2], (owner >= 0).then_some(owner));
+                true
+            }
+            ProjectileKind::LlamaSpit => true,
+            ProjectileKind::ShulkerBullet { .. } => {
+                self.send_particles(g, dim, "explosion", [pos.0, pos.1, pos.2], 2, [0.2; 3], 0.0);
+                self.play_at(g, dim, pos, "entity.shulker_bullet.hit", 5, 1.0, 1.0);
+                g.game_event(dim, Event::EntityDamage, [pos.0, pos.1, pos.2], id, 0);
+                true
+            }
             _ => self.throwable_landed(g, id, kind, old, Some(h), interner),
         }
+    }
+
+    /// `DragonFireball.onHit`
+    fn breath_lands(&self, g: &mut TenantInner, dim: Dimension, at: [f64; 3], owner: Option<i32>) {
+        let b = Aabb::of_entity(at[0], at[1], at[2], 1.0, 1.0);
+        let b = Aabb { min: [b.min[0] - 4.0, b.min[1] - 2.0, b.min[2] - 4.0], max: [b.max[0] + 4.0, b.max[1] + 2.0, b.max[2] + 4.0] };
+        let near = |p: [f64; 3]| (0..3).map(|k| (p[k] - at[k]).powi(2)).sum::<f64>() < 16.0;
+        let on = g
+            .players
+            .values()
+            .filter(|p| p.dimension == dim && !p.vitals.is_dead && p.gamemode != 3 && super::player_move::bb(p).intersects(&b))
+            .map(|p| [p.x, p.y, p.z])
+            .chain(g.mobs.iter().filter(|m| m.dimension == dim && m.health > 0.0 && crate::mob::mob_ent(m).bb().intersects(&b)).map(|m| [m.x, m.y, m.z]))
+            .find(|p| near(*p));
+        let p = BlockPos::new(at[0].floor() as i32, at[1].floor() as i32, at[2].floor() as i32);
+        g.level_event(dim, 2006, p, 1, false, self.compression);
+        self.spread_breath(g, dim, on.unwrap_or(at), owner, 3.0, 600, (7.0 - 3.0) / 600.0);
+    }
+
+    /// `ShulkerBullet.tick` before it moves.
+    fn steer_bullet(&self, g: &mut TenantInner, i: usize) {
+        let ProjectileKind::ShulkerBullet { target, d, .. } = g.arrows[i].kind else { return };
+        let alive = bullet_target(g, target).is_some_and(|t| t.3);
+        let a = &mut g.arrows[i];
+        if alive {
+            let d = d.map(|v| (v * 1.025).clamp(-1.0, 1.0));
+            if let ProjectileKind::ShulkerBullet { d: own, .. } = &mut a.kind {
+                *own = d;
+            }
+            a.vx += (d[0] - a.vx) * 0.2;
+            a.vy += (d[1] - a.vy) * 0.2;
+            a.vz += (d[2] - a.vz) * 0.2;
+        } else if !a.no_gravity {
+            a.vy -= 0.04;
+        }
+    }
+
+    /// And after it.
+    fn turn_bullet(&self, g: &mut TenantInner, i: usize) {
+        let ProjectileKind::ShulkerBullet { target, dir, steps, .. } = g.arrows[i].kind else { return };
+        let Some((at, _, _, _)) = bullet_target(g, target) else { return };
+        let mut dir = dir;
+        let axis = |d: i8| if d < 0 { None } else { Some(Dir::ALL[d as usize].axis()) };
+        if steps > 0 {
+            if let ProjectileKind::ShulkerBullet { steps, .. } = &mut g.arrows[i].kind {
+                *steps -= 1;
+            }
+            if steps == 1 {
+                self.aim_bullet(g, i, axis(dir));
+                if let ProjectileKind::ShulkerBullet { dir: d, .. } = g.arrows[i].kind {
+                    dir = d;
+                }
+            }
+        }
+        let Some(ax) = axis(dir) else { return };
+        let a = &g.arrows[i];
+        let b = BlockPos::new(a.x.floor() as i32, a.y.floor() as i32, a.z.floor() as i32);
+        let t = at.map(|v| v.floor() as i32);
+        let next = rel(b, Dir::ALL[dir as usize]);
+        let blocked = g.world_for(a.dimension).is_some_and(|w| atomic_data::state_props::face_sturdy(w.get_block(next), 1));
+        // Which of the coordinates an axis is about
+        let same = match ax {
+            0 => b.x == t[0],
+            1 => b.y == t[1],
+            _ => b.z == t[2],
+        };
+        if blocked || same {
+            self.aim_bullet(g, i, Some(ax));
+        }
+    }
+
+    /// `ShulkerBullet.selectNextMoveDirection`
+    pub(crate) fn aim_bullet(&self, g: &mut TenantInner, i: usize, axis: Option<u8>) {
+        let a = &g.arrows[i];
+        let ProjectileKind::ShulkerBullet { target, .. } = a.kind else { return };
+        let (dim, at) = (a.dimension, [a.x, a.y, a.z]);
+        let b = BlockPos::new(at[0].floor() as i32, at[1].floor() as i32, at[2].floor() as i32);
+        let (to, half) = match bullet_target(g, target) {
+            Some((p, h, _, _)) => (BlockPos::new(p[0].floor() as i32, (p[1] + h * 0.5).floor() as i32, p[2].floor() as i32), h * 0.5),
+            None => (rel(b, Dir::Down), 0.5),
+        };
+        let mut r = crate::mob::Rng(g.world_for_mut(dim).rand_u64());
+        let w = g.world_for_mut(dim);
+        let mut dir: i8 = -1;
+        let mut goal = [to.x as f64 + 0.5, to.y as f64 + half, to.z as f64 + 0.5];
+        let c = super::sculk::mid(to);
+        if (0..3).map(|k| (c[k] - at[k]).powi(2)).sum::<f64>() >= 4.0 {
+            let free = |d: Dir| blocks::is_air(w.get_block(rel(b, d)));
+            let mut l: Vec<Dir> = Vec::new();
+            for (ax, here, there, up, down) in [(0, b.x, to.x, Dir::East, Dir::West), (1, b.y, to.y, Dir::Up, Dir::Down), (2, b.z, to.z, Dir::South, Dir::North)] {
+                if axis == Some(ax) {
+                    continue;
+                }
+                if here < there && free(up) {
+                    l.push(up);
+                } else if here > there && free(down) {
+                    l.push(down);
+                }
+            }
+            let mut d = Dir::ALL[r.int(6) as usize];
+            if l.is_empty() {
+                let mut n = 5;
+                while !free(d) && n > 0 {
+                    d = Dir::ALL[r.int(6) as usize];
+                    n -= 1;
+                }
+            } else {
+                d = l[r.int(l.len() as i32) as usize];
+            }
+            dir = Dir::ALL.iter().position(|x| *x == d).unwrap_or(0) as i8;
+            let o = d.offset();
+            goal = [at[0] + o.0 as f64, at[1] + o.1 as f64, at[2] + o.2 as f64];
+        }
+        let v = [goal[0] - at[0], goal[1] - at[1], goal[2] - at[2]];
+        let len = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
+        let v = if len == 0.0 { [0.0; 3] } else { v.map(|x| x / len * 0.15) };
+        let n = 10 + r.int(5) as i16 * 10;
+        g.arrows[i].kind = ProjectileKind::ShulkerBullet { target, dir, steps: n, d: v };
     }
 
     /// `BlockBehaviour.onProjectileHit`.
@@ -453,7 +712,7 @@ impl TenantRuntime {
             C::BellBlock => {
                 let proper = face.axis() != 1 && h.loc[1] - pos.y as f64 <= 0.8124;
                 if proper {
-                    self.world_act(g, dim, interner, |w, cx| behavior::ring_bell(w, cx, pos, st, face));
+                    self.world_act(g, dim, interner, |w, cx| behavior::ring_bell(w, cx, pos, st, face, _owner));
                 }
             }
             C::BigDripleafBlock => {
@@ -544,11 +803,11 @@ impl TenantRuntime {
         let comp = self.compression;
         let Some(a) = g.arrows.iter().find(|a| a.entity_id == id) else { return };
         let (dim, owner, pos, item) = (a.dimension, a.shooter_id, (a.x, a.y, a.z), a.item);
-        let Some(pid) = item.potion() else { return };
-        let Some(def) = atomic_data::POTIONS.get(pid as usize) else { return };
-        let effects = &atomic_data::POTION_EFFECTS[def.effect_start as usize..def.effect_start as usize + def.effect_len as usize];
+        let contents = super::clouds::contents_of(&item);
+        let effects = super::clouds::doses(&contents, 1.0);
+        let water = contents.get("potion").and_then(super::nbt::Tag::as_str).is_some_and(|p| p.trim_start_matches("minecraft:") == "water");
         let attacker = (owner >= 0).then_some(owner);
-        if def.name == "water" {
+        if water && effects.is_empty() {
             if let Some(h) = block {
                 let face = Dir::ALL[h.face as usize % 6];
                 let p1 = rel(h.pos, face);
@@ -569,8 +828,18 @@ impl TenantRuntime {
                 }
             }
         } else if lingering {
-            if let Some(e) = effects.first() {
-                self.spawn_area_cloud_locked(g, dim, pos.0, pos.1, pos.2, 3.0, e.effect_id, e.amplifier, (e.duration_ticks as i32 / 4).max(1), 600);
+            if !effects.is_empty() {
+                use super::nbt::Tag;
+                let scale = super::clouds::duration_scale(&item, 0.25);
+                let more = [
+                    ("Radius", Tag::Float(3.0)),
+                    ("RadiusOnUse", Tag::Float(-0.5)),
+                    ("Duration", Tag::Int(600)),
+                    ("WaitTime", Tag::Int(10)),
+                    ("RadiusPerTick", Tag::Float(-3.0 / 600.0)),
+                    ("potion_duration_scale", Tag::Float(scale)),
+                ];
+                self.spread_cloud(g, dim, [pos.0, pos.1, pos.2], attacker, contents.clone(), &more);
             }
         } else {
             let hit = block.map_or([pos.0, pos.1, pos.2], |b| b.loc);
@@ -591,21 +860,21 @@ impl TenantRuntime {
                 }
             }
             for (_, eid, scale) in victims {
-                for e in effects {
-                    if matches!(e.effect_id, crate::combat::effect_id::INSTANT_HEALTH | crate::combat::effect_id::INSTANT_DAMAGE) {
+                for e in &effects {
+                    if super::clouds::at_once(e.effect_id) {
                         self.instant_effect(g, eid, e.effect_id, e.amplifier, scale, attacker, interner);
                     } else {
-                        let d = (scale * e.duration_ticks as f64 + 0.5) as i32;
-                        if d > 20 {
-                            self.add_effect(g, eid, e.effect_id, e.amplifier, d);
+                        let d = if e.duration_ticks == -1 { -1 } else { (scale * e.duration_ticks as f64 + 0.5) as i32 };
+                        if d > 20 || d == -1 {
+                            self.give_effect(g, eid, ActiveEffect { duration_ticks: d, ..*e });
                         }
                     }
                 }
             }
         }
         // 2002 splash, 2007 for instantaneous potions
-        let instant = effects.iter().any(|e| matches!(e.effect_id, crate::combat::effect_id::INSTANT_HEALTH | crate::combat::effect_id::INSTANT_DAMAGE));
-        let color = effects.first().map_or(0x385DC6, |e| atomic_data::STATUS_EFFECTS.get(e.effect_id as usize).map_or(0x385DC6, |s| s.color as i32));
+        let instant = effects.iter().any(|e| super::clouds::at_once(e.effect_id));
+        let color = super::things::contents_color(Some(&super::nbt::Tag::Compound(contents))).unwrap_or(super::things::NO_POTION);
         let bp = BlockPos::new(pos.0.floor() as i32, pos.1.floor() as i32, pos.2.floor() as i32);
         g.level_event(dim, if instant { 2007 } else { 2002 }, bp, color, false, comp);
     }
@@ -655,10 +924,15 @@ impl TenantRuntime {
 
     /// `LivingEntity.addEffect` for a player or mob.
     pub(crate) fn add_effect(&self, g: &mut TenantInner, eid: i32, effect: u8, amp: u8, ticks: i32) {
+        self.give_effect(g, eid, ActiveEffect { effect_id: effect, amplifier: amp, duration_ticks: ticks, flags: crate::combat::effect_flag::SHOWN });
+    }
+
+    /// `LivingEntity.addEffect` of whoever it is.
+    pub(crate) fn give_effect(&self, g: &mut TenantInner, eid: i32, e: ActiveEffect) {
         if let Some(p) = g.players.get_mut(&eid) {
-            p.vitals.apply_status_effect(effect, amp, ticks);
-        } else if let Some(m) = g.mobs.iter_mut().find(|m| m.entity_id == eid) {
-            m.ext_mut().effects.add(effect, amp, ticks);
+            p.vitals.receive(e);
+        } else if let Some(m) = g.mobs.iter_mut().find(|m| m.entity_id == eid && super::clouds::can_be_affected(m, e.effect_id)) {
+            m.ext_mut().effects.add_effect(e);
         }
     }
 
@@ -720,27 +994,20 @@ impl TenantRuntime {
         let name = if a.item.is_empty() { "" } else { atomic_protocol::items::item_name(a.item.item_id) };
         if name == "spectral_arrow" {
             self.add_effect(g, target, crate::combat::effect_id::GLOWING, 0, 200);
-        } else if name == "tipped_arrow" {
-            let Some(def) = a.item.potion().and_then(|p| atomic_data::POTIONS.get(p as usize)) else { return };
-            for e in &atomic_data::POTION_EFFECTS[def.effect_start as usize..def.effect_start as usize + def.effect_len as usize] {
-                self.add_effect(g, target, e.effect_id, e.amplifier, (e.duration_ticks as i32 / 8).max(1));
+        } else if a.item.potion_id != 0 || a.item.component("potion_contents").is_some() {
+            let scale = super::clouds::duration_scale(&a.item, if name == "tipped_arrow" { 0.125 } else { 1.0 });
+            for e in super::clouds::doses(&super::clouds::contents_of(&a.item), scale) {
+                self.give_effect(g, target, e);
             }
         }
     }
 
     fn ignite(&self, g: &mut TenantInner, t: HitTarget, ticks: u16) {
-        match t {
-            HitTarget::Player(p) => {
-                if let Some(p) = g.players.get_mut(&p) {
-                    p.vitals.fire_ticks = p.vitals.fire_ticks.max(ticks);
-                }
-            }
-            HitTarget::Mob(i) => {
-                if let Some(m) = g.mobs.get_mut(i) {
-                    m.fire_ticks = m.fire_ticks.max(ticks);
-                }
-            }
-        }
+        let id = match t {
+            HitTarget::Player(p) => p,
+            HitTarget::Mob(i) => g.mobs.get(i).map_or(-1, |m| m.entity_id),
+        };
+        self.set_alight(g, id, ticks as i32);
     }
 
     fn push_target(&self, g: &mut TenantInner, eid: i32, v: [f64; 3]) {
@@ -772,7 +1039,7 @@ impl TenantRuntime {
                 let r = self.hurt_mob_at(g, i, amount, damage_id(dtype), from);
                 if r.died {
                     let seed = g.meta.world_age as u64 ^ (eid as u64).wrapping_mul(0x2545_F491);
-                    self.kill_mob_locked(g, i, from.by, 0, seed, interner);
+                    self.kill_mob_locked(g, i, from.by, seed, interner);
                 } else if r.marked {
                     self.sync_mob_motion(g, i);
                 }

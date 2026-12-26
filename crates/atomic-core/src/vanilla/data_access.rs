@@ -155,7 +155,7 @@ impl TenantRuntime {
                 let rest = &rest[n..];
                 let found: Vec<Tag> = match rest.first() {
                     None => vec![root],
-                    Some(p) => NbtPath::parse(p).ok_or_else(unknown)?.get(&root)?.into_iter().cloned().collect(),
+                    Some(p) => NbtPath::parse(p).ok_or_else(unknown)?.get(&root)?.into_iter().map(|t| t.into_owned()).collect(),
                 };
                 if *how == "from" {
                     return Ok(found);
@@ -230,9 +230,9 @@ impl TenantRuntime {
         let Some(p) = rest.first() else { return Ok((query(root), 1)) };
         let p = NbtPath::parse(p).ok_or_else(unknown)?;
         let found = p.get(root)?;
-        let [t] = found[..] else { return Err(err("commands.data.get.multiple", &[])) };
+        let [t] = &found[..] else { return Err(err("commands.data.get.multiple", &[])) };
         let Some(scale) = rest.get(1) else {
-            let n = match t {
+            let n = match &**t {
                 Tag::List(l) => l.len() as i32,
                 Tag::ByteArray(l) => l.len() as i32,
                 Tag::IntArray(l) => l.len() as i32,

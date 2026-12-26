@@ -1,12 +1,12 @@
 //! `LivingEntity.hurtServer` for players: shields, armor, what everybody hears and sees of it,
 //! totems and dying.
 
+use atomic_world::sculk::Event;
 use super::advancements::Blow;
 use super::damage_data::{tag, DAMAGE_SEMANTICS};
 use super::living::{damage_tags, hurt_player, player_attribute, HurtCtx};
 use crate::combat::armor_enchant_mitigation;
 use crate::tenant::{TenantInner, TenantRuntime};
-use atomic_data::item_flags;
 use atomic_protocol::items::{self, ItemStack};
 use atomic_protocol::packets::{encode_damage_event, encode_entity_event, encode_hurt_animation, encode_set_entity_motion};
 
@@ -74,11 +74,7 @@ fn disables_shields(g: &TenantInner, id: i32) -> f32 {
     if w.kind == "warden" {
         return 5.0;
     }
-    if let Some(c) = w.weapon.component("weapon") {
-        let v = super::nbt::parse_snbt_compound(&c).ok();
-        return v.and_then(|v| v.get("disable_blocking_for_seconds").and_then(super::nbt::Tag::as_f64)).unwrap_or(0.0) as f32;
-    }
-    if !w.weapon.is_empty() && items::item_name(w.weapon.item_id).ends_with("_axe") { 5.0 } else { 0.0 }
+    super::traits::weapon(&w.weapon).map_or(0.0, |w| w.1)
 }
 
 impl TenantInner {
@@ -148,33 +144,38 @@ impl TenantRuntime {
         let now = g.meta.world_age.max(0) as u64;
         let Some(p) = g.players.get(&eid) else { return false };
         // ServerPlayer.isInvulnerableTo: nothing hurts a player whose client is still loading.
-        if p.client_wait > 0 || !self.can_harm(g, from.by, eid) {
+        if p.client_wait > 0 || !self.can_harm(g, from.by, eid) || super::enchants::immune(&p.inventory.slots[8], tags) {
             return false;
         }
         let dim = p.dimension;
         let used = if p.use_hand == 1 { 45 } else { 36 + p.held_slot as usize % 9 };
         // getItemBlockingWith, applyItemBlocking
-        let shield = p.use_item_start_tick.is_some_and(|t| now.saturating_sub(t) >= 5)
-            && atomic_data::item_def(p.inventory.slots[used].item_id.max(0) as u16).flags & item_flags::BLOCKS_ATTACKS != 0;
-        let faces = from.at.is_some_and(|a| {
+        let shield = p.use_item_start_tick.and_then(|t| {
+            let g = super::traits::guard(&p.inventory.slots[used])?;
+            ((p.vitals.tick_count as u64).saturating_sub(t) >= g.delay && !from.pierces && amount > 0.0).then_some(g)
+        });
+        let angle = from.at.map_or(std::f32::consts::PI as f64, |a| {
             let (dx, dz) = (a[0] - p.x, a[2] - p.z);
             let len = (dx * dx + dz * dz).sqrt();
             let yaw = (p.yaw as f64).to_radians();
-            len < 1.0e-5 || (dx * -yaw.sin() + dz * yaw.cos()) / len >= -1.0e-7
+            if len < 1.0e-5 { std::f64::consts::FRAC_PI_2 } else { ((dx * -yaw.sin() + dz * yaw.cos()) / len).clamp(-1.0, 1.0).acos() }
         });
-        let blocks = shield && faces && !is(tag::BYPASSES_SHIELD) && !from.pierces && amount > 0.0;
+        let kind = DAMAGE_SEMANTICS.get(dtype as usize).map_or("", |d| d.0);
+        let parts = shield.as_ref().map(|s| s.against(kind, angle)).unwrap_or_default();
+        let blocks = super::traits::held_back(&parts, amount) > 0.0;
         let armor = (player_attribute(p, "armor").floor() as f32, player_attribute(p, "armor_toughness") as f32);
         let flags = atomic_data::damage_type_def(dtype).map_or(0, |d| d.tag_mask);
-        let kept = armor_enchant_mitigation(&p.inventory.armor_slots(), flags).0;
+        let kept = armor_enchant_mitigation(&p.inventory.armor_slots(), flags);
         let ctx = HurtCtx {
             armor: armor.0,
             toughness: armor.1,
+            breach: super::enchants::breach(&super::enchants::weapon_of(g, from)),
             enchant_protection: ((1.0 - kept) * 25.0).clamp(0.0, 20.0),
             creative: matches!(p.gamemode, 1 | 3),
             difficulty: g.settings.difficulty,
             by_living_non_player: from.by.is_some_and(|a| g.mobs.iter().any(|m| m.entity_id == a)),
             has_attacker: from.by.is_some(),
-            blocks,
+            guard: parts,
             hard_hat: is(tag::DAMAGES_HELMET) && !p.inventory.slots[5].is_empty(),
         };
         let asleep = p.sleep.bed.is_some();
@@ -205,10 +206,11 @@ impl TenantRuntime {
         if !is(tag::BYPASSES_ARMOR) {
             self.wear_armor(g, eid, r.before_armor, dtype, &[8, 7, 6, 5]);
         }
-        if blocks {
-            self.block_blow(g, eid, used, r.blocked, tags, from);
+        if let (true, Some(s)) = (blocks, &shield) {
+            self.block_blow(g, eid, used, r.blocked, tags, from, s);
         }
         if r.health_lost > 0.0 {
+            g.entity_event(Event::EntityDamage, eid, eid);
             let place = g.players.get(&eid).and_then(|p| super::death::fall_location(g, p));
             if let Some(p) = g.players.get_mut(&eid) {
                 let entry = super::death::CombatEntry {
@@ -229,7 +231,9 @@ impl TenantRuntime {
             let still = g.players.get(&eid).is_some_and(|p| p.use_item_start_tick.is_some() && !p.inventory.slots[used].is_empty());
             if blocks && still {
                 let pitch = 0.8 + g.world_for_mut(dim).rand_f32() * 0.4;
-                self.player_sound(g, eid, "item.shield.block", 7, 1.0, pitch, false);
+                if let Some(s) = shield.as_ref().and_then(|s| s.sound.as_ref()) {
+                    self.player_sound(g, eid, s, 7, 1.0, pitch, false);
+                }
             } else {
                 g.to_watchers(eid, encode_damage_event(eid, dtype, from.by, from.direct, comp));
             }
@@ -241,7 +245,7 @@ impl TenantRuntime {
             if !is(tag::NO_KNOCKBACK) {
                 if !blocks {
                     // ServerPlayer.indicateDamage
-                    let dir = (d[1].atan2(d[0]) * 180.0 / std::f64::consts::PI) as f32 - p.yaw;
+                    let dir = (crate::mob::atan2(d[1], d[0]) * 180.0 / std::f64::consts::PI) as f32 - p.yaw;
                     let _ = p.tx.try_send(encode_hurt_animation(eid, dir, comp));
                 }
                 g.push_player(eid, 0.4, d);
@@ -318,9 +322,11 @@ impl TenantRuntime {
             let s = &mut p.inventory.slots[i];
             let worn = *s;
             let name = if worn.is_empty() { "" } else { items::item_name(worn.item_id) };
-            // DamageResistant
-            let safe = fire && name.starts_with("netherite_") || explosion && name == "nether_star";
-            if name.is_empty() || name == "elytra" || s.max_damage() == 0 || safe || p.gamemode == 1 {
+            let resists = super::traits::get(&worn, "damage_resistant");
+            let resists = resists.as_ref().and_then(|t| t.as_compound()?.get("types")?.as_str()).unwrap_or("");
+            let safe = fire && resists.ends_with("is_fire") || explosion && resists.ends_with("is_explosion");
+            let wears = super::traits::equippable(&worn).is_some_and(|e| e.worn_down) && s.is_damageable();
+            if name.is_empty() || !wears || safe || p.gamemode == 1 {
                 continue;
             }
             if s.apply_durability_damage(n, seed) {
@@ -332,11 +338,13 @@ impl TenantRuntime {
     }
 
     /// `blockingItemEffects`: what a blocked blow does to the shield and to who struck it.
-    fn block_blow(&self, g: &mut TenantInner, eid: i32, slot: usize, blocked: f32, tags: u64, from: &Blame) {
+    #[allow(clippy::too_many_arguments)]
+    fn block_blow(&self, g: &mut TenantInner, eid: i32, slot: usize, blocked: f32, tags: u64, from: &Blame, with: &super::traits::Guard) {
         let shield = g.players[&eid].inventory.slots[slot];
         self.award_used(g, eid, &shield);
-        if blocked >= 3.0 {
-            self.hurt_hand(g, eid, (slot == 45) as u8, (1.0 + blocked).floor().min(u16::MAX as f32) as u16);
+        let wear = with.wear(blocked);
+        if wear > 0 {
+            self.hurt_hand(g, eid, (slot == 45) as u8, wear);
         }
         let Some(a) = from.direct.filter(|_| tags & tag::IS_PROJECTILE == 0) else { return };
         let me = &g.players[&eid];
@@ -349,14 +357,28 @@ impl TenantRuntime {
         if !matches!(mob, Some("ravager" | "hoglin" | "zoglin")) {
             // The one who blocks is pushed towards the other.
             g.push_player(eid, 0.5, [at[0] - b[0], at[2] - b[2]]);
+        } else if let Some(i) = g.mobs.iter().position(|m| m.entity_id == a) {
+            // blockedByItem
+            let (dim, now) = (g.mobs[i].dimension, g.meta.world_age.max(0) as u64);
+            let interner = self.interner.clone();
+            let mut c = crate::mob::Cx { rt: self, g, interner: &interner, id: a, i, dim, now };
+            if mob == Some("ravager") {
+                crate::mob::ravager::blocked(&mut c, eid);
+            } else if !c.m().is_baby {
+                if let Some(e) = c.ent(eid) {
+                    crate::mob::piglins::throw_up(&mut c, &e);
+                }
+            }
         }
-        let secs = disables_shields(g, a);
-        if secs > 0.0 && !broken {
-            self.add_cooldown(g, eid, shield.item_id, (secs * 20.0) as i32);
+        let ticks = (disables_shields(g, a) * with.scale * 20.0).round() as i32;
+        if ticks > 0 && !broken {
+            self.add_cooldown(g, eid, &shield, ticks);
             self.stop_using(g, eid);
             let dim = g.players[&eid].dimension;
             let pitch = 0.8 + g.world_for_mut(dim).rand_f32() * 0.4;
-            self.player_sound(g, eid, "item.shield.break", 7, 0.8, pitch, false);
+            if let Some(s) = &with.broken_sound {
+                self.player_sound(g, eid, s, 7, 0.8, pitch, false);
+            }
         }
     }
 
@@ -366,17 +388,22 @@ impl TenantRuntime {
             return false;
         }
         let Some(p) = g.players.get_mut(&eid) else { return false };
-        let saves = |s: &ItemStack| !s.is_empty() && atomic_data::item_def(s.item_id as u16).flags & item_flags::DEATH_PROTECTION != 0;
-        let Some(slot) = [36 + p.held_slot as usize % 9, 45].into_iter().find(|i| saves(&p.inventory.slots[*i])) else { return false };
+        let saves = |i: usize| super::traits::get(&p.inventory.slots[i], "death_protection").map(|t| (i, t));
+        let Some((slot, does)) = [36 + p.held_slot as usize % 9, 45].into_iter().find_map(saves) else { return false };
         let s = &mut p.inventory.slots[slot];
         let totem = ItemStack { count: 1, ..*s };
         s.count -= 1;
         if s.count == 0 {
             *s = ItemStack::EMPTY;
         }
-        p.vitals.trigger_totem_of_undying();
+        p.vitals.is_dead = false;
+        p.vitals.health = 1.0;
         self.award_used(g, eid, &totem);
         self.criterion_item(g, eid, "used_totem", &totem);
+        g.entity_event(Event::ItemInteractFinish, eid, eid);
+        if let Some(super::nbt::Tag::List(l)) = does.as_compound().and_then(|c| c.get("death_effects")) {
+            self.consumed(g, eid, l);
+        }
         g.to_watchers(eid, encode_entity_event(eid, 35, self.compression()));
         true
     }
@@ -386,6 +413,7 @@ impl TenantRuntime {
         self.stop_riding(g, eid);
         self.close_menu(g, eid, true, false);
         self.announce_death(g, eid);
+        self.forgive(g, eid);
         self.count_death(g, eid, by);
         if let Some(killer) = by.filter(|a| *a != eid).and_then(|a| g.subject(a)) {
             self.criterion_blow_by(g, eid, &killer, dtype);
@@ -407,6 +435,9 @@ impl TenantRuntime {
             if p.gamemode != 3 {
                 xp = (p.vitals.xp_level * 7).min(100);
             }
+        }
+        if self.died_near(g, eid, dim, [feet.0, feet.1, feet.2], xp) {
+            xp = 0;
         }
         for s in drops {
             // destroyVanishingCursedItems

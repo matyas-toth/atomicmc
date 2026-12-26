@@ -1,0 +1,44 @@
+{
+  "category": "beasts",
+  "checks": {
+    "brings": {
+      "kind": "exact",
+      "value": true
+    },
+    "cooldown": {
+      "kind": "exact",
+      "value": true
+    },
+    "forgets": {
+      "kind": "exact",
+      "value": false
+    },
+    "likes": {
+      "kind": "exact",
+      "value": 1
+    },
+    "near": {
+      "kind": "exact",
+      "value": true
+    },
+    "one": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(block.minecraft.stone, {id: \"minecraft:stone\", count: 2})"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "waits": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "4be32764771cccd376e5105332d984b30e7886c62d70125a445930fac11155d0",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.485861+00:00",
+  "scenario_id": "beast_allay_note",
+  "scenario_sha256": "db45156f6dc708e104e7d9838b9bc4d66034a455b8ace86af3b7aee6d6ad6366",
+  "schema_version": 1
+}

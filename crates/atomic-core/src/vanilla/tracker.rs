@@ -60,7 +60,6 @@ struct Kinds {
     orb: u16,
     tnt: u16,
     falling: u16,
-    cloud: u16,
 }
 
 fn kinds() -> &'static Kinds {
@@ -71,7 +70,6 @@ fn kinds() -> &'static Kinds {
         orb: id("experience_orb"),
         tnt: id("tnt"),
         falling: id("falling_block"),
-        cloud: id("area_effect_cloud"),
     })
 }
 
@@ -81,11 +79,6 @@ fn tracks_deltas(kind: u16) -> bool {
         VANILLA_ENTITY_TYPES[kind as usize].name,
         "player" | "llama_spit" | "wither" | "bat" | "item_frame" | "glow_item_frame" | "leash_knot" | "painting" | "end_crystal" | "evoker_fangs"
     )
-}
-
-fn angles(v: [f64; 3]) -> (f32, f32) {
-    let h = (v[0] * v[0] + v[2] * v[2]).sqrt();
-    (v[0].atan2(v[2]).to_degrees() as f32, v[1].atan2(h).to_degrees() as f32)
 }
 
 /// Every entity that is not a mob or player, in dimensions somebody is in.
@@ -160,14 +153,13 @@ fn others(g: &TenantInner, only: Option<i32>) -> Vec<Seen> {
         });
     }
     for e in g.arrows.iter().filter(|e| watched(e.dimension) && want(e.entity_id)) {
-        let (yaw, pitch) = angles([e.vx, e.vy, e.vz]);
         let kind = atomic_data::entity_id_by_name(e.type_name()).unwrap_or(0);
         out.push(Seen {
             id: e.entity_id,
             uuid: e.uuid,
             kind,
             dim: e.dimension,
-            now: Now { pos: [e.x, e.y, e.z], vel: [e.vx, e.vy, e.vz], yaw, pitch, head: yaw, on_ground: false },
+            now: Now { pos: [e.x, e.y, e.z], vel: [e.vx, e.vy, e.vz], yaw: e.yaw, pitch: e.pitch, head: e.yaw, on_ground: false },
             extra: e.shooter_id.max(0),
             data: data(&mut |w| {
                 rest("", e.entity_id, w);
@@ -195,7 +187,7 @@ fn others(g: &TenantInner, only: Option<i32>) -> Vec<Seen> {
                         if e.item.enchant_bits != 0 && loyalty == 0 {
                             put(12, 8, &mut |w| w.write_bool(true));
                         }
-                    } else if let Some(c) = e.item.potion().and_then(super::things::potion_color) {
+                    } else if let Some(c) = super::things::item_color(&e.item) {
                         put(11, 1, &mut |w| w.write_varint(c));
                     }
                 } else if let ProjectileKind::WitherSkull { blue } = e.kind {
@@ -205,24 +197,6 @@ fn others(g: &TenantInner, only: Option<i32>) -> Vec<Seen> {
                 } else if !e.item.is_empty() {
                     put(8, 7, &mut |w| write_slot(w, e.item));
                 }
-            }),
-        });
-    }
-    for e in g.area_clouds.iter().filter(|e| watched(e.dimension) && want(e.entity_id)) {
-        let color = atomic_data::STATUS_EFFECTS.iter().find(|d| d.id == e.effect_id).map_or(0, |d| d.color);
-        out.push(Seen {
-            id: e.entity_id,
-            uuid: e.uuid,
-            kind: k.cloud,
-            dim: e.dimension,
-            now: still([e.x, e.y, e.z], [0.0; 3], false),
-            extra: 0,
-            data: data(&mut |w| {
-                w.put(8, 3, |w| w.write_f32(e.radius as f32));
-                w.put(10, 17, |w| {
-                    w.write_varint(super::cmd_admin::particle_id("entity_effect").unwrap_or(0));
-                    w.write_i32((0xFF00_0000 | color) as i32);
-                });
             }),
         });
     }

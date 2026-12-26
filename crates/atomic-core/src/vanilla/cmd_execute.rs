@@ -52,34 +52,6 @@ fn wrap(v: f32) -> f32 {
     crate::mob::wrap_degrees(v)
 }
 
-/// `Mth.atan2`: a table and one step of refinement.
-fn mth_atan2(y: f64, x: f64) -> f64 {
-    const BIAS: f64 = f64::from_bits(4805340802404319232);
-    let d = x * x + y * y;
-    let (minus, back) = (y < 0.0, x < 0.0);
-    let (mut y, mut x) = (y.abs(), x.abs());
-    let steep = y > x;
-    if steep {
-        std::mem::swap(&mut x, &mut y);
-    }
-    // fastInvSqrt
-    let g = f64::from_bits((6910469410427058090i64 - (d.to_bits() as i64 >> 1)) as u64);
-    let inv = g * (1.5 - 0.5 * d * g * g);
-    (x, y) = (x * inv, y * inv);
-    let d2 = BIAS + y;
-    let i = (d2.to_bits() as i32).clamp(0, 256);
-    let asin = (i as f64 / 256.0).asin();
-    let d6 = y * asin.cos() - x * (d2 - BIAS);
-    let mut a = asin + (6.0 + d6 * d6) * d6 * 0.16666666666666666;
-    if steep {
-        a = std::f64::consts::FRAC_PI_2 - a;
-    }
-    if back {
-        a = std::f64::consts::PI - a;
-    }
-    if minus { -a } else { a }
-}
-
 /// `CommandSourceStack.facing`
 pub fn facing(src: &Source, to: [f64; 3]) -> (f32, f32) {
     look(src.anchor_pos(), (to[0], to[1], to[2]))
@@ -90,8 +62,8 @@ pub fn look(from: (f64, f64, f64), to: (f64, f64, f64)) -> (f32, f32) {
     let d = [to.0 - from.0, to.1 - from.1, to.2 - from.2];
     let flat = (d[0] * d[0] + d[2] * d[2]).sqrt();
     let deg = |v: f64| v * 180.0 / std::f32::consts::PI as f64;
-    let pitch = wrap((-deg(mth_atan2(d[1], flat))) as f32);
-    let yaw = wrap(deg(mth_atan2(d[2], d[0])) as f32 - 90.0);
+    let pitch = wrap((-deg(crate::mob::atan2(d[1], flat))) as f32);
+    let yaw = wrap(deg(crate::mob::atan2(d[2], d[0])) as f32 - 90.0);
     (yaw, pitch)
 }
 

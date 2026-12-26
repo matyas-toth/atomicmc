@@ -1,0 +1,28 @@
+{
+  "category": "beasts",
+  "checks": {
+    "calms_down": {
+      "kind": "exact",
+      "value": false
+    },
+    "health": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.allay, 20.0f)"
+    },
+    "panics": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "6022f3505720fbaaeed179355931407e1d5f1f32a5eae262372ad77d33c46b86",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.430179+00:00",
+  "scenario_id": "beast_allay_panics",
+  "scenario_sha256": "315bc1342783c505da371701c2e458e3acd1b82aa98cacffb44b133a97c1f339",
+  "schema_version": 1
+}

@@ -1,0 +1,37 @@
+{
+  "category": "wardens",
+  "checks": {
+    "hurt": {
+      "kind": "exact",
+      "value": true
+    },
+    "roars": {
+      "kind": "exact",
+      "value": true
+    },
+    "strikes": {
+      "kind": "exact",
+      "value": true
+    },
+    "suspects": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        1,
+        1
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "71c61c22cf9d9cc0d0c3c07e924217525c01c34e23f67155caac2d6c0757c0da",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:46:21.165733+00:00",
+  "scenario_id": "warden_angry_at",
+  "scenario_sha256": "04c47ff9b2ac09d21fd8e38b1287a76aa790fd85ad553a39d4df471c38ff9150",
+  "schema_version": 1
+}

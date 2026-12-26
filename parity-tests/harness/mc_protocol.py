@@ -1271,6 +1271,10 @@ class ProtocolClient:
                     elif stype in (12, 14, 15, 19, 20):  # direction, block_state, opt_bs, opt_uint, pose
                         entries[str(idx)] = r.read_varint()
                     else:
+                        if stype == 21:
+                            self._emit("entity_pose", entity_id=eid, pose=r.read_varint())
+                        elif stype in (31, 32):
+                            self._emit("entity_state", entity_id=eid, state=r.read_varint())
                         break
                 if eid in self.entities:
                     self.entities[eid]["metadata"].update(entries)
@@ -1439,6 +1443,16 @@ class ProtocolClient:
                     volume=round(vol, 3),
                     pitch=round(pitch, 3),
                 )
+            elif pid == CB_SOUND_ENTITY:
+                r = PacketReader(payload)
+                sid = r.read_varint()
+                if sid == 0:
+                    sname = r.read_str()
+                    if r.read_bool():
+                        r.read_f32()
+                else:
+                    sname = f"sound_{sid - 1}"
+                self._emit("entity_sound", sound=sname, category=r.read_varint(), entity_id=r.read_varint(), volume=round(r.read_f32(), 3), pitch=round(r.read_f32(), 3))
             elif pid == CB_LEVEL_PARTICLES:
                 r = PacketReader(payload)
                 _long_dist = r.read_bool()

@@ -1,0 +1,40 @@
+{
+  "category": "wardens",
+  "checks": {
+    "anger": {
+      "kind": "exact",
+      "value": [
+        100
+      ]
+    },
+    "cooldown": {
+      "kind": "exact",
+      "value": true
+    },
+    "health": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.warden, 495.0f)"
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.warden.attack_impact"
+      ]
+    },
+    "strikes": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "592c69c7d488fac762845c7de05e3a17bea37f60bbcbbfe1a9486484788c7bc8",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.408663+00:00",
+  "scenario_id": "warden_hit",
+  "scenario_sha256": "9f9a2f4b4140e6d270a064091f9c4ea6147ffe9da642af25a5875555daa57f5b",
+  "schema_version": 1
+}

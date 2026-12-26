@@ -115,6 +115,15 @@ fn daylight_detector_block() -> u16 {
     *ID.get_or_init(|| atomic_data::block_id_by_name("daylight_detector").unwrap_or(u16::MAX))
 }
 
+/// Blocks whose block entity is a `GameEventListener`.
+pub fn listens(st: u16) -> bool {
+    use atomic_data::BlockClass as C;
+    matches!(
+        atomic_data::block_class(st),
+        C::SculkSensorBlock | C::CalibratedSculkSensorBlock | C::SculkShriekerBlock | C::SculkCatalystBlock
+    )
+}
+
 impl WorldMutationEvents {
     /// Append another event batch (in order).
     pub fn absorb(&mut self, o: WorldMutationEvents) {
@@ -137,6 +146,8 @@ impl WorldMutationEvents {
         self.spawns.extend(o.spawns);
         self.placed.extend(o.placed);
         self.items.extend(o.items);
+        self.heard.extend(o.heard);
+        self.shrieked.extend(o.shrieked);
         self.fluids_ns += o.fluids_ns;
         self.redstone_ns += o.redstone_ns;
     }
@@ -183,6 +194,10 @@ pub struct WorldMutationEvents {
     pub placed: Vec<crate::live::Extra>,
     /// `Block.popResource`: (pos, item path, count).
     pub items: Vec<(BlockPos, &'static str, u8)>,
+    /// Game events for sensors, shriekers and the like.
+    pub heard: Vec<crate::sculk::Heard>,
+    /// Shriekers that are done shrieking, as they were.
+    pub shrieked: Vec<(BlockPos, u16)>,
     pub fluids_ns: u64,
     pub redstone_ns: u64,
 }
@@ -215,8 +230,12 @@ pub struct TenantWorld {
     pub emitted: FxHashMap<BlockPos, u8>,
     /// What item frames show to comparators, by block and the way they face.
     pub framed: FxHashMap<(BlockPos, crate::vredstone::Dir), u8>,
-    /// O(1) index of active Sculk Sensors in this world (0 heap bytes when empty!).
-    pub sculk_sensors: FxHashSet<BlockPos>,
+    /// Sculk sensors, shriekers and catalysts players have been near; without any, game events cost nothing.
+    pub listeners: FxHashSet<BlockPos>,
+    /// Listeners that are gone, with whatever was on its way to them.
+    pub deafened: Vec<BlockPos>,
+    /// Mobs that listen for vibrations are about.
+    pub mobs_listen: bool,
     /// Vanilla redstone engine state (scheduled block ticks, torch toggles, comparator
     /// outputs); created on first use.
     pub vr: Option<Box<crate::vredstone::VrState>>,
@@ -282,7 +301,9 @@ impl TenantWorld {
             container_signals: FxHashMap::default(),
             emitted: FxHashMap::default(),
             framed: Default::default(),
-            sculk_sensors: FxHashSet::default(),
+            listeners: FxHashSet::default(),
+            deafened: Vec::new(),
+            mobs_listen: false,
             vr: None,
             daylight_detectors: FxHashSet::default(),
             pois: Default::default(),
@@ -297,6 +318,31 @@ impl TenantWorld {
     pub fn with_loot(mut self, loot: Arc<crate::loot::Sequences>) -> Self {
         self.loot = loot;
         self
+    }
+
+    /// Whether anything here hears game events.
+    #[inline]
+    pub fn listening(&self) -> bool {
+        self.mobs_listen || !self.listeners.is_empty()
+    }
+
+    /// Listeners that came with the terrain of a chunk.
+    pub fn find_listeners(&mut self, c: ChunkPos) {
+        let base = self.base(c);
+        let min_y = self.dimension.min_y();
+        for (i, s) in base.sections.iter().enumerate() {
+            if !s.any_state(listens) {
+                continue;
+            }
+            for (k, st) in s.to_dense().into_iter().enumerate() {
+                if listens(st) {
+                    let p = BlockPos::new(c.x * 16 + (k & 15) as i32, min_y + i as i32 * 16 + (k >> 8) as i32, c.z * 16 + (k >> 4 & 15) as i32);
+                    if listens(self.get_block(p)) {
+                        self.listeners.insert(p);
+                    }
+                }
+            }
+        }
     }
 
     /// `level.random` (a SplitMix stream; vanilla seeds this source from the clock).
@@ -726,11 +772,13 @@ impl TenantWorld {
         }
 
         self.poi_changed(pos, old, new_state);
-        // Sculk sensors are indexed so vibrations cost nothing without one.
-        if blocks::sculk_sensor_decode(new_state).is_some() {
-            self.sculk_sensors.insert(pos);
-        } else if !self.sculk_sensors.is_empty() && blocks::sculk_sensor_decode(old).is_some() {
-            self.sculk_sensors.remove(&pos);
+        if listens(new_state) {
+            self.listeners.insert(pos);
+        } else if !self.listeners.is_empty() && listens(old) {
+            self.listeners.remove(&pos);
+        }
+        if listens(old) && atomic_data::state_to_block_id(old) != atomic_data::state_to_block_id(new_state) {
+            self.deafened.push(pos);
         }
 
         let cpos = ChunkPos::from_block(pos.x, pos.z);
@@ -817,10 +865,6 @@ impl TenantWorld {
         let mut events = self.redstone_action(current_tick, interner, |w, cx| {
             crate::vredstone::notify_block_set(w, cx, pos, old, new_state);
         });
-        if !self.sculk_sensors.is_empty() && blocks::sculk_sensor_decode(new_state).is_none() {
-            let ev = self.redstone_action(current_tick, interner, |w, cx| crate::sculk::vibration(w, cx, pos));
-            events.absorb(ev);
-        }
         events.redstone_ns += t0.elapsed().as_nanos() as u64;
         events
     }
@@ -1560,8 +1604,8 @@ mod tests {
         let sculk = BlockPos::new(30, 130, 5);
         let sculk_inact = blocks::sculk_sensor_encode(0, 0, false);
         world.set_block_with_events(sculk, sculk_inact, 60, &interner);
-        // Place a block 3 blocks away -> activates sculk sensor with power 12!
-        world.set_block_with_events(BlockPos::new(33, 130, 5), blocks::STONE, 61, &interner);
+        assert!(world.listeners.contains(&sculk));
+        world.redstone_action(61, &interner, |w, cx| crate::sculk::activate(w, cx, sculk, crate::sculk::strength(3.0, 8), 13, -1));
         let dec = blocks::sculk_sensor_decode(world.get_block(sculk));
         assert_eq!(dec, Some((10, 1, false)));
         // ACTIVE_TICKS = 30, then COOLDOWN_TICKS = 10

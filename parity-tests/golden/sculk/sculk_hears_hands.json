@@ -1,0 +1,150 @@
+{
+  "category": "sculk",
+  "checks": {
+    "bucket": {
+      "kind": "exact",
+      "value": [
+        "13",
+        "8",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "feed": {
+      "kind": "exact",
+      "value": [
+        "6",
+        "6",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "fishing": {
+      "kind": "exact",
+      "value": [
+        "3",
+        "10",
+        "block.sculk_sensor.clicking",
+        "entity.fishing_bobber.throw"
+      ]
+    },
+    "helmet": {
+      "kind": "exact",
+      "value": [
+        "5",
+        "10",
+        "block.sculk_sensor.clicking",
+        "item.armor.equip_iron"
+      ]
+    },
+    "horn": {
+      "kind": "exact",
+      "value": [
+        "3",
+        "10",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "jump": {
+      "kind": "exact",
+      "value": [
+        "0",
+        "0"
+      ]
+    },
+    "lead": {
+      "kind": "exact",
+      "value": [
+        "0",
+        "0"
+      ]
+    },
+    "milk": {
+      "kind": "exact",
+      "value": [
+        "6",
+        "6",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "name": {
+      "kind": "exact",
+      "value": [
+        "6",
+        "6",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "nothing_to_do": {
+      "kind": "exact",
+      "value": [
+        "0",
+        "0"
+      ]
+    },
+    "ride": {
+      "kind": "exact",
+      "value": [
+        "6",
+        "6",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "saddle": {
+      "kind": "exact",
+      "value": [
+        "6",
+        "6",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "shear": {
+      "kind": "exact",
+      "value": [
+        "6",
+        "6",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "sneak": {
+      "kind": "exact",
+      "value": [
+        "0",
+        "0"
+      ]
+    },
+    "snowball": {
+      "kind": "exact",
+      "value": [
+        "3",
+        "8",
+        "block.sculk_sensor.clicking",
+        "entity.snowball.throw"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "walk": {
+      "kind": "exact",
+      "value": [
+        "1",
+        "6",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "walk_wool": {
+      "kind": "exact",
+      "value": [
+        "0",
+        "0"
+      ]
+    }
+  },
+  "content_sha256": "1f6d1f566d9fcb9886ed1a29a764bb550f607a714d6e668d8524c4757b425055",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T05:35:14.852046+00:00",
+  "scenario_id": "sculk_hears_hands",
+  "scenario_sha256": "11cce10cedf4627a3063cf6aca403be609407aff5e2cf6f56489e5aa27ae7fcb",
+  "schema_version": 1
+}

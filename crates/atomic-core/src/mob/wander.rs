@@ -20,7 +20,7 @@ impl Cx<'_> {
     /// `RandomPos.generateRandomDirectionWithinRadians`
     fn direction_within(&mut self, h: f64, v: i32, up: i32, x: f64, z: f64, max: f64) -> Option<[i32; 3]> {
         let r = self.rng();
-        let a = z.atan2(x) - FRAC_PI_2 + (2.0 * r.f32() - 1.0) as f64 * max;
+        let a = crate::mob::atan2(z, x) - FRAC_PI_2 + (2.0 * r.f32() - 1.0) as f64 * max;
         let d = r.f64().sqrt() * SQRT_2 * h;
         let (dx, dz) = (-d * a.sin(), d * a.cos());
         if dx.abs() > h || dz.abs() > h {
@@ -273,6 +273,7 @@ impl Cx<'_> {
             "bee" | "parrot" | "allay" => {
                 if atomic_world::blocks::is_air(self.state(p)) { 10.0 } else { 0.0 }
             }
+            "hoglin" if super::brain::brain(self.m()).and_then(|b| b.at(super::brain::Mem::Repellent)).is_some_and(|r| crate::vanilla::sculk::dist2(r.1, p) < 64) => -1.0,
             "hoglin" => {
                 if below_name == "crimson_nylium" { 10.0 } else { 0.0 }
             }

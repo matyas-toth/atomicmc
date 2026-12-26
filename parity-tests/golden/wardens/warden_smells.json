@@ -1,0 +1,28 @@
+{
+  "category": "wardens",
+  "checks": {
+    "cooldown": {
+      "kind": "exact",
+      "value": true
+    },
+    "sniffs": {
+      "kind": "exact",
+      "value": true
+    },
+    "suspects": {
+      "kind": "exact",
+      "value": 0
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "f2e5b9e28602951794393254f931d528e4f80f13e8ffaf41cf9ee59778dcbb60",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.410663+00:00",
+  "scenario_id": "warden_smells",
+  "scenario_sha256": "c5356a4a9abe5dba21a8fd7390571d30488f0befa36fd4b78c6e77e9298c1c14",
+  "schema_version": 1
+}

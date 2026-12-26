@@ -1,6 +1,7 @@
 //! `ServerPlayerGameMode.useItem` and the using-item state machine: consumables, bows,
 //! crossbows, tridents, throwables, shields, horns and equipment swaps.
 
+use atomic_world::sculk::Event;
 use atomic_protocol::items::{self, ItemStack};
 use atomic_protocol::packets::*;
 use atomic_protocol::types::BlockPos;
@@ -9,6 +10,7 @@ use atomic_world::section::SectionInterner;
 use atomic_world::Dimension;
 
 use super::projectile::{PICKUP_ALLOWED, PICKUP_CREATIVE};
+use crate::combat::{effect_flag, effect_id, ActiveEffect};
 use crate::mob_ai::{ArrowProjectile, ProjectileKind};
 use crate::tenant::{shoot_from_rotation, TenantInner, TenantRuntime};
 
@@ -28,44 +30,6 @@ fn stack(name: &str, n: u8) -> ItemStack {
     atomic_data::item_id_by_name(name).map_or(ItemStack::EMPTY, |i| ItemStack::new(i as i32, n))
 }
 
-/// `Consumable.consumeTicks()`; `None` when the item is not consumable.
-pub fn consume_ticks(s: &ItemStack) -> Option<u32> {
-    if s.is_empty() {
-        return None;
-    }
-    let def = atomic_data::item_def(s.item_id.max(0) as u16);
-    Some(match def.name {
-        "dried_kelp" => 16,
-        "honey_bottle" => 40,
-        "potion" | "milk_bucket" | "ominous_bottle" => 32,
-        _ if def.flags & atomic_data::item_flags::FOOD != 0 => 32,
-        _ => return None,
-    })
-}
-
-fn is_drink(n: &str) -> bool {
-    matches!(n, "potion" | "milk_bucket" | "ominous_bottle" | "honey_bottle")
-}
-
-/// `UseRemainder` component.
-fn remainder(n: &str) -> Option<&'static str> {
-    Some(match n {
-        "mushroom_stew" | "rabbit_stew" | "beetroot_soup" | "suspicious_stew" => "bowl",
-        "honey_bottle" | "potion" => "glass_bottle",
-        "milk_bucket" => "bucket",
-        _ => return None,
-    })
-}
-
-/// `UseCooldown` component in ticks.
-fn use_cooldown(n: &str) -> Option<i32> {
-    Some(match n {
-        "ender_pearl" | "chorus_fruit" => 20,
-        "wind_charge" => 10,
-        _ => return None,
-    })
-}
-
 /// `CrossbowItem.getChargeDuration`.
 fn charge_duration(s: &ItemStack) -> u64 {
     let qc = s.enchant_level_by_name("quick_charge") as f32;
@@ -80,6 +44,15 @@ fn eye_height(pose: u8) -> f64 {
     }
 }
 
+impl TenantInner {
+    /// `ItemCooldowns.isOnCooldown`
+    pub(crate) fn cools_down(&self, eid: i32, s: &ItemStack) -> bool {
+        let Some(p) = self.players.get(&eid).filter(|p| !p.item_cooldowns.is_empty()) else { return false };
+        let (key, now) = (super::traits::cooldown_group(s).0, p.vitals.tick_count as u64);
+        p.item_cooldowns.iter().any(|&(i, t)| i == key && t > now)
+    }
+}
+
 impl TenantRuntime {
     pub(crate) fn player_sound(&self, g: &TenantInner, eid: i32, name: &str, source: i32, vol: f32, pitch: f32, except: bool) {
         if let Some(p) = g.players.get(&eid) {
@@ -88,20 +61,27 @@ impl TenantRuntime {
     }
 
     /// `ItemCooldowns.addCooldown`.
-    pub(crate) fn add_cooldown(&self, g: &mut TenantInner, eid: i32, item_id: i32, ticks: i32) {
-        let now = g.meta.world_age.max(0) as u64;
+    pub(crate) fn add_cooldown(&self, g: &mut TenantInner, eid: i32, s: &ItemStack, ticks: i32) {
+        let (key, group) = super::traits::cooldown_group(s);
         if let Some(p) = g.players.get_mut(&eid) {
-            p.item_cooldowns.retain(|&(i, t)| i != item_id && t > now);
-            p.item_cooldowns.push((item_id, now + ticks.max(0) as u64));
-            let group = format!("minecraft:{}", items::item_name(item_id));
+            let now = p.vitals.tick_count as u64;
+            p.item_cooldowns.retain(|&(i, _)| i != key);
+            p.item_cooldowns.push((key, now + ticks.max(0) as u64));
             let _ = p.tx.try_send(encode_cooldown(&group, ticks, self.compression));
+        }
+    }
+
+    /// `UseCooldown.apply`
+    fn cool(&self, g: &mut TenantInner, eid: i32, s: &ItemStack) {
+        if let Some(t) = super::traits::cooldown(s) {
+            self.add_cooldown(g, eid, s, t);
         }
     }
 
     pub(crate) fn start_using(&self, g: &mut TenantInner, eid: i32, hand: u8) {
         let s = self.hand_item(g, eid, hand);
-        let now = g.meta.world_age.max(0) as u64;
         if let Some(p) = g.players.get_mut(&eid) {
+            let now = p.vitals.tick_count as u64;
             if s.is_empty() || p.use_item_start_tick.is_some() {
                 return;
             }
@@ -117,6 +97,7 @@ impl TenantRuntime {
             p.use_item_start_tick.take().is_some()
         });
         if was {
+            g.entity_event(Event::ItemInteractFinish, eid, eid);
         }
     }
 
@@ -143,10 +124,9 @@ impl TenantRuntime {
 
     /// `Item.use(level, player, hand)`.
     pub(crate) fn use_item(&self, g: &mut TenantInner, eid: i32, hand: u8, interner: &SectionInterner) {
-        let now = g.meta.world_age.max(0) as u64;
         let s = self.hand_item(g, eid, hand);
         let Some(p) = g.players.get(&eid) else { return };
-        if p.gamemode == 3 || s.is_empty() || p.vitals.is_dead || p.item_cooldowns.iter().any(|&(i, t)| i == s.item_id && t > now) {
+        if p.gamemode == 3 || s.is_empty() || p.vitals.is_dead || g.cools_down(eid, &s) {
             return;
         }
         let (dim, gliding, mode, food) = (p.dimension, p.is_gliding, p.gamemode, p.vitals.food);
@@ -173,7 +153,7 @@ impl TenantRuntime {
                 }
             }
             "trident" => {
-                let broken = s.max_damage() > 0 && s.damage + 1 >= s.max_damage();
+                let broken = s.next_damage_breaks();
                 let riptide = s.enchant_level_by_name("riptide") > 0;
                 if !broken && (!riptide || self.wet(g, eid)) {
                     self.start_using(g, eid, hand);
@@ -200,9 +180,7 @@ impl TenantRuntime {
                     self.award_used(g, eid, &s);
                 }
                 self.consume_hand(g, eid, hand);
-                if let Some(t) = use_cooldown(n) {
-                    self.add_cooldown(g, eid, s.item_id, t);
-                }
+                self.after_use(g, eid, hand, &s);
             }
             "firework_rocket" => {
                 if gliding {
@@ -226,8 +204,9 @@ impl TenantRuntime {
                     let n = c.trim_matches('"').trim_start_matches("minecraft:").to_string();
                     ["ponder", "sing", "seek", "feel", "admire", "call", "yearn", "dream"].iter().position(|k| n == format!("{k}_goat_horn"))
                 });
-                self.player_sound(g, eid, &format!("item.goat_horn.sound.{}", which.unwrap_or(0)), 2, 16.0, 1.0, false);
-                self.add_cooldown(g, eid, s.item_id, 140);
+                self.player_sound(g, eid, &format!("item.goat_horn.sound.{}", which.unwrap_or(0)), 2, 16.0, 1.0, true);
+                g.entity_event(Event::InstrumentPlay, eid, eid);
+                self.add_cooldown(g, eid, &s, 140);
             }
             "spyglass" => {
                 self.award_used(g, eid, &s);
@@ -244,20 +223,23 @@ impl TenantRuntime {
                 self.award_used(g, eid, &s);
             }
             _ => {
-                if consume_ticks(&s).is_some() {
-                    let def = atomic_data::item_def(s.item_id.max(0) as u16);
-                    let is_food = def.flags & atomic_data::item_flags::FOOD != 0;
-                    let always = def.flags & atomic_data::item_flags::ALWAYS_EAT != 0;
-                    if !is_food || always || food < 20 || mode == 1 {
-                        self.start_using(g, eid, hand);
+                // Item.use
+                if let Some(c) = super::traits::consumable(&s) {
+                    let hungry = super::traits::food(&s).is_none_or(|f| f.always || food < 20 || mode == 1);
+                    if !hungry {
+                        return;
                     }
-                    return;
-                }
-                let flags = atomic_data::item_def(s.item_id.max(0) as u16).flags;
-                if flags & atomic_data::item_flags::BLOCKS_ATTACKS != 0 {
+                    if c.ticks > 0 {
+                        self.start_using(g, eid, hand);
+                    } else {
+                        self.finish_consuming(g, eid, hand, s, interner);
+                    }
+                } else if super::traits::equippable(&s).is_some_and(|e| e.swappable) {
+                    if let Some(slot) = super::traits::armor_slot(&s) {
+                        self.swap_with_equipment(g, eid, hand, slot, s);
+                    }
+                } else if super::traits::has(&s, "blocks_attacks") {
                     self.start_using(g, eid, hand);
-                } else if let Some(slot) = items::armor_slot_index(s.item_id) {
-                    self.swap_with_equipment(g, eid, hand, slot, s);
                 }
             }
         }
@@ -270,13 +252,14 @@ impl TenantRuntime {
         if worn.enchant_level_by_name("binding_curse") > 0 && !creative {
             return;
         }
-        if worn == s {
+        if (ItemStack { count: s.count, ..worn }) == s {
             return;
         }
         self.award_used(g, eid, &s);
         if s.count <= 1 {
             self.set_inv_slot(g, eid, slot, s);
-            self.set_hand_item(g, eid, hand, worn);
+            // What creative players put on they keep.
+            self.set_hand_item(g, eid, hand, if worn.is_empty() && creative { s } else { worn });
         } else {
             let mut one = s;
             one.count = 1;
@@ -284,19 +267,6 @@ impl TenantRuntime {
             self.consume_hand(g, eid, hand);
             self.give_or_drop(g, eid, worn);
         }
-        let n = name_of(&s);
-        let snd = match n {
-            "elytra" => "item.armor.equip_elytra",
-            n if n.starts_with("leather_") => "item.armor.equip_leather",
-            n if n.starts_with("chainmail_") => "item.armor.equip_chain",
-            n if n.starts_with("iron_") => "item.armor.equip_iron",
-            n if n.starts_with("golden_") => "item.armor.equip_gold",
-            n if n.starts_with("diamond_") => "item.armor.equip_diamond",
-            n if n.starts_with("netherite_") => "item.armor.equip_netherite",
-            "turtle_helmet" => "item.armor.equip_turtle",
-            _ => "item.armor.equip_generic",
-        };
-        self.player_sound(g, eid, snd, 7, 1.0, 1.0, true);
     }
 
     /// `isInWaterOrRain()`.
@@ -390,7 +360,7 @@ impl TenantRuntime {
     }
 
     /// `CrossbowItem.performShooting`.
-    fn shoot_crossbow(&self, g: &mut TenantInner, eid: i32, hand: u8, mut weapon: ItemStack, charged: &[(i32, u8)]) {
+    fn shoot_crossbow(&self, g: &mut TenantInner, eid: i32, hand: u8, mut weapon: ItemStack, charged: &[items::Inside]) {
         let creative = g.players.get(&eid).is_some_and(|p| p.gamemode == 1);
         self.criterion_item(g, eid, "shot_crossbow", &weapon);
         self.award_used(g, eid, &weapon);
@@ -398,8 +368,8 @@ impl TenantRuntime {
         self.set_hand_item(g, eid, hand, weapon);
         let pierce = weapon.enchant_level_by_name("piercing");
         // processProjectileSpread: multishot spreads by 10 degrees
-        for (i, &(id, potion)) in charged.iter().enumerate() {
-            let ammo = ItemStack { item_id: id, count: 1, potion_id: potion, ..ItemStack::EMPTY };
+        for (i, inside) in charged.iter().enumerate() {
+            let ammo = inside.item;
             let angle = match i {
                 0 => 0.0,
                 1 => 10.0,
@@ -425,8 +395,8 @@ impl TenantRuntime {
 
     /// `ServerboundPlayerAction.RELEASE_USE_ITEM`: `releaseUsing`.
     pub(crate) fn release_using(&self, g: &mut TenantInner, eid: i32) {
-        let now = g.meta.world_age.max(0) as u64;
-        let Some((start, hand)) = g.players.get(&eid).and_then(|p| Some((p.use_item_start_tick?, p.use_hand))) else { return };
+        let using = |p: &crate::tenant::ConnectedPlayer| Some((p.use_item_start_tick?, p.use_hand, p.vitals.tick_count as u64));
+        let Some((start, hand, now)) = g.players.get(&eid).and_then(using) else { return };
         let held = now.saturating_sub(start) as i32;
         let s = self.hand_item(g, eid, hand);
         let creative = g.players.get(&eid).is_some_and(|p| p.gamemode == 1);
@@ -489,28 +459,34 @@ impl TenantRuntime {
 
     /// `LivingEntity.updatingUsingItem` for every player using an item.
     pub(crate) fn tick_using(&self, g: &mut TenantInner, interner: &SectionInterner) {
-        let now = g.meta.world_age.max(0) as u64;
-        let active: Vec<(i32, u64, u8, i32)> =
-            g.players.values().filter_map(|p| Some((p.entity_id, p.use_item_start_tick?, p.use_hand, p.use_item_id))).collect();
-        for (eid, start, hand, id) in active {
+        for p in g.players.values_mut().filter(|p| !p.item_cooldowns.is_empty()) {
+            // ServerItemCooldowns.onCooldownEnded
+            let now = p.vitals.tick_count as u64;
+            let over: Vec<i32> = p.item_cooldowns.iter().filter(|c| c.1 <= now).map(|c| c.0).collect();
+            p.item_cooldowns.retain(|c| c.1 > now);
+            for id in over.into_iter().filter(|i| *i >= 0) {
+                let _ = p.tx.try_send(encode_cooldown(&format!("minecraft:{}", items::item_name(id)), 0, self.compression));
+            }
+        }
+        let active: Vec<(i32, u64, u8, i32, u64)> = g
+            .players
+            .values()
+            .filter_map(|p| Some((p.entity_id, p.use_item_start_tick?, p.use_hand, p.use_item_id, p.vitals.tick_count as u64)))
+            .collect();
+        for (eid, start, hand, id, now) in active {
             let s = self.hand_item(g, eid, hand);
             if s.is_empty() || s.item_id != id {
                 self.stop_using(g, eid);
                 continue;
             }
             let elapsed = now.saturating_sub(start);
-            if let Some(total) = consume_ticks(&s) {
-                let left = total as i64 - elapsed as i64;
-                let drink = is_drink(name_of(&s));
+            if let Some(c) = super::traits::consumable(&s) {
+                let left = c.ticks as i64 - elapsed as i64;
                 if left <= 0 {
                     self.finish_consuming(g, eid, hand, s, interner);
                     self.stop_using(g, eid);
-                } else if elapsed as i64 > (total as f32 * 0.21875) as i64 && left % 4 == 0 {
-                    let dim = g.players.get(&eid).map(|p| p.dimension).unwrap_or_default();
-                    let w = g.world_for_mut(dim);
-                    let (a, b, c) = (w.rand_int(2), w.rand_f32(), w.rand_f32());
-                    let (vol, pitch) = if drink { (0.5, 0.9 + 0.1 * b) } else { (0.5 + 0.5 * a as f32, 1.0 + 0.2 * (b - c)) };
-                    self.player_sound(g, eid, if drink { "entity.generic.drink" } else { "entity.generic.eat" }, 7, vol, pitch, true);
+                } else if elapsed as i64 > (c.ticks as f32 * 0.21875) as i64 && left % 4 == 0 {
+                    self.munch(g, eid, &c);
                 }
             } else if name_of(&s) == "crossbow" {
                 let dur = charge_duration(&s).max(1);
@@ -526,7 +502,7 @@ impl TenantRuntime {
                         let n = if s.enchant_level_by_name("multishot") > 0 { 3 } else { 1 };
                         // the ammo may have come from the other hand
                         let mut w = self.hand_item(g, eid, hand);
-                        w.modify_extra(|e| e.charged = vec![(one.item_id, one.potion_id); n]);
+                        w.modify_extra(|e| e.charged = vec![items::Inside { slot: 0, item: one }; n]);
                         self.set_hand_item(g, eid, hand, w);
                         self.player_sound(g, eid, "item.crossbow.loading_end", 7, 1.0, 1.0, false);
                     }
@@ -539,94 +515,115 @@ impl TenantRuntime {
         }
     }
 
+    /// `Consumable.emitParticlesAndSounds`; the one who eats hears it by itself.
+    fn munch(&self, g: &mut TenantInner, eid: i32, c: &super::traits::Consumable) {
+        let dim = g.players.get(&eid).map(|p| p.dimension).unwrap_or_default();
+        let w = g.world_for_mut(dim);
+        let (a, b, d) = (w.rand_int(2), w.rand_f32(), w.rand_f32());
+        let (vol, pitch) = if c.drink { (0.5, 0.9 + 0.1 * b) } else { (0.5 + 0.5 * a as f32, 1.0 + 0.2 * (b - d)) };
+        self.player_sound(g, eid, &c.sound, 7, vol, pitch, true);
+    }
+
     /// `Consumable.onConsume` + `ItemStack.applyAfterUseComponentSideEffects`.
     fn finish_consuming(&self, g: &mut TenantInner, eid: i32, hand: u8, s: ItemStack, interner: &SectionInterner) {
-        let comp = self.compression;
-        let n = name_of(&s);
-        self.criterion_item(g, eid, "consume_item", &s);
+        let Some(c) = super::traits::consumable(&s) else { return };
+        self.munch(g, eid, &c);
         self.award_used(g, eid, &s);
+        self.criterion_item(g, eid, "consume_item", &s);
+        if let Some(p) = g.players.get(&eid) {
+            let _ = p.tx.try_send(encode_entity_event(eid, 9, self.compression));
+        }
         let dim = g.players.get(&eid).map(|p| p.dimension).unwrap_or_default();
-        let seed = g.world_for_mut(dim).rand_u64();
-        if let Some(p) = g.players.get_mut(&eid) {
-            let _ = p.tx.try_send(encode_entity_event(eid, 9, comp));
-            match n {
-                "potion" => {}
-                "milk_bucket" => {
-                    let ids: Vec<u8> = p.vitals.effects.list.iter().map(|e| e.effect_id).collect();
-                    for id in ids {
-                        p.vitals.effects.remove(id);
-                    }
-                }
-                "ominous_bottle" => {
-                    let id = crate::combat::effect_id::BAD_OMEN;
-                    p.vitals.apply_status_effect(id, 0, 120_000);
-                }
-                _ => {
-                    let full = p.vitals.food;
-                    if full >= 20 {
-                        // creative / always edible at full hunger
-                        p.vitals.food = 19;
-                        p.vitals.try_eat_with_rng(s.item_id, seed);
-                        p.vitals.food = p.vitals.food.max(full);
-                    } else {
-                        p.vitals.try_eat_with_rng(s.item_id, seed);
-                    }
-                    if n == "honey_bottle" {
-                        p.vitals.effects.remove(crate::combat::effect_id::POISON);
-                    }
-                    for (id, ticks) in s.extra().map(|e| e.stew_effects.clone()).unwrap_or_default() {
-                        p.vitals.apply_status_effect(id, 0, ticks);
-                    }
+        // PotionContents.onConsume
+        if s.potion_id != 0 || s.component("potion_contents").is_some() {
+            for e in super::clouds::doses(&super::clouds::contents_of(&s), super::clouds::duration_scale(&s, 1.0)) {
+                if super::clouds::at_once(e.effect_id) {
+                    self.instant_effect(g, eid, e.effect_id, e.amplifier, 1.0, Some(eid), interner);
+                } else {
+                    self.give_effect(g, eid, e);
                 }
             }
         }
-        if n == "potion" {
-            if let Some(def) = s.potion().and_then(|i| atomic_data::POTIONS.get(i as usize)) {
-                for e in &atomic_data::POTION_EFFECTS[def.effect_start as usize..def.effect_start as usize + def.effect_len as usize] {
-                    if matches!(e.effect_id, crate::combat::effect_id::INSTANT_HEALTH | crate::combat::effect_id::INSTANT_DAMAGE) {
-                        self.instant_effect(g, eid, e.effect_id, e.amplifier, 1.0, Some(eid), interner);
-                    } else {
-                        self.add_effect(g, eid, e.effect_id, e.amplifier, e.duration_ticks as i32);
-                    }
-                }
+        if let Some(f) = super::traits::food(&s) {
+            let w = g.world_for_mut(dim);
+            let (pitch, burp) = (1.0 + 0.4 * (w.rand_f32() - w.rand_f32()), 0.9 + 0.1 * w.rand_f32());
+            self.player_sound(g, eid, &c.sound, 6, 1.0, pitch, false);
+            if let Some(p) = g.players.get_mut(&eid) {
+                p.vitals.eat(f.nutrition, f.saturation);
+                p.vitals.sent_health.1 = -1;
             }
+            self.player_sound(g, eid, "entity.player.burp", 7, 0.5, burp, false);
         }
-        if let Some(p) = g.players.get_mut(&eid) {
-            p.vitals.sent_health.1 = -1;
+        if let Some(a) = super::traits::get(&s, "ominous_bottle_amplifier").and_then(|t| t.as_f64()) {
+            let e = ActiveEffect { effect_id: effect_id::BAD_OMEN, amplifier: a as u8, duration_ticks: 120_000, flags: effect_flag::ICON };
+            self.give_effect(g, eid, e);
         }
-        if !is_drink(n) {
-            let r = g.world_for_mut(dim).rand_f32();
-            self.player_sound(g, eid, "entity.player.burp", 7, 0.5, 0.9 + 0.1 * r, false);
+        for (id, ticks) in s.extra().map(|e| e.stew_effects.clone()).unwrap_or_default() {
+            self.add_effect(g, eid, id, 0, ticks);
         }
-        let creative = g.players.get(&eid).is_some_and(|p| p.gamemode == 1);
+        self.consumed(g, eid, &c.effects);
+        g.entity_event(if c.drink { Event::Drink } else { Event::Eat }, eid, eid);
         self.consume_hand(g, eid, hand);
-        if let (Some(r), false) = (remainder(n), creative) {
-            let r = stack(r, 1);
+        self.after_use(g, eid, hand, &s);
+        g.survival_dirty = true;
+    }
+
+    /// `ItemStack.applyAfterUseComponentSideEffects`; `s` is what was used.
+    fn after_use(&self, g: &mut TenantInner, eid: i32, hand: u8, s: &ItemStack) {
+        let creative = g.players.get(&eid).is_some_and(|p| p.gamemode == 1);
+        // UseRemainder.convertIntoRemainder
+        if let Some(r) = super::traits::remainder(s).filter(|_| !creative) {
             if self.hand_item(g, eid, hand).is_empty() {
                 self.set_hand_item(g, eid, hand, r);
             } else {
                 self.give_or_drop(g, eid, r);
             }
         }
-        if n == "chorus_fruit" {
-            self.chorus_teleport(g, eid);
-        }
-        if let Some(t) = use_cooldown(n) {
-            self.add_cooldown(g, eid, s.item_id, t);
-        }
-        g.survival_dirty = true;
+        self.cool(g, eid, s);
     }
 
-    /// `TeleportRandomlyConsumeEffect` (diameter 16) through `LivingEntity.randomTeleport`.
-    fn chorus_teleport(&self, g: &mut TenantInner, eid: i32) {
+    /// `ConsumeEffect.apply` of all of them
+    pub(crate) fn consumed(&self, g: &mut TenantInner, eid: i32, effects: &[super::nbt::Tag]) {
+        use super::traits::Outcome;
+        for o in super::traits::outcomes(effects) {
+            let Some(p) = g.players.get_mut(&eid) else { return };
+            match o {
+                Outcome::Give(l, chance) => {
+                    let dim = p.dimension;
+                    if g.world_for_mut(dim).rand_f32() < chance {
+                        l.into_iter().for_each(|e| self.give_effect(g, eid, e));
+                    }
+                }
+                Outcome::Remove(l) => {
+                    for d in l.iter().filter_map(|n| atomic_data::status_effect_by_name(n)) {
+                        p.vitals.effects.remove(d.id);
+                    }
+                }
+                Outcome::Clear => {
+                    let ids: Vec<u8> = p.vitals.effects.list.iter().map(|e| e.effect_id).collect();
+                    for id in ids {
+                        p.vitals.effects.remove(id);
+                    }
+                }
+                Outcome::Teleport(d) => self.teleport_randomly(g, eid, d),
+                Outcome::Sound(s) => {
+                    let (dim, at) = (p.dimension, (p.x.floor() + 0.5, p.y.floor() + 0.5, p.z.floor() + 0.5));
+                    g.play_sound(dim, at, &s, 7, 1.0, 1.0, None, self.compression);
+                }
+            }
+        }
+    }
+
+    /// `TeleportRandomlyConsumeEffect` through `LivingEntity.randomTeleport`.
+    fn teleport_randomly(&self, g: &mut TenantInner, eid: i32, diameter: f64) {
         let Some(p) = g.players.get(&eid) else { return };
         let (dim, x, y, z) = (p.dimension, p.x, p.y, p.z);
         let comp = self.compression;
         for _ in 0..16 {
             let w = g.world_for_mut(dim);
-            let tx = x + (w.rand_f64() - 0.5) * 16.0;
-            let ty = (y + (w.rand_f64() - 0.5) * 16.0).clamp(dim.min_y() as f64, dim.max_y() as f64);
-            let tz = z + (w.rand_f64() - 0.5) * 16.0;
+            let tx = x + (w.rand_f64() - 0.5) * diameter;
+            let ty = (y + (w.rand_f64() - 0.5) * diameter).clamp(dim.min_y() as f64, dim.max_y() as f64);
+            let tz = z + (w.rand_f64() - 0.5) * diameter;
             let mut by = ty.floor() as i32;
             let (bx, bz) = (tx.floor() as i32, tz.floor() as i32);
             let mut ground = false;
@@ -647,6 +644,7 @@ impl TenantRuntime {
                     let rot = (p.yaw, p.pitch);
                     super::player_move::send_teleport(p, [tx, ny, tz], rot, 0, comp);
                 }
+                g.game_event(dim, Event::Teleport, [x, y, z], eid, 0);
                 g.play_sound(dim, (x, y, z), "item.chorus_fruit.teleport", 7, 1.0, 1.0, None, comp);
                 return;
             }

@@ -36,10 +36,12 @@ const WOLF_SOUND: u8 = 25;
 const FROG_VARIANT: u8 = 26;
 const PIG_VARIANT: u8 = 27;
 const CHICKEN_VARIANT: u8 = 28;
+const SNIFFER_STATE: u8 = 31;
 const ARMADILLO_STATE: u8 = 32;
 const PARTICLES: u8 = 18;
 const BOOL: u8 = 8;
 const OPT_STATE: u8 = 15;
+const OPT_INT: u8 = 20;
 
 /// `(index, serializer, value)`; the same type of mob always lists the same indices.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -96,6 +98,7 @@ pub fn meta(m: &WorldMob) -> Meta {
     let shared = (m.fire_ticks > 0) as i32 | (hidden as i32) << 5 | (glowing as i32) << 6;
     let ai = m.ai.as_deref();
     let special = ai.map_or(&Special::None, |a| &a.special);
+    let beast = super::beasts::state(m).copied().unwrap_or_default();
     o.add(0, BYTE, shared);
     let full = super::kinds::max_air(name) as i32;
     let air = ai.map_or(full, |a| a.air as i32);
@@ -107,13 +110,18 @@ pub fn meta(m: &WorldMob) -> Meta {
     o.add(5, BOOL, ext.is_some_and(|e| e.no_gravity) as i32);
     // Camels sit since a negative time.
     let asleep = m.sleeping();
-    o.add(6, POSE, if asleep.is_some() { 2 } else if name == "camel" && x("LastPoseTick", 0) < 0 { 10 } else { 0 });
+    o.add(6, POSE, if asleep.is_some() { 2 } else if name == "camel" && x("LastPoseTick", 0) < 0 { 10 } else { ai.map_or(0, |a| a.pose as i32) });
     o.add(7, INT, ai.map_or(0, |a| a.frozen_ticks));
     o.add(8, BYTE, ai.is_some_and(|a| a.using > 0) as i32);
     o.add(9, FLOAT, m.health.max(0.0).to_bits() as i32);
     match ext.filter(|_| stand.is_none()) {
         Some(x) => add_effects(&mut o, &x.effects),
         None => add_effects(&mut o, &ActiveEffects::default()),
+    }
+    if stand.is_none() {
+        let s = ai.map(|a| a.darts).unwrap_or_default();
+        o.add(12, INT, s.arrows as i32);
+        o.add(13, INT, s.stings as i32);
     }
     if keep.is_some_and(|k| k.brain.is_some()) {
         o.add(14, OPT_BLOCK_POS, asleep.map_or(0, |p| p.x.wrapping_mul(31).wrapping_add(p.y).wrapping_mul(31).wrapping_add(p.z) | 1));
@@ -131,6 +139,13 @@ pub fn meta(m: &WorldMob) -> Meta {
         o.add(16, BOOL, m.is_baby as i32);
     }
     let tame = m.tame();
+    if name == "creaking" {
+        let s = super::creaking::state(m).copied().unwrap_or_default();
+        o.add(16, BOOL, !s.frozen as i32);
+        o.add(17, BOOL, s.active as i32);
+        o.add(18, BOOL, s.tearing as i32);
+        o.add(19, OPT_BLOCK_POS, s.home.map_or(0, |p| p.x.wrapping_mul(31).wrapping_add(p.y).wrapping_mul(31).wrapping_add(p.z) | 1));
+    }
     match name {
         "wolf" | "cat" | "parrot" => {
             let sits = ai.map_or(m.sitting, |a| a.sits);
@@ -167,14 +182,23 @@ pub fn meta(m: &WorldMob) -> Meta {
             o.add(19, INT, m.strength() as i32);
             o.add(20, INT, m.variant);
         }
+        ("warden", _) => o.add(16, INT, super::warden::state(m).map_or(0, |s| s.shown)),
         ("camel", _) => o.add(19, LONG, x("LastPoseTick", 0)),
         ("cow", _) => o.add(17, COW_VARIANT, m.variant),
         ("chicken", _) => o.add(17, CHICKEN_VARIANT, m.variant),
-        ("frog", _) => o.add(17, FROG_VARIANT, m.variant),
+        ("frog", _) => {
+            o.add(17, FROG_VARIANT, m.variant);
+            o.add(18, OPT_INT, beast.tongue);
+        }
+        ("sniffer", _) => {
+            o.add(17, SNIFFER_STATE, beast.state as i32);
+            o.add(18, INT, beast.drop_at);
+        }
         ("pig", _) => o.add(18, PIG_VARIANT, m.variant),
         ("mooshroom" | "rabbit" | "tropical_fish" | "salmon", _) => o.add(17, INT, m.variant),
         ("axolotl", _) => {
             o.add(17, INT, m.variant);
+            o.add(18, BOOL, beast.dead as i32);
             o.add(19, BOOL, x("FromBucket", 0));
         }
         ("fox", _) => {
@@ -201,8 +225,11 @@ pub fn meta(m: &WorldMob) -> Meta {
             o.add(20, BYTE, word("MainGene", &GENES, 0));
             o.add(21, BYTE, word("HiddenGene", &GENES, 0));
         }
-        ("armadillo", _) => o.add(17, ARMADILLO_STATE, word("state", &["idle", "rolling", "scared", "unrolling"], 0)),
-        ("allay", _) => o.add(17, BOOL, (x("DuplicationCooldown", 0) <= 0) as i32),
+        ("armadillo", _) => o.add(17, ARMADILLO_STATE, if ai.is_some() { beast.state as i32 } else { word("state", &super::beasts::STATES, 0) }),
+        ("allay", _) => {
+            o.add(16, BOOL, beast.dancing as i32);
+            o.add(17, BOOL, (x("DuplicationCooldown", 0) <= 0) as i32);
+        }
         ("villager" | "wandering_trader", _) => {
             o.add(17, INT, crate::vanilla::villager::villager(m).map_or(0, |v| v.unhappy));
             if name == "villager" {
@@ -219,6 +246,8 @@ pub fn meta(m: &WorldMob) -> Meta {
         ("piglin", _) => {
             o.add(16, BOOL, x("IsImmuneToZombification", 0));
             o.add(17, BOOL, m.is_baby as i32);
+            o.add(18, BOOL, ai.is_some_and(|a| a.using > 0) as i32);
+            o.add(19, BOOL, super::piglins::dances(m) as i32);
         }
         ("piglin_brute", _) => o.add(16, BOOL, x("IsImmuneToZombification", 0)),
         ("skeleton", _) => o.add(16, BOOL, (x("StrayConversionTime", -1) >= 0) as i32),
@@ -307,7 +336,7 @@ fn default_of(e: &(u8, u8, i32), name: &str) -> i32 {
         (17, "cow" | "chicken" | "frog" | "salmon") | (18, "pig") | (19, "cat") | (22, "wolf") => crate::mob_ai::default_variant(name),
         (23, "wolf") => 2,
         (18, "dolphin") => 2400,
-        (18 | 19, "goat") | (17, "allay") => 1,
+        (18 | 19, "goat") | (17, "allay") | (16, "creaking") => 1,
         (20, "wolf") | (22, "cat") => 14,
         _ if e.1 == VILLAGER_DATA => 2 | 1 << 16,
         _ => 0,
@@ -361,8 +390,9 @@ fn write_mob_entry(w: &mut PacketWriter, e: &(u8, u8, i32), m: &WorldMob) {
         }
         LONG => w.write_varlong(e.2 as i64),
         OPT_BLOCK_POS => {
-            w.write_bool(m.sleeping().is_some());
-            if let Some(p) = m.sleeping() {
+            let p = if e.0 == 14 { m.sleeping() } else { super::creaking::state(m).and_then(|s| s.home) };
+            w.write_bool(p.is_some());
+            if let Some(p) = p {
                 w.write_position(p);
             }
         }
@@ -410,7 +440,12 @@ impl TenantRuntime {
         let pitch = m.ai.as_ref().map_or(0.0, |a| a.pitch);
         // Relative moves build on the position sent last.
         let [x, y, z] = m.ai.as_ref().map_or([m.x, m.y, m.z], |a| a.sent.pos);
-        let mut out = vec![encode_spawn_entity(m.entity_id, m.uuid, m.entity_type(), x, y, z, m.yaw, pitch, comp)];
+        let born = if super::warden::pose(m) == super::warden::EMERGING {
+            encode_spawn_entity_with_data(m.entity_id, m.uuid, m.entity_type(), (x, y, z), m.yaw, pitch, 1, (0.0, 0.0, 0.0), comp)
+        } else {
+            encode_spawn_entity(m.entity_id, m.uuid, m.entity_type(), x, y, z, m.yaw, pitch, comp)
+        };
+        let mut out = vec![born];
         let data = meta(m);
         let name = m.def().name;
         let entries = || data.entries().iter().filter(|e| e.2 != default_of(e, name));

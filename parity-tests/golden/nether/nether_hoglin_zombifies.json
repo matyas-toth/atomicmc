@@ -1,0 +1,46 @@
+{
+  "category": "nether",
+  "checks": {
+    "CustomName": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(Bob, \"Bob\")"
+    },
+    "active_effects[0].id": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(Bob, \"minecraft:nausea\")"
+    },
+    "equipment.mainhand": {
+      "kind": "exact",
+      "value": "arguments.nbtpath.nothing_found(equipment)"
+    },
+    "one": {
+      "kind": "exact",
+      "value": 0
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.hoglin.converted_to_zombified"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "time": {
+      "kind": "exact",
+      "value": true
+    },
+    "turns": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "ecd9bf80cd46ce2c9839a43f9c7e2a514ce2ba698e8db1e24996d9de9ae53efa",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.519261+00:00",
+  "scenario_id": "nether_hoglin_zombifies",
+  "scenario_sha256": "bbdf3100677950a1fde852b633f278cf77cd33c69b8bc74f3277a4e93e8c3e2f",
+  "schema_version": 1
+}

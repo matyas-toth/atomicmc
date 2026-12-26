@@ -172,7 +172,7 @@ const LIVE: &[&str] = &[
     "Pos", "Motion", "Rotation", "UUID", "id", "Dimension", "Passengers", "Tags", "OnGround", "Fire", "Health", "HurtTime", "HurtByTimestamp", "DeathTime",
     "attributes", "active_effects", "equipment", "Brain", "Age", "InLove", "LoveCause", "ForcedAge", "variant", "Variant", "Type", "type", "RabbitType", "Color",
     "CollarColor", "Sheared", "sheared", "Pumpkin", "Size", "AngerTime", "powered", "ignited", "EggLayTime", "PlayerCreated", "IsBaby", "Temper",
-    "Tame", "Owner", "Sitting", "ChestedHorse", "Items", "Strength", "Trusting", "GotFish", "carriedBlockState", "ConversionTime", "ConversionPlayer",
+    "Tame", "Owner", "AngryAt", "Sitting", "ChestedHorse", "Items", "Strength", "Trusting", "GotFish", "carriedBlockState", "ConversionTime", "ConversionPlayer",
     "stew_effects", "VillagerData", "Xp", "Gossips", "Offers", "FoodLevel", "LastRestock",
     "LastGossipDecay", "RestocksToday", "NoAI", "PersistenceRequired", "life_ticks", "Lifetime", "DespawnDelay", "leash", "home_pos", "home_radius",
 ];
@@ -327,7 +327,7 @@ pub fn flag(c: &Compound, k: &str) -> bool {
     c.get(k).and_then(Tag::as_f64).is_some_and(|v| v != 0.0)
 }
 
-fn uuid_from(t: Option<&Tag>) -> Option<Uuid> {
+pub(crate) fn uuid_from(t: Option<&Tag>) -> Option<Uuid> {
     let Some(Tag::IntArray(a)) = t else { return None };
     (a.len() == 4).then(|| Uuid::from_u128(a.iter().fold(0u128, |u, v| u << 32 | *v as u32 as u128)))
 }
@@ -422,13 +422,21 @@ impl TenantInner {
             EntityKind::Mob => {
                 if let Some(m) = self.mobs.iter().find(|m| m.entity_id == e.eid) {
                     save_mob(m, c, self.meta.world_age);
+                    if let Some(w) = crate::mob::warden::state(m) {
+                        c.put("anger", w.save(self));
+                        c.put("listener", super::sculk::ears_nbt(Some(&w.ears)));
+                    }
                 }
             }
             EntityKind::Item => {
                 let Some(i) = self.dropped_items.iter().find(|i| i.entity_id == e.eid) else { return };
                 moving(c, [i.vx, i.vy, i.vz], i.on_ground);
                 c.put("fall_distance", Tag::Double(i.fall_distance));
-                c.put("Age", Tag::Short(i.age_ticks as i16));
+                c.put("Age", Tag::Short(i.age_ticks));
+                c.put("Health", Tag::Short(i.health));
+                if i.fire > 0 {
+                    c.put("Fire", Tag::Short(i.fire));
+                }
                 c.put("PickupDelay", Tag::Short(i.pickup_delay as i16));
                 c.put("Item", Tag::Compound(item_nbt(&i.item)));
             }
@@ -458,6 +466,7 @@ impl TenantInner {
             EntityKind::Projectile => {
                 let Some(a) = self.arrows.iter().find(|a| a.entity_id == e.eid) else { return };
                 moving(c, [a.vx, a.vy, a.vz], false);
+                turn(c, a.yaw, a.pitch);
                 c.put("HasBeenShot", Tag::Byte((a.age_ticks > 0) as i8));
                 // Without an owner there is nobody to leave.
                 if a.left_owner || a.age_ticks > 0 && a.shooter_id < 0 {
@@ -492,6 +501,22 @@ impl TenantInner {
                 if let ProjectileKind::WitherSkull { blue } = a.kind {
                     c.put("dangerous", Tag::Byte(blue as i8));
                 }
+                if a.kind.flies() {
+                    c.put("acceleration_power", Tag::Double(a.power));
+                }
+                if let ProjectileKind::ShulkerBullet { target, dir, steps, d } = a.kind {
+                    c.put("Steps", Tag::Int(steps as i32));
+                    for (k, v) in ["TXD", "TYD", "TZD"].iter().zip(d) {
+                        c.put(*k, Tag::Double(v));
+                    }
+                    if dir >= 0 {
+                        c.put("Dir", Tag::Byte(dir));
+                    }
+                    let who = self.players.get(&target).map(|p| p.uuid).or_else(|| self.mobs.iter().find(|m| m.entity_id == target).map(|m| m.uuid));
+                    if let Some(u) = who {
+                        c.put("Target", uuid_tag(u));
+                    }
+                }
             }
             EntityKind::Vehicle => {
                 let Some(v) = self.vehicles.iter().find(|v| v.entity_id == e.eid) else { return };
@@ -521,12 +546,6 @@ impl TenantInner {
                     let d = hang_dir(c);
                     let at = [e.pos.0, e.pos.1, e.pos.2].iter().zip(d).map(|(v, d)| (v + d as f64 * 0.4).floor() as i32).collect();
                     c.put("block_pos", Tag::IntArray(at));
-                }
-            }
-            EntityKind::Cloud => {
-                if let Some(a) = self.area_clouds.iter().find(|a| a.entity_id == e.eid) {
-                    c.put("Radius", Tag::Float(a.radius as f32));
-                    c.put("Duration", Tag::Int(a.ticks_left as i32));
                 }
             }
         }
@@ -602,8 +621,12 @@ fn attributes_tag(l: &[at::AttrOverride], h: at::AttrHolder) -> Tag {
 
 /// `LivingEntity.activeEffects` as saved.
 pub fn effects_tag(fx: &crate::combat::ActiveEffects) -> Tag {
+    effects_list(&fx.list)
+}
+
+pub fn effects_list(l: &[crate::combat::ActiveEffect]) -> Tag {
     use crate::combat::effect_flag as f;
-    let list = fx.list.iter().map(|e| {
+    let list = l.iter().map(|e| {
         let mut o = Compound::new();
         let def = atomic_data::STATUS_EFFECTS.iter().find(|d| d.id == e.effect_id);
         o.put("id", Tag::String(format!("minecraft:{}", def.map_or("", |d| d.name))));
@@ -627,17 +650,24 @@ pub fn effects_tag(fx: &crate::combat::ActiveEffects) -> Tag {
 
 /// Read effects without adding what they do to attributes: that is saved with the attributes.
 pub fn load_effects(t: Option<&Tag>, fx: &mut crate::combat::ActiveEffects) {
+    for e in read_effects(t) {
+        fx.add_with(e.effect_id, e.amplifier, e.duration_ticks, e.flags | crate::combat::effect_flag::LOADED);
+    }
+}
+
+/// `MobEffectInstance.CODEC` of a list
+pub fn read_effects(t: Option<&Tag>) -> Vec<crate::combat::ActiveEffect> {
     use crate::combat::effect_flag as f;
-    let Some(Tag::List(l)) = t else { return };
-    for e in l.iter().filter_map(Tag::as_compound) {
-        let Some(name) = e.get("id").and_then(Tag::as_str) else { continue };
-        let Some(def) = atomic_data::status_effect_by_name(name.trim_start_matches("minecraft:")) else { continue };
+    let Some(Tag::List(l)) = t else { return Vec::new() };
+    let read = |e: &Compound| {
+        let def = atomic_data::status_effect_by_name(e.get("id")?.as_str()?.trim_start_matches("minecraft:"))?;
         let n = |k: &str, d: f64| e.get(k).and_then(Tag::as_f64).unwrap_or(d);
         let seen = n("show_particles", 1.0) != 0.0;
         let icon = n("show_icon", seen as i32 as f64) != 0.0;
-        let flags = (n("ambient", 0.0) != 0.0) as u8 * f::AMBIENT | seen as u8 * f::VISIBLE | icon as u8 * f::ICON | f::LOADED;
-        fx.add_with(def.id, n("amplifier", 0.0) as u8, n("duration", 0.0) as i32, flags);
-    }
+        let flags = (n("ambient", 0.0) != 0.0) as u8 * f::AMBIENT | seen as u8 * f::VISIBLE | icon as u8 * f::ICON;
+        Some(crate::combat::ActiveEffect { effect_id: def.id, amplifier: n("amplifier", 0.0) as u8, duration_ticks: n("duration", 0.0) as i32, flags })
+    };
+    l.iter().filter_map(Tag::as_compound).filter_map(read).collect()
 }
 
 /// Attributes a new mob of a kind has touched already.
@@ -740,6 +770,11 @@ fn save_player(p: &crate::tenant::ConnectedPlayer, c: &mut Compound) {
     c.put("ignore_fall_damage_from_current_explosion", b(false));
     c.put("seenCredits", b(p.adv.seen_credits));
     c.put("spawn_extra_particles_on_fall", b(false));
+    let mut w = Compound::new();
+    w.put("ticks_since_last_warning", i(p.warned.since));
+    w.put("warning_level", i(p.warned.level));
+    w.put("cooldown_ticks", i(p.warned.cooldown));
+    c.put("warden_spawn_tracker", Tag::Compound(w));
     let mut a = Compound::new();
     a.put("walkSpeed", Tag::Float(0.1));
     a.put("flySpeed", Tag::Float(0.05));
@@ -870,22 +905,44 @@ fn save_mob(m: &WorldMob, c: &mut Compound, now: i64) {
         _ => {}
     }
     super::villager::save(m, c);
+    if let Some(b) = crate::mob::brain::brain(m).filter(|_| crate::mob::minds::has_mind(kind)) {
+        c.put("Brain", b.save());
+    }
     if let Some((p, r)) = m.home {
         c.put("home_pos", Tag::IntArray(vec![p.x, p.y, p.z]));
         c.put("home_radius", Tag::Int(r));
     }
     // What is only there when set
+    if let Some(u) = crate::mob::angry::angry_at(m) {
+        c.put("AngryAt", uuid_tag(u));
+    }
     if let Some(u) = m.owner_uuid.filter(|_| known.optional.get("Owner").is_some()) {
         c.put("Owner", uuid_tag(u));
     }
     if kind == "allay" && !m.worn(0).is_empty() {
         c.put("CanPickUpLoot", Tag::Byte(1));
     }
-    if let Some(k) = keep.filter(|k| k.admiring > 0) {
-        c.put("Brain", memory("admiring_item", Some(k.admiring), Tag::Byte(1)));
+    if let Some(k) = keep.filter(|k| kind == "piglin" && !k.items.is_empty()) {
+        c.put("Inventory", Tag::List(k.items.iter().map(|i| Tag::Compound(item_nbt(i))).collect()));
     }
     if let (Some(u), "allay") = (m.owner_uuid, kind) {
-        c.put("Brain", memory("liked_player", None, uuid_tag(u)));
+        let one = memory("liked_player", None, uuid_tag(u));
+        let more = one.as_compound().and_then(|c| c.get("memories")).and_then(Tag::as_compound).cloned().unwrap_or_default();
+        if let Some(Tag::Compound(l)) = c.get_mut("Brain").and_then(|b| if let Tag::Compound(b) = b { b.get_mut("memories") } else { None }) {
+            l.0.extend(more.0);
+        }
+    }
+    if let Some(s) = crate::mob::beasts::state(m) {
+        match kind {
+            "armadillo" => {
+                c.put("state", Tag::String(crate::mob::beasts::STATES[s.state.min(3) as usize].into()));
+                c.put("scute_time", Tag::Int(s.scute));
+            }
+            "allay" if !s.bag.is_empty() => {
+                c.put("Inventory", Tag::List(vec![Tag::Compound(item_nbt(&s.bag))]));
+            }
+            _ => {}
+        }
     }
     if m.carried != 0 {
         c.put("carriedBlockState", Tag::Compound(block_state_nbt(m.carried)));
@@ -1000,7 +1057,10 @@ pub fn load_mob(mob: &mut WorldMob, nbt: &Compound) {
     }
     if let Some(age) = num("Age") {
         mob.age = age as i32;
-        mob.is_baby = age < 0.0;
+        let was = std::mem::replace(&mut mob.is_baby, age < 0.0);
+        if was != mob.is_baby {
+            crate::mob::beasts::damage_of_age(mob);
+        }
     }
     if let Some(v) = on("IsBaby") {
         mob.is_baby = v;
@@ -1016,6 +1076,9 @@ pub fn load_mob(mob: &mut WorldMob, nbt: &Compound) {
     }
     if let Some(v) = num("Fire") {
         mob.fire_ticks = v.clamp(0.0, 32767.0) as u16;
+    }
+    if let Some(u) = uuid_from(nbt.get("AngryAt")) {
+        mob.keep_mut().angry_at = Some(u);
     }
     if let Some(v) = num("AngerTime") {
         mob.anger_ticks = v.clamp(0.0, 32767.0) as u16;
@@ -1128,6 +1191,26 @@ pub fn load_mob(mob: &mut WorldMob, nbt: &Compound) {
         }
     }
     super::villager::load(mob, nbt);
+    if kind == "goat" && mob.is_baby {
+        // setAge crosses the line
+        at::get_mut(&mut mob.ext_mut().attributes, at::attr::ATTACK_DAMAGE).base = Some(1.0);
+    }
+    if kind == "allay" {
+        let liked = nbt.get("Brain").and_then(Tag::as_compound).and_then(|b| b.get("memories")).and_then(Tag::as_compound);
+        if let Some(u) = liked.and_then(|l| l.get("minecraft:liked_player")).and_then(Tag::as_compound).and_then(|v| uuid_from(v.get("value"))) {
+            mob.owner_uuid = Some(u);
+        }
+    }
+    if crate::mob::minds::has_mind(kind) {
+        if let Some(k) = mob.keep.as_mut() {
+            if let (Some(b), Some(t)) = (k.brain.as_mut(), nbt.get("Brain")) {
+                b.load(t);
+            }
+            if let Some(w) = k.warden.as_mut() {
+                w.load(nbt.get("anger"), nbt.get("listener"));
+            }
+        }
+    }
     if kind == "zombie_villager" {
         // startConverting
         let left = num("ConversionTime").unwrap_or(-1.0) as i32;
@@ -1141,6 +1224,11 @@ pub fn load_mob(mob: &mut WorldMob, nbt: &Compound) {
         }
     }
     let mut rest = keep(kind, nbt);
+    if let (Some(r), "piglin") = (rest.as_mut(), kind) {
+        if let Some(Tag::List(l)) = r.remove("Inventory") {
+            mob.keep_mut().items = l.iter().filter_map(Tag::as_compound).filter_map(item_from_nbt).take(8).collect();
+        }
+    }
     if let Some(r) = rest.as_mut().filter(|_| super::villager::has_trade_data(kind)) {
         r.remove("Inventory");
     }
@@ -1289,7 +1377,9 @@ impl TenantRuntime {
                     y,
                     z,
                     pickup_delay: num("PickupDelay", 0.0) as u16,
-                    age_ticks: num("Age", 0.0) as u16,
+                    age_ticks: num("Age", 0.0) as i16,
+                    health: num("Health", 5.0) as i16,
+                    fire: num("Fire", 0.0) as i16,
                     vx,
                     vy,
                     vz,
@@ -1298,6 +1388,7 @@ impl TenantRuntime {
                     in_water: false,
                     water_h: 0.0,
                     lava_h: 0.0,
+            step: None,
                 });
             }
             "tnt" => g.primed_tnts.push(PrimedTntEntity { no_gravity: flag(nbt, "NoGravity"), fall_distance: num("fall_distance", 0.0), entity_id, uuid, dimension, x, y, z, fuse_ticks: num("fuse", 80.0) as u16, vx, vy, vz, on_ground }),
@@ -1323,6 +1414,7 @@ impl TenantRuntime {
                 count: (num("Count", 1.0) as i32).max(1),
                 age: num("Age", 0.0) as i16,
                 health: num("Health", 5.0) as i16,
+                fire: num("Fire", 0.0) as i16,
                 tick_count: 0,
                 on_ground: false,
                 following: None,
@@ -1349,6 +1441,20 @@ impl TenantRuntime {
                 a.crit = flag(nbt, "crit");
                 a.dealt = flag(nbt, "DealtDamage");
                 a.pickup = num("pickup", 0.0) as u8;
+                // One that is not shot by anybody keeps what every one of them starts with.
+                a.power = num("acceleration_power", if a.kind.flies() { 0.1 } else { 0.0 });
+                (a.yaw, a.pitch) = (yaw, pitch);
+                let known = |g: &TenantInner, u: Uuid| {
+                    let p = g.players.values().find(|p| p.uuid == u).map(|p| p.entity_id);
+                    p.or_else(|| g.mobs.iter().find(|m| m.uuid == u).map(|m| m.entity_id))
+                };
+                a.shooter_id = uuid_from(nbt.get("Owner")).and_then(|u| known(g, u)).unwrap_or(-1);
+                a.left_owner = flag(nbt, "LeftOwner");
+                if let ProjectileKind::ShulkerBullet { target, dir, steps, d } = &mut a.kind {
+                    (*dir, *steps) = (num("Dir", -1.0) as i8, num("Steps", 0.0) as i16);
+                    *d = [num("TXD", 0.0), num("TYD", 0.0), num("TZD", 0.0)];
+                    *target = uuid_from(nbt.get("Target")).and_then(|u| known(g, u)).unwrap_or(-1);
+                }
                 a.item = stack("Item").or_else(|| stack("item")).unwrap_or_else(|| {
                     let d = schema(kind).defaults.get("Item").or_else(|| schema(kind).defaults.get("item"));
                     d.and_then(Tag::as_compound).and_then(item_from_nbt).unwrap_or(ItemStack::EMPTY)
@@ -1417,6 +1523,9 @@ impl TenantRuntime {
                     collided: false,
                     nbt: extra.map(|mut e| {
                         e.remove("block_pos");
+                        if let Some(c) = e.remove("potion_contents") {
+                            e.put("potion_contents", super::components::canonical("potion_contents", c));
+                        }
                         e
                     }),
                 });

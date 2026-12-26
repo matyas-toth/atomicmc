@@ -18,7 +18,7 @@ use crate::combat::{
 use crate::inventory::PlayerInventory;
 use crate::vanilla::drops::Drop;
 use crate::mob_ai::{
-    AreaEffectCloud, ArrowProjectile, DroppedItemEntity, MobExtra, PrimedTntEntity,
+    ArrowProjectile, DroppedItemEntity, MobExtra, PrimedTntEntity,
     ProjectileKind, VehicleEntity, VehicleKind, WorldMob,
 };
 use crate::panel::{now_epoch, AccessLists, ConsoleLine, TenantSettings};
@@ -26,12 +26,12 @@ use crate::survival_persist::{
     build_player_survival_record, hydrate_block_entities, serialize_block_entities,
     SavedPlayerSurvival, TenantSurvivalSave,
 };
-use atomic_data::item_flags;
 use atomic_protocol::ids::damage_type_id;
 use atomic_protocol::items::{self, ItemStack};
 use atomic_protocol::shared::SharedProtocolAssets;
 use atomic_protocol::text::Text;
 use atomic_protocol::packets::*;
+use atomic_world::sculk::Event;
 use atomic_protocol::types::BlockPos;
 use atomic_storage::{PersistedPlayerState, PersistedTenantMeta};
 use atomic_world::blocks;
@@ -123,6 +123,8 @@ pub struct ConnectedPlayer {
     pub respawn: Option<crate::vanilla::respawn::RespawnConfig>,
     /// `raidOmenPosition`
     pub omen_at: Option<BlockPos>,
+    /// How often shriekers have warned of this player.
+    pub warned: crate::vanilla::sculk::Warned,
     pub sleep: crate::vanilla::respawn::Sleep,
     /// `lastHurtByMob` and `lastHurtMob` with their times.
     pub tags: Vec<String>,
@@ -148,6 +150,8 @@ pub struct ConnectedPlayer {
     pub dig: DigState,
     pub riding_vehicle: Option<i32>,
     pub is_gliding: bool,
+    /// `fallFlyTicks`
+    pub glided: u32,
     pub use_item_start_tick: Option<u64>,
     /// Hand of the item being used (0 main, 1 off).
     pub use_hand: u8,
@@ -311,7 +315,8 @@ pub struct TenantInner {
     /// Delayed destroys completed during the tick, broken once the lock is released.
     pub pending_player_breaks: Vec<(i32, BlockPos)>,
     pub arrows: Vec<ArrowProjectile>,
-    pub area_clouds: Vec<AreaEffectCloud>,
+    /// Whom clouds leave alone for how long, by cloud.
+    pub cloud_victims: rustc_hash::FxHashMap<i32, Vec<(i32, i32)>>,
     /// When phantoms, patrols, cats and traders come next.
     pub visits: crate::mob::wanderers::Visits,
     pub console_logs: VecDeque<ConsoleLine>,
@@ -361,6 +366,8 @@ pub struct TenantInner {
     /// Chunks whose first animals and structure mobs have been placed.
     pub populated: crate::mob::spawner::Populated,
     pub dying: Vec<crate::mob::life::Dying>,
+    /// Mobs without health that somebody still works with, and whose doing it is.
+    pub doomed: Vec<(i32, Option<i32>)>,
     /// Block changes not sent yet.
     pub changed: crate::vanilla::block_sync::Changed,
     pub waypoints: Vec<crate::vanilla::waypoints::Waypoint>,
@@ -372,6 +379,7 @@ pub struct TenantInner {
     pub riding: crate::vanilla::riding::Riding,
     /// Positions of the players when their waypoints were last checked.
     pub waypoint_ends: Vec<(i32, ([u64; 3], bool))>,
+    pub sculk: Box<crate::vanilla::sculk::Sculk>,
     /// What pistons moved lately.
     pub piston_moved: Vec<crate::vanilla::pistons::Moved>,
     /// `getInhabitedTime` of chunks with players around.
@@ -509,7 +517,7 @@ impl TenantInner {
         for p in self.players.values() {
             players_map.insert(
                 p.uuid,
-                build_player_survival_record(p.uuid, p.dimension, &p.vitals, &p.inventory, &p.attributes, p.respawn, &p.tags, &p.adv),
+                build_player_survival_record(p.uuid, p.dimension, &p.vitals, &p.inventory, &p.attributes, p.respawn, &p.tags, &p.adv, p.warned),
             );
         }
         let mut nether_deltas = Vec::new();
@@ -767,7 +775,7 @@ impl TenantRuntime {
                 thundering: state.weather.thundering(),
                 pending_player_breaks: Vec::new(),
                 arrows: Vec::new(),
-                area_clouds: Vec::new(),
+                cloud_victims: Default::default(),
                 visits: Default::default(),
                 console_logs,
                 empty_since_tick: None,
@@ -793,11 +801,13 @@ impl TenantRuntime {
                 access_dirty: false,
                 block_entity_extra: FxHashMap::default(),
                 campfires: FxHashSet::default(),
+                sculk: Default::default(),
                 generic_entities: Vec::new(),
                 extras: FxHashMap::default(),
                 leashes: FxHashMap::default(),
                 populated,
                 dying: Vec::new(),
+                doomed: Vec::new(),
                 changed: Default::default(),
                 waypoints: Vec::new(),
                 tracked: FxHashMap::default(),
@@ -913,6 +923,7 @@ impl TenantRuntime {
         let mut vitals = PlayerVitals::default();
         let mut restored_attributes = Vec::new();
         let mut restored_respawn = None;
+        let mut warned = crate::vanilla::sculk::Warned::default();
         let mut restored_tags = Vec::new();
         let mut adv = crate::vanilla::advancements::Progress::default();
 
@@ -943,6 +954,7 @@ impl TenantRuntime {
             restored_tags = sv.tags.clone();
             adv = crate::vanilla::advancements::Progress::load(&sv.advancements, &sv.recipes);
             adv.seen_credits = sv.seen_credits;
+            warned = sv.warned;
             adv.stats = crate::vanilla::stats::Stats::load(&sv.stats);
             restored_respawn = sv.respawn;
         }
@@ -1047,6 +1059,7 @@ impl TenantRuntime {
                 last_death: None,
                 respawn: restored_respawn,
                 omen_at: None,
+                warned,
                 sleep: Default::default(),
                 tags: restored_tags,
                 last_hurt_by: None,
@@ -1063,6 +1076,7 @@ impl TenantRuntime {
                 dig: DigState::default(),
                 riding_vehicle: None,
                 is_gliding: false,
+                glided: 0,
                 use_item_start_tick: None,
                 use_hand: 0,
                 use_item_id: 0,
@@ -1191,6 +1205,7 @@ impl TenantRuntime {
                 removed.respawn,
                 &removed.tags,
                 &removed.adv,
+                removed.warned,
             ),
         );
         guard.survival_dirty = true;
@@ -1241,6 +1256,8 @@ impl TenantRuntime {
             z,
             pickup_delay: 10,
             age_ticks: 0,
+            health: crate::vanilla::lying::HEALTH,
+            fire: 0,
             // ItemEntity(level, x, y, z, stack): random(-0.1..0.1), 0.2, random(-0.1..0.1)
             vx: rnd_unit(eid as u64 ^ 0xA1) * 0.2 - 0.1,
             vy: 0.2,
@@ -1250,6 +1267,7 @@ impl TenantRuntime {
             in_water: false,
             water_h: 0.0,
             lava_h: 0.0,
+            step: None,
         });
     }
 
@@ -1286,6 +1304,7 @@ impl TenantRuntime {
         self.spawn_primed_tnt_locked(guard, dim, pos);
         let at = (pos.x as f64 + 0.5, pos.y as f64, pos.z as f64 + 0.5);
         guard.play_sound(dim, at, "entity.tnt.primed", SOUND_BLOCKS, 1.0, 1.0, None, self.compression);
+        guard.block_event(dim, Event::PrimeFuse, pos, -1);
     }
 
     pub(crate) fn spawn_primed_tnt_locked(&self, guard: &mut TenantInner, dim: Dimension, pos: BlockPos) {
@@ -1396,6 +1415,16 @@ impl TenantRuntime {
         for pos in ev.golem_checks {
             self.build_golem(guard, dim, pos);
         }
+        for h in ev.heard {
+            guard.hear(dim, h);
+        }
+        for pos in ev.note_blocks {
+            let interner = self.interner.clone();
+            self.play_note(guard, dim, pos, -1, &interner);
+        }
+        for (pos, st) in ev.shrieked {
+            self.shriek_over(guard, dim, pos, st);
+        }
     }
 
     /// Copy game rules, weather and time of day into the per-dimension block engine state.
@@ -1424,7 +1453,7 @@ impl TenantRuntime {
         }
     }
 
-    /// Re-check entities on a tripwire or detector rail (`checkPressed`).
+    /// Re-check entities on a plate, button, tripwire or detector rail (`checkPressed`).
     fn block_entity_check_locked(&self, guard: &mut TenantInner, dim: Dimension, pos: BlockPos) {
         let st = guard.world_for(dim).map(|w| w.get_block(pos)).unwrap_or(blocks::AIR);
         let name = atomic_data::block_def_for_state(st).name;
@@ -1434,23 +1463,7 @@ impl TenantRuntime {
         };
         let (px, py, pz) = (pos.x as f64, pos.y as f64, pos.z as f64);
         let ev = match name {
-            "tripwire" => {
-                let attached = atomic_data::block_state::get_property(st, "attached") == Some("true");
-                let (y0, y1) = if attached { (1.0 / 16.0, 2.5 / 16.0) } else { (0.0, 0.5) };
-                let b = [px, py + y0, pz, px + 1.0, py + y1, pz + 1.0];
-                let pressed = guard.players.values().any(|p| p.dimension == dim && p.gamemode != 3 && bb(p.x, p.y, p.z, 0.6, 1.8, b))
-                    || guard.mobs.iter().any(|m| {
-                        m.dimension == dim && {
-                            let (w, h) = atomic_data::entity_def(m.entity_type_id).map(|d| (d.width as f64, d.height as f64)).unwrap_or((0.6, 1.8));
-                            bb(m.x, m.y, m.z, w, h, b)
-                        }
-                    })
-                    || guard.dropped_items.iter().any(|i| i.dimension == dim && bb(i.x, i.y, i.z, 0.25, 0.25, b));
-                let now = guard.meta.world_age.max(0) as u64;
-                guard.world_for_mut(dim).redstone_action(now, &self.interner, |w, cx| {
-                    atomic_world::behavior::tripwire_check(w, cx, pos, pressed)
-                })
-            }
+            n if n == "tripwire" || n.ends_with("_plate") || n.ends_with("_button") => return self.still_pressed(guard, dim, pos),
             "detector_rail" => {
                 let b = [px + 0.2, py, pz + 0.2, px + 0.8, py + 0.8, pz + 0.8];
                 let occupied = guard.vehicles.iter().any(|v| {
@@ -1477,31 +1490,13 @@ impl TenantRuntime {
         yaw: Option<f32>,
         pitch: Option<f32>,
         on_ground: bool,
-        interner: &SectionInterner,
+        _interner: &SectionInterner,
     ) {
         let mut guard = self.inner.lock();
         if !self.move_player(&mut guard, entity_id, [x, y, z], yaw.zip(pitch), on_ground) {
             self.sync_player_pose_locked(&mut guard, entity_id);
             return;
         }
-        let Some((dim, foot_pos)) = guard
-            .players
-            .get(&entity_id)
-            .map(|p| (p.dimension, BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32)))
-        else {
-            return;
-        };
-        let foot_block = guard.world_for(dim).map(|w| w.get_block(foot_pos)).unwrap_or(blocks::AIR);
-
-        // Pressure Plate activation on player step (20-tick wooden/stone, 10-tick weighted)
-        if matches!(atomic_world::vredstone::kind(foot_block), atomic_world::vredstone::Kind::Plate { .. }) {
-            let now_t = guard.meta.world_age.max(0) as u64;
-            let ev = guard.world_for_mut(dim).redstone_action(now_t, interner, |w, cx| {
-                atomic_world::vredstone::press_plate(w, cx, foot_pos, 1)
-            });
-            self.broadcast_world_events_locked(&mut guard, dim, ev);
-        }
-
         self.sync_player_pose_locked(&mut guard, entity_id);
 
         self.follow_player(&mut guard, entity_id);
@@ -1684,7 +1679,25 @@ impl TenantRuntime {
         // ServerPlayerGameMode.handleBlockBreakAction (survival/adventure); status 255 is the
         // server's own completion of a delayed destroy.
         let mut confirmed = action.status == 255;
-        if !confirmed && (gamemode == 0 || gamemode == 2) && matches!(action.status, 0 | 1 | 2) {
+        if !confirmed {
+            let Some(p) = guard.players.get(&entity_id) else { return };
+            // Player.canInteractWithBlock(pos, 1.0)
+            let eye = [p.x, p.y + crate::vanilla::player_move::dims(p).2, p.z];
+            let at = [action.location.x as f64, action.location.y as f64, action.location.z as f64];
+            let far: f64 = (0..3).map(|k| (at[k] - eye[k]).max(eye[k] - at[k] - 1.0).max(0.0).powi(2)).sum();
+            let range = crate::vanilla::living::player_attribute(p, "block_interaction_range") + 1.0;
+            let held = p.inventory.hotbar_slot(p.held_slot);
+            let st = guard.world_for(dim).map_or(blocks::AIR, |w| w.get_block(action.location));
+            let may = gamemode < 2 || gamemode == 2 && crate::vanilla::traits::allows(&held, "can_break", st);
+            if far >= range * range || !may && action.status == 0 {
+                if far < range * range {
+                    let _ = p.tx.try_send(encode_block_update(action.location, st as i32, comp));
+                }
+                ack(&mut guard, action.sequence);
+                return;
+            }
+        }
+        if !confirmed && matches!(gamemode, 0 | 2) && matches!(action.status, 0 | 1 | 2) {
             let lag = lag_compensation_tick();
             let loc = action.location;
             let cur = guard.world_for(dim).map(|w| w.get_block(loc)).unwrap_or(blocks::AIR);
@@ -1805,40 +1818,6 @@ impl TenantRuntime {
     }
 
     #[allow(clippy::too_many_arguments)]
-    pub(crate) fn spawn_area_cloud_locked(
-        &self,
-        guard: &mut TenantInner,
-        dim: Dimension,
-        x: f64,
-        y: f64,
-        z: f64,
-        radius: f64,
-        effect_id: u8,
-        amplifier: u8,
-        effect_duration: i32,
-        ticks_left: u16,
-    ) {
-        if guard.area_clouds.len() >= 16 {
-            return;
-        }
-        let eid = self.alloc_entity_id();
-        let uuid = Uuid::new_v4();
-        guard.area_clouds.push(AreaEffectCloud {
-            entity_id: eid,
-            uuid,
-            dimension: dim,
-            x,
-            y,
-            z,
-            radius,
-            effect_id,
-            amplifier,
-            effect_duration,
-            ticks_left,
-        });
-    }
-
-    #[allow(clippy::too_many_arguments)]
     pub(crate) fn spawn_projectile_locked(
         &self,
         guard: &mut TenantInner,
@@ -1853,15 +1832,18 @@ impl TenantRuntime {
         damage: f32,
         kind: ProjectileKind,
     ) {
-        if guard.arrows.len() >= 48 {
-            return;
-        }
         let eid = self.alloc_entity_id();
         let uuid = Uuid::new_v4();
         let mut a = ArrowProjectile::new(dim, kind, [x, y, z], [vx, vy, vz], damage);
         a.entity_id = eid;
         a.uuid = uuid;
         a.shooter_id = shooter_id;
+        // What flies by itself starts out the way its shooter looks.
+        if kind.flies() && kind.power() > 0.0 {
+            if let Some(m) = guard.mobs.iter().find(|m| m.entity_id == shooter_id) {
+                (a.yaw, a.pitch) = (m.yaw, m.ai.as_ref().map_or(0.0, |x| x.pitch));
+            }
+        }
         guard.arrows.push(a);
     }
 
@@ -1994,6 +1976,7 @@ impl TenantRuntime {
                 count: 1,
                 age: 0,
                 health: 5,
+                fire: 0,
                 tick_count: 0,
                 on_ground: false,
                 following: None,
@@ -2053,7 +2036,7 @@ impl TenantRuntime {
 
     fn tick_falling_blocks_locked(&self, guard: &mut TenantInner, now_tick: u64, interner: &SectionInterner) {
         use crate::vanilla::entity_tick::{tick_falling_block, FallOutcome};
-        let mut outcomes = Vec::new();
+        let (mut outcomes, mut landed, mut flying) = (Vec::new(), Vec::new(), Vec::new());
         {
             let TenantInner { falling_blocks, world, nether_world, end_world, .. } = &mut *guard;
             let mut i = 0;
@@ -2072,6 +2055,11 @@ impl TenantRuntime {
                 let out = tick_falling_block(w, fb);
                 let moved = (fb.x, fb.y, fb.z) != before;
                 let info = (fb.dimension, fb.x, fb.y, fb.z, fb.state, fb.drop_item);
+                if fb.on_ground || matches!(out, FallOutcome::Land(_) | FallOutcome::Drop) {
+                    landed.push((fb.dimension, fb.entity_id, [fb.x, fb.y, fb.z]));
+                } else if moved {
+                    flying.push((fb.dimension, fb.entity_id, [before.0, before.1, before.2], [fb.x, fb.y, fb.z]));
+                }
                 match out {
                     FallOutcome::Falling => {
                         if moved {
@@ -2087,6 +2075,13 @@ impl TenantRuntime {
             }
         }
         let drops = guard.gamerules.get_bool(crate::vanilla::gamerules::rule::DO_ENTITY_DROPS);
+        for (dim, id, from, at) in flying {
+            self.touch_blocks(guard, id, dim, from, at, (0.98f32 as f64, 0.98f32 as f64), false);
+        }
+        for (dim, id, at) in landed {
+            let below = guard.world_for_mut(dim).get_block(crate::vanilla::sculk::block_of([at[0], at[1] - 0.2, at[2]]));
+            guard.game_event(dim, Event::HitGround, at, id, below);
+        }
         for ((dim, x, y, z, state, drop_item), out) in outcomes {
             match out {
                 FallOutcome::Falling | FallOutcome::Discard => {}
@@ -2123,6 +2118,7 @@ impl TenantRuntime {
             })
             .collect();
         if runs_normally {
+            let mut from: Vec<[f64; 3]> = Vec::with_capacity(guard.xp_orbs.len());
             let TenantInner { xp_orbs, world, nether_world, end_world, .. } = &mut *guard;
             let mut i = 0;
             while i < xp_orbs.len() {
@@ -2132,16 +2128,24 @@ impl TenantRuntime {
                     Dimension::TheEnd => end_world.as_deref(),
                 };
                 let Some(w) = w else {
+                    from.push([xp_orbs[i].x, xp_orbs[i].y, xp_orbs[i].z]);
                     i += 1;
                     continue;
                 };
                 let o = &mut xp_orbs[i];
+                from.push([o.x, o.y, o.z]);
                 if tick_xp_orb(w, o, &players) {
-                    xp_orbs.swap_remove(i);
-                    continue;
+                    o.count = 0;
                 }
                 i += 1;
             }
+            for i in 0..guard.xp_orbs.len() {
+                if guard.xp_orbs[i].count > 0 && !self.orb_suffers(guard, i, from.get(i).copied().unwrap_or_default()) {
+                    guard.xp_orbs[i].count = 0;
+                }
+            }
+            crate::vanilla::lying::merge_orbs(&mut guard.xp_orbs);
+            guard.xp_orbs.retain(|o| o.count > 0);
         }
         // Player.aiStep -> touch(entity) -> ExperienceOrb.playerTouch
         for pl in &players {
@@ -2167,8 +2171,9 @@ impl TenantRuntime {
                     break;
                 }
                 p.vitals.take_xp_delay = 2;
-                if value > 0 {
-                    p.vitals.give_experience_points(value);
+                let left = self.mend(guard, pl.eid, value);
+                if let Some(p) = guard.players.get_mut(&pl.eid).filter(|_| left > 0) {
+                    p.vitals.give_experience_points(left);
                 }
                 guard.survival_dirty = true;
                 guard.to_watchers(oeid, encode_take_item_entity(oeid, pl.eid, 1, comp));
@@ -2212,10 +2217,10 @@ impl TenantRuntime {
                     }
                 }
                 6 => {
-                    // START_FALL_FLYING (Elytra glide when wearing elytra in chest slot 6!)
-                    if !p.on_ground && (atomic_data::item_def(p.inventory.slots[6].item_id.max(0) as u16).flags & item_flags::GLIDER) != 0 {
-                        p.is_gliding = true;
-                        p.vitals.fall_distance = 0.0;
+                    // START_FALL_FLYING
+                    let wet = guard.players.contains_key(&entity_id) && self.water_contact(&guard, entity_id).0;
+                    if let Some(p) = guard.players.get_mut(&entity_id) {
+                        p.is_gliding = !wet && (p.is_gliding || crate::vanilla::gliding::can_glide(p));
                     }
                 }
                 _ => {}
@@ -2537,13 +2542,15 @@ impl TenantRuntime {
         self.tick_raids(&mut guard, interner);
 
         self.tick_campfires(&mut guard, interner);
-        self.tick_using(&mut guard, interner);
         self.tick_mob_effects(&mut guard, interner);
 
         } else {
             self.flush_blocks(&mut guard);
         } // end runs_normally (sections 1-2)
         self.tick_omens(&mut guard);
+        // Neither what players use nor how they fly stands still when the world does.
+        self.tick_using(&mut guard, interner);
+        self.tick_gliding(&mut guard);
 
         // 3. Survival Player Vitals + Status Effects Sync + Mining Crack Stage Progress
         // Players are never tick-frozen in vanilla, so this runs on every simulation run.
@@ -2589,12 +2596,18 @@ impl TenantRuntime {
                         env_hits.push((eid, 1.0, crate::vanilla::living::damage_id("in_wall")));
                     }
                     crate::vanilla::stats::tick(p);
+                    p.warned.tick();
                     p.client_wait = if p.won { p.client_wait.max(1) } else { p.client_wait.saturating_sub(1) };
                     // Vanilla player tick (ServerPlayer.tick / baseTick / tickEffects / FoodData).
                     let max_health = crate::vanilla::living::player_max_health(p);
                     let absorbing = !p.attributes.is_empty() || p.vitals.effects.has(crate::combat::effect_id::ABSORPTION);
                     let max_absorption = if absorbing { crate::vanilla::living::player_attribute(p, "max_absorption") as f32 } else { 0.0 };
+                    let holds_breath = eye_in_water && {
+                        let roll = crate::mob::Rng(global_tick.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ eid as u64).f64();
+                        crate::vanilla::enchants::holds_breath(crate::vanilla::living::player_attribute(p, "oxygen_bonus"), roll)
+                    };
                     let env = crate::vanilla::living::TickEnv {
+                        holds_breath,
                         max_absorption,
                         difficulty: diff,
                         natural_regen,
@@ -2743,7 +2756,7 @@ impl TenantRuntime {
                 if let Some(i) = guard.mobs.iter().position(|m| m.entity_id == eid) {
                     let r = self.hurt_mob_at(&mut guard, i, 4.0, damage_type_id::OUT_OF_WORLD, &crate::vanilla::player_hurt::Blame::default());
                     if r.died {
-                        self.kill_mob_locked(&mut guard, i, None, 0, global_tick ^ eid as u64, interner);
+                        self.kill_mob_locked(&mut guard, i, None, global_tick ^ eid as u64, interner);
                     }
                 }
             }
@@ -2792,6 +2805,7 @@ impl TenantRuntime {
                     let mut eject = false;
                     let mut prime = false;
                     let mut commands = false;
+                    let from = [guard.vehicles[vi].x, guard.vehicles[vi].y, guard.vehicles[vi].z];
                     // A boat with a player at the oars is moved by that client (MOVE_VEHICLE).
                     if !boat || guard.driver(id).is_none() {
                         guard.world_for_mut(vdim);
@@ -2811,6 +2825,7 @@ impl TenantRuntime {
                             veh_detectors.push((vdim, dp));
                         }
                     }
+                    self.vehicle_moved(&mut guard, id, from);
                     if eject {
                         self.eject_passengers(&mut guard, id);
                     }
@@ -2849,61 +2864,6 @@ impl TenantRuntime {
             guard.tidy_extras();
         }
 
-        // 5c. AreaEffectClouds (Lingering Potions & Ender Dragon Breath)
-        if !guard.area_clouds.is_empty() {
-            let mut expired_clouds: Vec<usize> = Vec::new();
-            let mut cloud_hits: Vec<(i32, u8, u8, i32)> = Vec::new();
-            for i in 0..guard.area_clouds.len() {
-                let (cdim, cx, cy, cz, radius, effect_id, amplifier, effect_duration, expired) = {
-                    let c = &mut guard.area_clouds[i];
-                    c.ticks_left = c.ticks_left.saturating_sub(1);
-                    c.radius = (c.radius - 0.005).max(0.2);
-                    (
-                        c.dimension,
-                        c.x,
-                        c.y,
-                        c.z,
-                        c.radius,
-                        c.effect_id,
-                        c.amplifier,
-                        c.effect_duration,
-                        c.ticks_left == 0,
-                    )
-                };
-                if expired {
-                    expired_clouds.push(i);
-                    continue;
-                }
-                if global_tick % 5 == 0 {
-                    let r2 = radius * radius;
-                    for p in guard.players.values() {
-                        if p.dimension != cdim || p.vitals.is_dead {
-                            continue;
-                        }
-                        let d2 = (p.x - cx).powi(2) + (p.z - cz).powi(2);
-                        if d2 <= r2 && (p.y - cy).abs() <= 2.5 {
-                            cloud_hits.push((p.entity_id, effect_id, amplifier, effect_duration));
-                        }
-                    }
-                }
-            }
-            for idx in expired_clouds.into_iter().rev() {
-                guard.area_clouds.remove(idx);
-            }
-            for (pid, eff, amp, dur) in cloud_hits {
-                if eff == crate::combat::effect_id::INSTANT_DAMAGE {
-                    self.damage_player_locked(&mut guard, pid, 3.0 * (amp as f32 + 1.0), damage_type_id::MAGIC, None);
-                } else if eff == crate::combat::effect_id::INSTANT_HEALTH {
-                    if let Some(p) = guard.players.get_mut(&pid) {
-                        p.vitals.health = (p.vitals.health + 4.0 * (amp as f32 + 1.0)).min(20.0);
-                        let _ = p.tx.try_send(encode_set_health(p.vitals.health, p.vitals.food, p.vitals.saturation, comp));
-                    }
-                } else if let Some(p) = guard.players.get_mut(&pid) {
-                    p.vitals.effects.add(eff, amp, dur);
-                }
-            }
-        }
-
         // 6. Dropped Item Entities: flowing-water current push, auto-pickup by nearby players & 5-min despawn
         if !guard.dropped_items.is_empty() {
             let t0 = Instant::now();
@@ -2912,14 +2872,48 @@ impl TenantRuntime {
             for i in 0..guard.dropped_items.len() {
                 // Vanilla ItemEntity.tick physics (gravity, drag, collisions, fluid push, bubble columns).
                 let cur_dim = guard.dropped_items[i].dimension;
+                let it = &guard.dropped_items[i];
+                if it.item.count == 0 {
+                    // Another one took it in.
+                    despawned.push(i);
+                    continue;
+                }
+                let was = [it.x, it.y, it.z];
                 {
                     let (dropped, w) = guard.dropped_items_and_world(cur_dim);
                     crate::vanilla::entity_tick::tick_item(w, &mut dropped[i]);
                 }
+                let step = guard.dropped_items[i].step.take();
+                let came = step.as_ref().map(|s| s.from);
+                if let Some(step) = step {
+                    let it = &guard.dropped_items[i];
+                    let (id, at, ground) = (it.entity_id, [it.x, it.y, it.z], it.on_ground);
+                    if step.fell > 0.0 {
+                        let below = BlockPos::new(it.x.floor() as i32, (it.y - 0.2f32 as f64).floor() as i32, it.z.floor() as i32);
+                        self.hit_the_ground(&mut guard, id, step.fell, below);
+                    }
+                    self.touch_blocks(&mut guard, id, cur_dim, step.from, at, (0.25, 0.25), ground);
+                }
+                if !self.item_suffers(&mut guard, i, came) {
+                    despawned.push(i);
+                    guard.dropped_items[i].item.count = 0;
+                    continue;
+                }
+                let it = &guard.dropped_items[i];
+                let moved = [it.x, it.y, it.z].iter().zip(was).any(|(a, b)| a.floor() != b.floor());
+                if it.tick_count % if moved { 2 } else { 40 } == 0 {
+                    self.merge_items(&mut guard, i, |k| picked_up.iter().any(|p| p.0 == k));
+                    if guard.dropped_items[i].item.count == 0 {
+                        despawned.push(i);
+                        continue;
+                    }
+                }
                 let (it_eid, it_dim, it_x, it_y, it_z, it_item) = {
                     let it = &mut guard.dropped_items[i];
-                    it.age_ticks = it.age_ticks.saturating_add(1);
-                    if it.age_ticks >= 6000 {
+                    if it.age_ticks != crate::vanilla::lying::FOREVER {
+                        it.age_ticks = it.age_ticks.saturating_add(1);
+                    }
+                    if it.age_ticks >= crate::vanilla::lying::LIFETIME {
                         despawned.push(i);
                         continue;
                     }
@@ -2930,8 +2924,9 @@ impl TenantRuntime {
                 };
                 // Player.aiStep: everything within a block sideways and half a block up and down
                 let item_box = atomic_world::physics::Aabb::of_entity(it_x, it_y, it_z, 0.25, 0.25);
+                let owner = guard.extra_nbt(it_eid).and_then(|n| crate::vanilla::entity_state::uuid_from(n.get("Owner")));
                 for p in guard.players.values() {
-                    if p.dimension != it_dim || p.vitals.is_dead || p.gamemode == 3 {
+                    if p.dimension != it_dim || p.vitals.is_dead || p.gamemode == 3 || owner.is_some_and(|u| u != p.uuid) {
                         continue;
                     }
                     let b = crate::vanilla::player_move::bb(p);
@@ -2968,6 +2963,7 @@ impl TenantRuntime {
                 }
             }
             rm_indices.extend(despawned);
+            rm_indices.extend((0..guard.dropped_items.len()).filter(|i| guard.dropped_items[*i].item.count == 0));
             rm_indices.sort_unstable();
             rm_indices.dedup();
             for idx in rm_indices.into_iter().rev() {
@@ -2987,6 +2983,7 @@ impl TenantRuntime {
             }
         }
         self.tick_block_entities(&mut guard);
+        self.tick_sculk(&mut guard);
         timings.furnaces_ns += t0.elapsed().as_nanos() as u64;
         } // end runs_normally (sections 4-6)
         self.tick_cameras(&mut guard);
@@ -3393,12 +3390,16 @@ pub(crate) fn player_destroy_progress(g: &TenantInner, p: &ConnectedPlayer, stat
         return 1.0;
     }
     let held = p.inventory.hotbar_slot(p.held_slot);
-    let (mut f, _right, harvest) = atomic_data::tool_destroy_speed(state, held.item_id.max(0) as u16);
+    let tool = crate::vanilla::traits::tool(&held);
+    let harvest = crate::vanilla::drops::correct_tool(state, held);
+    let mut f = tool.map_or(1.0, |t| t.speed(state));
+    let own = crate::vanilla::living::player_attributes(p);
+    let attribute = |n: &str| {
+        use crate::vanilla::attributes as at;
+        at::attr_id(n).map_or(1.0, |i| at::compute_value(at::AttrHolder::Player, i, at::get(&own, i)) as f32)
+    };
     if f > 1.0 {
-        let e = held.enchant_level_by_name("efficiency") as f32;
-        if e > 0.0 {
-            f += e * e + 1.0;
-        }
+        f += attribute("mining_efficiency");
     }
     let haste = p.vitals.haste_level();
     if haste > 0 {
@@ -3413,9 +3414,10 @@ pub(crate) fn player_destroy_progress(g: &TenantInner, p: &ConnectedPlayer, stat
             _ => 8.1e-4,
         };
     }
+    f *= attribute("block_break_speed");
     let eye = BlockPos::new(p.x.floor() as i32, (p.y + 1.62).floor() as i32, p.z.floor() as i32);
     if g.world_for(p.dimension).is_some_and(|w| blocks::is_water_or_waterlogged(w.get_block(eye))) {
-        f *= 0.2;
+        f *= attribute("submerged_mining_speed");
     }
     if !p.on_ground {
         f *= 0.2;

@@ -1,0 +1,39 @@
+{
+  "category": "sculk",
+  "checks": {
+    "far": {
+      "kind": "exact",
+      "value": [
+        "12",
+        "4"
+      ]
+    },
+    "near": {
+      "kind": "exact",
+      "value": [
+        "12",
+        "10"
+      ]
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        [
+          "block.amethyst_block.resonate",
+          1.498
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "465cb8938133c9e456e7e29617dc5d7c9836f59897868eef1ebd986f15424c9f",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T05:29:18.650198+00:00",
+  "scenario_id": "sculk_resonance",
+  "scenario_sha256": "c5ba6b95e3ebc47f953e79ffd2f62945b4c35f66d4bcd52efcdd71bd8e7e7aa9",
+  "schema_version": 1
+}

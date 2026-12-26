@@ -403,6 +403,9 @@ impl TenantRuntime {
 
     /// Statistics of opening the screen of a block.
     pub(crate) fn opened(&self, g: &mut TenantInner, eid: i32, block: &str) {
+        if matches!(block, "chest" | "trapped_chest" | "barrel" | "ender_chest") || block.ends_with("shulker_box") {
+            self.anger_piglins(g, eid, false);
+        }
         let name = match block {
             "crafting_table" | "furnace" | "blast_furnace" | "smoker" | "beacon" | "lectern" | "smithing_table" | "grindstone" | "stonecutter" | "loom"
             | "cartography_table" => return self.award_custom(g, eid, &format!("interact_with_{block}"), 1),

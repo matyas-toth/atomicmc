@@ -1,6 +1,7 @@
 //! `DispenserBlock`, `DropperBlock` and the `DispenseItemBehavior`s, plus the golems and withers
 //! that get built from blocks.
 
+use atomic_world::sculk::Event;
 use super::container::{one, rel, shrunk};
 use super::entity_tick::triangle;
 use super::nbt::{Compound, Tag};
@@ -14,7 +15,7 @@ use atomic_world::fluids::{self, Fluid};
 use atomic_world::overlay::TenantWorld;
 use atomic_world::physics::{self, Aabb};
 use atomic_world::vredstone::{self as eng, tagged, Dir};
-use atomic_world::{behavior, blocks, bonemeal, vdata, Dimension};
+use atomic_world::{behavior, blocks, bonemeal, Dimension};
 
 const LIMIT: i32 = 512;
 
@@ -95,6 +96,7 @@ impl TenantRuntime {
         let items = d.slots;
         let Some(slot) = self.random_slot(g, dim, &items) else {
             g.level_event(dim, 1001, pos, 0, false, comp);
+            g.game_event(dim, Event::BlockActivate, super::sculk::mid(pos), -1, st);
             return;
         };
         let s = items[slot];
@@ -159,14 +161,20 @@ impl TenantRuntime {
         let entity = |g: &mut TenantInner, kind: &str, at: [f64; 3], yaw: f32| {
             let mut nbt = Compound::new();
             nbt.put("Rotation", Tag::List(vec![Tag::Float(yaw), Tag::Float(0.0)]));
+            let before = self.alloc_entity_id();
             self.summon_entity(g, dim, kind, (at[0], at[1], at[2]), &nbt);
+            self.dress_entity(g, before + 1, &s, None);
         };
         if let Some(event) = self.dispense_projectile(g, src, &s) {
             return (shrunk(&s, 1), event);
         }
         if let Some(kind) = n.strip_suffix("_spawn_egg") {
             let y = front.y as f64 + if dir == Dir::Up { 0.0 } else { spawn_height(g.world_for_mut(dim), front) };
-            self.spawn_from_item(g, dim, kind, (front.x as f64 + 0.5, y, front.z as f64 + 0.5), &Compound::new());
+            let own = super::be_nbt::egg_kind(&s);
+            let kind = own.as_deref().unwrap_or(kind);
+            if let Some(id) = self.spawn_from_item(g, dim, kind, (front.x as f64 + 0.5, y, front.z as f64 + 0.5), &Compound::new()) {
+                self.dress_entity(g, id, &s, None);
+            }
             return (shrunk(&s, 1), 1000);
         }
         if n.ends_with("_boat") || n.ends_with("_raft") {
@@ -208,6 +216,9 @@ impl TenantRuntime {
             let c = src.at(0.0);
             let at = [c[0] + o.0 as f64 * 1.125, c[1].floor() + o.1 as f64 + up, c[2] + o.2 as f64 * 1.125];
             entity(g, n, at, 0.0);
+            if n.ends_with("minecart") {
+                g.block_event(dim, Event::EntityPlace, pos, -1);
+            }
             return (shrunk(&s, 1), 1000);
         }
         if n.ends_with("shulker_box") {
@@ -222,7 +233,7 @@ impl TenantRuntime {
             };
             if ok {
                 self.set_state(g, dim, &interner, front, with(default_state(n), "facing", face.name()), 11);
-                self.placed_block_entity(g, dim, front, default_state(n), &one(&s), &interner);
+                self.placed_block_entity(g, dim, front, default_state(n), &one(&s), None);
                 g.play_sound(dim, centre(front), "block.stone.place", 4, 1.0, 0.8, None, self.compression());
                 return (shrunk(&s, 1), 1000);
             }
@@ -232,6 +243,7 @@ impl TenantRuntime {
             "armor_stand" => {
                 let y = front.y as f64;
                 entity(g, "armor_stand", [front.x as f64 + 0.5, y, front.z as f64 + 0.5], src.yaw());
+                g.block_event(dim, Event::EntityPlace, front, -1);
                 (shrunk(&s, 1), 1000)
             }
             "lava_bucket" | "water_bucket" | "powder_snow_bucket" | "cod_bucket" | "salmon_bucket" | "pufferfish_bucket"
@@ -245,7 +257,10 @@ impl TenantRuntime {
                 (self.with_remainder(g, src, &s, item("bucket")), 1000)
             }
             "bucket" => match self.fill_bucket(g, dim, front, st) {
-                Some(full) => (self.with_remainder(g, src, &s, item(full)), 1000),
+                Some(full) => {
+                    g.block_event(dim, Event::FluidPickup, front, -1);
+                    (self.with_remainder(g, src, &s, item(full)), 1000)
+                }
                 None => (self.throw_one(g, src, &s), 1000),
             },
             "flint_and_steel" => {
@@ -258,8 +273,10 @@ impl TenantRuntime {
                 if self.fire_fits(g, dim, front, dir) {
                     let fire = behavior::fire_state(g.world_for_mut(dim), front);
                     self.set_state(g, dim, &interner, front, fire, 3);
+                    g.block_event(dim, Event::BlockPlace, front, -1);
                 } else if lights {
                     self.set_state(g, dim, &interner, front, with(st, "lit", "true"), 3);
+                    g.block_event(dim, Event::BlockChange, front, -1);
                 } else if name_of(st) == "tnt" && g.gamerules.get_bool(super::gamerules::rule::TNT_EXPLODES) {
                     self.prime_tnt(g, dim, front);
                     self.set_state(g, dim, &interner, front, blocks::AIR, 3);
@@ -286,6 +303,7 @@ impl TenantRuntime {
                     return (s, 1001);
                 }
                 self.prime_tnt(g, dim, front);
+                g.block_event(dim, Event::EntityPlace, front, -1);
                 (shrunk(&s, 1), 1000)
             }
             "wither_skeleton_skull" => {
@@ -300,8 +318,9 @@ impl TenantRuntime {
                         _ => "0",
                     };
                     self.set_state(g, dim, &interner, front, with(default_state(n), "rotation", rot), 3);
-                    self.placed_block_entity(g, dim, front, default_state(n), &one(&s), &interner);
+                    self.placed_block_entity(g, dim, front, default_state(n), &one(&s), None);
                     self.build_wither(g, dim, front);
+                    g.block_event(dim, Event::BlockPlace, front, -1);
                     return (shrunk(&s, 1), 1000);
                 }
                 self.dispense_equipment(g, src, &s, false)
@@ -312,6 +331,7 @@ impl TenantRuntime {
                     && (find(w, front, &[" ", "#", "#"], &snow_part).is_some() || find(w, front, &["~ ~", "###", "~#~"], &iron_part).is_some());
                 if ready {
                     self.set_state(g, dim, &interner, front, default_state(n), 3);
+                    g.block_event(dim, Event::BlockPlace, front, -1);
                     return (shrunk(&s, 1), 1000);
                 }
                 self.dispense_equipment(g, src, &s, false)
@@ -320,8 +340,10 @@ impl TenantRuntime {
                 if tagged(st, "beehives") && prop(st, "honey_level") == Some("5") {
                     self.set_state(g, dim, &interner, front, with(st, "honey_level", "0"), 3);
                     self.release_bees(g, dim, front, crate::mob::bees::Release::Released, None);
+                    g.block_event(dim, Event::FluidPickup, pos, -1);
                     (self.with_remainder(g, src, &s, item("honey_bottle")), 1000)
                 } else if Fluid::of(st).kind == fluids::WATER {
+                    g.block_event(dim, Event::FluidPickup, pos, -1);
                     let water = atomic_data::POTIONS.iter().position(|p| p.name == "water").unwrap_or(0) as u8;
                     (self.with_remainder(g, src, &s, ItemStack::new_potion(item("potion").item_id, water)), 1000)
                 } else {
@@ -347,12 +369,14 @@ impl TenantRuntime {
                     self.pop_resource(g, dim, front, ItemStack { count: 3, ..item("honeycomb") });
                     self.set_state(g, dim, &interner, front, with(st, "honey_level", "0"), 3);
                     self.release_bees(g, dim, front, crate::mob::bees::Release::Released, None);
+                    g.block_event(dim, Event::Shear, front, -1);
                     ok = true;
                 } else {
                     let b = block_box(front);
                     let mob = g.mobs.iter().find(|m| m.dimension == dim && m.health > 0.0 && self.can_shear(m) && mob_box(m).intersects(&b));
                     if let Some(id) = mob.map(|m| m.entity_id) {
                         self.shear(g, id, 4, s, None);
+                        g.block_event(dim, Event::Shear, front, -1);
                         ok = true;
                     }
                 }
@@ -390,19 +414,35 @@ impl TenantRuntime {
                     self.send_particles(g, dim, "splash", at, 1, [0.0; 3], 1.0);
                 }
                 self.sound_at(g, dim, pos, "item.bottle.empty");
+                g.block_event(dim, Event::FluidPlace, pos, -1);
                 self.set_state(g, dim, &interner, front, default_state("mud"), 3);
                 (self.with_remainder(g, src, &s, item("glass_bottle")), 1000)
             }
-            _ if vdata::require("item_equip")[n].is_array() => self.dispense_equipment(g, src, &s, true),
+            _ if super::traits::equippable(&s).is_some_and(|e| e.dispensable) => self.dispense_equipment(g, src, &s, true),
             _ => (self.throw_one(g, src, &s), 1000),
         }
     }
 
     /// `ProjectileDispenseBehavior`: the level event when the item is one that flies.
     fn dispense_projectile(&self, g: &mut TenantInner, src: &Source, s: &ItemStack) -> Option<i32> {
-        let n = name(s);
         let o = src.dir.offset();
-        let look = [o.0 as f64, o.1 as f64, o.2 as f64];
+        self.shoot_item(g, src.dim, [src.at(0.7), src.at(1.0), src.at(0.50001)], [o.0 as f64, o.1 as f64, o.2 as f64], s, -1)
+    }
+
+    /// The same for items that come out of the air; false when it is none that flies.
+    pub(crate) fn shoot_down(&self, g: &mut TenantInner, dim: Dimension, at: [f64; 3], s: &ItemStack, by: i32) -> bool {
+        let Some(event) = self.shoot_item(g, dim, [at; 3], [0.0, -1.0, 0.0], s, by) else { return false };
+        // Those with a sound of their own
+        if matches!(event, 1018 | 1051 | 1004) {
+            g.level_event(dim, event, BlockPos::new(at[0].floor() as i32, at[1].floor() as i32, at[2].floor() as i32), 0, false, self.compression());
+        }
+        true
+    }
+
+    /// `ProjectileItem.asProjectile` and `Projectile.shoot`; `from` for what is thrown, what flies
+    /// by itself and rockets.
+    fn shoot_item(&self, g: &mut TenantInner, dim: Dimension, from: [[f64; 3]; 3], look: [f64; 3], s: &ItemStack, by: i32) -> Option<i32> {
+        let n = name(s);
         let (kind, power, spread, event) = match n {
             "arrow" | "tipped_arrow" | "spectral_arrow" => (ProjectileKind::Arrow { punch: 0, flame: false, pierce_left: 0 }, 1.1, 6.0, 1002),
             "egg" | "blue_egg" | "brown_egg" => (ProjectileKind::Egg, 1.1, 6.0, 1002),
@@ -413,15 +453,15 @@ impl TenantRuntime {
             "fire_charge" => (ProjectileKind::SmallFireball, 1.0, 0.0, 1018),
             "wind_charge" => (ProjectileKind::WindCharge, 1.0, 0.0, 1051),
             "firework_rocket" => {
-                let at = src.at(0.50001);
-                let w = g.world_for_mut(src.dim);
+                let at = from[2];
+                let w = g.world_for_mut(dim);
                 let v = look.map(|d| (d + triangle(w, 0.0172275)) * 0.5);
-                self.launch_firework(g, src.dim, at, s, None, Some(v));
+                self.launch_firework(g, dim, at, s, None, Some(v));
                 return Some(1004);
             }
             _ => return None,
         };
-        let w = g.world_for_mut(src.dim);
+        let w = g.world_for_mut(dim);
         let (at, v) = if spread == 0.0 {
             let mut v = look.map(|d| d + triangle(w, 0.114_850_000_000_000_01));
             if n == "fire_charge" {
@@ -429,13 +469,13 @@ impl TenantRuntime {
                 let l = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
                 v = v.map(|c| c / l * 0.1);
             }
-            (src.at(1.0), v)
+            (from[1], v)
         } else {
-            (src.at(0.7), look.map(|d| (d + triangle(w, 0.0172275 * spread)) * power))
+            (from[0], look.map(|d| (d + triangle(w, 0.0172275 * spread)) * power))
         };
         let damage = if matches!(kind, ProjectileKind::Arrow { .. }) { 2.0 } else { 0.0 };
-        let mut a = ArrowProjectile::new(src.dim, kind, at, v, damage);
-        a.shooter_id = -1;
+        let mut a = ArrowProjectile::new(dim, kind, at, v, damage);
+        a.shooter_id = by;
         a.item = one(s);
         a.pickup = 1;
         self.launch(g, a);
@@ -444,17 +484,8 @@ impl TenantRuntime {
 
     /// `EquipmentDispenseItemBehavior`; `throws` when the item is spat out if nobody wears it.
     fn dispense_equipment(&self, g: &mut TenantInner, src: &Source, s: &ItemStack, throws: bool) -> Done {
-        let e = &vdata::require("item_equip")[name(s)];
-        let slot = e[0].as_str().unwrap_or("");
         let b = block_box(src.front);
-        let inv = match slot {
-            "head" => Some(5),
-            "chest" => Some(6),
-            "legs" => Some(7),
-            "feet" => Some(8),
-            "offhand" => Some(45),
-            _ => None,
-        };
+        let inv = super::traits::armor_slot(s);
         if let Some(i) = inv {
             let wearer = g
                 .players
@@ -513,6 +544,7 @@ impl TenantRuntime {
             }
             self.set_state(g, dim, &interner, pos, default_state("powder_snow"), 3);
             self.sound_at(g, dim, pos, "item.bucket.empty_powder_snow");
+            g.block_event(dim, Event::FluidPlace, pos, -1);
             return true;
         }
         let water = bucket != "lava_bucket";
@@ -554,6 +586,7 @@ impl TenantRuntime {
         // MobBucketItem sounds are neutral, those of fluids belong to blocks.
         let source = if matches!(bucket, "water_bucket" | "lava_bucket") { 4 } else { 6 };
         g.play_sound(dim, centre(pos), sound, source, 1.0, 1.0, None, self.compression());
+        g.block_event(dim, Event::FluidPlace, pos, -1);
         true
     }
 

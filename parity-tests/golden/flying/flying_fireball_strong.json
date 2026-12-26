@@ -1,0 +1,29 @@
+{
+  "category": "flying",
+  "checks": {
+    "power": {
+      "kind": "exact",
+      "value": "0.2d)"
+    },
+    "ratio": {
+      "kind": "exact",
+      "value": [
+        0.19,
+        0.19,
+        0.19,
+        0.19
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "3b0a7803c07b32c07e219277ce0ba68ed8faa806d6b86be137b82b78537762d6",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.541297+00:00",
+  "scenario_id": "flying_fireball_strong",
+  "scenario_sha256": "84000f2d140001d9f0dd7f1c4e19f41a62c47138f08e22898c6a759f3d7085b4",
+  "schema_version": 1
+}

@@ -132,7 +132,7 @@ impl Container {
                     })
             }
             Rules::Bookshelf => have.is_empty() && s.count == 1 && vdata::tag("item", "bookshelf_books").contains(&name(s)),
-            Rules::Jukebox => have.is_empty() && name(s).starts_with("music_disc_"),
+            Rules::Jukebox => have.is_empty() && super::traits::has(s, "jukebox_playable"),
             Rules::ComposterIn => {
                 have.is_empty() && face == Some(Dir::Up) && atomic_data::compost_chance(name(s)).is_some()
             }
@@ -431,9 +431,10 @@ impl TenantRuntime {
             }
             "jukebox" => {
                 let disc = self.be_item(g, dim, pos, "RecordItem");
-                let song = name(&disc).trim_start_matches("music_disc_");
+                let song = super::traits::name(&disc, "jukebox_playable").unwrap_or_default();
                 vdata::get(&format!("jukebox_song/{song}")).and_then(|s| s["comparator_output"].as_u64()).unwrap_or(0) as u8
             }
+            "creaking_heart" => g.block_entities.hearts.get(&(dim, pos)).map_or(0, |h| h.signal),
             "decorated_pot" => signal(&[self.be_item(g, dim, pos, "item")]),
             _ => w.container_signal(pos),
         }
@@ -471,12 +472,15 @@ impl TenantRuntime {
             atomic_world::vredstone::update_neighbors_at(w, cx, pos, atomic_data::state_to_block_id(st));
         });
         self.block_entity_changed_locked(g, dim, pos, &interner);
-        let song = if has { atomic_data::jukebox_song_id(name(&disc).trim_start_matches("music_disc_")) } else { None };
+        let song = super::traits::name(&disc, "jukebox_playable").and_then(|n| atomic_data::jukebox_song_id(&n));
         match song {
             Some(s) => g.level_event(dim, 1010, pos, s, false, self.compression()),
             None => g.level_event(dim, 1011, pos, 0, false, self.compression()),
         }
         g.block_entities.playing(dim, pos, has);
+        if !has {
+            crate::mob::beasts::hear_music(g, dim, pos, false);
+        }
     }
 
     // -----------------------------------------------------------------------------------------

@@ -1,0 +1,32 @@
+{
+  "category": "enchants",
+  "checks": {
+    "bare": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.value.get.success(attribute.name.movement_speed, entity.minecraft.husk, 0.23000000417232513)"
+      ]
+    },
+    "speed": {
+      "kind": "exact",
+      "value": [
+        "commands.attribute.value.get.success(attribute.name.movement_speed, entity.minecraft.husk, 0.2810000032186508)"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "told": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "7cef04ab5324526bf2a2fba7eac1193093f2a7412a3a37554c594b156da9354f",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T09:44:40.018935+00:00",
+  "scenario_id": "enchants_soul_speed_mob",
+  "scenario_sha256": "77743a63b83fcf3256527f792d8f59da8ad6046267847f56278ad8c04553fc2e",
+  "schema_version": 1
+}

@@ -17,11 +17,11 @@ pub fn of_player(p: &ConnectedPlayer) -> Equipment {
     [s[36 + (p.held_slot as usize % 9)], s[45], s[8], s[7], s[6], s[5]]
 }
 
-struct ItemMod {
-    attr: u8,
+pub struct ItemMod {
+    pub attr: u8,
     /// Bits of the equipment slots it works in.
-    slots: u8,
-    modifier: Modifier,
+    pub slots: u8,
+    pub modifier: Modifier,
 }
 
 /// `EquipmentSlotGroup`
@@ -42,7 +42,7 @@ fn slot_mask(group: &str) -> u8 {
     }
 }
 
-fn item_modifiers(item_id: i32) -> &'static [ItemMod] {
+pub fn item_modifiers(item_id: i32) -> &'static [ItemMod] {
     static M: OnceLock<FxHashMap<i32, Vec<ItemMod>>> = OnceLock::new();
     let all = M.get_or_init(|| {
         let mut out = FxHashMap::default();
@@ -63,12 +63,32 @@ fn item_modifiers(item_id: i32) -> &'static [ItemMod] {
 }
 
 /// `Equippable.equipSound` of an item put into the slot it is made for.
-pub fn equip_sound(item: &ItemStack, slot: usize) -> Option<&'static str> {
-    if item.is_empty() {
-        return None;
-    }
-    let e = &atomic_world::vdata::require("item_equip")[atomic_protocol::items::item_name(item.item_id)];
-    (e[0].as_str()? == SLOT_NAMES[slot]).then(|| e[1].as_str())?
+pub fn equip_sound(item: &ItemStack, slot: usize) -> Option<String> {
+    super::traits::equippable(item).filter(|e| e.slot == slot).map(|e| e.sound)
+}
+
+/// `attribute_modifiers` a stack has of its own.
+fn own_modifiers(item: &ItemStack) -> Option<Vec<ItemMod>> {
+    use super::nbt::Tag;
+    let x = item.extra()?;
+    x.components.iter().find(|(k, _)| k.trim_start_matches('!') == "attribute_modifiers")?;
+    let t = super::traits::get(item, "attribute_modifiers");
+    let l = match t.as_deref() {
+        Some(Tag::Compound(c)) => c.get("modifiers").cloned(),
+        t => t.cloned(),
+    };
+    let Some(Tag::List(l)) = l else { return Some(Vec::new()) };
+    let one = |m: &super::nbt::Compound| {
+        let s = |k: &str| m.get(k).and_then(Tag::as_str);
+        let id = s("id")?;
+        let id = if id.contains(':') { id.to_string() } else { format!("minecraft:{id}") };
+        Some(ItemMod {
+            attr: at::attr_id(s("type")?)?,
+            slots: slot_mask(s("slot").unwrap_or("any")),
+            modifier: Modifier { id, amount: m.get("amount")?.as_f64()?, op: Op::parse(s("operation")?)? },
+        })
+    };
+    Some(l.iter().filter_map(Tag::as_compound).filter_map(one).collect())
 }
 
 /// Name colour of an item (`ItemStack.getRarity`).
@@ -150,10 +170,11 @@ pub fn add_modifiers(list: &mut Vec<AttrOverride>, equipment: &[ItemStack]) {
     };
     for (k, item) in equipment.iter().enumerate().filter(|(_, i)| !i.is_empty()) {
         // ItemStack.isBroken: nothing worn out counts
-        if item.max_damage() > 0 && item.damage as i32 >= item.max_damage() as i32 {
+        if item.damage > 0 && item.damage as i32 >= item.max_damage() as i32 && item.is_damageable() {
             continue;
         }
-        for m in item_modifiers(item.item_id).iter().filter(|m| m.slots >> k & 1 != 0) {
+        let own = own_modifiers(item);
+        for m in own.as_deref().unwrap_or_else(|| item_modifiers(item.item_id)).iter().filter(|m| m.slots >> k & 1 != 0) {
             put(m.attr, m.modifier.clone());
         }
         if item.enchant_bits == 0 {
@@ -169,6 +190,17 @@ pub fn add_modifiers(list: &mut Vec<AttrOverride>, equipment: &[ItemStack]) {
     }
 }
 
+/// Whether anything worn or held changes an attribute.
+pub fn changes(equipment: &[ItemStack], attr: u8) -> bool {
+    let one = |(k, item): (usize, &ItemStack)| {
+        !item.is_empty()
+            && (item_modifiers(item.item_id).iter().any(|m| m.attr == attr && m.slots >> k & 1 != 0)
+                || item.is_overflow()
+                || item.enchant_bits != 0 && enchant_modifiers().iter().any(|m| m.attr == attr && m.slots >> k & 1 != 0 && item.enchant_level_by_name(m.enchantment) > 0))
+    };
+    equipment.iter().enumerate().any(one)
+}
+
 /// Own values, effects and equipment of a mob.
 pub fn mob_attributes(m: &WorldMob) -> Vec<AttrOverride> {
     let mut out = match &m.ext {
@@ -179,6 +211,9 @@ pub fn mob_attributes(m: &WorldMob) -> Vec<AttrOverride> {
     };
     if let Some(e) = &m.equipment {
         add_modifiers(&mut out, &e[..]);
+        if let Some(a) = m.ai.as_ref().filter(|a| a.soul > 0) {
+            super::enchants::soul_speed(&mut out, a.soul);
+        }
         let h = at::AttrHolder::Mob(m.entity_type_id);
         out.retain(|o| at::has_attribute(h, o.attr));
     }

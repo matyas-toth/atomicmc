@@ -1,0 +1,160 @@
+{
+  "category": "sculk",
+  "checks": {
+    "darkness_0": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "darkness_1": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "darkness_2": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "data_0": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(163, 120, 0, 0)"
+      ]
+    },
+    "data_1": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(163, 120, 0, 0)"
+      ]
+    },
+    "data_2": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(163, 120, 0, 0)"
+      ]
+    },
+    "events_0": {
+      "kind": "exact",
+      "value": [
+        3007
+      ]
+    },
+    "events_1": {
+      "kind": "exact",
+      "value": [
+        3007
+      ]
+    },
+    "events_2": {
+      "kind": "exact",
+      "value": [
+        3007
+      ]
+    },
+    "line_0": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          false
+        ],
+        [
+          6,
+          true
+        ],
+        [
+          96,
+          false
+        ]
+      ]
+    },
+    "line_1": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          false
+        ],
+        [
+          6,
+          true
+        ],
+        [
+          96,
+          false
+        ]
+      ]
+    },
+    "line_2": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          false
+        ],
+        [
+          6,
+          true
+        ],
+        [
+          96,
+          false
+        ]
+      ]
+    },
+    "sounds_0": {
+      "kind": "exact",
+      "value": [
+        "block.sculk_sensor.clicking",
+        "block.sculk_sensor.clicking_stop"
+      ]
+    },
+    "sounds_1": {
+      "kind": "exact",
+      "value": [
+        "block.sculk_sensor.clicking",
+        "block.sculk_sensor.clicking_stop"
+      ]
+    },
+    "sounds_2": {
+      "kind": "exact",
+      "value": [
+        "block.sculk_sensor.clicking",
+        "block.sculk_sensor.clicking_stop"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "tracker_0": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, 0)"
+      ]
+    },
+    "tracker_1": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, 0)"
+      ]
+    },
+    "tracker_2": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, 0)"
+      ]
+    }
+  },
+  "content_sha256": "f19e30a434b74560ba2a78059bf267fd652fbc5512408e83525034b72ffc267a",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T05:29:18.654805+00:00",
+  "scenario_id": "sculk_shriek_peaceful",
+  "scenario_sha256": "4f50e3380e8900a483c407661289998d459c60c6d5d3f00041d6ae4db0a907f8",
+  "schema_version": 1
+}

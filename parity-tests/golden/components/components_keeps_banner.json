@@ -1,0 +1,28 @@
+{
+  "category": "components",
+  "checks": {
+    "block": {
+      "kind": "exact",
+      "value": "minecraft:white_banner[rotation=8]"
+    },
+    "data": {
+      "kind": "exact",
+      "value": "commands.data.block.query(160, 120, 2, {CustomName: \"Mine\", components: {\"minecraft:item_name\": \"Flag\"}, id: \"minecraft:banner\", patterns: [{color: \"red\", pattern: \"minecraft:stripe_top\"}], x: 160, y: 120, z: 2})"
+    },
+    "drops": {
+      "kind": "exact",
+      "value": "{components: {\"minecraft:banner_patterns\": [{color: \"red\", pattern: \"minecraft:stripe_top\"}], \"minecraft:custom_name\": \"Mine\", \"minecraft:item_name\": \"Flag\"}, count: 1, id: \"minecraft:white_banner\"}"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "a7403e0a07dea56818246fe9e367805f9c350902c45b2e81338c237efd50b6df",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:56:09.642970+00:00",
+  "scenario_id": "components_keeps_banner",
+  "scenario_sha256": "b7c1cf4f161b80735ea4f3de490f0a9c51243abf45f1f5da347f1d5796887c38",
+  "schema_version": 1
+}

@@ -126,7 +126,7 @@ impl MenuType {
         let name = atomic_data::item_def(item.item_id.max(0) as u16).name;
         match self {
             MenuType::PlayerInventory if (5..=8).contains(&i) => {
-                atomic_protocol::items::armor_slot_index(item.item_id) == Some(i)
+                super::traits::armor_slot(item) == Some(i)
             }
             MenuType::Horse { kind, saddle, .. } if i < 2 => {
                 super::mob_interact::slot_for(kind, item) == Some(7 - i) && (i == 1 || saddle)
@@ -315,7 +315,7 @@ fn quick_move_stack(mt: MenuType, slots: &mut [ItemStack], index: usize, hooks: 
     let (main, hot, end) = mt.inv_ranges();
     let ok = match mt {
         MenuType::PlayerInventory => {
-            let armor = atomic_protocol::items::armor_slot_index(item.item_id);
+            let armor = super::traits::armor_slot(&item).filter(|a| *a < 9);
             if index == 0 {
                 move_item_stack_to(mt, slots, &mut item, 9, 45, true)
             } else if (1..9).contains(&index) {

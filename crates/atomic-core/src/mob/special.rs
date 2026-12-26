@@ -1,5 +1,6 @@
 //! What single kinds of mobs do beyond the shared goals.
 
+use atomic_world::sculk::Event;
 use super::control::{MoveKind, Op};
 use super::goals::{half, is_enemy, Class, Melee, MeleeKind, Pred, COMBAT, JUMP, LOOK, MOVE, TARGET};
 use super::nav::bottom_center;
@@ -40,11 +41,12 @@ pub enum Special {
     Vex { charging: bool, life: i32, home: Option<BlockPos> },
     Silverfish { friends: i32 },
     Wither { next: [u16; 2], idle: [u16; 2], heads: [i32; 2] },
-    Warden { sonic: u16 },
     Witch { drinking: u8, potion: u8 },
     /// Ticks a spell still takes, which one, and the sheep it is about.
     Illager { casting: i32, spell: u8, sheep: i32 },
     Trader { hidden: bool },
+    Beast(super::beasts::State),
+    Creaking(super::creaking::Creak),
 }
 
 /// Goals of single kinds of mobs.
@@ -54,6 +56,7 @@ pub enum SpecialGoal {
     EndermanStare { pending: i32, aggro: i32, tp: i32 },
     EndermanPlace,
     EndermanTake,
+    Golem(super::golem::Duty),
     SlimeFloat,
     SlimeAttack { tired: i32 },
     SlimeTurn { yaw: f32, next: i32 },
@@ -79,12 +82,12 @@ pub enum SpecialGoal {
     ToLava { speed: f64, at: Option<BlockPos>, tries: i32 },
     /// `RunAroundLikeCrazyGoal`
     Crazy { to: [f64; 3] },
-    Sonic { time: i32 },
     /// Golems walk about their village more slowly and stay near players.
     WitherIdle,
     Raiding(super::illagers::Raiding),
     Trading(super::wanderers::Trading),
     Buzz(super::bees::Buzz),
+    Shell(super::shulkers::Shell),
 }
 
 impl SpecialGoal {
@@ -109,11 +112,12 @@ impl SpecialGoal {
             PhantomCircle { .. } | PhantomSweep => (MOVE, false),
             SilverfishMerge { .. } => (MOVE, false),
             ToWater { .. } | TurtleHome { .. } | ToLava { .. } | Crazy { .. } => (MOVE, false),
-            Sonic { .. } => (LOOK, true),
             WitherIdle => (MOVE | JUMP | LOOK, false),
             Raiding(g) => super::illagers::traits(g),
             Trading(g) => super::wanderers::traits(g),
             Buzz(g) => super::bees::traits(g),
+            Shell(g) => super::shulkers::traits(g),
+            Golem(d) => super::golem::traits(d),
         }
     }
 
@@ -184,20 +188,25 @@ pub fn melee_attack(c: &mut Cx, m: &mut Melee, t: &Ent, in_range: bool) {
     }
     m.attack = 20;
     c.swing();
-    let hit = c.attack(t);
-    if !hit || !c.alive() {
-        return;
-    }
+    c.attack(t);
+}
+
+/// What kinds do to those they hit, besides hurting.
+pub fn struck(c: &mut Cx, t: &Ent) {
     let dif = c.difficulty() as i32;
+    let hard = |c: &Cx| c.g.birth_at(c.dim, c.pos(), super::birth::Reason::Event).effective;
     match c.name() {
         // Burning zombies set their victim on fire.
         "zombie" | "husk" | "zombie_villager" | "drowned" => {
-            let f = dif as f32;
-            if c.m().fire_ticks > 0 && c.m().equipment.as_ref().is_none_or(|e| e[0].is_empty()) && c.rng().f32() < f * 0.3 {
-                ignite(c, t.id, 2 * dif * 20);
+            if c.m().equipment.as_ref().is_some_and(|e| !e[0].is_empty()) {
+                return;
             }
-            if c.name() == "husk" && c.m().equipment.as_ref().is_none_or(|e| e[0].is_empty()) {
-                c.rt.add_effect(c.g, t.id, effect_id::HUNGER, 0, 140 * dif);
+            let f = hard(c);
+            if c.m().fire_ticks > 0 && c.rng().f32() < f * 0.3 {
+                ignite(c, t.id, 2 * f as i32 * 20);
+            }
+            if c.name() == "husk" {
+                c.rt.add_effect(c.g, t.id, effect_id::HUNGER, 0, 140 * f as i32);
             }
         }
         "cave_spider" => {
@@ -207,12 +216,8 @@ pub fn melee_attack(c: &mut Cx, m: &mut Melee, t: &Ent, in_range: bool) {
             }
         }
         "wither_skeleton" => c.rt.add_effect(c.g, t.id, effect_id::WITHER, 0, 200),
-        "iron_golem" => {
-            c.event(4);
-            c.sound("entity.iron_golem.attack", 1.0, 1.0);
-        }
         "bee" => {
-            c.sound("entity.bee.sting", 1.0, 1.0);
+            crate::vanilla::enchants::sticks(c.g, t.id, true);
             let secs = [0, 0, 10, 18][dif.clamp(0, 3) as usize];
             if secs > 0 {
                 c.rt.add_effect(c.g, t.id, effect_id::POISON, 0, secs * 20);
@@ -220,20 +225,15 @@ pub fn melee_attack(c: &mut Cx, m: &mut Melee, t: &Ent, in_range: bool) {
             if let Special::Bee(b) = &mut c.aim().special {
                 b.stung = 1;
             }
-            c.mm().anger_ticks = 0;
-            c.set_target(None);
+            super::angry::calm(c.mm());
+            c.sound("entity.bee.sting", 1.0, 1.0);
         }
         _ => {}
     }
 }
 
 fn ignite(c: &mut Cx, id: i32, ticks: i32) {
-    if let Some(p) = c.g.players.get_mut(&id) {
-        p.vitals.fire_ticks = p.vitals.fire_ticks.max(ticks as u16);
-    } else if let Some(i) = super::index_of(c.g, id) {
-        let m = &mut c.g.mobs[i];
-        m.fire_ticks = m.fire_ticks.max(ticks as u16);
-    }
+    c.rt.set_alight(c.g, id, ticks);
 }
 
 pub fn ranged_allowed(c: &Cx) -> bool {
@@ -268,6 +268,13 @@ fn projectile(c: &mut Cx, at: [f64; 3], v: [f64; 3], damage: f32, kind: Projecti
     }
 }
 
+/// `Projectile.spawnProjectileUsingShoot`
+#[allow(clippy::too_many_arguments)]
+pub fn blow(c: &mut Cx, at: [f64; 3], d: [f64; 3], speed: f64, spread: f64, kind: ProjectileKind, item: ItemStack) {
+    let v = aim(c, d, speed, spread);
+    projectile(c, at, v, 0.0, kind, item);
+}
+
 fn potion(name: &str, item: &str) -> ItemStack {
     let id = atomic_data::item_id_by_name(item).unwrap_or(0) as i32;
     let mut s = ItemStack::new(id, 1);
@@ -275,6 +282,27 @@ fn potion(name: &str, item: &str) -> ItemStack {
         s.set_potion(Some(p as u8));
     }
     s
+}
+
+/// An arrow with an effect of its own (`Arrow.addEffect`)
+fn laced(effect: &str, ticks: i32) -> ItemStack {
+    let mut s = ItemStack::new(atomic_data::item_id_by_name("arrow").unwrap_or(0) as i32, 1);
+    s.set_component("potion_contents", &format!("{{custom_effects:[{{id:\"minecraft:{effect}\",duration:{ticks},show_icon:1b}}]}}"));
+    s
+}
+
+/// What a crossbow sounds like while it is wound up (`CrossbowItem.onUseTick`, `releaseUsing`).
+pub fn winds_up(c: &mut Cx) {
+    let (s, v) = match c.ai().using {
+        6 => ("start", 0.5),
+        14 => ("middle", 0.5),
+        26 => ("end", 1.0),
+        _ => return,
+    };
+    let p = c.pos();
+    let end = s == "end";
+    let pitch = if end { 1.0 / (c.rng().f32() * 0.5 + 1.0) + 0.2 } else { 1.0 };
+    c.g.play_sound(c.dim, (p[0], p[1], p[2]), &format!("item.crossbow.loading_{s}"), if end { 5 } else { 7 }, v, pitch, None, c.rt.compression());
 }
 
 /// `RangedAttackMob.performRangedAttack`
@@ -296,12 +324,16 @@ pub fn shoot(c: &mut Cx, t: &Ent, power: f32) {
             let damage = power as f64 * 2.0 + 0.11 * dif + 0.57425 * (c.rng().f64() - c.rng().f64()) + g * 0.0;
             let mut item = ItemStack::EMPTY;
             if name == "stray" {
-                item = potion("slowness", "tipped_arrow");
+                item = laced("slowness", 600);
             } else if name == "bogged" {
-                item = potion("poison", "tipped_arrow");
+                item = laced("poison", 100);
             }
             let fire = name == "wither_skeleton";
             projectile(c, [p[0], y, p[2]], v, damage as f32, ProjectileKind::Arrow { punch: 0, flame: fire, pierce_left: 0 }, item);
+            let (id, weapon) = (c.id, c.m().worn(0));
+            if let Some(a) = c.g.arrows.last_mut().filter(|a| a.shooter_id == id && !weapon.is_empty()) {
+                a.weapon = weapon;
+            }
             let r = c.rng().f32();
             let sound = if matches!(name, "pillager" | "piglin") { "item.crossbow.shoot" } else { "entity.skeleton.shoot" };
             c.sound(sound, 1.0, 1.0 / (r * 0.4 + 0.8));
@@ -354,8 +386,15 @@ pub fn shoot(c: &mut Cx, t: &Ent, power: f32) {
         "llama" | "trader_llama" => {
             let y = p[1] + h * 0.8;
             let dy = t.y + t.h / 3.0 - y;
-            let _ = aim(c, [dx, dy + flat * 0.2f32 as f64, dz], 1.5, 10.0);
-            c.sound("entity.llama.spit", 1.0, 1.0);
+            let _ = (y, dy, h);
+            let (w, body) = (c.dims().0, c.ai().body_yaw * RAD);
+            let off = (w + 1.0) * 0.5;
+            let from = [p[0] - off * sin(body) as f64, p[1] + eye - 0.1f32 as f64, p[2] + off * cos(body) as f64];
+            let dy = t.y + t.h * (1.0 / 3.0) - from[1];
+            let v = aim(c, [dx, dy + flat * 0.2f32 as f64, dz], 1.5, 10.0);
+            projectile(c, from, v, 0.0, ProjectileKind::LlamaSpit, ItemStack::EMPTY);
+            let pitch = 1.0 + (c.rng().f32() - c.rng().f32()) * 0.2;
+            c.sound("entity.llama.spit", 1.0, pitch);
         }
         _ => {}
     }
@@ -378,16 +417,6 @@ fn wither_shoot(c: &mut Cx, head: usize, to: [f64; 3]) {
     let len = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt().max(1.0e-5);
     let blue = head == 0 && c.rng().f32() < 0.001;
     projectile(c, h, d.map(|v| v / len * 0.1), 8.0, ProjectileKind::WitherSkull { blue }, ItemStack::EMPTY);
-}
-
-/// `HurtByTargetGoal.start` of neutral mobs: they stay angry for a while.
-pub fn provoked(c: &mut Cx, by: i32) {
-    if c.m().is_neutral() || matches!(c.name(), "zombified_piglin" | "enderman" | "bee" | "wolf" | "iron_golem" | "polar_bear") {
-        let t = 400 + c.rng().int(381);
-        let m = c.mm();
-        m.anger_target = Some(by);
-        m.anger_ticks = t as u16;
-    }
 }
 
 pub fn breed(c: &mut Cx, mate: i32) {
@@ -455,7 +484,9 @@ pub fn touch_player(c: &mut Cx, e: &Ent) {
     }
     let dmg = size as f32 + if magma { 2.0 } else { 0.0 };
     if c.hurt(e, dmg, "mob_attack") {
-        c.sound(if magma { "entity.magma_cube.squish" } else { "entity.slime.attack" }, 1.0, 1.0);
+        let pitch = (c.rng().f32() - c.rng().f32()) * 0.2 + 1.0;
+        c.sound("entity.slime.attack", 1.0, pitch);
+        c.post_attack(e.id);
     }
 }
 
@@ -657,6 +688,8 @@ pub fn can_use(c: &mut Cx, g: &mut SpecialGoal, _every: bool) -> bool {
         Raiding(g) => super::illagers::can_use(c, g),
         Trading(g) => super::wanderers::can_use(c, g),
         Buzz(g) => super::bees::can_use(c, g),
+        Shell(g) => super::shulkers::can_use(c, g),
+        Golem(d) => super::golem::can_use(c, d),
         EndermanFreeze { target } => {
             let Some(t) = c.target().filter(|t| t.player) else { return false };
             *target = t.id;
@@ -777,14 +810,6 @@ pub fn can_use(c: &mut Cx, g: &mut SpecialGoal, _every: bool) -> bool {
             *to = p.unwrap_or(*to);
             p.is_some()
         }
-        Sonic { .. } => {
-            let ready = matches!(c.ai().special, Special::Warden { sonic: 0 });
-            ready && c.target().is_some_and(|t| {
-                let p = c.pos();
-                let (dx, dz) = (t.x - p[0], t.z - p[2]);
-                dx * dx + dz * dz <= 225.0 && (t.y - p[1]).abs() <= 20.0
-            })
-        }
         WitherIdle => false,
     }
 }
@@ -795,6 +820,8 @@ pub fn continues(c: &mut Cx, g: &mut SpecialGoal, every: bool) -> bool {
         Raiding(g) => super::illagers::continues(c, g),
         Trading(g) => super::wanderers::continues(c, g),
         Buzz(g) => super::bees::continues(c, g),
+        Shell(g) => super::shulkers::continues(c, g),
+        Golem(d) => super::golem::continues(c, d),
         EndermanStare { pending, .. } => {
             if *pending != 0 {
                 let Some(e) = c.ent(*pending) else { return false };
@@ -830,7 +857,6 @@ pub fn continues(c: &mut Cx, g: &mut SpecialGoal, every: bool) -> bool {
             !*stuck && c.dist2(bottom_center(home)) > 49.0
         }
         Crazy { .. } => !c.m().tame() && !c.ai().nav.done() && c.m().rider.is_some(),
-        Sonic { time } => *time < 60 && c.target().is_some(),
         _ => can_use(c, g, every),
     }
 }
@@ -841,6 +867,8 @@ pub fn start(c: &mut Cx, g: &mut SpecialGoal, _every: bool) {
         Raiding(g) => super::illagers::start(c, g),
         Trading(g) => super::wanderers::start(c, g),
         Buzz(g) => super::bees::start(c, g),
+        Shell(g) => super::shulkers::start(c, g),
+        Golem(d) => super::golem::start(c, d),
         EndermanFreeze { .. } => c.aim().nav.stop(),
         EndermanStare { aggro, tp, .. } => {
             *aggro = half(5);
@@ -934,11 +962,6 @@ pub fn start(c: &mut Cx, g: &mut SpecialGoal, _every: bool) {
             let to = *to;
             c.go_to(to, 1.2);
         }
-        Sonic { time } => {
-            *time = 0;
-            c.event(62);
-            c.sound("entity.warden.sonic_charge", 3.0, 1.0);
-        }
         _ => {}
     }
 }
@@ -1000,6 +1023,8 @@ pub fn stop(c: &mut Cx, g: &mut SpecialGoal) {
         Raiding(g) => super::illagers::stop(c, g),
         Trading(g) => super::wanderers::stop(c, g),
         Buzz(g) => super::bees::stop(c, g),
+        Shell(g) => super::shulkers::stop(c, g),
+        Golem(d) => super::golem::stop(c, d),
         EndermanStare { pending, .. } => {
             *pending = 0;
             c.set_target(None);
@@ -1040,12 +1065,6 @@ pub fn stop(c: &mut Cx, g: &mut SpecialGoal) {
         TurtleHome { .. } => {
             if let Special::Turtle { going_home, .. } = &mut c.aim().special {
                 *going_home = false;
-            }
-        }
-        Sonic { time } => {
-            *time = 0;
-            if let Special::Warden { sonic } = &mut c.aim().special {
-                *sonic = 40;
             }
         }
         _ => {}
@@ -1100,6 +1119,8 @@ pub fn tick(c: &mut Cx, g: &mut SpecialGoal, every: bool) {
         Raiding(g) => super::illagers::tick(c, g),
         Trading(g) => super::wanderers::tick(c, g),
         Buzz(g) => super::bees::tick(c, g),
+        Shell(g) => super::shulkers::run(c, g),
+        Golem(d) => super::golem::run(c, d),
         EndermanFreeze { target } => {
             if let Some(t) = c.ent(*target) {
                 c.look_at_ent(&t, 10.0, 40.0);
@@ -1111,7 +1132,6 @@ pub fn tick(c: &mut Cx, g: &mut SpecialGoal, every: bool) {
                 if *aggro <= 0 {
                     let id = std::mem::take(pending);
                     c.set_target(Some(id));
-                    provoked(c, id);
                 }
                 return;
             }
@@ -1197,7 +1217,7 @@ pub fn tick(c: &mut Cx, g: &mut SpecialGoal, every: bool) {
                 Some(t) if c.dist2_to(&t) < 4096.0 => (t.x - c.m().x, t.z - c.m().z),
                 _ => return,
             };
-            let yaw = -(dx.atan2(dz) as f32) * (180.0 / std::f32::consts::PI);
+            let yaw = -(crate::mob::atan2(dx, dz) as f32) * (180.0 / std::f32::consts::PI);
             c.mm().yaw = yaw;
             c.aim().body_yaw = yaw;
         }
@@ -1491,16 +1511,6 @@ pub fn tick(c: &mut Cx, g: &mut SpecialGoal, every: bool) {
                 }
             }
         }
-        Sonic { time } => {
-            *time += 1;
-            let Some(t) = c.target() else { return };
-            c.look_at_ent(&t, 30.0, 30.0);
-            c.aim().nav.stop();
-            if *time == 34 {
-                c.sound("entity.warden.sonic_boom", 3.0, 1.0);
-                c.hurt(&t, 10.0, "sonic_boom");
-            }
-        }
         _ => {}
     }
 }
@@ -1617,7 +1627,7 @@ impl Cx<'_> {
                     None => (self.m().vx, self.m().vz),
                     Some(t) => (t.x - p[0], t.z - p[2]),
                 };
-                let yaw = -(dx.atan2(dz) as f32) * (180.0 / std::f32::consts::PI);
+                let yaw = -(crate::mob::atan2(dx, dz) as f32) * (180.0 / std::f32::consts::PI);
                 self.mm().yaw = yaw;
                 self.aim().body_yaw = yaw;
             }
@@ -1637,7 +1647,7 @@ impl Cx<'_> {
                     h = (dx * dx + dz * dz).sqrt();
                     let full = (h * h + dy * dy).sqrt();
                     let old = self.m().yaw;
-                    let to = wrap_degrees((dz.atan2(dx) as f32) * (180.0 / std::f32::consts::PI));
+                    let to = wrap_degrees((crate::mob::atan2(dz, dx) as f32) * (180.0 / std::f32::consts::PI));
                     let yaw = rotate_towards(wrap_degrees(old + 90.0), to, 4.0) - 90.0;
                     self.mm().yaw = yaw;
                     self.aim().body_yaw = yaw;
@@ -1672,18 +1682,22 @@ pub fn server_step(c: &mut Cx) {
         if !c.sync() {
             return;
         }
+        if super::minds::has_mind(c.name()) {
+            super::minds::after(c);
+            if !c.sync() {
+                return;
+            }
+        }
         if let Some(v) = crate::vanilla::villager::villager_mut(c.mm()) {
             v.new_in_village = false;
         }
     }
-    let m = c.mm();
-    if m.anger_ticks > 0 {
-        m.anger_ticks -= 1;
-        if m.anger_ticks == 0 {
-            m.anger_target = None;
-        }
-    }
     let name = c.name();
+    match name {
+        "bee" => super::angry::update(c, false),
+        "zombified_piglin" => super::angry::piglin(c),
+        _ => {}
+    }
     match c.ai().special {
         Special::Blaze { offset, next } => {
             let mut offset = offset;
@@ -1750,7 +1764,6 @@ pub fn server_step(c: &mut Cx) {
             c.aim().body_yaw = yaw;
         }
         Special::Wither { .. } => wither_step(c),
-        Special::Warden { sonic } => c.aim().special = Special::Warden { sonic: sonic.saturating_sub(1) },
         Special::Witch { drinking, potion: which } => {
             super::illagers::step(c);
             witch_step(c, drinking, which)
@@ -2002,13 +2015,17 @@ pub fn after_tick(c: &mut Cx) -> bool {
             let dir = if ignited { 1 } else { dir };
             if dir > 0 && swell == 0 {
                 c.sound("entity.creeper.primed", 1.0, 0.5);
+                let id = c.id;
+                c.g.entity_event(Event::PrimeFuse, id, id);
             }
             let swell = (swell + dir).max(0);
             c.aim().special = Special::Creeper { swell, dir, ignited };
-            if swell >= 30 {
+            let own = |k: &str, d: f64| if swell > 0 && c.m().keep.as_ref().is_some_and(|x| x.nbt.as_ref().is_some_and(|n| n.get(k).is_some())) { super::hurt::note(c.m(), k) } else { d };
+            if swell > 0 && swell as f64 >= own("Fuse", 30.0) {
+                let radius = own("ExplosionRadius", 3.0) as i8 as f32;
                 let (id, dim, p, powered) = (c.id, c.dim, c.pos(), c.m().charged);
                 c.g.mobs.remove(c.i);
-                let b = Blast::new(if powered { 6.0 } else { 3.0 }, Interaction::Mob).by(Some(id));
+                let b = Blast::new(if powered { radius * 2.0 } else { radius }, Interaction::Mob).by(Some(id));
                 c.rt.explode(c.g, dim, (p[0], p[1], p[2]), b, c.interner);
                 return false;
             }
@@ -2066,7 +2083,7 @@ pub fn after_tick(c: &mut Cx) -> bool {
                     c.set_vel(w.map(|x| x * 0.9));
                 }
                 let w = c.vel();
-                let yaw = -(w[0].atan2(w[2]) as f32) * (180.0 / std::f32::consts::PI);
+                let yaw = -(crate::mob::atan2(w[0], w[2]) as f32) * (180.0 / std::f32::consts::PI);
                 let a = c.aim();
                 a.body_yaw += (yaw - a.body_yaw) * 0.1;
                 let y = a.body_yaw;
@@ -2096,35 +2113,6 @@ pub fn after_tick(c: &mut Cx) -> bool {
             }
         }
     }
-    if name == "ravager" {
-        // Ravager.aiStep: gathers speed while it has a target, breaks through leaves
-        let to = if c.ai().target.is_some() { 0.35 } else { 0.3 };
-        let base = c.m().ext.as_ref().and_then(|e| crate::vanilla::attributes::get(&e.attributes, attr::MOVEMENT_SPEED)).and_then(|a| a.base).unwrap_or(0.3);
-        let next = base + 0.1 * (to - base);
-        if (next - base).abs() > 1.0e-9 {
-            crate::vanilla::attributes::get_mut(&mut c.mm().ext_mut().attributes, attr::MOVEMENT_SPEED).base = Some(next);
-        }
-        if c.ai().h_collision && c.mob_griefing() {
-            let b = c.bb().inflate(0.2);
-            let (lo, hi) = (b.min.map(|v| v.floor() as i32), b.max.map(|v| v.floor() as i32));
-            let mut broke = false;
-            for x in lo[0]..=hi[0] {
-                for y in lo[1]..=hi[1] {
-                    for z in lo[2]..=hi[2] {
-                        let q = BlockPos::new(x, y, z);
-                        let st = c.state(q);
-                        if atomic_data::is_instance(st, atomic_data::BlockClass::LeavesBlock) {
-                            c.rt.destroy_block(c.g, c.dim, q, true, c.interner);
-                            broke = true;
-                        }
-                    }
-                }
-            }
-            if !broke && c.ai().on_ground {
-                super::living::jump_from_ground(c);
-            }
-        }
-    }
     if name == "chicken" && !c.m().is_baby {
         c.mm().egg_time -= 1;
         if c.m().egg_time <= 0 {
@@ -2149,18 +2137,6 @@ pub fn on_hurt(m: &mut WorldMob, by_someone: bool) {
             if *friends == 0 {
                 *friends = half(20);
             }
-        }
-    }
-}
-
-/// `PiglinAi.angerNearbyPiglins`: piglins mind their gold.
-pub fn anger_piglins(g: &mut crate::tenant::TenantInner, dim: atomic_world::Dimension, eid: i32) {
-    let Some(p) = g.players.get(&eid).filter(|p| p.gamemode != 1 && p.gamemode != 3) else { return };
-    let at = (p.x, p.y, p.z);
-    for m in g.mobs.iter_mut().filter(|m| m.dimension == dim && m.def().name == "piglin") {
-        if (m.x - at.0).abs() < 16.0 && (m.y - at.1).abs() < 16.0 && (m.z - at.2).abs() < 16.0 {
-            m.anger_ticks = 600;
-            m.anger_target = Some(eid);
         }
     }
 }

@@ -1,0 +1,45 @@
+{
+  "category": "components",
+  "checks": {
+    "diamond": {
+      "kind": "exact",
+      "value": [
+        "16",
+        "4"
+      ]
+    },
+    "ender_pearl": {
+      "kind": "exact",
+      "value": [
+        "99",
+        "21"
+      ]
+    },
+    "picked_up": {
+      "kind": "exact",
+      "value": [
+        "3",
+        "3"
+      ]
+    },
+    "stone": {
+      "kind": "exact",
+      "value": [
+        "5",
+        "5",
+        "2"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "23080e8258811bb84c092bc75ec994a3b3802e9a74b3664388bc5593312765e9",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:56:09.625805+00:00",
+  "scenario_id": "components_stacks",
+  "scenario_sha256": "baecfd679ab67432106826555eec5f9acc2e386ee7ce0647f88685577270afc4",
+  "schema_version": 1
+}

@@ -1,0 +1,37 @@
+{
+  "category": "nether",
+  "checks": {
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.zoglin.angry",
+        "entity.zoglin.attack"
+      ]
+    },
+    "spares": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.creeper, 900.0f)"
+    },
+    "strikes": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "told": {
+      "kind": "exact",
+      "value": [
+        4
+      ]
+    }
+  },
+  "content_sha256": "e3044808fef8e745ef1e4cfaf453c2ab71a4a106fad65e27eb5a8c15497c6323",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.524781+00:00",
+  "scenario_id": "nether_zoglin_attacks",
+  "scenario_sha256": "b5cf2b40358b56982f874233e7bafbadd9b61197b88d4c0366e90f56969d7098",
+  "schema_version": 1
+}

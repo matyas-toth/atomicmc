@@ -1,0 +1,38 @@
+{
+  "category": "wardens",
+  "checks": {
+    "cooldown": {
+      "kind": "exact",
+      "value": true
+    },
+    "data": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.warden, {suspects: []})"
+    },
+    "ears": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.warden, 0)"
+    },
+    "memories": {
+      "kind": "exact",
+      "value": [
+        "dig_cooldown"
+      ]
+    },
+    "still_there": {
+      "kind": "exact",
+      "value": 1
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "b92e5e2d6c2a6c85e2d74ab8cd8ac0c7179b228aa16a202c4b4e2328d0acc4b0",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.406536+00:00",
+  "scenario_id": "warden_stays",
+  "scenario_sha256": "cf8363dcf846e4e90909dd1bb63ad7dac72330f59aa28a59b2fec7a102b59d25",
+  "schema_version": 1
+}

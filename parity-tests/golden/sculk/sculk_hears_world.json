@@ -1,0 +1,178 @@
+{
+  "category": "sculk",
+  "checks": {
+    "bell": {
+      "kind": "exact",
+      "value": [
+        "11",
+        "4",
+        "block.bell.use",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "copper": {
+      "kind": "exact",
+      "value": [
+        "0",
+        "0",
+        "block.copper_bulb.turn_on"
+      ]
+    },
+    "destroy": {
+      "kind": "exact",
+      "value": [
+        "12",
+        "4",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "destroy_wool": {
+      "kind": "exact",
+      "value": [
+        "0",
+        "0"
+      ]
+    },
+    "dispenser_arrow": {
+      "kind": "exact",
+      "value": [
+        "3",
+        "4",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "dispenser_empty": {
+      "kind": "exact",
+      "value": [
+        "10",
+        "4",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "dispenser_water": {
+      "kind": "exact",
+      "value": [
+        "13",
+        "4",
+        "block.sculk_sensor.clicking",
+        "item.bucket.empty"
+      ]
+    },
+    "door": {
+      "kind": "exact",
+      "value": [
+        "10",
+        "4",
+        "block.iron_door.open",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "door_shut": {
+      "kind": "exact",
+      "value": [
+        "9",
+        "4",
+        "block.sculk_sensor.clicking",
+        "block.wooden_door.close"
+      ]
+    },
+    "dripleaf": {
+      "kind": "exact",
+      "value": [
+        "11",
+        "4",
+        "block.big_dripleaf.tilt_down",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "explosion": {
+      "kind": "exact",
+      "value": [
+        "15",
+        "2",
+        "block.sculk_sensor.clicking",
+        "entity.creeper.primed"
+      ]
+    },
+    "gate": {
+      "kind": "exact",
+      "value": [
+        "10",
+        "4",
+        "block.fence_gate.open",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "lightning": {
+      "kind": "exact",
+      "value": [
+        "14",
+        "2",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "note": {
+      "kind": "exact",
+      "value": [
+        "10",
+        "4",
+        "block.note_block.basedrum",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "piston": {
+      "kind": "exact",
+      "value": [
+        "10",
+        "4",
+        "block.piston.extend",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "piston_back": {
+      "kind": "exact",
+      "value": [
+        "9",
+        "4",
+        "block.piston.contract",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "setblock": {
+      "kind": "exact",
+      "value": [
+        "0",
+        "0"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "tnt": {
+      "kind": "exact",
+      "value": [
+        "10",
+        "4",
+        "block.sculk_sensor.clicking",
+        "entity.tnt.primed"
+      ]
+    },
+    "trapdoor": {
+      "kind": "exact",
+      "value": [
+        "10",
+        "4",
+        "block.copper_trapdoor.open",
+        "block.sculk_sensor.clicking"
+      ]
+    }
+  },
+  "content_sha256": "833febbdfb8107f53297c63705ece6300332f1b0c5667f7f71fe9bb7e9e694a5",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T05:35:14.848530+00:00",
+  "scenario_id": "sculk_hears_world",
+  "scenario_sha256": "da19b33e7d5568b5754efd263fd4bda40b222dbb84b5a9cd89712a4b4e7ac286",
+  "schema_version": 1
+}

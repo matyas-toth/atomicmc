@@ -1,0 +1,36 @@
+{
+  "category": "winds",
+  "checks": {
+    "across": {
+      "kind": "exact",
+      "value": "minecraft:creaking_heart[axis=y,creaking_heart_state=uprooted,natural=false]"
+    },
+    "day": {
+      "kind": "exact",
+      "value": "minecraft:creaking_heart[axis=y,creaking_heart_state=dormant,natural=false]"
+    },
+    "nobody": {
+      "kind": "exact",
+      "value": 0
+    },
+    "stripped": {
+      "kind": "exact",
+      "value": "minecraft:creaking_heart[axis=y,creaking_heart_state=dormant,natural=false]"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "uprooted": {
+      "kind": "exact",
+      "value": "minecraft:creaking_heart[axis=y,creaking_heart_state=uprooted,natural=false]"
+    }
+  },
+  "content_sha256": "3cb33368298875fbcb40d76957f80c56ded1faa5b047af61c1b38d0bd5a1cbff",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T09:08:04.179603+00:00",
+  "scenario_id": "winds_heart_rests",
+  "scenario_sha256": "93dc84db4b1ddbc31a7eca1aca8431878a9ea59d0268e56a60811e8acc31128d",
+  "schema_version": 1
+}

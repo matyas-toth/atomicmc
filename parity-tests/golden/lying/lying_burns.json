@@ -1,0 +1,182 @@
+{
+  "category": "lying",
+  "checks": {
+    "berries": {
+      "kind": "exact",
+      "value": [
+        [
+          "5s)",
+          "5s)",
+          "5s)",
+          "5s)",
+          "5s)",
+          "5s)",
+          "5s)",
+          "5s)"
+        ],
+        []
+      ]
+    },
+    "cactus": {
+      "kind": "exact",
+      "value": [
+        [
+          true,
+          0
+        ],
+        []
+      ]
+    },
+    "cactus_netherite": {
+      "kind": "exact",
+      "value": [
+        [
+          true,
+          0
+        ],
+        []
+      ]
+    },
+    "campfire": {
+      "kind": "exact",
+      "value": [
+        [
+          "5s)",
+          "5s)",
+          "5s)",
+          "5s)",
+          "5s)",
+          "5s)",
+          "5s)",
+          "5s)"
+        ],
+        []
+      ]
+    },
+    "fire": {
+      "kind": "exact",
+      "value": [
+        [
+          "2s)",
+          "gone",
+          "gone",
+          "gone",
+          "gone",
+          "gone",
+          "gone",
+          "gone"
+        ],
+        []
+      ]
+    },
+    "fire_debris": {
+      "kind": "exact",
+      "value": [
+        [
+          "5s)",
+          "5s)",
+          "5s)",
+          "5s)",
+          "5s)",
+          "5s)",
+          "5s)",
+          "5s)"
+        ],
+        []
+      ]
+    },
+    "lava": {
+      "kind": "exact",
+      "value": [
+        [
+          "gone",
+          "gone",
+          "gone",
+          "gone",
+          "gone",
+          "gone",
+          "gone",
+          "gone"
+        ],
+        [
+          "entity.generic.burn"
+        ]
+      ]
+    },
+    "lava_netherite": {
+      "kind": "exact",
+      "value": [
+        [
+          "5s)",
+          "5s)",
+          "5s)",
+          "5s)",
+          "5s)",
+          "5s)",
+          "5s)",
+          "5s)"
+        ],
+        []
+      ]
+    },
+    "magma": {
+      "kind": "exact",
+      "value": [
+        [
+          "5s)",
+          "5s)",
+          "5s)",
+          "5s)",
+          "5s)",
+          "5s)",
+          "5s)",
+          "5s)"
+        ],
+        []
+      ]
+    },
+    "rose": {
+      "kind": "exact",
+      "value": [
+        [
+          "5s)",
+          "5s)",
+          "5s)",
+          "5s)",
+          "5s)",
+          "5s)",
+          "5s)",
+          "5s)"
+        ],
+        []
+      ]
+    },
+    "soul_fire": {
+      "kind": "exact",
+      "value": [
+        [
+          "gone",
+          "gone",
+          "gone",
+          "gone",
+          "gone",
+          "gone",
+          "gone",
+          "gone"
+        ],
+        []
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "543ef04cb96011829450594deecdeb6d7dc89eb9766d24a9972419792a4518e9",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.492567+00:00",
+  "scenario_id": "lying_burns",
+  "scenario_sha256": "cfbdb0466c433f5b1806459744017305c1420cbe3a477be6e36c978b32fc41e0",
+  "schema_version": 1
+}

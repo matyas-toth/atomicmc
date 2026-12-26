@@ -1,6 +1,7 @@
 //! What clients see of players (`ServerEntity` for `ServerPlayer`): movement, entity data, equipment
 //! and attributes; plus the connection side of a player: client options, latency and arm swings.
 
+use atomic_world::sculk::Event;
 use super::attributes::{self as at, attr, AttrHolder, AttrOverride};
 use super::equipment::{self, Equipment};
 use crate::combat::{effect_flag, effect_id, ActiveEffects};
@@ -109,6 +110,8 @@ fn player_meta(p: &ConnectedPlayer) -> Meta {
     } else {
         meta::add_effects(&mut o, &ActiveEffects::default());
     }
+    o.add(12, meta::INT, p.moves.stuck.arrows as i32);
+    o.add(13, meta::INT, p.moves.stuck.stings as i32);
     let bed = p.sleep.bed.map_or(0, |b| b.x.wrapping_mul(31).wrapping_add(b.z).wrapping_mul(31).wrapping_add(b.y) | 1);
     o.add(14, OPT_POS, bed);
     o.add(15, meta::FLOAT, v.absorption.to_bits() as i32);
@@ -314,12 +317,15 @@ impl TenantRuntime {
                     lasting.push(a);
                 }
             }
-            let mut sounds: Vec<&'static str> = Vec::new();
+            let mut sounds: Vec<String> = Vec::new();
+            let mut dressed: Vec<bool> = Vec::new();
             if worn != sent.equipment {
                 let old = sent.equipment;
                 let mut changed: Vec<usize> = (0..6).filter(|k| worn[*k] != old[*k]).collect();
                 if !first && p.gamemode != 3 {
                     let new = |k: &&usize| (worn[**k].item_id, worn[**k].enchant_bits) != (old[**k].item_id, old[**k].enchant_bits);
+                    let equips = |k: &usize| super::traits::has(&worn[*k], "equippable");
+                    dressed.extend(changed.iter().filter(new).filter(|k| **k > 1).map(|k| !worn[*k].is_empty() && equips(k)));
                     sounds.extend(changed.iter().filter(new).filter_map(|k| equipment::equip_sound(&worn[*k], *k)));
                 }
                 if worn[0] != old[0] && worn[1] != old[1] && worn[0] == old[1] && worn[1] == old[0] {
@@ -351,7 +357,10 @@ impl TenantRuntime {
                 }
             }
             for s in sounds {
-                g.play_sound(dim, at, s, 7, 1.0, 1.0, None, comp);
+                g.play_sound(dim, at, &s, 7, 1.0, 1.0, None, comp);
+            }
+            for on in dressed {
+                g.game_event(dim, if on { Event::Equip } else { Event::Unequip }, at.into(), eid, 0);
             }
         }
     }

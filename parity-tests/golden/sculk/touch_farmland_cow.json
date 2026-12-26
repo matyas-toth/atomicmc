@@ -1,0 +1,20 @@
+{
+  "category": "sculk",
+  "checks": {
+    "block": {
+      "kind": "exact",
+      "value": "dirt"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "d587b66bb0cfcba3ad016fb58fc863d3feb102ea2dac7539ad5bc8461e260c6f",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T05:29:18.671739+00:00",
+  "scenario_id": "touch_farmland_cow",
+  "scenario_sha256": "6c0ad5ce08224d0e66ee779afe753be5e271e220f437ccde3a1b514bb341378f",
+  "schema_version": 1
+}

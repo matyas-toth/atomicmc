@@ -1,0 +1,28 @@
+{
+  "category": "lying",
+  "checks": {
+    "burns": {
+      "kind": "exact",
+      "value": 0
+    },
+    "cactus": {
+      "kind": "exact",
+      "value": 1
+    },
+    "health": {
+      "kind": "exact",
+      "value": "5s)"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "bd48f674c7b92afd7e029954c2c60beab2240dc84d687cddee54ed78bf257a79",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.498939+00:00",
+  "scenario_id": "lying_orbs",
+  "scenario_sha256": "f8a499552cb17ef20044d2686e92a81118a2ef027073078d05a31e63073fb425",
+  "schema_version": 1
+}

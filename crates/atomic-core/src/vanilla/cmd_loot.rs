@@ -104,7 +104,7 @@ impl TenantRuntime {
                 for t in &l {
                     for i in 0..n {
                         let s = items.get(i).copied().unwrap_or(ItemStack::EMPTY);
-                        if g.set_slot(t.eid, first + i as i32, s) {
+                        if g.dress_slot(self, t.eid, first + i as i32, s) {
                             given.push(s);
                         }
                     }

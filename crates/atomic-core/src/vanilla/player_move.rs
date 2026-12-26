@@ -1,6 +1,8 @@
 //! Movement of players: checking what clients send (`ServerGamePacketListenerImpl.handleMovePlayer`),
 //! teleports and their confirmation, falling, footsteps and what blocks do to someone inside them.
 
+use atomic_world::sculk::Event;
+use super::contact;
 use super::living::damage_id;
 use crate::combat::effect_id;
 use crate::tenant::{ConnectedPlayer, TenantInner, TenantRuntime};
@@ -43,6 +45,12 @@ pub struct Moves {
     pub frozen: i32,
     /// `remainingFireTicks` below zero: how long fire takes to catch.
     fire_delay: i32,
+    /// The block walked in and the boots, for their enchantments, and the soul speed that works.
+    pub cell: Option<BlockPos>,
+    pub boots: atomic_protocol::items::ItemStack,
+    pub soul: u8,
+    /// What hit the player and still sticks out of it.
+    pub stuck: super::living::Stuck,
 }
 
 impl Moves {
@@ -80,6 +88,10 @@ impl Moves {
             in_powder_snow: false,
             frozen: 0,
             fire_delay: -20,
+            cell: None,
+            boots: atomic_protocol::items::ItemStack::EMPTY,
+            soul: 0,
+            stuck: Default::default(),
         }
     }
 
@@ -120,7 +132,7 @@ pub fn bb(p: &ConnectedPlayer) -> Aabb {
 }
 
 /// `Entity.getOnPos(offset)`: the block carrying an entity.
-fn on_pos(w: &TenantWorld, b: &Aabb, at: [f64; 3], on_ground: bool, off: f64) -> BlockPos {
+pub(crate) fn on_pos(w: &TenantWorld, b: &Aabb, at: [f64; 3], on_ground: bool, off: f64) -> BlockPos {
     let y = (at[1] - off).floor() as i32;
     let centre = BlockPos::new(at[0].floor() as i32, y, at[2].floor() as i32);
     if !on_ground {
@@ -417,7 +429,9 @@ impl TenantRuntime {
         if fall > 0.0 && p.gamemode != 3 {
             let (dim, at, b) = (p.dimension, [p.x, p.y, p.z], bb(p));
             let w = g.world_for_mut(dim);
-            let st = w.get_block(on_pos(w, &b, at, true, 0.2f32 as f64));
+            let on = on_pos(w, &b, at, true, 0.2f32 as f64);
+            let st = w.get_block(on);
+            self.hit_the_ground(g, eid, fall as f64, on);
             let p = &g.players[&eid];
             let power = (fall as f64 + 1.0e-6 - super::living::player_attribute(p, "safe_fall_distance")).floor().max(0.0);
             if power > 0.0 && !blocks::is_air(st) {
@@ -504,6 +518,7 @@ impl TenantRuntime {
             return;
         }
         p.moves.next_step = p.moves.dist.trunc() + 1.0;
+        g.game_event(dim, if walks { Event::Step } else { Event::Swim }, at, eid, if walks { st } else { 0 });
         let speed = ((moved[0] * moved[0] + moved[2] * moved[2]) * 0.2f32 as f64 + moved[1] * moved[1]).sqrt() as f32 * 0.35;
         let play = |name: &str, vol: f32, pitch: f32| {
             g.play_sound(dim, (at[0], at[1], at[2]), name, 7, vol, pitch, Some(eid), self.compression())
@@ -579,6 +594,9 @@ impl TenantRuntime {
         if p.gamemode == 3 || p.vitals.is_dead || p.client_wait > 0 {
             return;
         }
+        p.moves.stuck.tick();
+        self.player_walks(g, eid);
+        let Some(p) = g.players.get_mut(&eid) else { return };
         let (dim, b, sneaking, on_ground) = (p.dimension, bb(p), p.vitals.is_sneaking, p.on_ground);
         let worn = [5, 6, 7, 8].iter().any(|i| {
             let n = atomic_protocol::items::item_name(p.inventory.slots[*i].item_id);
@@ -604,6 +622,20 @@ impl TenantRuntime {
                 }
             }
         }
+        let on = on_pos(w, &b, at, true, 0.2f32 as f64);
+        let mut touched: Vec<(BlockPos, u16, bool)> = Vec::new();
+        if on_ground && contact::touchy(w.get_block(on)) & contact::STEP != 0 {
+            touched.push((on, w.get_block(on), true));
+        }
+        touched.extend(cells.iter().map(|c| (*c, w.get_block(*c), false)).filter(|c| contact::touchy(c.1) & contact::INSIDE != 0));
+        for (q, st, step) in touched {
+            if step {
+                self.stands_on(g, eid, q, st);
+            } else {
+                self.is_inside(g, eid, q, st);
+            }
+        }
+        let w = g.world_for_mut(dim);
         let mut hits: Vec<(f32, &str)> = Vec::new();
         let (mut snow, mut fire, mut lava, mut douse, mut wither, mut slow) = (false, 0, false, false, false, false);
         for c in cells {

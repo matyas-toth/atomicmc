@@ -1,0 +1,28 @@
+{
+  "category": "beasts",
+  "checks": {
+    "calms_down": {
+      "kind": "exact",
+      "value": false
+    },
+    "health": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.goat, 7.0f)"
+    },
+    "panics": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "955a41f1ac1f9429acd08bb154beef2a405f76a388220f174f118f8bd890b756",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.419179+00:00",
+  "scenario_id": "beast_goat_panics",
+  "scenario_sha256": "fb09e3507c10222d06f3219bc4213ac631075c9fbb783880768cb64386bf1f23",
+  "schema_version": 1
+}

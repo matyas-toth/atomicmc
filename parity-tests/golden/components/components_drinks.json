@@ -1,0 +1,87 @@
+{
+  "category": "components",
+  "checks": {
+    "ominous": {
+      "kind": "exact",
+      "value": [
+        [
+          "bad_omen",
+          "{amplifier: 3b, id: \"minecraft:bad_omen\", show_icon: 1b, show_particles: 0b}",
+          599
+        ]
+      ]
+    },
+    "ominous_item": {
+      "kind": "exact",
+      "value": "{components: {\"minecraft:ominous_bottle_amplifier\": 3}, count: 1, id: \"minecraft:ominous_bottle\"}"
+    },
+    "potion": {
+      "kind": "exact",
+      "value": [
+        [
+          "glowing",
+          "{amplifier: 2b, id: \"minecraft:glowing\", show_icon: 1b}",
+          1
+        ],
+        [
+          "infested",
+          "{duration: -1, id: \"minecraft:infested\", show_icon: 1b}",
+          -1
+        ],
+        [
+          "speed",
+          "{id: \"minecraft:speed\", show_icon: 1b}",
+          17
+        ]
+      ]
+    },
+    "potion_item": {
+      "kind": "exact",
+      "value": "{components: {\"minecraft:potion_contents\": {custom_color: 255, custom_effects: [{amplifier: 2b, duration: 400, id: \"minecraft:glowing\", show_icon: 1b}, {duration: -1, id: \"minecraft:infested\", show_icon: 1b}], potion: \"minecraft:swiftness\"}}, count: 1, id: \"minecraft:potion\"}"
+    },
+    "short": {
+      "kind": "exact",
+      "value": [
+        [
+          "speed",
+          "{id: \"minecraft:speed\", show_icon: 1b}",
+          4
+        ]
+      ]
+    },
+    "short_item": {
+      "kind": "exact",
+      "value": "{components: {\"minecraft:potion_contents\": {potion: \"minecraft:long_swiftness\"}, \"minecraft:potion_duration_scale\": 0.1f}, count: 1, id: \"minecraft:potion\"}"
+    },
+    "stew": {
+      "kind": "exact",
+      "value": [
+        [
+          "luck",
+          "{id: \"minecraft:luck\", show_icon: 1b}",
+          0
+        ],
+        [
+          "unluck",
+          "{id: \"minecraft:unluck\", show_icon: 1b}",
+          0
+        ]
+      ]
+    },
+    "stew_item": {
+      "kind": "exact",
+      "value": "{components: {\"minecraft:suspicious_stew_effects\": [{duration: 50, id: \"minecraft:luck\"}, {id: \"minecraft:unluck\"}]}, count: 1, id: \"minecraft:suspicious_stew\"}"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "377c02b0798b9f96aed18dbd9249e7cdae027c374e91459b747f59641c524399",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:56:09.629810+00:00",
+  "scenario_id": "components_drinks",
+  "scenario_sha256": "2c94a73294d9888d1d7688af59d75a06056bc10d685dd1e0900f202e2b908f67",
+  "schema_version": 1
+}

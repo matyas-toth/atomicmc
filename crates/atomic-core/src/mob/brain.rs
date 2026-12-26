@@ -18,7 +18,7 @@ use atomic_world::vredstone::tagged;
 use atomic_protocol::types::BlockPos;
 use atomic_world::{ChunkPos, Dimension};
 
-pub type Mask = u64;
+pub type Mask = u128;
 
 /// `MemoryModuleType`
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -52,6 +52,93 @@ pub enum Mem {
     Doors,
     Hiding,
     HeardBell,
+    /// Whom it attacks (`ATTACK_TARGET`), and when it has to wait before the next blow.
+    Target,
+    AttackCooling,
+    Attackable,
+    RoarTarget,
+    Disturbance,
+    RecentProjectile,
+    Sniffing,
+    Emerging,
+    RoarSoundDelay,
+    RoarSoundCooldown,
+    DigCooldown,
+    SniffCooldown,
+    TouchCooldown,
+    VibrationCooldown,
+    SonicCooldown,
+    SonicSoundCooldown,
+    SonicSoundDelay,
+    // Animals
+    TemptingPlayer,
+    TemptationCooldown,
+    IsTempted,
+    GazeCooldown,
+    LongJumpCooldown,
+    LongJumpMid,
+    RamTarget,
+    RamCooldown,
+    Panicking,
+    Adult,
+    PlayDeadTicks,
+    HuntingCooldown,
+    InWater,
+    Pregnant,
+    /// `DANGER_DETECTED_RECENTLY`
+    Danger,
+    LikedNoteblock,
+    NoteblockCooldown,
+    PickupCooldown,
+    SniffTarget,
+    SnifferDigging,
+    SnifferHappy,
+    Explored,
+    /// `UNREACHABLE_TONGUE_TARGETS`
+    Unreachable,
+    // Those of the nether
+    AngryAt,
+    UniversalAnger,
+    AdmiringItem,
+    AdmiringDisabled,
+    /// `TIME_TRYING_TO_REACH_ADMIRE_ITEM`, `DISABLE_WALK_TO_ADMIRE_ITEM`
+    TryingToReach,
+    NoWalkToAdmire,
+    HuntedRecently,
+    CelebrateAt,
+    Dancing,
+    AvoidTarget,
+    RideTarget,
+    /// Wither skeletons and withers
+    Nemesis,
+    Zombified,
+    BabyHoglin,
+    HuntableHoglin,
+    /// Grown piglins around, those that are seen, and how many
+    Piglins,
+    VisiblePiglins,
+    PiglinCount,
+    VisibleHoglins,
+    HoglinCount,
+    AdultPiglin,
+    /// `NEAREST_TARGETABLE_PLAYER_NOT_WEARING_GOLD`, `NEAREST_PLAYER_HOLDING_WANTED_ITEM`
+    BarePlayer,
+    GoldBearer,
+    AttackablePlayer,
+    Repellent,
+    AteRecently,
+    Pacified,
+    BreezeJumpCooldown,
+    BreezeShoot,
+    BreezeCharging,
+    BreezeRecovering,
+    BreezeShootCooldown,
+    BreezeInhaling,
+    BreezeJumpTarget,
+    BreezeLeavingWater,
+    /// `NEAREST_PLAYERS`, `NEAREST_VISIBLE_ATTACKABLE_PLAYERS`
+    Players,
+    AttackablePlayers,
 }
 
 pub const fn bit(m: Mem) -> Mask {
@@ -69,7 +156,35 @@ const fn bits(l: &[Mem]) -> Mask {
 }
 
 /// Memories that are saved, under the name they have there.
-const SAVED: [(Mem, &str); 8] = [
+const SAVED: [(Mem, &str); 46] = [
+    (Mem::BreezeJumpCooldown, "breeze_jump_cooldown"),
+    (Mem::BreezeShoot, "breeze_shoot"),
+    (Mem::BreezeCharging, "breeze_shoot_charging"),
+    (Mem::BreezeRecovering, "breeze_shoot_recover"),
+    (Mem::BreezeShootCooldown, "breeze_shoot_cooldown"),
+    (Mem::BreezeInhaling, "breeze_jump_inhaling"),
+    (Mem::BreezeJumpTarget, "breeze_jump_target"),
+    (Mem::BreezeLeavingWater, "breeze_leaving_water"),
+    (Mem::AngryAt, "angry_at"),
+    (Mem::UniversalAnger, "universal_anger"),
+    (Mem::AdmiringItem, "admiring_item"),
+    (Mem::AdmiringDisabled, "admiring_disabled"),
+    (Mem::HuntedRecently, "hunted_recently"),
+    (Mem::TemptationCooldown, "temptation_cooldown_ticks"),
+    (Mem::IsTempted, "is_tempted"),
+    (Mem::GazeCooldown, "gaze_cooldown_ticks"),
+    (Mem::LongJumpCooldown, "long_jump_cooling_down"),
+    (Mem::RamCooldown, "ram_cooldown_ticks"),
+    (Mem::Panicking, "is_panicking"),
+    (Mem::PlayDeadTicks, "play_dead_ticks"),
+    (Mem::HuntingCooldown, "has_hunting_cooldown"),
+    (Mem::InWater, "is_in_water"),
+    (Mem::Pregnant, "is_pregnant"),
+    (Mem::Danger, "danger_detected_recently"),
+    (Mem::LikedNoteblock, "liked_noteblock"),
+    (Mem::NoteblockCooldown, "liked_noteblock_cooldown_ticks"),
+    (Mem::PickupCooldown, "item_pickup_cooldown_ticks"),
+    (Mem::Explored, "sniffer_explored_positions"),
     (Mem::Home, "home"),
     (Mem::JobSite, "job_site"),
     (Mem::PotentialJobSite, "potential_job_site"),
@@ -78,7 +193,41 @@ const SAVED: [(Mem, &str); 8] = [
     (Mem::LastSlept, "last_slept"),
     (Mem::LastWoken, "last_woken"),
     (Mem::LastWorked, "last_worked_at_poi"),
+    (Mem::DigCooldown, "dig_cooldown"),
+    (Mem::Emerging, "is_emerging"),
+    (Mem::SniffCooldown, "sniff_cooldown"),
+    (Mem::TouchCooldown, "touch_cooldown"),
+    (Mem::VibrationCooldown, "vibration_cooldown"),
+    (Mem::RecentProjectile, "recent_projectile"),
+    (Mem::SonicCooldown, "sonic_boom_cooldown"),
+    (Mem::SonicSoundCooldown, "sonic_boom_sound_cooldown"),
+    (Mem::SonicSoundDelay, "sonic_boom_sound_delay"),
+    (Mem::RoarSoundCooldown, "roar_sound_cooldown"),
 ];
+
+/// Whether a memory is saved as a number of 32 bits.
+fn counts(m: Mem) -> bool {
+    matches!(
+        m,
+        Mem::TemptationCooldown | Mem::GazeCooldown | Mem::LongJumpCooldown | Mem::RamCooldown | Mem::PlayDeadTicks | Mem::NoteblockCooldown | Mem::PickupCooldown
+    )
+}
+
+/// Whether a memory is saved as true or false, and not as nothing at all.
+fn tells(m: Mem) -> bool {
+    matches!(
+        m,
+        Mem::Golem
+            | Mem::IsTempted
+            | Mem::Panicking
+            | Mem::HuntingCooldown
+            | Mem::Danger
+            | Mem::UniversalAnger
+            | Mem::AdmiringItem
+            | Mem::AdmiringDisabled
+            | Mem::HuntedRecently
+    )
+}
 
 /// Memories that hold a ticket of a point of interest.
 const SITES: [Mem; 4] = [Mem::Home, Mem::JobSite, Mem::PotentialJobSite, Mem::Meeting];
@@ -109,6 +258,9 @@ pub enum Val {
     Who(i32),
     Crowd(Vec<i32>),
     Places(Vec<BlockPos>),
+    Point([f64; 3]),
+    /// Somebody by UUID, and who that is as far as it is known (-1 when not)
+    Known(i32, u128),
 }
 
 #[derive(Debug, Clone)]
@@ -130,6 +282,30 @@ pub enum Activity {
     Meet,
     Panic,
     Hide,
+    Emerge,
+    Dig,
+    Roar,
+    Fight,
+    Investigate,
+    Sniff,
+    LongJump,
+    Ram,
+    PlayDead,
+    Swim,
+    LaySpawn,
+    Tongue,
+    Admire,
+    Avoid,
+    Celebrate,
+    Ride,
+}
+
+/// What an activity needs, what there must not be, and what is forgotten when it ends.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Needs {
+    pub need: Mask,
+    pub absent: Mask,
+    pub forget: Mask,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -143,6 +319,16 @@ pub enum Sensor {
     Babies,
     Secondary,
     Golem,
+    Attackable,
+    Tempting,
+    Adult,
+    InWater,
+    /// What armadillos are afraid of
+    Scare,
+    /// `PiglinSpecificSensor` and those of brutes and hoglins
+    Piglins,
+    Brutes,
+    Hoglins,
 }
 
 impl Sensor {
@@ -150,6 +336,7 @@ impl Sensor {
         match self {
             Sensor::Secondary => 40,
             Sensor::Golem => 200,
+            Sensor::Scare => 5,
             _ => 20,
         }
     }
@@ -171,7 +358,7 @@ pub struct Brain {
     list: Vec<Slot>,
     sensors: Vec<(Sensor, i32)>,
     /// What an activity cannot go without.
-    pub needs: Vec<(Activity, Mask)>,
+    pub needs: Vec<(Activity, Needs)>,
     pub schedule: &'static [(i32, Activity)],
     last_schedule: i64,
     /// Line of sight to the living things around since they were last looked for.
@@ -261,14 +448,40 @@ impl Brain {
         }
     }
 
-    fn walk(&self) -> Option<Walk> {
+    pub fn point(&self, m: Mem) -> Option<[f64; 3]> {
+        match self.get(m)? {
+            Val::Point(p) => Some(*p),
+            _ => None,
+        }
+    }
+
+    pub fn known(&self, m: Mem) -> Option<(i32, u128)> {
+        match self.get(m)? {
+            Val::Known(i, u) => Some((*i, *u)),
+            _ => None,
+        }
+    }
+
+    /// Who the one remembered by UUID is.
+    pub fn learn(&mut self, m: Mem, id: i32) {
+        if let Some(Val::Known(i, _)) = self.mem.iter_mut().find(|x| x.key == m).map(|x| &mut x.val) {
+            *i = id;
+        }
+    }
+
+    /// `getTimeUntilExpiry`
+    pub fn left(&self, m: Mem) -> i64 {
+        self.mem.iter().find(|x| x.key == m).map_or(0, |x| x.ttl)
+    }
+
+    pub fn walk(&self) -> Option<Walk> {
         match self.get(Mem::WalkTarget)? {
             Val::Walk(w) => Some(*w),
             _ => None,
         }
     }
 
-    fn look(&self) -> Option<Spot> {
+    pub fn look(&self) -> Option<Spot> {
         match self.get(Mem::LookTarget)? {
             Val::Look(s) => Some(*s),
             _ => None,
@@ -285,8 +498,30 @@ impl Brain {
 
     /// `setActiveActivityIfPossible`
     pub fn enter(&mut self, a: Activity) {
-        let ok = self.needs.iter().find(|n| n.0 == a).is_some_and(|n| self.has & n.1 == n.1);
-        self.active = if ok { a } else { Activity::Idle };
+        let a = if self.may(a) { a } else { Activity::Idle };
+        if a != self.active {
+            // eraseMemoriesForOtherActivitesThan
+            let gone = self.needs.iter().filter(|n| n.0 == self.active).fold(0, |m, n| m | n.1.forget);
+            if gone & self.has != 0 {
+                self.has &= !gone;
+                self.mem.retain(|m| gone & bit(m.key) == 0);
+            }
+        }
+        self.active = a;
+    }
+
+    /// `activityRequirementsAreMet`
+    fn may(&self, a: Activity) -> bool {
+        self.needs.iter().find(|n| n.0 == a).is_some_and(|n| self.has & n.1.need == n.1.need && self.has & n.1.absent == 0)
+    }
+
+    /// `setActiveActivityToFirstValid`
+    pub fn first_valid(&mut self, l: &[Activity]) {
+        if let Some(a) = l.iter().copied().find(|a| self.may(*a)) {
+            if a != self.active {
+                self.enter(a);
+            }
+        }
     }
 
     /// `updateActivityFromSchedule`
@@ -304,6 +539,10 @@ impl Brain {
 
     /// Behaviors of an activity, in the order they are asked.
     pub fn add(&mut self, act: Activity, needs: Mask, l: Vec<(i32, Beh)>) {
+        self.add_when(act, Needs { need: needs, ..Default::default() }, l);
+    }
+
+    pub fn add_when(&mut self, act: Activity, needs: Needs, l: Vec<(i32, Beh)>) {
         self.needs.push((act, needs));
         self.list.extend(l.into_iter().map(|(prio, b)| Slot { prio, act, b }));
     }
@@ -322,14 +561,28 @@ impl Brain {
         for (m, name) in SAVED {
             let Some(x) = self.mem.iter().find(|x| x.key == m) else { continue };
             let v = match &x.val {
+                Val::At(_, p) if m == Mem::BreezeJumpTarget => Tag::IntArray(vec![p.x, p.y, p.z]),
                 Val::At(d, p) => {
                     let mut c = Compound::new();
                     c.put("pos", Tag::IntArray(vec![p.x, p.y, p.z]));
                     c.put("dimension", Tag::String(d.registry_name().to_string()));
                     Tag::Compound(c)
                 }
+                Val::Known(_, u) => crate::vanilla::entity_nbt::uuid_tag(uuid::Uuid::from_u128(*u)),
+                Val::Time(t) if counts(m) => Tag::Int(*t as i32),
                 Val::Time(t) => Tag::Long(*t),
-                _ => Tag::Byte(1),
+                Val::Places(l) => {
+                    let one = |p: &BlockPos| {
+                        let mut c = Compound::new();
+                        c.put("pos", Tag::IntArray(vec![p.x, p.y, p.z]));
+                        c.put("dimension", Tag::String("minecraft:overworld".into()));
+                        Tag::Compound(c)
+                    };
+                    Tag::List(l.iter().map(one).collect())
+                }
+                _ if tells(m) => Tag::Byte(1),
+                // `Unit`
+                _ => Tag::Compound(Compound::new()),
             };
             let mut c = Compound::new();
             c.put("value", v);
@@ -349,6 +602,7 @@ impl Brain {
             let Some(c) = l.get(&format!("minecraft:{name}")).or_else(|| l.get(name)).and_then(Tag::as_compound) else { continue };
             let ttl = c.get("ttl").and_then(Tag::as_f64).map_or(i64::MAX, |v| v as i64);
             let v = match c.get("value") {
+                Some(Tag::Compound(g)) if g.is_empty() => Val::Yes,
                 Some(Tag::Compound(g)) => {
                     let Some(Tag::IntArray(p)) = g.get("pos") else { continue };
                     let d = g.get("dimension").and_then(Tag::as_str).and_then(Dimension::from_name);
@@ -357,7 +611,21 @@ impl Brain {
                         _ => continue,
                     }
                 }
-                Some(v) if m == Mem::Golem => match v.as_f64() {
+                v @ Some(Tag::IntArray(_)) if m == Mem::AngryAt => match crate::vanilla::entity_state::uuid_from(v) {
+                    Some(u) => Val::Known(-1, u.as_u128()),
+                    None => continue,
+                },
+                Some(Tag::IntArray(p)) if m == Mem::BreezeJumpTarget && p.len() == 3 => {
+                    Val::At(Dimension::Overworld, BlockPos::new(p[0], p[1], p[2]))
+                }
+                Some(Tag::List(l)) => {
+                    let one = |t: &Tag| match t.as_compound()?.get("pos")? {
+                        Tag::IntArray(p) => <[i32; 3]>::try_from(&p[..]).ok().map(|[x, y, z]| BlockPos::new(x, y, z)),
+                        _ => None,
+                    };
+                    Val::Places(l.iter().filter_map(one).collect())
+                }
+                Some(v) if tells(m) => match v.as_f64() {
                     Some(1.0) => Val::Yes,
                     _ => continue,
                 },
@@ -405,13 +673,18 @@ pub enum Kind {
     Of(MobCategory),
     /// Villagers with enough to eat for a child
     Parent,
+    /// Players with what piglins love in their hands
+    Gold,
+    Any,
 }
 
 impl Kind {
-    fn matches(self, c: &Cx, e: &Ent) -> bool {
+    pub fn matches(self, c: &Cx, e: &Ent) -> bool {
         let d = atomic_data::entity_def(e.kind);
         match self {
             Kind::Player => e.player,
+            Kind::Gold => super::piglins::holds_gold(c, e),
+            Kind::Any => true,
             Kind::Is(n) => !e.player && d.is_some_and(|d| d.name == n),
             Kind::Of(k) => !e.player && d.is_some_and(|d| d.category == k),
             Kind::Parent => !e.player && super::index_of(c.g, e.id).is_some_and(|i| v::can_breed(&c.g.mobs[i])),
@@ -422,7 +695,8 @@ impl Kind {
 #[derive(Debug, Clone)]
 pub enum B {
     /// `GateBehavior`: starts the first of its behaviors that wants to, forgets things at the end.
-    Gate { shuffled: bool, exit: Mask, list: Vec<(Beh, i32)> },
+    /// With `all`, everything that may start does.
+    Gate { shuffled: bool, all: bool, exit: Mask, list: Vec<(Beh, i32)> },
     /// `TriggerGate.triggerOneShuffled`
     OneOf(Vec<(Beh, i32)>),
     DoNothing,
@@ -474,6 +748,12 @@ pub enum B {
     Socialize,
     Trade { give: Vec<i32> },
     MakeLove { birth: i64 },
+    /// Of mobs that are no villagers
+    Own(super::minds::Own),
+}
+
+pub fn move_sink() -> Beh {
+    beh(B::MoveSink { cooldown: 0, last: None, speed: 0.0, path: None }).lasts(150, 250)
 }
 
 /// A behavior with what it needs to start.
@@ -519,6 +799,7 @@ pub fn beh(b: B) -> Beh {
         B::Socialize => (&[Meeting, Visible], &[Interaction]),
         B::Trade { .. } => (&[Interaction, Visible], &[]),
         B::MakeLove { .. } => (&[Breed, Visible], &[]),
+        B::Own(o) => super::minds::wants(o),
         _ => (&[], &[]),
     };
     let (mut need, mut absent) = (bits(need), bits(absent));
@@ -530,6 +811,11 @@ pub fn beh(b: B) -> Beh {
         }
         B::AcquirePoi { mem: PotentialJobSite, .. } => absent |= bit(PotentialJobSite) | bit(JobSite),
         B::AcquirePoi { mem, .. } => absent |= bit(*mem),
+        B::Own(super::minds::Own::GoToTarget { mem, .. } | super::minds::Own::Avoid { mem, .. }) => need |= bit(*mem),
+        B::Own(super::minds::Own::Copy { from, to, .. }) => {
+            need |= bit(*from);
+            absent |= bit(*to);
+        }
         _ => {}
     }
     Beh { b, need, absent, min: 60, max: 60, on: false, end: 0 }
@@ -547,7 +833,12 @@ impl Beh {
 
 /// `RunOne`
 pub fn run_one(list: Vec<(Beh, i32)>) -> Beh {
-    beh(B::Gate { shuffled: true, exit: 0, list })
+    beh(B::Gate { shuffled: true, all: false, exit: 0, list })
+}
+
+/// A `GateBehavior` that is `ORDERED` and tries everything.
+pub fn try_all(list: Vec<(Beh, i32)>) -> Beh {
+    beh(B::Gate { shuffled: false, all: true, exit: 0, list })
 }
 
 /// Turn a list into the order `ShufflingList` gives it.
@@ -570,13 +861,13 @@ fn try_start(c: &mut Cx, b: &mut Beh) -> bool {
     }
     let now = c.now as i64;
     match &mut b.b {
-        B::Gate { shuffled, list, .. } => {
+        B::Gate { shuffled, all, list, .. } => {
             b.on = true;
             if *shuffled {
                 shuffle(c, list);
             }
             for (x, _) in list.iter_mut().filter(|x| !x.0.on) {
-                if try_start(c, x) || !c.alive() {
+                if try_start(c, x) && !*all || !c.alive() {
                     break;
                 }
             }
@@ -615,7 +906,7 @@ fn tick_or_stop(c: &mut Cx, b: &mut Beh) {
         }
         return;
     }
-    let timeless = matches!(b.b, B::FollowCustomer(_) | B::Sleep { .. } | B::JumpOnBed { .. });
+    let timeless = matches!(b.b, B::FollowCustomer(_) | B::Sleep { .. } | B::JumpOnBed { .. } | B::Own(super::minds::Own::Tempted { .. }));
     if (timeless || c.now as i64 <= b.end) && goes_on(c, &mut b.b) {
         tick_one(c, &mut b.b);
     } else {
@@ -632,6 +923,10 @@ fn do_stop(c: &mut Cx, b: &mut Beh) {
         br.has &= !exit;
         br.mem.retain(|m| exit & bit(m.key) == 0);
         return;
+    }
+    if let B::Own(o) = &mut b.b {
+        let over = c.now as i64 > b.end;
+        return super::minds::stop(c, o, over);
     }
     stop(c, &mut b.b);
 }
@@ -665,7 +960,7 @@ pub fn tick(c: &mut Cx) {
         }
     }
     let mut list = std::mem::take(&mut c.brm().list);
-    let changed = |c: &mut Cx| !c.alive() || c.br().made_for != Some(v::made_for(c.m()));
+    let changed = |c: &mut Cx| !c.alive() || brain(c.m()).is_none() || c.br().made_for != Some(v::made_for(c.m()));
     for s in list.iter_mut() {
         let active = s.act == Activity::Core || s.act == c.br().active;
         if active && !s.b.on && try_start(c, &mut s.b) && changed(c) {
@@ -696,7 +991,9 @@ fn rebuild(c: &mut Cx) {
     stop_all(c);
     if c.br().sensors.is_empty() {
         let mut r = c.rng().clone();
-        c.brm().sense(v::SENSORS, |n| r.int(n));
+        let name = c.name();
+        let l = if super::minds::has_mind(name) { super::minds::sensors(name) } else { v::SENSORS };
+        c.brm().sense(l, |n| r.int(n));
         *c.rng() = r;
         // Whatever it holds has to be known as taken.
         let dim = c.dim;
@@ -704,13 +1001,25 @@ fn rebuild(c: &mut Cx) {
             c.index_pois(p, 0);
         }
     }
-    let br = c.brm();
-    br.made_for = Some(key);
-    br.needs.clear();
-    br.last_schedule = -9999;
-    v::fill(br, key);
-    br.list.sort_by_key(|s| s.prio);
-    br.enter(Activity::Idle);
+    let own = super::minds::has_mind(c.name());
+    let i = c.i;
+    let Some(mut b) = c.g.mobs[i].keep.as_mut().and_then(|k| k.brain.take()) else { return };
+    b.made_for = Some(key);
+    b.needs.clear();
+    b.last_schedule = -9999;
+    if own {
+        super::minds::fill(&mut b, c.m());
+    } else {
+        v::fill(&mut b, key);
+    }
+    b.list.sort_by_key(|s| s.prio);
+    b.enter(Activity::Idle);
+    if let Some(k) = c.g.mobs[i].keep.as_mut() {
+        k.brain = Some(b);
+    }
+    if own {
+        return;
+    }
     let day = c.g.meta.time_of_day;
     let now = c.now as i64;
     c.brm().by_schedule(day, now);
@@ -743,6 +1052,11 @@ fn sense(c: &mut Cx, s: Sensor) {
             let p = c.pos();
             let near = c.nearest_of(all, PEACEFUL.range(r), p, super::goals::Pred::Any);
             c.brm().put(Mem::Player, near.map(|e| Val::Who(e.id)));
+            if super::piglins::is_one(c.name()) {
+                super::piglins::sense_players(c);
+            } else if c.name() == "creaking" {
+                super::creaking::sense_players(c);
+            }
         }
         Sensor::Items => {
             let b = c.bb();
@@ -767,6 +1081,17 @@ fn sense(c: &mut Cx, s: Sensor) {
             let eye = [p[0], c.eye_y(), p[2]];
             let found = l.into_iter().find(|i| atomic_world::physics::clip_blocks(c.w(), eye, i.2).is_none());
             c.brm().put(Mem::Item, found.map(|i| Val::Who(i.1)));
+        }
+        Sensor::Attackable if c.name() == "warden" => super::warden::sense_attackable(c),
+        Sensor::Attackable if c.name() == "breeze" => super::breeze::sense(c),
+        Sensor::Attackable => super::beasts::sense_attackable(c),
+        Sensor::Tempting => super::beasts::sense_tempting(c),
+        Sensor::Adult => super::beasts::sense_adult(c),
+        Sensor::Scare => super::beasts::sense_danger(c),
+        Sensor::Piglins | Sensor::Brutes | Sensor::Hoglins => super::piglins::sense(c, s),
+        Sensor::InWater => {
+            let wet = c.ai().in_water;
+            c.brm().put(Mem::InWater, wet.then_some(Val::Yes));
         }
         Sensor::Bed => {
             if !c.m().is_baby {
@@ -949,7 +1274,7 @@ impl Cx<'_> {
     }
 
     /// Where a tracked thing is: `currentPosition` and `currentBlockPosition`.
-    fn spot(&self, s: Spot) -> Option<([f64; 3], BlockPos)> {
+    pub fn spot(&self, s: Spot) -> Option<([f64; 3], BlockPos)> {
         match s {
             Spot::Block(p) => Some((center(p), p)),
             Spot::Ent(id, eyes) => {
@@ -985,6 +1310,23 @@ impl Cx<'_> {
         }
     }
 
+    /// `playSound(null, entity, sound, NEUTRAL, ...)`
+    pub fn neutral_sound(&mut self, name: &str, volume: f32, pitch: f32) {
+        let p = self.pos();
+        self.g.play_sound_of(self.id, self.dim, (p[0], p[1], p[2]), name, 6, volume, pitch, self.rt.compression());
+    }
+
+    /// `makeSound`
+    pub fn say(&mut self, name: &str) {
+        let (v, p) = (super::sounds::volume(self.m()), super::sounds::voice_pitch(self));
+        self.sound(name, v, p);
+    }
+
+    /// `WalkNodeEvaluator.getPathTypeStatic`
+    pub fn path_type(&self, p: BlockPos) -> super::path::PathType {
+        super::path::static_type(self.w(), p)
+    }
+
     /// `BehaviorUtils.lockGazeAndWalkToEachOther`
     pub fn meet(&mut self, id: i32, speed: f32, close: i32) {
         let me = self.id;
@@ -1002,7 +1344,7 @@ impl Cx<'_> {
         let st = self.state(p);
         let Some(to) = with_property(st, "open", if open { "true" } else { "false" }).filter(|to| *to != st) else { return };
         self.set_block(p, to, 10);
-        let name = crate::vanilla::interact::door_sound(atomic_data::block_def_for_state(st).name, open);
+        let name = atomic_world::vredstone::set_sound(st, open);
         let pitch = self.rng().f32() * 0.1 + 0.9;
         self.g.play_sound(self.dim, (p.x as f64 + 0.5, p.y as f64 + 0.5, p.z as f64 + 0.5), &name, 4, 1.0, pitch, None, self.rt.compression());
     }
@@ -1051,6 +1393,9 @@ fn is_open(st: u16) -> bool {
 /// Behaviors that are over as soon as they have run; `None` for those that last.
 fn shot(c: &mut Cx, b: &mut B) -> Option<bool> {
     let now = c.now as i64;
+    if let B::Own(o) = b {
+        return super::minds::shot(c, o);
+    }
     Some(match b {
         B::WakeUp => {
             let up = c.br().active != Activity::Rest && c.m().sleeping().is_some();
@@ -1457,9 +1802,9 @@ fn doors(c: &mut Cx, node: &mut Option<BlockPos>, wait: &mut i32) -> bool {
 // Lasting behaviors
 // ---------------------------------------------------------------------------------------------
 
-fn should_swim(c: &Cx) -> bool {
+pub fn should_swim(c: &Cx) -> bool {
     let a = c.ai();
-    a.in_water && a.water_h > if c.dims().2 < 0.4 { 0.0 } else { 0.4 } || a.in_lava
+    a.in_water && a.water_h > super::living::jump_threshold(c) || a.in_lava
 }
 
 /// `checkExtraStartConditions`
@@ -1467,6 +1812,7 @@ fn can_start(c: &mut Cx, b: &mut B) -> bool {
     match b {
         B::DoNothing | B::LookSink => true,
         B::Swim(_) => should_swim(c),
+        B::MoveSink { .. } if super::beasts::scared(c.m()) => false,
         B::MoveSink { cooldown, .. } if *cooldown > 0 => {
             *cooldown -= 1;
             false
@@ -1499,6 +1845,7 @@ fn can_start(c: &mut Cx, b: &mut B) -> bool {
             c.near(p, 2.0) && is_bed(st) && !occupied(st)
         }
         B::JumpOnBed { .. } => c.m().is_baby,
+        B::Own(o) => super::minds::can_start(c, o),
         _ => v::can_start(c, b),
     }
 }
@@ -1535,6 +1882,9 @@ fn start(c: &mut Cx, b: &mut B) {
             c.brm().set(Mem::Path, Val::Yes);
             let (p, s) = (path.take(), *speed as f64);
             c.follow(p, s);
+            if c.name() == "breeze" {
+                super::breeze::slides(c, true);
+            }
         }
         B::Sleep { next } => {
             if c.now as i64 > *next {
@@ -1555,6 +1905,7 @@ fn start(c: &mut Cx, b: &mut B) {
                 c.brm().walk_to(Spot::Block(p), *speed, 0);
             }
         }
+        B::Own(o) => super::minds::start(c, o),
         _ => v::start(c, b),
     }
 }
@@ -1590,6 +1941,7 @@ fn goes_on(c: &mut Cx, b: &mut B) -> bool {
             let on = on_bed(c);
             c.m().is_baby && bed.is_some_and(|p| is_bed(c.state(p))) && !(!on && *reach <= 0) && !(on && *jumps <= 0)
         }
+        B::Own(o) => super::minds::goes_on(c, o),
         _ => v::goes_on(c, b),
     }
 }
@@ -1604,7 +1956,8 @@ fn tick_one(c: &mut Cx, b: &mut B) {
         }
         B::LookSink => {
             if let Some((p, _)) = c.br().look().and_then(|s| c.spot(s)) {
-                c.look_at(p, 10.0, 40.0);
+                let n = c.name();
+                c.look_at(p, super::control::head_speed(n), super::control::max_head_pitch(n));
             }
         }
         B::MoveSink { last, speed, path, .. } => {
@@ -1628,6 +1981,7 @@ fn tick_one(c: &mut Cx, b: &mut B) {
                 *wait = 5;
             }
         }
+        B::Own(o) => super::minds::tick(c, o),
         _ => v::tick(c, b),
     }
 }
@@ -1642,6 +1996,9 @@ fn stop(c: &mut Cx, b: &mut B) {
             c.aim().nav.stop();
             c.brm().erase_all(&[Mem::WalkTarget, Mem::Path]);
             (*path, *last) = (None, None);
+            if c.name() == "breeze" {
+                super::breeze::slides(c, false);
+            }
         }
         B::Sleep { next } => {
             if c.m().sleeping().is_some() {

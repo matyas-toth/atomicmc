@@ -1,0 +1,30 @@
+{
+  "category": "winds",
+  "checks": {
+    "gone": {
+      "kind": "exact",
+      "value": 0
+    },
+    "health": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.creaking, 1.0f)"
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.creaking.death"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "53792bd41267d6b20824aaf1018c0465a8f400409263cae87932eb7210ab1c8d",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T09:02:27.483083+00:00",
+  "scenario_id": "winds_creaking_dies",
+  "scenario_sha256": "e08b817c1e2335420db61f18b35768f63a2482e721b18315d754fb301c83e5c1",
+  "schema_version": 1
+}

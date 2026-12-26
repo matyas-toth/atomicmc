@@ -317,7 +317,7 @@ impl TenantRuntime {
         let r = self.hurt_mob_at(g, idx, amount, dtype, from);
         if r.died {
             let seed = g.meta.world_age as u64 ^ (eid as u64).wrapping_mul(0x2545_F491);
-            self.kill_mob_locked(g, idx, from.by, 0, seed, interner);
+            self.kill_mob_locked(g, idx, from.by, seed, interner);
         }
         if r.marked {
             if let Some(i) = g.mobs.iter().position(|m| m.entity_id == eid) {
@@ -362,7 +362,7 @@ pub(crate) fn mob_on_ground(g: &TenantInner, idx: usize) -> bool {
 /// `LivingEntity.knockback(strength, x, z)`.
 pub(crate) fn mob_knockback(m: &mut crate::mob_ai::WorldMob, on_ground: bool, strength: f64, d: [f64; 2], any: impl FnMut() -> f64) {
     let strength = strength * (1.0 - crate::mob::attribute(m, super::attributes::attr::KNOCKBACK_RESISTANCE));
-    if strength <= 0.0 {
+    if strength <= 0.0 || crate::mob::creaking::frozen(m) {
         return;
     }
     let v = super::player_hurt::pushed([m.vx, m.vy, m.vz], on_ground, strength, d, any);

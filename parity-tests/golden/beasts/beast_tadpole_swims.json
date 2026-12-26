@@ -1,0 +1,24 @@
+{
+  "category": "beasts",
+  "checks": {
+    "moves": {
+      "kind": "exact",
+      "value": true
+    },
+    "tempted": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "56a89c70bcc36d84debaa4a2cb039ebaccbb8c26c8a4b4602d27c61e9a5bb35f",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.482686+00:00",
+  "scenario_id": "beast_tadpole_swims",
+  "scenario_sha256": "70c387980f903f6382b4e59616e711e6b85bdbdc2bd57a5e84123d587ec91986",
+  "schema_version": 1
+}

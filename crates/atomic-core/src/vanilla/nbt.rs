@@ -4,6 +4,8 @@
 //! `CompoundTag` keys, which in vanilla is `java.util.HashMap` order (bucket index of the Java
 //! `String.hashCode`, insertion order within a bucket), and Java `Float/Double.toString` numbers.
 
+use std::borrow::Cow;
+
 #[derive(Debug, Clone, PartialEq)]
 pub enum Tag {
     Byte(i8),
@@ -887,8 +889,9 @@ pub fn parse_path(s: &str) -> Result<Vec<PathNode>, String> {
                     if b[j] == b'\\' && j + 1 < b.len() {
                         j += 1;
                     }
-                    key.push(b[j] as char);
-                    j += 1;
+                    let c = s[j..].chars().next().unwrap_or(' ');
+                    key.push(c);
+                    j += c.len_utf8();
                 }
                 i = j + 1;
                 out.push(PathNode::Key(key));
@@ -933,37 +936,34 @@ fn find_brace_end(b: &[u8], start: usize) -> Option<usize> {
     find_bracket_end(b, start)
 }
 
-/// Collect all tags matched by `path` under `root`.
-pub fn path_get<'a>(root: &'a Tag, path: &[PathNode]) -> Vec<&'a Tag> {
-    let mut cur: Vec<&Tag> = vec![root];
+/// Collect all tags matched by `path` under `root`. Numbers in arrays are made as they are asked for.
+pub fn path_get<'a>(root: &'a Tag, path: &[PathNode]) -> Vec<Cow<'a, Tag>> {
+    let mut cur: Vec<Cow<Tag>> = vec![Cow::Borrowed(root)];
     for node in path {
-        let mut next = Vec::new();
-        for t in cur {
+        let mut next: Vec<Cow<Tag>> = Vec::new();
+        // What is made here is a number, which leads nowhere.
+        for t in cur.into_iter().filter_map(|t| if let Cow::Borrowed(t) = t { Some(t) } else { None }) {
             match (node, t) {
-                (PathNode::Key(k), Tag::Compound(c)) => {
-                    if let Some(v) = c.get(k) {
-                        next.push(v);
-                    }
-                }
+                (PathNode::Key(k), Tag::Compound(c)) => next.extend(c.get(k).map(Cow::Borrowed)),
                 (PathNode::MatchKey(k, m), Tag::Compound(c)) => {
-                    if let Some(v) = c.get(k) {
-                        if Tag::Compound(m.clone()).matches_partial(v) {
-                            next.push(v);
-                        }
-                    }
+                    next.extend(c.get(k).filter(|v| Tag::Compound(m.clone()).matches_partial(v)).map(Cow::Borrowed));
                 }
                 (PathNode::Index(i), Tag::List(l)) => {
-                    let idx = if *i < 0 { l.len() as i32 + i } else { *i };
-                    if idx >= 0 {
-                        if let Some(v) = l.get(idx as usize) {
-                            next.push(v);
-                        }
+                    let i = if *i < 0 { l.len() as i32 + i } else { *i };
+                    next.extend(usize::try_from(i).ok().and_then(|i| l.get(i)).map(Cow::Borrowed));
+                }
+                (PathNode::Index(i), t) => {
+                    let mut l = t.array().unwrap_or_default();
+                    let i = if *i < 0 { l.len() as i32 + i } else { *i };
+                    if (0..l.len() as i32).contains(&i) {
+                        next.push(Cow::Owned(l.swap_remove(i as usize)));
                     }
                 }
-                (PathNode::AllElements, Tag::List(l)) => next.extend(l.iter()),
+                (PathNode::AllElements, Tag::List(l)) => next.extend(l.iter().map(Cow::Borrowed)),
+                (PathNode::AllElements, t) => next.extend(t.array().unwrap_or_default().into_iter().map(Cow::Owned)),
                 (PathNode::MatchElement(m), Tag::List(l)) => {
                     let mt = Tag::Compound(m.clone());
-                    next.extend(l.iter().filter(|v| mt.matches_partial(v)));
+                    next.extend(l.iter().filter(|v| mt.matches_partial(v)).map(Cow::Borrowed));
                 }
                 _ => {}
             }
@@ -1016,13 +1016,49 @@ mod tests {
         assert_eq!(c.get("Health"), Some(&Tag::Float(6.0)));
         assert_eq!(c.get("CustomName"), Some(&Tag::String("\"Bessie\"".into())));
         let p = parse_path("Item.count").unwrap();
-        assert_eq!(path_get(&t, &p), vec![&Tag::Int(1)]);
+        assert_eq!(path_get(&t, &p), vec![Cow::Borrowed(&Tag::Int(1))]);
     }
 }
 
 // ============================== Binary NBT ==============================
 
 impl Tag {
+    /// The numbers of an array one by one
+    pub fn array(&self) -> Option<Vec<Tag>> {
+        Some(match self {
+            Tag::ByteArray(a) => a.iter().map(|v| Tag::Byte(*v)).collect(),
+            Tag::IntArray(a) => a.iter().map(|v| Tag::Int(*v)).collect(),
+            Tag::LongArray(a) => a.iter().map(|v| Tag::Long(*v)).collect(),
+            _ => return None,
+        })
+    }
+
+    /// `f` on what a list or an array has in it; arrays only take numbers, and make them their own kind.
+    pub fn with_elements<R>(&mut self, f: impl FnOnce(&mut Vec<Tag>) -> R) -> Option<R> {
+        if let Tag::List(l) = self {
+            return Some(f(l));
+        }
+        let mut l = self.array()?;
+        let r = f(&mut l);
+        let whole = |t: &Tag| match t {
+            Tag::Long(v) => Some(*v),
+            t => t.as_f64().map(|v| v.floor() as i64),
+        };
+        let l: Vec<i64> = l.iter().filter_map(whole).collect();
+        match self {
+            Tag::ByteArray(a) => *a = l.iter().map(|v| *v as i8).collect(),
+            Tag::IntArray(a) => *a = l.iter().map(|v| *v as i32).collect(),
+            Tag::LongArray(a) => *a = l,
+            _ => {}
+        }
+        Some(r)
+    }
+
+    /// Whether a list or array can have `v` in it.
+    pub fn takes(&self, v: &Tag) -> bool {
+        !matches!(self, Tag::ByteArray(_) | Tag::IntArray(_) | Tag::LongArray(_)) || v.as_f64().is_some()
+    }
+
     pub fn type_id(&self) -> u8 {
         match self {
             Tag::Byte(_) => 1,
@@ -1104,93 +1140,6 @@ pub fn encode_root(c: &Compound) -> Vec<u8> {
     let mut out = Vec::with_capacity(256);
     write_named("", &Tag::Compound(c.clone()), &mut out);
     out
-}
-
-/// Set `value` at `path` (creating intermediate compounds for key nodes). Returns the number of
-/// tags changed (vanilla `NbtPath.set`).
-pub fn path_set(root: &mut Tag, path: &[PathNode], value: &Tag) -> usize {
-    let Some((last, prefix)) = path.split_last() else { return 0 };
-    let mut cur: Vec<*mut Tag> = vec![root as *mut Tag];
-    // SAFETY: pointers are derived from distinct children of a tree we hold `&mut` to.
-    for node in prefix {
-        let mut next = Vec::new();
-        for t in cur {
-            let t = unsafe { &mut *t };
-            match (node, t) {
-                (PathNode::Key(k), Tag::Compound(c)) => {
-                    if c.get(k).is_none() {
-                        c.put(k.clone(), Tag::Compound(Compound::new()));
-                    }
-                    next.push(c.get_mut(k).unwrap() as *mut Tag);
-                }
-                (PathNode::Index(i), Tag::List(l)) => {
-                    let idx = if *i < 0 { l.len() as i32 + i } else { *i };
-                    if idx >= 0 && (idx as usize) < l.len() {
-                        next.push(&mut l[idx as usize] as *mut Tag);
-                    }
-                }
-                (PathNode::AllElements, Tag::List(l)) => next.extend(l.iter_mut().map(|x| x as *mut Tag)),
-                _ => {}
-            }
-        }
-        cur = next;
-    }
-    let mut n = 0;
-    for t in cur {
-        let t = unsafe { &mut *t };
-        match (last, t) {
-            (PathNode::Key(k), Tag::Compound(c)) => {
-                if c.get(k) != Some(value) {
-                    c.put(k.clone(), value.clone());
-                    n += 1;
-                }
-            }
-            (PathNode::Index(i), Tag::List(l)) => {
-                let idx = if *i < 0 { l.len() as i32 + i } else { *i };
-                if idx >= 0 && (idx as usize) < l.len() && l[idx as usize] != *value {
-                    l[idx as usize] = value.clone();
-                    n += 1;
-                }
-            }
-            _ => {}
-        }
-    }
-    n
-}
-
-/// Remove tags at `path`; returns count removed.
-pub fn path_remove(root: &mut Tag, path: &[PathNode]) -> usize {
-    let Some((last, prefix)) = path.split_last() else { return 0 };
-    let mut cur: &mut Tag = root;
-    for node in prefix {
-        cur = match (node, cur) {
-            (PathNode::Key(k), Tag::Compound(c)) => match c.get_mut(k) {
-                Some(t) => t,
-                None => return 0,
-            },
-            (PathNode::Index(i), Tag::List(l)) => {
-                let idx = if *i < 0 { l.len() as i32 + i } else { *i };
-                if idx < 0 || idx as usize >= l.len() {
-                    return 0;
-                }
-                &mut l[idx as usize]
-            }
-            _ => return 0,
-        };
-    }
-    match (last, cur) {
-        (PathNode::Key(k), Tag::Compound(c)) => c.remove(k).map(|_| 1).unwrap_or(0),
-        (PathNode::Index(i), Tag::List(l)) => {
-            let idx = if *i < 0 { l.len() as i32 + i } else { *i };
-            if idx >= 0 && (idx as usize) < l.len() {
-                l.remove(idx as usize);
-                1
-            } else {
-                0
-            }
-        }
-        _ => 0,
-    }
 }
 
 /// Deep merge `src` into `dst` (vanilla `CompoundTag.merge`).

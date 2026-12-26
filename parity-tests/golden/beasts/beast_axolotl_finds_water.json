@@ -1,0 +1,20 @@
+{
+  "category": "beasts",
+  "checks": {
+    "swims": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "e643a60e9e9671cf5c28966224950e839741b613a612a3c616bc3c8ff0e11b49",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.466219+00:00",
+  "scenario_id": "beast_axolotl_finds_water",
+  "scenario_sha256": "b4156319071b9c43efc33b3f81e2710afd6c4a353cbb1109f9124d4b18db7131",
+  "schema_version": 1
+}

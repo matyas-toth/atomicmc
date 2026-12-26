@@ -112,7 +112,20 @@ impl TenantRuntime {
             self.cmd_failure(g, src_eid, Text::tr("commands.summon.invalidPosition", vec![]));
             return;
         }
-        match self.summon_entity(g, src.dim, &tname, pos, &nbt) {
+        // tryAddFreshEntityWithPassengers
+        let mut wanted = Vec::new();
+        uuids(&nbt, &mut wanted);
+        if !wanted.is_empty() && g.entity_views().iter().any(|e| wanted.contains(&e.uuid)) {
+            self.cmd_failure(g, src_eid, Text::tr("commands.summon.failed.uuid", vec![]));
+            return;
+        }
+        // Any NBT, even none in it, leaves the entity as it is.
+        let made = if a.len() > 4 && nbt.is_empty() {
+            self.load_entity(g, &tname, Uuid::new_v4(), src.dim, [pos.0, pos.1, pos.2], &nbt).map(|id| self.name_of(g, id))
+        } else {
+            self.summon_entity(g, src.dim, &tname, pos, &nbt)
+        };
+        match made {
             Some(name) => self.cmd_success(g, src_eid, Text::tr("commands.summon.success", vec![name]), true),
             None => self.cmd_failure(g, src_eid, Text::tr("commands.summon.failed", vec![])),
         }
@@ -124,7 +137,8 @@ impl TenantRuntime {
         if def.flags & atomic_data::entity_flags::SUMMONABLE == 0 && !matches!(tname, "item" | "tnt" | "falling_block" | "experience_orb") {
             return None;
         }
-        let eid = self.load_entity(g, tname, Uuid::new_v4(), dim, [pos.0, pos.1, pos.2], nbt)?;
+        let id = super::entity_state::uuid_from(nbt.get("UUID")).unwrap_or_else(Uuid::new_v4);
+        let eid = self.load_entity(g, tname, id, dim, [pos.0, pos.1, pos.2], nbt)?;
         // SummonCommand: finalizeSpawn unless there is any NBT
         if nbt.is_empty() {
             use crate::mob::birth::{be_born, Group, Reason};
@@ -142,5 +156,13 @@ impl TenantRuntime {
             }
         }
         Some(self.name_of(g, eid))
+    }
+}
+
+/// Every UUID something to be summoned wants to have.
+fn uuids(c: &Compound, out: &mut Vec<Uuid>) {
+    out.extend(super::entity_state::uuid_from(c.get("UUID")));
+    if let Some(Tag::List(l)) = c.get("Passengers") {
+        l.iter().filter_map(Tag::as_compound).for_each(|p| uuids(p, out));
     }
 }

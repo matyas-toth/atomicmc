@@ -1,0 +1,41 @@
+{
+  "category": "wardens",
+  "checks": {
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.warden.dig"
+      ]
+    },
+    "there": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "47616ab77454f99d6098cd6008f8a6ede81c76ea9ab7f868c6a2edd6cbaad6e8",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.405534+00:00",
+  "scenario_id": "warden_digs",
+  "scenario_sha256": "85c50fe5fcb54f63dd95b6c3ac012dbc2aa29a72e96098f74da7689f576d1618",
+  "schema_version": 1
+}

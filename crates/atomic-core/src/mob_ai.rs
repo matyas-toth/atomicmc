@@ -63,8 +63,8 @@ pub struct Keep {
     /// `ZombieVillager.villagerConversionTime` and who started it.
     pub converting: i32,
     pub converter: Option<Uuid>,
-    /// Ticks a piglin still looks at gold.
-    pub admiring: i32,
+    /// `getPersistentAngerTarget`
+    pub angry_at: Option<Uuid>,
     /// `Dolphin.gotFish`
     pub got_fish: bool,
     /// Who made it fall in love.
@@ -84,6 +84,8 @@ pub struct Keep {
     pub villager: Option<Box<crate::vanilla::villager::Villager>>,
     /// Memories of mobs that have a brain, and what comes of them.
     pub brain: Option<Box<crate::mob::brain::Brain>>,
+    /// Anger and hearing of a warden.
+    pub warden: Option<Box<crate::mob::warden::State>>,
     /// `getSleepingPos`
     pub sleeping: Option<BlockPos>,
     /// What makes an armor stand.
@@ -244,6 +246,11 @@ impl WorldMob {
             n if crate::vanilla::villager::has_trade_data(n) => Some(Box::new(Keep {
                 villager: Some(Default::default()),
                 brain: (n == "villager").then(Default::default),
+                ..Default::default()
+            })),
+            n if crate::mob::minds::has_mind(n) => Some(Box::new(Keep {
+                brain: Some(Default::default()),
+                warden: (n == "warden").then(Default::default),
                 ..Default::default()
             })),
             _ => None,
@@ -420,6 +427,17 @@ impl WorldMob {
     }
 
     /// `DropChances.byEquipment`
+    pub fn set_drop_chance(&mut self, slot: usize, chance: f32) {
+        use crate::vanilla::nbt::{Compound, Tag};
+        let n = self.keep_mut().nbt.get_or_insert_with(Default::default);
+        if n.get("drop_chances").is_none() {
+            n.put("drop_chances", Tag::Compound(Compound::new()));
+        }
+        if let Some(Tag::Compound(c)) = n.get_mut("drop_chances") {
+            c.put(crate::vanilla::equipment::SLOT_NAMES[slot], Tag::Float(chance));
+        }
+    }
+
     pub fn drop_chance(&self, slot: usize) -> f32 {
         let c = self.keep.as_ref().and_then(|k| k.nbt.as_ref()).and_then(|n| n.get("drop_chances"));
         let c = c.and_then(|c| c.as_compound()).and_then(|c| c.get(crate::vanilla::equipment::SLOT_NAMES[slot]));
@@ -487,10 +505,7 @@ impl WorldMob {
 
     #[inline]
     pub fn max_health(&self) -> f32 {
-        match self.extra {
-            MobExtra::Slime { size } => (size as f32 * size as f32).max(1.0),
-            _ => self.def().max_health.max(1.0),
-        }
+        crate::mob::living::max_health(self)
     }
 
     pub fn variant_name(&self) -> &'static str {
@@ -516,7 +531,10 @@ pub struct DroppedItemEntity {
     pub y: f64,
     pub z: f64,
     pub pickup_delay: u16,
-    pub age_ticks: u16,
+    pub age_ticks: i16,
+    pub health: i16,
+    /// `remainingFireTicks`
+    pub fire: i16,
     /// Vanilla `deltaMovement`.
     pub vx: f64,
     pub vy: f64,
@@ -528,6 +546,15 @@ pub struct DroppedItemEntity {
     pub in_water: bool,
     pub water_h: f64,
     pub lava_h: f64,
+    /// How it moved this tick, for the blocks it touches.
+    pub step: Option<ItemStep>,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct ItemStep {
+    pub from: [f64; 3],
+    /// Height of the fall that ended.
+    pub fell: f64,
 }
 
 /// Any entity type AtomicMC has no dedicated simulation for yet (displays, markers,
@@ -569,6 +596,7 @@ pub struct ExperienceOrbEntity {
     pub count: i32,
     pub age: i16,
     pub health: i16,
+    pub fire: i16,
     pub tick_count: u32,
     pub on_ground: bool,
     /// `followingPlayer` entity id.
@@ -625,6 +653,12 @@ pub enum ProjectileKind {
     /// Ghast fireball with its explosion power.
     Fireball { power: u8 },
     SmallFireball,
+    BreezeWindCharge,
+    DragonFireball,
+    LlamaSpit,
+    /// Whom it follows, which way it goes (-1 for none), for how many more steps, and how fast
+    /// it wants to.
+    ShulkerBullet { target: i32, dir: i8, steps: i16, d: [f64; 3] },
 }
 
 impl ProjectileKind {
@@ -643,6 +677,10 @@ impl ProjectileKind {
             ProjectileKind::Potion { lingering: true } => "lingering_potion",
             ProjectileKind::Fireball { .. } => "fireball",
             ProjectileKind::SmallFireball => "small_fireball",
+            ProjectileKind::BreezeWindCharge => "breeze_wind_charge",
+            ProjectileKind::DragonFireball => "dragon_fireball",
+            ProjectileKind::LlamaSpit => "llama_spit",
+            ProjectileKind::ShulkerBullet { .. } => "shulker_bullet",
         }
     }
 
@@ -657,6 +695,17 @@ impl ProjectileKind {
             self,
             ProjectileKind::EnderPearl | ProjectileKind::Snowball | ProjectileKind::Egg | ProjectileKind::ExperienceBottle | ProjectileKind::Potion { .. }
         )
+    }
+
+    /// `AbstractHurtingProjectile`: they fly by themselves.
+    pub fn flies(&self) -> bool {
+        use ProjectileKind::*;
+        matches!(self, WindCharge | BreezeWindCharge | WitherSkull { .. } | Fireball { .. } | SmallFireball | DragonFireball)
+    }
+
+    /// `accelerationPower`
+    pub fn power(&self) -> f64 {
+        if self.flies() && !matches!(self, ProjectileKind::WindCharge | ProjectileKind::BreezeWindCharge) { 0.1 } else { 0.0 }
     }
 
     /// Kind + base damage for a summoned entity type name.
@@ -681,6 +730,10 @@ impl ProjectileKind {
             "wither_skull" => (ProjectileKind::WitherSkull { blue: false }, 8.0),
             "fireball" => (ProjectileKind::Fireball { power: 1 }, 6.0),
             "small_fireball" => (ProjectileKind::SmallFireball, 5.0),
+            "breeze_wind_charge" => (ProjectileKind::BreezeWindCharge, 0.0),
+            "dragon_fireball" => (ProjectileKind::DragonFireball, 0.0),
+            "llama_spit" => (ProjectileKind::LlamaSpit, 0.0),
+            "shulker_bullet" => (ProjectileKind::ShulkerBullet { target: -1, dir: -1, steps: 0, d: [0.0; 3] }, 0.0),
             _ => return None,
         })
     }
@@ -726,6 +779,12 @@ pub struct ArrowProjectile {
     pub item: ItemStack,
     /// Entities already pierced.
     pub hit_ids: Vec<i32>,
+    /// `accelerationPower`
+    pub power: f64,
+    pub yaw: f32,
+    pub pitch: f32,
+    /// `lastDeflectedBy`
+    pub turned_by: i32,
 }
 
 impl ArrowProjectile {
@@ -740,6 +799,7 @@ impl ArrowProjectile {
     }
 
     pub fn new(dimension: Dimension, kind: ProjectileKind, pos: [f64; 3], vel: [f64; 3], damage: f32) -> Self {
+        let (yaw, pitch) = Self::angles(vel);
         ArrowProjectile {
             no_gravity: false,
             entity_id: 0,
@@ -768,21 +828,53 @@ impl ArrowProjectile {
             weapon: ItemStack::EMPTY,
             item: ItemStack::EMPTY,
             hit_ids: Vec::new(),
+            power: kind.power(),
+            yaw,
+            pitch,
+            turned_by: -1,
         }
+    }
+
+    /// Which way something with this motion points (`Projectile.shoot`)
+    pub fn angles(v: [f64; 3]) -> (f32, f32) {
+        let h = (v[0] * v[0] + v[2] * v[2]).sqrt();
+        let deg = |a: f64| (a * 180.0 / std::f32::consts::PI as f64) as f32;
+        (deg(crate::mob::atan2(v[0], v[2])), deg(crate::mob::atan2(v[1], h)))
+    }
+
+    /// `updateRotation` and `ProjectileUtil.rotateTowardsMovement`: turn towards the way `v` goes.
+    pub fn turns(&mut self, v: [f64; 3]) {
+        // lerpRotation
+        let near = |from: f32, to: f32, k: f32| {
+            let from = from + ((to - from) / 360.0 + 0.5).floor() * 360.0;
+            from + k * (to - from)
+        };
+        let by = match self.kind {
+            ProjectileKind::ShulkerBullet { .. } => 0.5,
+            k if k.flies() => 0.2,
+            _ => {
+                let v = if self.no_physics { [-v[0], v[1], -v[2]] } else { v };
+                let (yaw, pitch) = Self::angles(v);
+                (self.yaw, self.pitch) = (near(self.yaw, yaw, 0.2), near(self.pitch, pitch, 0.2));
+                return;
+            }
+        };
+        if v == [0.0; 3] {
+            return;
+        }
+        let h = (v[0] * v[0] + v[2] * v[2]).sqrt();
+        let deg = |a: f64| (a * 180.0 / std::f32::consts::PI as f64) as f32;
+        let (yaw, pitch) = (deg(crate::mob::atan2(v[2], v[0])) + 90.0, deg(crate::mob::atan2(h, v[1])) - 90.0);
+        let whole = |mut from: f32, to: f32| {
+            while to - from < -180.0 {
+                from -= 360.0;
+            }
+            while to - from >= 180.0 {
+                from += 360.0;
+            }
+            from + by * (to - from)
+        };
+        (self.yaw, self.pitch) = (whole(self.yaw, yaw), whole(self.pitch, pitch));
     }
 }
 
-/// Persistent AoE status-effect cloud (Lingering Potions & Ender Dragon Breath!).
-pub struct AreaEffectCloud {
-    pub entity_id: i32,
-    pub uuid: Uuid,
-    pub dimension: Dimension,
-    pub x: f64,
-    pub y: f64,
-    pub z: f64,
-    pub radius: f64,
-    pub effect_id: u8,
-    pub amplifier: u8,
-    pub effect_duration: i32,
-    pub ticks_left: u16,
-}

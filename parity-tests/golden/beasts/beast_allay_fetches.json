@@ -1,0 +1,28 @@
+{
+  "category": "beasts",
+  "checks": {
+    "bag": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.allay, [{id: \"minecraft:stone\", count: 3}])"
+    },
+    "leaves": {
+      "kind": "exact",
+      "value": 1
+    },
+    "takes": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "98112de7e82881054c86631b9e11b0353017f2e4cfeeb12aa1e29dbb752802cf",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.484803+00:00",
+  "scenario_id": "beast_allay_fetches",
+  "scenario_sha256": "c762517b72e6b13629afff1888aa45962bf2c291c1d0c18ec6f732f2e1a7b9a5",
+  "schema_version": 1
+}

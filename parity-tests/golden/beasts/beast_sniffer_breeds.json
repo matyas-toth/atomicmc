@@ -1,0 +1,32 @@
+{
+  "category": "beasts",
+  "checks": {
+    "child": {
+      "kind": "exact",
+      "value": true
+    },
+    "item": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(block.minecraft.sniffer_egg, \"minecraft:sniffer_egg\")"
+    },
+    "there": {
+      "kind": "exact",
+      "value": [
+        2,
+        1,
+        true
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "9432f1b91526374aec89e5564d05dcf7ab2cf46873a04c72e7f86fdd6e707a98",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.435181+00:00",
+  "scenario_id": "beast_sniffer_breeds",
+  "scenario_sha256": "7de757481318605b5692eb2841bb9620fc4f458d6cb83a1947c5b668aaa9a632",
+  "schema_version": 1
+}

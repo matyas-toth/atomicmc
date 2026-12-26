@@ -28,6 +28,9 @@ fn update_tag(g: &TenantInner, dim: Dimension, pos: BlockPos, state: u16) -> Opt
         "suspicious_sand" | "suspicious_gravel" => Some(&["item"]),
         "campfire" | "soul_campfire" => Some(&["Items"]),
         "decorated_pot" => Some(&["sherds"]),
+        "trial_spawner" if atomic_data::block_state::get_property(state, "trial_spawner_state") == Some("active") => {
+            Some(&["spawn_data", "next_mob_spawns_at"])
+        }
         "trial_spawner" => Some(&["spawn_data"]),
         "vault" => Some(&["shared_data"]),
         _ => return None,

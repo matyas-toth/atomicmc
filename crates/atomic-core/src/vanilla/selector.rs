@@ -22,7 +22,6 @@ pub enum EntityKind {
     XpOrb,
     FallingBlock,
     Projectile,
-    Cloud,
     Generic,
 }
 
@@ -384,26 +383,6 @@ impl TenantInner {
                 alive: true,
                 tags: Vec::new(),
                 display_key: None,
-            });
-        }
-        for c in &self.area_clouds {
-            out.push(EntityView {
-                kind: EntityKind::Cloud,
-                eid: c.entity_id,
-                uuid: c.uuid,
-                type_name: "area_effect_cloud",
-                dim: c.dimension,
-                pos: (c.x, c.y, c.z),
-                width: 6.0,
-                height: 0.5,
-                name: None,
-                gamemode: None,
-                xp_level: None,
-                alive: true,
-                tags: Vec::new(),
-                display_key: None,
-                affix: None,
-                styled: None,
             });
         }
         if !self.extras.is_empty() || !self.generic_entities.is_empty() {

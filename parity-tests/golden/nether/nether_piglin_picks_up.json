@@ -1,0 +1,104 @@
+{
+  "category": "nether",
+  "checks": {
+    "block": {
+      "kind": "exact",
+      "value": [
+        "{offhand: {id: \"minecraft:gold_block\", count: 1}})",
+        "[])",
+        1
+      ]
+    },
+    "clock": {
+      "kind": "exact",
+      "value": [
+        "{offhand: {id: \"minecraft:clock\", count: 1}})",
+        "[])",
+        0
+      ]
+    },
+    "crossbow": {
+      "kind": "exact",
+      "value": [
+        "{mainhand: {id: \"minecraft:crossbow\", count: 1}})",
+        "[])",
+        0
+      ]
+    },
+    "dirt": {
+      "kind": "exact",
+      "value": [
+        "{mainhand: {id: \"minecraft:dirt\", count: 1}})",
+        "[])",
+        1
+      ]
+    },
+    "helmet": {
+      "kind": "exact",
+      "value": [
+        "{offhand: {id: \"minecraft:golden_helmet\", count: 1}})",
+        "[])",
+        0
+      ]
+    },
+    "iron_helmet": {
+      "kind": "exact",
+      "value": [
+        "{head: {id: \"minecraft:golden_helmet\", count: 1}})",
+        "[])",
+        1
+      ]
+    },
+    "nuggets": {
+      "kind": "exact",
+      "value": [
+        "arguments.nbtpath.nothing_found(equipment)",
+        "[])",
+        1
+      ]
+    },
+    "pork": {
+      "kind": "exact",
+      "value": [
+        "arguments.nbtpath.nothing_found(equipment)",
+        "[])",
+        1
+      ]
+    },
+    "stone_sword": {
+      "kind": "exact",
+      "value": [
+        "{mainhand: {id: \"minecraft:golden_sword\", count: 1}})",
+        "[])",
+        1
+      ]
+    },
+    "sword": {
+      "kind": "exact",
+      "value": [
+        "{mainhand: {id: \"minecraft:stone_sword\", count: 1}, offhand: {id: \"minecraft:golden_sword\", count: 1}})",
+        "[])",
+        0
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "torch": {
+      "kind": "exact",
+      "value": [
+        "arguments.nbtpath.nothing_found(equipment)",
+        "[])",
+        1
+      ]
+    }
+  },
+  "content_sha256": "85b162a00c7dbba8f8e8f2807d98afbc35f3b3bee35346e44f8d3e4e9c6129a7",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.501628+00:00",
+  "scenario_id": "nether_piglin_picks_up",
+  "scenario_sha256": "13945720a6e82fb26e5d142ae3c670a7196499a5848474d5bd6601fb7893522d",
+  "schema_version": 1
+}

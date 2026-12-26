@@ -1,0 +1,40 @@
+{
+  "category": "sculk",
+  "checks": {
+    "data": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, -1, {z: -1, id: \"minecraft:sculk_sensor\", listener: {selector: {tick: -1L}, event_delay: 0}, y: 120, x: 160, last_vibration_frequency: 0, components: {}})"
+      ]
+    },
+    "line": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          "inactive",
+          "0"
+        ]
+      ]
+    },
+    "particles": {
+      "kind": "exact",
+      "value": []
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "3ad145fffd8a98f3527cc5883f625e774b1ec7e390ddcb99c7b93a90ed28c73c",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T05:29:18.644682+00:00",
+  "scenario_id": "sculk_behind_wool",
+  "scenario_sha256": "abbdb296606431b8d0442a3fc0aae5dfed9214e5189a3e00ea0570165f344f8b",
+  "schema_version": 1
+}

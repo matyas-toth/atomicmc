@@ -1,0 +1,446 @@
+{
+  "category": "sculk",
+  "checks": {
+    "anchor": {
+      "kind": "exact",
+      "value": [
+        "11",
+        "6",
+        "block.respawn_anchor.charge",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "armor_stand": {
+      "kind": "exact",
+      "value": [
+        "14",
+        "6",
+        "block.sculk_sensor.clicking",
+        "entity.armor_stand.place"
+      ]
+    },
+    "barrel": {
+      "kind": "exact",
+      "value": [
+        "10",
+        "6",
+        "block.barrel.open",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "bell": {
+      "kind": "exact",
+      "value": [
+        "11",
+        "6",
+        "block.bell.use",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "berries": {
+      "kind": "exact",
+      "value": [
+        "11",
+        "6",
+        "block.sculk_sensor.clicking",
+        "block.sweet_berry_bush.pick_berries"
+      ]
+    },
+    "bone_meal": {
+      "kind": "exact",
+      "value": [
+        "3",
+        "10",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "button": {
+      "kind": "exact",
+      "value": [
+        "10",
+        "6",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "cake": {
+      "kind": "exact",
+      "value": [
+        "0",
+        "0"
+      ]
+    },
+    "campfire": {
+      "kind": "exact",
+      "value": [
+        "11",
+        "6",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "campfire_out": {
+      "kind": "exact",
+      "value": [
+        "11",
+        "6",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "candle": {
+      "kind": "exact",
+      "value": [
+        "11",
+        "6",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "candle_out": {
+      "kind": "exact",
+      "value": [
+        "11",
+        "6",
+        "block.candle.extinguish",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "carpet": {
+      "kind": "exact",
+      "value": [
+        "0",
+        "0"
+      ]
+    },
+    "cauldron_bottle": {
+      "kind": "exact",
+      "value": [
+        "12",
+        "6",
+        "block.sculk_sensor.clicking",
+        "item.bottle.fill"
+      ]
+    },
+    "cauldron_empty": {
+      "kind": "exact",
+      "value": [
+        "12",
+        "6",
+        "block.sculk_sensor.clicking",
+        "item.bucket.fill"
+      ]
+    },
+    "cauldron_fill": {
+      "kind": "exact",
+      "value": [
+        "13",
+        "6",
+        "block.sculk_sensor.clicking",
+        "item.bucket.empty"
+      ]
+    },
+    "chest": {
+      "kind": "exact",
+      "value": [
+        "10",
+        "6",
+        "block.chest.open",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "composter": {
+      "kind": "exact",
+      "value": [
+        "11",
+        "6",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "crystal": {
+      "kind": "exact",
+      "value": [
+        "14",
+        "6",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "daylight": {
+      "kind": "exact",
+      "value": [
+        "11",
+        "6",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "door": {
+      "kind": "exact",
+      "value": [
+        "10",
+        "6",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "egg": {
+      "kind": "exact",
+      "value": [
+        "14",
+        "6",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "fire": {
+      "kind": "exact",
+      "value": [
+        "13",
+        "6",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "fire_charge": {
+      "kind": "exact",
+      "value": [
+        "13",
+        "6",
+        "block.sculk_sensor.clicking",
+        "item.firecharge.use"
+      ]
+    },
+    "flower_out": {
+      "kind": "exact",
+      "value": [
+        "11",
+        "6",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "flower_pot": {
+      "kind": "exact",
+      "value": [
+        "11",
+        "6",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "frame": {
+      "kind": "exact",
+      "value": [
+        "14",
+        "6",
+        "block.sculk_sensor.clicking",
+        "entity.item_frame.place"
+      ]
+    },
+    "gate": {
+      "kind": "exact",
+      "value": [
+        "10",
+        "6",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "honey": {
+      "kind": "exact",
+      "value": [
+        "6",
+        "6",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "honey_bottle": {
+      "kind": "exact",
+      "value": [
+        "12",
+        "6",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "jukebox": {
+      "kind": "exact",
+      "value": [
+        "11",
+        "6",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "lectern": {
+      "kind": "exact",
+      "value": [
+        "11",
+        "6",
+        "block.sculk_sensor.clicking",
+        "item.book.put"
+      ]
+    },
+    "lever_off": {
+      "kind": "exact",
+      "value": [
+        "9",
+        "6",
+        "block.lever.click",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "lever_on": {
+      "kind": "exact",
+      "value": [
+        "10",
+        "6",
+        "block.lever.click",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "minecart": {
+      "kind": "exact",
+      "value": [
+        "14",
+        "6",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "note": {
+      "kind": "exact",
+      "value": [
+        "10",
+        "6",
+        "block.note_block.basedrum",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "nothing": {
+      "kind": "exact",
+      "value": [
+        "0",
+        "0"
+      ]
+    },
+    "painting": {
+      "kind": "exact",
+      "value": [
+        "14",
+        "8",
+        "block.sculk_sensor.clicking",
+        "entity.painting.place"
+      ]
+    },
+    "path": {
+      "kind": "exact",
+      "value": [
+        "11",
+        "6",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "pot": {
+      "kind": "exact",
+      "value": [
+        "11",
+        "6",
+        "block.decorated_pot.insert",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "pot_full": {
+      "kind": "exact",
+      "value": [
+        "11",
+        "6",
+        "block.decorated_pot.insert_fail",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "pumpkin": {
+      "kind": "exact",
+      "value": [
+        "6",
+        "6",
+        "block.pumpkin.carve",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "repeater": {
+      "kind": "exact",
+      "value": [
+        "0",
+        "0"
+      ]
+    },
+    "sign": {
+      "kind": "exact",
+      "value": [
+        "11",
+        "6",
+        "block.sculk_sensor.clicking",
+        "item.dye.use"
+      ]
+    },
+    "stone": {
+      "kind": "exact",
+      "value": [
+        "13",
+        "6",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "strip": {
+      "kind": "exact",
+      "value": [
+        "11",
+        "6",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "till": {
+      "kind": "exact",
+      "value": [
+        "11",
+        "6",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "trapdoor": {
+      "kind": "exact",
+      "value": [
+        "9",
+        "6",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "vines": {
+      "kind": "exact",
+      "value": [
+        "0",
+        "0"
+      ]
+    },
+    "wax": {
+      "kind": "exact",
+      "value": [
+        "11",
+        "6",
+        "block.sculk_sensor.clicking"
+      ]
+    },
+    "wool": {
+      "kind": "exact",
+      "value": [
+        "0",
+        "0"
+      ]
+    },
+    "workbench": {
+      "kind": "exact",
+      "value": [
+        "0",
+        "0"
+      ]
+    }
+  },
+  "content_sha256": "e4dd4dc389f3b4eae91357ce4a819adcbe1e19c424090c084f31b5cfe897ed46",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T07:07:27.864229+00:00",
+  "scenario_id": "sculk_hears_blocks",
+  "scenario_sha256": "9207a82754d082043077c8d2741626cecc1bf6ca51fc2fbcbea08ff693ee0e62",
+  "schema_version": 1
+}

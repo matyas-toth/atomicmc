@@ -1,0 +1,26 @@
+{
+  "category": "nether",
+  "checks": {
+    "away": {
+      "kind": "exact",
+      "value": true
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.piglin.retreat"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "d75d38828f97b4ad90bf1c59e6037a0c7f3dcb8f4becc9018b7c79b8d11e49ff",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.507516+00:00",
+  "scenario_id": "nether_piglin_baby_runs",
+  "scenario_sha256": "436508f2135b70ae513e9bd99ba0d9920563b31bfc0daff0c871c50b48daf9f0",
+  "schema_version": 1
+}

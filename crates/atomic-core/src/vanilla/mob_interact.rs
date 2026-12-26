@@ -1,10 +1,11 @@
 //! Using things on entities: `Player.interactOn`, `Mob.mobInteract` of every kind, item uses on
 //! living entities (`interactLivingEntity`), shearing and taming.
 
+use atomic_world::sculk::Event;
 use super::container::one;
 use super::drops::mob_who;
 use super::menus;
-use super::nbt::Compound;
+use super::nbt::{Compound, Tag};
 use crate::mob_ai::{MobExtra, VehicleKind, WorldMob};
 use crate::tenant::{TenantInner, TenantRuntime};
 use atomic_protocol::items::{item_name, ItemStack};
@@ -66,23 +67,12 @@ fn is_food(kind: &str, s: &ItemStack) -> bool {
 
 /// Slot of [`WorldMob::equipment`] an item goes into on its own, if this kind of mob may wear it.
 pub(crate) fn slot_for(kind: &str, s: &ItemStack) -> Option<usize> {
-    let e = &vdata::require("item_equip")[name(s)];
-    let slot = e[0].as_str()?;
-    if let Some(l) = e[2].as_array() {
-        if !l.iter().any(|v| v.as_str() == Some(kind)) {
-            return None;
-        }
-    }
-    super::equipment::SLOT_NAMES.iter().position(|n| *n == slot)
+    let e = super::traits::equippable(s)?;
+    e.kinds.as_ref().is_none_or(|l| l.iter().any(|k| k == kind)).then_some(e.slot)
 }
 
 fn nutrition(s: &ItemStack) -> f32 {
-    let d = atomic_data::item_def(s.item_id.max(0) as u16);
-    if d.flags & atomic_data::item_flags::FOOD != 0 {
-        d.food_nutrition as f32
-    } else {
-        1.0
-    }
+    super::traits::food(s).map_or(1.0, |f| f.nutrition as f32)
 }
 
 fn horse(kind: &str) -> bool {
@@ -205,7 +195,11 @@ impl TenantRuntime {
                 if r.consumes() {
                     r
                 } else {
-                    self.item_on_living(&mut u)
+                    let r = self.item_on_living(&mut u);
+                    if r.consumes() {
+                        u.g.entity_event(Event::EntityInteract, u.id, eid);
+                    }
+                    r
                 }
             }
         } else if let Some(e) = g.generic_entities.iter().find(|e| e.entity_id == pkt.entity_id && e.dimension == dim) {
@@ -265,6 +259,9 @@ impl TenantRuntime {
         if storage {
             let title = g.entity_view(id).map_or(Text::lit(""), |v| v.display_name());
             self.open_menu(g, eid, menus::Kind::Storage(vec![menus::Store::Vehicle(id)]), &title);
+            if kind != "hopper_minecart" {
+                self.anger_piglins(g, eid, false);
+            }
             return R::Success;
         }
         if !boat && kind == "minecart" && !sneaking && self.start_riding(g, eid, id, false) {
@@ -283,11 +280,13 @@ impl TenantRuntime {
         if name(&u.s) == "name_tag" {
             let r = self.item_on_living(u);
             if r.consumes() {
+                u.g.entity_event(Event::EntityInteract, u.id, u.eid);
                 return r;
             }
         }
         if let Some(k) = name(&u.s).strip_suffix("_spawn_egg") {
             if k == u.kind() && self.offspring_from_egg(u) {
+                u.g.entity_event(Event::EntityInteract, u.id, u.eid);
                 return R::Server;
             }
             if k == u.kind() {
@@ -311,6 +310,9 @@ impl TenantRuntime {
         let r = self.mob_interact(u);
         if r.consumes() && u.g.mobs.iter().any(|m| m.entity_id == u.id) && u.kind() == "hoglin" {
             u.mm().ext_mut().persistence_required = true;
+        }
+        if r.consumes() {
+            u.g.entity_event(Event::EntityInteract, u.id, u.eid);
         }
         r
     }
@@ -353,6 +355,9 @@ impl TenantRuntime {
             m.age = m.keep.as_ref().map_or(0, |k| k.forced_age);
         }
         m.is_baby = m.age < 0;
+        if old < 0 && !m.is_baby {
+            crate::mob::beasts::came_of_age(m);
+        }
     }
 
     /// `Animal.setInLove`
@@ -422,6 +427,7 @@ impl TenantRuntime {
         b.is_baby = true;
         if !m.is_hostile() || u.kind() == "hoglin" {
             b.age = -24000;
+            crate::mob::beasts::came_of_age(&mut b);
         }
         self.add_mob(u.g, b);
         self.use_up(u);
@@ -450,7 +456,7 @@ impl TenantRuntime {
             return R::Pass;
         }
         // Equippable.equipOnTarget: saddles and harnesses
-        if vdata::require("item_equip")[name(&u.s)][5].as_bool() == Some(true) {
+        if super::traits::equippable(&u.s).is_some_and(|e| e.on_mobs) {
             return self.equip_on(u);
         }
         R::Pass
@@ -493,18 +499,19 @@ impl TenantRuntime {
     }
 
     /// `LivingEntity.onEquipItem`
-    pub(crate) fn equip_sound(&self, g: &TenantInner, id: i32, slot: usize, s: &ItemStack) {
+    pub(crate) fn equip_sound(&self, g: &mut TenantInner, id: i32, slot: usize, s: &ItemStack) {
+        let equip = super::traits::equippable(s).map(|e| e.sound);
+        g.entity_event(if equip.is_some() { Event::Equip } else { Event::Unequip }, id, id);
         let Some(m) = g.mobs.iter().find(|m| m.entity_id == id) else { return };
-        if m.ext.as_ref().is_some_and(|e| e.silent) {
+        if m.ext.as_ref().is_some_and(|e| e.silent) || equip.is_none() {
             return;
         }
-        let equip = vdata::require("item_equip")[name(s)][1].as_str();
         // getEquipSound of the saddled ones
         let sound = match (slot, m.def().name) {
             (7, "camel") => "entity.camel.saddle",
             (7, "pig") => "entity.pig.saddle",
             (7, "strider") => "entity.strider.saddle",
-            _ => equip.unwrap_or("item.armor.equip_generic"),
+            _ => equip.as_deref().unwrap_or_default(),
         };
         let source = if m.is_hostile() { 5 } else { 6 };
         g.play_sound(m.dimension, (m.x, m.y, m.z), sound, source, 1.0, 1.0, None, self.compression());
@@ -522,9 +529,7 @@ impl TenantRuntime {
     fn shear_equipment(&self, u: &mut Use) -> bool {
         for slot in 0..8 {
             let s = u.m().worn(slot);
-            if s.is_empty() || vdata::require("item_equip")[name(&s)][3].as_bool() != Some(true) {
-                continue;
-            }
+            let Some(does) = super::traits::equippable(&s).filter(|e| e.shearable) else { continue };
             if let Some(e) = u.g.subject(u.id) {
                 // Paper has already moved the item into the world by then, so there is none to look at.
                 self.criterion_entity(u.g, u.eid, "player_sheared_equipment", &e, &ItemStack::EMPTY);
@@ -537,8 +542,7 @@ impl TenantRuntime {
             u.mm().wear(slot, ItemStack::EMPTY);
             u.mm().always_drop(slot);
             u.mm().ext_mut().persistence_required = true;
-            let sound = vdata::require("item_equip")[name(&s)][4].as_str().unwrap_or("item.shears.snip");
-            self.mob_voice(u, sound, 1.0, 1.0);
+            self.mob_voice(u, &does.shear_sound, 1.0, 1.0);
             let (at, o) = (u.at(), super::riding::seat_middle(u.m()));
             self.spawn_dropped_item_locked(u.g, u.dim(), s, at.0 + o[0], at.1 + o[1], at.2 + o[2]);
             return true;
@@ -589,7 +593,8 @@ impl TenantRuntime {
                 r
             }
             "cow" | "goat" if n == "bucket" && !u.m().is_baby => {
-                self.player_sound(u.g, u.eid, &format!("entity.{kind}.milk"), 7, 1.0, 1.0, true);
+                let loud = if crate::mob::beasts::screams(u.m()) { "screaming." } else { "" };
+                self.player_sound(u.g, u.eid, &format!("entity.{kind}.{loud}milk"), 7, 1.0, 1.0, true);
                 self.fill(u, item("milk_bucket"));
                 R::Success
             }
@@ -630,6 +635,9 @@ impl TenantRuntime {
                     self.brush_armadillo(u.g, u.id);
                     self.wear_down(u, 16);
                     return R::Success;
+                }
+                if crate::mob::beasts::scared(u.m()) {
+                    return R::Fail;
                 }
                 self.feed(u)
             }
@@ -698,6 +706,21 @@ impl TenantRuntime {
             "villager" | "wandering_trader" => self.use_villager(u.g, u.eid, u.id, u.hand),
             "allay" => {
                 let has = u.m().worn(0);
+                let dances = crate::mob::beasts::state(u.m()).is_some_and(|s| s.dancing);
+                let rested = !u.m().keep.as_ref().and_then(|k| k.nbt.as_ref()).and_then(|n| n.get("DuplicationCooldown")).and_then(Tag::as_f64).is_some_and(|v| v > 0.0);
+                if dances && rested && vdata::tag("item", "duplicates_allays").contains(&n) {
+                    let m = u.m();
+                    let mut b = WorldMob::new(self.alloc_entity_id(), uuid::Uuid::new_v4(), m.entity_type_id, m.dimension, m.x, m.y, m.z);
+                    b.ext_mut().persistence_required = true;
+                    for m in [&mut b, u.mm()] {
+                        m.keep_mut().nbt.get_or_insert_with(Default::default).put("DuplicationCooldown", Tag::Long(6000));
+                    }
+                    self.add_mob(u.g, b);
+                    self.mob_event(u, 18);
+                    u.g.play_sound(u.dim(), u.at(), "block.amethyst_block.chime", 6, 2.0, 1.0, Some(u.eid), self.compression());
+                    self.use_up(u);
+                    return R::Success;
+                }
                 if has.is_empty() && !u.s.is_empty() {
                     let s = one(&u.s);
                     let who = u.g.players.get(&u.eid).map(|p| p.uuid);
@@ -717,6 +740,15 @@ impl TenantRuntime {
                         w.write_u8(0);
                     });
                     u.g.to_watchers(u.id, wave);
+                    let bag = crate::mob::beasts::empty_bag(u.mm());
+                    if !bag.is_empty() {
+                        let (at, eye) = (u.at(), crate::mob::dims(u.m()).2);
+                        self.spawn_dropped_item_locked(u.g, u.dim(), bag, at.0, at.1 + eye - 0.3f32 as f64, at.2);
+                        if let Some(i) = u.g.dropped_items.last_mut() {
+                            // BehaviorUtils.throwItem to where it is itself
+                            (i.vx, i.vy, i.vz) = (0.0, 0.0, 0.0);
+                        }
+                    }
                     let left = u.g.players.get_mut(&u.eid).map_or(0, |p| p.inventory.add_stack(has));
                     let _ = left;
                     return R::Success;
@@ -735,21 +767,11 @@ impl TenantRuntime {
                 }
             }
             "piglin" => {
-                let busy = u.m().keep.as_ref().is_some_and(|k| k.admiring > 0);
-                if n != "gold_ingot" || u.m().is_baby || busy {
+                let s = one(&u.s);
+                if !self.offer_gold(u.g, u.id, s) {
                     return R::Pass;
                 }
-                let old = u.m().worn(1);
-                if !old.is_empty() {
-                    let at = u.at();
-                    self.spawn_dropped_item_locked(u.g, u.dim(), old, at.0, at.1, at.2);
-                }
-                let s = one(&u.s);
                 self.use_up(u);
-                u.mm().wear(1, s);
-                u.mm().always_drop(1);
-                u.mm().keep_mut().admiring = 119;
-                stand_still(u.mm());
                 R::Success
             }
             "happy_ghast" => {
@@ -913,7 +935,7 @@ impl TenantRuntime {
             if r.died {
                 let now = u.g.meta.world_age as u64;
                 let interner = self.interner.clone();
-                self.kill_mob_locked(u.g, i, Some(u.eid), 0, now, &interner);
+                self.kill_mob_locked(u.g, i, Some(u.eid), now, &interner);
             }
             return R::Success;
         }
@@ -1218,7 +1240,7 @@ impl TenantRuntime {
     }
 
     /// `Shearable.shear`; `source` is the category of its sound.
-    pub(crate) fn shear(&self, g: &mut TenantInner, id: i32, source: i32, tool: ItemStack, _by: Option<i32>) {
+    pub(crate) fn shear(&self, g: &mut TenantInner, id: i32, source: i32, tool: ItemStack, by: Option<i32>) {
         let Some(i) = g.mobs.iter().position(|m| m.entity_id == id) else { return };
         let m = &g.mobs[i];
         let kind = m.def().name;
@@ -1227,6 +1249,10 @@ impl TenantRuntime {
         let pos = BlockPos::new(at.0.floor() as i32, at.1.floor() as i32, at.2.floor() as i32);
         let drops = self.roll_at(g, &format!("shearing/{kind}"), dim, pos, mob_who(m), tool);
         g.play_sound_of(id, dim, at, &format!("entity.{kind}.shear"), source, 1.0, 1.0, self.compression());
+        if source == 7 {
+            // Dispensers have it at the block.
+            g.entity_event(Event::Shear, id, by.unwrap_or(-1));
+        }
         match kind {
             "sheep" => g.mobs[i].extra = MobExtra::Sheep { sheared: true },
             "mooshroom" => {
@@ -1281,19 +1307,11 @@ impl TenantRuntime {
     /// Timers of things players started: piglins looking at gold, villagers being cured.
     pub(crate) fn tick_kept(&self, g: &mut TenantInner, id: i32) {
         let Some(i) = g.mobs.iter().position(|m| m.entity_id == id) else { return };
-        let idle = g.mobs[i].no_ai();
         let Some(k) = g.mobs[i].keep.as_mut() else { return };
         if k.mouth > 0 {
             k.mouth = if k.mouth >= 30 { 0 } else { k.mouth + 1 };
         }
         k.rears = k.rears.saturating_sub(1);
-        if k.admiring > 0 && !idle {
-            k.admiring -= 1;
-            if k.admiring == 0 {
-                self.barter(g, i);
-            }
-            return;
-        }
         if k.converting <= 0 {
             return;
         }
@@ -1353,38 +1371,6 @@ impl TenantRuntime {
         }
     }
 
-    /// `PiglinAi.stopHoldingOffHandItem` after admiring gold.
-    fn barter(&self, g: &mut TenantInner, i: usize) {
-        let m = &mut g.mobs[i];
-        let held = m.worn(1);
-        m.wear(1, ItemStack::EMPTY);
-        if name(&held) != "gold_ingot" {
-            return;
-        }
-        let m = &g.mobs[i];
-        let (dim, at, eye) = (m.dimension, [m.x, m.y, m.z], crate::mob::dims(m).2);
-        let pos = BlockPos::new(at[0].floor() as i32, at[1].floor() as i32, at[2].floor() as i32);
-        let items = self.roll_at(g, "gameplay/piglin_bartering", dim, pos, mob_who(m), ItemStack::EMPTY);
-        let near = g
-            .players
-            .values()
-            .filter(|p| p.dimension == dim && p.gamemode != 3)
-            .map(|p| ([p.x, p.y, p.z], (p.x - at[0]).powi(2) + (p.y - at[1]).powi(2) + (p.z - at[2]).powi(2)))
-            .filter(|p| p.1 < 256.0)
-            .min_by(|a, b| a.1.total_cmp(&b.1))
-            .map(|p| p.0);
-        // BehaviorUtils.throwItem
-        for s in items {
-            let to = near.unwrap_or([at[0], at[1], at[2] + 1.0]);
-            let y = at[1] + eye - 0.3f32 as f64;
-            let d = [to[0] - at[0], to[1] + 1.0 - at[1], to[2] - at[2]];
-            let l = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt().max(1.0e-4);
-            self.spawn_dropped_item_locked(g, dim, s, at[0], y, at[2]);
-            if let Some(e) = g.dropped_items.last_mut() {
-                (e.vx, e.vy, e.vz) = (d[0] / l * 0.3, d[1] / l * 0.3, d[2] / l * 0.3);
-            }
-        }
-    }
 }
 
 /// `SuspiciousEffectHolder` of flowers

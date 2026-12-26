@@ -1,0 +1,28 @@
+{
+  "category": "beasts",
+  "checks": {
+    "calms_down": {
+      "kind": "exact",
+      "value": false
+    },
+    "health": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.frog, 7.0f)"
+    },
+    "panics": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "ad9082e755f86c8082cc18615cc83e2da9e225b9e0bd076c9c74122e44a26d32",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.429180+00:00",
+  "scenario_id": "beast_frog_panics",
+  "scenario_sha256": "705ecec8731f8657b1e332b692011aec6d5e24740f803010cbc388e4b80515ce",
+  "schema_version": 1
+}

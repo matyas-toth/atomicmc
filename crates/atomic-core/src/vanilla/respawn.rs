@@ -104,7 +104,7 @@ pub(crate) fn leave_bed(w: &TenantWorld, p: BlockPos, st: u16, yaw: f32, size: (
 }
 
 /// `EntityType.isBlockDangerous` for players.
-fn dangerous(st: u16) -> bool {
+pub(crate) fn dangerous(st: u16) -> bool {
     tagged(st, "fire")
         || atomic_data::state_bits::fluid_kind(st) == 2
         || matches!(name_of(st), "magma_block" | "lava_cauldron" | "wither_rose" | "sweet_berry_bush" | "cactus" | "powder_snow")
@@ -508,7 +508,7 @@ impl TenantRuntime {
             let (dx, dy, dz) = (bed.x as f64 + 0.5 - p[0], bed.y as f64 - p[1], bed.z as f64 + 0.5 - p[2]);
             let len = (dx * dx + dy * dy + dz * dz).sqrt();
             let (dx, dz) = if len < 1.0e-5 { (0.0, 0.0) } else { (dx / len, dz / len) };
-            to = Some((p, wrap_degrees(dz.atan2(dx).to_degrees() - 90.0) as f32));
+            to = Some((p, wrap_degrees(crate::mob::atan2(dz, dx).to_degrees() - 90.0) as f32));
         }
         if let Some(p) = g.players.get_mut(&eid) {
             if let Some((at, yaw)) = to {
@@ -538,7 +538,7 @@ impl TenantRuntime {
             let toward = |p: [f64; 3]| {
                 // RespawnPosAngle.of: looking at the block
                 let (dx, dz) = (pos.x as f64 + 0.5 - p[0], pos.z as f64 + 0.5 - p[2]);
-                wrap_degrees(dz.atan2(dx).to_degrees() - 90.0) as f32
+                wrap_degrees(crate::mob::atan2(dz, dx).to_degrees() - 90.0) as f32
             };
             if is_instance(st, C::RespawnAnchorBlock) && (c.forced || charges > 0) && dim == Dimension::TheNether {
                 if let Some(p) = anchor_stand_up(w, pos) {
@@ -610,6 +610,7 @@ impl TenantRuntime {
         (p.yaw, p.pitch) = (yaw, 0.0);
         p.pose = 0;
         p.is_gliding = false;
+        p.item_cooldowns.clear();
         p.sleep = Sleep::default();
         p.client_wait = CLIENT_LOAD_TIMEOUT;
         p.center_chunk = center;

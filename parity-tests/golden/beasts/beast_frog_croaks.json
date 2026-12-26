@@ -1,0 +1,20 @@
+{
+  "category": "beasts",
+  "checks": {
+    "croaks": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "7b4cfee038585be4fc317c2412d23cb7908f4702496c4aba4152757327f718b0",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.480052+00:00",
+  "scenario_id": "beast_frog_croaks",
+  "scenario_sha256": "9944c6b64ae3a67d89ad96bf91e17027a41ace13e187063deac8197468f3974d",
+  "schema_version": 1
+}

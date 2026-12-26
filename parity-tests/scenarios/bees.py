@@ -122,8 +122,9 @@ def _taking_honey(ctx: ScenarioContext) -> None:
         at = _hive(y, f"{_in(10)},{_in(20)}", honey=5)
         _use(ctx, y, at, item)
         y.check(f"{item}_bees", [_inside(y, at), y.count("bee"), _honey(y, at)])
-        y.check(f"{item}_angry", y.until(lambda: _angry(y), 60, 5))
+        # Before anybody picks it up
         y.check(f"{item}_comb", y.count("item"))
+        y.check(f"{item}_angry", y.until(lambda: _angry(y), 60, 5))
         y.check(f"{item}_held", y.get("SelectedItem", ME))
         y.check(f"{item}_sounds", _sounds(ctx, start, "beehive", "bottle"))
         y.ask("kill @e[type=!player]")

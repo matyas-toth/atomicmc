@@ -1,0 +1,55 @@
+{
+  "category": "lying",
+  "checks": {
+    "anyone": {
+      "kind": "exact",
+      "value": [
+        0,
+        0
+      ]
+    },
+    "mine": {
+      "kind": "exact",
+      "value": [
+        0,
+        0
+      ]
+    },
+    "never": {
+      "kind": "exact",
+      "value": [
+        1,
+        1
+      ]
+    },
+    "not_mine": {
+      "kind": "exact",
+      "value": [
+        1,
+        1
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "uuid": {
+      "kind": "exact",
+      "value": true
+    },
+    "waits": {
+      "kind": "exact",
+      "value": [
+        1,
+        0
+      ]
+    }
+  },
+  "content_sha256": "c957612373eeb2789f9e7787c4f131a91f049bac5bebe871b3e6e233f5a27964",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.497868+00:00",
+  "scenario_id": "lying_who_may",
+  "scenario_sha256": "4f6e97ab8a001d0070d38824948e9816ca9fd4f7198dc7bb4c4aaf9aa43ba652",
+  "schema_version": 1
+}

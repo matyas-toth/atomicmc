@@ -129,6 +129,8 @@ pub enum Pred {
     Unrolled,
     NoCreative,
     GuardianRange,
+    /// Not far along the way a shulker opens
+    ShellReach,
 }
 
 #[derive(Debug, Clone)]
@@ -448,6 +450,12 @@ impl Cx<'_> {
             Pred::Wild => ent_owner(self, e.id).is_none(),
             Pred::Unrolled => true,
             Pred::NoCreative => e.vulnerable_player(),
+            Pred::ShellReach => {
+                let b = self.bb();
+                let k = super::shulkers::holds(self.m()).axis() as usize;
+                let e = e.bb();
+                e.min[k] < b.max[k] + 4.0 && e.max[k] > b.min[k] - 4.0
+            }
             Pred::GuardianRange => self.dist2_to(e) > 9.0,
         }
     }
@@ -456,8 +464,8 @@ impl Cx<'_> {
     pub fn angry_at(&self, e: &Ent) -> bool {
         e.alive
             && e.vulnerable_player()
-            && self.m().anger_ticks > 0
-            && (self.m().anger_target == Some(e.id) || e.player && self.g.gamerules.get_bool(rule::UNIVERSAL_ANGER))
+            && (self.m().anger_target == Some(e.id)
+                || e.player && self.m().anger_ticks > 0 && super::angry::angry_at(self.m()).is_none() && self.g.gamerules.get_bool(rule::UNIVERSAL_ANGER))
     }
 
     /// Mobs of a class within a box around this mob.
@@ -471,7 +479,7 @@ impl Cx<'_> {
         out
     }
 
-    fn holds(&self, e: &Ent, t: Tempt) -> bool {
+    pub fn holds(&self, e: &Ent, t: Tempt) -> bool {
         self.g.players.get(&e.id).is_some_and(|p| t.is(p.inventory.hotbar_slot(p.held_slot).item_id) || t.is(p.inventory.slots[45].item_id))
     }
 
@@ -803,7 +811,10 @@ impl Cx<'_> {
                 let Some((by, t)) = self.hurt_memory(o).1 else { return false };
                 self.owner_fight(by, t, at, found, o)
             }
-            Goal::DefendVillage { .. } => false,
+            Goal::DefendVillage { found } => super::golem::culprit(self).is_some_and(|p| {
+                *found = p;
+                true
+            }),
             Goal::ResetAnger { at, .. } => {
                 self.g.gamerules.get_bool(rule::UNIVERSAL_ANGER)
                     && self.m().last_hurt_by.is_some_and(|(id, t)| t > *at && self.g.players.contains_key(&id))
@@ -899,11 +910,10 @@ impl Cx<'_> {
                 let found = *found;
                 self.keep_target(unseen, 300, true, found)
             }
-            Goal::OwnerHurtBy { found, .. } | Goal::OwnerHurt { found, .. } => {
+            Goal::OwnerHurtBy { found, .. } | Goal::OwnerHurt { found, .. } | Goal::DefendVillage { found } => {
                 let found = *found;
                 self.keep_target(&mut 0, 60, false, found)
             }
-            Goal::DefendVillage { .. } => false,
             Goal::Special(g) => super::special::continues(self, g, every),
             _ => self.goal_can_use(s),
         }
@@ -1015,7 +1025,6 @@ impl Cx<'_> {
                 let Some((id, t)) = self.m().last_hurt_by else { return };
                 (*at, *unseen, *found) = (t, 0, id);
                 self.set_target(Some(id));
-                super::special::provoked(self, id);
                 if *alert {
                     let ignore = *ignore_alert;
                     self.alert_others(id, ignore);
@@ -1024,10 +1033,9 @@ impl Cx<'_> {
             Goal::OwnerHurtBy { found, .. } | Goal::OwnerHurt { found, .. } | Goal::DefendVillage { found } => {
                 self.set_target(Some(*found));
             }
-            Goal::ResetAnger { at, .. } => {
+            Goal::ResetAnger { at, alert } => {
                 *at = self.now;
-                self.mm().anger_target = None;
-                self.set_target(None);
+                super::angry::refresh(self, *alert);
             }
             Goal::Special(g) => super::special::start(self, g, every),
             _ => {}
@@ -1062,10 +1070,6 @@ impl Cx<'_> {
             let m = &mut self.g.mobs[i];
             if let Some(a) = m.ai.as_mut().filter(|a| a.target.is_none()) {
                 a.target = Some(target);
-            }
-            if m.is_neutral() {
-                m.anger_target = Some(target);
-                m.anger_ticks = m.anger_ticks.max(400);
             }
         }
     }
@@ -1303,10 +1307,10 @@ impl Cx<'_> {
                         *state = 1;
                     }
                     1 => {
-                        let a = self.aim();
-                        a.using += 1;
-                        if a.using > 25 {
-                            a.using = 0;
+                        self.aim().using += 1;
+                        super::special::winds_up(self);
+                        if self.ai().using > 25 {
+                            self.aim().using = 0;
                             *state = 2;
                             *delay = 20 + self.rng().int(20);
                         }
@@ -1458,7 +1462,7 @@ impl Cx<'_> {
             .is_some_and(|a| a.goals.iter().any(|s| s.running && matches!(s.goal, Goal::Panic { .. })))
     }
 
-    fn find_water(&self, h: i32, v: i32) -> Option<BlockPos> {
+    pub fn find_water(&self, h: i32, v: i32) -> Option<BlockPos> {
         let b = self.block();
         if !atomic_data::collision_boxes(self.state(b)).is_empty() {
             return None;

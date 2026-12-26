@@ -1,6 +1,7 @@
 //! Explosions (`ServerLevel.explode` / `ServerExplosion`): rays, exposure damage, knockback,
 //! block drops with decay, chained TNT, fire and wind-burst block triggers.
 
+use atomic_world::sculk::Event;
 use super::player_hurt::Blame;
 use atomic_data::{block_class, is_instance, BlockClass as C};
 use atomic_protocol::items::ItemStack;
@@ -44,11 +45,13 @@ pub struct Blast {
     pub resistance_cap: Option<f32>,
     /// Knockback multiplier of wind.
     pub lift: Option<f32>,
+    /// The wind of a breeze sounds different.
+    pub breeze: bool,
 }
 
 impl Blast {
     pub fn new(radius: f32, interaction: Interaction) -> Self {
-        Blast { radius, fire: false, interaction, attacker: None, source: None, resistance_cap: None, lift: None }
+        Blast { radius, fire: false, interaction, attacker: None, source: None, resistance_cap: None, lift: None, breeze: false }
     }
 
     pub fn by(mut self, attacker: Option<i32>) -> Self {
@@ -77,6 +80,7 @@ impl TenantRuntime {
             Interaction::Trigger => (true, false),
         };
         let mut positions = exploded_positions(g.world_for_mut(dim), center, b.radius, b.fire, b.resistance_cap);
+        g.game_event(dim, Event::Explode, center, b.source.unwrap_or(-1), 0);
         let knock = self.blast_entities(g, dim, center, &b, interner);
 
         if breaks {
@@ -111,7 +115,7 @@ impl TenantRuntime {
         // ServerExplosion.isSmall()
         let small = b.radius < 2.0 || !breaks;
         let (particle, sound) = if wind {
-            (if small { 26 } else { 25 }, "entity.wind_charge.wind_burst")
+            (if small { 26 } else { 25 }, if b.breeze { "entity.breeze.wind_burst" } else { "entity.wind_charge.wind_burst" })
         } else {
             (if small { 22 } else { 21 }, "entity.generic.explode")
         };
@@ -198,11 +202,12 @@ impl TenantRuntime {
                 let r = self.hurt_mob_at(g, i, damage(d, seen), dtype, &from);
                 if r.died {
                     let seed = g.world_for_mut(dim).rand_u64();
-                    self.kill_mob_locked(g, i, b.attacker, 0, seed, interner);
+                    self.kill_mob_locked(g, i, b.attacker, seed, interner);
                     continue;
                 }
             }
-            let kb = push(x, y + h * 0.85, z, (1.0 - d) * seen as f64 * mult);
+            let resist = super::attributes::attr_id("explosion_knockback_resistance").map_or(0.0, |a| crate::mob::attribute(&g.mobs[i], a));
+            let kb = push(x, y + h * 0.85, z, (1.0 - d) * seen as f64 * mult * (1.0 - resist));
             let m = &mut g.mobs[i];
             m.vx += kb[0];
             m.vy += kb[1];
@@ -285,6 +290,9 @@ impl TenantRuntime {
                 continue;
             }
             let tnt = block_class(st) == C::TntBlock;
+            if atomic_data::block_def_for_state(st).name == "creaking_heart" {
+                self.lose_protector(g, dim, p, Some(-1));
+            }
             let (be, extra) = self.take_block_entity(g, dim, p);
             if !tnt && drops_on {
                 let d = Drop { be: be.as_ref(), extra: extra.as_ref(), explosion: decay.then_some(radius), ..Drop::plain(st) };
@@ -320,11 +328,11 @@ impl TenantRuntime {
             C::CandleBlock | C::CandleCakeBlock if prop("lit") == Some("true") => {
                 self.set_state(g, dim, interner, p, toggled("lit"), 11);
             }
-            C::ButtonBlock if prop("powered") == Some("false") => self.world_act(g, dim, interner, |w, cx| eng::press_button(w, cx, p)),
+            C::ButtonBlock if prop("powered") == Some("false") => self.world_act(g, dim, interner, |w, cx| eng::set_button(w, cx, p, true, -1, true)),
             C::LeverBlock => self.world_act(g, dim, interner, |w, cx| eng::pull_lever(w, cx, p)),
             C::BellBlock => {
                 let f = prop("facing").and_then(Dir::from_name).unwrap_or(Dir::North);
-                self.world_act(g, dim, interner, |w, cx| behavior::ring_bell(w, cx, p, st, f));
+                self.world_act(g, dim, interner, |w, cx| behavior::ring_bell(w, cx, p, st, f, -1));
             }
             _ if is_instance(st, C::DoorBlock) && free && prop("half") == Some("lower") => {
                 self.set_state(g, dim, interner, p, toggled("open"), 10);

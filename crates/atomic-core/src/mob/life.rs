@@ -1,19 +1,20 @@
 //! Damage, death and despawning of mobs.
 
+use atomic_world::sculk::Event;
 use crate::vanilla::player_hurt::Blame;
-use super::{attribute, index_of, Cx, Rng};
+use super::{index_of, Cx, Rng};
 use crate::combat::effect_id;
 use crate::mob_ai::{MobExtra, WorldMob};
 use crate::tenant::{TenantInner, TenantRuntime};
 use crate::vanilla::armor_stand;
-use crate::vanilla::attributes::attr;
+use crate::vanilla::attributes::{self as at, attr};
 use crate::vanilla::cmd_misc::{mob_knockback, mob_on_ground, MobHurt};
 use crate::vanilla::damage_data::tag;
 use crate::vanilla::gamerules::rule;
 use crate::vanilla::living::{damage_after_armor, damage_tags};
 use atomic_data::{entity_flags, MobCategory};
 use atomic_protocol::ids::play_cb;
-use atomic_protocol::items::{self, ItemStack};
+use atomic_protocol::items::ItemStack;
 use atomic_protocol::packets::*;
 use atomic_protocol::types::{build_packet, BlockPos};
 use atomic_world::physics::Aabb;
@@ -25,9 +26,18 @@ use uuid::Uuid;
 #[derive(Debug, Clone, Copy)]
 pub struct Dying {
     pub id: i32,
+    pub kind: u16,
     pub dim: Dimension,
     pub until: u64,
+    /// It is still there for whoever wants its place.
+    pub at: [f64; 3],
+    pub size: (f64, f64),
+    /// Effects that still do something at the end.
+    pub wills: u8,
 }
+
+/// Marks a creaking that comes apart (`tearDown`) among the wills.
+pub const CRUMBLES: u8 = 128;
 
 /// `Mob.removeWhenFarAway`
 fn removed_when_far(m: &WorldMob) -> bool {
@@ -52,17 +62,27 @@ fn hates_peace(name: &str, m: &WorldMob) -> bool {
 pub fn wants(m: &WorldMob, s: &ItemStack) -> bool {
     match m.def().name {
         "villager" => super::villagers::wants(m, s),
-        _ => false,
+        "allay" => super::beasts::wants_item(m, s),
+        "piglin" => super::piglins::wants_item(m, s),
+        "fox" | "dolphin" | "panda" => false,
+        _ => m.picks_up() && super::gear::wants(m, s),
     }
 }
 
 /// `Mob.aiStep`: take what lies around.
 pub fn pick_up(c: &mut super::Cx) {
-    if c.name() != "villager" || !c.m().picks_up() || !c.mob_griefing() || c.g.dropped_items.is_empty() {
+    let name = c.name();
+    let allay = name == "allay";
+    if c.g.dropped_items.is_empty() || !allay && !c.m().picks_up() {
+        return;
+    }
+    let may = if allay { super::beasts::may_pick_up(c.m()) } else { c.m().picks_up() };
+    if !may || !c.mob_griefing() {
         return;
     }
     let b = c.bb();
-    let b = Aabb { min: [b.min[0] - 1.0, b.min[1], b.min[2] - 1.0], max: [b.max[0] + 1.0, b.max[1], b.max[2] + 1.0] };
+    let up = if allay { 1.0 } else { 0.0 };
+    let b = Aabb { min: [b.min[0] - 1.0, b.min[1] - up, b.min[2] - 1.0], max: [b.max[0] + 1.0, b.max[1] + up, b.max[2] + 1.0] };
     let mut k = 0;
     while k < c.g.dropped_items.len() {
         let i = &c.g.dropped_items[k];
@@ -72,7 +92,23 @@ pub fn pick_up(c: &mut super::Cx) {
             continue;
         }
         let (id, item) = (i.entity_id, i.item);
-        let left = c.vm().add_item(item);
+        let left = match name {
+            "allay" => super::beasts::take_in(c.mm(), item),
+            "villager" => c.vm().add_item(item),
+            _ => {
+                let n = if name == "piglin" { super::piglins::pick_up(c, item) } else { super::gear::equip(c, item).count };
+                if n == 0 {
+                    k += 1;
+                    continue;
+                }
+                // Something may have been put down in its place.
+                k = match c.g.dropped_items.iter().position(|i| i.entity_id == id) {
+                    Some(k) => k,
+                    None => break,
+                };
+                if n == item.count { ItemStack::EMPTY } else { ItemStack { count: item.count - n, ..item } }
+            }
+        };
         let n = item.count - left.count;
         let p = encode_take_item_entity(id, c.id, n as i32, c.rt.compression());
         c.g.to_watchers(id, p);
@@ -83,6 +119,31 @@ pub fn pick_up(c: &mut super::Cx) {
             k += 1;
         }
     }
+}
+
+/// `getExperienceReward` of what has died, 0 when it drops none.
+fn experience(dead: &WorldMob, r: &mut Rng) -> i32 {
+    let name = dead.def().name;
+    let hostile = matches!(dead.def().category, MobCategory::Monster);
+    if dead.is_baby && !hostile || armor_stand::is_stand(dead) {
+        return 0;
+    }
+    let mut xp = match (&dead.extra, dead.def().category) {
+        (MobExtra::Slime { size }, _) => *size as i32,
+        (_, MobCategory::Creature | MobCategory::WaterCreature | MobCategory::WaterAmbient | MobCategory::Axolotls | MobCategory::UndergroundWater)
+            if !matches!(name, "wandering_trader") =>
+        {
+            1 + r.int(3)
+        }
+        _ => dead.def().xp_reward as i32,
+    };
+    if dead.is_baby && matches!(name, "zombie" | "husk" | "drowned" | "zombie_villager" | "zombified_piglin") {
+        xp = (xp as f64 * 2.5) as i32;
+    }
+    if xp > 0 {
+        xp += dead.equipment.iter().flat_map(|e| e.iter()).filter(|i| !i.is_empty()).map(|_| 1 + r.int(3)).sum::<i32>();
+    }
+    xp
 }
 
 impl TenantRuntime {
@@ -127,8 +188,20 @@ impl TenantRuntime {
             return self.hurt_stand(g, idx, tags, attacker);
         }
         let is = |t: u64| tags & t != 0;
+        if g.mobs[idx].def().name == "warden" {
+            if super::warden::underground(&g.mobs[idx]) && !is(tag::BYPASSES_INVULNERABILITY) {
+                return none;
+            }
+            super::warden::hurt(self, g, idx, from);
+        }
+        if let Some(hurt) = self.sway(g, idx, tags, from) {
+            return MobHurt { hurt, ..none };
+        }
         let on_ground = mob_on_ground(g, idx);
         let now = g.meta.world_age.max(0) as u64;
+        let is_breeze = |i: usize| g.mobs[i].def().name == "breeze";
+        let breach = crate::vanilla::enchants::breach(&crate::vanilla::enchants::weapon_of(g, from));
+        let own_kind = is_breeze(idx) && attacker.and_then(|a| super::index_of(g, a)).is_some_and(is_breeze);
         let m = &mut g.mobs[idx];
         let bypass_invul = is(tag::BYPASSES_INVULNERABILITY);
         let ext = m.ext.as_deref();
@@ -139,6 +212,8 @@ impl TenantRuntime {
         if is(tag::IS_FIRE) && (m.def().flags & entity_flags::FIRE_IMMUNE != 0 || ext.is_some_and(|e| e.effects.has(effect_id::FIRE_RESISTANCE)))
             || is(tag::IS_FALL) && atomic_data::entity_tag_id_by_name("fall_damage_immune").is_some_and(|t| atomic_data::entity_has_tag(t, m.entity_type_id))
             || is(tag::WITHER_IMMUNE_TO) && name == "wither"
+            || own_kind
+            || m.equipment.as_ref().is_some_and(|e| crate::vanilla::enchants::immune(&e[2], tags))
         {
             return none;
         }
@@ -146,6 +221,10 @@ impl TenantRuntime {
             self.mob_wakes(g, idx);
         }
         let Some(amount) = self.before_hurt(g, idx, amount, dtype, from) else { return none };
+        if name == "axolotl" {
+            let mut r = Rng(now ^ (g.mobs[idx].entity_id as u64) << 32 ^ g.world_for_mut(Dimension::Overworld).rand_u64());
+            super::beasts::may_play_dead(&mut g.mobs[idx], amount, from.by.is_some() || from.direct.is_some(), &mut r);
+        }
         let m = &mut g.mobs[idx];
         let ext = m.ext.as_deref();
         m.no_action = 0;
@@ -171,15 +250,10 @@ impl TenantRuntime {
         }
         // getDamageAfterArmorAbsorb
         if !is(tag::BYPASSES_ARMOR) {
-            let (mut armor, mut tough) = (attribute(m, attr::ARMOR) as f32, attribute(m, attr::ARMOR_TOUGHNESS) as f32);
-            if let Some(e) = &m.equipment {
-                for i in &e[2..7] {
-                    let (a, t) = items::armor_stats(i.item_id);
-                    armor += a;
-                    tough += t;
-                }
-            }
-            dealt = damage_after_armor(dealt, armor.floor(), tough);
+            let own = crate::vanilla::equipment::mob_attributes(m);
+            let value = |a: u8| at::compute_value(at::AttrHolder::Mob(m.entity_type_id), a, at::get(&own, a)) as f32;
+            let (armor, tough) = (value(attr::ARMOR), value(attr::ARMOR_TOUGHNESS));
+            dealt = damage_after_armor(dealt, armor.floor(), tough, breach);
         }
         // getDamageAfterMagicAbsorb
         if !is(tag::BYPASSES_EFFECTS) {
@@ -190,7 +264,7 @@ impl TenantRuntime {
             if dealt > 0.0 && !is(tag::BYPASSES_ENCHANTMENTS) {
                 if let Some(e) = &m.equipment {
                     let flags = atomic_data::damage_type_def(dtype).map_or(0, |d| d.tag_mask);
-                    dealt *= crate::combat::armor_enchant_mitigation(&[e[5], e[4], e[3], e[2]], flags).0;
+                    dealt *= crate::combat::armor_enchant_mitigation(&[e[5], e[4], e[3], e[2]], flags);
                 }
             }
             if name == "witch" {
@@ -254,6 +328,9 @@ impl TenantRuntime {
         }
         let m = &mut g.mobs[idx];
         let died = m.health <= 0.0;
+        if dealt > 0.0 || gold > 0.0 {
+            g.entity_event(Event::EntityDamage, eid, eid);
+        }
         // Goals of others react to who hit whom.
         if let Some(a) = attacker {
             if let Some(p) = g.players.get_mut(&a) {
@@ -285,6 +362,7 @@ impl TenantRuntime {
         }
         if !died {
             self.after_hurt(g, idx, before, from);
+            self.effects_when_hurt(g, eid);
         }
         MobHurt { hurt: true, fresh, died, marked: fresh && !is(tag::NO_IMPACT) }
     }
@@ -295,7 +373,6 @@ impl TenantRuntime {
         g: &mut TenantInner,
         idx: usize,
         attacker: Option<i32>,
-        looting: u8,
         seed: u64,
         interner: &SectionInterner,
     ) {
@@ -311,13 +388,16 @@ impl TenantRuntime {
         if g.mobs[idx].sleeping().is_some() {
             self.mob_wakes(g, idx);
         }
-        let dead = g.mobs.remove(idx);
+        let mut dead = g.mobs.remove(idx);
         if super::raids::is_raider(dead.def().name) {
             self.raider_died(g, &dead, attacker);
         }
         if dead.keep.as_ref().is_some_and(|k| k.brain.is_some()) {
             super::villagers::died(g, &dead, attacker);
         }
+        let mut r = Rng(seed ^ 0x5DEE_CE66);
+        let xp = experience(&dead, &mut r);
+        let taken = self.died_near(g, dead.entity_id, dead.dimension, [dead.x, dead.y, dead.z], xp);
         let credit = attacker.filter(|a| g.players.contains_key(a)).or_else(|| {
             dead.hurt_by_player.filter(|(p, t)| now.saturating_sub(*t) < 100 && g.players.contains_key(p)).map(|(p, _)| p)
         });
@@ -330,7 +410,6 @@ impl TenantRuntime {
             self.criterion_blow(g, p, "player_killed_entity", &e, dead.last_damage.map_or(18, |d| d.0), 0.0);
         }
         let (dim, id, name) = (dead.dimension, dead.entity_id, dead.def().name);
-        let mut r = Rng(seed ^ 0x5DEE_CE66);
         g.survival_dirty = true;
         if armor_stand::is_stand(&dead) {
             self.drop_stand(g, &dead);
@@ -360,9 +439,18 @@ impl TenantRuntime {
                 self.spawn_dropped_item_locked(g, dim, d, at[0], at[1], at[2]);
             }
         }
+        if name == "allay" {
+            // Allay.dropEquipment
+            for i in [super::beasts::empty_bag(&mut dead), dead.worn(0)] {
+                if loot && !i.is_empty() {
+                    self.spawn_dropped_item_locked(g, dim, i, at[0], at[1], at[2]);
+                }
+            }
+        }
         // Mob.dropCustomDeathLoot: worn and held items with their 8.5% chance
         if loot {
-            for (k, i) in dead.equipment.iter().flat_map(|e| e.iter()).enumerate().filter(|(_, i)| !i.is_empty()) {
+            let looting = attacker.and_then(|a| g.players.get(&a)).map_or(0, |p| p.inventory.hotbar_slot(p.held_slot).enchant_level_by_name("looting"));
+            for (k, i) in dead.equipment.iter().flat_map(|e| e.iter()).enumerate().filter(|(k, i)| !i.is_empty() && (name != "allay" || *k != 0)) {
                 let chance = dead.drop_chance(k);
                 let sure = chance > 1.0;
                 if (by_player || sure) && r.f32() < if sure { chance } else { chance + looting as f32 * 0.01 } {
@@ -390,23 +478,8 @@ impl TenantRuntime {
                 }
             }
         }
-        if by_player && loot && (!dead.is_baby || hostile) {
-            let mut xp = match (&dead.extra, dead.def().category) {
-                (MobExtra::Slime { size }, _) => *size as i32,
-                (_, MobCategory::Creature | MobCategory::WaterCreature | MobCategory::WaterAmbient | MobCategory::Axolotls | MobCategory::UndergroundWater)
-                    if !matches!(name, "wandering_trader") =>
-                {
-                    1 + r.int(3)
-                }
-                _ => dead.def().xp_reward as i32,
-            };
-            if dead.is_baby && matches!(name, "zombie" | "husk" | "drowned" | "zombie_villager" | "zombified_piglin") {
-                xp = (xp as f64 * 2.5) as i32;
-            }
-            if xp > 0 {
-                xp += dead.equipment.iter().flat_map(|e| e.iter()).filter(|i| !i.is_empty()).map(|_| 1 + r.int(3)).sum::<i32>();
-                self.award_xp_locked(g, dim, (at[0], at[1], at[2]), xp);
-            }
+        if by_player && loot && !taken && xp > 0 {
+            self.award_xp_locked(g, dim, (at[0], at[1], at[2]), xp);
         }
         // Slime.remove: two to four halves
         if let MobExtra::Slime { size } = dead.extra {
@@ -464,7 +537,9 @@ impl TenantRuntime {
                 w.write_u8(0xFF);
             }),
         );
-        g.dying.push(Dying { id, dim, until: now + 20 });
+        let (w, h, _) = super::dims(&dead);
+        let wills = dead.ext.as_ref().map_or(0, |e| crate::vanilla::clouds::last_wills(&e.effects));
+        g.dying.push(Dying { id, kind: dead.entity_type_id, dim, until: now + 20, at, size: (w, h), wills });
     }
 
     fn dragon_died(&self, g: &mut TenantInner, dim: Dimension, attacker: Option<i32>, interner: &SectionInterner) {
@@ -498,7 +573,15 @@ impl TenantRuntime {
         let done: Vec<Dying> = g.dying.iter().filter(|d| d.until <= now).copied().collect();
         g.dying.retain(|d| d.until > now);
         for d in done {
+            if d.wills & CRUMBLES != 0 {
+                self.crumble(g, d.dim, [d.at[0], d.at[1] + d.size.1 / 2.0, d.at[2]], (d.size.0, d.size.1, 0.0));
+                g.play_sound(d.dim, (d.at[0], d.at[1], d.at[2]), "entity.creaking.death", 5, 1.0, 1.0, None, comp);
+                continue;
+            }
             g.to_watchers(d.id, encode_entity_event(d.id, 60, comp));
+            if d.wills != 0 {
+                self.effects_when_gone(g, d.dim, d.at, d.size, d.wills, false);
+            }
         }
     }
 
@@ -546,7 +629,7 @@ impl TenantRuntime {
         let Some((pid, p)) = near else { return };
         let d2 = (p[0] - x).powi(2) + (p[1] - y).powi(2) + (p[2] - z).powi(2);
         if phase == 2 && x * x + z * z < 16.0 && left % 40 == 0 {
-            self.spawn_area_cloud_locked(g, dim, p[0], p[1], p[2], 3.0, effect_id::INSTANT_DAMAGE, 0, 1, 160);
+            self.spread_breath(g, dim, p, Some(id), 5.0, 200, 0.0);
         } else if d2 < 16.0 && now % 10 == 0 {
             self.damage_player_locked(g, pid, 10.0, crate::vanilla::living::damage_id("mob_attack"), Some(id));
         }
@@ -587,7 +670,7 @@ pub(super) fn sun_burn(c: &mut Cx) {
         }
         return;
     }
-    m.fire_ticks = m.fire_ticks.max(160);
+    super::set_alight(m, 160);
 }
 
 /// Fire part of `Entity.baseTick`; false when it killed the mob.

@@ -1,0 +1,28 @@
+{
+  "category": "components",
+  "checks": {
+    "block": {
+      "kind": "exact",
+      "value": "minecraft:barrel[facing=north,open=false]"
+    },
+    "data": {
+      "kind": "exact",
+      "value": "commands.data.block.query(160, 120, 2, {Items: [], LootTable: \"minecraft:chests/simple_dungeon\", LootTableSeed: 5L, components: {}, id: \"minecraft:barrel\", x: 160, y: 120, z: 2})"
+    },
+    "drops": {
+      "kind": "exact",
+      "value": "{count: 1, id: \"minecraft:barrel\"}"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "e74addfb7f58f0c869104495b009c5358a3a1f92e8b397159c462011953ac74e",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:56:09.639812+00:00",
+  "scenario_id": "components_keeps_loot",
+  "scenario_sha256": "7d0ebd377bc5c6cc589a851ea47a46fa65d4a21532a7498e32e991c8346fc2fd",
+  "schema_version": 1
+}

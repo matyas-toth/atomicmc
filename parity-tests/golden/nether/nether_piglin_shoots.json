@@ -1,0 +1,31 @@
+{
+  "category": "nether",
+  "checks": {
+    "charging": {
+      "kind": "exact",
+      "value": true
+    },
+    "shoots": {
+      "kind": "exact",
+      "value": true
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.piglin.angry",
+        "item.crossbow.shoot"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "8ba5efc0793a6ae9b15be6ffe09be759dca0589f121cb14c745b80d348490692",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.516262+00:00",
+  "scenario_id": "nether_piglin_shoots",
+  "scenario_sha256": "a3fcebdce0ce714c26a01d881385282252adad7c95183e7344c49dce5c2da7da",
+  "schema_version": 1
+}

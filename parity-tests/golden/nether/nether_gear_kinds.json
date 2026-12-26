@@ -1,0 +1,115 @@
+{
+  "category": "nether",
+  "checks": {
+    "bow": {
+      "kind": "exact",
+      "value": [
+        "{mainhand: {id: \"minecraft:bow\", count: 1}})",
+        [
+          "\"minecraft:iron_sword\")"
+        ],
+        "1b)",
+        []
+      ]
+    },
+    "creeper": {
+      "kind": "exact",
+      "value": [
+        "{mainhand: {id: \"minecraft:diamond_sword\", count: 1}})",
+        [
+          "argument.entity.notfound.entity"
+        ],
+        "1b)",
+        []
+      ]
+    },
+    "harness": {
+      "kind": "exact",
+      "value": [
+        "arguments.nbtpath.nothing_found(equipment)",
+        [
+          "\"minecraft:red_harness\")"
+        ],
+        "0b)",
+        []
+      ]
+    },
+    "keeps_bow": {
+      "kind": "exact",
+      "value": [
+        "{mainhand: {id: \"minecraft:bow\", count: 1}})",
+        [
+          "\"minecraft:diamond_sword\")"
+        ],
+        "0b)",
+        []
+      ]
+    },
+    "pillager": {
+      "kind": "exact",
+      "value": [
+        "{mainhand: {id: \"minecraft:crossbow\", count: 1}})",
+        [
+          "\"minecraft:diamond_axe\")"
+        ],
+        "0b)",
+        []
+      ]
+    },
+    "saddle": {
+      "kind": "exact",
+      "value": [
+        "arguments.nbtpath.nothing_found(equipment)",
+        [
+          "\"minecraft:saddle\")"
+        ],
+        "0b)",
+        []
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "trident": {
+      "kind": "exact",
+      "value": [
+        "{mainhand: {id: \"minecraft:trident\", count: 1}})",
+        [
+          "\"minecraft:diamond_sword\")"
+        ],
+        "1b)",
+        []
+      ]
+    },
+    "wither_bow": {
+      "kind": "exact",
+      "value": [
+        "arguments.nbtpath.nothing_found(equipment)",
+        [
+          "\"minecraft:bow\")"
+        ],
+        "0b)",
+        []
+      ]
+    },
+    "wither_sword": {
+      "kind": "exact",
+      "value": [
+        "{mainhand: {id: \"minecraft:diamond_sword\", count: 1}})",
+        [
+          "argument.entity.notfound.entity"
+        ],
+        "1b)",
+        []
+      ]
+    }
+  },
+  "content_sha256": "3ac8d25078723b786d4a7518fdc448b4abde22e5cf1907b4ac2ba045f4ccd134",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.527793+00:00",
+  "scenario_id": "nether_gear_kinds",
+  "scenario_sha256": "7343f5d2509d1409a96a539325218fe2189f3056e070e3221c1f226aa89ea530",
+  "schema_version": 1
+}

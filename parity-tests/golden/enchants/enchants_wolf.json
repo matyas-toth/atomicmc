@@ -1,0 +1,31 @@
+{
+  "category": "enchants",
+  "checks": {
+    "angry": {
+      "kind": "exact",
+      "value": true
+    },
+    "counts": {
+      "kind": "exact",
+      "value": 20
+    },
+    "over": {
+      "kind": "exact",
+      "value": [
+        0,
+        "arguments.nbtpath.nothing_found(AngryAt)"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "d4bf0021cac29c88e72d03b16614964aca3c655fbb722377f90760e164b29fb2",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T09:52:59.235107+00:00",
+  "scenario_id": "enchants_wolf",
+  "scenario_sha256": "6e817dd88b2f6163abb58b4dbd23a64ff55a5658af7ef9ba4c779731ae1c5287",
+  "schema_version": 1
+}

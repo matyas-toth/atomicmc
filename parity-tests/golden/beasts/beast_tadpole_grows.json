@@ -1,0 +1,35 @@
+{
+  "category": "beasts",
+  "checks": {
+    "frog": {
+      "kind": "exact",
+      "value": [
+        0,
+        1
+      ]
+    },
+    "memories": {
+      "kind": "exact",
+      "value": [
+        "long_jump_cooling_down"
+      ]
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.tadpole.grow_up"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "54b0f635c81d0f42854611500a0f806e9d4ac6af0efb250796190f42830837b5",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.483748+00:00",
+  "scenario_id": "beast_tadpole_grows",
+  "scenario_sha256": "5b545bdd0106d50fe6360cef5f10127d68466e2441f78e96d15a9ab244d991c6",
+  "schema_version": 1
+}

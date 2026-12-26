@@ -189,6 +189,11 @@ pub fn clip_outline(world: &TenantWorld, from: [f64; 3], to: [f64; 3], fluid: Cl
     })
 }
 
+/// `BlockGetter.isBlockInLine`
+pub fn in_line(world: &TenantWorld, from: [f64; 3], to: [f64; 3], is: impl Fn(u16) -> bool) -> bool {
+    traverse_blocks(from, to, |p| is(world.get_block(p)).then_some(BlockHit { pos: p, loc: to, face: 0 })).is_some()
+}
+
 /// `BlockGetter.traverseBlocks`.
 fn traverse_blocks(from: [f64; 3], to: [f64; 3], test: impl Fn(BlockPos) -> Option<BlockHit>) -> Option<BlockHit> {
     if from == to {

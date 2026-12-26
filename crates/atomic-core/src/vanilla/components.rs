@@ -12,9 +12,9 @@ pub const DYES: [&str; 16] = [
     "black",
 ];
 pub const SHAPES: [&str; 5] = ["small_ball", "large_ball", "star", "creeper", "burst"];
-const ANIMATIONS: [&str; 11] = ["none", "eat", "drink", "block", "bow", "spear", "crossbow", "spyglass", "toot_horn", "brush", "bundle"];
-const SLOT_GROUPS: [&str; 11] = ["any", "mainhand", "offhand", "hand", "feet", "legs", "chest", "head", "armor", "body", "saddle"];
-const SLOTS: [&str; 8] = ["mainhand", "feet", "legs", "chest", "head", "offhand", "body", "saddle"];
+pub(super) const ANIMATIONS: [&str; 11] = ["none", "eat", "drink", "block", "bow", "spear", "crossbow", "spyglass", "toot_horn", "brush", "bundle"];
+pub(super) const SLOT_GROUPS: [&str; 11] = ["any", "mainhand", "offhand", "hand", "feet", "legs", "chest", "head", "armor", "body", "saddle"];
+pub(super) const SLOTS: [&str; 8] = ["mainhand", "feet", "legs", "chest", "head", "offhand", "body", "saddle"];
 /// Kinds of tropical fish with their packed ids (`TropicalFish.Pattern`).
 pub const FISH: [(&str, i32); 12] = [
     ("kob", 0),
@@ -88,6 +88,16 @@ pub fn canonical(name: &str, t: Tag) -> Tag {
             ("resolved", yes(c.get("resolved"))),
         ]),
         "writable_book_content" => fields(vec![("pages", Some(Tag::List(list(c.get("pages")).iter().map(raw).collect())))]),
+        "potion_contents" => fields(vec![
+            ("potion", ns(c.get("potion").or(t.as_str().and(Some(&t))))),
+            ("custom_color", c.get("custom_color").map(|v| Tag::Int(num(Some(v), 0.0) as i32))),
+            ("custom_effects", Some(super::clouds::own_effects(c)).filter(|l| !l.is_empty()).map(|l| super::entity_state::effects_list(&l))),
+            ("custom_name", c.get("custom_name").cloned()),
+        ]),
+        "use_remainder" => c.get("id").map_or_else(|| t.clone(), |_| match super::cmd_data::item_from_nbt(c) {
+            Some(s) => Tag::Compound(super::entity_nbt::item_nbt(&s)),
+            None => t.clone(),
+        }),
         "trim" => fields(vec![("material", ns(c.get("material"))), ("pattern", ns(c.get("pattern")))]),
         _ => t.clone(),
     };
@@ -374,6 +384,11 @@ impl Out<'_> {
 
 /// The type id and value of a component (`TypedDataComponent.STREAM_CODEC`), if there is one.
 pub fn encode(name: &str, value: &str) -> Option<Vec<u8>> {
+    if let Some(gone) = name.strip_prefix('!') {
+        let mut w = PacketWriter::new();
+        w.write_varint(atomic_data::DATA_COMPONENTS.iter().position(|c| *c == gone)? as i32);
+        return Some(w.into_bytes());
+    }
     let t = match parse_snbt(value) {
         Ok(t) => t,
         Err(_) => Tag::String(value.trim_matches('"').to_string()),
@@ -381,7 +396,7 @@ pub fn encode(name: &str, value: &str) -> Option<Vec<u8>> {
     bytes(name, &t)
 }
 
-fn bytes(name: &str, t: &Tag) -> Option<Vec<u8>> {
+pub(super) fn bytes(name: &str, t: &Tag) -> Option<Vec<u8>> {
     let id = atomic_data::DATA_COMPONENTS.iter().position(|c| *c == name)?;
     let mut w = PacketWriter::new();
     w.write_varint(id as i32);

@@ -1,0 +1,30 @@
+{
+  "category": "nether",
+  "checks": {
+    "there": {
+      "kind": "exact",
+      "value": [
+        1,
+        1
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "time": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.piglin, 0)",
+        "commands.data.entity.query(entity.minecraft.hoglin, 290)"
+      ]
+    }
+  },
+  "content_sha256": "75bdba5f59fe00366a2b0128204239fa82d5dd1086e894c7cd4bfce2b527021e",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.520260+00:00",
+  "scenario_id": "nether_zombifies_not",
+  "scenario_sha256": "2941b20fd664de966c73974bb2f946a158af6126921e56fcb59d5b38b4bb7aa5",
+  "schema_version": 1
+}

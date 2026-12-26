@@ -1,0 +1,35 @@
+{
+  "category": "wardens",
+  "checks": {
+    "anger": {
+      "kind": "exact",
+      "value": []
+    },
+    "clicks": {
+      "kind": "exact",
+      "value": [
+        [
+          "entity.warden.tendril_clicks"
+        ],
+        [
+          61
+        ]
+      ]
+    },
+    "comes": {
+      "kind": "exact",
+      "value": false
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "d5776d4c6873e030dff3eeba4760b080bbfe5f2fa9e0d2408a8dca163b680d2e",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.407653+00:00",
+  "scenario_id": "warden_hears",
+  "scenario_sha256": "ced2e91c29399dffb311c25f074555c56544956ea461a4c832891c0b49731fdf",
+  "schema_version": 1
+}

@@ -114,6 +114,23 @@ impl WorldGenLevel for LiveLevel<'_, '_> {
         }
         self.set_block(pos, 0, 3);
     }
+    fn sound(&mut self, id: &'static str, pos: BlockPos) {
+        self.cx.out.sound(id, pos, 1.0, 1.0);
+    }
+    fn level_event(&mut self, id: i32, pos: BlockPos, data: i32) {
+        self.cx.out.level_events.push((id, pos, data));
+    }
+    fn push_up(&mut self, pos: BlockPos) {
+        self.cx.out.pushed_up.push(pos);
+    }
+}
+
+/// `SculkSpreader.updateCursors` of a catalyst.
+pub fn spread_sculk(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, cursors: &mut Vec<crate::sculk::Cursor>) {
+    use crate::worldgen::feature::sculk as s;
+    let mut r = LegacyRandom::new(w.rand_u64() as i64);
+    let rep = crate::worldgen::feature::config::BlockSet::tag("sculk_replaceable");
+    s::update_cursors(&mut level(w, cx), &mut r, pos, cursors, true, &rep, &s::LIVE);
 }
 
 fn level<'a, 'b>(w: &'a mut TenantWorld, cx: &'a mut Cx<'b>) -> LiveLevel<'a, 'b> {

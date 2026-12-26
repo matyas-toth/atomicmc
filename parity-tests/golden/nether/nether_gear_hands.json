@@ -1,0 +1,93 @@
+{
+  "category": "nether",
+  "checks": {
+    "better": {
+      "kind": "exact",
+      "value": [
+        "{mainhand: {id: \"minecraft:iron_sword\", count: 1}})",
+        [
+          "\"minecraft:stone_sword\")"
+        ],
+        "1b)",
+        []
+      ]
+    },
+    "empty": {
+      "kind": "exact",
+      "value": [
+        "{mainhand: {id: \"minecraft:iron_sword\", count: 1}})",
+        [
+          "argument.entity.notfound.entity"
+        ],
+        "1b)",
+        []
+      ]
+    },
+    "enchanted": {
+      "kind": "exact",
+      "value": [
+        "{mainhand: {id: \"minecraft:iron_sword\", count: 1, components: {\"minecraft:enchantments\": {\"minecraft:unbreaking\": 1}}}})",
+        [
+          "\"minecraft:iron_sword\")"
+        ],
+        "1b)",
+        []
+      ]
+    },
+    "same": {
+      "kind": "exact",
+      "value": [
+        "{mainhand: {id: \"minecraft:iron_sword\", count: 1}})",
+        [
+          "\"minecraft:iron_sword\")"
+        ],
+        "0b)",
+        []
+      ]
+    },
+    "stack": {
+      "kind": "exact",
+      "value": [
+        "{mainhand: {id: \"minecraft:dirt\", count: 5}})",
+        [
+          "argument.entity.notfound.entity"
+        ],
+        "1b)",
+        []
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "worn_sword": {
+      "kind": "exact",
+      "value": [
+        "{mainhand: {id: \"minecraft:iron_sword\", count: 1}})",
+        [
+          "\"minecraft:iron_sword\")"
+        ],
+        "1b)",
+        []
+      ]
+    },
+    "worse": {
+      "kind": "exact",
+      "value": [
+        "{mainhand: {id: \"minecraft:iron_sword\", count: 1}})",
+        [
+          "\"minecraft:stone_sword\")"
+        ],
+        "0b)",
+        []
+      ]
+    }
+  },
+  "content_sha256": "25d9fdc75fc9a5c8b4aaaad4868cfbc626f349718753e629a032277dbffa3cd4",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.525782+00:00",
+  "scenario_id": "nether_gear_hands",
+  "scenario_sha256": "41606083b76403d7ef1881bfd6655caca502c525cc3a930f3572f68d530b8f32",
+  "schema_version": 1
+}

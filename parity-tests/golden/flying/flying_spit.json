@@ -1,0 +1,28 @@
+{
+  "category": "flying",
+  "checks": {
+    "gone": {
+      "kind": "exact",
+      "value": 0
+    },
+    "llamas": {
+      "kind": "exact",
+      "value": true
+    },
+    "nobodys": {
+      "kind": "exact",
+      "value": "900.0f)"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "923bcd4bf851da55213282226bc455ab8c552899fd7289ec4e3aeeb057c8ae59",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.546304+00:00",
+  "scenario_id": "flying_spit",
+  "scenario_sha256": "3e589e17af568626504f84d95a790bb2cfc5adf615a93aed79be9f2f3474bf34",
+  "schema_version": 1
+}

@@ -1,0 +1,36 @@
+{
+  "category": "enchants",
+  "checks": {
+    "none_blows": {
+      "kind": "exact",
+      "value": true
+    },
+    "none_generic": {
+      "kind": "exact",
+      "value": [
+        0
+      ]
+    },
+    "three_blows": {
+      "kind": "exact",
+      "value": true
+    },
+    "three_generic": {
+      "kind": "exact",
+      "value": [
+        0
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "9822473dac0d67bcd0b94b9850c0b59ebdbc9d9b62064843a6275b4798b24ac3",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T09:44:40.028309+00:00",
+  "scenario_id": "enchants_unbreaking",
+  "scenario_sha256": "2c8c247f1bd814cc4de6ff97fa99c1cebdeb8371dfe7662699a65cdd4555d0c0",
+  "schema_version": 1
+}

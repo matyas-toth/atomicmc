@@ -6,6 +6,7 @@ use atomic_data::{block_class, is_instance, BlockClass as C};
 use atomic_protocol::items::ItemStack;
 use atomic_protocol::packets::*;
 use atomic_protocol::types::BlockPos;
+use atomic_world::sculk::Event;
 use atomic_world::behavior;
 use atomic_world::blocks;
 use atomic_world::bonemeal;
@@ -104,30 +105,6 @@ fn with_properties_of(target: u16, from: u16) -> u16 {
     atomic_data::block_state::state_properties(from).into_iter().fold(target, |s, (k, v)| with(s, k, v))
 }
 
-/// What a door says when it opens or closes.
-pub fn door_sound(name: &str, open: bool) -> String {
-    format!("{}.{}", wood_sound(name, "door"), if open { "open" } else { "close" })
-}
-
-/// `BlockSetType` / `WoodType` sound prefix of a door, trapdoor or fence gate name.
-fn wood_sound(name: &str, part: &str) -> String {
-    let wood = name.trim_end_matches("_trapdoor").trim_end_matches("_door").trim_end_matches("_fence_gate");
-    let p = match wood {
-        "iron" => "iron",
-        "cherry" => "cherry_wood",
-        "bamboo" => "bamboo_wood",
-        "crimson" | "warped" => "nether_wood",
-        w if w.contains("copper") => "copper",
-        _ => {
-            return match part {
-                "fence_gate" => "block.fence_gate".into(),
-                _ => format!("block.wooden_{part}"),
-            }
-        }
-    };
-    format!("block.{p}_{part}")
-}
-
 /// Items placed by `AxeItem` stripping.
 fn stripped(name: &str) -> Option<String> {
     let strip = name.ends_with("_log") || name.ends_with("_wood") || name.ends_with("_stem") || name.ends_with("_hyphae") || name == "bamboo_block";
@@ -210,7 +187,7 @@ impl TenantRuntime {
         let Some(dim) = g.players.get(&eid).map(|p| p.dimension) else { return };
         match block_class(st) {
             C::NoteBlock => {
-                self.play_note(g, dim, pos, interner);
+                self.play_note(g, dim, pos, eid, interner);
                 self.award_custom(g, eid, "play_noteblock", 1);
             }
             C::RedStoneOreBlock if !flag(st, "lit") => {
@@ -354,6 +331,7 @@ impl TenantRuntime {
             || g.vehicles.iter().any(|m| m.dimension == dim && { let (w, h) = dims(m.entity_type_id); hit(m.x, m.y, m.z, w, h) })
             || g.generic_entities.iter().any(|m| m.dimension == dim && { let (w, h) = dims(m.entity_type_id); hit(m.x, m.y, m.z, w, h) })
             || g.dropped_items.iter().any(|m| m.dimension == dim && hit(m.x, m.y, m.z, 0.25, 0.25))
+            || g.dying.iter().any(|d| d.dim == dim && hit(d.at[0], d.at[1], d.at[2], d.size.0, d.size.1))
     }
 
     /// `BlockState.useItemOn` for everything but container screens.
@@ -373,9 +351,11 @@ impl TenantRuntime {
                     self.block_sound(g, dim, pos, "block.beehive.shear", 1.0, 1.0, Some(eid));
                     self.pop_resource(g, dim, pos, item("honeycomb", 3));
                     self.hurt_hand(g, eid, c.hand, 1);
+                    g.block_event(dim, Event::Shear, pos, eid);
                 } else if iname == "glass_bottle" {
                     self.block_sound(g, dim, pos, "item.bottle.fill", 1.0, 1.0, Some(eid));
                     self.fill_result(g, eid, c.hand, item("honey_bottle", 1));
+                    g.block_event(dim, Event::FluidPickup, pos, eid);
                 } else {
                     return Use::TryEmpty;
                 }
@@ -387,6 +367,7 @@ impl TenantRuntime {
                     self.consume_hand(g, eid, c.hand);
                     self.block_sound(g, dim, pos, "block.cake.add_candle", 1.0, 1.0, None);
                     self.set_state(g, dim, interner, pos, dflt(&format!("{iname}_cake")), 3);
+                    g.block_event(dim, Event::BlockChange, pos, eid);
                     return Use::Success;
                 }
                 Use::TryEmpty
@@ -398,6 +379,7 @@ impl TenantRuntime {
                 }
                 if self.campfire_place_food(g, c, &stack) {
                     self.consume_hand(g, eid, c.hand);
+                    g.block_event(dim, Event::BlockChange, pos, eid);
                     return Use::Success;
                 }
                 Use::Consume
@@ -406,6 +388,7 @@ impl TenantRuntime {
                 if stack.is_empty() && flag(st, "lit") {
                     self.set_state(g, dim, interner, pos, setb(st, "lit", false), 11);
                     self.block_sound(g, dim, pos, "block.candle.extinguish", 1.0, 1.0, None);
+                    g.block_event(dim, Event::BlockChange, pos, eid);
                     return Use::Success;
                 }
                 Use::TryEmpty
@@ -417,6 +400,7 @@ impl TenantRuntime {
                 if c.loc[1] - pos.y as f64 > 0.5 && stack.is_empty() && flag(st, "lit") {
                     self.set_state(g, dim, interner, pos, setb(st, "lit", false), 11);
                     self.block_sound(g, dim, pos, "block.candle.extinguish", 1.0, 1.0, None);
+                    g.block_event(dim, Event::BlockChange, pos, eid);
                     return Use::Success;
                 }
                 Use::TryEmpty
@@ -434,6 +418,7 @@ impl TenantRuntime {
                 self.set_shelf_slot(g, dim, pos, slot, super::container::one(&stack));
                 let s = if iname == "enchanted_book" { "block.chiseled_bookshelf.insert.enchanted" } else { "block.chiseled_bookshelf.insert" };
                 self.block_sound(g, dim, pos, s, 1.0, 1.0, None);
+                g.block_event(dim, Event::BlockChange, pos, eid);
                 Use::Success
             }
             C::ComposterBlock => {
@@ -444,6 +429,9 @@ impl TenantRuntime {
                 if level < 7 {
                     let raise = self.compost(g, dim, pos, level, &stack);
                     g.level_event(dim, 1500, pos, raise as i32, false, self.compression);
+                    if raise {
+                        g.block_event(dim, Event::BlockChange, pos, eid);
+                    }
                     self.consume_hand(g, eid, c.hand);
                 }
                 Use::Success
@@ -466,6 +454,7 @@ impl TenantRuntime {
                     eng::block_event(w, pos, block, 1, 0);
                     eng::container_changed(w, cx, pos);
                 });
+                g.block_event(dim, Event::BlockChange, pos, eid);
                 Use::Success
             }
             C::FlowerPotBlock => {
@@ -475,16 +464,21 @@ impl TenantRuntime {
                     return Use::Consume;
                 }
                 self.set_state(g, dim, interner, pos, potted, 3);
+                g.block_event(dim, Event::BlockChange, pos, eid);
                 self.consume_hand(g, eid, c.hand);
                 Use::Success
             }
             C::JukeboxBlock => {
-                if flag(st, "has_record") || !iname.starts_with("music_disc_") {
+                if flag(st, "has_record") || !super::traits::has(&stack, "jukebox_playable") {
                     return Use::TryEmpty;
                 }
                 self.consume_hand(g, eid, c.hand);
                 self.set_record(g, dim, pos, super::container::one(&stack));
+                g.block_event(dim, Event::BlockChange, pos, eid);
                 Use::Success
+            }
+            C::VaultBlock => {
+                if self.insert_key(g, eid, c.hand, dim, pos, &stack) { Use::Success } else { Use::TryEmpty }
             }
             C::LecternBlock => {
                 if flag(st, "has_book") {
@@ -501,6 +495,7 @@ impl TenantRuntime {
                         eng::update_neighbors_at(w, cx, rel(pos, Dir::Down), b);
                     });
                     self.block_sound(g, dim, pos, "item.book.put", 1.0, 1.0, None);
+                    g.block_event(dim, Event::BlockChange, pos, eid);
                     return Use::Success;
                 }
                 if stack.is_empty() && c.hand == 0 {
@@ -540,6 +535,7 @@ impl TenantRuntime {
                     pos.z as f64 + 0.5 + dz as f64 * 0.65,
                 );
                 self.hurt_hand(g, eid, c.hand, 1);
+                g.block_event(dim, Event::Shear, pos, eid);
                 Use::Success
             }
             C::RedStoneOreBlock => {
@@ -558,6 +554,7 @@ impl TenantRuntime {
                 if iname == "glowstone" && charges < 4 {
                     self.set_state(g, dim, interner, pos, with(st, "charges", &(charges + 1).to_string()), 3);
                     self.block_sound(g, dim, pos, "block.respawn_anchor.charge", 1.0, 1.0, None);
+                    g.block_event(dim, Event::BlockChange, pos, eid);
                     self.consume_hand(g, eid, c.hand);
                     return Use::Success;
                 }
@@ -619,21 +616,15 @@ impl TenantRuntime {
                 self.world_act(g, dim, interner, |w, cx| eng::pull_lever(w, cx, pos));
                 let pitch = if flag(st, "powered") { 0.5 } else { 0.6 };
                 self.block_sound(g, dim, pos, "block.lever.click", 0.3, pitch, None);
+                g.block_event(dim, if flag(st, "powered") { Event::BlockDeactivate } else { Event::BlockActivate }, pos, eid);
                 Use::Success
             }
             C::ButtonBlock => {
                 if flag(st, "powered") {
                     return Use::Consume;
                 }
-                self.world_act(g, dim, interner, |w, cx| eng::press_button(w, cx, pos));
-                let s = match name.trim_end_matches("_button") {
-                    "stone" | "polished_blackstone" => "block.stone_button.click_on",
-                    "cherry" => "block.cherry_wood_button.click_on",
-                    "bamboo" => "block.bamboo_wood_button.click_on",
-                    "crimson" | "warped" => "block.nether_wood_button.click_on",
-                    _ => "block.wooden_button.click_on",
-                };
-                self.block_sound(g, dim, pos, s, 1.0, 1.0, Some(eid));
+                self.world_act(g, dim, interner, |w, cx| eng::set_button(w, cx, pos, true, eid, false));
+                self.block_sound(g, dim, pos, eng::set_sound(st, true), 1.0, 1.0, Some(eid));
                 Use::Success
             }
             C::RepeaterBlock => {
@@ -659,6 +650,7 @@ impl TenantRuntime {
                     eng::set_block(w, cx, pos, ns, 2, UPDATE_LIMIT);
                     eng::update_daylight_detector(w, cx, pos, darken, angle);
                 });
+                g.block_event(dim, Event::BlockChange, pos, eid);
                 Use::Success
             }
             C::RedStoneWireBlock => {
@@ -671,7 +663,7 @@ impl TenantRuntime {
             C::NoteBlock => {
                 let n = (int(st, "note") + 1) % 25;
                 self.set_state(g, dim, interner, pos, with(st, "note", &n.to_string()), 3);
-                self.play_note(g, dim, pos, interner);
+                self.play_note(g, dim, pos, eid, interner);
                 Use::Success
             }
             C::CakeBlock => self.eat_cake(g, c, st, interner),
@@ -690,6 +682,7 @@ impl TenantRuntime {
                 let pitch = self.rand_pitch(g, dim, 0.8, 0.4);
                 self.block_sound(g, dim, pos, "block.cave_vines.pick_berries", 1.0, pitch, None);
                 self.set_state(g, dim, interner, pos, setb(st, "berries", false), 2);
+                g.block_event(dim, Event::BlockChange, pos, eid);
                 Use::Success
             }
             C::SweetBerryBushBlock => {
@@ -702,6 +695,7 @@ impl TenantRuntime {
                 let pitch = self.rand_pitch(g, dim, 0.8, 0.4);
                 self.block_sound(g, dim, pos, "block.sweet_berry_bush.pick_berries", 1.0, pitch, None);
                 self.set_state(g, dim, interner, pos, with(st, "age", "1"), 2);
+                g.block_event(dim, Event::BlockChange, pos, eid);
                 Use::Success
             }
             C::ComposterBlock => {
@@ -709,6 +703,7 @@ impl TenantRuntime {
                     return Use::Pass;
                 }
                 self.empty_composter(g, dim, pos, interner);
+                g.block_event(dim, Event::BlockChange, pos, eid);
                 Use::Success
             }
             C::FlowerPotBlock => {
@@ -719,6 +714,7 @@ impl TenantRuntime {
                 let plant = if name.ends_with("azalea_bush") { plant } else { name.trim_start_matches("potted_") };
                 self.give_or_drop(g, eid, item(plant, 1));
                 self.set_state(g, dim, interner, pos, dflt("flower_pot"), 3);
+                g.block_event(dim, Event::BlockChange, pos, eid);
                 Use::Success
             }
             C::ChiseledBookShelfBlock => {
@@ -732,12 +728,14 @@ impl TenantRuntime {
                 self.block_sound(g, dim, pos, s, 1.0, 1.0, None);
                 self.set_shelf_slot(g, dim, pos, slot, ItemStack::EMPTY);
                 self.give_or_drop(g, eid, book);
+                g.block_event(dim, Event::BlockChange, pos, eid);
                 Use::Success
             }
             C::DecoratedPotBlock => {
                 self.block_sound(g, dim, pos, "block.decorated_pot.insert_fail", 1.0, 1.0, None);
                 let block = atomic_data::state_to_block_id(st);
                 self.world_act(g, dim, interner, |w, _| eng::block_event(w, pos, block, 1, 1));
+                g.block_event(dim, Event::BlockChange, pos, eid);
                 Use::Success
             }
             C::DragonEggBlock => {
@@ -750,6 +748,7 @@ impl TenantRuntime {
                 }
                 let disc = self.be_item(g, dim, pos, "RecordItem");
                 self.set_record(g, dim, pos, ItemStack::EMPTY);
+                g.block_event(dim, Event::BlockChange, pos, -1);
                 self.spawn_dropped_item_locked(g, dim, disc, pos.x as f64 + 0.5, pos.y as f64 + 1.01, pos.z as f64 + 0.5);
                 Use::Success
             }
@@ -781,7 +780,7 @@ impl TenantRuntime {
                 if !proper {
                     return Use::Pass;
                 }
-                self.world_act(g, dim, interner, |w, cx| behavior::ring_bell(w, cx, pos, st, c.face));
+                self.world_act(g, dim, interner, |w, cx| behavior::ring_bell(w, cx, pos, st, c.face, eid));
                 Use::Success
             }
             C::RespawnAnchorBlock => self.use_respawn_anchor(g, c, st, interner),
@@ -792,9 +791,10 @@ impl TenantRuntime {
                 }
                 let open = !flag(st, "open");
                 self.set_state(g, dim, interner, pos, setb(st, "open", open), 10);
-                let s = format!("{}.{}", wood_sound(name, "door"), if open { "open" } else { "close" });
+                let s = eng::set_sound(st, open);
                 let pitch = self.rand_pitch(g, dim, 0.9, 0.1);
-                self.block_sound(g, dim, pos, &s, 1.0, pitch, Some(eid));
+                self.block_sound(g, dim, pos, s, 1.0, pitch, Some(eid));
+                g.block_event(dim, if open { Event::BlockOpen } else { Event::BlockClose }, pos, eid);
                 Use::Success
             }
             _ if is_instance(st, C::TrapDoorBlock) => {
@@ -808,9 +808,10 @@ impl TenantRuntime {
                         fluids::schedule_water(w, cx, pos);
                     }
                 });
-                let s = format!("{}.{}", wood_sound(name, "trapdoor"), if open { "open" } else { "close" });
+                let s = eng::set_sound(st, open);
                 let pitch = self.rand_pitch(g, dim, 0.9, 0.1);
-                self.block_sound(g, dim, pos, &s, 1.0, pitch, Some(eid));
+                self.block_sound(g, dim, pos, s, 1.0, pitch, Some(eid));
+                g.block_event(dim, if open { Event::BlockOpen } else { Event::BlockClose }, pos, eid);
                 Use::Success
             }
             _ if is_instance(st, C::FenceGateBlock) => {
@@ -823,9 +824,10 @@ impl TenantRuntime {
                     }
                 }
                 self.set_state(g, dim, interner, pos, setb(ns, "open", open), 10);
-                let s = format!("{}.{}", wood_sound(name, "fence_gate"), if open { "open" } else { "close" });
+                let s = eng::set_sound(st, open);
                 let pitch = self.rand_pitch(g, dim, 0.9, 0.1);
-                self.block_sound(g, dim, pos, &s, 1.0, pitch, Some(eid));
+                self.block_sound(g, dim, pos, s, 1.0, pitch, Some(eid));
+                g.block_event(dim, if open { Event::BlockOpen } else { Event::BlockClose }, pos, eid);
                 Use::Success
             }
             _ if is_instance(st, C::SignBlock) => {
@@ -837,7 +839,7 @@ impl TenantRuntime {
     }
 
     /// `NoteBlock.playNote`: only with air above (or a mob head instrument).
-    pub(crate) fn play_note(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos, interner: &SectionInterner) {
+    pub(crate) fn play_note(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos, by: i32, interner: &SectionInterner) {
         let w = g.world_for_mut(dim);
         let st = w.get_block(pos);
         let ins = prop(st, "instrument").unwrap_or("harp");
@@ -848,6 +850,8 @@ impl TenantRuntime {
         }
         let block = atomic_data::state_to_block_id(st);
         self.world_act(g, dim, interner, |w, _| eng::block_event(w, pos, block, 0, 0));
+        g.block_event(dim, Event::NoteBlockPlay, pos, by);
+        crate::mob::beasts::hear_note(g, dim, pos);
         // NoteBlock.triggerEvent
         let pitch = if head { 1.0 } else { note_pitch(int(st, "note")) };
         if i < 22 {
@@ -869,7 +873,11 @@ impl TenantRuntime {
         super::living::food_add(&mut p.vitals, 2, 0.4);
         let bites = int(st, "bites");
         let ns = if bites < 6 { with(st, "bites", &(bites + 1).to_string()) } else { blocks::AIR };
+        g.block_event(c.dim, Event::Eat, c.pos, c.eid);
         self.set_state(g, c.dim, interner, c.pos, ns, 3);
+        if bites >= 6 {
+            g.block_event(c.dim, Event::BlockDestroy, c.pos, c.eid);
+        }
         Use::Success
     }
 
@@ -897,32 +905,48 @@ impl TenantRuntime {
         g.survival_dirty = true;
     }
 
-    /// Block entity created by a placed block, filled from the item (`updateBlockEntityComponents`).
-    pub(crate) fn placed_block_entity(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos, st: u16, stack: &ItemStack, interner: &SectionInterner) {
-        use crate::inventory::BlockEntityState;
-        let Some(mut be) = super::cmd_world::default_block_entity(st) else { return };
+    /// `BlockItem.updateBlockStateFromTag`: the state a stack asks for.
+    pub(crate) fn state_from_stack(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos, st: u16, stack: &ItemStack, interner: &SectionInterner) -> u16 {
+        let Some(t) = super::traits::get(stack, "block_state").filter(|_| stack.extra().is_some()) else { return st };
+        let mut ns = st;
+        for (k, v) in t.as_compound().into_iter().flat_map(|c| &c.0) {
+            let v = v.as_str().map_or_else(|| super::nbt::to_snbt(v), str::to_string);
+            ns = atomic_data::block_state::with_property(ns, k, &v).unwrap_or(ns);
+        }
+        if ns != st {
+            self.set_state(g, dim, interner, pos, ns, 2);
+        }
+        ns
+    }
+
+    /// Block entity created by a placed block, filled from the item (`updateCustomBlockEntityTag`,
+    /// `applyComponentsFromItemStack`).
+    pub(crate) fn placed_block_entity(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos, st: u16, stack: &ItemStack, by: Option<i32>) {
+        let Some(be) = super::cmd_world::default_block_entity(st) else { return };
         if g.block_entities.contains_key(&(dim, pos)) {
             return;
         }
-        if let BlockEntityState::ShulkerBox(ch) = &mut be {
-            if let Some(ex) = stack.extra() {
-                for &(sl, iid, cnt, dmg, pid, ebits) in &ex.container_items {
-                    if (sl as usize) < 27 && iid > 0 && cnt > 0 {
-                        ch.slots[sl as usize] = ItemStack { item_id: iid, count: cnt, damage: dmg, potion_id: pid, enchant_bits: ebits };
-                    }
+        let mut c = Compound::new();
+        if stack.extra().is_some() {
+            let kind = atomic_world::wire::block_entity_type(st).and_then(|t| atomic_data::generated::block_entities::BLOCK_ENTITY_TYPES.get(t as usize));
+            let master = by.and_then(|e| g.players.get(&e)).is_some_and(|p| p.gamemode == 1 && g.is_op(&p.username));
+            let guarded = matches!(kind, Some(&("command_block" | "lectern" | "sign" | "hanging_sign" | "mob_spawner" | "trial_spawner")));
+            if let Some(Tag::Compound(d)) = super::traits::get(stack, "block_entity_data").as_deref().filter(|_| master || !guarded) {
+                let same = d.get("id").and_then(Tag::as_str).map(|i| i.trim_start_matches("minecraft:")) == kind.copied();
+                if same {
+                    c = d.clone();
                 }
             }
+            super::be_nbt::from_stack(st, stack, &mut c);
         }
-        let signal = be.comparator_signal();
-        g.block_entities.insert((dim, pos), be);
-        if let Some(extra) = super::cmd_world::default_block_entity_extra(st) {
-            g.block_entity_extra.insert((dim, pos), extra);
-        }
-        g.survival_dirty = true;
-        if signal > 0 {
-            let now = g.meta.world_age.max(0) as u64;
-            let ev = g.world_for_mut(dim).update_container_signal(pos, signal, now, interner);
-            self.broadcast_world_events_locked(g, dim, ev);
+        if c.is_empty() {
+            g.block_entities.insert((dim, pos), be);
+            if let Some(extra) = super::cmd_world::default_block_entity_extra(st) {
+                g.block_entity_extra.insert((dim, pos), extra);
+            }
+            g.survival_dirty = true;
+        } else {
+            self.set_block_entity(g, dim, pos, &c);
         }
     }
 
@@ -1051,6 +1075,7 @@ impl TenantRuntime {
             self.fill_result(g, eid, hand, item("bucket", 1));
             self.set_state(g, dim, interner, pos, ns, 3);
             self.block_sound(g, dim, pos, snd, 1.0, 1.0, None);
+            g.block_event(dim, Event::FluidPlace, pos, -1);
             return Use::Success;
         }
         match (name, iname) {
@@ -1058,6 +1083,7 @@ impl TenantRuntime {
                 self.fill_result(g, eid, hand, item("glass_bottle", 1));
                 self.set_state(g, dim, interner, pos, with(dflt("water_cauldron"), "level", "1"), 3);
                 self.block_sound(g, dim, pos, "item.bottle.empty", 1.0, 1.0, None);
+                g.block_event(dim, Event::FluidPlace, pos, -1);
                 Use::Success
             }
             ("water_cauldron", "bucket") | ("powder_snow_cauldron", "bucket") if level == 3 => {
@@ -1065,12 +1091,14 @@ impl TenantRuntime {
                 self.fill_result(g, eid, hand, f);
                 self.set_state(g, dim, interner, pos, dflt("cauldron"), 3);
                 self.block_sound(g, dim, pos, s, 1.0, 1.0, None);
+                g.block_event(dim, Event::FluidPickup, pos, -1);
                 Use::Success
             }
             ("lava_cauldron", "bucket") => {
                 self.fill_result(g, eid, hand, item("lava_bucket", 1));
                 self.set_state(g, dim, interner, pos, dflt("cauldron"), 3);
                 self.block_sound(g, dim, pos, "item.bucket.fill_lava", 1.0, 1.0, None);
+                g.block_event(dim, Event::FluidPickup, pos, -1);
                 Use::Success
             }
             ("water_cauldron", "glass_bottle") => {
@@ -1079,6 +1107,7 @@ impl TenantRuntime {
                 self.fill_result(g, eid, hand, bottle);
                 self.lower_cauldron(g, dim, pos, st, interner);
                 self.block_sound(g, dim, pos, "item.bottle.fill", 1.0, 1.0, None);
+                g.block_event(dim, Event::FluidPickup, pos, -1);
                 Use::Success
             }
             ("water_cauldron", "potion") if stack.potion().is_some_and(is_water_potion) => {
@@ -1088,6 +1117,7 @@ impl TenantRuntime {
                 self.fill_result(g, eid, hand, item("glass_bottle", 1));
                 self.set_state(g, dim, interner, pos, with(st, "level", &(level + 1).to_string()), 3);
                 self.block_sound(g, dim, pos, "item.bottle.empty", 1.0, 1.0, None);
+                g.block_event(dim, Event::FluidPlace, pos, -1);
                 Use::Success
             }
             ("water_cauldron", n) if n.ends_with("_shulker_box") => {
@@ -1130,6 +1160,7 @@ impl TenantRuntime {
         let l = int(st, "level") - 1;
         let ns = if l <= 0 { dflt("cauldron") } else { with(st, "level", &l.to_string()) };
         self.set_state(g, dim, interner, pos, ns, 3);
+        g.block_event(dim, Event::BlockChange, pos, -1);
     }
 
     // -----------------------------------------------------------------------------------------
@@ -1149,7 +1180,7 @@ impl TenantRuntime {
             },
         };
         let (dx, dz) = (p.x - (c.pos.x as f64 + 0.5), p.z - (c.pos.z as f64 + 0.5));
-        let angle = (dz.atan2(dx).to_degrees() as f32) - 90.0;
+        let angle = (crate::mob::atan2(dz, dx).to_degrees() as f32) - 90.0;
         let diff = ((rot - angle + 180.0).rem_euclid(360.0) - 180.0).abs();
         diff <= 90.0
     }
@@ -1200,6 +1231,7 @@ impl TenantRuntime {
             Some(s) => self.block_sound(g, c.dim, c.pos, s, 1.0, 1.0, None),
             None => g.level_event(c.dim, 3003, c.pos, 0, false, self.compression),
         }
+        g.block_event(c.dim, Event::BlockChange, c.pos, c.eid);
         self.consume_hand(g, c.eid, c.hand);
         Use::Success
     }
@@ -1274,6 +1306,9 @@ impl TenantRuntime {
         let iname = item_name(&stack);
         let (dim, pos, eid, hand) = (c.dim, c.pos, c.eid, c.hand);
         let st = g.world_for_mut(dim).get_block(pos);
+        if g.players.get(&eid).is_some_and(|p| p.gamemode == 2) && !super::traits::allows(&stack, "can_place_on", st) {
+            return Use::Pass;
+        }
         let name = name_of(st);
         let above = rel(pos, Dir::Up);
         let relative = rel(pos, c.face);
@@ -1281,7 +1316,7 @@ impl TenantRuntime {
             // playerHasBlockingItemUseIntent
             let off = self.hand_item(g, eid, 1);
             let sneak = g.players.get(&eid).is_some_and(|p| p.vitals.is_sneaking);
-            if hand == 0 && item_name(&off) == "shield" && !sneak {
+            if hand == 0 && super::traits::has(&off, "blocks_attacks") && !sneak {
                 return Use::Pass;
             }
             let (ns, snd, event) = if let Some(s) = stripped(name) {
@@ -1298,6 +1333,7 @@ impl TenantRuntime {
                 g.level_event(dim, e, pos, 0, false, self.compression);
             }
             self.set_state(g, dim, interner, pos, ns, 11);
+            g.block_event(dim, Event::BlockChange, pos, eid);
             self.hurt_hand(g, eid, hand, 1);
             return Use::Success;
         }
@@ -1316,6 +1352,7 @@ impl TenantRuntime {
                 return Use::Pass;
             };
             self.set_state(g, dim, interner, pos, ns, 11);
+            g.block_event(dim, Event::BlockChange, pos, eid);
             self.hurt_hand(g, eid, hand, 1);
             return Use::Success;
         }
@@ -1329,6 +1366,7 @@ impl TenantRuntime {
             };
             self.block_sound(g, dim, pos, "item.hoe.till", 1.0, 1.0, Some(eid));
             self.set_state(g, dim, interner, pos, ns, 11);
+            g.block_event(dim, Event::BlockChange, pos, eid);
             if name == "rooted_dirt" {
                 self.pop_resource_from_face(g, dim, pos, c.face, item("hanging_roots", 1));
             }
@@ -1341,12 +1379,14 @@ impl TenantRuntime {
                 if ok {
                     self.consume_hand(g, eid, hand);
                     g.level_event(dim, 1505, pos, 15, false, self.compression);
+                    g.entity_event(Event::ItemInteractFinish, eid, eid);
                     return Use::Success;
                 }
                 let sturdy = eng::face_sturdy(st, c.face);
                 if sturdy && self.world_act(g, dim, interner, |w, cx| bonemeal::grow_water_plant(w, cx, relative, Some(c.face), false)) {
                     self.consume_hand(g, eid, hand);
                     g.level_event(dim, 1505, relative, 15, false, self.compression);
+                    g.entity_event(Event::ItemInteractFinish, eid, eid);
                     return Use::Success;
                 }
                 Use::Pass
@@ -1360,6 +1400,7 @@ impl TenantRuntime {
                 self.consume_hand(g, eid, hand);
                 self.set_state(g, dim, interner, pos, ns, 11);
                 g.level_event(dim, 3003, pos, 0, false, self.compression);
+                g.block_event(dim, Event::BlockChange, pos, eid);
                 Use::Success
             }
             "flint_and_steel" | "fire_charge" => {
@@ -1374,6 +1415,7 @@ impl TenantRuntime {
                     let pitch = self.rand_pitch(g, dim, 0.8, 0.4);
                     self.block_sound(g, dim, pos, snd, 1.0, pitch, if steel { Some(eid) } else { None });
                     self.set_state(g, dim, interner, pos, setb(st, "lit", true), 11);
+                    g.block_event(dim, Event::BlockChange, pos, eid);
                 } else {
                     let d = self.player_dir(g, eid);
                     let w = g.world_for_mut(dim);
@@ -1390,6 +1432,8 @@ impl TenantRuntime {
                     let pitch = self.rand_pitch(g, dim, 0.8, 0.4);
                     self.block_sound(g, dim, relative, snd, 1.0, pitch, if steel { Some(eid) } else { None });
                     self.set_state(g, dim, interner, relative, fire, 11);
+                    // A fire charge has it where it goes out, steel where it is struck.
+                    g.block_event(dim, Event::BlockPlace, if steel { pos } else { relative }, eid);
                 }
                 if steel {
                     self.hurt_hand(g, eid, hand, 1);
@@ -1409,6 +1453,7 @@ impl TenantRuntime {
                 let mut nbt = Compound::new();
                 nbt.put("ShowBottom", Tag::Byte(0));
                 self.summon_entity(g, dim, "end_crystal", (x + 0.5, y, z + 0.5), &nbt);
+                g.block_event(dim, Event::EntityPlace, above, eid);
                 self.consume_hand(g, eid, hand);
                 Use::Success
             }
@@ -1427,13 +1472,17 @@ impl TenantRuntime {
                 let f = ((wrapped + 22.5) / 45.0).floor() * 45.0;
                 let mut nbt = Compound::new();
                 nbt.put("Rotation", Tag::List(vec![Tag::Float(f), Tag::Float(0.0)]));
+                let before = self.alloc_entity_id();
                 self.summon_entity(g, dim, "armor_stand", (x, y, z), &nbt);
+                self.dress_entity(g, before + 1, &stack, Some(eid));
                 g.play_sound(dim, (x, y, z), "entity.armor_stand.place", SOUND_BLOCKS, 0.75, 0.8, None, self.compression);
+                g.game_event(dim, Event::EntityPlace, [x, y, z], eid, 0);
                 self.consume_hand(g, eid, hand);
                 Use::Success
             }
             "lead" => {
                 if self.tie_to_fence(g, eid, pos) {
+                    g.block_event(dim, Event::BlockAttach, pos, eid);
                     Use::Success
                 } else {
                     Use::Pass
@@ -1443,9 +1492,12 @@ impl TenantRuntime {
                 if c.face.offset().1 != 0 {
                     return Use::Fail;
                 }
+                let before = self.alloc_entity_id();
                 if !self.hang_painting(g, dim, pos, c.face) {
                     return Use::Consume;
                 }
+                self.dress_entity(g, before + 1, &stack, Some(eid));
+                g.block_event(dim, Event::EntityPlace, relative, eid);
                 self.consume_hand(g, eid, hand);
                 Use::Success
             }
@@ -1463,8 +1515,11 @@ impl TenantRuntime {
                 let mut nbt = Compound::new();
                 nbt.put("Facing", Tag::Byte(c.face as i8));
                 nbt.put("block_pos", Tag::IntArray(vec![p.x, p.y, p.z]));
+                let before = self.alloc_entity_id();
                 self.summon_entity(g, dim, iname, at, &nbt);
+                self.dress_entity(g, before + 1, &stack, Some(eid));
                 g.play_sound(dim, at, &format!("entity.{iname}.place"), 6, 1.0, 1.0, None, self.compression);
+                g.game_event(dim, Event::EntityPlace, at.into(), eid, 0);
                 self.consume_hand(g, eid, hand);
                 Use::Success
             }
@@ -1473,7 +1528,11 @@ impl TenantRuntime {
                     return Use::Fail;
                 }
                 let d = if prop(st, "shape").is_some_and(|s| s.starts_with("ascending")) { 0.5 } else { 0.0 };
+                let before = self.alloc_entity_id();
                 self.summon_entity(g, dim, iname, (pos.x as f64 + 0.5, pos.y as f64 + 0.0625 + d, pos.z as f64 + 0.5), &Compound::new());
+                self.dress_entity(g, before + 1, &stack, Some(eid));
+                let below = g.world_for_mut(dim).get_block(rel(pos, Dir::Down));
+                g.game_event(dim, Event::EntityPlace, super::sculk::mid(pos), eid, below);
                 self.consume_hand(g, eid, hand);
                 Use::Success
             }
@@ -1481,6 +1540,7 @@ impl TenantRuntime {
                 if atomic_world::random_tick::growing_head(st).is_some() && int(st, "age") < 25 {
                     self.block_sound(g, dim, pos, "block.growing_plant.crop", 1.0, 1.0, Some(eid));
                     self.set_state(g, dim, interner, pos, with(st, "age", "25"), 3);
+                    g.block_event(dim, Event::BlockChange, pos, eid);
                     self.hurt_hand(g, eid, hand, 1);
                     return Use::Success;
                 }
@@ -1497,6 +1557,7 @@ impl TenantRuntime {
                 self.block_sound(g, dim, pos, "entity.generic.splash", 1.0, 1.0, None);
                 self.fill_result(g, eid, hand, item("glass_bottle", 1));
                 self.block_sound(g, dim, pos, "item.bottle.empty", 1.0, 1.0, None);
+                g.block_event(dim, Event::FluidPlace, pos, -1);
                 self.set_state(g, dim, interner, pos, dflt("mud"), 3);
                 Use::Success
             }
@@ -1528,7 +1589,8 @@ impl TenantRuntime {
             }
             n if n.ends_with("_spawn_egg") => {
                 let p = if atomic_data::collision_boxes(st).is_empty() { pos } else { relative };
-                let etype = n.trim_end_matches("_spawn_egg");
+                let own = super::be_nbt::egg_kind(&stack);
+                let etype = own.as_deref().unwrap_or(n.trim_end_matches("_spawn_egg"));
                 if name == "spawner" {
                     return Use::Success;
                 }
@@ -1541,7 +1603,10 @@ impl TenantRuntime {
                         y = y.min(top.max(p.y as f64 - 1.0)).min(p.y as f64);
                     }
                 }
-                self.spawn_from_item(g, dim, etype, (p.x as f64 + 0.5, y, p.z as f64 + 0.5), &Compound::new());
+                if let Some(id) = self.spawn_from_item(g, dim, etype, (p.x as f64 + 0.5, y, p.z as f64 + 0.5), &Compound::new()) {
+                    self.dress_entity(g, id, &stack, Some(eid));
+                }
+                g.block_event(dim, Event::EntityPlace, pos, eid);
                 self.consume_hand(g, eid, hand);
                 Use::Success
             }
@@ -1595,7 +1660,9 @@ impl TenantRuntime {
         let snd = atomic_data::sound_type(st);
         let place = if iname == "powder_snow_bucket" { "item.bucket.empty_powder_snow" } else { snd.place };
         self.block_sound(g, dim, pos, place, (snd.volume + 1.0) / 2.0, snd.pitch * 0.8, Some(eid));
-        self.placed_block_entity(g, dim, pos, st, &stack, interner);
+        g.game_event(dim, Event::BlockPlace, super::sculk::mid(pos), eid, st);
+        let st = self.state_from_stack(g, dim, pos, st, &stack, interner);
+        self.placed_block_entity(g, dim, pos, st, &stack, Some(eid));
         self.criterion_block(g, eid, "placed_block", pos, stack);
         if iname == "powder_snow_bucket" {
             if !Self::creative(g, eid) {
@@ -1613,7 +1680,7 @@ impl TenantRuntime {
         Use::Success
     }
 
-    fn blocking_boxes(&self, g: &TenantInner, dim: Dimension) -> Vec<Aabb> {
+    pub(crate) fn blocking_boxes(&self, g: &TenantInner, dim: Dimension) -> Vec<Aabb> {
         let dims = |t: u16| atomic_data::entity_def(t).map_or((0.6, 1.8), |d| (d.width as f64, d.height as f64));
         let mut v = Vec::new();
         for p in g.players.values() {
@@ -1688,6 +1755,7 @@ impl TenantRuntime {
                 }
                 let at = g.players.get(&eid).map(|p| (p.x, p.y, p.z)).unwrap_or_default();
                 g.play_sound(dim, at, "item.bottle.fill", 6, 1.0, 1.0, Some(eid), self.compression);
+                g.block_event(dim, Event::FluidPickup, h.pos, eid);
                 let mut bottle = item("potion", 1);
                 bottle.set_potion(water_potion_id());
                 self.fill_result(g, eid, hand, bottle);
@@ -1702,7 +1770,11 @@ impl TenantRuntime {
                 let yaw = g.players.get(&eid).map_or(0.0, |p| p.yaw);
                 let mut nbt = Compound::new();
                 nbt.put("Rotation", Tag::List(vec![Tag::Float(yaw), Tag::Float(0.0)]));
+                let before = self.alloc_entity_id();
                 self.summon_entity(g, dim, n, (h.loc[0], h.loc[1], h.loc[2]), &nbt);
+                let s = self.hand_item(g, eid, hand);
+                self.dress_entity(g, before + 1, &s, Some(eid));
+                g.game_event(dim, Event::EntityPlace, h.loc, eid, 0);
                 self.consume_hand(g, eid, hand);
                 Some(Use::Success)
             }
@@ -1747,6 +1819,7 @@ impl TenantRuntime {
         };
         let at = g.players.get(&eid).map(|p| (p.x, p.y, p.z)).unwrap_or_default();
         g.play_sound(dim, at, snd, 6, 1.0, 1.0, Some(eid), self.compression);
+        g.block_event(dim, Event::FluidPickup, pos, eid);
         self.criterion_item(g, eid, "filled_bucket", &item(filled, 1));
         self.fill_result(g, eid, hand, item(filled, 1));
         Use::Success
@@ -1792,6 +1865,9 @@ impl TenantRuntime {
                 }
                 self.block_sound(g, dim, p, if water { "item.bucket.empty" } else { "item.bucket.empty_lava" }, 1.0, 1.0, Some(eid));
             }
+            if dim != Dimension::TheNether || !water {
+                g.block_event(dim, Event::FluidPlace, p, eid);
+            }
             done = Some(p);
             break;
         }
@@ -1799,6 +1875,7 @@ impl TenantRuntime {
         if let Some(m) = mob {
             let nbt = super::components::unbucketed(m, &self.hand_item(g, eid, hand));
             self.spawn_from_item(g, dim, m, (p.x as f64 + 0.5, p.y as f64, p.z as f64 + 0.5), &nbt);
+            g.block_event(dim, Event::EntityPlace, p, eid);
         }
         if !Self::creative(g, eid) {
             self.fill_result(g, eid, hand, item("bucket", 1));
@@ -1846,9 +1923,7 @@ impl TenantRuntime {
                 }
             }
         }
-        let now = g.meta.world_age.max(0) as u64;
-        let cooling = g.players.get(&c.eid).is_some_and(|p| p.item_cooldowns.iter().any(|&(i, t)| i == stack.item_id && t > now));
-        if stack.is_empty() || cooling {
+        if stack.is_empty() || g.cools_down(c.eid, &stack) {
             return Use::Pass;
         }
         let r = self.item_use_on(g, c, interner);

@@ -1,0 +1,34 @@
+{
+  "category": "enchants",
+  "checks": {
+    "a_little": {
+      "kind": "exact",
+      "value": true
+    },
+    "pays": {
+      "kind": "exact",
+      "value": true
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "enchant.thorns.hit"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "wears": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "8083b9090a8cda3a4101e7eee36e5fc913f29d268d510caffbf82518c4d1c44b",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T09:44:40.007480+00:00",
+  "scenario_id": "enchants_thorns_mob",
+  "scenario_sha256": "566214eb42574c4fa9d77ca5bf2dceacd3ba0ed64e1b944eb29b61eec361ab70",
+  "schema_version": 1
+}

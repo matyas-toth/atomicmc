@@ -4,6 +4,7 @@
 use atomic_data::{block_class, is_instance, state_bits, BlockClass as C};
 use atomic_protocol::types::BlockPos;
 
+use crate::sculk::{game_event, Event};
 use crate::behavior::{self, block_light, can_survive, is, local_brightness, raw_brightness, raining_at};
 use crate::blocks;
 use crate::fluids::{self, Fluid};
@@ -761,6 +762,8 @@ pub fn random_tick(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
             let age = int(st, "age");
             if age < 3 && w.rand_f32() < 0.2 && raw_brightness(w, above) >= 9 {
                 set_age(w, cx, pos, st, age + 1);
+                let now = w.get_block(pos);
+                game_event(w, cx, Event::BlockChange, pos, -1, now);
             }
         }
         C::TurtleEggBlock => {
@@ -770,9 +773,11 @@ pub fn random_tick(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
                 if h < 2 {
                     set_block(w, cx, pos, seti(st, "hatch", h + 1), UPDATE_CLIENTS, UPDATE_LIMIT);
                     cx.out.sound("entity.turtle.egg_crack", pos, 0.7, 1.0);
+                    game_event(w, cx, Event::BlockChange, pos, -1, st);
                 } else {
                     cx.out.sound("entity.turtle.egg_hatch", pos, 0.7, 1.0);
                     remove_block(w, cx, pos);
+                    game_event(w, cx, Event::BlockDestroy, pos, -1, st);
                     for _ in 0..int(st, "eggs") {
                         cx.out.level_events.push((2001, pos, st as i32));
                         cx.out.spawns.push(("turtle", pos, Dir::North));

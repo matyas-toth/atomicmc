@@ -1,0 +1,26 @@
+{
+  "category": "beasts",
+  "checks": {
+    "jumps": {
+      "kind": "exact",
+      "value": true
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.frog.long_jump"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "7749b9924ca55edfd74bb13614a8cc05ec212ef70100f724a11fc6206fd9b95d",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:46:21.166735+00:00",
+  "scenario_id": "beast_frog_jumps",
+  "scenario_sha256": "20c86a03beb1079c6db00436133b7fa9359c81df991d6d76de076617a5fbea8d",
+  "schema_version": 1
+}

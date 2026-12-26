@@ -1,0 +1,34 @@
+{
+  "category": "nether",
+  "checks": {
+    "attacks": {
+      "kind": "exact",
+      "value": true
+    },
+    "axe": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.piglin_brute, {mainhand: {id: \"minecraft:golden_axe\", count: 1}})"
+    },
+    "home": {
+      "kind": "exact",
+      "value": true
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.piglin_brute.angry"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "946e3729faff188b93506d3f674d89bfcb541293819cf54c2c9d6248c034846e",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.521261+00:00",
+  "scenario_id": "nether_brute",
+  "scenario_sha256": "ba0dda6f60f0d9206a8c7cccae5d46c93ceb965638c4a5d558ff86abf252d7a0",
+  "schema_version": 1
+}

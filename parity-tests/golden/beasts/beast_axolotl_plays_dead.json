@@ -1,0 +1,30 @@
+{
+  "category": "beasts",
+  "checks": {
+    "heals": {
+      "kind": "exact",
+      "value": [
+        "minecraft:regeneration"
+      ]
+    },
+    "lives_again": {
+      "kind": "exact",
+      "value": false
+    },
+    "plays_dead": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "c551b56077b6b3e610e437dd1828ea736b33e5a6424918e7989ad6cbe76b7153",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.465222+00:00",
+  "scenario_id": "beast_axolotl_plays_dead",
+  "scenario_sha256": "5afce275870ac43bb6624b776396351b61546c1485cadd36e749976393d17d58",
+  "schema_version": 1
+}

@@ -1,0 +1,20 @@
+{
+  "category": "sculk",
+  "checks": {
+    "block": {
+      "kind": "exact",
+      "value": "farmland"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "76c8c6570c49ed35251bcc05f58eec84c480bdc65cd44e519fc820ed194bb331",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T05:29:18.673246+00:00",
+  "scenario_id": "touch_farmland_chicken",
+  "scenario_sha256": "2fd93e2afd3d609a54ba76c0240520ba1cd6f01f428f86a1b491e4e46f965282",
+  "schema_version": 1
+}

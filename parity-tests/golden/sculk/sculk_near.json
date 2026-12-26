@@ -1,0 +1,65 @@
+{
+  "category": "sculk",
+  "checks": {
+    "data": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 3, {z: 3, id: \"minecraft:sculk_sensor\", listener: {selector: {tick: -1L}, event_delay: 0}, y: 120, x: 160, last_vibration_frequency: 12, components: {}})"
+      ]
+    },
+    "line": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          "inactive",
+          "0"
+        ],
+        [
+          1,
+          "active",
+          "14"
+        ],
+        [
+          31,
+          "cooldown",
+          "0"
+        ],
+        [
+          41,
+          "inactive",
+          "0"
+        ]
+      ]
+    },
+    "particles": {
+      "kind": "exact",
+      "value": [
+        [
+          0.5,
+          0.5,
+          4.5,
+          1
+        ]
+      ]
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "block.sculk_sensor.clicking",
+        "block.sculk_sensor.clicking_stop"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "a8d6b8f0bfcb1c78f517be7235193eaf033e79c030b7a22a2fd3c2c17abd75ff",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T05:29:18.639683+00:00",
+  "scenario_id": "sculk_near",
+  "scenario_sha256": "1bec398360eecc509a031737f93c987c78d5a1de4a22f34fc063d16870996f4b",
+  "schema_version": 1
+}

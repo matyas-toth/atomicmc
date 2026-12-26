@@ -116,14 +116,14 @@ fn worn(slot: i32) -> Option<usize> {
 /// `getEquipmentSlotForItem` for the slots that only take what belongs there.
 fn fits(slot: i32, s: &ItemStack) -> bool {
     let want = match slot {
-        100 => "feet",
-        101 => "legs",
-        102 => "chest",
-        105 => "body",
-        106 => "saddle",
+        100 => 2,
+        101 => 3,
+        102 => 4,
+        105 => 6,
+        106 => 7,
         _ => return true,
     };
-    s.is_empty() || atomic_world::vdata::require("item_equip")[atomic_protocol::items::item_name(s.item_id)][0] == *want
+    s.is_empty() || super::traits::equippable(s).is_some_and(|e| e.slot == want)
 }
 
 impl TenantInner {
@@ -161,6 +161,21 @@ impl TenantInner {
         let v = self.vehicles.iter().find(|v| v.entity_id == eid)?;
         let len = if v.kind == crate::mob_ai::VehicleKind::HopperMinecart { 5 } else { 27 };
         v.container.as_ref()?.get(..len)?.get(slot as usize).copied()
+    }
+
+    /// [`Self::set_slot`], and what a mob makes of being dressed (`LivingEntity.onEquipItem`).
+    pub fn dress_slot(&mut self, rt: &TenantRuntime, eid: i32, slot: i32, s: ItemStack) -> bool {
+        let k = worn(slot).filter(|_| self.mobs.iter().any(|m| m.entity_id == eid));
+        let old = k.and_then(|_| self.slot(eid, slot));
+        if !self.set_slot(eid, slot, s) {
+            return false;
+        }
+        if let (Some(k), Some(old)) = (k, old) {
+            if !(old.is_empty() && s.is_empty() || old.can_stack_with(&s)) {
+                rt.equip_sound(self, eid, k, &s);
+            }
+        }
+        true
     }
 
     /// `Entity.getSlot(slot).set(item)`
@@ -418,7 +433,7 @@ impl TenantRuntime {
                         Some(m) => self.modified(g, src, m, old)?,
                         None => item.unwrap_or(old),
                     };
-                    if g.set_slot(e.eid, slot, s) {
+                    if g.dress_slot(self, e.eid, slot, s) {
                         done.push((e, s));
                     }
                 }
@@ -472,7 +487,7 @@ impl TenantRuntime {
                     let has: Vec<u8> = atomic_data::ENCHANTMENTS.iter().map(|d| d.id).filter(|i| s.enchant_level(*i) > 0).collect();
                     if loot::supports(def.id, s.item_id) && has.iter().all(|h| loot::compatible(*h, def.id)) {
                         s.set_enchant(def.id, level as u8);
-                        g.set_slot(e.eid, 98, s);
+                        g.dress_slot(self, e.eid, 98, s);
                         done += 1;
                         continue;
                     }

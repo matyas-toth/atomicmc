@@ -1,0 +1,20 @@
+{
+  "category": "sculk",
+  "checks": {
+    "block": {
+      "kind": "exact",
+      "value": "air"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "b575fcd06d26dfa9fa3e9bf64ce0098e5e6a633e999d307606d05b5c51eb25fe",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T05:29:18.676253+00:00",
+  "scenario_id": "touch_snow_fire",
+  "scenario_sha256": "bde1126c7b94ce1049cdbe8f6177c2fc96f1c292e89d885982d4fd5c919a3bfa",
+  "schema_version": 1
+}

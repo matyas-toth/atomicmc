@@ -1,0 +1,46 @@
+{
+  "category": "nether",
+  "checks": {
+    "admires": {
+      "kind": "exact",
+      "value": true
+    },
+    "gives": {
+      "kind": "exact",
+      "value": true
+    },
+    "left": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(item.minecraft.gold_ingot, 1)"
+    },
+    "one": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.piglin, {id: \"minecraft:gold_ingot\", count: 1})"
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.piglin.admiring_item"
+      ]
+    },
+    "still": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.piglin, {id: \"minecraft:gold_ingot\", count: 1})"
+    },
+    "takes": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "da83d83b9165b9f600c5e5344c49cb57b3b844892bcc749a6fe0acf3fa257976",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.500550+00:00",
+  "scenario_id": "nether_piglin_barters",
+  "scenario_sha256": "bb19690930de2923035a260eb98885f96bfad6e05e204bb61bbbfd885658c014",
+  "schema_version": 1
+}

@@ -1,0 +1,24 @@
+{
+  "category": "beasts",
+  "checks": {
+    "follows": {
+      "kind": "exact",
+      "value": true
+    },
+    "size": {
+      "kind": "exact",
+      "value": 2
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "460ee0c675f88bbd5fadd8aa9b68c601cbd71608ea682d12c14c96c9bb36b8eb",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.438191+00:00",
+  "scenario_id": "beast_goat_child",
+  "scenario_sha256": "7d6a7db0c2cc3c1102017cd535be46c6c66e6e9c1085ccf7dbb046ee282cc014",
+  "schema_version": 1
+}

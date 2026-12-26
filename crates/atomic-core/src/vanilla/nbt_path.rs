@@ -2,6 +2,7 @@
 
 use super::nbt::{merge_into, parse_path, path_get, Compound, PathNode, Tag};
 use atomic_protocol::text::Text;
+use std::borrow::Cow;
 
 pub struct NbtPath {
     nodes: Vec<PathNode>,
@@ -52,16 +53,21 @@ fn each(t: &mut Tag, path: &[PathNode], leaf: &Tag, f: &mut dyn FnMut(&mut Tag))
                 each(v, rest, leaf, f);
             }
         }
-        (PathNode::Index(i), Tag::List(l)) => {
-            if let Some(i) = list_index(*i, l.len()) {
-                each(&mut l[i], rest, leaf, f);
-            }
+        (PathNode::Index(i), t) => {
+            t.with_elements(|l| {
+                if let Some(i) = list_index(*i, l.len()) {
+                    each(&mut l[i], rest, leaf, f);
+                }
+            });
         }
-        (PathNode::AllElements, Tag::List(l)) => {
-            if l.is_empty() {
-                l.push(made());
-            }
-            l.iter_mut().for_each(|v| each(v, rest, leaf, f));
+        (PathNode::AllElements, t) => {
+            let made = Some(made()).filter(|m| t.takes(m));
+            t.with_elements(|l| {
+                if l.is_empty() {
+                    l.extend(made);
+                }
+                l.iter_mut().for_each(|v| each(v, rest, leaf, f));
+            });
         }
         (PathNode::MatchElement(m), Tag::List(l)) => {
             if !l.iter().any(|v| matches(m, v)) {
@@ -108,7 +114,7 @@ impl NbtPath {
     }
 
     /// All tags it leads to; an error naming the first part that leads nowhere.
-    pub fn get<'a>(&self, root: &'a Tag) -> Result<Vec<&'a Tag>, Text> {
+    pub fn get<'a>(&self, root: &'a Tag) -> Result<Vec<Cow<'a, Tag>>, Text> {
         let found = path_get(root, &self.nodes);
         if !found.is_empty() {
             return Ok(found);
@@ -149,10 +155,20 @@ impl NbtPath {
                     replace(t);
                 }
             }
-            (PathNode::Index(i), Tag::List(l)) => {
-                if let Some(i) = list_index(*i, l.len()) {
-                    replace(&mut l[i]);
-                }
+            (PathNode::Index(i), t) if t.takes(v) => {
+                t.with_elements(|l| {
+                    if let Some(i) = list_index(*i, l.len()) {
+                        replace(&mut l[i]);
+                    }
+                });
+            }
+            (PathNode::AllElements, t @ (Tag::ByteArray(_) | Tag::IntArray(_) | Tag::LongArray(_))) if t.takes(v) => {
+                t.with_elements(|l| {
+                    if l.is_empty() {
+                        l.push(if v.as_f64() == Some(0.0) { Tag::Byte(1) } else { Tag::Byte(0) });
+                    }
+                    l.iter_mut().for_each(&mut replace);
+                });
             }
             (PathNode::AllElements, Tag::List(l)) if !l.is_empty() => l.iter_mut().for_each(&mut replace),
             (PathNode::MatchElement(m), Tag::List(l)) if !l.is_empty() => l.iter_mut().filter(|t| matches(m, t)).for_each(&mut replace),
@@ -172,31 +188,23 @@ impl NbtPath {
         let mut wrong = None;
         each(root, &self.nodes, &Tag::List(Vec::new()), &mut |t| {
             let shown = super::nbt::pretty(t);
-            // Arrays only take numbers of their own kind.
-            match t {
-                Tag::List(l) => {
-                    let from = if at < 0 { l.len() as i32 + at + 1 } else { at };
-                    if from < 0 || from as usize > l.len() {
-                        wrong.get_or_insert(err("commands.data.modify.invalid_index", &[&from.to_string()]));
-                        return;
-                    }
-                    for (k, v) in values.iter().enumerate() {
-                        l.insert(from as usize + k, v.copied());
-                    }
-                    n += !values.is_empty() as usize;
+            // Arrays only take numbers.
+            let values: Vec<Tag> = values.iter().filter(|v| t.takes(v)).map(Tag::copied).collect();
+            let r = t.with_elements(|l| {
+                let from = if at < 0 { l.len() as i32 + at + 1 } else { at };
+                if from < 0 || from as usize > l.len() {
+                    return Some(from);
                 }
-                Tag::IntArray(l) if values.iter().all(|v| v.as_f64().is_some()) => {
-                    let from = if at < 0 { l.len() as i32 + at + 1 } else { at };
-                    if from < 0 || from as usize > l.len() {
-                        wrong.get_or_insert(err("commands.data.modify.invalid_index", &[&from.to_string()]));
-                        return;
-                    }
-                    for (k, v) in values.iter().enumerate() {
-                        l.insert(from as usize + k, v.as_f64().unwrap_or(0.0) as i32);
-                    }
-                    n += !values.is_empty() as usize;
+                n += !values.is_empty() as usize;
+                l.splice(from as usize..from as usize, values);
+                None
+            });
+            match r {
+                Some(None) => {}
+                Some(Some(from)) => {
+                    wrong.get_or_insert(err("commands.data.modify.invalid_index", &[&from.to_string()]));
                 }
-                _ => {
+                None => {
                     wrong.get_or_insert(err("commands.data.modify.expected_list", &[&shown]));
                 }
             }
@@ -235,13 +243,15 @@ impl NbtPath {
                 c.remove(k);
                 n += 1;
             }
-            (PathNode::Index(i), Tag::List(l)) => {
-                if let Some(i) = list_index(*i, l.len()) {
-                    l.remove(i);
-                    n += 1;
-                }
+            (PathNode::Index(i), t) => {
+                t.with_elements(|l| {
+                    if let Some(i) = list_index(*i, l.len()) {
+                        l.remove(i);
+                        n += 1;
+                    }
+                });
             }
-            (PathNode::AllElements, Tag::List(l)) => n += std::mem::take(l).len(),
+            (PathNode::AllElements, t) => n += t.with_elements(|l| std::mem::take(l).len()).unwrap_or(0),
             (PathNode::MatchElement(m), Tag::List(l)) => {
                 let old = l.len();
                 l.retain(|t| !matches(m, t));

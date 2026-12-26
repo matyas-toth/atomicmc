@@ -1,0 +1,28 @@
+{
+  "category": "components",
+  "checks": {
+    "block": {
+      "kind": "exact",
+      "value": "minecraft:decorated_pot[cracked=false,facing=south,waterlogged=false]"
+    },
+    "data": {
+      "kind": "exact",
+      "value": "commands.data.block.query(160, 120, 2, {components: {}, id: \"minecraft:decorated_pot\", item: {count: 1, id: \"minecraft:stick\"}, sherds: [\"minecraft:brick\", \"minecraft:arms_up_pottery_sherd\", \"minecraft:brick\", \"minecraft:brick\"], x: 160, y: 120, z: 2})"
+    },
+    "drops": {
+      "kind": "exact",
+      "value": "{components: {\"minecraft:pot_decorations\": [\"minecraft:brick\", \"minecraft:arms_up_pottery_sherd\", \"minecraft:brick\", \"minecraft:brick\"]}, count: 1, id: \"minecraft:decorated_pot\"}"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "b5fbc79b9197629372ccf2fd31dd4a5846340a67f0cf59a5c3ec90641ff5ec21",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:56:09.643969+00:00",
+  "scenario_id": "components_keeps_pot",
+  "scenario_sha256": "d6ca8ee02a91b7229f9a25d23098a463e7ab741a4db10d3d549af5dbda774388",
+  "schema_version": 1
+}

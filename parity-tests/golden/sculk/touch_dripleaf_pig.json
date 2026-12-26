@@ -1,0 +1,32 @@
+{
+  "category": "sculk",
+  "checks": {
+    "gone": {
+      "kind": "exact",
+      "value": [
+        "full",
+        []
+      ]
+    },
+    "there": {
+      "kind": "exact",
+      "value": [
+        "full",
+        [
+          "block.big_dripleaf.tilt_down"
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "716cbbf6cad3444f4bf16a65bcaa215a1e6eae1160addc700a86d7691a5e2610",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T05:29:18.669741+00:00",
+  "scenario_id": "touch_dripleaf_pig",
+  "scenario_sha256": "8417dbbe614cb95f48c7bf16dc0a8ab906a090a5263cf00d8f428e331aff9620",
+  "schema_version": 1
+}

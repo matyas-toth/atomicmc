@@ -197,13 +197,6 @@ impl TenantRuntime {
                             v.z = pos.2;
                         }
                     }
-                    EntityKind::Cloud => {
-                        if let Some(v) = g.area_clouds.iter_mut().find(|v| v.entity_id == e.eid) {
-                            v.x = pos.0;
-                            v.y = pos.1;
-                            v.z = pos.2;
-                        }
-                    }
                     EntityKind::Generic => {
                         if let Some(v) = g.generic_entities.iter_mut().find(|v| v.entity_id == e.eid) {
                             v.x = pos.0;
@@ -253,7 +246,6 @@ impl TenantRuntime {
             EntityKind::Projectile => g.arrows.retain(|v| v.entity_id != e.eid),
             EntityKind::XpOrb => g.xp_orbs.retain(|v| v.entity_id != e.eid),
             EntityKind::FallingBlock => g.falling_blocks.retain(|v| v.entity_id != e.eid),
-            EntityKind::Cloud => g.area_clouds.retain(|v| v.entity_id != e.eid),
             EntityKind::Generic => g.generic_entities.retain(|v| v.entity_id != e.eid),
             EntityKind::Player | EntityKind::Mob => return,
         }
@@ -427,7 +419,7 @@ impl TenantRuntime {
                         let seed = g.meta.world_age as u64 ^ (t.eid as u64).wrapping_mul(0x9E37_79B9);
                         // LivingEntity.kill: endless damage that nothing withstands
                         self.hurt_mob_at(g, idx, f32::MAX, GENERIC_KILL, &super::player_hurt::Blame::default());
-                        self.kill_mob_locked(g, idx, None, 0, seed, interner);
+                        self.kill_mob_locked(g, idx, None, seed, interner);
                     }
                 }
                 _ => self.discard_entity_locked(g, t),

@@ -26,6 +26,9 @@ pub enum BoatStatus {
 /// Simulation state of a vehicle besides position and motion.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct VehiclePhys {
+    /// `moveDist` and `nextStep`
+    pub dist: f32,
+    pub next_step: f32,
     /// `DATA_ID_PADDLE_LEFT`, `DATA_ID_PADDLE_RIGHT`
     pub paddles: [bool; 2],
     /// When its command last ran.
@@ -553,7 +556,7 @@ pub fn tick_minecart(w: &TenantWorld, v: &mut VehicleEntity) -> VehicleStep {
     let (dx, dz) = (v.x - pos[0], v.z - pos[2]);
     let yaw_o = v.yaw;
     if dx * dx + dz * dz > 0.001 {
-        v.yaw = (dz.atan2(dx) * 180.0 / std::f64::consts::PI) as f32;
+        v.yaw = (crate::mob::atan2(dz, dx) * 180.0 / std::f64::consts::PI) as f32;
         if v.phys.flipped {
             v.yaw += 180.0;
         }
@@ -585,4 +588,35 @@ pub fn tick_minecart(w: &TenantWorld, v: &mut VehicleEntity) -> VehicleStep {
 pub fn in_lava(w: &TenantWorld, v: &VehicleEntity) -> bool {
     let _: Dimension = v.dimension;
     Fluid::of(w.get_block(BlockPos::new(floor(v.x), floor(v.y), floor(v.z)))).kind == fluids::LAVA
+}
+
+impl crate::tenant::TenantRuntime {
+    /// `applyMovementEmissionAndPlaySound` and `applyEffectsFromBlocks` of boats and minecarts.
+    pub(crate) fn vehicle_moved(&self, g: &mut crate::tenant::TenantInner, id: i32, from: [f64; 3]) {
+        use atomic_world::sculk::Event;
+        let Some(v) = g.vehicles.iter_mut().find(|v| v.entity_id == id) else { return };
+        let (dim, at) = (v.dimension, [v.x, v.y, v.z]);
+        let d = [at[0] - from[0], at[2] - from[2]];
+        let size = if v.kind == crate::mob_ai::VehicleKind::Boat { (1.375, 0.5625) } else { (0.98f32 as f64, 0.7f32 as f64) };
+        v.phys.dist += ((d[0] * d[0] + d[1] * d[1]).sqrt() * 0.6f32 as f64) as f32;
+        let steps = v.phys.dist > v.phys.next_step;
+        if steps && g.listening(dim) {
+            let w = g.world_for_mut(dim);
+            let st = w.get_block(BlockPos::new(at[0].floor() as i32, (at[1] - 1.0e-5).floor() as i32, at[2].floor() as i32));
+            let here = w.get_block(BlockPos::new(at[0].floor() as i32, at[1].floor() as i32, at[2].floor() as i32));
+            let event = match atomic_data::state_bits::fluid_kind(st) {
+                _ if blocks::is_air(st) => None,
+                1 => Some((Event::Swim, 0)),
+                _ => Some((Event::Step, st)),
+            };
+            let on_rail = atomic_world::rails::is_rail(here).then_some((Event::Step, here));
+            if let Some((e, st)) = event.or(on_rail) {
+                g.game_event(dim, e, at, id, st);
+                if let Some(v) = g.vehicles.iter_mut().find(|v| v.entity_id == id) {
+                    v.phys.next_step = v.phys.dist.trunc() + 1.0;
+                }
+            }
+        }
+        self.touch_blocks(g, id, dim, from, at, size, false);
+    }
 }

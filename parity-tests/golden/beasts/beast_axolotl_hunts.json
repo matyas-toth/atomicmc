@@ -1,0 +1,34 @@
+{
+  "category": "beasts",
+  "checks": {
+    "kills": {
+      "kind": "exact",
+      "value": true
+    },
+    "rests": {
+      "kind": "exact",
+      "value": true
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.axolotl.attack"
+      ]
+    },
+    "spares": {
+      "kind": "exact",
+      "value": 1
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "155f4c5df96362153fd2ec5bfe6a38982a4bd7c0dfe5d8e4c98d6f30678f9821",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T08:27:31.459709+00:00",
+  "scenario_id": "beast_axolotl_hunts",
+  "scenario_sha256": "d7fdec1bfa7b0615fcd69b831e991225593f9c35aae042df13b34de9c740923d",
+  "schema_version": 1
+}

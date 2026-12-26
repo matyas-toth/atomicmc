@@ -1,0 +1,30 @@
+{
+  "category": "winds",
+  "checks": {
+    "memories": {
+      "kind": "exact",
+      "value": []
+    },
+    "slides": {
+      "kind": "exact",
+      "value": true
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.breeze.slide"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "2c1e70d895d13e690f61543799b3c4b17fd29989776bba4e02c6534d8d436428",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T09:02:27.475793+00:00",
+  "scenario_id": "winds_breeze_alone",
+  "scenario_sha256": "521908a19833b1ede51833b00b4169a23f943281e64fe359851b392ba8b01a2a",
+  "schema_version": 1
+}

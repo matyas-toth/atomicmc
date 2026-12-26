@@ -1,0 +1,35 @@
+{
+  "category": "trials",
+  "checks": {
+    "behind": {
+      "kind": "exact",
+      "value": "waiting_for_players"
+    },
+    "creative": {
+      "kind": "exact",
+      "value": "waiting_for_players"
+    },
+    "glass": {
+      "kind": "exact",
+      "value": "active"
+    },
+    "peaceful": {
+      "kind": "exact",
+      "value": [
+        "waiting_for_players",
+        "arguments.nbtpath.nothing_found(registered_players)"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "47a9b490bafc0df41f8de538c5550971176f86691e198d835263642238280983",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T09:28:19.186012+00:00",
+  "scenario_id": "trials_creative",
+  "scenario_sha256": "ce683e09e633d94be856601b5c3d49610ba4aa2f93c5accc9ce6ae1386681aa7",
+  "schema_version": 1
+}
