@@ -1454,6 +1454,7 @@ impl TenantRuntime {
                 nbt.put("ShowBottom", Tag::Byte(0));
                 self.summon_entity(g, dim, "end_crystal", (x + 0.5, y, z + 0.5), &nbt);
                 g.block_event(dim, Event::EntityPlace, above, eid);
+                self.crystal_placed(g, dim, above);
                 self.consume_hand(g, eid, hand);
                 Use::Success
             }

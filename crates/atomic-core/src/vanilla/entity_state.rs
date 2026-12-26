@@ -172,7 +172,7 @@ const LIVE: &[&str] = &[
     "Pos", "Motion", "Rotation", "UUID", "id", "Dimension", "Passengers", "Tags", "OnGround", "Fire", "Health", "HurtTime", "HurtByTimestamp", "DeathTime",
     "attributes", "active_effects", "equipment", "Brain", "Age", "InLove", "LoveCause", "ForcedAge", "variant", "Variant", "Type", "type", "RabbitType", "Color",
     "CollarColor", "Sheared", "sheared", "Pumpkin", "Size", "AngerTime", "powered", "ignited", "EggLayTime", "PlayerCreated", "IsBaby", "Temper",
-    "Tame", "Owner", "AngryAt", "Sitting", "ChestedHorse", "Items", "Strength", "Trusting", "GotFish", "carriedBlockState", "ConversionTime", "ConversionPlayer",
+    "DragonPhase", "DragonDeathTime", "Tame", "Owner", "AngryAt", "Sitting", "ChestedHorse", "Items", "Strength", "Trusting", "GotFish", "carriedBlockState", "ConversionTime", "ConversionPlayer",
     "stew_effects", "VillagerData", "Xp", "Gossips", "Offers", "FoodLevel", "LastRestock",
     "LastGossipDecay", "RestocksToday", "NoAI", "PersistenceRequired", "life_ticks", "Lifetime", "DespawnDelay", "leash", "home_pos", "home_radius",
 ];
@@ -913,6 +913,10 @@ fn save_mob(m: &WorldMob, c: &mut Compound, now: i64) {
         c.put("home_radius", Tag::Int(r));
     }
     // What is only there when set
+    if let Some(d) = crate::mob::dragon::state(m) {
+        c.put("DragonPhase", Tag::Int(d.phase as i32));
+        c.put("DragonDeathTime", Tag::Int(d.death_time));
+    }
     if let Some(u) = crate::mob::angry::angry_at(m) {
         c.put("AngryAt", uuid_tag(u));
     }
@@ -1076,6 +1080,14 @@ pub fn load_mob(mob: &mut WorldMob, nbt: &Compound) {
     }
     if let Some(v) = num("Fire") {
         mob.fire_ticks = v.clamp(0.0, 32767.0) as u16;
+    }
+    if kind == "ender_dragon" {
+        let d = mob.keep_mut().dragon.get_or_insert_with(Default::default);
+        if let Some(v) = num("DragonPhase") {
+            // EnderDragonPhase.getById
+            d.phase = if (0.0..=10.0).contains(&v) { v as u8 } else { 0 };
+        }
+        d.death_time = num("DragonDeathTime").unwrap_or(0.0) as i32;
     }
     if let Some(u) = uuid_from(nbt.get("AngryAt")) {
         mob.keep_mut().angry_at = Some(u);

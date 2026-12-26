@@ -826,6 +826,74 @@ pub fn refuses(c: &Cx) -> bool {
     c.name() == "camel" && (sits(c.m()) || pose_time(c) < 52)
 }
 
+/// `Camel.getBodyAnchorAnimationYOffset`, as far as it depends on what the camel does.
+pub fn saddle_lift(m: &WorldMob, now: i64, first: bool, scale: f64) -> f64 {
+    if m.def().name != "camel" {
+        return 0.0;
+    }
+    let (t, sits) = (now - pose_tick(m).abs(), sits(m));
+    let f = scale as f32 * 1.43;
+    let f1 = f - scale as f32 * 0.2;
+    let f2 = f - f1;
+    let whole = if sits { 40 } else { 52 };
+    if t >= whole {
+        return if sits { f2 as f64 } else { 0.0 };
+    }
+    let (turn, part) = match (sits, first) {
+        (true, true) => (28.0, 0.5),
+        (true, false) => (28.0, 0.1),
+        (false, true) => (24.0, 0.6),
+        (false, false) => (32.0, 0.35f32),
+    };
+    let t = (t as f32).clamp(0.0, whole as f32);
+    let early = t < turn;
+    let k = if early { t / turn } else { (t - turn) / (whole as f32 - turn) };
+    let mid = f - part * f1;
+    let (a, b) = match (sits, early) {
+        (true, true) => (f, mid),
+        (true, false) => (mid, f2),
+        (false, true) => (f2 - f, f2 - mid),
+        (false, false) => (f2 - mid, 0.0),
+    };
+    (a + k * (b - a)) as f64
+}
+
+/// `Camel.handleStartJump`, and what dashing brings with it
+pub fn dash(c: &mut Cx) {
+    let id = c.id;
+    c.say("entity.camel.dash");
+    c.g.entity_event(Event::EntityAction, id, id);
+    let n = c.mm().keep_mut().nbt.get_or_insert_with(Default::default);
+    n.put("Dashing", Tag::Byte(1));
+    if n.get("DashCooldown").and_then(Tag::as_f64).unwrap_or(0.0) == 0.0 {
+        n.put("DashCooldown", Tag::Int(55));
+    }
+}
+
+/// `Camel.tick`
+pub fn camel_dashes(c: &mut Cx) {
+    let left = note(c.m(), "DashCooldown") as i32;
+    if note(c.m(), "Dashing") != 0.0 && left < 50 && (c.ai().on_ground || c.ai().in_water || c.ai().in_lava || c.m().vehicle.is_some()) {
+        if let Some(n) = c.mm().keep_mut().nbt.as_mut() {
+            n.remove("Dashing");
+        }
+    }
+    if left > 0 {
+        if let Some(n) = c.mm().keep_mut().nbt.as_mut() {
+            if left > 1 {
+                n.put("DashCooldown", Tag::Int(left - 1));
+            } else {
+                n.remove("DashCooldown");
+            }
+        }
+        if left == 1 {
+            let p = c.block();
+            let (dim, comp) = (c.dim, c.rt.compression());
+            c.g.play_sound(dim, (p.x as f64 + 0.5, p.y as f64 + 0.5, p.z as f64 + 0.5), "entity.camel.dash_ready", 6, 1.0, 1.0, None, comp);
+        }
+    }
+}
+
 fn stand_at_once(c: &mut Cx) {
     let (id, now) = (c.id, c.now as i64);
     c.g.entity_event(Event::EntityAction, id, id);

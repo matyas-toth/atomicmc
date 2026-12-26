@@ -32,11 +32,6 @@ fn id(s: &str) -> String {
     if s.contains(':') { s.to_string() } else { format!("minecraft:{s}") }
 }
 
-/// Java's `Float.toString` for the usual small values.
-fn jf(v: f32) -> String {
-    super::nbt::java_float_to_string(v)
-}
-
 /// `ComponentUtils.formatList`
 pub fn format_list(items: Vec<Text>) -> Text {
     if items.len() == 1 {
@@ -217,7 +212,7 @@ impl Cmd<'_> {
             }
         }
         self.g.survival_dirty = true;
-        let args = vec![n(pos.0), n(pos.1), n(pos.2), n(jf(angle)), n(dim.registry_name())];
+        let args = vec![n(pos.0), n(pos.1), n(pos.2), n(angle), n(dim.registry_name())];
         self.counted("commands.spawnpoint.success", args, &l, true)
     }
 
@@ -250,7 +245,7 @@ impl Cmd<'_> {
         self.g.world_spawn = Some((pos.0, pos.1, pos.2, angle));
         self.g.survival_dirty = true;
         self.all(encode_default_spawn_position(BlockPos::new(pos.0, pos.1, pos.2), angle, self.comp()));
-        self.ok("commands.setworldspawn.success", vec![n(pos.0), n(pos.1), n(pos.2), n(jf(angle))], true)
+        self.ok("commands.setworldspawn.success", vec![n(pos.0), n(pos.1), n(pos.2), n(angle)], true)
     }
 
     fn list_players(&mut self, a: &[&str]) -> Done {
@@ -1105,7 +1100,7 @@ impl Cmd<'_> {
             rounds += 1;
         }
         let what = if teams { "teams" } else { "entities" };
-        let centre = [n(jf(cx)), n(jf(cz))];
+        let centre = [n(cx), n(cz)];
         if rounds >= 10_000 {
             let d = if nearest == f32::MAX as f64 { 0.0 } else { nearest };
             let args = vec![n(count), centre[0].clone(), centre[1].clone(), Text::lit(format!("{d:.2}"))];

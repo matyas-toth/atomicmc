@@ -225,6 +225,8 @@ pub struct HitBox {
 pub enum HitTarget {
     Player(i32),
     Mob(usize),
+    /// A dragon and which part of it
+    Part(usize, u8),
 }
 
 /// What happened to a projectile during one tick.

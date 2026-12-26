@@ -1,0 +1,55 @@
+{
+  "category": "dragons",
+  "checks": {
+    "events": {
+      "kind": "exact",
+      "value": [
+        1028
+      ]
+    },
+    "gone": {
+      "kind": "exact",
+      "value": 0
+    },
+    "no_orbs": {
+      "kind": "exact",
+      "value": 0
+    },
+    "orbs": {
+      "kind": "exact",
+      "value": true
+    },
+    "rises": {
+      "kind": "exact",
+      "value": []
+    },
+    "struck": {
+      "kind": "exact",
+      "value": [
+        -1.0,
+        -1
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "time": {
+      "kind": "exact",
+      "value": "argument.entity.notfound.entity"
+    },
+    "told": {
+      "kind": "exact",
+      "value": [
+        3
+      ]
+    }
+  },
+  "content_sha256": "60b1614ed2d2937fbb22a05283f08e1f23a1ec13f000563ff53e2bb094d83a41",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T10:23:21.289913+00:00",
+  "scenario_id": "dragons_dies",
+  "scenario_sha256": "0da5b1a02db962fcb84fc2bffdac236465597bd6a5f608194ef736a6f0dd41a9",
+  "schema_version": 1
+}

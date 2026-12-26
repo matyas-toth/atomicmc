@@ -49,6 +49,9 @@ pub struct Moves {
     pub cell: Option<BlockPos>,
     pub boots: atomic_protocol::items::ItemStack,
     pub soul: u8,
+    pub swimming: bool,
+    /// `startAutoSpinAttack`: how long it still spins, and with what.
+    pub spin: Option<(u8, atomic_protocol::items::ItemStack)>,
     /// What hit the player and still sticks out of it.
     pub stuck: super::living::Stuck,
 }
@@ -91,6 +94,8 @@ impl Moves {
             cell: None,
             boots: atomic_protocol::items::ItemStack::EMPTY,
             soul: 0,
+            swimming: false,
+            spin: None,
             stuck: Default::default(),
         }
     }
@@ -111,14 +116,15 @@ pub mod relative {
     pub const DELTA_X: u32 = 32;
     pub const DELTA_Y: u32 = 64;
     pub const DELTA_Z: u32 = 128;
-    pub const DELTA: u32 = 224;
+    /// With `ROTATE_DELTA`
+    pub const DELTA: u32 = 480;
 }
 
 /// Width, height and eye height of a player.
 pub fn dims(p: &ConnectedPlayer) -> (f64, f64, f64) {
     let (w, h, e) = match p.pose {
         _ if p.sleep.bed.is_some() => (0.2f32, 0.2f32, 0.2f32),
-        1 | 3 => (0.6, 0.6, 0.4),
+        1 | 3 | 4 => (0.6, 0.6, 0.4),
         5 => (0.6, 1.5, 1.27),
         _ => (0.6, 1.8, 1.62),
     };
@@ -398,6 +404,75 @@ impl TenantRuntime {
             q.y as f64 + h > eye
         };
         (touching, eyes)
+    }
+
+    /// `updateSwimming`, `updatePlayerPose` and `checkAutoSpinAttack`
+    pub(crate) fn tick_pose(&self, g: &mut TenantInner, eid: i32, in_water: bool, under: bool) {
+        self.spins(g, eid);
+        let Some(p) = g.players.get(&eid).filter(|p| !p.vitals.is_dead) else { return };
+        let rides = p.riding_vehicle.is_some();
+        let Some(w) = g.world_for(p.dimension) else { return };
+        let feet = BlockPos::new(p.x.floor() as i32, p.y.floor() as i32, p.z.floor() as i32);
+        let swims = p.vitals.is_sprinting && !p.flying && !rides && if p.moves.swimming { in_water } else { under && state_bits::fluid_kind(w.get_block(feet)) == 1 };
+        let want = if p.sleep.bed.is_some() {
+            2
+        } else if swims {
+            3
+        } else if p.is_gliding {
+            1
+        } else if p.moves.spin.is_some() {
+            4
+        } else if p.vitals.is_sneaking && !p.flying {
+            5
+        } else {
+            0
+        };
+        let scale = if p.attributes.is_empty() { 1.0 } else { super::living::player_attribute(p, "scale") };
+        let fits = |pose: u8| {
+            let (width, h) = match pose {
+                2 => (0.2f32, 0.2f32),
+                1 | 3 | 4 => (0.6, 0.6),
+                5 => (0.6, 1.5),
+                _ => (0.6, 1.8),
+            };
+            let b = Aabb::of_entity(p.x, p.y, p.z, width as f64 * scale, h as f64 * scale).deflate(1.0e-7);
+            !atomic_world::physics::block_collisions(w, &b).iter().any(|o| o.intersects(&b))
+        };
+        let pose = if p.gamemode == 3 || rides || fits(want) {
+            Some(want).filter(|_| p.gamemode == 3 || fits(3))
+        } else if !fits(3) {
+            None
+        } else if fits(5) {
+            Some(5)
+        } else {
+            Some(3)
+        };
+        if let Some(p) = g.players.get_mut(&eid) {
+            p.moves.swimming = swims;
+            p.pose = pose.unwrap_or(p.pose);
+        }
+    }
+
+    /// A riptide carries its player into the first living thing in the way.
+    fn spins(&self, g: &mut TenantInner, eid: i32) {
+        let Some(p) = g.players.get_mut(&eid) else { return };
+        let Some((left, _)) = &mut p.moves.spin else { return };
+        *left -= 1;
+        let (over, b, dim) = (*left == 0, bb(p), p.dimension);
+        let hit = g
+            .mobs
+            .iter()
+            .filter(|m| m.dimension == dim && m.health > 0.0 && super::dispenser::mob_box(m).intersects(&b))
+            .map(|m| m.entity_id)
+            .chain(g.players.values().filter(|o| o.entity_id != eid && o.dimension == dim && o.gamemode != 3 && !o.vitals.is_dead && bb(o).intersects(&b)).map(|o| o.entity_id))
+            .next();
+        if let Some(t) = hit {
+            let interner = self.interner.clone();
+            self.attack(g, eid, t, &interner);
+        }
+        if let Some(p) = g.players.get_mut(&eid).filter(|_| over || hit.is_some()) {
+            p.moves.spin = None;
+        }
     }
 
     /// `Entity.checkFallDamage` with `Block.fallOn`.

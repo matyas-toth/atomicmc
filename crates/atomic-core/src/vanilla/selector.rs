@@ -221,7 +221,7 @@ impl TenantInner {
                 name: m.custom_name().map(|n| if fancy(n) { super::cmd_more::shown_name(n).to_plain() } else { n.to_string() }),
                 gamemode: None,
                 xp_level: None,
-                alive: m.health > 0.0,
+                alive: m.health > 0.0 && !crate::mob::dragon::state(m).is_some_and(|d| d.beaten()),
                 tags: m.tags().to_vec(),
                 display_key: super::villager::villager(m).filter(|_| def.name == "villager").map(|v| v.name_key()),
                 affix: None,

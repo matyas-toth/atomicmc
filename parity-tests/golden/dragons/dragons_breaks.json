@@ -1,0 +1,34 @@
+{
+  "category": "dragons",
+  "checks": {
+    "drops": {
+      "kind": "exact",
+      "value": 0
+    },
+    "obsidian": {
+      "kind": "exact",
+      "value": 35
+    },
+    "planks": {
+      "kind": "exact",
+      "value": 68
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "told": {
+      "kind": "exact",
+      "value": [
+        2008
+      ]
+    }
+  },
+  "content_sha256": "4b74966740c321c4150bd70277fbe70a1026de4098290b284ff46bd4dc675f05",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T10:23:21.292721+00:00",
+  "scenario_id": "dragons_breaks",
+  "scenario_sha256": "f1bcdf9225173349e10f54f3e693206d2b5570ec59f12af74a4b155ac2397b83",
+  "schema_version": 1
+}

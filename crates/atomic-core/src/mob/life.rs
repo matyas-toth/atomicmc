@@ -18,8 +18,7 @@ use atomic_protocol::items::ItemStack;
 use atomic_protocol::packets::*;
 use atomic_protocol::types::{build_packet, BlockPos};
 use atomic_world::physics::Aabb;
-use atomic_world::section::SectionInterner;
-use atomic_world::{blocks, Dimension};
+use atomic_world::Dimension;
 use uuid::Uuid;
 
 /// A mob playing its death animation (`deathTime`).
@@ -186,6 +185,9 @@ impl TenantRuntime {
         let tags = damage_tags(dtype);
         if armor_stand::is_stand(&g.mobs[idx]) {
             return self.hurt_stand(g, idx, tags, attacker);
+        }
+        if super::dragon::is_dragon(&g.mobs[idx]) && from.part != Some(u8::MAX) {
+            return self.hurt_dragon(g, idx, amount, dtype, from);
         }
         let is = |t: u64| tags & t != 0;
         if g.mobs[idx].def().name == "warden" {
@@ -374,8 +376,11 @@ impl TenantRuntime {
         idx: usize,
         attacker: Option<i32>,
         seed: u64,
-        interner: &SectionInterner,
     ) {
+        if super::dragon::is_dragon(&g.mobs[idx]) {
+            self.slay(g, idx, true);
+            return;
+        }
         let comp = self.compression();
         let now = g.meta.world_age.max(0) as u64;
         let loot = g.gamerules.get_bool(rule::DO_MOB_LOOT);
@@ -418,9 +423,7 @@ impl TenantRuntime {
 
         let by_player = attacker.is_some_and(|a| g.players.contains_key(&a)) || dead.hurt_by_player.is_some_and(|(_, t)| now.saturating_sub(t) < 100);
         let at = [dead.x, dead.y, dead.z];
-        if name == "ender_dragon" {
-            self.dragon_died(g, dim, attacker, interner);
-        } else if name == "wither" {
+        if name == "wither" {
             if let Some(star) = atomic_data::item_id_by_name("nether_star") {
                 self.spawn_dropped_item_locked(g, dim, ItemStack::new(star as i32, 1), at[0], at[1], at[2]);
             }
@@ -542,28 +545,6 @@ impl TenantRuntime {
         g.dying.push(Dying { id, kind: dead.entity_type_id, dim, until: now + 20, at, size: (w, h), wills });
     }
 
-    fn dragon_died(&self, g: &mut TenantInner, dim: Dimension, attacker: Option<i32>, interner: &SectionInterner) {
-        let comp = self.compression();
-        let mut put = |p: BlockPos, st: u16| {
-            let _ = g.world_for_mut(dim).set_block_raw(p, st, interner);
-            g.block_changed(dim, p);
-        };
-        if let Some(egg) = atomic_data::default_state_by_name("dragon_egg") {
-            put(BlockPos::new(0, 68, 0), egg);
-        }
-        for dx in -1..=1 {
-            for dz in -1..=1 {
-                if dx != 0 || dz != 0 {
-                    put(BlockPos::new(dx, 64, dz), blocks::END_PORTAL);
-                }
-            }
-        }
-        if let Some(p) = attacker.and_then(|a| g.players.get_mut(&a)) {
-            p.vitals.add_xp(12_000);
-            let _ = p.tx.try_send(encode_set_experience(p.vitals.xp_progress, p.vitals.xp_level, p.vitals.xp_total, comp));
-        }
-    }
-
     /// `LivingEntity.tickDeath`: dead mobs vanish in a puff after a second.
     pub(super) fn tick_dying(&self, g: &mut TenantInner, now: u64) {
         if g.dying.is_empty() {
@@ -582,56 +563,6 @@ impl TenantRuntime {
             if d.wills != 0 {
                 self.effects_when_gone(g, d.dim, d.at, d.size, d.wills, false);
             }
-        }
-    }
-
-    /// The ender dragon: circles the fountain, strafes and perches.
-    pub(super) fn tick_dragon(&self, g: &mut TenantInner, i: usize, now: u64) {
-        let comp = self.compression();
-        let m = &mut g.mobs[i];
-        let (id, dim) = (m.entity_id, m.dimension);
-        let MobExtra::Dragon { phase, phase_ticks } = &mut m.extra else { return };
-        *phase_ticks = phase_ticks.saturating_sub(1);
-        if *phase_ticks == 0 {
-            *phase = (*phase + 1) % 3;
-            *phase_ticks = [160, 100, 120][*phase as usize];
-        }
-        let (phase, left) = (*phase, *phase_ticks);
-        let to = match phase {
-            2 => [0.5, 66.0, 0.5],
-            _ => {
-                let a = (now as f64 * 0.02) % std::f64::consts::TAU;
-                [a.cos() * 28.0, 76.0, a.sin() * 28.0]
-            }
-        };
-        let near: Option<(i32, [f64; 3])> = g
-            .players
-            .values()
-            .filter(|p| p.dimension == dim && p.gamemode != 1 && p.gamemode != 3 && !p.vitals.is_dead)
-            .map(|p| (p.entity_id, [p.x, p.y, p.z]))
-            .min_by(|a, b| {
-                let d = |p: &[f64; 3]| p[0] * p[0] + p[2] * p[2];
-                d(&a.1).total_cmp(&d(&b.1))
-            });
-        let m = &mut g.mobs[i];
-        let step = |to: f64, at: f64, max: f64| ((to - at) * 0.04).clamp(-max, max);
-        (m.vx, m.vy, m.vz) = (step(to[0], m.x, 0.3), step(to[1], m.y, 0.15), step(to[2], m.z, 0.3));
-        m.x += m.vx;
-        m.y += m.vy;
-        m.z += m.vz;
-        if m.vx.abs() + m.vz.abs() > 1.0e-4 {
-            m.yaw = super::yaw_to(m.vx, m.vz) + 180.0;
-        }
-        let (x, y, z, yaw) = (m.x, m.y, m.z, m.yaw);
-        if now % 3 == 0 {
-            g.to_watchers(id, encode_teleport_entity(id, x, y, z, yaw, 0.0, false, comp));
-        }
-        let Some((pid, p)) = near else { return };
-        let d2 = (p[0] - x).powi(2) + (p[1] - y).powi(2) + (p[2] - z).powi(2);
-        if phase == 2 && x * x + z * z < 16.0 && left % 40 == 0 {
-            self.spread_breath(g, dim, p, Some(id), 5.0, 200, 0.0);
-        } else if d2 < 16.0 && now % 10 == 0 {
-            self.damage_player_locked(g, pid, 10.0, crate::vanilla::living::damage_id("mob_attack"), Some(id));
         }
     }
 }

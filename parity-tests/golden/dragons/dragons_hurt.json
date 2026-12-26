@@ -1,0 +1,216 @@
+{
+  "category": "dragons",
+  "checks": {
+    "dies_explosion": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.damage.invulnerable"
+        ],
+        200.0,
+        9
+      ]
+    },
+    "dies_little": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.damage.invulnerable"
+        ],
+        200.0,
+        9
+      ]
+    },
+    "dies_mob": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.damage.invulnerable"
+        ],
+        200.0,
+        9
+      ]
+    },
+    "dies_nobody": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.damage.invulnerable"
+        ],
+        200.0,
+        9
+      ]
+    },
+    "dies_player": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.damage.invulnerable"
+        ],
+        200.0,
+        9
+      ]
+    },
+    "holds_explosion": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.damage.success(20.0, entity.minecraft.ender_dragon)"
+        ],
+        194.0,
+        0
+      ]
+    },
+    "holds_little": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.damage.success(0.009999999776482582, entity.minecraft.ender_dragon)"
+        ],
+        199.99,
+        0
+      ]
+    },
+    "holds_mob": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.damage.success(20.0, entity.minecraft.ender_dragon)"
+        ],
+        200.0,
+        0
+      ]
+    },
+    "holds_nobody": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.damage.success(20.0, entity.minecraft.ender_dragon)"
+        ],
+        200.0,
+        0
+      ]
+    },
+    "holds_player": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.damage.success(20.0, entity.minecraft.ender_dragon)"
+        ],
+        194.0,
+        0
+      ]
+    },
+    "hovers_explosion": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.damage.success(20.0, entity.minecraft.ender_dragon)"
+        ],
+        194.0,
+        10
+      ]
+    },
+    "hovers_little": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.damage.success(0.009999999776482582, entity.minecraft.ender_dragon)"
+        ],
+        199.99,
+        10
+      ]
+    },
+    "hovers_mob": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.damage.success(20.0, entity.minecraft.ender_dragon)"
+        ],
+        200.0,
+        10
+      ]
+    },
+    "hovers_nobody": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.damage.success(20.0, entity.minecraft.ender_dragon)"
+        ],
+        200.0,
+        10
+      ]
+    },
+    "hovers_player": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.damage.success(20.0, entity.minecraft.ender_dragon)"
+        ],
+        194.0,
+        10
+      ]
+    },
+    "sits_explosion": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.damage.success(20.0, entity.minecraft.ender_dragon)"
+        ],
+        194.0,
+        6
+      ]
+    },
+    "sits_little": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.damage.success(0.009999999776482582, entity.minecraft.ender_dragon)"
+        ],
+        199.99,
+        6
+      ]
+    },
+    "sits_mob": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.damage.success(20.0, entity.minecraft.ender_dragon)"
+        ],
+        200.0,
+        6
+      ]
+    },
+    "sits_nobody": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.damage.success(20.0, entity.minecraft.ender_dragon)"
+        ],
+        200.0,
+        6
+      ]
+    },
+    "sits_player": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.damage.success(20.0, entity.minecraft.ender_dragon)"
+        ],
+        194.0,
+        6
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "3f12b54282e83a8b3ebf0204c338107823c56d94e2858bdedba568daf27862d9",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T10:23:21.287782+00:00",
+  "scenario_id": "dragons_hurt",
+  "scenario_sha256": "86366e5025c67f0d1a90065818be39f4c1301c9b920606df4742e4e0022afd30",
+  "schema_version": 1
+}

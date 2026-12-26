@@ -1,0 +1,415 @@
+{
+  "category": "client_view",
+  "checks": {
+    "elytra": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "events": [
+            [
+              "chat",
+              {
+                "color": "gray",
+                "italic": "1",
+                "translate": "chat.type.admin",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleA"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleA"
+                    },
+                    "insertion": "OracleA",
+                    "text": "OracleA"
+                  },
+                  {
+                    "translate": "commands.item.entity.set.success.single",
+                    "with": [
+                      {
+                        "click_event": {
+                          "action": "suggest_command",
+                          "command": "/tell OracleB"
+                        },
+                        "hover_event": {
+                          "action": "show_entity",
+                          "id": "minecraft:player",
+                          "name": "OracleB"
+                        },
+                        "insertion": "OracleB",
+                        "text": "OracleB"
+                      },
+                      {
+                        "color": "light_purple",
+                        "hover_event": {
+                          "action": "show_item",
+                          "count": "1",
+                          "id": "minecraft:elytra"
+                        },
+                        "translate": "chat.square_brackets",
+                        "with": [
+                          {
+                            "extra": [
+                              {
+                                "translate": "item.minecraft.elytra"
+                              }
+                            ],
+                            "text": ""
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "chat",
+              {
+                "translate": "chat.type.advancement.goal",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleB"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleB"
+                    },
+                    "insertion": "OracleB",
+                    "text": "OracleB"
+                  },
+                  {
+                    "color": "green",
+                    "translate": "chat.square_brackets",
+                    "with": [
+                      {
+                        "hover_event": {
+                          "action": "show_text",
+                          "value": {
+                            "color": "green",
+                            "extra": [
+                              "",
+                              {
+                                "translate": "advancements.end.elytra.description"
+                              }
+                            ],
+                            "translate": "advancements.end.elytra.title"
+                          }
+                        },
+                        "translate": "advancements.end.elytra.title"
+                      }
+                    ]
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "sound",
+              70,
+              7,
+              [
+                163.5,
+                120.0,
+                3.5
+              ],
+              1.0
+            ]
+          ],
+          "slots": {
+            "0": {
+              "6": "01ba060000"
+            }
+          }
+        },
+        "watcher": {
+          "equipment": {
+            "B": {
+              "4": "01ba060000"
+            }
+          },
+          "events": [
+            [
+              "chat",
+              {
+                "translate": "chat.type.advancement.goal",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleB"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleB"
+                    },
+                    "insertion": "OracleB",
+                    "text": "OracleB"
+                  },
+                  {
+                    "color": "green",
+                    "translate": "chat.square_brackets",
+                    "with": [
+                      {
+                        "hover_event": {
+                          "action": "show_text",
+                          "value": {
+                            "color": "green",
+                            "extra": [
+                              "",
+                              {
+                                "translate": "advancements.end.elytra.description"
+                              }
+                            ],
+                            "translate": "advancements.end.elytra.title"
+                          }
+                        },
+                        "translate": "advancements.end.elytra.title"
+                      }
+                    ]
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "chat",
+              {
+                "translate": "commands.item.entity.set.success.single",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleB"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleB"
+                    },
+                    "insertion": "OracleB",
+                    "text": "OracleB"
+                  },
+                  {
+                    "color": "light_purple",
+                    "hover_event": {
+                      "action": "show_item",
+                      "count": "1",
+                      "id": "minecraft:elytra"
+                    },
+                    "translate": "chat.square_brackets",
+                    "with": [
+                      {
+                        "extra": [
+                          {
+                            "translate": "item.minecraft.elytra"
+                          }
+                        ],
+                        "text": ""
+                      }
+                    ]
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "sound",
+              70,
+              7,
+              [
+                163.5,
+                120.0,
+                3.5
+              ],
+              1.0
+            ]
+          ]
+        }
+      }
+    },
+    "glides": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "data": {
+            "B": {
+              "0": "0:80",
+              "6": "21:01"
+            }
+          },
+          "events": [],
+          "slots": {
+            "0": {
+              "6": "01ba0601000303"
+            }
+          }
+        },
+        "watcher": {
+          "data": {
+            "B": {
+              "0": "0:80",
+              "6": "21:01"
+            }
+          },
+          "equipment": {
+            "B": {
+              "4": "01ba0601000302"
+            }
+          },
+          "events": [],
+          "own": {
+            "waypoints": {
+              "ba114a1d-e9cd-3c0f-9329-3719f41fd3c1": "116d696e6563726166743a64656661756c740001a3017b03"
+            }
+          }
+        }
+      }
+    },
+    "jumps": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "events": []
+        },
+        "watcher": {
+          "events": [],
+          "own": {
+            "waypoints": {
+              "ba114a1d-e9cd-3c0f-9329-3719f41fd3c1": "116d696e6563726166743a64656661756c740001a3017803"
+            }
+          },
+          "state": {
+            "B": {
+              "pos": [
+                163.5,
+                123.0,
+                3.5
+              ]
+            }
+          }
+        }
+      }
+    },
+    "lands": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "data": {
+            "B": {
+              "0": "0:00",
+              "6": "21:00"
+            }
+          },
+          "events": []
+        },
+        "watcher": {
+          "data": {
+            "B": {
+              "0": "0:00",
+              "6": "21:00"
+            }
+          },
+          "equipment": {
+            "B": {
+              "4": "01ba0601000306"
+            }
+          },
+          "events": [
+            [
+              "sound",
+              1451,
+              7,
+              [
+                163.5,
+                120.0,
+                3.75
+              ],
+              0.15
+            ],
+            [
+              "sound",
+              1451,
+              7,
+              [
+                163.5,
+                120.0,
+                5.125
+              ],
+              0.15
+            ]
+          ],
+          "own": {
+            "waypoints": {
+              "ba114a1d-e9cd-3c0f-9329-3719f41fd3c1": "116d696e6563726166743a64656661756c740001a3017803"
+            }
+          },
+          "state": {
+            "B": {
+              "pos": [
+                163.5,
+                120.0,
+                3.5
+              ]
+            }
+          }
+        }
+      }
+    },
+    "sneaks": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "data": {
+            "B": {
+              "0": "0:82"
+            }
+          },
+          "events": [],
+          "slots": {
+            "0": {
+              "6": "01ba0601000306"
+            }
+          }
+        },
+        "watcher": {
+          "data": {
+            "B": {
+              "0": "0:82"
+            }
+          },
+          "equipment": {
+            "B": {
+              "4": "01ba0601000305"
+            }
+          },
+          "events": [],
+          "own": {
+            "waypoints": {
+              "ba114a1d-e9cd-3c0f-9329-3719f41fd3c1": "116d696e6563726166743a64656661756c740001a3017b03"
+            }
+          }
+        }
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "9f57e472624fd8d0500b5cfa8f8405c75749f8e272a028733a21934620dcf2d5",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T11:24:58.870860+00:00",
+  "scenario_id": "client_view_gliding",
+  "scenario_sha256": "dd45e0b43ced753eb066f94166879bb723a8fd1883070ee1527b0f2641816b0f",
+  "schema_version": 1
+}

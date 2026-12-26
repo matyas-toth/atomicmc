@@ -33,17 +33,19 @@ pub enum Status {
 
 /// `ServerBossEvent` of a raid.
 #[derive(Debug, Clone)]
-struct Bar {
+pub(super) struct Bar {
     uuid: Uuid,
     name: Text,
     progress: f32,
     visible: bool,
-    players: Vec<i32>,
+    pub(super) players: Vec<i32>,
+    /// Colour, notches and flags
+    look: (i32, i32, u8),
 }
 
 impl Default for Bar {
     fn default() -> Self {
-        Bar { uuid: Uuid::new_v4(), name: raid_name(), progress: 0.0, visible: true, players: Vec::new() }
+        Bar { uuid: Uuid::new_v4(), name: raid_name(), progress: 0.0, visible: true, players: Vec::new(), look: (2, 2, 0) }
     }
 }
 
@@ -52,6 +54,11 @@ fn raid_name() -> Text {
 }
 
 impl Bar {
+    /// Pink, in one piece, with music and fog
+    pub(super) fn of_dragon() -> Self {
+        Bar { name: Text::tr("entity.minecraft.ender_dragon", vec![]), progress: 1.0, look: (0, 0, 6), ..Bar::default() }
+    }
+
     /// 0 add, 1 remove, 2 progress, 3 name.
     fn packet(&self, op: i32, comp: Option<usize>) -> Bytes {
         build_packet(play_cb::BOSS_EVENT, comp, |w| {
@@ -64,10 +71,9 @@ impl Bar {
                 w.write_f32(self.progress);
             }
             if op == 0 {
-                // red, notched_10
-                w.write_varint(2);
-                w.write_varint(2);
-                w.write_u8(0);
+                w.write_varint(self.look.0);
+                w.write_varint(self.look.1);
+                w.write_u8(self.look.2);
             }
         })
     }
@@ -81,7 +87,7 @@ impl Bar {
         }
     }
 
-    fn set_progress(&mut self, g: &TenantInner, v: f32, comp: Option<usize>) {
+    pub(super) fn set_progress(&mut self, g: &TenantInner, v: f32, comp: Option<usize>) {
         if v != self.progress {
             self.progress = v;
             if self.visible {
@@ -90,7 +96,7 @@ impl Bar {
         }
     }
 
-    fn set_name(&mut self, g: &TenantInner, v: Text, comp: Option<usize>) {
+    pub(super) fn set_name(&mut self, g: &TenantInner, v: Text, comp: Option<usize>) {
         if v != self.name {
             self.name = v;
             if self.visible {
@@ -99,14 +105,14 @@ impl Bar {
         }
     }
 
-    fn set_visible(&mut self, g: &TenantInner, v: bool, comp: Option<usize>) {
+    pub(super) fn set_visible(&mut self, g: &TenantInner, v: bool, comp: Option<usize>) {
         if v != self.visible {
             self.visible = v;
             self.tell(g, if v { 0 } else { 1 }, comp);
         }
     }
 
-    fn set_players(&mut self, g: &TenantInner, now: Vec<i32>, comp: Option<usize>) {
+    pub(super) fn set_players(&mut self, g: &TenantInner, now: Vec<i32>, comp: Option<usize>) {
         let tell = |id: &i32, op: i32| {
             if let Some(o) = g.players.get(id).filter(|_| self.visible) {
                 let _ = o.tx.try_send(self.packet(op, comp));

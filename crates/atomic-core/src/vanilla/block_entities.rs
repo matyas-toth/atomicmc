@@ -643,9 +643,8 @@ impl TenantRuntime {
             let r = self.hurt_mob_at(g, i, 4.0, super::living::damage_id("magic"), &super::player_hurt::Blame::default());
             g.play_sound(dim, at, "block.conduit.attack.target", 4, 1.0, 1.0, None, self.compression());
             if r.died {
-                let interner = self.interner.clone();
                 let now = g.meta.world_age as u64;
-                self.kill_mob_locked(g, i, None, now, &interner);
+                self.kill_mob_locked(g, i, None, now);
             }
         }
         if c.target != old {

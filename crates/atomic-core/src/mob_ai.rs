@@ -20,7 +20,6 @@ pub enum MobExtra {
     Warden { sonic_cd: u8 },
     Enderman { tp_cd: u8 },
     Tamed { owner_eid: i32 },
-    Dragon { phase: u8, phase_ticks: u16 },
 }
 
 /// Rarely-set vanilla entity data (custom name, scoreboard tags, NBT flags).
@@ -86,6 +85,7 @@ pub struct Keep {
     pub brain: Option<Box<crate::mob::brain::Brain>>,
     /// Anger and hearing of a warden.
     pub warden: Option<Box<crate::mob::warden::State>>,
+    pub dragon: Option<Box<crate::mob::dragon::Dragon>>,
     /// `getSleepingPos`
     pub sleeping: Option<BlockPos>,
     /// What makes an armor stand.
@@ -237,7 +237,6 @@ impl WorldMob {
             SpecialHook::Sheep => MobExtra::Sheep { sheared: false },
             SpecialHook::Warden => MobExtra::Warden { sonic_cd: 0 },
             SpecialHook::Enderman => MobExtra::Enderman { tp_cd: 0 },
-            SpecialHook::EnderDragon => MobExtra::Dragon { phase: 0, phase_ticks: 160 },
             _ => MobExtra::None,
         };
         let keep = def.and_then(|d| match d.name {

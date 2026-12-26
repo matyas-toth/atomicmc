@@ -183,7 +183,10 @@ pub fn meta(m: &WorldMob) -> Meta {
             o.add(20, INT, m.variant);
         }
         ("warden", _) => o.add(16, INT, super::warden::state(m).map_or(0, |s| s.shown)),
-        ("camel", _) => o.add(19, LONG, x("LastPoseTick", 0)),
+        ("camel", _) => {
+            o.add(18, BOOL, x("Dashing", 0));
+            o.add(19, LONG, x("LastPoseTick", 0));
+        }
         ("cow", _) => o.add(17, COW_VARIANT, m.variant),
         ("chicken", _) => o.add(17, CHICKEN_VARIANT, m.variant),
         ("frog", _) => {
@@ -275,6 +278,7 @@ pub fn meta(m: &WorldMob) -> Meta {
         ("spider" | "cave_spider", _) => o.add(16, BYTE, ai.is_some_and(|a| a.h_collision) as i32),
         ("bat", _) => o.add(16, BYTE, matches!(special, Special::Bat { resting: true, .. }) as i32),
         ("vex", _) => o.add(16, BYTE, matches!(special, Special::Vex { charging: true, .. }) as i32),
+        ("ender_dragon", _) => o.add(16, INT, super::dragon::state(m).map_or(10, |d| d.phase as i32)),
         ("iron_golem", _) => o.add(16, BYTE, m.player_created as i32),
         ("bee", _) => {
             let v = match special {
@@ -329,6 +333,7 @@ fn default_of(e: &(u8, u8, i32), name: &str) -> i32 {
         (9, "slime" | "magma_cube") => -1,
         (9, _) => 1f32.to_bits() as i32,
         (16, "creeper") => -1,
+        (16, "ender_dragon") => 10,
         (16, "slime" | "magma_cube") => 1,
         // Always told, one way or the other
         (16, "bat") => -1,

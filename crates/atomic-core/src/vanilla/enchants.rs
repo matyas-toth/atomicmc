@@ -203,8 +203,7 @@ impl TenantRuntime {
         while let Some((id, by)) = g.doomed.pop() {
             if let Some(i) = g.mobs.iter().position(|m| m.entity_id == id && m.health <= 0.0) {
                 let seed = g.world_for_mut(g.mobs[i].dimension).rand_u64();
-                let interner = self.interner.clone();
-                self.kill_mob_locked(g, i, by, seed, &interner);
+                self.kill_mob_locked(g, i, by, seed);
             }
         }
     }

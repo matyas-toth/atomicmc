@@ -43,6 +43,8 @@ pub(crate) struct Body {
     scale: f64,
     player: bool,
     pub living: bool,
+    /// How far a camel that is getting up or down moves its riders
+    lift: [f64; 2],
 }
 
 impl Body {
@@ -54,18 +56,18 @@ impl Body {
 pub(crate) fn body(g: &TenantInner, id: i32) -> Option<Body> {
     if let Some(p) = g.players.get(&id) {
         let (w, h, _) = super::player_move::dims(p);
-        return Some(Body { dim: p.dimension, pos: [p.x, p.y, p.z], yaw: p.yaw, w, h, kind: "player", scale: 1.0, player: true, living: true });
+        return Some(Body { dim: p.dimension, pos: [p.x, p.y, p.z], yaw: p.yaw, w, h, kind: "player", scale: 1.0, player: true, living: true, lift: [0.0; 2] });
     }
     if let Some(m) = g.mobs.iter().find(|m| m.entity_id == id) {
         let (w, h, _) = crate::mob::dims(m);
         let d = &super::entity_data::VANILLA_ENTITY_TYPES[m.entity_type_id as usize];
         let scale = if h > 0.0 { h / d.height as f64 } else { 1.0 };
-        return Some(Body { dim: m.dimension, pos: [m.x, m.y, m.z], yaw: m.yaw, w, h, kind: d.name, scale, player: false, living: true });
+        return Some(Body { dim: m.dimension, pos: [m.x, m.y, m.z], yaw: m.yaw, w, h, kind: d.name, scale, player: false, living: true, lift: [true, false].map(|f| crate::mob::beasts::saddle_lift(m, g.meta.world_age, f, scale)) });
     }
     if let Some(v) = g.vehicles.iter().find(|v| v.entity_id == id) {
         let d = &super::entity_data::VANILLA_ENTITY_TYPES[v.entity_type_id as usize];
         let (w, h) = (d.width as f64, d.height as f64);
-        return Some(Body { dim: v.dimension, pos: [v.x, v.y, v.z], yaw: v.yaw, w, h, kind: d.name, scale: 1.0, player: false, living: false });
+        return Some(Body { dim: v.dimension, pos: [v.x, v.y, v.z], yaw: v.yaw, w, h, kind: d.name, scale: 1.0, player: false, living: false, lift: [0.0; 2] });
     }
     None
 }
@@ -192,7 +194,7 @@ fn seat(v: &Body, rider: &Body, index: usize, count: usize) -> [f64; 3] {
                 f += 0.2;
             }
         }
-        return turn([0.0, v.h - (0.375 * v.scale), f as f64], v.yaw);
+        return turn([0.0, v.h - (0.375 * v.scale) + v.lift[(index > 0) as usize], f as f64 * v.scale], v.yaw);
     }
     if v.kind.ends_with("minecart") && matches!(rider.kind, "villager" | "wandering_trader") {
         return [0.0; 3];
@@ -236,7 +238,7 @@ fn fits(w: &TenantWorld, at: [f64; 3], width: f64, height: f64) -> bool {
 fn escape(vehicle: f64, passenger: f64, yaw: f32) -> (f64, f64) {
     let d = (vehicle + passenger + 1.0e-5f32 as f64) / 2.0;
     let a = yaw * (std::f32::consts::PI / 180.0);
-    let (x, z) = (-a.sin(), a.cos());
+    let (x, z) = (-crate::mob::sin(a), crate::mob::cos(a));
     let m = x.abs().max(z.abs());
     (x as f64 * d / m as f64, z as f64 * d / m as f64)
 }
@@ -425,6 +427,24 @@ impl TenantInner {
 }
 
 impl TenantRuntime {
+    /// `PlayerRideableJumping.handleStartJump`: the client jumps by itself, the server only shows it.
+    pub(crate) fn rides_jump(&self, g: &mut TenantInner, eid: i32, power: i32) {
+        let Some(v) = g.vehicle_of(eid).filter(|v| power > 0 && g.driver(*v) == Some(eid)) else { return };
+        let Some(i) = g.mobs.iter().position(|m| m.entity_id == v) else { return };
+        let (name, dim, now) = (g.mobs[i].def().name, g.mobs[i].dimension, g.meta.world_age.max(0) as u64);
+        let interner = self.interner.clone();
+        let mut c = crate::mob::Cx { rt: self, g, interner: &interner, id: v, i, dim, now };
+        match name {
+            "horse" | "donkey" | "mule" | "skeleton_horse" | "zombie_horse" => {
+                c.mm().keep_mut().rears = 20;
+                let s = if name == "skeleton_horse" { "entity.skeleton_horse.jump" } else { "entity.horse.jump" };
+                c.sound(s, 0.4, 1.0);
+            }
+            "camel" if !crate::mob::beasts::refuses(&c) => crate::mob::beasts::dash(&mut c),
+            _ => {}
+        }
+    }
+
     /// `Entity.startRiding`
     pub(crate) fn start_riding(&self, g: &mut TenantInner, rider: i32, vehicle: i32, force: bool) -> bool {
         let (Some(r), Some(v)) = (body(g, rider), body(g, vehicle)) else { return false };
@@ -551,7 +571,7 @@ impl TenantRuntime {
             Some(p) => {
                 p.pose = pose as u8;
                 p.vitals.fall_distance = 0.0;
-                let rel = relative::X_ROT | relative::Y_ROT | relative::DELTA_X | relative::DELTA_Y | relative::DELTA_Z;
+                let rel = relative::X_ROT | relative::Y_ROT | relative::DELTA;
                 send_teleport(p, at, (0.0, 0.0), rel, comp);
             }
             None => set_pos(g, rider, at),

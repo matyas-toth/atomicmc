@@ -1,0 +1,38 @@
+{
+  "category": "dragons",
+  "checks": {
+    "hovers_head": {
+      "kind": "exact",
+      "value": [
+        "90.0"
+      ]
+    },
+    "hovers_tail": {
+      "kind": "exact",
+      "value": [
+        "100.0"
+      ]
+    },
+    "hovers_thrown": {
+      "kind": "exact",
+      "value": true
+    },
+    "hovers_wing": {
+      "kind": "exact",
+      "value": [
+        "100.0"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "21fabac3855920d4797c0c0c63ad5e072ba06b10e0eb363bb16d6175e15c5aa8",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T10:23:21.290914+00:00",
+  "scenario_id": "dragons_pushes",
+  "scenario_sha256": "1bf9385930b8b38c7c81b9520f26ecf0b270c2a15d314466ed35ac852f46ea39",
+  "schema_version": 1
+}

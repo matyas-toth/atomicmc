@@ -260,7 +260,7 @@ fn aim(c: &mut Cx, d: [f64; 3], speed: f64, spread: f64) -> [f64; 3] {
     [(d[0] / len + t()) * speed, (d[1] / len + t()) * speed, (d[2] / len + t()) * speed]
 }
 
-fn projectile(c: &mut Cx, at: [f64; 3], v: [f64; 3], damage: f32, kind: ProjectileKind, item: ItemStack) {
+pub fn projectile(c: &mut Cx, at: [f64; 3], v: [f64; 3], damage: f32, kind: ProjectileKind, item: ItemStack) {
     let (id, dim) = (c.id, c.dim);
     c.rt.spawn_projectile_locked(c.g, id, dim, at[0], at[1], at[2], v[0], v[1], v[2], damage, kind);
     if let Some(a) = c.g.arrows.last_mut().filter(|a| a.shooter_id == id) {

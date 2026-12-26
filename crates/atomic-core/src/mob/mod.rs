@@ -12,6 +12,8 @@ pub mod birth;
 pub mod brain;
 pub mod control;
 pub mod creaking;
+pub mod dragon;
+pub mod fight;
 pub mod gear;
 pub mod goals;
 pub mod golem;
@@ -711,13 +713,15 @@ impl TenantRuntime {
             let id = m.entity_id;
             next = id.saturating_add(1);
             // Passengers tick with their vehicle.
-            if m.health <= 0.0 || m.vehicle.is_some() {
+            let flies = dragon::is_dragon(m);
+            if m.health <= 0.0 && !flies || m.vehicle.is_some() {
                 continue;
             }
             // Spectators keep chunks going like everybody else.
             let near = |r: f64| g.players.values().any(|p| p.dimension == m.dimension && (p.x - m.x).abs() <= r && (p.z - m.z).abs() <= r);
             // Entities further away than the simulation distance do not tick at all.
-            if !near(10.0 * 16.0) || g.world_for(m.dimension).is_some_and(|w| !w.awake(m.x, m.z)) || self.check_despawn(g, i, &players, now) {
+            // Whoever fights the dragon keeps its island going.
+            if !near(if flies { 192.0 } else { 10.0 * 16.0 }) || g.world_for(m.dimension).is_some_and(|w| !w.awake(m.x, m.z)) || self.check_despawn(g, i, &players, now) {
                 continue;
             }
             self.tick_mob(g, i, now, interner);
@@ -742,10 +746,16 @@ impl TenantRuntime {
     pub(crate) fn tick_mob(&self, g: &mut TenantInner, i: usize, now: u64, interner: &SectionInterner) {
         let m = &g.mobs[i];
         let id = m.entity_id;
-        if matches!(m.extra, MobExtra::Dragon { .. }) {
-            if !m.no_ai() {
-                self.tick_dragon(g, i, now);
+        if dragon::is_dragon(m) {
+            let (dim, no_ai) = (m.dimension, m.no_ai());
+            if m.ai.is_none() {
+                let mut ai = kinds::create_ai(m, now);
+                ai.sent.rest_at(&meta::Now { pos: [m.x, m.y, m.z], vel: [0.0; 3], yaw: m.yaw, pitch: 0.0, head: m.yaw, on_ground: false });
+                ai.sent.data = meta::meta(m);
+                ai.sent.attributes = meta::attribute_state(m);
+                g.mobs[i].ai = Some(Box::new(ai));
             }
+            dragon::tick(&mut Cx { rt: self, g, interner, id, i, dim, now }, no_ai);
             return;
         }
         let r = activation_range(m) + 0.3;

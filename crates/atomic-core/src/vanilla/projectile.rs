@@ -168,9 +168,11 @@ impl TenantRuntime {
             if m.dimension != a.dimension || m.health <= 0.0 || (m.entity_id == a.shooter_id && !owner_ok) || a.hit_ids.contains(&m.entity_id) {
                 continue;
             }
-            let s = if m.is_baby { 0.5 } else { 1.0 };
-            let (w, h) = (m.def().width as f64 * s, m.def().height as f64 * s);
-            out.push(HitBox { target: HitTarget::Mob(mi), bb: Aabb::of_entity(m.x, m.y, m.z, w, h) });
+            if let Some(l) = crate::mob::dragon::parts(m) {
+                out.extend(l.into_iter().enumerate().map(|(k, bb)| HitBox { target: HitTarget::Part(mi, k as u8), bb }));
+                continue;
+            }
+            out.push(HitBox { target: HitTarget::Mob(mi), bb: super::dispenser::mob_box(m) });
         }
         if a.dealt {
             out.clear();
@@ -262,9 +264,17 @@ impl TenantRuntime {
         let (crit, base, fire) = (a.crit, a.damage as f64, a.fire);
         let attacker = (owner >= 0).then_some(owner);
         g.game_event(dim, Event::ProjectileLand, [pos.0, pos.1, pos.2], id, 0);
-        let from = self.blame(g, id, attacker);
+        let mut from = self.blame(g, id, attacker);
+        let t = match t {
+            HitTarget::Part(i, k) => {
+                from.part = Some(k);
+                HitTarget::Mob(i)
+            }
+            t => t,
+        };
         let target_id = match t {
             HitTarget::Player(p) => p,
+            HitTarget::Part(..) => return false,
             HitTarget::Mob(mi) => match g.mobs.get(mi) {
                 Some(m) => m.entity_id,
                 None => return false,
@@ -301,7 +311,7 @@ impl TenantRuntime {
                 if fire && mob_name != "enderman" {
                     self.ignite(g, t, 100);
                 }
-                let hurt = self.hurt_target(g, t, dmg as f32, "arrow", &from, interner);
+                let hurt = self.hurt_target(g, t, dmg as f32, "arrow", &from);
                 if hurt {
                     if mob_name == "enderman" {
                         return false;
@@ -354,7 +364,7 @@ impl TenantRuntime {
                 if let Some(a) = g.arrows.iter_mut().find(|a| a.entity_id == id) {
                     a.dealt = true;
                 }
-                if self.hurt_target(g, t, dmg, "trident", &from, interner) {
+                if self.hurt_target(g, t, dmg, "trident", &from) {
                     if mob_name == "enderman" {
                         return false;
                     }
@@ -371,23 +381,23 @@ impl TenantRuntime {
             }
             ProjectileKind::Snowball => {
                 let d = if mob_name == "blaze" { 3.0 } else { 0.0 };
-                self.hurt_target(g, t, d, "thrown", &from, interner);
+                self.hurt_target(g, t, d, "thrown", &from);
                 self.throwable_landed(g, id, kind, old, None, interner)
             }
             ProjectileKind::Egg | ProjectileKind::EnderPearl => {
-                self.hurt_target(g, t, 0.0, "thrown", &from, interner);
+                self.hurt_target(g, t, 0.0, "thrown", &from);
                 self.throwable_landed(g, id, kind, old, None, interner)
             }
             ProjectileKind::ExperienceBottle | ProjectileKind::Potion { .. } => self.throwable_landed(g, id, kind, old, None, interner),
             ProjectileKind::WindCharge => {
-                if self.hurt_target(g, t, 1.0, "wind_charge", &from, interner) {
+                if self.hurt_target(g, t, 1.0, "wind_charge", &from) {
                     self.answered(g, target_id, &from, None);
                 }
                 self.explode(g, dim, pos, Blast { source: Some(id), ..Blast::new(1.2, Interaction::Trigger) }, interner);
                 true
             }
             ProjectileKind::WitherSkull { blue } => {
-                let hurt = self.hurt_target(g, t, 8.0, "wither_skull", &from, interner);
+                let hurt = self.hurt_target(g, t, 8.0, "wither_skull", &from);
                 if hurt {
                     self.answered(g, target_id, &from, None);
                 }
@@ -404,20 +414,20 @@ impl TenantRuntime {
                 true
             }
             ProjectileKind::Fireball { power } => {
-                self.hurt_target(g, t, 6.0, "fireball", &from, interner);
+                self.hurt_target(g, t, 6.0, "fireball", &from);
                 self.answered(g, target_id, &from, None);
                 self.explode(g, dim, pos, Blast { fire: g.gamerules.get_bool(super::gamerules::rule::MOB_GRIEFING), attacker, ..Blast::new(power as f32, Interaction::Mob) }, interner);
                 true
             }
             ProjectileKind::SmallFireball => {
                 self.ignite(g, t, 100);
-                if self.hurt_target(g, t, 5.0, "fireball", &from, interner) {
+                if self.hurt_target(g, t, 5.0, "fireball", &from) {
                     self.answered(g, target_id, &from, None);
                 }
                 true
             }
             ProjectileKind::BreezeWindCharge => {
-                if self.hurt_target(g, t, 1.0, "wind_charge", &from, interner) {
+                if self.hurt_target(g, t, 1.0, "wind_charge", &from) {
                     self.answered(g, target_id, &from, None);
                 }
                 self.explode(g, dim, pos, Blast { source: Some(id), breeze: true, ..Blast::new(3.0, Interaction::Trigger) }, interner);
@@ -431,14 +441,14 @@ impl TenantRuntime {
             }
             ProjectileKind::LlamaSpit => {
                 if attacker.is_some_and(|a| g.players.contains_key(&a) || g.mobs.iter().any(|m| m.entity_id == a)) {
-                    if self.hurt_target(g, t, 1.0, "spit", &from, interner) {
+                    if self.hurt_target(g, t, 1.0, "spit", &from) {
                         self.answered(g, target_id, &from, None);
                     }
                 }
                 false
             }
             ProjectileKind::ShulkerBullet { .. } => {
-                if self.hurt_target(g, t, 4.0, "mob_projectile", &from, interner) {
+                if self.hurt_target(g, t, 4.0, "mob_projectile", &from) {
                     self.answered(g, target_id, &from, None);
                     self.add_effect(g, target_id, crate::combat::effect_id::LEVITATION, 0, 200);
                 }
@@ -568,7 +578,7 @@ impl TenantRuntime {
             .find(|p| near(*p));
         let p = BlockPos::new(at[0].floor() as i32, at[1].floor() as i32, at[2].floor() as i32);
         g.level_event(dim, 2006, p, 1, false, self.compression);
-        self.spread_breath(g, dim, on.unwrap_or(at), owner, 3.0, 600, (7.0 - 3.0) / 600.0);
+        self.spread_breath(g, dim, on.unwrap_or(at), owner, 3.0, 600, (7.0 - 3.0) / 600.0, 1);
     }
 
     /// `ShulkerBullet.tick` before it moves.
@@ -862,7 +872,7 @@ impl TenantRuntime {
             for (_, eid, scale) in victims {
                 for e in &effects {
                     if super::clouds::at_once(e.effect_id) {
-                        self.instant_effect(g, eid, e.effect_id, e.amplifier, scale, attacker, interner);
+                        self.instant_effect(g, eid, e.effect_id, e.amplifier, scale, attacker);
                     } else {
                         let d = if e.duration_ticks == -1 { -1 } else { (scale * e.duration_ticks as f64 + 0.5) as i32 };
                         if d > 20 || d == -1 {
@@ -898,7 +908,7 @@ impl TenantRuntime {
 
     /// `HealOrHarmMobEffect.applyInstantenousEffect`.
     #[allow(clippy::too_many_arguments)]
-    pub(crate) fn instant_effect(&self, g: &mut TenantInner, eid: i32, effect: u8, amp: u8, scale: f64, attacker: Option<i32>, interner: &SectionInterner) {
+    pub(crate) fn instant_effect(&self, g: &mut TenantInner, eid: i32, effect: u8, amp: u8, scale: f64, attacker: Option<i32>) {
         let undead = g.mobs.iter().find(|m| m.entity_id == eid).is_some_and(|m| {
             atomic_data::entity_tag_id_by_name("inverted_healing_and_harm").is_some_and(|t| atomic_data::entity_has_tag(t, m.entity_type_id))
         });
@@ -918,7 +928,7 @@ impl TenantRuntime {
                 Some(i) => HitTarget::Mob(i),
                 None => HitTarget::Player(eid),
             };
-            self.hurt_target(g, t, n, if attacker.is_some() { "indirect_magic" } else { "magic" }, &Blame::of(g, attacker), interner);
+            self.hurt_target(g, t, n, if attacker.is_some() { "indirect_magic" } else { "magic" }, &Blame::of(g, attacker));
         }
     }
 
@@ -944,7 +954,7 @@ impl TenantRuntime {
     }
 
     /// `LivingEntity.tickEffects` for mobs carrying effects.
-    pub(crate) fn tick_mob_effects(&self, g: &mut TenantInner, interner: &SectionInterner) {
+    pub(crate) fn tick_mob_effects(&self, g: &mut TenantInner) {
         use crate::combat::effect_id as E;
         let ids: Vec<i32> =
             g.mobs.iter().filter(|m| m.ext.as_ref().is_some_and(|x| !x.effects.list.is_empty())).map(|m| m.entity_id).collect();
@@ -977,12 +987,12 @@ impl TenantRuntime {
                 match id {
                     E::REGENERATION if !undead => g.mobs[i].health = (g.mobs[i].health + 1.0).min(max),
                     E::POISON if !undead && g.mobs[i].health > 1.0 => {
-                        self.hurt_target(g, HitTarget::Mob(i), 1.0, "magic", &Blame::default(), interner);
+                        self.hurt_target(g, HitTarget::Mob(i), 1.0, "magic", &Blame::default());
                     }
                     E::WITHER => {
-                        self.hurt_target(g, HitTarget::Mob(i), 1.0, "wither", &Blame::default(), interner);
+                        self.hurt_target(g, HitTarget::Mob(i), 1.0, "wither", &Blame::default());
                     }
-                    E::INSTANT_HEALTH | E::INSTANT_DAMAGE => self.instant_effect(g, eid, id, amp, 1.0, None, interner),
+                    E::INSTANT_HEALTH | E::INSTANT_DAMAGE => self.instant_effect(g, eid, id, amp, 1.0, None),
                     _ => {}
                 }
             }
@@ -1005,7 +1015,7 @@ impl TenantRuntime {
     fn ignite(&self, g: &mut TenantInner, t: HitTarget, ticks: u16) {
         let id = match t {
             HitTarget::Player(p) => p,
-            HitTarget::Mob(i) => g.mobs.get(i).map_or(-1, |m| m.entity_id),
+            HitTarget::Mob(i) | HitTarget::Part(i, _) => g.mobs.get(i).map_or(-1, |m| m.entity_id),
         };
         self.set_alight(g, id, ticks as i32);
     }
@@ -1026,20 +1036,20 @@ impl TenantRuntime {
     fn blame(&self, g: &TenantInner, id: i32, by: Option<i32>) -> Blame {
         let Some(a) = g.arrows.iter().find(|a| a.entity_id == id) else { return Blame::of(g, by) };
         let pierces = matches!(a.kind, ProjectileKind::Arrow { pierce_left, .. } if pierce_left > 0 || !a.hit_ids.is_empty());
-        Blame { by, direct: Some(id), at: Some([a.x, a.y, a.z]), push: Some([a.vx, a.vz]), pierces }
+        Blame { by, direct: Some(id), at: Some([a.x, a.y, a.z]), push: Some([a.vx, a.vz]), pierces, part: None }
     }
 
     /// `entity.hurtServer(source, amount)` including knockback and death.
-    pub(crate) fn hurt_target(&self, g: &mut TenantInner, t: HitTarget, amount: f32, dtype: &str, from: &Blame, interner: &SectionInterner) -> bool {
+    pub(crate) fn hurt_target(&self, g: &mut TenantInner, t: HitTarget, amount: f32, dtype: &str, from: &Blame) -> bool {
         match t {
             HitTarget::Player(p) => self.hurt_player_by(g, p, amount, damage_id(dtype), from),
-            HitTarget::Mob(i) => {
+            HitTarget::Mob(i) | HitTarget::Part(i, _) => {
                 let Some(m) = g.mobs.get(i) else { return false };
                 let eid = m.entity_id;
                 let r = self.hurt_mob_at(g, i, amount, damage_id(dtype), from);
                 if r.died {
                     let seed = g.meta.world_age as u64 ^ (eid as u64).wrapping_mul(0x2545_F491);
-                    self.kill_mob_locked(g, i, from.by, seed, interner);
+                    self.kill_mob_locked(g, i, from.by, seed);
                 } else if r.marked {
                     self.sync_mob_motion(g, i);
                 }

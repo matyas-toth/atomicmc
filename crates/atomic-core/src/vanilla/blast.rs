@@ -66,6 +66,25 @@ fn mob_dims(g: &TenantInner, i: usize) -> (f64, f64) {
 }
 
 impl TenantRuntime {
+    /// A dragon feels an explosion as a whole and with each of its parts.
+    fn blows_on_dragon(&self, g: &mut TenantInner, i: usize, center: [f64; 3], b: &Blast, how: (&impl Fn(f64, f64, f64) -> f64, &impl Fn(f64, f32) -> f32), dtype: i32) {
+        let m = &g.mobs[i];
+        let dim = m.dimension;
+        let whole = Aabb::of_entity(m.x, m.y, m.z, 16.0, 8.0);
+        let parts = crate::mob::dragon::parts(m).into_iter().flatten().enumerate().map(|(k, b)| (b, Some(k as u8)));
+        let all: Vec<(Aabb, Option<u8>)> = std::iter::once((whole, None)).chain(parts).collect();
+        for (bb, part) in all {
+            let at = [(bb.min[0] + bb.max[0]) / 2.0, bb.min[1], (bb.min[2] + bb.max[2]) / 2.0];
+            let d = how.0(at[0], at[1], at[2]);
+            if d > 1.0 {
+                continue;
+            }
+            let seen = seen_fraction(g.world_for_mut(dim), center, &bb);
+            let from = Blame { by: b.attacker, direct: b.source, at: Some(center), part, ..Blame::default() };
+            self.hurt_mob_at(g, i, how.1(d, seen), dtype, &from);
+        }
+    }
+
     /// `ServerLevel.explode`.
     pub(crate) fn explode(&self, g: &mut TenantInner, dim: Dimension, c: (f64, f64, f64), b: Blast, interner: &SectionInterner) {
         let comp = self.compression;
@@ -195,6 +214,12 @@ impl TenantRuntime {
             if d > 1.0 {
                 continue;
             }
+            if crate::mob::dragon::is_dragon(&g.mobs[i]) {
+                if !wind {
+                    self.blows_on_dragon(g, i, center, &b, (&reach, &damage), dtype);
+                }
+                continue;
+            }
             let (w, h) = mob_dims(g, i);
             let seen = seen_fraction(g.world_for_mut(dim), center, &Aabb::of_entity(x, y, z, w, h));
             if !wind {
@@ -202,7 +227,7 @@ impl TenantRuntime {
                 let r = self.hurt_mob_at(g, i, damage(d, seen), dtype, &from);
                 if r.died {
                     let seed = g.world_for_mut(dim).rand_u64();
-                    self.kill_mob_locked(g, i, b.attacker, seed, interner);
+                    self.kill_mob_locked(g, i, b.attacker, seed);
                     continue;
                 }
             }

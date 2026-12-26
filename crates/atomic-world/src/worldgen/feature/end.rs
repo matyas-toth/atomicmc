@@ -95,6 +95,47 @@ pub fn place_spike(l: &mut dyn WorldGenLevel, r: Rand, s: EndSpike, invulnerable
     l.set_block(c, fire, 3);
 }
 
+/// `EndPodiumFeature`: the fountain, with the way out open or not.
+pub fn podium(l: &mut dyn WorldGenLevel, p: BlockPos, active: bool) {
+    let (rock, stone, portal) = (st("bedrock"), st("end_stone"), crate::blocks::END_PORTAL);
+    let put = |l: &mut dyn WorldGenLevel, q: BlockPos, s: u16| {
+        if active && s != rock {
+            // dropPreviousAndSetBlock
+            if l.get_block(q) == s {
+                return;
+            }
+            l.destroy_block(q, true);
+        }
+        l.set_block(q, s, 3);
+    };
+    for q in between(off(p, -4, -1, -4), off(p, 4, 32, 4)) {
+        let d = (q.x - p.x).pow(2) + (q.y - p.y).pow(2) + (q.z - p.z).pow(2);
+        let inner = d <= 6;
+        if d > 12 {
+            continue;
+        }
+        let s = match (q.y - p.y).signum() {
+            -1 if inner => rock,
+            -1 => stone,
+            1 => 0,
+            _ if !inner => rock,
+            _ if active => portal,
+            _ => 0,
+        };
+        put(l, q, s);
+    }
+    for i in 0..4 {
+        l.set_block(up(p, i), rock, 3);
+    }
+    for d in Dir::HORIZONTAL {
+        l.set_block(rel(up(p, 2), d), setb_str(st("wall_torch"), "facing", d.name()), 3);
+    }
+}
+
+fn setb_str(s: u16, k: &str, v: &str) -> u16 {
+    atomic_data::block_state::with_property(s, k, v).unwrap_or(s)
+}
+
 /// `EndIslandFeature`.
 pub fn island(l: &mut dyn WorldGenLevel, r: Rand, p: BlockPos) -> bool {
     let stone = st("end_stone");

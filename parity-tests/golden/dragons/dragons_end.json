@@ -1,0 +1,301 @@
+{
+  "category": "dragons",
+  "checks": {
+    "bar": {
+      "kind": "exact",
+      "value": [
+        {
+          "action": 0,
+          "flags": 6,
+          "look": [
+            0,
+            0
+          ],
+          "name": "entity.minecraft.ender_dragon",
+          "progress": 1.0,
+          "tick": 0
+        }
+      ]
+    },
+    "beams": {
+      "kind": "exact",
+      "value": "arguments.nbtpath.nothing_found(beam_target)"
+    },
+    "beaten": {
+      "kind": "exact",
+      "value": [
+        -1.0,
+        -1
+      ]
+    },
+    "closed": {
+      "kind": "exact",
+      "value": [
+        true,
+        true
+      ]
+    },
+    "comes": {
+      "kind": "exact",
+      "value": true
+    },
+    "crystals": {
+      "kind": "exact",
+      "value": 10
+    },
+    "egg": {
+      "kind": "exact",
+      "value": true
+    },
+    "falls": {
+      "kind": "exact",
+      "value": true
+    },
+    "fountain": {
+      "kind": "exact",
+      "value": [
+        65,
+        [
+          [
+            -3,
+            -1
+          ],
+          [
+            -3,
+            0
+          ],
+          [
+            -3,
+            1
+          ],
+          [
+            -2,
+            -2
+          ],
+          [
+            -2,
+            2
+          ],
+          [
+            -1,
+            -3
+          ],
+          [
+            -1,
+            3
+          ],
+          [
+            0,
+            -3
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            -3
+          ],
+          [
+            1,
+            3
+          ],
+          [
+            2,
+            -2
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            -1
+          ],
+          [
+            3,
+            0
+          ],
+          [
+            3,
+            1
+          ]
+        ]
+      ]
+    },
+    "gateway": {
+      "kind": "exact",
+      "value": [
+        2
+      ]
+    },
+    "gateways": {
+      "kind": "exact",
+      "value": [
+        2
+      ]
+    },
+    "gone": {
+      "kind": "exact",
+      "value": true
+    },
+    "holds": {
+      "kind": "exact",
+      "value": true
+    },
+    "lands": {
+      "kind": "exact",
+      "value": true
+    },
+    "leaves": {
+      "kind": "exact",
+      "value": true
+    },
+    "no_bar": {
+      "kind": "exact",
+      "value": [
+        1
+      ]
+    },
+    "no_egg": {
+      "kind": "exact",
+      "value": false
+    },
+    "not_yet": {
+      "kind": "exact",
+      "value": false
+    },
+    "open": {
+      "kind": "exact",
+      "value": [
+        [
+          -2,
+          -1
+        ],
+        [
+          -2,
+          0
+        ],
+        [
+          -2,
+          1
+        ],
+        [
+          -1,
+          -2
+        ],
+        [
+          -1,
+          -1
+        ],
+        [
+          -1,
+          0
+        ],
+        [
+          -1,
+          1
+        ],
+        [
+          -1,
+          2
+        ],
+        [
+          0,
+          -2
+        ],
+        [
+          0,
+          -1
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          -2
+        ],
+        [
+          1,
+          -1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          -1
+        ],
+        [
+          2,
+          0
+        ],
+        [
+          2,
+          1
+        ]
+      ]
+    },
+    "orbs": {
+      "kind": "exact",
+      "value": true
+    },
+    "placed": {
+      "kind": "exact",
+      "value": 3
+    },
+    "returns": {
+      "kind": "exact",
+      "value": false
+    },
+    "safe": {
+      "kind": "exact",
+      "value": 0
+    },
+    "shut": {
+      "kind": "exact",
+      "value": true
+    },
+    "sits": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "told_again": {
+      "kind": "exact",
+      "value": []
+    },
+    "towers": {
+      "kind": "exact",
+      "value": 3
+    }
+  },
+  "content_sha256": "0af503cf4092cd736fb0d4b34604774d34828b05344898c11fceac32216dc967",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T11:24:58.891692+00:00",
+  "scenario_id": "dragons_end",
+  "scenario_sha256": "1332f98f7d3ecb59bb142937bbfbf1768189e5e9aabb6038ecfc191e13dbf22b",
+  "schema_version": 1
+}

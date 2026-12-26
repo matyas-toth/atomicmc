@@ -349,12 +349,13 @@ impl TenantRuntime {
             let id = g.generic_entities[i].entity_id;
             let kind = g.generic_entities[i].kind();
             let keep = match kind {
-                "firework_rocket" => self.tick_firework(g, i, interner),
+                "firework_rocket" => self.tick_firework(g, i),
                 "lightning_bolt" => self.tick_lightning(g, i, interner),
-                "evoker_fangs" => self.tick_fangs(g, i, interner),
+                "evoker_fangs" => self.tick_fangs(g, i),
                 "fishing_bobber" => self.tick_hook(g, i),
-                "area_effect_cloud" => self.tick_cloud(g, i, interner),
+                "area_effect_cloud" => self.tick_cloud(g, i),
                 "eye_of_ender" => self.tick_eye(g, i),
+                "end_crystal" => self.tick_crystal(g, i, interner),
                 "ominous_item_spawner" => self.tick_ominous_item(g, i),
                 "item_frame" | "glow_item_frame" | "painting" | "leash_knot" => {
                 let e = &mut g.generic_entities[i];
@@ -468,7 +469,7 @@ impl TenantRuntime {
     }
 
     /// `EvokerFangs.tick`; false when it is over.
-    fn tick_fangs(&self, g: &mut TenantInner, i: usize, interner: &SectionInterner) -> bool {
+    fn tick_fangs(&self, g: &mut TenantInner, i: usize) -> bool {
         let e = &mut g.generic_entities[i];
         let warmup = e.value("Warmup") as i32 - 1;
         e.nbt_mut().put("Warmup", Tag::Int(warmup));
@@ -485,7 +486,7 @@ impl TenantRuntime {
             let mut b = Aabb::of_entity(p[0], p[1], p[2], 0.5, 0.8);
             (b.min[0], b.min[2], b.max[0], b.max[2]) = (b.min[0] - 0.2, b.min[2] - 0.2, b.max[0] + 0.2, b.max[2] + 0.2);
             for t in self.living_in(g, dim, &b) {
-                self.hurt_by_id(g, t, 6.0, "magic", interner);
+                self.hurt_by_id(g, t, 6.0, "magic");
             }
         }
         let i = i.min(g.generic_entities.len() - 1);
@@ -506,7 +507,7 @@ impl TenantRuntime {
         out
     }
 
-    pub(crate) fn hurt_by_id(&self, g: &mut TenantInner, id: i32, amount: f32, kind: &str, interner: &SectionInterner) -> bool {
+    pub(crate) fn hurt_by_id(&self, g: &mut TenantInner, id: i32, amount: f32, kind: &str) -> bool {
         let t = if g.players.contains_key(&id) {
             HitTarget::Player(id)
         } else {
@@ -515,11 +516,11 @@ impl TenantRuntime {
                 None => return false,
             }
         };
-        self.hurt_target(g, t, amount, kind, &super::player_hurt::Blame::default(), interner)
+        self.hurt_target(g, t, amount, kind, &super::player_hurt::Blame::default())
     }
 
     /// `FireworkRocketEntity.tick`; false once it has exploded.
-    fn tick_firework(&self, g: &mut TenantInner, i: usize, interner: &SectionInterner) -> bool {
+    fn tick_firework(&self, g: &mut TenantInner, i: usize) -> bool {
         let e = &g.generic_entities[i];
         let (id, dim) = (e.entity_id, e.dimension);
         let mut p = [e.x, e.y, e.z];
@@ -590,7 +591,7 @@ impl TenantRuntime {
         if bursts > 0 {
             let f = 5.0 + bursts as f32 * 2.0;
             if let Some(a) = attached {
-                self.hurt_by_id(g, a, f, "fireworks", interner);
+                self.hurt_by_id(g, a, f, "fireworks");
             }
             for t in self.living_in(g, dim, &Aabb::of_entity(p[0], p[1], p[2], 0.25, 0.25).inflate(5.0)) {
                 if Some(t) == attached {
@@ -609,7 +610,7 @@ impl TenantRuntime {
                 }
                 let w = g.world_for_mut(dim);
                 if (0..2).any(|k| clip_blocks(w, p, [at[0], at[1] + h * 0.5 * k as f64, at[2]]).is_none()) {
-                    self.hurt_by_id(g, t, f * ((5.0 - dist) / 5.0).sqrt() as f32, "fireworks", interner);
+                    self.hurt_by_id(g, t, f * ((5.0 - dist) / 5.0).sqrt() as f32, "fireworks");
                 }
             }
         }

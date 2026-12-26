@@ -215,11 +215,11 @@ impl TenantRuntime {
             "setblock" | "fill" | "clone" => return self.vanilla_world_command(g, src, line, root, &args, interner),
             "give" => return self.vanilla_item_command(g, src, line, root, &args, interner),
             "execute" | "say" => return self.vanilla_execute_command(g, src, line, root, &args, interner),
-            "attribute" | "damage" | "scoreboard" => return self.vanilla_misc_command(g, src, line, root, &args, interner),
+            "attribute" | "damage" | "scoreboard" => return self.vanilla_misc_command(g, src, line, root, &args),
             _ if self.more_command(g, src, line, root, &args, interner) => {}
             _ if self.admin_command(g, src, line, root, &args, interner) => {}
             _ if self.place_command(g, src, line, root, &args, interner) => {}
-            _ => return self.vanilla_entity_command(g, src, line, root, &args, interner),
+            _ => return self.vanilla_entity_command(g, src, line, root, &args),
         }
         true
     }

@@ -105,6 +105,7 @@ pub fn tick(c: &mut Cx, no_ai: bool) {
     }
     match c.name() {
         "ravager" => super::ravager::tick(c),
+        "camel" if c.m().keep.is_some() => super::beasts::camel_dashes(c),
         "iron_golem" | "polar_bear" | "wolf" => super::angry::update(c, true),
         _ => {}
     }
@@ -1264,7 +1265,7 @@ impl Cx<'_> {
         let r = self.rt.hurt_mob_at(self.g, self.i, amount, damage_id(kind), &Blame::default());
         if r.died {
             let seed = self.rng().next();
-            self.rt.kill_mob_locked(self.g, self.i, None, seed, self.interner);
+            self.rt.kill_mob_locked(self.g, self.i, None, seed);
             return false;
         }
         true
@@ -1288,7 +1289,7 @@ impl Cx<'_> {
         let r = self.rt.hurt_mob_at(self.g, i, amount, damage_id(kind), &from);
         if r.died {
             let seed = self.rng().next();
-            self.rt.kill_mob_locked(self.g, i, Some(self.id), seed, self.interner);
+            self.rt.kill_mob_locked(self.g, i, Some(self.id), seed);
             self.sync();
         }
         r.hurt

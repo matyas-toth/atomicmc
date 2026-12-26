@@ -338,7 +338,7 @@ impl TenantRuntime {
             let by = g.generic_entities[i].state[3];
             let victims: Vec<_> = if by >= 0 { l.iter().filter_map(|e| g.subject(*e)).collect() } else { Vec::new() };
             for e in l {
-                self.thunder_hit(g, e, id, interner);
+                self.thunder_hit(g, e, id);
             }
             for t in self.things_in(g, dim, &b) {
                 self.burn_thing(g, t);
@@ -449,13 +449,13 @@ impl TenantRuntime {
     }
 
     /// `Entity.thunderHit`
-    fn thunder_hit(&self, g: &mut TenantInner, e: i32, bolt: i32, interner: &SectionInterner) {
+    fn thunder_hit(&self, g: &mut TenantInner, e: i32, bolt: i32) {
         if let Some(p) = g.players.get_mut(&e) {
             p.vitals.fire_ticks += 1;
             if p.vitals.fire_ticks == 1 {
                 p.vitals.fire_ticks = 160;
             }
-            self.hurt_by_id(g, e, 5.0, "lightning_bolt", interner);
+            self.hurt_by_id(g, e, 5.0, "lightning_bolt");
             return;
         }
         let Some(i) = g.mobs.iter().position(|m| m.entity_id == e) else { return };
@@ -464,7 +464,7 @@ impl TenantRuntime {
         match kind {
             "armor_stand" => return,
             "turtle" => {
-                self.hurt_by_id(g, e, f32::MAX, "lightning_bolt", interner);
+                self.hurt_by_id(g, e, f32::MAX, "lightning_bolt");
                 return;
             }
             "mooshroom" => {
@@ -506,7 +506,7 @@ impl TenantRuntime {
             if g.mobs[i].fire_ticks == 1 {
                 g.mobs[i].fire_ticks = 160;
             }
-            self.hurt_by_id(g, e, 5.0, "lightning_bolt", interner);
+            self.hurt_by_id(g, e, 5.0, "lightning_bolt");
         }
         if kind == "creeper" {
             if let Some(m) = g.mobs.iter_mut().find(|m| m.entity_id == e) {

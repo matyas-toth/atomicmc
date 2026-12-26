@@ -147,6 +147,28 @@ pub fn place_feature(w: &mut TenantWorld, cx: &mut Cx, name: &'static str, pos: 
     (ok, l.extra)
 }
 
+/// What the fight for the End builds.
+#[derive(Debug, Clone, Copy)]
+pub enum DragonWork {
+    Fountain { at: BlockPos, active: bool },
+    Gateway(BlockPos),
+    Tower(crate::worldgen::feature::end::EndSpike),
+}
+
+pub fn dragon_work(w: &mut TenantWorld, cx: &mut Cx, work: DragonWork) -> Extra {
+    use crate::worldgen::feature::end;
+    let mut r = LegacyRandom::new(w.rand_u64() as i64);
+    let mut l = level(w, cx);
+    match work {
+        DragonWork::Fountain { at, active } => end::podium(&mut l, at, active),
+        DragonWork::Gateway(p) => {
+            end::gateway(&mut l, p, None, false);
+        }
+        DragonWork::Tower(s) => end::place_spike(&mut l, &mut r, s, true),
+    }
+    l.extra
+}
+
 /// A flower of the biome, as bone meal on grass makes them.
 pub fn place_flower(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos) {
     let all = Registry::of(w.dimension).flowers(w.biome(pos));

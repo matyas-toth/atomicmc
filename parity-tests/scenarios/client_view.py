@@ -62,7 +62,10 @@ def _run(ctx: ScenarioContext, steps: list[Step]) -> None:
 
 
 def _cmd(line: str) -> Act:
-    return lambda ctx: ctx.cmd(line.replace("@B", ctx.bot2.username))
+    def act(ctx: ScenarioContext) -> None:
+        ctx.cmd(line.replace("@B", ctx.bot2.username).replace("@at", f"{ctx.ox + 3.5} {ctx.oy + (4 if 'arrow' in line else 0)} {ctx.oz + 3.5}"))
+
+    return act
 
 
 def _move(dx: float, dy: float, dz: float, yaw: float, pitch: float, ground: bool = True) -> Act:
@@ -148,6 +151,85 @@ SESSIONS: dict[str, list[Step]] = {
         ("respawn", _bot("send_client_command", 0), 6),
     ],
 }
+
+def _place(what: str, *at: float, to: tuple[int, int, int] | None = None) -> Act:
+    def act(ctx: ScenarioContext) -> None:
+        x, y, z = ctx.abs_pos(*at)
+        ctx.ask(f"setblock {x} {y} {z} {what}" if to is None else f"fill {x} {y} {z} " + " ".join(map(str, ctx.abs_pos(*to))) + f" {what}")
+
+    return act
+
+
+def _both(*acts: Act) -> Act:
+    def act(ctx: ScenarioContext) -> None:
+        for a in acts:
+            a(ctx)
+
+    return act
+
+
+SESSIONS.update(
+    {
+        "tight": [
+            ("low", _both(_place("stone", 4, 1, 3), _bot("send_player_input", 0x20), _move(0.9, 0, 0, 0, 0)), 3),
+            ("released", _bot("send_player_input", 0), 3),
+            ("lower", _both(_place("stone_slab[type=top]", 4, 1, 3), _place("stone_slab[type=top]", 4, 0, 3)), 3),
+            ("free", _place("air", 4, 0, 3, to=(4, 1, 3)), 3),
+            ("slab", _both(_place("stone_slab[type=top]", 4, 1, 3), _move(0.9, 0, 0, 0, 0)), 3),
+            ("open", _place("air", 4, 1, 3), 3),
+        ],
+        "swimming": [
+            # Air is counted in real time
+            ("pool", _both(_cmd("effect give @B water_breathing infinite 0 true"), _place("glass", 2, 0, 2, to=(6, 3, 6)), _place("water", 3, 0, 3, to=(5, 2, 5))), 3),
+            ("sprints", _bot("send_player_command", 1), 3),
+            ("up", _move(0, 1.9, 0, 0, 0, False), 3),
+            ("sneaks", _bot("send_player_input", 0x20), 3),
+            ("stops", _both(_bot("send_player_input", 0), _bot("send_player_command", 2)), 3),
+            ("dry", _both(_bot("send_player_command", 1), _place("air", 3, 0, 3, to=(5, 2, 5))), 3),
+            ("slow", _bot("send_player_command", 2), 3),
+        ],
+        "gliding": [
+            ("elytra", _cmd("item replace entity @B armor.chest with elytra"), 3),
+            ("jumps", _move(0, 3.0, 0, 0, 0, False), 2),
+            ("glides", _bot("send_player_command", 6), 2),
+            ("sneaks", _bot("send_player_input", 0x20), 2),
+            ("lands", _both(_bot("send_player_input", 0), _move(0, 0, 0, 0, 0, True)), 3),
+        ],
+        "riptide": [
+            ("trident", _both(_place("water", 3, 0, 3), _cmd("item replace entity @B weapon.mainhand with trident[enchantments={riptide:2}]")), 3),
+            ("draws", _bot("send_use_item", 0), 12),
+            ("spins", _bot("send_dig", 0, 0, 0, 5, 0), 3),
+            ("on", _move(0, 2.0, 0, 0, 0, False), 10),
+            ("over", _move(0, 0, 0, 0, 0, True), 10),
+        ],
+        "stuck": [
+            ("arrow", _cmd("summon arrow @at {Motion:[0d,-1d,0d],damage:0.1d}"), 4),
+        ],
+        "souls": [
+            ("soil", _both(_place("soul_soil", 0, -1, 0, to=(6, -1, 6)), _cmd("item replace entity @B armor.feet with iron_boots[enchantments={soul_speed:1}]")), 3),
+            ("walks", _move(0, 0, 1.0, 0, 0), 2),
+            ("bare", _cmd("clear @B"), 3),
+            ("stone", _place("stone", 0, -1, 0, to=(6, -1, 6)), 2),
+        ],
+        "horse": [
+            ("horse", _cmd("summon horse @at {Tame:1b,NoAI:1b,Tags:[h],equipment:{saddle:{id:saddle}},variant:'minecraft:white'}"), 3),
+            ("mounts", _cmd("ride @B mount @e[tag=h,limit=1]"), 3),
+            ("weak", _bot("send_player_command", 3, 0), 3),
+            ("jumps", _bot("send_player_command", 3, 50), 3),
+            ("stops", _bot("send_player_command", 4), 3),
+            ("down", _cmd("ride @B dismount"), 3),
+        ],
+        "camel": [
+            ("camel", _cmd("summon camel @at {NoAI:1b,Tags:[h],equipment:{saddle:{id:saddle}}}"), 60),
+            ("mounts", _cmd("ride @B mount @e[tag=h,limit=1]"), 3),
+            ("dashes", _bot("send_player_command", 3, 50), 3),
+            ("lands", _bot("send_player_command", 4), 3),
+            ("again", _bot("send_player_command", 3, 50), 3),
+            ("ready", _bot("send_player_command", 4), 50),
+            ("down", _cmd("ride @B dismount"), 3),
+        ],
+    }
+)
 
 DEATHS = """fall cactus lava drown starve in_wall magic wither out_of_world on_fire in_fire lightning_bolt fly_into_wall
 stalagmite falling_anvil falling_block freeze generic generic_kill hot_floor cramming dragon_breath sweet_berry_bush campfire

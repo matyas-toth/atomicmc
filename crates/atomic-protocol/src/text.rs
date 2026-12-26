@@ -8,8 +8,11 @@ use crate::types::PacketWriter;
 #[derive(Debug, Clone, PartialEq)]
 pub enum Text {
     Literal(String),
-    /// A number among the arguments of a translation.
+    /// Numbers among the arguments of a translation.
     Int(i32),
+    Long(i64),
+    Float(f32),
+    Double(f64),
     Translate { key: String, args: Vec<Text> },
     /// `{"text": "", "extra": [...]}` — concatenation of child components.
     Concat(Vec<Text>),
@@ -28,7 +31,7 @@ macro_rules! int_args {
     ($($t:ty)*) => {
         $(impl Arg for $t {
             fn text(self) -> Text {
-                i32::try_from(self).map_or_else(|_| Text::Literal(self.to_string()), Text::Int)
+                i32::try_from(self).map_or_else(|_| i64::try_from(self).map_or_else(|_| Text::Literal(self.to_string()), Text::Long), Text::Int)
             }
         }
         impl Arg for &$t {
@@ -39,6 +42,18 @@ macro_rules! int_args {
     };
 }
 int_args!(i8 u8 i16 u16 i32 u32 i64 u64 usize);
+
+impl Arg for f32 {
+    fn text(self) -> Text {
+        Text::Float(self)
+    }
+}
+
+impl Arg for f64 {
+    fn text(self) -> Text {
+        Text::Double(self)
+    }
+}
 
 impl Arg for String {
     fn text(self) -> Text {
@@ -181,6 +196,9 @@ impl Text {
         match self {
             Text::Literal(s) => s.clone(),
             Text::Int(v) => v.to_string(),
+            Text::Long(v) => v.to_string(),
+            Text::Float(v) => format!("{v:?}"),
+            Text::Double(v) => format!("{v:?}"),
             Text::Translate { key, args } if args.is_empty() => key.clone(),
             Text::Translate { key, args } => {
                 let a: Vec<String> = args.iter().map(Text::to_plain).collect();
@@ -212,17 +230,39 @@ impl Text {
         self.write_compound_body(w);
     }
 
+    /// The tag type of a bare number.
+    fn number(&self) -> Option<u8> {
+        Some(match self {
+            Text::Int(_) => 0x03,
+            Text::Long(_) => 0x04,
+            Text::Float(_) => 0x05,
+            Text::Double(_) => 0x06,
+            _ => return None,
+        })
+    }
+
+    fn write_number(&self, w: &mut PacketWriter) {
+        match self {
+            Text::Int(v) => w.write_i32(*v),
+            Text::Long(v) => w.write_i64(*v),
+            Text::Float(v) => w.write_f32(*v),
+            Text::Double(v) => w.write_f64(*v),
+            _ => {}
+        }
+    }
+
     /// A list of components: strings only when all are plain, else compounds with the plain ones
     /// wrapped (`NbtOps`' mixed lists).
     fn write_list(w: &mut PacketWriter, name: &str, list: &[Text]) {
         w.write_u8(0x09);
         write_name(w, name);
         let plain = list.iter().all(|t| matches!(t, Text::Literal(_)));
-        let numbers = !list.is_empty() && list.iter().all(|t| matches!(t, Text::Int(_)));
+        let kind = list.first().and_then(Text::number);
+        let numbers = kind.is_some() && list.iter().all(|t| t.number() == kind);
         w.write_u8(if plain {
             0x08
         } else if numbers {
-            0x03
+            kind.unwrap_or(0x03)
         } else {
             0x0A
         });
@@ -234,11 +274,11 @@ impl Text {
                     write_string_tag(w, "", s);
                     w.write_u8(0);
                 }
-                Text::Int(v) if numbers => w.write_i32(*v),
-                Text::Int(v) => {
-                    w.write_u8(0x03);
+                t if numbers => t.write_number(w),
+                t if t.number().is_some() => {
+                    w.write_u8(t.number().unwrap_or(0x03));
                     write_name(w, "");
-                    w.write_i32(*v);
+                    t.write_number(w);
                     w.write_u8(0);
                 }
                 t => t.write_compound_body(w),
@@ -251,7 +291,7 @@ impl Text {
             Text::Literal(s) => {
                 write_string_tag(w, "text", s);
             }
-            Text::Int(v) => write_string_tag(w, "text", &v.to_string()),
+            Text::Int(_) | Text::Long(_) | Text::Float(_) | Text::Double(_) => write_string_tag(w, "text", &self.to_plain()),
             Text::Styled(t, style) => {
                 t.write_fields(w);
                 w.write_bytes(style);

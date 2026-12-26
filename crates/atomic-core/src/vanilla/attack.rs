@@ -35,22 +35,30 @@ struct Hit {
     living: bool,
     on_ground: bool,
     health: f32,
+    /// Of a dragon, which is not hit itself
+    part: Option<u8>,
 }
 
 fn find(g: &TenantInner, id: i32, dim: Dimension) -> Option<Hit> {
+    if let Some((i, k)) = crate::mob::dragon::part_of(g, id).filter(|p| g.mobs[p.0].dimension == dim && g.mobs[p.0].health > 0.0) {
+        let m = &g.mobs[i];
+        let b = crate::mob::dragon::parts(m)?[k as usize];
+        let at = [(b.min[0] + b.max[0]) / 2.0, b.min[1], (b.min[2] + b.max[2]) / 2.0];
+        return Some(Hit { id: m.entity_id, b, at, living: false, on_ground: false, health: m.health, part: Some(k) });
+    }
     if let Some(p) = g.players.get(&id).filter(|p| p.dimension == dim && !p.vitals.is_dead) {
         let b = super::player_move::bb(p);
-        return Some(Hit { id, b, at: [p.x, p.y, p.z], living: true, on_ground: p.on_ground, health: p.vitals.health });
+        return Some(Hit { id, b, at: [p.x, p.y, p.z], living: true, on_ground: p.on_ground, health: p.vitals.health, part: None });
     }
     if let Some(m) = g.mobs.iter().find(|m| m.entity_id == id && m.dimension == dim && m.health > 0.0) {
         let on_ground = m.ai.as_ref().is_none_or(|a| a.on_ground);
-        return Some(Hit { id, b: super::dispenser::mob_box(m), at: [m.x, m.y, m.z], living: true, on_ground, health: m.health });
+        return Some(Hit { id, b: super::dispenser::mob_box(m), at: [m.x, m.y, m.z], living: true, on_ground, health: m.health, part: None });
     }
     let size = |kind: u16| {
         let t = &super::entity_data::VANILLA_ENTITY_TYPES[kind as usize];
         (t.width as f64, t.height as f64)
     };
-    let thing = |at: [f64; 3], (w, h): (f64, f64)| Hit { id, b: Aabb::of_entity(at[0], at[1], at[2], w, h), at, living: false, on_ground: true, health: 0.0 };
+    let thing = |at: [f64; 3], (w, h): (f64, f64)| Hit { id, b: Aabb::of_entity(at[0], at[1], at[2], w, h), at, living: false, on_ground: true, health: 0.0, part: None };
     if let Some(v) = g.vehicles.iter().find(|v| v.entity_id == id && v.dimension == dim) {
         return Some(thing([v.x, v.y, v.z], size(v.entity_type_id)));
     }
@@ -78,6 +86,7 @@ impl TenantRuntime {
         let Some(p) = g.players.get(&eid) else { return };
         let (dim, mode) = (p.dimension, p.gamemode);
         let Some(hit) = find(g, target, dim).filter(|h| h.id != eid) else { return };
+        let target = hit.id;
         let eye = [p.x, p.y + super::player_move::dims(p).2, p.z];
         let reach = player_attribute(p, "entity_interaction_range") + 3.0;
         let d = |k: usize| (hit.b.min[k] - eye[k]).max(eye[k] - hit.b.max[k]).max(0.0);
@@ -96,12 +105,13 @@ impl TenantRuntime {
         }
         let now = g.meta.world_age.max(0) as u64;
         let p = &g.players[&eid];
-        let weapon = p.inventory.hotbar_slot(p.held_slot);
+        let spin = p.moves.spin;
+        let weapon = spin.map_or(p.inventory.hotbar_slot(p.held_slot), |s| s.1);
         let fall = p.vitals.fall_distance as f64;
         let smashes = name(&weapon) == "mace" && fall > 1.5 && !p.is_gliding;
         let kind = damage_id(if smashes { "mace_smash" } else { "player_attack" });
         let scale = strength_scale(p, now);
-        let mut f = player_attribute(p, "attack_damage") as f32;
+        let mut f = if spin.is_some() { 8.0 } else { player_attribute(p, "attack_damage") as f32 };
         f *= 0.2 + scale * scale * 0.8;
         let mut f1 = super::enchants::damage_bonus(g, &weapon, target) * scale;
         let (at, yaw) = ([p.x, p.y, p.z], p.yaw);
@@ -189,7 +199,7 @@ impl TenantRuntime {
                 if self.hit(g, eid, &h, f6, kind, interner) {
                     self.knock(g, o, 0.4, sin, -cos);
                     self.after_attack(g, eid, o, &weapon);
-                    self.finish(g, eid, o, interner);
+                    self.finish(g, eid, o);
                 }
             }
             sound(self, g, "sweep");
@@ -228,7 +238,7 @@ impl TenantRuntime {
         if let Some(p) = g.players.get_mut(&eid) {
             p.last_hurt_mob = Some((target, now));
         }
-        if hit.living {
+        if hit.living || hit.part.is_some() {
             if smashes {
                 self.smash(g, eid, &hit, fall);
             }
@@ -258,7 +268,7 @@ impl TenantRuntime {
         if let Some(p) = g.players.get_mut(&eid) {
             p.vitals.add_exhaustion(0.1);
         }
-        self.finish(g, eid, target, interner);
+        self.finish(g, eid, target);
     }
 
     /// `hurtOrSimulate`: damage without looking after the dead yet. Players remember the push.
@@ -267,7 +277,7 @@ impl TenantRuntime {
             return self.damage_player_locked(g, h.id, amount, kind, Some(eid));
         }
         if let Some(i) = g.mobs.iter().position(|m| m.entity_id == h.id) {
-            let from = Blame::of(g, Some(eid));
+            let from = Blame { part: h.part, ..Blame::of(g, Some(eid)) };
             let r = self.hurt_mob_at(g, i, amount, kind, &from);
             return r.hurt || r.died;
         }
@@ -295,13 +305,13 @@ impl TenantRuntime {
     }
 
     /// Whoever has no health left dies now that everything else is done.
-    fn finish(&self, g: &mut TenantInner, eid: i32, id: i32, interner: &SectionInterner) {
+    fn finish(&self, g: &mut TenantInner, eid: i32, id: i32) {
         let Some(i) = g.mobs.iter().position(|m| m.entity_id == id) else { return };
         let m = &g.mobs[i];
         let over = m.health <= 0.0 || super::armor_stand::stand(m).is_some_and(|s| s.broken());
         if over {
             let seed = (g.meta.world_age as u64).wrapping_mul(6_364_136_223_846_793_005) ^ id as u64;
-            self.kill_mob_locked(g, i, Some(eid), seed, interner);
+            self.kill_mob_locked(g, i, Some(eid), seed);
         } else {
             self.sync_mob_motion(g, i);
         }
@@ -476,6 +486,7 @@ impl TenantRuntime {
                     b.source = Some(id);
                     self.explode(g, dim, at, b, interner);
                 }
+                self.crystal_gone(g, dim, id, [at.0, at.1, at.2], by);
                 true
             }
             "item_frame" | "glow_item_frame" | "painting" | "leash_knot" => {
@@ -524,6 +535,7 @@ impl TenantRuntime {
             "leash_knot" => {
                 self.thing_sound(g, id, "item.lead.untied");
             }
+            "end_crystal" => {}
             _ => {
                 self.thing_sound(g, id, &format!("entity.{kind}.break"));
                 self.drop_framed(g, id, by, true);

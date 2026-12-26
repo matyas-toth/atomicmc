@@ -22,6 +22,7 @@ from .components import get_scenarios as get_components
 from .winds import get_scenarios as get_winds
 from .trials import get_scenarios as get_trials
 from .enchants import get_scenarios as get_enchants
+from .dragons import get_scenarios as get_dragons
 from .stats import get_scenarios as get_stats
 from .requests import get_scenarios as get_requests
 from .illagers import get_scenarios as get_illagers
@@ -96,6 +97,7 @@ def get_handwritten_scenarios() -> list[Scenario]:
     out.extend(get_winds())
     out.extend(get_trials())
     out.extend(get_enchants())
+    out.extend(get_dragons())
     out.extend(get_sculk())
     out.extend(get_illagers())
     return out

@@ -92,7 +92,7 @@ fn player_meta(p: &ConnectedPlayer) -> Meta {
     let flags = (v.fire_ticks > 0) as i32
         | (v.is_sneaking as i32) << 1
         | (v.is_sprinting as i32) << 3
-        | ((p.pose == 3 && v.is_sprinting) as i32) << 4
+        | (p.moves.swimming as i32) << 4
         | (invisible as i32) << 5
         | (v.effects.has(effect_id::GLOWING) as i32) << 6
         | (p.is_gliding as i32) << 7;
@@ -103,7 +103,7 @@ fn player_meta(p: &ConnectedPlayer) -> Meta {
         o.add(7, meta::INT, p.moves.frozen);
     }
     // The hand bit stays as it was when the item is put down.
-    o.add(8, meta::BYTE, p.use_item_start_tick.is_some() as i32 | ((p.use_hand == 1) as i32) << 1);
+    o.add(8, meta::BYTE, p.use_item_start_tick.is_some() as i32 | ((p.use_hand == 1) as i32) << 1 | (p.moves.spin.is_some() as i32) << 2);
     o.add(9, meta::FLOAT, v.health.max(0.0).to_bits() as i32);
     if p.gamemode != 3 {
         meta::add_effects(&mut o, &v.effects);

@@ -1,0 +1,542 @@
+{
+  "category": "client_view",
+  "checks": {
+    "again": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "events": [
+            [
+              "sound",
+              237,
+              6,
+              [
+                163.5,
+                120.0,
+                3.5
+              ],
+              0.8
+            ]
+          ]
+        },
+        "watcher": {
+          "events": [
+            [
+              "sound",
+              237,
+              6,
+              [
+                163.5,
+                120.0,
+                3.5
+              ],
+              0.8
+            ]
+          ]
+        }
+      }
+    },
+    "camel": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "events": [
+            [
+              "chat",
+              {
+                "color": "gray",
+                "italic": "1",
+                "translate": "chat.type.admin",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleA"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleA"
+                    },
+                    "insertion": "OracleA",
+                    "text": "OracleA"
+                  },
+                  {
+                    "translate": "commands.summon.success",
+                    "with": [
+                      {
+                        "hover_event": {
+                          "action": "show_entity",
+                          "id": "minecraft:camel",
+                          "name": {
+                            "translate": "entity.minecraft.camel"
+                          }
+                        },
+                        "insertion": "<UUID>",
+                        "translate": "entity.minecraft.camel"
+                      }
+                    ]
+                  }
+                ]
+              },
+              false
+            ]
+          ]
+        },
+        "watcher": {
+          "events": [
+            [
+              "chat",
+              {
+                "translate": "commands.summon.success",
+                "with": [
+                  {
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:camel",
+                      "name": {
+                        "translate": "entity.minecraft.camel"
+                      }
+                    },
+                    "insertion": "<UUID>",
+                    "translate": "entity.minecraft.camel"
+                  }
+                ]
+              },
+              false
+            ]
+          ]
+        }
+      }
+    },
+    "dashes": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "events": [
+            [
+              "sound",
+              237,
+              6,
+              [
+                163.5,
+                120.0,
+                3.5
+              ],
+              0.8
+            ],
+            [
+              "sound",
+              238,
+              6,
+              [
+                163.5,
+                120.5,
+                3.5
+              ],
+              1.0
+            ]
+          ]
+        },
+        "watcher": {
+          "events": [
+            [
+              "sound",
+              237,
+              6,
+              [
+                163.5,
+                120.0,
+                3.5
+              ],
+              0.8
+            ],
+            [
+              "sound",
+              238,
+              6,
+              [
+                163.5,
+                120.5,
+                3.5
+              ],
+              1.0
+            ]
+          ]
+        }
+      }
+    },
+    "down": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "events": [
+            [
+              "chat",
+              {
+                "color": "gray",
+                "italic": "1",
+                "translate": "chat.type.admin",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleA"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleA"
+                    },
+                    "insertion": "OracleA",
+                    "text": "OracleA"
+                  },
+                  {
+                    "translate": "commands.ride.dismount.success",
+                    "with": [
+                      {
+                        "click_event": {
+                          "action": "suggest_command",
+                          "command": "/tell OracleB"
+                        },
+                        "hover_event": {
+                          "action": "show_entity",
+                          "id": "minecraft:player",
+                          "name": "OracleB"
+                        },
+                        "insertion": "OracleB",
+                        "text": "OracleB"
+                      },
+                      {
+                        "hover_event": {
+                          "action": "show_entity",
+                          "id": "minecraft:camel",
+                          "name": {
+                            "translate": "entity.minecraft.camel"
+                          }
+                        },
+                        "insertion": "<UUID>",
+                        "translate": "entity.minecraft.camel"
+                      }
+                    ]
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "passengers",
+              "?#1",
+              []
+            ],
+            [
+              "player_position",
+              "40644b3328a3a540405e000000000000400c0000000000000000000000000000000000000000000000000000000000000000000000000000000001f8"
+            ]
+          ]
+        },
+        "watcher": {
+          "events": [
+            [
+              "chat",
+              {
+                "translate": "commands.ride.dismount.success",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleB"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleB"
+                    },
+                    "insertion": "OracleB",
+                    "text": "OracleB"
+                  },
+                  {
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:camel",
+                      "name": {
+                        "translate": "entity.minecraft.camel"
+                      }
+                    },
+                    "insertion": "<UUID>",
+                    "translate": "entity.minecraft.camel"
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "passengers",
+              "?#1",
+              []
+            ]
+          ],
+          "own": {
+            "waypoints": {
+              "ba114a1d-e9cd-3c0f-9329-3719f41fd3c1": "116d696e6563726166743a64656661756c740001a2017803"
+            }
+          },
+          "state": {
+            "B": {
+              "pos": [
+                162.35,
+                120.0,
+                3.5
+              ]
+            }
+          }
+        }
+      }
+    },
+    "lands": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "events": []
+        },
+        "watcher": {
+          "events": []
+        }
+      }
+    },
+    "mounts": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "events": [
+            [
+              "chat",
+              {
+                "color": "gray",
+                "italic": "1",
+                "translate": "chat.type.admin",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleA"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleA"
+                    },
+                    "insertion": "OracleA",
+                    "text": "OracleA"
+                  },
+                  {
+                    "translate": "commands.ride.mount.success",
+                    "with": [
+                      {
+                        "click_event": {
+                          "action": "suggest_command",
+                          "command": "/tell OracleB"
+                        },
+                        "hover_event": {
+                          "action": "show_entity",
+                          "id": "minecraft:player",
+                          "name": "OracleB"
+                        },
+                        "insertion": "OracleB",
+                        "text": "OracleB"
+                      },
+                      {
+                        "hover_event": {
+                          "action": "show_entity",
+                          "id": "minecraft:camel",
+                          "name": {
+                            "translate": "entity.minecraft.camel"
+                          }
+                        },
+                        "insertion": "<UUID>",
+                        "translate": "entity.minecraft.camel"
+                      }
+                    ]
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "passengers",
+              "?#1",
+              [
+                "B"
+              ]
+            ],
+            [
+              "player_position",
+              "4064700000000000405e59999999999a4010000000000000000000000000000000000000000000000000000000000000000000000000000000000018"
+            ],
+            [
+              "sound",
+              236,
+              6,
+              [
+                163.5,
+                120.0,
+                3.5
+              ],
+              0.8
+            ]
+          ]
+        },
+        "watcher": {
+          "events": [
+            [
+              "chat",
+              {
+                "translate": "commands.ride.mount.success",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleB"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleB"
+                    },
+                    "insertion": "OracleB",
+                    "text": "OracleB"
+                  },
+                  {
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:camel",
+                      "name": {
+                        "translate": "entity.minecraft.camel"
+                      }
+                    },
+                    "insertion": "<UUID>",
+                    "translate": "entity.minecraft.camel"
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "passengers",
+              "?#1",
+              [
+                "B"
+              ]
+            ],
+            [
+              "sound",
+              236,
+              6,
+              [
+                163.5,
+                120.0,
+                3.5
+              ],
+              0.8
+            ]
+          ],
+          "own": {
+            "waypoints": {
+              "ba114a1d-e9cd-3c0f-9329-3719f41fd3c1": "116d696e6563726166743a64656661756c740001a3017904"
+            }
+          }
+        }
+      }
+    },
+    "ready": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "events": [
+            [
+              "sound",
+              236,
+              6,
+              [
+                163.5,
+                120.0,
+                3.5
+              ],
+              0.8
+            ],
+            [
+              "sound",
+              236,
+              6,
+              [
+                163.5,
+                120.0,
+                3.5
+              ],
+              0.8
+            ],
+            [
+              "sound",
+              236,
+              6,
+              [
+                163.5,
+                120.0,
+                3.5
+              ],
+              0.8
+            ]
+          ]
+        },
+        "watcher": {
+          "events": [
+            [
+              "sound",
+              236,
+              6,
+              [
+                163.5,
+                120.0,
+                3.5
+              ],
+              0.8
+            ],
+            [
+              "sound",
+              236,
+              6,
+              [
+                163.5,
+                120.0,
+                3.5
+              ],
+              0.8
+            ],
+            [
+              "sound",
+              236,
+              6,
+              [
+                163.5,
+                120.0,
+                3.5
+              ],
+              0.8
+            ]
+          ]
+        }
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "a79e9bc6e155f442488d8a7060355ad50fca4044d6f3342dad42bc57c9263de6",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T11:24:58.888687+00:00",
+  "scenario_id": "client_view_camel",
+  "scenario_sha256": "a82f3925e97b8f39220326e90eedacb779f965cb063d3fdbfe8dd865dfec3b7f",
+  "schema_version": 1
+}

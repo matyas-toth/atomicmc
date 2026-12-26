@@ -10,7 +10,6 @@ use super::args::{parse_vec3, Source};
 use super::commands::syntax_error;
 use super::selector::{EntityKind, EntityView, Selector};
 use crate::tenant::{TenantInner, TenantRuntime};
-use atomic_world::section::SectionInterner;
 
 /// `damage_type` registry id of `minecraft:generic_kill` (sorted registry order).
 pub const GENERIC_KILL: i32 = 19;
@@ -246,7 +245,13 @@ impl TenantRuntime {
             EntityKind::Projectile => g.arrows.retain(|v| v.entity_id != e.eid),
             EntityKind::XpOrb => g.xp_orbs.retain(|v| v.entity_id != e.eid),
             EntityKind::FallingBlock => g.falling_blocks.retain(|v| v.entity_id != e.eid),
-            EntityKind::Generic => g.generic_entities.retain(|v| v.entity_id != e.eid),
+            EntityKind::Generic => {
+                let c = g.generic_entities.iter().find(|v| v.entity_id == e.eid && v.kind() == "end_crystal").map(|v| (v.dimension, [v.x, v.y, v.z]));
+                g.generic_entities.retain(|v| v.entity_id != e.eid);
+                if let Some((dim, at)) = c {
+                    self.crystal_gone(g, dim, e.eid, at, None);
+                }
+            }
             EntityKind::Player | EntityKind::Mob => return,
         }
     }
@@ -259,12 +264,11 @@ impl TenantRuntime {
         line: &str,
         root: &str,
         a: &[&str],
-        interner: &SectionInterner,
     ) -> bool {
         let src = self.player_source(g, src_eid);
         match root {
             "tp" | "teleport" => self.cmd_teleport(g, src_eid, &src, line, a),
-            "kill" => self.cmd_kill(g, src_eid, &src, line, a, interner),
+            "kill" => self.cmd_kill(g, src_eid, &src, line, a),
             "gamemode" => self.cmd_gamemode(g, src_eid, &src, line, a),
             "clear" => self.cmd_clear(g, src_eid, &src, line, a),
             "effect" => self.cmd_effect(g, src_eid, &src, line, a),
@@ -396,7 +400,7 @@ impl TenantRuntime {
         self.cmd_success(g, src_eid, msg, true);
     }
 
-    fn cmd_kill(&self, g: &mut TenantInner, src_eid: i32, src: &Source, line: &str, a: &[&str], interner: &SectionInterner) {
+    fn cmd_kill(&self, g: &mut TenantInner, src_eid: i32, src: &Source, line: &str, a: &[&str]) {
         let targets = match a.first() {
             None => match g.entity_views().into_iter().find(|e| Some(e.eid) == src.entity) {
                 Some(me) => vec![me],
@@ -418,8 +422,10 @@ impl TenantRuntime {
                     if let Some(idx) = g.mobs.iter().position(|m| m.entity_id == t.eid) {
                         let seed = g.meta.world_age as u64 ^ (t.eid as u64).wrapping_mul(0x9E37_79B9);
                         // LivingEntity.kill: endless damage that nothing withstands
-                        self.hurt_mob_at(g, idx, f32::MAX, GENERIC_KILL, &super::player_hurt::Blame::default());
-                        self.kill_mob_locked(g, idx, None, seed, interner);
+                        if !crate::mob::dragon::is_dragon(&g.mobs[idx]) {
+                            self.hurt_mob_at(g, idx, f32::MAX, GENERIC_KILL, &super::player_hurt::Blame::default());
+                        }
+                        self.kill_mob_locked(g, idx, None, seed);
                     }
                 }
                 _ => self.discard_entity_locked(g, t),

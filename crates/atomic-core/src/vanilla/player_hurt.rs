@@ -21,6 +21,8 @@ pub struct Blame {
     pub push: Option<[f64; 2]>,
     /// An arrow that goes through things.
     pub pierces: bool,
+    /// Which part of a dragon was hit; `u8::MAX` once that has been dealt with.
+    pub part: Option<u8>,
 }
 
 impl Blame {

@@ -934,8 +934,7 @@ impl TenantRuntime {
             let r = self.hurt_mob_at(u.g, i, f32::MAX, super::living::damage_id("player_attack"), &from);
             if r.died {
                 let now = u.g.meta.world_age as u64;
-                let interner = self.interner.clone();
-                self.kill_mob_locked(u.g, i, Some(u.eid), now, &interner);
+                self.kill_mob_locked(u.g, i, Some(u.eid), now);
             }
             return R::Success;
         }

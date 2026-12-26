@@ -835,6 +835,11 @@ impl TenantRuntime {
         self.compression
     }
 
+    /// The first of as many ids in a row.
+    pub(crate) fn next_entity_ids(&self, n: i32) -> i32 {
+        self.next_entity_id.fetch_add(n, Ordering::Relaxed)
+    }
+
     pub(crate) fn alloc_entity_id(&self) -> i32 {
         self.next_entity_id.fetch_add(1, Ordering::Relaxed)
     }
@@ -1494,10 +1499,8 @@ impl TenantRuntime {
     ) {
         let mut guard = self.inner.lock();
         if !self.move_player(&mut guard, entity_id, [x, y, z], yaw.zip(pitch), on_ground) {
-            self.sync_player_pose_locked(&mut guard, entity_id);
-            return;
+                return;
         }
-        self.sync_player_pose_locked(&mut guard, entity_id);
 
         self.follow_player(&mut guard, entity_id);
     }
@@ -2197,8 +2200,6 @@ impl TenantRuntime {
 
     pub fn handle_player_command(&self, entity_id: i32, action: i32, jump_boost: i32) {
         let mut guard = self.inner.lock();
-        let comp = self.compression;
-        let mut horse_jump: Option<(i32, Dimension, f64)> = None;
         if let Some(p) = guard.players.get_mut(&entity_id) {
             match action {
                 // STOP_SLEEPING
@@ -2209,13 +2210,8 @@ impl TenantRuntime {
                 }
                 1 => p.vitals.is_sprinting = true,
                 2 => p.vitals.is_sprinting = false,
-                3 => {
-                    // START_RIDING_JUMP (Horse jump-charge bar 0..=100 -> upward jump impulse!)
-                    if let Some(mid) = p.riding_vehicle {
-                        let power = (jump_boost.clamp(0, 100) as f64) / 100.0;
-                        horse_jump = Some((mid, p.dimension, 0.4 + 0.6 * power));
-                    }
-                }
+                // START_RIDING_JUMP
+                3 => return self.rides_jump(&mut guard, entity_id, jump_boost),
                 6 => {
                     // START_FALL_FLYING
                     let wet = guard.players.contains_key(&entity_id) && self.water_contact(&guard, entity_id).0;
@@ -2226,62 +2222,6 @@ impl TenantRuntime {
                 _ => {}
             }
         }
-        if let Some((mid, dim, vy)) = horse_jump {
-            let mot = if let Some(m) = guard.mobs.iter_mut().find(|m| m.entity_id == mid && m.dimension == dim) {
-                m.vy = vy;
-                Some((m.vx, m.vz))
-            } else {
-                None
-            };
-            if let Some((mvx, mvz)) = mot {
-                guard.to_watchers(mid, encode_set_entity_motion(mid, mvx, vy, mvz, comp));
-            }
-        }
-        self.sync_player_pose_locked(&mut guard, entity_id);
-    }
-
-    /// Compute and broadcast exact MC 1.21.8 player EntityPose & shared metadata flags
-    /// (`STANDING=0`, `FALL_FLYING=1`, `SWIMMING=3` including 1-block crawl under solid ceiling, `CROUCHING=5`).
-    fn sync_player_pose_locked(&self, guard: &mut TenantInner, entity_id: i32) {
-        if guard.players.get(&entity_id).is_some_and(|p| p.sleep.bed.is_some()) {
-            return;
-        }
-        let Some((dim, px, py, pz, gliding, sneaking, sprinting, prev_pose)) = guard
-            .players
-            .get(&entity_id)
-            .map(|p| (p.dimension, p.x, p.y, p.z, p.is_gliding, p.vitals.is_sneaking, p.vitals.is_sprinting, p.pose))
-        else {
-            return;
-        };
-        let foot = BlockPos::new(px.floor() as i32, py.floor() as i32, pz.floor() as i32);
-        let head = BlockPos::new(foot.x, foot.y + 1, foot.z);
-        let (in_water, head_blocked) = guard
-            .world_for(dim)
-            .map(|w| {
-                let fb = w.get_block(foot);
-                let hb = w.get_block(head);
-                (
-                    blocks::is_water(fb) || blocks::is_bubble_column(fb),
-                    !blocks::is_solid_collision(fb) && blocks::is_solid_collision(hb),
-                )
-            })
-            .unwrap_or((false, false));
-
-        let desired_pose: u8 = if gliding {
-            1 // FALL_FLYING
-        } else if (in_water && sprinting) || head_blocked {
-            3 // SWIMMING / 1-block crawling!
-        } else if sneaking {
-            5 // CROUCHING
-        } else {
-            0 // STANDING
-        };
-
-        if desired_pose != prev_pose {
-            if let Some(p) = guard.players.get_mut(&entity_id) {
-                p.pose = desired_pose;
-            }
-        }
     }
 
     pub fn handle_player_input(&self, entity_id: i32, flags: u8) {
@@ -2289,11 +2229,7 @@ impl TenantRuntime {
         if let Some(p) = guard.players.get_mut(&entity_id) {
             let sneak = (flags & 0x20) != 0;
             p.vitals.is_sneaking = sneak;
-            if (flags & 0x40) != 0 {
-                p.vitals.is_sprinting = true;
-            }
         }
-        self.sync_player_pose_locked(&mut guard, entity_id);
     }
 
     pub fn handle_chat(&self, entity_id: i32, msg: &str, sent: i64, salt: i64) {
@@ -2540,9 +2476,10 @@ impl TenantRuntime {
         self.tick_spawning(&mut guard, global_tick);
         self.tick_visitors(&mut guard);
         self.tick_raids(&mut guard, interner);
+        self.tick_fight(&mut guard, interner);
 
         self.tick_campfires(&mut guard, interner);
-        self.tick_mob_effects(&mut guard, interner);
+        self.tick_mob_effects(&mut guard);
 
         } else {
             self.flush_blocks(&mut guard);
@@ -2580,6 +2517,7 @@ impl TenantRuntime {
                     g.world_for(dim).map_or(blocks::AIR, |w| w.get_block(BlockPos::new(x.floor() as i32, y.floor() as i32, z.floor() as i32)))
                 };
                 let (in_water, eyes) = self.water_contact(&guard, eid);
+                self.tick_pose(&mut guard, eid, in_water, eyes);
                 let eye_in_water = eyes && !blocks::is_bubble_column(at_eyes(&guard));
                 let in_lava = guard.world_for(dim).is_some_and(|w| {
                     let b = crate::vanilla::player_move::bb(&guard.players[&eid]);
@@ -2756,7 +2694,7 @@ impl TenantRuntime {
                 if let Some(i) = guard.mobs.iter().position(|m| m.entity_id == eid) {
                     let r = self.hurt_mob_at(&mut guard, i, 4.0, damage_type_id::OUT_OF_WORLD, &crate::vanilla::player_hurt::Blame::default());
                     if r.died {
-                        self.kill_mob_locked(&mut guard, i, None, global_tick ^ eid as u64, interner);
+                        self.kill_mob_locked(&mut guard, i, None, global_tick ^ eid as u64);
                     }
                 }
             }

@@ -25,6 +25,7 @@ use uuid::Uuid;
 #[derive(Debug, Default)]
 pub struct Populated {
     regions: FxHashMap<(u8, i32, i32), Box<[u32; 32]>>,
+    /// Whether mobs come with chunks, or only things.
     enabled: bool,
 }
 
@@ -39,8 +40,7 @@ impl Populated {
     }
 
     pub fn has(&self, dim: Dimension, c: ChunkPos) -> bool {
-        !self.enabled
-            || self.regions.get(&(dim as u8, c.x >> 5, c.z >> 5)).is_some_and(|b| b[(c.z & 31) as usize] >> (c.x & 31) & 1 != 0)
+        self.regions.get(&(dim as u8, c.x >> 5, c.z >> 5)).is_some_and(|b| b[(c.z & 31) as usize] >> (c.x & 31) & 1 != 0)
     }
 
     /// False when the chunk was there before.
@@ -324,7 +324,8 @@ impl TenantRuntime {
         Some(self.add_mob(g, m))
     }
 
-    pub(crate) fn add_mob(&self, g: &mut TenantInner, m: WorldMob) -> i32 {
+    pub(crate) fn add_mob(&self, g: &mut TenantInner, mut m: WorldMob) -> i32 {
+        self.parts_too(&mut m);
         let id = m.entity_id;
         g.mobs.push(m);
         id
@@ -652,7 +653,8 @@ impl TenantRuntime {
         }
         let missing = Live::misses();
         let light = self.light(g);
-        let animals = g.settings.spawn_animals && g.gamerules.get_bool(rule::DO_MOB_SPAWNING);
+        let mobs = g.populated.enabled;
+        let animals = mobs && g.settings.spawn_animals && g.gamerules.get_bool(rule::DO_MOB_SPAWNING);
         let Some(w) = g.world_for(dim) else { return };
         let base = w.base(c);
         let mut out = Vec::new();
@@ -670,6 +672,10 @@ impl TenantRuntime {
         }
         // `StructureTemplate.addEntitiesToWorld` and what pieces of structures add themselves
         for e in base.entities.iter() {
+            let living = atomic_data::entity_id_by_name(data::strip(&e.id)).and_then(atomic_data::entity_def).is_some_and(crate::vanilla::entity_state::is_mob);
+            if living && !mobs {
+                continue;
+            }
             let mut nbt = crate::vanilla::nbt::parse_snbt_compound(&e.nbt).unwrap_or_default();
             for k in ["UUID", "Pos", "block_pos", "TileX", "TileY", "TileZ"] {
                 nbt.remove(k);

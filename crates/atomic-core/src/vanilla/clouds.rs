@@ -9,7 +9,6 @@ use crate::tenant::{TenantInner, TenantRuntime};
 use atomic_protocol::items::ItemStack;
 use atomic_protocol::types::BlockPos;
 use atomic_world::physics::Aabb;
-use atomic_world::section::SectionInterner;
 use atomic_world::Dimension;
 use uuid::Uuid;
 
@@ -121,11 +120,12 @@ impl TenantRuntime {
     }
 
     /// The breath a dragon leaves where its fireball lands.
-    pub(crate) fn spread_breath(&self, g: &mut TenantInner, dim: Dimension, at: [f64; 3], owner: Option<i32>, radius: f32, duration: i32, grows: f32) -> i32 {
+    #[allow(clippy::too_many_arguments)]
+    pub(crate) fn spread_breath(&self, g: &mut TenantInner, dim: Dimension, at: [f64; 3], owner: Option<i32>, radius: f32, duration: i32, grows: f32, strength: i32) -> i32 {
         let mut e = Compound::new();
         e.put("id", Tag::String("minecraft:instant_damage".into()));
-        e.put("duration", Tag::Int(1));
-        e.put("amplifier", Tag::Byte(1));
+        e.put("duration", Tag::Int(strength));
+        e.put("amplifier", Tag::Byte(strength as i8));
         e.put("show_icon", Tag::Byte(1));
         let mut c = Compound::new();
         c.put("custom_effects", Tag::List(vec![Tag::Compound(e)]));
@@ -142,7 +142,7 @@ impl TenantRuntime {
     }
 
     /// `AreaEffectCloud.serverTick`; false when it is gone.
-    pub(super) fn tick_cloud(&self, g: &mut TenantInner, i: usize, interner: &SectionInterner) -> bool {
+    pub(super) fn tick_cloud(&self, g: &mut TenantInner, i: usize) -> bool {
         let e = &mut g.generic_entities[i];
         let age = e.value("Age") as i32 + 1;
         e.nbt_mut().put("Age", Tag::Int(age));
@@ -207,7 +207,7 @@ impl TenantRuntime {
             victims.push((who, age + again));
             for d in &l {
                 if at_once(d.effect_id) {
-                    self.instant_effect(g, who, d.effect_id, d.amplifier, 0.5, owner, interner);
+                    self.instant_effect(g, who, d.effect_id, d.amplifier, 0.5, owner);
                 } else {
                     self.give_effect(g, who, *d);
                 }

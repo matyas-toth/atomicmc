@@ -4,13 +4,11 @@
 use super::player_hurt::Blame;
 use atomic_protocol::packets::*;
 use atomic_protocol::text::Text;
-use atomic_world::section::SectionInterner;
 
 use super::args::{parse_vec3, Source};
 use super::attributes::{self as at, AttrHolder, Modifier, Op};
 use super::cmd_entity::Want;
 use super::commands::syntax_error;
-use super::nbt::java_double_to_string;
 use super::selector::{EntityKind, EntityView};
 use crate::tenant::{TenantInner, TenantRuntime};
 
@@ -36,7 +34,7 @@ pub fn criteria_exists(name: &str) -> bool {
 }
 
 fn dnum(v: f64) -> Text {
-    Text::lit(java_double_to_string(v))
+    Text::Double(v)
 }
 
 impl TenantRuntime {
@@ -47,12 +45,11 @@ impl TenantRuntime {
         line: &str,
         root: &str,
         a: &[&str],
-        interner: &SectionInterner,
     ) -> bool {
         let src = self.player_source(g, src_eid);
         match root {
             "attribute" => self.cmd_attribute(g, src_eid, &src, line, a),
-            "damage" => self.cmd_damage(g, src_eid, &src, line, a, interner),
+            "damage" => self.cmd_damage(g, src_eid, &src, line, a),
             "scoreboard" => {
                 if let Err(e) = self.cmd_scoreboard(g, src_eid, &src, line, a) {
                     self.cmd_failure(g, src_eid, e);
@@ -246,7 +243,7 @@ impl TenantRuntime {
         }
     }
 
-    fn cmd_damage(&self, g: &mut TenantInner, src_eid: i32, src: &Source, line: &str, a: &[&str], interner: &SectionInterner) {
+    fn cmd_damage(&self, g: &mut TenantInner, src_eid: i32, src: &Source, line: &str, a: &[&str]) {
         let [tok, amt, rest @ ..] = a else {
             self.cmd_failure(g, src_eid, syntax_error(Text::tr("command.unknown.command", vec![]), line, line.len()));
             return;
@@ -287,7 +284,7 @@ impl TenantRuntime {
         };
         let hurt = match e.kind {
             EntityKind::Player => self.hurt_player_by(g, e.eid, amount, dtype as i32, &from),
-            EntityKind::Mob => self.hurt_mob_locked(g, e.eid, amount, dtype as i32, &from, interner),
+            EntityKind::Mob => self.hurt_mob_locked(g, e.eid, amount, dtype as i32, &from),
             _ => false,
         };
         if !hurt {
@@ -297,7 +294,7 @@ impl TenantRuntime {
         self.cmd_success(
             g,
             src_eid,
-            Text::tr("commands.damage.success", vec![Text::lit(super::nbt::java_float_to_string(amount)), e.display_name()]),
+            Text::tr("commands.damage.success", vec![Text::Float(amount), e.display_name()]),
             true,
         );
     }
@@ -311,13 +308,12 @@ impl TenantRuntime {
         amount: f32,
         dtype: i32,
         from: &Blame,
-        interner: &SectionInterner,
     ) -> bool {
         let Some(idx) = g.mobs.iter().position(|m| m.entity_id == eid) else { return false };
         let r = self.hurt_mob_at(g, idx, amount, dtype, from);
         if r.died {
             let seed = g.meta.world_age as u64 ^ (eid as u64).wrapping_mul(0x2545_F491);
-            self.kill_mob_locked(g, idx, from.by, seed, interner);
+            self.kill_mob_locked(g, idx, from.by, seed);
         }
         if r.marked {
             if let Some(i) = g.mobs.iter().position(|m| m.entity_id == eid) {

@@ -1,0 +1,1071 @@
+{
+  "category": "client_view",
+  "checks": {
+    "bare": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "attributes": {
+            "B": {
+              "0": [
+                0.0,
+                []
+              ],
+              "1": [
+                0.0,
+                []
+              ],
+              "21": [
+                0.0,
+                []
+              ],
+              "22": [
+                0.1,
+                []
+              ]
+            }
+          },
+          "blocks": {
+            "169,111,2": 92
+          },
+          "events": [
+            [
+              "chat",
+              {
+                "color": "gray",
+                "italic": "1",
+                "translate": "chat.type.admin",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleA"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleA"
+                    },
+                    "insertion": "OracleA",
+                    "text": "OracleA"
+                  },
+                  {
+                    "translate": "commands.clear.success.single",
+                    "with": [
+                      "1",
+                      {
+                        "click_event": {
+                          "action": "suggest_command",
+                          "command": "/tell OracleB"
+                        },
+                        "hover_event": {
+                          "action": "show_entity",
+                          "id": "minecraft:player",
+                          "name": "OracleB"
+                        },
+                        "insertion": "OracleB",
+                        "text": "OracleB"
+                      }
+                    ]
+                  }
+                ]
+              },
+              false
+            ]
+          ],
+          "slots": {
+            "0": {
+              "8": "00"
+            }
+          }
+        },
+        "watcher": {
+          "attributes": {
+            "B": {
+              "0": [
+                0.0,
+                []
+              ],
+              "1": [
+                0.0,
+                []
+              ],
+              "21": [
+                0.0,
+                []
+              ],
+              "22": [
+                0.1,
+                []
+              ]
+            }
+          },
+          "blocks": {
+            "169,111,2": 92
+          },
+          "equipment": {
+            "B": {
+              "2": "00"
+            }
+          },
+          "events": [
+            [
+              "chat",
+              {
+                "translate": "commands.clear.success.single",
+                "with": [
+                  "1",
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleB"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleB"
+                    },
+                    "insertion": "OracleB",
+                    "text": "OracleB"
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "level_particles",
+              "000040646befe556e432405e066666680000401272a1e11938b8000000003dcccccdbe4ccccd3f8000000000000028"
+            ],
+            [
+              "level_particles",
+              "000040646d3b28115aa3405e0666666800004011a36b51c2478c000000003dcccccdbe4ccccd3f8000000000000028"
+            ],
+            [
+              "level_particles",
+              "0000406472ed788ec072405e0666666800004011e854e789d234000000003dcccccdbe4ccccd3f8000000000000028"
+            ],
+            [
+              "sound",
+              1364,
+              7,
+              [
+                163.5,
+                120.0,
+                4.5
+              ],
+              0.6
+            ]
+          ]
+        }
+      }
+    },
+    "soil": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "attributes": {
+            "B": {
+              "0": [
+                0.0,
+                [
+                  [
+                    "minecraft:armor.boots",
+                    2.0,
+                    0
+                  ]
+                ]
+              ],
+              "1": [
+                0.0,
+                [
+                  [
+                    "minecraft:armor.boots",
+                    0.0,
+                    0
+                  ]
+                ]
+              ],
+              "21": [
+                0.0,
+                [
+                  [
+                    "minecraft:enchantment.soul_speed/feet",
+                    1.0,
+                    0
+                  ]
+                ]
+              ],
+              "22": [
+                0.1,
+                [
+                  [
+                    "minecraft:enchantment.soul_speed/feet",
+                    0.0405,
+                    0
+                  ]
+                ]
+              ]
+            }
+          },
+          "blocks": {
+            "160,119,0": 6030,
+            "160,119,1": 6030,
+            "160,119,2": 6030,
+            "160,119,3": 6030,
+            "160,119,4": 6030,
+            "160,119,5": 6030,
+            "160,119,6": 6030,
+            "161,119,0": 6030,
+            "161,119,1": 6030,
+            "161,119,2": 6030,
+            "161,119,3": 6030,
+            "161,119,4": 6030,
+            "161,119,5": 6030,
+            "161,119,6": 6030,
+            "162,119,0": 6030,
+            "162,119,1": 6030,
+            "162,119,2": 6030,
+            "162,119,3": 6030,
+            "162,119,4": 6030,
+            "162,119,5": 6030,
+            "162,119,6": 6030,
+            "163,119,0": 6030,
+            "163,119,1": 6030,
+            "163,119,2": 6030,
+            "163,119,3": 6030,
+            "163,119,4": 6030,
+            "163,119,5": 6030,
+            "163,119,6": 6030,
+            "164,119,0": 6030,
+            "164,119,1": 6030,
+            "164,119,2": 6030,
+            "164,119,3": 6030,
+            "164,119,4": 6030,
+            "164,119,5": 6030,
+            "164,119,6": 6030,
+            "165,119,0": 6030,
+            "165,119,1": 6030,
+            "165,119,2": 6030,
+            "165,119,3": 6030,
+            "165,119,4": 6030,
+            "165,119,5": 6030,
+            "165,119,6": 6030,
+            "166,119,0": 6030,
+            "166,119,1": 6030,
+            "166,119,2": 6030,
+            "166,119,3": 6030,
+            "166,119,4": 6030,
+            "166,119,5": 6030,
+            "166,119,6": 6030,
+            "169,111,3": 91
+          },
+          "events": [
+            [
+              "chat",
+              {
+                "color": "gray",
+                "italic": "1",
+                "translate": "chat.type.admin",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleA"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleA"
+                    },
+                    "insertion": "OracleA",
+                    "text": "OracleA"
+                  },
+                  {
+                    "translate": "commands.fill.success",
+                    "with": [
+                      "49"
+                    ]
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "chat",
+              {
+                "color": "gray",
+                "italic": "1",
+                "translate": "chat.type.admin",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleA"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleA"
+                    },
+                    "insertion": "OracleA",
+                    "text": "OracleA"
+                  },
+                  {
+                    "translate": "commands.item.entity.set.success.single",
+                    "with": [
+                      {
+                        "click_event": {
+                          "action": "suggest_command",
+                          "command": "/tell OracleB"
+                        },
+                        "hover_event": {
+                          "action": "show_entity",
+                          "id": "minecraft:player",
+                          "name": "OracleB"
+                        },
+                        "insertion": "OracleB",
+                        "text": "OracleB"
+                      },
+                      {
+                        "color": "aqua",
+                        "hover_event": {
+                          "action": "show_item",
+                          "components": {
+                            "minecraft:enchantments": {
+                              "minecraft:soul_speed": "1"
+                            }
+                          },
+                          "count": "1",
+                          "id": "minecraft:iron_boots"
+                        },
+                        "translate": "chat.square_brackets",
+                        "with": [
+                          {
+                            "extra": [
+                              {
+                                "translate": "item.minecraft.iron_boots"
+                              }
+                            ],
+                            "text": ""
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "chat",
+              {
+                "translate": "chat.type.advancement.task",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleB"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleB"
+                    },
+                    "insertion": "OracleB",
+                    "text": "OracleB"
+                  },
+                  {
+                    "color": "green",
+                    "translate": "chat.square_brackets",
+                    "with": [
+                      {
+                        "hover_event": {
+                          "action": "show_text",
+                          "value": {
+                            "color": "green",
+                            "extra": [
+                              "",
+                              {
+                                "translate": "advancements.story.obtain_armor.description"
+                              }
+                            ],
+                            "translate": "advancements.story.obtain_armor.title"
+                          }
+                        },
+                        "translate": "advancements.story.obtain_armor.title"
+                      }
+                    ]
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "sound",
+              73,
+              7,
+              [
+                163.5,
+                120.0,
+                3.5
+              ],
+              1.0
+            ]
+          ],
+          "own": {
+            "set_experience": {
+              "": "000000000064"
+            }
+          },
+          "slots": {
+            "0": {
+              "8": "019c0701000a012301"
+            }
+          }
+        },
+        "watcher": {
+          "attributes": {
+            "B": {
+              "0": [
+                0.0,
+                [
+                  [
+                    "minecraft:armor.boots",
+                    2.0,
+                    0
+                  ]
+                ]
+              ],
+              "1": [
+                0.0,
+                [
+                  [
+                    "minecraft:armor.boots",
+                    0.0,
+                    0
+                  ]
+                ]
+              ],
+              "21": [
+                0.0,
+                [
+                  [
+                    "minecraft:enchantment.soul_speed/feet",
+                    1.0,
+                    0
+                  ]
+                ]
+              ],
+              "22": [
+                0.1,
+                [
+                  [
+                    "minecraft:enchantment.soul_speed/feet",
+                    0.0405,
+                    0
+                  ]
+                ]
+              ]
+            }
+          },
+          "blocks": {
+            "160,119,0": 6030,
+            "160,119,1": 6030,
+            "160,119,2": 6030,
+            "160,119,3": 6030,
+            "160,119,4": 6030,
+            "160,119,5": 6030,
+            "160,119,6": 6030,
+            "161,119,0": 6030,
+            "161,119,1": 6030,
+            "161,119,2": 6030,
+            "161,119,3": 6030,
+            "161,119,4": 6030,
+            "161,119,5": 6030,
+            "161,119,6": 6030,
+            "162,119,0": 6030,
+            "162,119,1": 6030,
+            "162,119,2": 6030,
+            "162,119,3": 6030,
+            "162,119,4": 6030,
+            "162,119,5": 6030,
+            "162,119,6": 6030,
+            "163,119,0": 6030,
+            "163,119,1": 6030,
+            "163,119,2": 6030,
+            "163,119,3": 6030,
+            "163,119,4": 6030,
+            "163,119,5": 6030,
+            "163,119,6": 6030,
+            "164,119,0": 6030,
+            "164,119,1": 6030,
+            "164,119,2": 6030,
+            "164,119,3": 6030,
+            "164,119,4": 6030,
+            "164,119,5": 6030,
+            "164,119,6": 6030,
+            "165,119,0": 6030,
+            "165,119,1": 6030,
+            "165,119,2": 6030,
+            "165,119,3": 6030,
+            "165,119,4": 6030,
+            "165,119,5": 6030,
+            "165,119,6": 6030,
+            "166,119,0": 6030,
+            "166,119,1": 6030,
+            "166,119,2": 6030,
+            "166,119,3": 6030,
+            "166,119,4": 6030,
+            "166,119,5": 6030,
+            "166,119,6": 6030,
+            "169,111,3": 91
+          },
+          "equipment": {
+            "B": {
+              "2": "019c0701000a012301"
+            }
+          },
+          "events": [
+            [
+              "chat",
+              {
+                "color": "red",
+                "extra": [
+                  {
+                    "translate": "commands.random.error.range_too_large"
+                  }
+                ],
+                "text": ""
+              },
+              false
+            ],
+            [
+              "chat",
+              {
+                "translate": "chat.type.advancement.task",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleB"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleB"
+                    },
+                    "insertion": "OracleB",
+                    "text": "OracleB"
+                  },
+                  {
+                    "color": "green",
+                    "translate": "chat.square_brackets",
+                    "with": [
+                      {
+                        "hover_event": {
+                          "action": "show_text",
+                          "value": {
+                            "color": "green",
+                            "extra": [
+                              "",
+                              {
+                                "translate": "advancements.story.obtain_armor.description"
+                              }
+                            ],
+                            "translate": "advancements.story.obtain_armor.title"
+                          }
+                        },
+                        "translate": "advancements.story.obtain_armor.title"
+                      }
+                    ]
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "chat",
+              {
+                "translate": "commands.fill.success",
+                "with": [
+                  "49"
+                ]
+              },
+              false
+            ],
+            [
+              "chat",
+              {
+                "translate": "commands.item.entity.set.success.single",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleB"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleB"
+                    },
+                    "insertion": "OracleB",
+                    "text": "OracleB"
+                  },
+                  {
+                    "color": "aqua",
+                    "hover_event": {
+                      "action": "show_item",
+                      "components": {
+                        "minecraft:enchantments": {
+                          "minecraft:soul_speed": "1"
+                        }
+                      },
+                      "count": "1",
+                      "id": "minecraft:iron_boots"
+                    },
+                    "translate": "chat.square_brackets",
+                    "with": [
+                      {
+                        "extra": [
+                          {
+                            "translate": "item.minecraft.iron_boots"
+                          }
+                        ],
+                        "text": ""
+                      }
+                    ]
+                  }
+                ]
+              },
+              false
+            ],
+            [
+              "sound",
+              73,
+              7,
+              [
+                163.5,
+                120.0,
+                3.5
+              ],
+              1.0
+            ]
+          ]
+        }
+      }
+    },
+    "stone": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "blocks": {
+            "160,119,0": 1,
+            "160,119,1": 1,
+            "160,119,2": 1,
+            "160,119,3": 1,
+            "160,119,4": 1,
+            "160,119,5": 1,
+            "160,119,6": 1,
+            "161,119,0": 1,
+            "161,119,1": 1,
+            "161,119,2": 1,
+            "161,119,3": 1,
+            "161,119,4": 1,
+            "161,119,5": 1,
+            "161,119,6": 1,
+            "162,119,0": 1,
+            "162,119,1": 1,
+            "162,119,2": 1,
+            "162,119,3": 1,
+            "162,119,4": 1,
+            "162,119,5": 1,
+            "162,119,6": 1,
+            "163,119,0": 1,
+            "163,119,1": 1,
+            "163,119,2": 1,
+            "163,119,3": 1,
+            "163,119,4": 1,
+            "163,119,5": 1,
+            "163,119,6": 1,
+            "164,119,0": 1,
+            "164,119,1": 1,
+            "164,119,2": 1,
+            "164,119,3": 1,
+            "164,119,4": 1,
+            "164,119,5": 1,
+            "164,119,6": 1,
+            "165,119,0": 1,
+            "165,119,1": 1,
+            "165,119,2": 1,
+            "165,119,3": 1,
+            "165,119,4": 1,
+            "165,119,5": 1,
+            "165,119,6": 1,
+            "166,119,0": 1,
+            "166,119,1": 1,
+            "166,119,2": 1,
+            "166,119,3": 1,
+            "166,119,4": 1,
+            "166,119,5": 1,
+            "166,119,6": 1
+          },
+          "events": [
+            [
+              "chat",
+              {
+                "color": "gray",
+                "italic": "1",
+                "translate": "chat.type.admin",
+                "with": [
+                  {
+                    "click_event": {
+                      "action": "suggest_command",
+                      "command": "/tell OracleA"
+                    },
+                    "hover_event": {
+                      "action": "show_entity",
+                      "id": "minecraft:player",
+                      "name": "OracleA"
+                    },
+                    "insertion": "OracleA",
+                    "text": "OracleA"
+                  },
+                  {
+                    "translate": "commands.fill.success",
+                    "with": [
+                      "49"
+                    ]
+                  }
+                ]
+              },
+              false
+            ]
+          ]
+        },
+        "watcher": {
+          "blocks": {
+            "160,119,0": 1,
+            "160,119,1": 1,
+            "160,119,2": 1,
+            "160,119,3": 1,
+            "160,119,4": 1,
+            "160,119,5": 1,
+            "160,119,6": 1,
+            "161,119,0": 1,
+            "161,119,1": 1,
+            "161,119,2": 1,
+            "161,119,3": 1,
+            "161,119,4": 1,
+            "161,119,5": 1,
+            "161,119,6": 1,
+            "162,119,0": 1,
+            "162,119,1": 1,
+            "162,119,2": 1,
+            "162,119,3": 1,
+            "162,119,4": 1,
+            "162,119,5": 1,
+            "162,119,6": 1,
+            "163,119,0": 1,
+            "163,119,1": 1,
+            "163,119,2": 1,
+            "163,119,3": 1,
+            "163,119,4": 1,
+            "163,119,5": 1,
+            "163,119,6": 1,
+            "164,119,0": 1,
+            "164,119,1": 1,
+            "164,119,2": 1,
+            "164,119,3": 1,
+            "164,119,4": 1,
+            "164,119,5": 1,
+            "164,119,6": 1,
+            "165,119,0": 1,
+            "165,119,1": 1,
+            "165,119,2": 1,
+            "165,119,3": 1,
+            "165,119,4": 1,
+            "165,119,5": 1,
+            "165,119,6": 1,
+            "166,119,0": 1,
+            "166,119,1": 1,
+            "166,119,2": 1,
+            "166,119,3": 1,
+            "166,119,4": 1,
+            "166,119,5": 1,
+            "166,119,6": 1
+          },
+          "events": [
+            [
+              "chat",
+              {
+                "color": "red",
+                "extra": [
+                  {
+                    "translate": "commands.random.error.range_too_large"
+                  }
+                ],
+                "text": ""
+              },
+              false
+            ],
+            [
+              "chat",
+              {
+                "translate": "commands.fill.success",
+                "with": [
+                  "49"
+                ]
+              },
+              false
+            ]
+          ]
+        }
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "walks": {
+      "kind": "exact",
+      "value": {
+        "self": {
+          "events": [
+            [
+              "level_particles",
+              "0000406467eb7b7a9cfd405e06666668000040125b7979d69540000000003dcccccdbe4ccccd3f8000000000000028"
+            ],
+            [
+              "level_particles",
+              "000040646a5b7d877032405e0666666800004012f7a4163eb1a8000000003dcccccdbe4ccccd3f8000000000000028"
+            ],
+            [
+              "level_particles",
+              "000040646bd3246d376e405e066666680000401295745063a2e0000000003dcccccdbe4ccccd3f8000000000000028"
+            ],
+            [
+              "level_particles",
+              "000040646befe556e432405e066666680000401272a1e11938b8000000003dcccccdbe4ccccd3f8000000000000028"
+            ],
+            [
+              "level_particles",
+              "000040646c7788fda506405e0666666800004011ff5a4732c4b8000000003dcccccdbe4ccccd3f8000000000000028"
+            ],
+            [
+              "level_particles",
+              "000040646d30e017ba2f405e066666680000401282b7385724d0000000003dcccccdbe4ccccd3f8000000000000028"
+            ],
+            [
+              "level_particles",
+              "000040646d3b28115aa3405e0666666800004011a36b51c2478c000000003dcccccdbe4ccccd3f8000000000000028"
+            ],
+            [
+              "level_particles",
+              "000040646e900478a447405e066666680000401258a781d4b3f0000000003dcccccdbe4ccccd3f8000000000000028"
+            ],
+            [
+              "level_particles",
+              "000040646f799ddfa669405e0666666800004010f529fe1ae8cc000000003dcccccdbe4ccccd3f8000000000000028"
+            ],
+            [
+              "level_particles",
+              "000040646fd658f3176e405e066666680000401101d4bed68dd5000000003dcccccdbe4ccccd3f8000000000000028"
+            ],
+            [
+              "level_particles",
+              "00004064711fee13f327405e0666666800004012b1f485436fd0000000003dcccccdbe4ccccd3f8000000000000028"
+            ],
+            [
+              "level_particles",
+              "0000406471915d0771fa405e06666668000040114c15b1bb41aa000000003dcccccdbe4ccccd3f8000000000000028"
+            ],
+            [
+              "level_particles",
+              "000040647243dddb1c2e405e066666680000401175c84ad70e10000000003dcccccdbe4ccccd3f8000000000000028"
+            ],
+            [
+              "level_particles",
+              "0000406472ed788ec072405e0666666800004011e854e789d234000000003dcccccdbe4ccccd3f8000000000000028"
+            ],
+            [
+              "level_particles",
+              "0000406474b21ea3216a405e0666666800004012d11e4c8b6988000000003dcccccdbe4ccccd3f8000000000000028"
+            ],
+            [
+              "sound",
+              1364,
+              7,
+              [
+                163.5,
+                120.0,
+                4.5
+              ],
+              0.6
+            ],
+            [
+              "sound",
+              1364,
+              7,
+              [
+                163.5,
+                120.0,
+                4.5
+              ],
+              0.6
+            ],
+            [
+              "sound",
+              1364,
+              7,
+              [
+                163.5,
+                120.0,
+                4.5
+              ],
+              0.6
+            ],
+            [
+              "sound",
+              1364,
+              7,
+              [
+                163.5,
+                120.0,
+                4.5
+              ],
+              0.6
+            ],
+            [
+              "sound",
+              1364,
+              7,
+              [
+                163.5,
+                120.0,
+                4.5
+              ],
+              0.6
+            ]
+          ]
+        },
+        "watcher": {
+          "events": [
+            [
+              "level_particles",
+              "0000406467eb7b7a9cfd405e06666668000040125b7979d69540000000003dcccccdbe4ccccd3f8000000000000028"
+            ],
+            [
+              "level_particles",
+              "000040646a5b7d877032405e0666666800004012f7a4163eb1a8000000003dcccccdbe4ccccd3f8000000000000028"
+            ],
+            [
+              "level_particles",
+              "000040646bd3246d376e405e066666680000401295745063a2e0000000003dcccccdbe4ccccd3f8000000000000028"
+            ],
+            [
+              "level_particles",
+              "000040646c7788fda506405e0666666800004011ff5a4732c4b8000000003dcccccdbe4ccccd3f8000000000000028"
+            ],
+            [
+              "level_particles",
+              "000040646d30e017ba2f405e066666680000401282b7385724d0000000003dcccccdbe4ccccd3f8000000000000028"
+            ],
+            [
+              "level_particles",
+              "000040646e900478a447405e066666680000401258a781d4b3f0000000003dcccccdbe4ccccd3f8000000000000028"
+            ],
+            [
+              "level_particles",
+              "000040646f799ddfa669405e0666666800004010f529fe1ae8cc000000003dcccccdbe4ccccd3f8000000000000028"
+            ],
+            [
+              "level_particles",
+              "000040646fd658f3176e405e066666680000401101d4bed68dd5000000003dcccccdbe4ccccd3f8000000000000028"
+            ],
+            [
+              "level_particles",
+              "00004064711fee13f327405e0666666800004012b1f485436fd0000000003dcccccdbe4ccccd3f8000000000000028"
+            ],
+            [
+              "level_particles",
+              "0000406471915d0771fa405e06666668000040114c15b1bb41aa000000003dcccccdbe4ccccd3f8000000000000028"
+            ],
+            [
+              "level_particles",
+              "000040647243dddb1c2e405e066666680000401175c84ad70e10000000003dcccccdbe4ccccd3f8000000000000028"
+            ],
+            [
+              "level_particles",
+              "0000406474b21ea3216a405e0666666800004012d11e4c8b6988000000003dcccccdbe4ccccd3f8000000000000028"
+            ],
+            [
+              "sound",
+              1364,
+              7,
+              [
+                163.5,
+                120.0,
+                4.5
+              ],
+              0.6
+            ],
+            [
+              "sound",
+              1364,
+              7,
+              [
+                163.5,
+                120.0,
+                4.5
+              ],
+              0.6
+            ],
+            [
+              "sound",
+              1364,
+              7,
+              [
+                163.5,
+                120.0,
+                4.5
+              ],
+              0.6
+            ],
+            [
+              "sound",
+              1364,
+              7,
+              [
+                163.5,
+                120.0,
+                4.5
+              ],
+              0.6
+            ]
+          ],
+          "own": {
+            "waypoints": {
+              "ba114a1d-e9cd-3c0f-9329-3719f41fd3c1": "116d696e6563726166743a64656661756c740001a3017804"
+            }
+          },
+          "state": {
+            "B": {
+              "pos": [
+                163.5,
+                120.0,
+                4.5
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "content_sha256": "a1acbde9215bfe6acd54e6ce0233b759ca7d0bde13b291c2ba4550f2a65e3624",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T11:24:58.880469+00:00",
+  "scenario_id": "client_view_souls",
+  "scenario_sha256": "9eda7dfd21ccca59a022d36653e7d53f799af71808f5aaa82bae991c8e6cd499",
+  "schema_version": 1
+}

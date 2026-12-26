@@ -232,7 +232,7 @@ impl TenantRuntime {
                     if c.ticks > 0 {
                         self.start_using(g, eid, hand);
                     } else {
-                        self.finish_consuming(g, eid, hand, s, interner);
+                        self.finish_consuming(g, eid, hand, s);
                     }
                 } else if super::traits::equippable(&s).is_some_and(|e| e.swappable) {
                     if let Some(slot) = super::traits::armor_slot(&s) {
@@ -420,15 +420,18 @@ impl TenantRuntime {
             "trident" if held >= 10 => {
                 let riptide = s.enchant_level_by_name("riptide");
                 if riptide > 0 {
-                    if self.wet(g, eid) {
+                    if self.wet(g, eid) && !s.next_damage_breaks() {
                         self.award_used(g, eid, &s);
                         self.hurt_hand(g, eid, hand, 1);
                         let strength = 1.5 + 0.75 * (riptide as f64 - 1.0);
+                        // Its own client flies by itself; the others are told.
                         if let Some(p) = g.players.get(&eid) {
                             let (y, x) = ((p.yaw as f64).to_radians(), (p.pitch as f64).to_radians());
                             let v = [-y.sin() * x.cos() * strength, -x.sin() * strength, y.cos() * x.cos() * strength];
-                            let up = if p.on_ground { 1.1999999 } else { 0.0 };
-                            let _ = p.tx.try_send(encode_set_entity_motion(eid, v[0], v[1] + up, v[2], self.compression));
+                            g.shift_player(eid, v);
+                        }
+                        if let Some(p) = g.players.get_mut(&eid) {
+                            p.moves.spin = Some((20, s));
                         }
                         self.player_sound(g, eid, &format!("item.trident.riptide_{}", riptide.min(3)), 7, 1.0, 1.0, false);
                     }
@@ -483,7 +486,7 @@ impl TenantRuntime {
             if let Some(c) = super::traits::consumable(&s) {
                 let left = c.ticks as i64 - elapsed as i64;
                 if left <= 0 {
-                    self.finish_consuming(g, eid, hand, s, interner);
+                    self.finish_consuming(g, eid, hand, s);
                     self.stop_using(g, eid);
                 } else if elapsed as i64 > (c.ticks as f32 * 0.21875) as i64 && left % 4 == 0 {
                     self.munch(g, eid, &c);
@@ -525,7 +528,7 @@ impl TenantRuntime {
     }
 
     /// `Consumable.onConsume` + `ItemStack.applyAfterUseComponentSideEffects`.
-    fn finish_consuming(&self, g: &mut TenantInner, eid: i32, hand: u8, s: ItemStack, interner: &SectionInterner) {
+    fn finish_consuming(&self, g: &mut TenantInner, eid: i32, hand: u8, s: ItemStack) {
         let Some(c) = super::traits::consumable(&s) else { return };
         self.munch(g, eid, &c);
         self.award_used(g, eid, &s);
@@ -538,7 +541,7 @@ impl TenantRuntime {
         if s.potion_id != 0 || s.component("potion_contents").is_some() {
             for e in super::clouds::doses(&super::clouds::contents_of(&s), super::clouds::duration_scale(&s, 1.0)) {
                 if super::clouds::at_once(e.effect_id) {
-                    self.instant_effect(g, eid, e.effect_id, e.amplifier, 1.0, Some(eid), interner);
+                    self.instant_effect(g, eid, e.effect_id, e.amplifier, 1.0, Some(eid));
                 } else {
                     self.give_effect(g, eid, e);
                 }
