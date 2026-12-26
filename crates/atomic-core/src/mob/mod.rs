@@ -4,6 +4,7 @@
 //! [`MobAi`] that is created when the mob first gets close to a player, so mobs in quiet parts of
 //! a world stay small.
 
+pub mod bees;
 pub mod birth;
 pub mod brain;
 pub mod control;
@@ -559,6 +560,23 @@ impl MobAi {
         }
         if let Some(v) = take("fall_distance") {
             self.fall_distance = v;
+        }
+        if let special::Special::Bee(b) = &mut self.special {
+            use crate::vanilla::nbt::Tag;
+            let on = |v: Option<f64>| v.is_some_and(|v| v != 0.0);
+            b.nectar |= on(take("HasNectar"));
+            if on(take("HasStung")) {
+                b.stung = b.stung.max(1);
+            }
+            b.empty_for = take("TicksSincePollination").map_or(b.empty_for, |v| v as i32);
+            b.stay_out = take("CannotEnterHiveTicks").map_or(b.stay_out, |v| v as i32);
+            b.crops = take("CropsGrownSincePollination").map_or(b.crops, |v| v as i32);
+            let mut place = |k: &str| match n.remove(k) {
+                Some(Tag::IntArray(a)) if a.len() == 3 => Some(atomic_protocol::types::BlockPos::new(a[0], a[1], a[2])),
+                _ => None,
+            };
+            b.hive = place("hive_pos").or(b.hive);
+            b.flower = place("flower_pos").or(b.flower);
         }
     }
 }

@@ -139,6 +139,11 @@ impl TenantRuntime {
                 m.keep_mut().rears = 20;
             }
             "parrot" | "wolf" => m.sitting = false,
+            "bee" => {
+                if let Some(b) = super::bees::mind(m) {
+                    b.pollinating = false;
+                }
+            }
             "enderman" if from.by.is_none() => {
                 if let Some(Special::Enderman { flee, .. }) = m.ai.as_mut().map(|a| &mut a.special) {
                     *flee |= r.int(10) != 0;

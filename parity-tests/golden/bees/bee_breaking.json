@@ -1,0 +1,42 @@
+{
+  "category": "bees",
+  "checks": {
+    "angry": {
+      "kind": "exact",
+      "value": true
+    },
+    "by_axe": {
+      "kind": "exact",
+      "value": [
+        2,
+        1
+      ]
+    },
+    "by_silk": {
+      "kind": "exact",
+      "value": [
+        0,
+        1
+      ]
+    },
+    "dropped": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(block.minecraft.beehive, {id: \"minecraft:beehive\", count: 1})"
+    },
+    "silk_dropped": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(block.minecraft.beehive, {id: \"minecraft:beehive\", count: 1, components: {\"minecraft:block_state\": {honey_level: \"3\"}, \"minecraft:bees\": [{min_ticks_in_hive: n, entity_data: {id: \"bee\"}, ticks_in_hive: n}, {min_ticks_in_hive: n, entity_data: {id: \"bee\"}, ticks_in_hive: n}]}})"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "3a9998a054205db343118cbbb0da260b597c193c0e3819a5d4280256cb3f6bbb",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T04:02:13.043143+00:00",
+  "scenario_id": "bee_breaking",
+  "scenario_sha256": "387489bf34db98172deb536aa8e09bdea54368a3e3d08719a39c66f1bb82e386",
+  "schema_version": 1
+}

@@ -1,0 +1,24 @@
+{
+  "category": "bees",
+  "checks": {
+    "inside": {
+      "kind": "exact",
+      "value": "commands.execute.conditional.fail"
+    },
+    "out": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "b22f0f794c8251de38080122c8f07a6caf595e09c0f6ad859509ea43000bedaa",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T04:02:13.044144+00:00",
+  "scenario_id": "bee_fire",
+  "scenario_sha256": "e45af42402656bc3af6bdc7940ab00cf922402467043e6a3cc28e57eb961d903",
+  "schema_version": 1
+}

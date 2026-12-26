@@ -890,6 +890,18 @@ fn save_mob(m: &WorldMob, c: &mut Compound, now: i64) {
     if m.carried != 0 {
         c.put("carriedBlockState", Tag::Compound(block_state_nbt(m.carried)));
     }
+    if let Some(Special::Bee(b)) = ai.map(|a| a.special) {
+        c.put("HasNectar", Tag::Byte(b.nectar as i8));
+        c.put("HasStung", Tag::Byte((b.stung > 0) as i8));
+        c.put("TicksSincePollination", Tag::Int(b.empty_for));
+        c.put("CannotEnterHiveTicks", Tag::Int(b.stay_out));
+        c.put("CropsGrownSincePollination", Tag::Int(b.crops));
+        for (k, p) in [("hive_pos", b.hive), ("flower_pos", b.flower)] {
+            if let Some(p) = p {
+                c.put(k, Tag::IntArray(vec![p.x, p.y, p.z]));
+            }
+        }
+    }
     if kind == "vex" {
         let life = ai.map_or(keep.map_or(0, |k| k.life), |a| if let Special::Vex { life, .. } = a.special { life } else { 0 });
         if life > 0 {

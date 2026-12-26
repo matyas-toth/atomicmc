@@ -1,0 +1,40 @@
+{
+  "category": "bees",
+  "checks": {
+    "full": {
+      "kind": "exact",
+      "value": 5
+    },
+    "honey": {
+      "kind": "exact",
+      "value": true
+    },
+    "love": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.bee, 0)"
+    },
+    "older": {
+      "kind": "exact",
+      "value": true
+    },
+    "out": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail",
+        1,
+        "commands.data.entity.query(entity.minecraft.bee, 0b)"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "19d611a86a57dcce6f75ebf4bb55189de968695d95965e82b46c1fffd035ff79",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T04:02:13.039139+00:00",
+  "scenario_id": "bee_with_honey",
+  "scenario_sha256": "ea22e95528e135fd7f8cd7f94cae697d3fa8283164a4474567015087fca3c539",
+  "schema_version": 1
+}

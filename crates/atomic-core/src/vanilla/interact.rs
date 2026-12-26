@@ -379,7 +379,7 @@ impl TenantRuntime {
                 } else {
                     return Use::TryEmpty;
                 }
-                self.set_state(g, dim, interner, pos, with(st, "honey_level", "0"), 3);
+                self.honey_taken(g, dim, pos, st, eid, interner);
                 Use::Success
             }
             C::CakeBlock => {

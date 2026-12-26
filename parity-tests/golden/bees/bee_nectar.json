@@ -1,0 +1,75 @@
+{
+  "category": "bees",
+  "checks": {
+    "enters": {
+      "kind": "exact",
+      "value": [
+        "block.beehive.enter"
+      ]
+    },
+    "flower": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.bee, [I; 163, 120, 0])"
+    },
+    "flower_kept": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(157, 121, 0, [I; 163, 120, 0])"
+      ]
+    },
+    "home": {
+      "kind": "exact",
+      "value": true
+    },
+    "inside": {
+      "kind": "exact",
+      "value": "1"
+    },
+    "keys": {
+      "kind": "exact",
+      "value": [
+        "AbsorptionAmount",
+        "Age",
+        "AgeLocked",
+        "AngerTime",
+        "ForcedAge",
+        "HasNectar",
+        "HasStung",
+        "Health",
+        "InLove",
+        "Invulnerable",
+        "PersistenceRequired",
+        "attributes",
+        "flower_pos",
+        "id"
+      ]
+    },
+    "nectar": {
+      "kind": "exact",
+      "value": true
+    },
+    "sings": {
+      "kind": "exact",
+      "value": [
+        "entity.bee.pollinate"
+      ]
+    },
+    "stay": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(157, 121, 0, 2400)"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "14525e932e033b7c0cb668df1c9b206eb969f04a52b9b268101d007b93ec5d3f",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T04:02:13.044652+00:00",
+  "scenario_id": "bee_nectar",
+  "scenario_sha256": "1c3cdf4fef621bb99f9215e1e3dc332dd8f47d887f20c4206be1446090c679f6",
+  "schema_version": 1
+}

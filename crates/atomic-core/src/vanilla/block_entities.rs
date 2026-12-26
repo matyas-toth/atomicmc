@@ -27,6 +27,7 @@ enum Ticker {
     Beacon,
     Conduit,
     Spawner,
+    Hive,
 }
 
 /// All block entities of a tenant. Whatever is added gets a look at the next tick to see whether
@@ -45,6 +46,8 @@ pub struct BlockEntities {
     /// Suspicious blocks somebody is brushing.
     pub brushing: FxHashMap<Key, super::brush::Brushing>,
     conduits: FxHashMap<Key, Conduit>,
+    /// Hives nobody could get out of, and when they try again.
+    pub hives: FxHashMap<Key, i64>,
 }
 
 #[derive(Default, Clone, Copy)]
@@ -103,6 +106,7 @@ impl BlockEntities {
         self.crafting.retain(|t| t.0 != *k);
         self.songs.retain(|t| t.0 != *k);
         self.conduits.remove(k);
+        self.hives.remove(k);
         Some(old)
     }
 
@@ -328,6 +332,7 @@ impl TenantRuntime {
                 Some(BlockEntityState::Generic) => match state_name(g.world_for_mut(k.0).get_block(k.1)) {
                     "conduit" => Ticker::Conduit,
                     "spawner" => Ticker::Spawner,
+                    "beehive" | "bee_nest" => Ticker::Hive,
                     _ => continue,
                 },
                 _ => continue,
@@ -374,6 +379,7 @@ impl TenantRuntime {
                 Ticker::Beacon => self.tick_beacon(g, dim, pos),
                 Ticker::Conduit => self.tick_conduit(g, dim, pos),
                 Ticker::Spawner => self.tick_spawner(g, dim, pos),
+                Ticker::Hive => self.tick_hive(g, dim, pos),
             }
         }
     }
@@ -759,15 +765,15 @@ impl TenantRuntime {
         n
     }
 
-    /// Spawners that came with the terrain start to work when their chunk is first seen.
+    /// Spawners and hives that came with the terrain start to work when their chunk is first seen.
     pub(crate) fn adopt_generated(&self, g: &mut TenantInner, dim: Dimension, c: ChunkPos) {
         let Some(w) = g.world_for(dim) else { return };
         let base = w.base(c);
         let found: Vec<(BlockPos, String)> = base
             .block_entities
             .iter()
-            .filter(|b| b.id.ends_with("mob_spawner") && !g.block_entities.contains_key(&(dim, b.pos)))
-            .filter(|b| state_name(w.get_block(b.pos)) == "spawner")
+            .filter(|b| (b.id.ends_with("mob_spawner") || b.id.ends_with("beehive")) && !g.block_entities.contains_key(&(dim, b.pos)))
+            .filter(|b| matches!(state_name(w.get_block(b.pos)), "spawner" | "beehive" | "bee_nest"))
             .map(|b| (b.pos, b.nbt.clone()))
             .collect();
         for (pos, nbt) in found {

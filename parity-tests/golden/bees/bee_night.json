@@ -1,0 +1,34 @@
+{
+  "category": "bees",
+  "checks": {
+    "home": {
+      "kind": "exact",
+      "value": false
+    },
+    "inside": {
+      "kind": "exact",
+      "value": "commands.execute.conditional.fail"
+    },
+    "no_room": {
+      "kind": "exact",
+      "value": "3"
+    },
+    "stay": {
+      "kind": "exact",
+      "value": [
+        "arguments.nbtpath.nothing_found(bees[0])"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "a973114d30f0cde78b058f355b0cd3de16844144f10eef6058b2d94b5fba2d67",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T04:09:12.627718+00:00",
+  "scenario_id": "bee_night",
+  "scenario_sha256": "914c568fac2047ba43b3ec2d3a786c1325d342df9872843a5474b05666da4103",
+  "schema_version": 1
+}

@@ -319,6 +319,7 @@ impl TenantRuntime {
             "glass_bottle" => {
                 if tagged(st, "beehives") && prop(st, "honey_level") == Some("5") {
                     self.set_state(g, dim, &interner, front, with(st, "honey_level", "0"), 3);
+                    self.release_bees(g, dim, front, crate::mob::bees::Release::Released, None);
                     (self.with_remainder(g, src, &s, item("honey_bottle")), 1000)
                 } else if Fluid::of(st).kind == fluids::WATER {
                     let water = atomic_data::POTIONS.iter().position(|p| p.name == "water").unwrap_or(0) as u8;
@@ -345,6 +346,7 @@ impl TenantRuntime {
                     self.sound_at(g, dim, front, "block.beehive.shear");
                     self.pop_resource(g, dim, front, ItemStack { count: 3, ..item("honeycomb") });
                     self.set_state(g, dim, &interner, front, with(st, "honey_level", "0"), 3);
+                    self.release_bees(g, dim, front, crate::mob::bees::Release::Released, None);
                     ok = true;
                 } else {
                     let b = block_box(front);

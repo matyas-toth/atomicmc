@@ -248,8 +248,11 @@ pub fn meta(m: &WorldMob) -> Meta {
         ("vex", _) => o.add(16, BYTE, matches!(special, Special::Vex { charging: true, .. }) as i32),
         ("iron_golem", _) => o.add(16, BYTE, m.player_created as i32),
         ("bee", _) => {
-            let stung = matches!(special, Special::Bee { stung, .. } if *stung > 0) as i32 | x("HasStung", 0);
-            o.add(17, BYTE, stung << 2 | x("HasNectar", 0) << 3);
+            let v = match special {
+                Special::Bee(b) => (b.rolling as i32) << 1 | ((b.stung > 0) as i32) << 2 | (b.nectar as i32) << 3,
+                _ => x("HasStung", 0) << 2 | x("HasNectar", 0) << 3,
+            };
+            o.add(17, BYTE, v);
             o.add(18, INT, m.anger_ticks as i32);
         }
         ("turtle", _) => {

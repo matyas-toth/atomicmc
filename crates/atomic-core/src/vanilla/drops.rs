@@ -294,7 +294,18 @@ impl TenantRuntime {
             let cev = g.world_for_mut(dim).update_container_signal(pos, 0, tick, interner);
             self.broadcast_world_events_locked(g, dim, cev);
         }
+        let bees = extra.as_ref().map(crate::mob::bees::bees_of).filter(|_| is_instance(old, C::BeehiveBlock)).unwrap_or_default();
         if creative {
+            // BeehiveBlock.playerWillDestroy: neither bees nor honey get lost
+            let honey = prop(old, "honey_level").is_some_and(|v| v != "0");
+            if is_instance(old, C::BeehiveBlock) && (honey || !bees.is_empty()) && g.gamerules.get_bool(rule::DO_TILE_DROPS) {
+                let mut silk = ItemStack::new(atomic_data::item_id_by_name("stick").unwrap_or(0) as i32, 1);
+                silk.set_enchant(loot::enchant_id("silk_touch"), 1);
+                let d = Drop { st: old, tool: silk, by: Some(eid), explosion: None, be: be.as_ref(), extra: extra.as_ref() };
+                for i in self.block_drops(g, dim, pos, &d) {
+                    self.spawn_dropped_item_locked(g, dim, i, pos.x as f64, pos.y as f64, pos.z as f64);
+                }
+            }
             // ShulkerBoxBlock.playerWillDestroy: a filled box drops even in creative
             if let Some(BlockEntityState::ShulkerBox(c)) = &be {
                 if c.slots.iter().any(|s| !s.is_empty()) {
@@ -326,6 +337,10 @@ impl TenantRuntime {
                 self.after_break(g, dim, pos, old, tool, true);
             }
             self.player_destroyed(g, dim, pos, old, tool, eid, interner);
+        }
+        if is_instance(old, C::BeehiveBlock) && tool.enchant_level_by_name("silk_touch") == 0 {
+            self.release_these(g, dim, pos, old, bees, crate::mob::bees::Release::Emergency, Some(eid));
+            self.anger_bees(g, dim, pos);
         }
         g.survival_dirty = true;
         true

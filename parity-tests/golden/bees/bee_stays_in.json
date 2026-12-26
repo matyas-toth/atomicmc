@@ -1,0 +1,34 @@
+{
+  "category": "bees",
+  "checks": {
+    "night": {
+      "kind": "exact",
+      "value": [
+        "1",
+        0
+      ]
+    },
+    "open": {
+      "kind": "exact",
+      "value": true
+    },
+    "shut": {
+      "kind": "exact",
+      "value": [
+        "1",
+        0
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "c56da6303aeea2bf8c854dd4cbfe9d7cf06b06518cc12624c0064a9d34b53ae6",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T04:02:13.040140+00:00",
+  "scenario_id": "bee_stays_in",
+  "scenario_sha256": "1822edd25ae4df78a1df39a10733ab4f5f3fef300fbba11546acbdf4b85c7d1f",
+  "schema_version": 1
+}

@@ -1,0 +1,84 @@
+{
+  "category": "bees",
+  "checks": {
+    "calm": {
+      "kind": "exact",
+      "value": [
+        "2",
+        0,
+        0
+      ]
+    },
+    "glass_bottle_angry": {
+      "kind": "exact",
+      "value": false
+    },
+    "glass_bottle_bees": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail",
+        2,
+        0
+      ]
+    },
+    "glass_bottle_comb": {
+      "kind": "exact",
+      "value": 0
+    },
+    "glass_bottle_held": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(OracleA, {id: \"minecraft:honey_bottle\", count: 1})"
+    },
+    "glass_bottle_sounds": {
+      "kind": "exact",
+      "value": [
+        "block.beehive.exit"
+      ]
+    },
+    "not_ready": {
+      "kind": "exact",
+      "value": [
+        "2",
+        0,
+        4
+      ]
+    },
+    "shears_angry": {
+      "kind": "exact",
+      "value": false
+    },
+    "shears_bees": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail",
+        2,
+        0
+      ]
+    },
+    "shears_comb": {
+      "kind": "exact",
+      "value": 1
+    },
+    "shears_held": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(OracleA, {id: \"minecraft:shears\", count: 1, components: {\"minecraft:damage\": 1}})"
+    },
+    "shears_sounds": {
+      "kind": "exact",
+      "value": [
+        "block.beehive.exit"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "90fa8c83945d571c05c81c42f77de09dd98151977c6a1d1747f8e95ce639835f",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T04:02:13.041148+00:00",
+  "scenario_id": "bee_taking_honey",
+  "scenario_sha256": "4144fbbc18a5ad0627ceffc2327a7c7752d122670c314cc24c7971c08afb6de4",
+  "schema_version": 1
+}

@@ -1,0 +1,34 @@
+{
+  "category": "bees",
+  "checks": {
+    "glass_bottle": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail",
+        2,
+        0,
+        0
+      ]
+    },
+    "shears": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail",
+        2,
+        0,
+        1
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "f3c6f6451e47c7159ac293e136c0a2a2fa7e7934d1ebaf8f4ef6ff423dcb8f5b",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T04:02:13.047661+00:00",
+  "scenario_id": "bee_dispensers",
+  "scenario_sha256": "44d51f8dc9696e1536200c4ffdcd172ab7e9b93bfdd5d896d95c25a210539991",
+  "schema_version": 1
+}

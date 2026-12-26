@@ -1,0 +1,47 @@
+{
+  "category": "bees",
+  "checks": {
+    "knows_its_hive": {
+      "kind": "exact",
+      "value": true
+    },
+    "not_yet": {
+      "kind": "exact",
+      "value": [
+        "2",
+        0
+      ]
+    },
+    "one_out": {
+      "kind": "exact",
+      "value": [
+        "1",
+        1
+      ]
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "block.beehive.exit"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "where": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.bee, 0b)",
+        "commands.data.entity.query(entity.minecraft.bee, 0)"
+      ]
+    }
+  },
+  "content_sha256": "5e1ee38217f045059b08bd2ca0378049b90c58bb05b6dbf34ce77b7a79417bd8",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T04:09:12.626640+00:00",
+  "scenario_id": "bee_comes_out",
+  "scenario_sha256": "780102fcdd21b5b0bc212bb7bbf745b373d0b94d0039ebaae925f8048c29fa00",
+  "schema_version": 1
+}

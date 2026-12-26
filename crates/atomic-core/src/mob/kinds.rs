@@ -2,6 +2,7 @@
 
 use super::control::{Look, LookKind, Move, MoveKind};
 use super::goals::{avoid, hurt_by, look_at, melee, nearest, slot, stroll, Class, Goal, MeleeKind, Pred, Slot, Tempt};
+use super::bees::Buzz;
 use super::illagers::{Raiding, Spell};
 use super::nav::{Nav, NavKind};
 use super::path::{PathType, DEFAULT_MALUS};
@@ -468,7 +469,7 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
                 .g(9, look_at(Class::Is("strider"), 8.0));
         }
         "bee" => {
-            special = Special::Bee { underwater: 0, stung: 0 };
+            special = Special::Bee(Default::default());
             nav = NavKind::Flying;
             mv = MoveKind::Fly { max_turn: 20.0, hover: true };
             cost(PathType::DangerFire, -1.0);
@@ -476,11 +477,19 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
             cost(PathType::WaterBorder, 16.0);
             cost(PathType::Cocoa, -1.0);
             cost(PathType::Fence, -1.0);
-            b.g(0, melee(1.4, true, MeleeKind::Bee))
+            b.g(0, melee(1.4f32 as f64, true, MeleeKind::Bee))
+                .s(1, S::Buzz(Buzz::Enter))
                 .g(2, breed_goal(1.0))
                 .g(3, tempt_goal(1.25, Tempt::Tag("bee_food"), false))
+                .s(3, S::Buzz(Buzz::CheckHive { last: 0 }))
+                .s(3, S::Buzz(Buzz::CheckFlower { last: 0, wait: 0 }))
+                .s(4, S::Buzz(Buzz::Pollinate { good: 0, all: 0, sang: 0, hover: None }))
                 .g(5, follow_parent(1.25))
-                .s(8, S::BeeWander)
+                .s(5, S::Buzz(Buzz::Locate))
+                .s(5, S::Buzz(Buzz::ToHive { travelling: 0, stuck: 0, last: 0 }))
+                .s(6, S::Buzz(Buzz::ToFlower { travelling: 0 }))
+                .s(7, S::Buzz(Buzz::Grow))
+                .s(8, S::Buzz(Buzz::Wander))
                 .g(9, Goal::Float)
                 .t(1, hurt_by(true))
                 .t(2, nearest_if(Class::Player, true, Pred::Angry))

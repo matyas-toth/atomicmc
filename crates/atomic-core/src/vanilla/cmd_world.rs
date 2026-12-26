@@ -68,46 +68,43 @@ pub fn default_block_entity_extra(state: u16) -> Option<super::nbt::Compound> {
 #[derive(Debug, Clone)]
 pub enum BlockPredicate {
     Block { block_id: u16, props: Vec<(String, String)> },
-    Tag(u16),
+    /// Properties a block does not have, or not with that value, do not match.
+    Tag(u16, Vec<(String, String)>),
+}
+
+/// `a=b,c=d` between the brackets of a block argument.
+fn listed_properties(s: &str) -> Vec<(String, String)> {
+    let Some(i) = s.find('[').filter(|i| s.find('{').is_none_or(|b| *i < b)) else { return Vec::new() };
+    let inner = s[i + 1..].split(']').next().unwrap_or("");
+    let pairs = inner.split(',').filter_map(|kv| kv.split_once('='));
+    pairs.map(|(k, v)| (k.trim().to_string(), v.trim().to_string())).collect()
 }
 
 impl BlockPredicate {
     pub fn parse(s: &str) -> Result<Self, Text> {
         if let Some(t) = s.strip_prefix('#') {
-            let base = t.split('[').next().unwrap_or(t);
+            let base = t.split(['[', '{']).next().unwrap_or(t);
             let base = base.strip_prefix("minecraft:").unwrap_or(base);
             return atomic_data::generated::tags::BLOCK_TAG_NAMES
                 .iter()
                 .find(|(n, _)| *n == base)
-                .map(|&(_, id)| BlockPredicate::Tag(id))
+                .map(|&(_, id)| BlockPredicate::Tag(id, listed_properties(t)))
                 .ok_or_else(|| Text::tr("arguments.block.tag.unknown", vec![Text::lit(base)]));
         }
-        let (base, props) = match s.find('[') {
-            Some(i) => (&s[..i], s[i + 1..].trim_end_matches(']')),
-            None => (s, ""),
-        };
+        let (base, props) = (s.split(['[', '{']).next().unwrap_or(s), listed_properties(s));
         let base = base.strip_prefix("minecraft:").unwrap_or(base);
         let block_id = atomic_data::block_id_by_name(base)
             .ok_or_else(|| Text::tr("argument.block.id.invalid", vec![Text::lit(base)]))?;
-        let props = props
-            .split(',')
-            .filter(|kv| !kv.trim().is_empty())
-            .filter_map(|kv| kv.split_once('=').map(|(k, v)| (k.trim().to_string(), v.trim().to_string())))
-            .collect();
         Ok(BlockPredicate::Block { block_id, props })
     }
 
     pub fn test(&self, state: u16) -> bool {
         let bid = atomic_data::state_to_block_id(state);
-        match self {
-            BlockPredicate::Tag(t) => atomic_data::block_has_tag(*t, bid),
-            BlockPredicate::Block { block_id, props } => {
-                *block_id == bid
-                    && props
-                        .iter()
-                        .all(|(k, v)| atomic_data::block_state::get_property(state, k) == Some(v.as_str()))
-            }
-        }
+        let (is, props) = match self {
+            BlockPredicate::Tag(t, props) => (atomic_data::block_has_tag(*t, bid), props),
+            BlockPredicate::Block { block_id, props } => (*block_id == bid, props),
+        };
+        is && props.iter().all(|(k, v)| atomic_data::block_state::get_property(state, k) == Some(v.as_str()))
     }
 }
 
@@ -283,12 +280,19 @@ impl TenantRuntime {
                     true,
                 );
             }
-            None if cleared => {
+            None if data.as_ref().is_some_and(|d| self.gives_data(g, dim, pos, d)) || cleared => {
                 let at = [x, y, z].map(|v| Text::arg(v)).to_vec();
                 self.cmd_success(g, src_eid, Text::tr("commands.setblock.success", at), true);
             }
             None => self.cmd_failure(g, src_eid, Text::tr("commands.setblock.failed", vec![])),
         }
+    }
+
+    /// A block that stays what it is may still get other data; whether anything changed.
+    fn gives_data(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos, d: &super::nbt::Compound) -> bool {
+        let now = |g: &TenantInner| super::entity_nbt::be_nbt(g, dim, pos).map(|c| super::nbt::compact(&super::nbt::Tag::Compound(c)));
+        let old = now(g);
+        self.set_block_entity(g, dim, pos, d) && now(g) != old
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -391,7 +395,7 @@ impl TenantRuntime {
                                 count += 1;
                             }
                             None => {
-                                if affected {
+                                if data.as_ref().is_some_and(|d| t != air && self.gives_data(g, dim, pos, d)) || affected {
                                     count += 1;
                                 }
                             }

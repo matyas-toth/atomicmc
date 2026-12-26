@@ -21,6 +21,7 @@ from .completion import get_scenarios as get_completion
 from .stats import get_scenarios as get_stats
 from .requests import get_scenarios as get_requests
 from .illagers import get_scenarios as get_illagers
+from .bees import get_scenarios as get_bees
 from .hurting import get_scenarios as get_hurting
 from .fluids import get_scenarios as get_fluids
 from .inventory import get_scenarios as get_inventory
@@ -73,5 +74,6 @@ def get_handwritten_scenarios() -> list[Scenario]:
     out.extend(get_stats())
     out.extend(get_requests())
     out.extend(get_hurting())
+    out.extend(get_bees())
     out.extend(get_illagers())
     return out

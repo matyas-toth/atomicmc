@@ -34,7 +34,7 @@ pub enum Special {
     Turtle { home: BlockPos, going_home: bool, eggs: bool, laying: u16 },
     IronGolem { player_created: bool },
     Bat { resting: bool, to: Option<BlockPos> },
-    Bee { underwater: u8, stung: u16 },
+    Bee(super::bees::Bee),
     Squid { v: [f32; 3], movement: f32, speed: f32 },
     Fish { leader: i32, followers: u8 },
     Vex { charging: bool, life: i32, home: Option<BlockPos> },
@@ -77,7 +77,6 @@ pub enum SpecialGoal {
     ToWater { speed: f64, tries: i32, at: Option<BlockPos> },
     TurtleHome { speed: f64, stuck: bool },
     ToLava { speed: f64, at: Option<BlockPos>, tries: i32 },
-    BeeWander,
     /// `RunAroundLikeCrazyGoal`
     Crazy { to: [f64; 3] },
     Sonic { time: i32 },
@@ -85,6 +84,7 @@ pub enum SpecialGoal {
     WitherIdle,
     Raiding(super::illagers::Raiding),
     Trading(super::wanderers::Trading),
+    Buzz(super::bees::Buzz),
 }
 
 impl SpecialGoal {
@@ -108,11 +108,12 @@ impl SpecialGoal {
             PhantomStrategy { .. } => (0, false),
             PhantomCircle { .. } | PhantomSweep => (MOVE, false),
             SilverfishMerge { .. } => (MOVE, false),
-            ToWater { .. } | TurtleHome { .. } | ToLava { .. } | BeeWander | Crazy { .. } => (MOVE, false),
+            ToWater { .. } | TurtleHome { .. } | ToLava { .. } | Crazy { .. } => (MOVE, false),
             Sonic { .. } => (LOOK, true),
             WitherIdle => (MOVE | JUMP | LOOK, false),
             Raiding(g) => super::illagers::traits(g),
             Trading(g) => super::wanderers::traits(g),
+            Buzz(g) => super::bees::traits(g),
         }
     }
 
@@ -145,7 +146,7 @@ pub fn target_allowed(c: &mut Cx, class: Class) -> bool {
         "spider" | "cave_spider" => brightness(c) < 0.5,
         "witch" => matches!(class, Class::Raider) || true,
         "zombified_piglin" | "wolf" | "polar_bear" | "iron_golem" if class == Class::Player => c.m().anger_ticks > 0,
-        "bee" => c.m().anger_ticks > 0 && !matches!(c.ai().special, Special::Bee { stung, .. } if stung > 0),
+        "bee" => c.m().anger_ticks > 0 && !matches!(c.ai().special, Special::Bee(b) if b.stung > 0),
         "drowned" if class == Class::Player => true,
         _ => true,
     }
@@ -154,7 +155,7 @@ pub fn target_allowed(c: &mut Cx, class: Class) -> bool {
 pub fn melee_allowed(c: &mut Cx, kind: MeleeKind) -> bool {
     match kind {
         MeleeKind::Spider => !c.ridden(),
-        MeleeKind::Bee => c.m().anger_ticks > 0 && !matches!(c.ai().special, Special::Bee { stung, .. } if stung > 0),
+        MeleeKind::Bee => c.m().anger_ticks > 0 && !matches!(c.ai().special, Special::Bee(b) if b.stung > 0),
         MeleeKind::PolarBear => !c.m().is_baby,
         _ => !sitting(c),
     }
@@ -216,8 +217,8 @@ pub fn melee_attack(c: &mut Cx, m: &mut Melee, t: &Ent, in_range: bool) {
             if secs > 0 {
                 c.rt.add_effect(c.g, t.id, effect_id::POISON, 0, secs * 20);
             }
-            if let Special::Bee { stung, .. } = &mut c.aim().special {
-                *stung = 1;
+            if let Special::Bee(b) = &mut c.aim().special {
+                b.stung = 1;
             }
             c.mm().anger_ticks = 0;
             c.set_target(None);
@@ -655,6 +656,7 @@ pub fn can_use(c: &mut Cx, g: &mut SpecialGoal, _every: bool) -> bool {
     match g {
         Raiding(g) => super::illagers::can_use(c, g),
         Trading(g) => super::wanderers::can_use(c, g),
+        Buzz(g) => super::bees::can_use(c, g),
         EndermanFreeze { target } => {
             let Some(t) = c.target().filter(|t| t.player) else { return false };
             *target = t.id;
@@ -775,7 +777,6 @@ pub fn can_use(c: &mut Cx, g: &mut SpecialGoal, _every: bool) -> bool {
             *to = p.unwrap_or(*to);
             p.is_some()
         }
-        BeeWander => c.ai().nav.done() && c.rng().int(10) == 0,
         Sonic { .. } => {
             let ready = matches!(c.ai().special, Special::Warden { sonic: 0 });
             ready && c.target().is_some_and(|t| {
@@ -793,6 +794,7 @@ pub fn continues(c: &mut Cx, g: &mut SpecialGoal, every: bool) -> bool {
     match g {
         Raiding(g) => super::illagers::continues(c, g),
         Trading(g) => super::wanderers::continues(c, g),
+        Buzz(g) => super::bees::continues(c, g),
         EndermanStare { pending, .. } => {
             if *pending != 0 {
                 let Some(e) = c.ent(*pending) else { return false };
@@ -827,7 +829,6 @@ pub fn continues(c: &mut Cx, g: &mut SpecialGoal, every: bool) -> bool {
             let Special::Turtle { home, .. } = c.ai().special else { return false };
             !*stuck && c.dist2(bottom_center(home)) > 49.0
         }
-        BeeWander => !c.ai().nav.done(),
         Crazy { .. } => !c.m().tame() && !c.ai().nav.done() && c.m().rider.is_some(),
         Sonic { time } => *time < 60 && c.target().is_some(),
         _ => can_use(c, g, every),
@@ -839,6 +840,7 @@ pub fn start(c: &mut Cx, g: &mut SpecialGoal, _every: bool) {
     match g {
         Raiding(g) => super::illagers::start(c, g),
         Trading(g) => super::wanderers::start(c, g),
+        Buzz(g) => super::bees::start(c, g),
         EndermanFreeze { .. } => c.aim().nav.stop(),
         EndermanStare { aggro, tp, .. } => {
             *aggro = half(5);
@@ -932,15 +934,6 @@ pub fn start(c: &mut Cx, g: &mut SpecialGoal, _every: bool) {
             let to = *to;
             c.go_to(to, 1.2);
         }
-        BeeWander => {
-            let yaw = c.m().yaw * RAD;
-            let (x, z) = (-sin(yaw) as f64, cos(yaw) as f64);
-            let p = c.hover_pos(8, 7, x, z, FRAC_PI_2, 3, 1).or_else(|| c.air_water_pos(8, 4, -2, x, z, FRAC_PI_2));
-            if let Some(p) = p {
-                let path = c.path_to_block(BlockPos::new(p[0].floor() as i32, p[1].floor() as i32, p[2].floor() as i32), 1);
-                c.follow(path, 1.0);
-            }
-        }
         Sonic { time } => {
             *time = 0;
             c.event(62);
@@ -1006,6 +999,7 @@ pub fn stop(c: &mut Cx, g: &mut SpecialGoal) {
     match g {
         Raiding(g) => super::illagers::stop(c, g),
         Trading(g) => super::wanderers::stop(c, g),
+        Buzz(g) => super::bees::stop(c, g),
         EndermanStare { pending, .. } => {
             *pending = 0;
             c.set_target(None);
@@ -1105,6 +1099,7 @@ pub fn tick(c: &mut Cx, g: &mut SpecialGoal, every: bool) {
     match g {
         Raiding(g) => super::illagers::tick(c, g),
         Trading(g) => super::wanderers::tick(c, g),
+        Buzz(g) => super::bees::tick(c, g),
         EndermanFreeze { target } => {
             if let Some(t) = c.ent(*target) {
                 c.look_at_ent(&t, 10.0, 40.0);
@@ -1745,22 +1740,10 @@ pub fn server_step(c: &mut Cx) {
             }
         }
         Special::Bat { resting, to } => bat_step(c, resting, to),
-        Special::Bee { underwater, stung } => {
-            let mut u = underwater;
-            u = if c.ai().in_water { u.saturating_add(1) } else { 0 };
-            let mut s = stung;
-            if u > 20 && !c.hurt_me(1.0, "drown") {
+        Special::Bee(_) => {
+            if !super::bees::step(c) {
                 return;
             }
-            if s > 0 {
-                s += 1;
-                if s % 5 == 0 && c.rng().int((1200 - s as i32).clamp(1, 1200)) == 0 {
-                    let hp = c.m().health;
-                    c.hurt_me(hp, "generic");
-                    return;
-                }
-            }
-            c.aim().special = Special::Bee { underwater: u, stung: s };
         }
         Special::Silverfish { .. } => {
             let yaw = c.m().yaw;

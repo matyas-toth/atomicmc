@@ -446,7 +446,10 @@ fn server_ai_step(c: &mut Cx) {
     if let Some((to, speed)) = c.aim().follow.take() {
         c.go_to(to, speed);
     }
-    c.tick_nav();
+    // Bees at a flower do not go anywhere.
+    if !matches!(c.ai().special, super::special::Special::Bee(b) if b.pollinating) {
+        c.tick_nav();
+    }
     super::special::server_step(c);
     if !c.sync() {
         return;
