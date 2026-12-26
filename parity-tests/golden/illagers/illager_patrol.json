@@ -1,0 +1,36 @@
+{
+  "category": "illagers",
+  "checks": {
+    "a_follows": {
+      "kind": "exact",
+      "value": true
+    },
+    "a_has_a_target": {
+      "kind": "exact",
+      "value": true
+    },
+    "b_follows": {
+      "kind": "exact",
+      "value": true
+    },
+    "b_has_a_target": {
+      "kind": "exact",
+      "value": true
+    },
+    "gives_up": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "02d516ca27cdf42468d451514cae2b245d6f702f48c3867d2fda5ffbada7a616",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T03:38:14.825737+00:00",
+  "scenario_id": "illager_patrol",
+  "scenario_sha256": "7e9d478eebf8124e68199b21d8930a0800f3ecb30e42d48b6a8f18301259d745",
+  "schema_version": 1
+}

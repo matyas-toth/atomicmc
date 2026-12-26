@@ -105,7 +105,7 @@ impl TenantRuntime {
                 false
             } else if d2 > 32.0 * 32.0 {
                 let r = |n: i32| Rng(now ^ (m.entity_id as u64) << 32).int(n);
-                (d2 > hard * hard || m.no_action > 600 && r(800) == 0) && removed_when_far(m)
+                (d2 > hard * hard || m.no_action > 600 && r(800) == 0) && removed_when_far(m) && !super::wanderers::stays(m, d2)
             } else {
                 g.mobs[i].no_action = 0;
                 false
@@ -312,6 +312,9 @@ impl TenantRuntime {
             self.mob_wakes(g, idx);
         }
         let dead = g.mobs.remove(idx);
+        if super::raids::is_raider(dead.def().name) {
+            self.raider_died(g, &dead, attacker);
+        }
         if dead.keep.as_ref().is_some_and(|k| k.brain.is_some()) {
             super::villagers::died(g, &dead, attacker);
         }

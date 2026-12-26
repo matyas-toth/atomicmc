@@ -38,6 +38,8 @@ pub struct Birth {
     /// `DifficultyInstance.getSpecialMultiplier`
     pub special: f32,
     pub hard: bool,
+    /// `DifficultyInstance.getEffectiveDifficulty`
+    pub effective: f32,
     pub moon: f32,
     pub reason: Reason,
 }
@@ -91,7 +93,7 @@ pub fn special(effective: f32) -> f32 {
 }
 
 /// Whether a biome is in one of the tags that decide about looks.
-fn biome_in(biome: u8, tag: &'static str) -> bool {
+pub(super) fn biome_in(biome: u8, tag: &'static str) -> bool {
     static T: OnceLock<Vec<(&'static str, Vec<&'static str>)>> = OnceLock::new();
     let all = T.get_or_init(|| {
         [
@@ -105,6 +107,9 @@ fn biome_in(biome: u8, tag: &'static str) -> bool {
             "is_jungle",
             "is_savanna",
             "is_badlands",
+            "without_patrol_spawns",
+            "without_zombie_sieges",
+            "without_wandering_trader_spawns",
         ]
         .map(|t| (t, tag_entries("worldgen/biome", t)))
         .to_vec()
@@ -170,7 +175,7 @@ fn worn(m: &WorldMob, slot: usize) -> ItemStack {
     m.equipment.as_ref().map_or(ItemStack::EMPTY, |e| e[slot])
 }
 
-fn chance(m: &mut WorldMob, slot: usize, v: f32) {
+pub(super) fn chance(m: &mut WorldMob, slot: usize, v: f32) {
     m.always_drop(slot);
     if v != 2.0 {
         let n = m.keep_mut().nbt.get_or_insert_with(Default::default);
@@ -719,9 +724,11 @@ impl TenantInner {
         let id = self.settings.difficulty;
         let moon = moon_brightness(self.meta.time_of_day);
         let inhabited = self.inhabited.get(&(dim, atomic_world::ChunkPos::from_block(p.x, p.z))).copied().unwrap_or(0) as i64;
+        let effective = effective_difficulty(id, self.meta.time_of_day, inhabited, moon);
         Birth {
             biome: self.world_for(dim).map_or(0, |w| w.biome(p)),
-            special: special(effective_difficulty(id, self.meta.time_of_day, inhabited, moon)),
+            special: special(effective),
+            effective,
             hard: id == 3,
             moon,
             reason,

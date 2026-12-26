@@ -136,7 +136,7 @@ fn is(w: &TenantWorld, p: BlockPos, n: &str) -> bool {
 }
 
 /// `Block.isValidSpawn` of the block below.
-fn valid_floor(st: u16, kind: u16) -> bool {
+pub(super) fn valid_floor(st: u16, kind: u16) -> bool {
     let n = atomic_data::block_def_for_state(st).name;
     let fire_immune = atomic_data::entity_def(kind).is_some_and(|d| d.flags & atomic_data::entity_flags::FIRE_IMMUNE != 0);
     match n {
@@ -154,7 +154,7 @@ fn valid_floor(st: u16, kind: u16) -> bool {
 }
 
 /// `NaturalSpawner.isValidEmptySpawnBlock`
-fn empty_enough(st: u16, kind: u16) -> bool {
+pub(super) fn empty_enough(st: u16, kind: u16) -> bool {
     let full = atomic_data::collision_boxes(st) == [[0.0, 0.0, 0.0, 1.0, 1.0, 1.0]];
     let n = atomic_data::block_def_for_state(st).name;
     !full

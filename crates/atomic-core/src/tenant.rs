@@ -18,7 +18,6 @@ use crate::combat::{
 use crate::inventory::PlayerInventory;
 use crate::vanilla::drops::Drop;
 use crate::mob_ai::{
-    ActiveRaid,
     AreaEffectCloud, ArrowProjectile, DroppedItemEntity, MobExtra, PrimedTntEntity,
     ProjectileKind, VehicleEntity, VehicleKind, WorldMob,
 };
@@ -122,6 +121,8 @@ pub struct ConnectedPlayer {
     pub combat: Vec<crate::vanilla::death::CombatEntry>,
     pub last_death: Option<(Dimension, BlockPos)>,
     pub respawn: Option<crate::vanilla::respawn::RespawnConfig>,
+    /// `raidOmenPosition`
+    pub omen_at: Option<BlockPos>,
     pub sleep: crate::vanilla::respawn::Sleep,
     /// `lastHurtByMob` and `lastHurtMob` with their times.
     pub tags: Vec<String>,
@@ -311,7 +312,8 @@ pub struct TenantInner {
     pub pending_player_breaks: Vec<(i32, BlockPos)>,
     pub arrows: Vec<ArrowProjectile>,
     pub area_clouds: Vec<AreaEffectCloud>,
-    pub active_raid: Option<ActiveRaid>,
+    /// When phantoms, patrols, cats and traders come next.
+    pub visits: crate::mob::wanderers::Visits,
     pub console_logs: VecDeque<ConsoleLine>,
     pub empty_since_tick: Option<u64>,
     pub last_flush_tick: u64,
@@ -766,7 +768,7 @@ impl TenantRuntime {
                 pending_player_breaks: Vec::new(),
                 arrows: Vec::new(),
                 area_clouds: Vec::new(),
-                active_raid: None,
+                visits: Default::default(),
                 console_logs,
                 empty_since_tick: None,
                 last_flush_tick: current_tick,
@@ -1044,6 +1046,7 @@ impl TenantRuntime {
                 combat: Vec::new(),
                 last_death: None,
                 respawn: restored_respawn,
+                omen_at: None,
                 sleep: Default::default(),
                 tags: restored_tags,
                 last_hurt_by: None,
@@ -2530,6 +2533,8 @@ impl TenantRuntime {
         self.flush_blocks(&mut guard);
         self.tick_border(&mut guard);
         self.tick_spawning(&mut guard, global_tick);
+        self.tick_visitors(&mut guard);
+        self.tick_raids(&mut guard, interner);
 
         self.tick_campfires(&mut guard, interner);
         self.tick_using(&mut guard, interner);
@@ -2538,6 +2543,7 @@ impl TenantRuntime {
         } else {
             self.flush_blocks(&mut guard);
         } // end runs_normally (sections 1-2)
+        self.tick_omens(&mut guard);
 
         // 3. Survival Player Vitals + Status Effects Sync + Mining Crack Stage Progress
         // Players are never tick-frozen in vanilla, so this runs on every simulation run.
@@ -2842,7 +2848,7 @@ impl TenantRuntime {
             guard.tidy_extras();
         }
 
-        // 5c. AreaEffectClouds (Lingering Potions & Ender Dragon Breath) + Multi-Wave Pillager Raids!
+        // 5c. AreaEffectClouds (Lingering Potions & Ender Dragon Breath)
         if !guard.area_clouds.is_empty() {
             let mut expired_clouds: Vec<usize> = Vec::new();
             let mut cloud_hits: Vec<(i32, u8, u8, i32)> = Vec::new();
@@ -2893,90 +2899,6 @@ impl TenantRuntime {
                     }
                 } else if let Some(p) = guard.players.get_mut(&pid) {
                     p.vitals.effects.add(eff, amp, dur);
-                }
-            }
-        }
-
-        // Pillager Raid trigger (Bad Omen near a Villager) & Wave Controller (every 20 ticks)
-        if global_tick % 20 == 0 {
-            let bad_omen_id = atomic_data::STATUS_EFFECTS
-                .iter()
-                .position(|e| e.name == "bad_omen")
-                .map(|i| i as u8)
-                .unwrap_or(30);
-            let hero_id = atomic_data::STATUS_EFFECTS
-                .iter()
-                .position(|e| e.name == "hero_of_the_village")
-                .map(|i| i as u8)
-                .unwrap_or(31);
-            if guard.active_raid.is_none() {
-                let mut trigger: Option<(i32, Dimension, BlockPos)> = None;
-                for p in guard.players.values() {
-                    if p.vitals.effects.has(bad_omen_id) {
-                        if let Some(v) = guard.mobs.iter().find(|m| {
-                            m.dimension == p.dimension
-                                && m.def().name == "villager"
-                                && (m.x - p.x).powi(2) + (m.z - p.z).powi(2) <= 256.0
-                        }) {
-                            trigger = Some((p.entity_id, p.dimension, BlockPos::new(v.x.floor() as i32, v.y.floor() as i32, v.z.floor() as i32)));
-                            break;
-                        }
-                    }
-                }
-                if let Some((pid, rdim, center)) = trigger {
-                    if let Some(p) = guard.players.get_mut(&pid) {
-                        p.vitals.effects.remove(bad_omen_id);
-                        let _ = p.tx.try_send(encode_remove_mob_effect(pid, bad_omen_id, comp));
-                    }
-                    let ruuid = Uuid::new_v4();
-                    guard.broadcast_dim(rdim, encode_boss_event_add(ruuid, "Raid", 1.0, 2, 0, 0x00, comp));
-                    guard.active_raid = Some(ActiveRaid {
-                        uuid: ruuid,
-                        dimension: rdim,
-                        center,
-                        wave: 0,
-                        max_waves: 3,
-                        raider_eids: Vec::new(),
-                    });
-                }
-            }
-            if let Some(mut raid) = guard.active_raid.take() {
-                raid.raider_eids.retain(|eid| guard.mobs.iter().any(|m| m.entity_id == *eid));
-                if raid.raider_eids.is_empty() {
-                    if raid.wave < raid.max_waves {
-                        raid.wave += 1;
-                        let count = (raid.wave as usize) + 1;
-                        let pillager_id = atomic_data::entity_id_by_name("pillager").unwrap_or(0);
-                        let vindicator_id = atomic_data::entity_id_by_name("vindicator").unwrap_or(pillager_id);
-                        for k in 0..count {
-                            let etype = if k % 2 == 1 { vindicator_id } else { pillager_id };
-                            if etype == 0 {
-                                continue;
-                            }
-                            let eid = self.alloc_entity_id();
-                            let uuid = Uuid::new_v4();
-                            let sx = raid.center.x as f64 + 12.0 + (k as f64) * 1.5;
-                            let sz = raid.center.z as f64 + 12.0;
-                            let sy = raid.center.y as f64;
-                            let mob = WorldMob::new(eid, uuid, etype, raid.dimension, sx, sy, sz);
-                            guard.mobs.push(mob);
-                            raid.raider_eids.push(eid);
-                        }
-                        guard.broadcast_dim(raid.dimension, encode_boss_event_health(raid.uuid, 1.0, comp));
-                        guard.active_raid = Some(raid);
-                    } else {
-                        // Raid Victory -> remove boss bar & award Hero of the Village!
-                        guard.broadcast_dim(raid.dimension, encode_boss_event_remove(raid.uuid, comp));
-                        for p in guard.players.values_mut() {
-                            if p.dimension == raid.dimension {
-                                p.vitals.effects.add(hero_id, 0, 24000);
-                            }
-                        }
-                    }
-                } else {
-                    let frac = (raid.raider_eids.len() as f32 / ((raid.wave as f32) + 1.0)).clamp(0.05, 1.0);
-                    guard.broadcast_dim(raid.dimension, encode_boss_event_health(raid.uuid, frac, comp));
-                    guard.active_raid = Some(raid);
                 }
             }
         }

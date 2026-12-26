@@ -1,0 +1,20 @@
+{
+  "category": "illagers",
+  "checks": {
+    "hurts": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "5eb0bdf38e52156906fd36f863a4af3abc292102f5957cd8156fd380418af535",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T03:38:14.822735+00:00",
+  "scenario_id": "illager_evoker_bites",
+  "scenario_sha256": "5ab1dd4a9979af46890a0a6cbc3719b01a0923b798cc25ea8bf0705ec5b3e13d",
+  "schema_version": 1
+}

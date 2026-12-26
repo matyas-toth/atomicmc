@@ -662,6 +662,13 @@ impl TenantRuntime {
         }
     }
 
+    /// `removeAllEffects` of a mob.
+    pub(crate) fn clear_mob_effects(&self, g: &mut TenantInner, eid: i32) {
+        if let Some(e) = g.mobs.iter_mut().find(|m| m.entity_id == eid).and_then(|m| m.ext.as_mut()) {
+            e.effects.clear();
+        }
+    }
+
     /// `LivingEntity.tickEffects` for mobs carrying effects.
     pub(crate) fn tick_mob_effects(&self, g: &mut TenantInner, interner: &SectionInterner) {
         use crate::combat::effect_id as E;

@@ -10,16 +10,19 @@ pub mod control;
 pub mod goals;
 pub mod kinds;
 pub mod hurt;
+pub mod illagers;
 pub mod life;
 pub mod living;
 pub mod meta;
 pub mod nav;
 pub mod path;
+pub mod raids;
 pub mod sounds;
 pub mod spawner;
 pub mod special;
 pub mod villagers;
 pub mod wander;
+pub mod wanderers;
 
 use atomic_data::BlockClass;
 use atomic_protocol::items::ItemStack;
@@ -179,6 +182,8 @@ pub struct MobAi {
     pub follow: Option<([f64; 3], f64)>,
     /// Boss bar as last shown.
     pub bar: f32,
+    /// `Raider.isCelebrating`
+    pub celebrating: bool,
     /// `isInSittingPose`
     pub sits: bool,
     /// Size last tick; growing ones make room for themselves.

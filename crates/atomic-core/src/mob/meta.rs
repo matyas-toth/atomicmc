@@ -144,6 +144,9 @@ pub fn meta(m: &WorldMob) -> Meta {
         _ => {}
     }
     let kept = |f: fn(&Keep) -> bool| keep.is_some_and(f) as i32;
+    if super::raids::is_raider(name) {
+        o.add(16, BOOL, ai.is_some_and(|a| a.celebrating) as i32);
+    }
     match (name, &m.extra) {
         ("sheep", MobExtra::Sheep { sheared }) => o.add(17, BYTE, m.color as i32 & 15 | (*sheared as i32) << 4),
         ("wolf", _) => {
@@ -254,6 +257,8 @@ pub fn meta(m: &WorldMob) -> Meta {
             o.add(17, BOOL, eggs as i32 | x("has_egg", 0));
             o.add(18, BOOL, laying as i32);
         }
+        ("pillager", _) => o.add(17, BOOL, ai.is_some_and(|a| a.using > 0) as i32),
+        ("evoker" | "illusioner", _) => o.add(17, BYTE, if let Special::Illager { spell, .. } = special { *spell as i32 } else { 0 }),
         ("witch", _) => o.add(17, BOOL, matches!(special, Special::Witch { drinking, .. } if *drinking > 0) as i32),
         _ => {}
     }

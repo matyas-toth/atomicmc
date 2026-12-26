@@ -1,0 +1,35 @@
+{
+  "category": "illagers",
+  "checks": {
+    "left_alone": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.sheep, 11b)"
+    },
+    "red": {
+      "kind": "exact",
+      "value": true
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.evoker.cast_spell",
+        "entity.evoker.prepare_wololo"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "yellow": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.sheep, 4b)"
+    }
+  },
+  "content_sha256": "1cc824891ddf53f9f876574ea55d2f97dd4f86575725d268dae3f60212522d21",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T03:38:14.823735+00:00",
+  "scenario_id": "illager_wololo",
+  "scenario_sha256": "83f6a1b1d5ca0b4cc952e2112afab80721f822a38c782c0c89f9417982482941",
+  "schema_version": 1
+}

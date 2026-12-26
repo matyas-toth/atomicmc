@@ -1,0 +1,44 @@
+{
+  "category": "illagers",
+  "checks": {
+    "amplifier": {
+      "kind": "exact",
+      "value": [
+        "2"
+      ]
+    },
+    "no_raid": {
+      "kind": "exact",
+      "value": []
+    },
+    "nobody_here": {
+      "kind": "exact",
+      "value": 1
+    },
+    "over": {
+      "kind": "exact",
+      "value": []
+    },
+    "raid_omen": {
+      "kind": "exact",
+      "value": [
+        "minecraft:raid_omen"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "village": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "4406f701b9e4173b33ee4160018640c2030f859cdd35275ecec89b23fd658b3f",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T03:38:14.828254+00:00",
+  "scenario_id": "illager_omen",
+  "scenario_sha256": "696524ffc5eb659a651851c78f4294374aecbf86c70e3d342ba50f289b6eacf4",
+  "schema_version": 1
+}

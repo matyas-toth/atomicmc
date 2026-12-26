@@ -2,9 +2,11 @@
 
 use super::control::{Look, LookKind, Move, MoveKind};
 use super::goals::{avoid, hurt_by, look_at, melee, nearest, slot, stroll, Class, Goal, MeleeKind, Pred, Slot, Tempt};
+use super::illagers::{Raiding, Spell};
 use super::nav::{Nav, NavKind};
 use super::path::{PathType, DEFAULT_MALUS};
 use super::special::{Special, SpecialGoal as S};
+use super::wanderers::Trading;
 use super::{MobAi, Rng, Sent};
 use crate::mob_ai::WorldMob;
 use atomic_protocol::types::BlockPos;
@@ -68,6 +70,18 @@ impl B {
             .t(2, nearest(Class::Player, true))
             .t(3, nearest(Class::Is("iron_golem"), true))
             .t(3, nearest(Class::BabyTurtle, true))
+    }
+
+    /// What every raider does, before the goals of its kind.
+    fn raids(&mut self) -> &mut Self {
+        for (prio, goal) in super::illagers::shared() {
+            self.s(prio, S::Raiding(goal));
+        }
+        self
+    }
+
+    fn casts(&mut self, prio: i32, spell: Spell) -> &mut Self {
+        self.s(prio, S::Raiding(Raiding::Cast { spell, delay: 0, next: 0, last: 0 }))
     }
 
     fn raider(&mut self) -> &mut Self {
@@ -306,7 +320,7 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
                 .t(1, hurt_by(false))
                 .t(2, wild_prey(Class::Is("wolf")));
             if name == "trader_llama" {
-                b.g(1, panic_goal(2.0)).t(2, nearest(Class::ZombieNotPiglin, true)).t(2, nearest(Class::AbstractIllager, true));
+                b.g(1, panic_goal(2.0)).t(1, Goal::Special(S::Trading(Trading::Defend { at: 0 }))).t(2, nearest(Class::ZombieNotPiglin, true)).t(2, nearest(Class::AbstractIllager, true));
             }
         }
         "wolf" => {
@@ -526,12 +540,18 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
         "villager" => {}
         "wandering_trader" => {
             let v = 0.35;
-            b.g(0, Goal::Float);
+            special = Special::Trader { hidden: false };
+            b.g(0, Goal::Float)
+                .s(0, S::Trading(Trading::Drink { milk: false }))
+                .s(0, S::Trading(Trading::Drink { milk: true }))
+                .s(1, S::Trading(Trading::Stay));
             for (class, dist) in [("zombie", 8.0), ("evoker", 12.0), ("vindicator", 8.0), ("vex", 8.0), ("pillager", 15.0), ("illusioner", 12.0), ("zoglin", 10.0)] {
                 b.g(1, avoid(Class::Is(class), dist, 0.5, 0.5));
             }
             b.g(1, avoid(Class::ZombieNotPiglin, 8.0, 0.5, 0.5))
                 .g(1, panic_goal(0.5))
+                .s(1, S::Trading(Trading::Look { time: 0 }))
+                .s(2, S::Trading(Trading::Wander))
                 .g(4, Goal::ToHome { speed: 0.35, to: [0.0; 3] })
                 .g(8, stroll(v))
                 .g(9, look_with(Class::Player, 3.0, 1.0))
@@ -700,12 +720,14 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
         }
         "witch" => {
             special = Special::Witch { drinking: 0, potion: 0 };
-            b.g(1, Goal::Float)
+            b.raids()
+                .g(1, Goal::Float)
                 .g(2, ranged(1.0, 60, 10.0))
                 .g(2, stroll(1.0))
                 .g(3, look_at(Class::Player, 8.0))
                 .g(3, look_around())
                 .t(1, Goal::HurtBy { ignore: Some(Class::Raider), alert: false, ignore_alert: None, at: 0, unseen: 0, found: 0 })
+                .t(2, Goal::Special(S::Raiding(Raiding::Heal { cooldown: 0 })))
                 .t(3, nearest(Class::Player, true));
         }
         "phantom" => {
@@ -718,7 +740,8 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
                 .t(1, Goal::Special(S::PhantomTarget { next: 20 }));
         }
         "vex" => {
-            special = Special::Vex { charging: false, life: m.keep.as_ref().map_or(0, |k| k.life), home: None };
+            let home = super::illagers::place(m, "bound_pos");
+            special = Special::Vex { charging: false, life: m.keep.as_ref().map_or(0, |k| k.life), home };
             mv = MoveKind::Vex;
             b.g(0, Goal::Float)
                 .s(4, S::VexCharge)
@@ -726,11 +749,15 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
                 .g(9, look_with(Class::Player, 3.0, 1.0))
                 .g(10, look_at(Class::Mob, 8.0))
                 .raider()
+                .t(2, Goal::Special(S::Raiding(Raiding::OwnersTarget)))
                 .t(3, nearest(Class::Player, true));
         }
         "pillager" => {
-            b.g(0, Goal::Float)
+            special = Special::Illager { casting: 0, spell: 0, sheep: 0 };
+            b.raids()
+                .g(0, Goal::Float)
                 .g(1, avoid(Class::Is("creaking"), 8.0, 1.0, 1.2))
+                .s(2, S::Raiding(Raiding::Hold))
                 .g(3, Goal::Crossbow { speed: 1.0, radius2: 64.0, state: 0, see: 0, delay: 0, path_delay: 0 })
                 .g(8, random_stroll(0.6, 120))
                 .g(9, look_with(Class::Player, 15.0, 1.0))
@@ -741,8 +768,11 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
                 .t(3, nearest(Class::Is("iron_golem"), true));
         }
         "vindicator" => {
-            b.g(0, Goal::Float)
+            special = Special::Illager { casting: 0, spell: 0, sheep: 0 };
+            b.raids()
+                .g(0, Goal::Float)
                 .g(1, avoid(Class::Is("creaking"), 8.0, 1.0, 1.2))
+                .s(4, S::Raiding(Raiding::Hold))
                 .g(5, melee(1.0, false, MeleeKind::Plain))
                 .g(8, random_stroll(0.6, 120))
                 .g(9, look_with(Class::Player, 3.0, 1.0))
@@ -753,11 +783,19 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
                 .t(3, nearest(Class::Is("iron_golem"), true));
         }
         "evoker" | "illusioner" => {
-            b.g(0, Goal::Float).g(3, avoid(Class::Is("creaking"), 8.0, 0.6, 1.0));
+            special = Special::Illager { casting: 0, spell: 0, sheep: 0 };
+            b.raids().g(0, Goal::Float).s(1, S::Raiding(Raiding::Casting));
             if name == "evoker" {
-                b.g(2, avoid(Class::Player, 8.0, 0.6, 1.0));
+                b.g(2, avoid(Class::Player, 8.0, 0.6, 1.0))
+                    .g(3, avoid(Class::Is("creaking"), 8.0, 0.6, 1.0))
+                    .casts(4, Spell::Vex)
+                    .casts(5, Spell::Fangs)
+                    .casts(6, Spell::Wololo);
             } else {
-                b.g(6, bow_goal(0.5, 20, 15.0));
+                b.g(3, avoid(Class::Is("creaking"), 8.0, 1.0, 1.2))
+                    .casts(4, Spell::Disappear)
+                    .casts(5, Spell::Blindness)
+                    .g(6, bow_goal(0.5, 20, 15.0));
             }
             b.g(8, random_stroll(0.6, 120))
                 .g(9, look_with(Class::Player, 3.0, 1.0))
@@ -769,7 +807,9 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
         }
         "ravager" => {
             cost(PathType::Leaves, 0.0);
-            b.g(0, Goal::Float)
+            special = Special::Illager { casting: 0, spell: 0, sheep: 0 };
+            b.raids()
+                .g(0, Goal::Float)
                 .g(4, melee(1.0, true, MeleeKind::Plain))
                 .g(5, stroll(0.4))
                 .g(6, look_at(Class::Player, 6.0))
@@ -876,6 +916,7 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
         impulse: false,
         follow: None,
         bar: 1.0,
+        celebrating: false,
         sits: m.sitting,
         size: {
             // A scale takes effect with the second tick.

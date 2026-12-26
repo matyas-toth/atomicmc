@@ -423,13 +423,17 @@ fn server_ai_step(c: &mut Cx) {
     a.seen.clear();
     let full = a.tick_count <= 1 || (a.tick_count as i64 + c.id as i64) % 2 == 0;
     let hostile = matches!(c.m().def().category, atomic_data::MobCategory::Monster);
-    c.mm().no_action += 1;
+    // Raiders tire of standing about three times as fast.
+    c.mm().no_action += if super::raids::is_raider(c.name()) { 3 } else { 1 };
     if hostile && c.ai().tick_count % 4 == 0 {
         let p = c.pos();
         let eye = BlockPos::new(p[0].floor() as i32, c.eye_y().floor() as i32, p[2].floor() as i32);
         if c.light_cost(eye) > 0.0 {
             c.mm().no_action += 8;
         }
+    }
+    if c.name() == "wandering_trader" {
+        super::wanderers::step(c);
     }
     c.tick_selector(true, full);
     if !c.sync() {

@@ -922,26 +922,16 @@ impl Cx<'_> {
 
     /// Know the points of interest around `at`, and who holds them.
     pub fn index_pois(&mut self, at: BlockPos, radius: i32) {
-        let dim = self.dim;
-        let new = self.g.world_for_mut(dim).index_pois(at, radius);
-        if new.is_empty() {
-            return;
-        }
-        let held: Vec<BlockPos> = self
-            .g
-            .mobs
-            .iter()
-            .filter_map(brain)
-            .flat_map(Brain::held)
-            .filter(|(d, p)| *d == dim && new.contains(&ChunkPos::from_block(p.x, p.z)))
-            .map(|h| h.1)
-            .collect();
-        let w = self.g.world_for_mut(dim);
-        held.into_iter().for_each(|p| {
-            w.take_poi(p);
-        });
+        self.rt.know_pois(self.g, self.dim, at, radius);
     }
+}
 
+/// Every place somebody with a brain holds.
+pub fn held_by_all(g: &TenantInner, dim: Dimension) -> impl Iterator<Item = BlockPos> + '_ {
+    g.mobs.iter().filter_map(brain).flat_map(Brain::held).filter(move |h| h.0 == dim).map(|h| h.1)
+}
+
+impl Cx<'_> {
     pub fn poi_at(&mut self, p: BlockPos) -> Option<poi::Poi> {
         self.index_pois(p, 0);
         self.w().poi(p)

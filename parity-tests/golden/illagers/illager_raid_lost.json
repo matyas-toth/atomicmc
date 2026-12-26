@@ -1,0 +1,32 @@
+{
+  "category": "illagers",
+  "checks": {
+    "cheers": {
+      "kind": "exact",
+      "value": false
+    },
+    "comes": {
+      "kind": "exact",
+      "value": true
+    },
+    "lost": {
+      "kind": "exact",
+      "value": true
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "village": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "1c97bfa6416efffc2c0cf48b0ed3352a78a878c5a06749a70157ad5e60e89b00",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T03:38:14.830256+00:00",
+  "scenario_id": "illager_raid_lost",
+  "scenario_sha256": "a098453683cdaa0209bef4c53c15c8e58cfe96b646a49db9f09ea27d2c62fabc",
+  "schema_version": 1
+}

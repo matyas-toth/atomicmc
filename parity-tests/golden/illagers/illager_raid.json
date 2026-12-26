@@ -1,0 +1,149 @@
+{
+  "category": "illagers",
+  "checks": {
+    "bar": {
+      "kind": "exact",
+      "value": [
+        {
+          "action": 0,
+          "flags": 0,
+          "look": [
+            2,
+            2
+          ],
+          "name": "event.minecraft.raid",
+          "progress": 0.0,
+          "type": "boss_event"
+        }
+      ]
+    },
+    "bar_goes": {
+      "kind": "exact",
+      "value": true
+    },
+    "began": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(OracleA, 1, chat.square_brackets(began))"
+      ]
+    },
+    "begins": {
+      "kind": "exact",
+      "value": true
+    },
+    "hero": {
+      "kind": "exact",
+      "value": [
+        "show_particles: 0b",
+        "minecraft:hero_of_the_village",
+        "show_icon: 1b"
+      ]
+    },
+    "names": {
+      "kind": "exact",
+      "value": [
+        "event.minecraft.raid.victory.full"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "village": {
+      "kind": "exact",
+      "value": true
+    },
+    "wave_1": {
+      "kind": "exact",
+      "value": [
+        true,
+        true
+      ]
+    },
+    "wave_1_banner": {
+      "kind": "exact",
+      "value": 1
+    },
+    "wave_1_counts": {
+      "kind": "exact",
+      "value": true
+    },
+    "wave_1_horn": {
+      "kind": "exact",
+      "value": [
+        "event.raid.horn"
+      ]
+    },
+    "wave_1_wave": {
+      "kind": "exact",
+      "value": true
+    },
+    "wave_2": {
+      "kind": "exact",
+      "value": [
+        true,
+        true
+      ]
+    },
+    "wave_2_banner": {
+      "kind": "exact",
+      "value": 1
+    },
+    "wave_2_counts": {
+      "kind": "exact",
+      "value": true
+    },
+    "wave_2_horn": {
+      "kind": "exact",
+      "value": [
+        "event.raid.horn"
+      ]
+    },
+    "wave_2_wave": {
+      "kind": "exact",
+      "value": true
+    },
+    "wave_3": {
+      "kind": "exact",
+      "value": [
+        true,
+        true
+      ]
+    },
+    "wave_3_banner": {
+      "kind": "exact",
+      "value": 1
+    },
+    "wave_3_counts": {
+      "kind": "exact",
+      "value": true
+    },
+    "wave_3_horn": {
+      "kind": "exact",
+      "value": [
+        "event.raid.horn"
+      ]
+    },
+    "wave_3_wave": {
+      "kind": "exact",
+      "value": true
+    },
+    "wins": {
+      "kind": "exact",
+      "value": true
+    },
+    "won": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(OracleA, 1, chat.square_brackets(won))"
+      ]
+    }
+  },
+  "content_sha256": "3d965069db74cb2af153f315933ef10032090df15f402f04492638dee4c9daa1",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T03:39:12.448244+00:00",
+  "scenario_id": "illager_raid",
+  "scenario_sha256": "388f99d6491c5d95e42a108c1f2ec2f839d80ced938ff045a32073a5b871158f",
+  "schema_version": 1
+}

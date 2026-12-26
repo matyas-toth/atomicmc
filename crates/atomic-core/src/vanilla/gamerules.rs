@@ -90,6 +90,7 @@ pub mod rule {
     pub const DO_WEATHER_CYCLE: usize = 22;
     pub const SNOW_ACCUMULATION_HEIGHT: usize = 46;
     pub const DO_INSOMNIA: usize = 29;
+    pub const DISABLE_RAIDS: usize = 28;
     pub const REDUCED_DEBUG_INFO: usize = 16;
     pub const DO_LIMITED_CRAFTING: usize = 23;
     pub const DO_IMMEDIATE_RESPAWN: usize = 30;
@@ -207,6 +208,7 @@ mod tests {
             (COMMAND_BLOCK_OUTPUT, "commandBlockOutput"),
             (DO_WEATHER_CYCLE, "doWeatherCycle"),
             (DO_INSOMNIA, "doInsomnia"),
+            (DISABLE_RAIDS, "disableRaids"),
             (DO_IMMEDIATE_RESPAWN, "doImmediateRespawn"),
             (PLAYERS_NETHER_PORTAL_DEFAULT_DELAY, "playersNetherPortalDefaultDelay"),
             (PLAYERS_NETHER_PORTAL_CREATIVE_DELAY, "playersNetherPortalCreativeDelay"),

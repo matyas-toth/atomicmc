@@ -48,6 +48,9 @@ impl TenantRuntime {
         let arrow = from.direct.is_some_and(|d| g.arrows.iter().any(|a| a.entity_id == d));
         let living = from.direct.filter(|d| g.players.contains_key(d) || g.mobs.iter().any(|m| m.entity_id == *d));
         let struck_by = from.by.and_then(|a| g.players.get(&a)).map(|p| p.uuid);
+        if super::raids::is_raider(g.mobs[i].def().name) {
+            self.raid_bar(g, i);
+        }
         let m = &mut g.mobs[i];
         match m.def().name {
             "wither" => {

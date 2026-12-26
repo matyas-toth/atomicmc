@@ -776,17 +776,22 @@ impl WorldSource {
 
     /// Initial world spawn (`MinecraftServer.setInitialSpawn`).
     pub fn spawn(&self) -> BlockPos {
-        *self.spawn.get_or_init(|| {
-            let world = (self.dim, self.seed, self.level);
-            if self.is_flat() {
-                return self.find_spawn();
-            }
+        if let Some(p) = self.spawn.get() {
+            return *p;
+        }
+        // Not under the lock of the cell: while terrain is made, a thread of another pool goes on
+        // with other jobs of its own, and those may ask the same.
+        let world = (self.dim, self.seed, self.level);
+        let p = if self.is_flat() {
+            self.find_spawn()
+        } else {
             chunk_store::load_spawn(world).unwrap_or_else(|| {
                 let p = self.find_spawn();
                 chunk_store::save_spawn(world, p);
                 p
             })
-        })
+        };
+        *self.spawn.get_or_init(|| p)
     }
 
     fn find_spawn(&self) -> BlockPos {

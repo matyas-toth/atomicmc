@@ -1495,7 +1495,16 @@ class ProtocolClient:
                 r = PacketReader(payload)
                 buuid = r.read_uuid()
                 action = r.read_varint()
-                self._emit("boss_event", action=action)
+                more: dict[str, Any] = {}
+                if action in (0, 3):
+                    more["name"] = nbt_text_to_plain(r.read_nbt())
+                if action in (0, 2):
+                    more["progress"] = round(r.read_f32(), 3)
+                if action in (0, 4):
+                    more["look"] = [r.read_varint(), r.read_varint()]
+                if action in (0, 5):
+                    more["flags"] = r.read_u8()
+                self._emit("boss_event", action=action, **more)
         except Exception:
             # Keep connection alive even if a rare exotic sub-field fails to decode
             pass

@@ -1,0 +1,31 @@
+{
+  "category": "illagers",
+  "checks": {
+    "arrows": {
+      "kind": "exact",
+      "value": false
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.illusioner.cast_spell",
+        "entity.illusioner.prepare_mirror"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "vanishes": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "d9631f0383c88c2adde79cd0fa89033f7e8500fa7ae83564bee3c035d0d41ebc",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T03:38:14.824735+00:00",
+  "scenario_id": "illager_illusioner",
+  "scenario_sha256": "2f8ed4c3224cac3f478429754ca8150155394eb83507d8fbb8dd74685cc9f0fb",
+  "schema_version": 1
+}

@@ -1,0 +1,50 @@
+{
+  "category": "illagers",
+  "checks": {
+    "day": {
+      "kind": "exact",
+      "value": "arguments.nbtpath.nothing_found(active_effects)"
+    },
+    "hand": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.wandering_trader, {mainhand: {id: \"minecraft:potion\", count: 1, components: {\"minecraft:potion_contents\": {potion: \"minecraft:invisibility\"}}}})"
+    },
+    "leaves": {
+      "kind": "exact",
+      "value": true
+    },
+    "morning": {
+      "kind": "exact",
+      "value": true
+    },
+    "morning_sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.wandering_trader.drink_milk",
+        "entity.wandering_trader.reappeared"
+      ]
+    },
+    "night": {
+      "kind": "exact",
+      "value": true
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.wandering_trader.disappeared",
+        "entity.wandering_trader.drink_potion"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "1f77473ca8e6814ba5682f3403c9ee4fc5569475cbca5835e5a28899310250b7",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T03:49:03.041771+00:00",
+  "scenario_id": "illager_trader",
+  "scenario_sha256": "9498089942d6726919fb3a32188afdb31e9db9cf49c34f6e679e000af98bceab",
+  "schema_version": 1
+}

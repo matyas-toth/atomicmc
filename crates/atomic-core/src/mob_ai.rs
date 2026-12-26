@@ -436,6 +436,10 @@ impl WorldMob {
         self.keep_mut().nbt.get_or_insert_with(Default::default).put("CanPickUpLoot", crate::vanilla::nbt::Tag::Byte(1));
     }
 
+    pub fn equipment_mut(&mut self) -> &mut [ItemStack; 8] {
+        self.equipment.get_or_insert_with(|| Box::new([ItemStack::EMPTY; 8]))
+    }
+
     pub fn keep_mut(&mut self) -> &mut Keep {
         self.keep.get_or_insert_with(Default::default)
     }
@@ -781,14 +785,4 @@ pub struct AreaEffectCloud {
     pub amplifier: u8,
     pub effect_duration: i32,
     pub ticks_left: u16,
-}
-
-/// Active multi-wave Pillager Raid state (triggered by Bad Omen near a Villager!).
-pub struct ActiveRaid {
-    pub uuid: Uuid,
-    pub dimension: Dimension,
-    pub center: BlockPos,
-    pub wave: u8,
-    pub max_waves: u8,
-    pub raider_eids: Vec<i32>,
 }

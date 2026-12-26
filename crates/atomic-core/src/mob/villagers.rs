@@ -633,7 +633,7 @@ fn at_site(c: &Cx) -> bool {
     c.br().at(Mem::JobSite).is_some_and(|(d, p)| d == c.dim && c.near(p, 1.73))
 }
 
-fn customer(c: &Cx) -> Option<Ent> {
+pub(super) fn customer(c: &Cx) -> Option<Ent> {
     let e = c.ent(villager(c.m())?.customer?)?;
     let open = c.g.players.get(&e.id).is_some_and(|p| p.trading_with() == Some(c.id));
     (open && !c.ai().in_water && c.dist2_to(&e) <= 16.0).then_some(e)

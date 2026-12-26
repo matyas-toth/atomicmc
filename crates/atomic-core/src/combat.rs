@@ -9,6 +9,7 @@ pub mod effect_id {
     pub const SPEED: u8 = 0;
     pub const GLOWING: u8 = 23;
     pub const BAD_OMEN: u8 = 30;
+    pub const RAID_OMEN: u8 = 34;
     pub const SLOWNESS: u8 = 1;
     pub const HASTE: u8 = 2;
     pub const MINING_FATIGUE: u8 = 3;

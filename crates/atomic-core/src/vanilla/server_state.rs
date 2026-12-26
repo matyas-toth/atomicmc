@@ -322,6 +322,10 @@ pub struct ServerState {
     /// Biomes changed by commands: dimension, chunk, section, one name or 64.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub painted: Vec<(u8, i32, i32, u8, Vec<String>)>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub raids: Vec<crate::mob::raids::Raid>,
+    #[serde(default)]
+    pub raid_ids: i32,
     /// `CommandStorage`
     #[serde(default, skip_serializing_if = "Vec::is_empty", with = "snbt_list")]
     pub storage: Vec<(String, super::nbt::Compound)>,
@@ -359,5 +363,6 @@ impl ServerState {
             && self.painted.is_empty()
             && self.weather == Default::default()
             && self.storage.is_empty()
+            && self.raids.is_empty()
     }
 }

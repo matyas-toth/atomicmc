@@ -1,0 +1,76 @@
+{
+  "category": "illagers",
+  "checks": {
+    "evoker": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.evoker, 0b)",
+        "commands.data.entity.query(entity.minecraft.evoker, 0)",
+        "commands.data.entity.query(entity.minecraft.evoker, 0b)",
+        "arguments.nbtpath.nothing_found(RaidId)",
+        "arguments.nbtpath.nothing_found(patrol_target)"
+      ]
+    },
+    "illusioner": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.illusioner, 0b)",
+        "commands.data.entity.query(entity.minecraft.illusioner, 0)",
+        "commands.data.entity.query(entity.minecraft.illusioner, 0b)",
+        "arguments.nbtpath.nothing_found(RaidId)",
+        "arguments.nbtpath.nothing_found(patrol_target)"
+      ]
+    },
+    "pillager": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.pillager, 0b)",
+        "commands.data.entity.query(entity.minecraft.pillager, 0)",
+        "commands.data.entity.query(entity.minecraft.pillager, 0b)",
+        "arguments.nbtpath.nothing_found(RaidId)",
+        "arguments.nbtpath.nothing_found(patrol_target)"
+      ]
+    },
+    "ravager": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.ravager, 0b)",
+        "commands.data.entity.query(entity.minecraft.ravager, 0)",
+        "commands.data.entity.query(entity.minecraft.ravager, 0b)",
+        "arguments.nbtpath.nothing_found(RaidId)",
+        "arguments.nbtpath.nothing_found(patrol_target)"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "vindicator": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.vindicator, 0b)",
+        "commands.data.entity.query(entity.minecraft.vindicator, 0)",
+        "commands.data.entity.query(entity.minecraft.vindicator, 0b)",
+        "arguments.nbtpath.nothing_found(RaidId)",
+        "arguments.nbtpath.nothing_found(patrol_target)"
+      ]
+    },
+    "witch": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.witch, 0b)",
+        "commands.data.entity.query(entity.minecraft.witch, 0)",
+        "commands.data.entity.query(entity.minecraft.witch, 0b)",
+        "arguments.nbtpath.nothing_found(RaidId)",
+        "arguments.nbtpath.nothing_found(patrol_target)"
+      ]
+    }
+  },
+  "content_sha256": "511da5cb072c414f0f00f86250397acfdc3e22e8e9580054562ac458acb61d68",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T03:38:14.827247+00:00",
+  "scenario_id": "illager_born",
+  "scenario_sha256": "bc4c8af52ba7f3ed60b2f623f395c2b4b2c095c7ae298d172cf1a77f1c8b518b",
+  "schema_version": 1
+}

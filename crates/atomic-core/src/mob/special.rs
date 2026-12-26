@@ -42,6 +42,9 @@ pub enum Special {
     Wither { next: [u16; 2], idle: [u16; 2], heads: [i32; 2] },
     Warden { sonic: u16 },
     Witch { drinking: u8, potion: u8 },
+    /// Ticks a spell still takes, which one, and the sheep it is about.
+    Illager { casting: i32, spell: u8, sheep: i32 },
+    Trader { hidden: bool },
 }
 
 /// Goals of single kinds of mobs.
@@ -80,6 +83,8 @@ pub enum SpecialGoal {
     Sonic { time: i32 },
     /// Golems walk about their village more slowly and stay near players.
     WitherIdle,
+    Raiding(super::illagers::Raiding),
+    Trading(super::wanderers::Trading),
 }
 
 impl SpecialGoal {
@@ -106,6 +111,8 @@ impl SpecialGoal {
             ToWater { .. } | TurtleHome { .. } | ToLava { .. } | BeeWander | Crazy { .. } => (MOVE, false),
             Sonic { .. } => (LOOK, true),
             WitherIdle => (MOVE | JUMP | LOOK, false),
+            Raiding(g) => super::illagers::traits(g),
+            Trading(g) => super::wanderers::traits(g),
         }
     }
 
@@ -305,7 +312,11 @@ pub fn shoot(c: &mut Cx, t: &Ent, power: f32) {
                     || super::index_of(c.g, t.id).is_some_and(|i| c.g.mobs[i].ext.as_ref().is_some_and(|x| x.effects.has(e)))
             };
             let hp = c.g.players.get(&t.id).map_or(20.0, |p| p.vitals.health);
-            let kind = if flat >= 8.0 && !weak(effect_id::SLOWNESS, c) {
+            let raider = !t.player && Class::Raider.matches(t);
+            let kind = if raider {
+                c.set_target(None);
+                if super::index_of(c.g, t.id).is_some_and(|i| c.g.mobs[i].health <= 4.0) { "healing" } else { "regeneration" }
+            } else if flat >= 8.0 && !weak(effect_id::SLOWNESS, c) {
                 "slowness"
             } else if hp >= 8.0 && !weak(effect_id::POISON, c) {
                 "poison"
@@ -642,6 +653,8 @@ fn block_near(c: &Cx, h: i32, v: i32, ok: impl Fn(&Cx, BlockPos) -> bool) -> Opt
 pub fn can_use(c: &mut Cx, g: &mut SpecialGoal, _every: bool) -> bool {
     use SpecialGoal::*;
     match g {
+        Raiding(g) => super::illagers::can_use(c, g),
+        Trading(g) => super::wanderers::can_use(c, g),
         EndermanFreeze { target } => {
             let Some(t) = c.target().filter(|t| t.player) else { return false };
             *target = t.id;
@@ -778,6 +791,8 @@ pub fn can_use(c: &mut Cx, g: &mut SpecialGoal, _every: bool) -> bool {
 pub fn continues(c: &mut Cx, g: &mut SpecialGoal, every: bool) -> bool {
     use SpecialGoal::*;
     match g {
+        Raiding(g) => super::illagers::continues(c, g),
+        Trading(g) => super::wanderers::continues(c, g),
         EndermanStare { pending, .. } => {
             if *pending != 0 {
                 let Some(e) = c.ent(*pending) else { return false };
@@ -822,6 +837,8 @@ pub fn continues(c: &mut Cx, g: &mut SpecialGoal, every: bool) -> bool {
 pub fn start(c: &mut Cx, g: &mut SpecialGoal, _every: bool) {
     use SpecialGoal::*;
     match g {
+        Raiding(g) => super::illagers::start(c, g),
+        Trading(g) => super::wanderers::start(c, g),
         EndermanFreeze { .. } => c.aim().nav.stop(),
         EndermanStare { aggro, tp, .. } => {
             *aggro = half(5);
@@ -987,6 +1004,8 @@ fn phantom_next(c: &mut Cx, angle: &mut f32, distance: f32, height: f32, clockwi
 pub fn stop(c: &mut Cx, g: &mut SpecialGoal) {
     use SpecialGoal::*;
     match g {
+        Raiding(g) => super::illagers::stop(c, g),
+        Trading(g) => super::wanderers::stop(c, g),
         EndermanStare { pending, .. } => {
             *pending = 0;
             c.set_target(None);
@@ -1084,6 +1103,8 @@ pub fn tick(c: &mut Cx, g: &mut SpecialGoal, every: bool) {
     use SpecialGoal::*;
     let delay = |n: i32| if every { n } else { half(n) };
     match g {
+        Raiding(g) => super::illagers::tick(c, g),
+        Trading(g) => super::wanderers::tick(c, g),
         EndermanFreeze { target } => {
             if let Some(t) = c.ent(*target) {
                 c.look_at_ent(&t, 10.0, 40.0);
@@ -1747,7 +1768,11 @@ pub fn server_step(c: &mut Cx) {
         }
         Special::Wither { .. } => wither_step(c),
         Special::Warden { sonic } => c.aim().special = Special::Warden { sonic: sonic.saturating_sub(1) },
-        Special::Witch { drinking, potion: which } => witch_step(c, drinking, which),
+        Special::Witch { drinking, potion: which } => {
+            super::illagers::step(c);
+            witch_step(c, drinking, which)
+        }
+        Special::Illager { .. } => super::illagers::step(c),
         Special::Vex { .. } => {
             c.aim().no_physics = true;
             c.set_no_gravity(true);

@@ -1,0 +1,47 @@
+{
+  "category": "illagers",
+  "checks": {
+    "bound": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.vex, [I; n, n, n])"
+    },
+    "fangs": {
+      "kind": "exact",
+      "value": true
+    },
+    "held": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.vex, {id: \"minecraft:iron_sword\", count: 1})"
+    },
+    "life": {
+      "kind": "exact",
+      "value": true
+    },
+    "owned": {
+      "kind": "exact",
+      "value": true
+    },
+    "sounds": {
+      "kind": "exact",
+      "value": [
+        "entity.evoker.cast_spell",
+        "entity.evoker.prepare_summon"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "vexes": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "36a2a00844da8b4714b2f34fed5826e4b63991375afdf37b07833fd5fe980921",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T03:46:19.531345+00:00",
+  "scenario_id": "illager_evoker_summons",
+  "scenario_sha256": "03f6c50e27547f603167eaaa9dfdda6e1cebe5cdbf9f5d5fd99c3849a4e99bbf",
+  "schema_version": 1
+}

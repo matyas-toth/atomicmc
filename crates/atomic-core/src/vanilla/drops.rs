@@ -57,6 +57,16 @@ pub fn mob_who(m: &WorldMob) -> Who<'static> {
     }
 }
 
+/// `Raider.isCaptain` outside of a raid.
+fn captain(g: &TenantInner, m: &WorldMob) -> bool {
+    use crate::mob::raids::{is_banner, note};
+    let at = BlockPos::new(m.x.floor() as i32, m.y.floor() as i32, m.z.floor() as i32);
+    note(m, "PatrolLeader").unwrap_or(0) != 0
+        && m.equipment.as_ref().is_some_and(|e| is_banner(&e[5]))
+        && g.raid_of(m).is_none()
+        && g.raid_at(m.dimension, at).is_none()
+}
+
 pub fn who(g: &TenantInner, eid: i32) -> Who<'static> {
     if let Some(p) = g.players.get(&eid) {
         return Who {
@@ -406,7 +416,7 @@ impl TenantRuntime {
         let p = Params {
             world: Some(w),
             origin: Some(BlockPos::new(m.x.floor() as i32, m.y.floor() as i32, m.z.floor() as i32)),
-            this: mob_who(m),
+            this: Who { captain: captain(g, m), ..mob_who(m) },
             attacker: killer,
             direct,
             by_player,
