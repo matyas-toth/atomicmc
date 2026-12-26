@@ -395,6 +395,12 @@ impl TenantRuntime {
         let mut xp = 0;
         let Some(p) = g.players.get_mut(&eid) else { return };
         let (dim, feet) = (p.dimension, (p.x, p.y, p.z));
+        let drops_loot = g.gamerules.get_bool(super::gamerules::rule::DO_MOB_LOOT);
+        if let Some(w) = g.world_for(dim).filter(|_| drops_loot) {
+            // Their loot table is empty but has a random sequence.
+            w.loot.with("entities/player", |_| ());
+        }
+        let Some(p) = g.players.get_mut(&eid) else { return };
         if !keeps {
             drops = p.inventory.clear_and_drain();
             // Player.getBaseExperienceReward

@@ -72,6 +72,12 @@ impl TenantRuntime {
     }
 
     /// Stored overrides plus active-effect modifiers (what `getAttributeValue` sees).
+    /// Ids of the modifiers an entity has on an attribute.
+    pub(crate) fn modifier_ids(&self, g: &TenantInner, eid: i32, attr: u8) -> Vec<String> {
+        let Some(e) = g.entity_view(eid) else { return Vec::new() };
+        at::get(&self.attr_overrides(g, &e), attr).map(|o| o.modifiers.iter().map(|m| m.id.clone()).collect()).unwrap_or_default()
+    }
+
     fn attr_overrides(&self, g: &TenantInner, e: &EntityView) -> Vec<at::AttrOverride> {
         match e.kind {
             EntityKind::Player => g

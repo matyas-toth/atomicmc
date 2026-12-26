@@ -222,7 +222,7 @@ def _brushing(ctx: ScenarioContext) -> None:
 
 def get_scenarios() -> list[Scenario]:
     def make(name: str, run, **kw) -> Scenario:
-        return Scenario(id=f"ask_{name}", category="requests", description=f"Clients ask: {name.replace('_', ' ')}", run_fn=run, use_tick_freeze=False, **kw)
+        return Scenario(id=f"ask_{name}", category="requests", description=f"Clients ask: {name.replace('_', ' ')}", run_fn=run, use_tick_freeze=False, gamerules={"doMobLoot": "false"}, **kw)
 
     return [
         make("pick_blocks_a", _pick_blocks(PICKED[:20]), meta={"blocks": PICKED[:20]}),

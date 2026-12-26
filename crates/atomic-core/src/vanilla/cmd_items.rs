@@ -120,6 +120,27 @@ pub fn parse_item_arg(s: &str) -> Result<ItemStack, Text> {
     Ok(stack)
 }
 
+/// `Raid.getOminousBannerInstance`
+pub fn ominous_banner() -> ItemStack {
+    let mut s = ItemStack::new(atomic_data::item_id_by_name("white_banner").unwrap_or(0) as i32, 1);
+    let layers = [
+        ("rhombus", "cyan"),
+        ("stripe_bottom", "light_gray"),
+        ("stripe_center", "gray"),
+        ("border", "light_gray"),
+        ("stripe_middle", "black"),
+        ("half_horizontal", "light_gray"),
+        ("circle", "light_gray"),
+        ("border", "black"),
+    ];
+    let l: Vec<String> = layers.iter().map(|(p, c)| format!("{{pattern:\"minecraft:{p}\",color:\"{c}\"}}")).collect();
+    s.set_component("banner_patterns", &format!("[{}]", l.join(",")));
+    s.set_component("tooltip_display", "{hidden_components:[\"minecraft:banner_patterns\"]}");
+    s.set_component("item_name", "{translate:\"block.minecraft.ominous_banner\"}");
+    s.set_component("rarity", "\"uncommon\"");
+    s
+}
+
 /// `ItemStack.getDisplayName()`: `[<hover name>]`.
 pub fn item_display(stack: &ItemStack) -> Text {
     let name = match stack.custom_name() {

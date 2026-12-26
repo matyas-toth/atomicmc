@@ -1,0 +1,1575 @@
+{
+  "category": "completion",
+  "checks": {
+    "/advancement grant @s only husbandry/balanced_diet ap |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/advancement grant @s only husbandry/balanced_diet ap|": {
+      "kind": "exact",
+      "value": [
+        51,
+        2,
+        [
+          "apple",
+          "enchanted_golden_apple",
+          "golden_apple"
+        ],
+        []
+      ]
+    },
+    "/advancement grant @s only husbandry/balanced_diet |": {
+      "kind": "exact",
+      "value": [
+        51,
+        0,
+        [
+          "apple",
+          "baked_potato",
+          "beef",
+          "beetroot",
+          "beetroot_soup",
+          "bread",
+          "carrot",
+          "chicken",
+          "... 40 7acae869f71b",
+          "spider_eye",
+          "suspicious_stew",
+          "sweet_berries",
+          "tropical_fish"
+        ],
+        []
+      ]
+    },
+    "/advancement grant @s only husbandry/balanced_diet|": {
+      "kind": "exact",
+      "value": [
+        27,
+        23,
+        [
+          "minecraft:husbandry/balanced_diet"
+        ],
+        []
+      ]
+    },
+    "/advancement grant @s only story/ |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/advancement grant @s only story/lava_bucket |": {
+      "kind": "exact",
+      "value": [
+        45,
+        0,
+        [
+          "lava_bucket"
+        ],
+        []
+      ]
+    },
+    "/advancement grant @s only story/lava_bucket|": {
+      "kind": "exact",
+      "value": [
+        27,
+        17,
+        [
+          "minecraft:story/lava_bucket"
+        ],
+        []
+      ]
+    },
+    "/advancement grant @s only story/|": {
+      "kind": "exact",
+      "value": [
+        27,
+        6,
+        [
+          "minecraft:story/cure_zombie_villager",
+          "minecraft:story/deflect_arrow",
+          "minecraft:story/enchant_item",
+          "minecraft:story/enter_the_end",
+          "minecraft:story/enter_the_nether",
+          "minecraft:story/follow_ender_eye",
+          "minecraft:story/form_obsidian",
+          "minecraft:story/iron_tools",
+          "minecraft:story/lava_bucket",
+          "minecraft:story/mine_diamond",
+          "minecraft:story/mine_stone",
+          "minecraft:story/obtain_armor",
+          "minecraft:story/root",
+          "minecraft:story/shiny_gear",
+          "minecraft:story/smelt_iron",
+          "minecraft:story/upgrade_tools"
+        ],
+        []
+      ]
+    },
+    "/advancement grant @s only |": {
+      "kind": "exact",
+      "value": [
+        27,
+        0,
+        [
+          "minecraft:adventure/adventuring_time",
+          "minecraft:adventure/arbalistic",
+          "minecraft:adventure/avoid_vibration",
+          "minecraft:adventure/blowback",
+          "minecraft:adventure/brush_armadillo",
+          "minecraft:adventure/bullseye",
+          "minecraft:adventure/craft_decorated_pot_using_only_sherds",
+          "minecraft:adventure/crafters_crafting_crafters",
+          "... 1000 048b2427d1a4",
+          "minecraft:recipes/decorations/pink_glazed_terracotta",
+          "minecraft:recipes/decorations/pink_shulker_box",
+          "minecraft:recipes/decorations/pink_stained_glass_pane",
+          "minecraft:recipes/decorations/pink_stained_glass_pane_from_glass_pane"
+        ],
+        []
+      ]
+    },
+    "/advancement grant @s only|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/advancement grant @s |": {
+      "kind": "exact",
+      "value": [
+        22,
+        0,
+        [
+          "everything",
+          "from",
+          "only",
+          "through",
+          "until"
+        ],
+        []
+      ]
+    },
+    "/advancement grant @s|": {
+      "kind": "exact",
+      "value": [
+        21,
+        0,
+        [
+          "["
+        ],
+        []
+      ]
+    },
+    "/attribute @s ma |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/attribute @s max_health modifier remove |": {
+      "kind": "exact",
+      "value": [
+        41,
+        0,
+        [
+          "my:more"
+        ],
+        []
+      ]
+    },
+    "/attribute @s max_health modifier remove|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/attribute @s max_health modifier value get |": {
+      "kind": "exact",
+      "value": [
+        44,
+        0,
+        [
+          "my:more"
+        ],
+        []
+      ]
+    },
+    "/attribute @s max_health modifier value get|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/attribute @s max_health |": {
+      "kind": "exact",
+      "value": [
+        25,
+        0,
+        [
+          "base",
+          "get",
+          "modifier"
+        ],
+        []
+      ]
+    },
+    "/attribute @s max_health|": {
+      "kind": "exact",
+      "value": [
+        14,
+        10,
+        [
+          "minecraft:max_health"
+        ],
+        []
+      ]
+    },
+    "/attribute @s ma|": {
+      "kind": "exact",
+      "value": [
+        14,
+        2,
+        [
+          "minecraft:max_absorption",
+          "minecraft:max_health"
+        ],
+        []
+      ]
+    },
+    "/attribute @s |": {
+      "kind": "exact",
+      "value": [
+        14,
+        0,
+        [
+          "minecraft:armor",
+          "minecraft:armor_toughness",
+          "minecraft:attack_damage",
+          "minecraft:attack_knockback",
+          "minecraft:attack_speed",
+          "minecraft:block_break_speed",
+          "minecraft:block_interaction_range",
+          "minecraft:burning_time",
+          "... 35 acb4fffc1f96",
+          "minecraft:tempt_range",
+          "minecraft:water_movement_efficiency",
+          "minecraft:waypoint_receive_range",
+          "minecraft:waypoint_transmit_range"
+        ],
+        []
+      ]
+    },
+    "/attribute @s|": {
+      "kind": "exact",
+      "value": [
+        13,
+        0,
+        [
+          "["
+        ],
+        []
+      ]
+    },
+    "/clear @s dia |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/clear @s dia|": {
+      "kind": "exact",
+      "value": [
+        10,
+        3,
+        [
+          "minecraft:deepslate_diamond_ore",
+          "minecraft:diamond",
+          "minecraft:diamond_axe",
+          "minecraft:diamond_block",
+          "minecraft:diamond_boots",
+          "minecraft:diamond_chestplate",
+          "minecraft:diamond_helmet",
+          "minecraft:diamond_hoe",
+          "minecraft:diamond_horse_armor",
+          "minecraft:diamond_leggings",
+          "minecraft:diamond_ore",
+          "minecraft:diamond_pickaxe",
+          "minecraft:diamond_shovel",
+          "minecraft:diamond_sword"
+        ],
+        []
+      ]
+    },
+    "/damage @s 1 fi |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/damage @s 1 fi|": {
+      "kind": "exact",
+      "value": [
+        13,
+        2,
+        [
+          "minecraft:fireball",
+          "minecraft:fireworks",
+          "minecraft:in_fire",
+          "minecraft:on_fire",
+          "minecraft:unattributed_fireball"
+        ],
+        []
+      ]
+    },
+    "/damage @s 1 |": {
+      "kind": "exact",
+      "value": [
+        13,
+        0,
+        [
+          "minecraft:arrow",
+          "minecraft:bad_respawn_point",
+          "minecraft:cactus",
+          "minecraft:campfire",
+          "minecraft:cramming",
+          "minecraft:dragon_breath",
+          "minecraft:drown",
+          "minecraft:dry_out",
+          "... 49 ea580ff390a5",
+          "minecraft:unattributed_fireball",
+          "minecraft:wind_charge",
+          "minecraft:wither",
+          "minecraft:wither_skull"
+        ],
+        []
+      ]
+    },
+    "/damage @s 1|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/dialog show @s |": {
+      "kind": "exact",
+      "value": [
+        16,
+        0,
+        [
+          "minecraft:custom_options",
+          "minecraft:quick_actions",
+          "minecraft:server_links"
+        ],
+        []
+      ]
+    },
+    "/dialog show @s|": {
+      "kind": "exact",
+      "value": [
+        15,
+        0,
+        [
+          "["
+        ],
+        []
+      ]
+    },
+    "/effect clear @s |": {
+      "kind": "exact",
+      "value": [
+        17,
+        0,
+        [
+          "minecraft:absorption",
+          "minecraft:bad_omen",
+          "minecraft:blindness",
+          "minecraft:conduit_power",
+          "minecraft:darkness",
+          "minecraft:dolphins_grace",
+          "minecraft:fire_resistance",
+          "minecraft:glowing",
+          "... 39 5eb2dc9838c9",
+          "minecraft:weakness",
+          "minecraft:weaving",
+          "minecraft:wind_charged",
+          "minecraft:wither"
+        ],
+        []
+      ]
+    },
+    "/effect clear @s|": {
+      "kind": "exact",
+      "value": [
+        16,
+        0,
+        [
+          "["
+        ],
+        []
+      ]
+    },
+    "/effect give @s sp |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/effect give @s sp|": {
+      "kind": "exact",
+      "value": [
+        16,
+        2,
+        [
+          "minecraft:speed"
+        ],
+        []
+      ]
+    },
+    "/effect give @s |": {
+      "kind": "exact",
+      "value": [
+        16,
+        0,
+        [
+          "minecraft:absorption",
+          "minecraft:bad_omen",
+          "minecraft:blindness",
+          "minecraft:conduit_power",
+          "minecraft:darkness",
+          "minecraft:dolphins_grace",
+          "minecraft:fire_resistance",
+          "minecraft:glowing",
+          "... 39 5eb2dc9838c9",
+          "minecraft:weakness",
+          "minecraft:weaving",
+          "minecraft:wind_charged",
+          "minecraft:wither"
+        ],
+        []
+      ]
+    },
+    "/effect give @s|": {
+      "kind": "exact",
+      "value": [
+        15,
+        0,
+        [
+          "["
+        ],
+        []
+      ]
+    },
+    "/enchant @s sh |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/enchant @s sh|": {
+      "kind": "exact",
+      "value": [
+        12,
+        2,
+        [
+          "minecraft:sharpness"
+        ],
+        []
+      ]
+    },
+    "/enchant @s |": {
+      "kind": "exact",
+      "value": [
+        12,
+        0,
+        [
+          "minecraft:aqua_affinity",
+          "minecraft:bane_of_arthropods",
+          "minecraft:binding_curse",
+          "minecraft:blast_protection",
+          "minecraft:breach",
+          "minecraft:channeling",
+          "minecraft:density",
+          "minecraft:depth_strider",
+          "... 42 5c9db60e1385",
+          "minecraft:thorns",
+          "minecraft:unbreaking",
+          "minecraft:vanishing_curse",
+          "minecraft:wind_burst"
+        ],
+        []
+      ]
+    },
+    "/enchant @s|": {
+      "kind": "exact",
+      "value": [
+        11,
+        0,
+        [
+          "["
+        ],
+        []
+      ]
+    },
+    "/execute if items entity @s hotbar. |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/execute if items entity @s hotbar.|": {
+      "kind": "exact",
+      "value": [
+        28,
+        7,
+        [
+          "hotbar.*",
+          "hotbar.0",
+          "hotbar.1",
+          "hotbar.2",
+          "hotbar.3",
+          "hotbar.4",
+          "hotbar.5",
+          "hotbar.6",
+          "hotbar.7",
+          "hotbar.8"
+        ],
+        []
+      ]
+    },
+    "/fillbiome ~ ~ ~ ~ ~ ~ des |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/fillbiome ~ ~ ~ ~ ~ ~ des|": {
+      "kind": "exact",
+      "value": [
+        23,
+        3,
+        [
+          "minecraft:desert"
+        ],
+        []
+      ]
+    },
+    "/fillbiome ~ ~ ~ ~ ~ ~ plains replace #is_n |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/fillbiome ~ ~ ~ ~ ~ ~ plains replace #is_n|": {
+      "kind": "exact",
+      "value": [
+        38,
+        5,
+        [
+          "#minecraft:is_nether"
+        ],
+        []
+      ]
+    },
+    "/fillbiome ~ ~ ~ ~ ~ ~ |": {
+      "kind": "exact",
+      "value": [
+        23,
+        0,
+        [
+          "minecraft:badlands",
+          "minecraft:bamboo_jungle",
+          "minecraft:basalt_deltas",
+          "minecraft:beach",
+          "minecraft:birch_forest",
+          "minecraft:cherry_grove",
+          "minecraft:cold_ocean",
+          "minecraft:crimson_forest",
+          "... 65 c3045a1f3787",
+          "minecraft:windswept_gravelly_hills",
+          "minecraft:windswept_hills",
+          "minecraft:windswept_savanna",
+          "minecraft:wooded_badlands"
+        ],
+        []
+      ]
+    },
+    "/fillbiome ~ ~ ~ ~ ~ ~|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/give @s dia |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/give @s diamond_sw |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/give @s diamond_sword x |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/give @s diamond_sword x|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/give @s diamond_sword[ |": {
+      "kind": "exact",
+      "value": [
+        24,
+        0,
+        [
+          "!",
+          "minecraft:attribute_modifiers=",
+          "minecraft:axolotl/variant=",
+          "minecraft:banner_patterns=",
+          "minecraft:base_color=",
+          "minecraft:bees=",
+          "minecraft:block_entity_data=",
+          "minecraft:block_state=",
+          "... 95 401da84fc831",
+          "minecraft:wolf/sound_variant=",
+          "minecraft:wolf/variant=",
+          "minecraft:writable_book_content=",
+          "minecraft:written_book_content="
+        ],
+        []
+      ]
+    },
+    "/give @s diamond_sword[! |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/give @s diamond_sword[!da |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/give @s diamond_sword[!da|": {
+      "kind": "exact",
+      "value": [
+        24,
+        2,
+        [
+          "minecraft:block_entity_data",
+          "minecraft:bucket_entity_data",
+          "minecraft:custom_data",
+          "minecraft:custom_model_data",
+          "minecraft:damage",
+          "minecraft:damage_resistant",
+          "minecraft:entity_data",
+          "minecraft:max_damage"
+        ],
+        []
+      ]
+    },
+    "/give @s diamond_sword[!|": {
+      "kind": "exact",
+      "value": [
+        24,
+        0,
+        [
+          "minecraft:attribute_modifiers",
+          "minecraft:axolotl/variant",
+          "minecraft:banner_patterns",
+          "minecraft:base_color",
+          "minecraft:bees",
+          "minecraft:block_entity_data",
+          "minecraft:block_state",
+          "minecraft:blocks_attacks",
+          "... 94 d229a4fdc357",
+          "minecraft:wolf/sound_variant",
+          "minecraft:wolf/variant",
+          "minecraft:writable_book_content",
+          "minecraft:written_book_content"
+        ],
+        []
+      ]
+    },
+    "/give @s diamond_sword[da |": {
+      "kind": "exact",
+      "value": [
+        23,
+        3,
+        [
+          "!"
+        ],
+        []
+      ]
+    },
+    "/give @s diamond_sword[damage |": {
+      "kind": "exact",
+      "value": [
+        30,
+        0,
+        [
+          "="
+        ],
+        []
+      ]
+    },
+    "/give @s diamond_sword[damage= |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/give @s diamond_sword[damage=3 |": {
+      "kind": "exact",
+      "value": [
+        32,
+        0,
+        [
+          ",",
+          "]"
+        ],
+        []
+      ]
+    },
+    "/give @s diamond_sword[damage=3, |": {
+      "kind": "exact",
+      "value": [
+        33,
+        0,
+        [
+          "!",
+          "minecraft:attribute_modifiers=",
+          "minecraft:axolotl/variant=",
+          "minecraft:banner_patterns=",
+          "minecraft:base_color=",
+          "minecraft:bees=",
+          "minecraft:block_entity_data=",
+          "minecraft:block_state=",
+          "... 95 401da84fc831",
+          "minecraft:wolf/sound_variant=",
+          "minecraft:wolf/variant=",
+          "minecraft:writable_book_content=",
+          "minecraft:written_book_content="
+        ],
+        []
+      ]
+    },
+    "/give @s diamond_sword[damage=3,|": {
+      "kind": "exact",
+      "value": [
+        32,
+        0,
+        [
+          "!",
+          "minecraft:attribute_modifiers=",
+          "minecraft:axolotl/variant=",
+          "minecraft:banner_patterns=",
+          "minecraft:base_color=",
+          "minecraft:bees=",
+          "minecraft:block_entity_data=",
+          "minecraft:block_state=",
+          "... 95 401da84fc831",
+          "minecraft:wolf/sound_variant=",
+          "minecraft:wolf/variant=",
+          "minecraft:writable_book_content=",
+          "minecraft:written_book_content="
+        ],
+        []
+      ]
+    },
+    "/give @s diamond_sword[damage=3] |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/give @s diamond_sword[damage=3]|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/give @s diamond_sword[damage=3|": {
+      "kind": "exact",
+      "value": [
+        31,
+        0,
+        [
+          ",",
+          "]"
+        ],
+        []
+      ]
+    },
+    "/give @s diamond_sword[damage=|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/give @s diamond_sword[damage|": {
+      "kind": "exact",
+      "value": [
+        29,
+        0,
+        [
+          "="
+        ],
+        []
+      ]
+    },
+    "/give @s diamond_sword[da|": {
+      "kind": "exact",
+      "value": [
+        23,
+        2,
+        [
+          "!",
+          "minecraft:block_entity_data=",
+          "minecraft:bucket_entity_data=",
+          "minecraft:custom_data=",
+          "minecraft:custom_model_data=",
+          "minecraft:damage=",
+          "minecraft:damage_resistant=",
+          "minecraft:entity_data=",
+          "minecraft:max_damage="
+        ],
+        []
+      ]
+    },
+    "/give @s diamond_sword[|": {
+      "kind": "exact",
+      "value": [
+        23,
+        0,
+        [
+          "!",
+          "minecraft:attribute_modifiers=",
+          "minecraft:axolotl/variant=",
+          "minecraft:banner_patterns=",
+          "minecraft:base_color=",
+          "minecraft:bees=",
+          "minecraft:block_entity_data=",
+          "minecraft:block_state=",
+          "... 95 401da84fc831",
+          "minecraft:wolf/sound_variant=",
+          "minecraft:wolf/variant=",
+          "minecraft:writable_book_content=",
+          "minecraft:written_book_content="
+        ],
+        []
+      ]
+    },
+    "/give @s diamond_sw|": {
+      "kind": "exact",
+      "value": [
+        9,
+        10,
+        [
+          "minecraft:diamond_sword"
+        ],
+        []
+      ]
+    },
+    "/give @s dia|": {
+      "kind": "exact",
+      "value": [
+        9,
+        3,
+        [
+          "minecraft:deepslate_diamond_ore",
+          "minecraft:diamond",
+          "minecraft:diamond_axe",
+          "minecraft:diamond_block",
+          "minecraft:diamond_boots",
+          "minecraft:diamond_chestplate",
+          "minecraft:diamond_helmet",
+          "minecraft:diamond_hoe",
+          "minecraft:diamond_horse_armor",
+          "minecraft:diamond_leggings",
+          "minecraft:diamond_ore",
+          "minecraft:diamond_pickaxe",
+          "minecraft:diamond_shovel",
+          "minecraft:diamond_sword"
+        ],
+        []
+      ]
+    },
+    "/give @s minecraft:diamond_sword |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/give @s minecraft:diamond_sword|": {
+      "kind": "exact",
+      "value": [
+        32,
+        0,
+        [
+          "["
+        ],
+        []
+      ]
+    },
+    "/give @s |": {
+      "kind": "exact",
+      "value": [
+        9,
+        0,
+        [
+          "minecraft:acacia_boat",
+          "minecraft:acacia_button",
+          "minecraft:acacia_chest_boat",
+          "minecraft:acacia_door",
+          "minecraft:acacia_fence",
+          "minecraft:acacia_fence_gate",
+          "minecraft:acacia_hanging_sign",
+          "minecraft:acacia_leaves",
+          "... 1000 8475098b728b",
+          "minecraft:prismarine_wall",
+          "minecraft:prize_pottery_sherd",
+          "minecraft:pufferfish",
+          "minecraft:pufferfish_bucket"
+        ],
+        []
+      ]
+    },
+    "/give @s|": {
+      "kind": "exact",
+      "value": [
+        8,
+        0,
+        [
+          "["
+        ],
+        []
+      ]
+    },
+    "/item modify entity @s hotbar.1 |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/item modify entity @s hotbar.1|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/item replace entity @s hotbar. |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/item replace entity @s hotbar.|": {
+      "kind": "exact",
+      "value": [
+        24,
+        7,
+        [
+          "hotbar.0",
+          "hotbar.1",
+          "hotbar.2",
+          "hotbar.3",
+          "hotbar.4",
+          "hotbar.5",
+          "hotbar.6",
+          "hotbar.7",
+          "hotbar.8"
+        ],
+        []
+      ]
+    },
+    "/item replace entity @s w |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/item replace entity @s w|": {
+      "kind": "exact",
+      "value": [
+        24,
+        1,
+        [
+          "weapon",
+          "weapon.mainhand",
+          "weapon.offhand"
+        ],
+        []
+      ]
+    },
+    "/item replace entity @s |": {
+      "kind": "exact",
+      "value": [
+        24,
+        0,
+        [
+          "armor.body",
+          "armor.chest",
+          "armor.feet",
+          "armor.head",
+          "armor.legs",
+          "container.0",
+          "container.1",
+          "container.10",
+          "... 156 11731505107e",
+          "villager.7",
+          "weapon",
+          "weapon.mainhand",
+          "weapon.offhand"
+        ],
+        []
+      ]
+    },
+    "/item replace entity @s|": {
+      "kind": "exact",
+      "value": [
+        23,
+        0,
+        [
+          "["
+        ],
+        []
+      ]
+    },
+    "/loot give @s loot blocks/oak_l |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/loot give @s loot blocks/oak_l|": {
+      "kind": "exact",
+      "value": [
+        19,
+        12,
+        [
+          "minecraft:blocks/oak_leaves",
+          "minecraft:blocks/oak_log"
+        ],
+        []
+      ]
+    },
+    "/loot give @s loot |": {
+      "kind": "exact",
+      "value": [
+        19,
+        0,
+        [
+          "minecraft:archaeology/desert_pyramid",
+          "minecraft:archaeology/desert_well",
+          "minecraft:archaeology/ocean_ruin_cold",
+          "minecraft:archaeology/ocean_ruin_warm",
+          "minecraft:archaeology/trail_ruins_common",
+          "minecraft:archaeology/trail_ruins_rare",
+          "minecraft:blocks/acacia_button",
+          "minecraft:blocks/acacia_door",
+          "... 1000 43c0be0d600c",
+          "minecraft:blocks/wet_sponge",
+          "minecraft:blocks/wheat",
+          "minecraft:blocks/white_banner",
+          "minecraft:blocks/white_bed"
+        ],
+        []
+      ]
+    },
+    "/loot give @s loot|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/loot give @s |": {
+      "kind": "exact",
+      "value": [
+        14,
+        0,
+        [
+          "fish",
+          "kill",
+          "loot",
+          "mine"
+        ],
+        []
+      ]
+    },
+    "/loot give @s|": {
+      "kind": "exact",
+      "value": [
+        13,
+        0,
+        [
+          "["
+        ],
+        []
+      ]
+    },
+    "/loot spawn ~ ~ ~ kill |": {
+      "kind": "exact",
+      "value": [
+        23,
+        0,
+        [
+          "@a",
+          "@e",
+          "@n",
+          "@p",
+          "@r",
+          "@s",
+          "OracleA"
+        ],
+        [
+          "@a: argument.entity.selector.allPlayers",
+          "@e: argument.entity.selector.allEntities",
+          "@n: argument.entity.selector.nearestEntity",
+          "@p: argument.entity.selector.nearestPlayer",
+          "@r: argument.entity.selector.randomPlayer",
+          "@s: argument.entity.selector.self"
+        ]
+      ]
+    },
+    "/loot spawn ~ ~ ~ kill|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/particle dust |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/particle dust|": {
+      "kind": "exact",
+      "value": [
+        10,
+        4,
+        [
+          "minecraft:dust",
+          "minecraft:dust_color_transition",
+          "minecraft:dust_pillar",
+          "minecraft:dust_plume",
+          "minecraft:falling_dust"
+        ],
+        []
+      ]
+    },
+    "/particle fl |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/particle fl|": {
+      "kind": "exact",
+      "value": [
+        10,
+        2,
+        [
+          "minecraft:flame",
+          "minecraft:flash",
+          "minecraft:small_flame",
+          "minecraft:soul_fire_flame"
+        ],
+        []
+      ]
+    },
+    "/particle |": {
+      "kind": "exact",
+      "value": [
+        10,
+        0,
+        [
+          "minecraft:angry_villager",
+          "minecraft:ash",
+          "minecraft:block",
+          "minecraft:block_crumble",
+          "minecraft:block_marker",
+          "minecraft:bubble",
+          "minecraft:bubble_column_up",
+          "minecraft:bubble_pop",
+          "... 114 23a38168904e",
+          "minecraft:wax_on",
+          "minecraft:white_ash",
+          "minecraft:white_smoke",
+          "minecraft:witch"
+        ],
+        []
+      ]
+    },
+    "/particle|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/playsound entity.cow |": {
+      "kind": "exact",
+      "value": [
+        22,
+        0,
+        [
+          "ambient",
+          "block",
+          "hostile",
+          "master",
+          "music",
+          "neutral",
+          "player",
+          "record",
+          "ui",
+          "voice",
+          "weather"
+        ],
+        []
+      ]
+    },
+    "/playsound entity.cow.hurt m |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/playsound entity.cow.hurt m|": {
+      "kind": "exact",
+      "value": [
+        27,
+        1,
+        [
+          "master",
+          "music"
+        ],
+        []
+      ]
+    },
+    "/playsound entity.cow.hurt |": {
+      "kind": "exact",
+      "value": [
+        27,
+        0,
+        [
+          "ambient",
+          "block",
+          "hostile",
+          "master",
+          "music",
+          "neutral",
+          "player",
+          "record",
+          "ui",
+          "voice",
+          "weather"
+        ],
+        []
+      ]
+    },
+    "/playsound entity.cow.hurt|": {
+      "kind": "exact",
+      "value": [
+        11,
+        15,
+        [
+          "minecraft:entity.cow.hurt"
+        ],
+        []
+      ]
+    },
+    "/playsound entity.cow|": {
+      "kind": "exact",
+      "value": [
+        11,
+        10,
+        [
+          "minecraft:entity.cow.ambient",
+          "minecraft:entity.cow.death",
+          "minecraft:entity.cow.hurt",
+          "minecraft:entity.cow.milk",
+          "minecraft:entity.cow.step"
+        ],
+        []
+      ]
+    },
+    "/playsound |": {
+      "kind": "exact",
+      "value": [
+        11,
+        0,
+        [
+          "minecraft:ambient.basalt_deltas.additions",
+          "minecraft:ambient.basalt_deltas.loop",
+          "minecraft:ambient.basalt_deltas.mood",
+          "minecraft:ambient.cave",
+          "minecraft:ambient.crimson_forest.additions",
+          "minecraft:ambient.crimson_forest.loop",
+          "minecraft:ambient.crimson_forest.mood",
+          "minecraft:ambient.nether_wastes.additions",
+          "... 1000 9dbabdc578ad",
+          "minecraft:entity.fishing_bobber.splash",
+          "minecraft:entity.fishing_bobber.throw",
+          "minecraft:entity.fox.aggro",
+          "minecraft:entity.fox.ambient"
+        ],
+        []
+      ]
+    },
+    "/playsound|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/recipe give @s oak_ |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/recipe give @s oak_|": {
+      "kind": "exact",
+      "value": [
+        16,
+        4,
+        [
+          "minecraft:dark_oak_boat",
+          "minecraft:dark_oak_button",
+          "minecraft:dark_oak_chest_boat",
+          "minecraft:dark_oak_door",
+          "minecraft:dark_oak_fence",
+          "minecraft:dark_oak_fence_gate",
+          "minecraft:dark_oak_hanging_sign",
+          "minecraft:dark_oak_planks",
+          "... 45 f1a5e6018981",
+          "minecraft:pale_oak_wood",
+          "minecraft:stripped_dark_oak_wood",
+          "minecraft:stripped_oak_wood",
+          "minecraft:stripped_pale_oak_wood"
+        ],
+        []
+      ]
+    },
+    "/recipe give @s |": {
+      "kind": "exact",
+      "value": [
+        16,
+        0,
+        [
+          "*",
+          "minecraft:acacia_boat",
+          "minecraft:acacia_button",
+          "minecraft:acacia_chest_boat",
+          "minecraft:acacia_door",
+          "minecraft:acacia_fence",
+          "minecraft:acacia_fence_gate",
+          "minecraft:acacia_hanging_sign",
+          "... 1000 e532c035a838",
+          "minecraft:purple_terracotta",
+          "minecraft:purpur_block",
+          "minecraft:purpur_pillar",
+          "minecraft:purpur_pillar_from_purpur_block_stonecutting"
+        ],
+        []
+      ]
+    },
+    "/recipe give @s|": {
+      "kind": "exact",
+      "value": [
+        15,
+        0,
+        [
+          "["
+        ],
+        []
+      ]
+    },
+    "/rotate @s |": {
+      "kind": "exact",
+      "value": [
+        11,
+        0,
+        [
+          "facing"
+        ],
+        []
+      ]
+    },
+    "/rotate @s|": {
+      "kind": "exact",
+      "value": [
+        10,
+        0,
+        [
+          "["
+        ],
+        []
+      ]
+    },
+    "/stopsound @s * |": {
+      "kind": "exact",
+      "value": [
+        16,
+        0,
+        [
+          "minecraft:ambient.basalt_deltas.additions",
+          "minecraft:ambient.basalt_deltas.loop",
+          "minecraft:ambient.basalt_deltas.mood",
+          "minecraft:ambient.cave",
+          "minecraft:ambient.crimson_forest.additions",
+          "minecraft:ambient.crimson_forest.loop",
+          "minecraft:ambient.crimson_forest.mood",
+          "minecraft:ambient.nether_wastes.additions",
+          "... 1000 9dbabdc578ad",
+          "minecraft:entity.fishing_bobber.splash",
+          "minecraft:entity.fishing_bobber.throw",
+          "minecraft:entity.fox.aggro",
+          "minecraft:entity.fox.ambient"
+        ],
+        []
+      ]
+    },
+    "/stopsound @s *|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/stopsound @s master entity.cow |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/stopsound @s master entity.cow|": {
+      "kind": "exact",
+      "value": [
+        21,
+        10,
+        [
+          "minecraft:entity.cow.ambient",
+          "minecraft:entity.cow.death",
+          "minecraft:entity.cow.hurt",
+          "minecraft:entity.cow.milk",
+          "minecraft:entity.cow.step"
+        ],
+        []
+      ]
+    },
+    "/stopsound @s |": {
+      "kind": "exact",
+      "value": [
+        14,
+        0,
+        [
+          "*",
+          "ambient",
+          "block",
+          "hostile",
+          "master",
+          "music",
+          "neutral",
+          "player",
+          "record",
+          "ui",
+          "voice",
+          "weather"
+        ],
+        []
+      ]
+    },
+    "/stopsound @s|": {
+      "kind": "exact",
+      "value": [
+        13,
+        0,
+        [
+          "["
+        ],
+        []
+      ]
+    },
+    "/summon co |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/summon co|": {
+      "kind": "exact",
+      "value": [
+        8,
+        2,
+        [
+          "minecraft:cod",
+          "minecraft:command_block_minecart",
+          "minecraft:cow"
+        ],
+        [
+          "minecraft:cod: entity.minecraft.cod",
+          "minecraft:command_block_minecart: entity.minecraft.command_block_minecart",
+          "minecraft:cow: entity.minecraft.cow"
+        ]
+      ]
+    },
+    "/summon light |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/summon light|": {
+      "kind": "exact",
+      "value": [
+        8,
+        5,
+        [
+          "minecraft:lightning_bolt"
+        ],
+        [
+          "minecraft:lightning_bolt: entity.minecraft.lightning_bolt"
+        ]
+      ]
+    },
+    "/summon minecraft:co |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/summon minecraft:co|": {
+      "kind": "exact",
+      "value": [
+        8,
+        12,
+        [
+          "minecraft:cod",
+          "minecraft:command_block_minecart",
+          "minecraft:cow"
+        ],
+        [
+          "minecraft:cod: entity.minecraft.cod",
+          "minecraft:command_block_minecart: entity.minecraft.command_block_minecart",
+          "minecraft:cow: entity.minecraft.cow"
+        ]
+      ]
+    },
+    "/summon player |": {
+      "kind": "exact",
+      "value": [
+        15,
+        0,
+        [
+          "~",
+          "~ ~",
+          "~ ~ ~"
+        ],
+        []
+      ]
+    },
+    "/summon player|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/summon |": {
+      "kind": "exact",
+      "value": [
+        8,
+        0,
+        [
+          "minecraft:acacia_boat",
+          "minecraft:acacia_chest_boat",
+          "minecraft:allay",
+          "minecraft:area_effect_cloud",
+          "minecraft:armadillo",
+          "minecraft:armor_stand",
+          "minecraft:arrow",
+          "minecraft:axolotl",
+          "... 149 7e4de0799f90",
+          "minecraft:zombie",
+          "minecraft:zombie_horse",
+          "minecraft:zombie_villager",
+          "minecraft:zombified_piglin"
+        ],
+        [
+          "minecraft:acacia_boat: entity.minecraft.acacia_boat",
+          "minecraft:acacia_chest_boat: entity.minecraft.acacia_chest_boat",
+          "minecraft:allay: entity.minecraft.allay",
+          "minecraft:area_effect_cloud: entity.minecraft.area_effect_cloud",
+          "minecraft:armadillo: entity.minecraft.armadillo",
+          "minecraft:armor_stand: entity.minecraft.armor_stand",
+          "minecraft:arrow: entity.minecraft.arrow",
+          "minecraft:axolotl: entity.minecraft.axolotl"
+        ]
+      ]
+    },
+    "/summon|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/waypoint modify @s color |": {
+      "kind": "exact",
+      "value": [
+        26,
+        0,
+        [
+          "aqua",
+          "black",
+          "blue",
+          "dark_aqua",
+          "dark_blue",
+          "dark_gray",
+          "dark_green",
+          "dark_purple",
+          "dark_red",
+          "gold",
+          "gray",
+          "green",
+          "hex",
+          "light_purple",
+          "red",
+          "reset",
+          "white",
+          "yellow"
+        ],
+        []
+      ]
+    },
+    "/waypoint modify @s color|": {
+      "kind": "exact",
+      "value": null
+    }
+  },
+  "content_sha256": "94d02dffe3efec03535cdc4930928180189f7e5003a40e756674a5e7140fb198",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T00:09:44.073418+00:00",
+  "scenario_id": "complete_things",
+  "scenario_sha256": "2c02425ca10dda888b3d1989f083df631c9a1dd1dfe058a8210e73c3e99cac97",
+  "schema_version": 1
+}

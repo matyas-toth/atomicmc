@@ -838,6 +838,12 @@ fn dispatch_play_packet(
                 tenant.handle_tag_query(entity_id, t, None, Some(id));
             }
         }
+        play_sb::COMMAND_SUGGESTION => {
+            let mut r = PacketReader::new(payload);
+            if let (Ok(id), Ok(line)) = (r.read_varint(), r.read_str(32500)) {
+                tenant.handle_suggestions(entity_id, id, &line);
+            }
+        }
         play_sb::PADDLE_BOAT => {
             let mut r = PacketReader::new(payload);
             if let (Ok(a), Ok(b)) = (r.read_bool(), r.read_bool()) {

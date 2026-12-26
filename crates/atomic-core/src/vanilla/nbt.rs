@@ -252,6 +252,24 @@ pub fn to_snbt(tag: &Tag) -> String {
     out
 }
 
+/// `Tag.toString`: SNBT without any blanks, keys in order.
+pub fn compact(tag: &Tag) -> String {
+    let list = |l: Vec<String>, open: &str| format!("[{open}{}]", l.join(","));
+    match tag {
+        Tag::List(l) => list(l.iter().map(compact).collect(), ""),
+        Tag::ByteArray(a) => list(a.iter().map(|v| format!("{v}B")).collect(), "B;"),
+        Tag::IntArray(a) => list(a.iter().map(|v| v.to_string()).collect(), "I;"),
+        Tag::LongArray(a) => list(a.iter().map(|v| format!("{v}L")).collect(), "L;"),
+        Tag::Compound(c) => {
+            let mut l: Vec<(&String, String)> = c.0.iter().map(|(k, v)| (k, compact(v))).collect();
+            l.sort();
+            let name = |k: &str| if is_simple(k) { k.to_string() } else { quote_and_escape(k) };
+            format!("{{{}}}", l.iter().map(|(k, v)| format!("{}:{v}", name(k))).collect::<Vec<_>>().join(","))
+        }
+        t => pretty(t),
+    }
+}
+
 /// `TextComponentTagVisitor`: [`pretty`] with colours.
 pub fn pretty_text(tag: &Tag) -> atomic_protocol::text::Text {
     let mut out = Vec::new();

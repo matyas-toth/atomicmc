@@ -324,14 +324,6 @@ impl WorldMob {
         }
     }
 
-    /// What later members of a spawn group copy from the first.
-    pub fn clone_look(m: &WorldMob) -> WorldMob {
-        let mut c = WorldMob::new(0, m.uuid, m.entity_type_id, m.dimension, m.x, m.y, m.z);
-        c.color = m.color;
-        c.is_baby = m.is_baby;
-        c
-    }
-
     #[inline]
     pub fn ext_mut(&mut self) -> &mut MobExt {
         self.ext.get_or_insert_with(Default::default)

@@ -1,0 +1,106 @@
+{
+  "category": "births",
+  "checks": {
+    "evoker_joins": {
+      "eps": 0.0633,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "evoker_leader": {
+      "eps": 0.1175,
+      "kind": "tolerance",
+      "value": 0.05
+    },
+    "hoglin_baby": {
+      "eps": 0.1968,
+      "kind": "tolerance",
+      "value": 0.1938
+    },
+    "piglin_baby": {
+      "eps": 0.1946,
+      "kind": "tolerance",
+      "value": 0.1875
+    },
+    "piglin_boots": {
+      "eps": 0.1613,
+      "kind": "tolerance",
+      "value": 0.1125
+    },
+    "piglin_brute_axe": {
+      "eps": 0.0633,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "piglin_brute_helmet": {
+      "eps": 0.0633,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "piglin_crossbow": {
+      "eps": 0.2372,
+      "kind": "tolerance",
+      "value": 0.3812
+    },
+    "piglin_helmet": {
+      "eps": 0.1283,
+      "kind": "tolerance",
+      "value": 0.0625
+    },
+    "piglin_sword": {
+      "eps": 0.2415,
+      "kind": "tolerance",
+      "value": 0.4313
+    },
+    "pillager_banner": {
+      "eps": 0.1283,
+      "kind": "tolerance",
+      "value": 0.0625
+    },
+    "pillager_crossbow": {
+      "eps": 0.0633,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "pillager_joins": {
+      "eps": 0.0633,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "pillager_leader": {
+      "eps": 0.1283,
+      "kind": "tolerance",
+      "value": 0.0625
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "vindicator_axe": {
+      "eps": 0.0633,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "vindicator_enchanted": {
+      "eps": 0.1875,
+      "kind": "tolerance",
+      "value": 0.1688
+    },
+    "vindicator_leader": {
+      "eps": 0.1115,
+      "kind": "tolerance",
+      "value": 0.0437
+    },
+    "zoglin_baby": {
+      "eps": 0.1968,
+      "kind": "tolerance",
+      "value": 0.1938
+    }
+  },
+  "content_sha256": "7725ec65fb3f71eb14d9628e63ee0f01c99b31397be8989038e471ea921865db",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T00:04:17.211044+00:00",
+  "scenario_id": "birth_shares_1",
+  "scenario_sha256": "1b6776034f4d043b85dc4863f06b1f40b81aa0acd00613ea5de7508abee8f599",
+  "schema_version": 1
+}

@@ -179,7 +179,7 @@ impl TenantRuntime {
         };
         let args: Vec<&str> = toks.iter().skip(1).map(String::as_str).collect();
         // Commands of permission level 0; the rest does not exist for others than operators.
-        let open = matches!(root, "list" | "me" | "msg" | "tell" | "w" | "teammsg" | "tm" | "trigger" | "random");
+        let open = matches!(root, "list" | "me" | "msg" | "tell" | "w" | "teammsg" | "tm" | "trigger" | "random" | "help");
         if !open && !g.players.get(&src).is_some_and(|p| g.is_op(&p.username)) {
             return false;
         }

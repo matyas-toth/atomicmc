@@ -1,0 +1,171 @@
+{
+  "category": "births",
+  "checks": {
+    "axolotl_0": {
+      "eps": 0.2197,
+      "kind": "tolerance",
+      "value": 0.275
+    },
+    "axolotl_1": {
+      "eps": 0.2086,
+      "kind": "tolerance",
+      "value": 0.2313
+    },
+    "axolotl_2": {
+      "eps": 0.2049,
+      "kind": "tolerance",
+      "value": 0.2188
+    },
+    "axolotl_3": {
+      "eps": 0.2197,
+      "kind": "tolerance",
+      "value": 0.275
+    },
+    "axolotl_4": {
+      "eps": 0.0633,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "horse_baby": {
+      "eps": 0.0633,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "horse_color_0": {
+      "eps": 0.0898,
+      "kind": "tolerance",
+      "value": 0.025
+    },
+    "horse_color_1030": {
+      "eps": 0.105,
+      "kind": "tolerance",
+      "value": 0.0375
+    },
+    "horse_color_256": {
+      "eps": 0.0898,
+      "kind": "tolerance",
+      "value": 0.025
+    },
+    "horse_color_3": {
+      "eps": 0.0633,
+      "kind": "tolerance",
+      "value": 0.0063
+    },
+    "horse_jump": {
+      "eps": 0.0633,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "horse_speed": {
+      "eps": 0.0633,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "llama_color_0": {
+      "eps": 0.2183,
+      "kind": "tolerance",
+      "value": 0.2687
+    },
+    "llama_color_1": {
+      "eps": 0.1923,
+      "kind": "tolerance",
+      "value": 0.1812
+    },
+    "llama_color_2": {
+      "eps": 0.2103,
+      "kind": "tolerance",
+      "value": 0.2375
+    },
+    "llama_color_3": {
+      "eps": 0.2273,
+      "kind": "tolerance",
+      "value": 0.3125
+    },
+    "llama_strength_1": {
+      "eps": 0.2211,
+      "kind": "tolerance",
+      "value": 0.2812
+    },
+    "llama_strength_2": {
+      "eps": 0.2342,
+      "kind": "tolerance",
+      "value": 0.3563
+    },
+    "llama_strength_3": {
+      "eps": 0.2315,
+      "kind": "tolerance",
+      "value": 0.3375
+    },
+    "llama_strength_4": {
+      "eps": 0.0807,
+      "kind": "tolerance",
+      "value": 0.0187
+    },
+    "llama_strength_5": {
+      "eps": 0.0633,
+      "kind": "tolerance",
+      "value": 0.0063
+    },
+    "magma_cube_1": {
+      "eps": 0.2136,
+      "kind": "tolerance",
+      "value": 0.25
+    },
+    "magma_cube_2": {
+      "eps": 0.2224,
+      "kind": "tolerance",
+      "value": 0.2875
+    },
+    "magma_cube_4": {
+      "eps": 0.243,
+      "kind": "tolerance",
+      "value": 0.4625
+    },
+    "slime_1": {
+      "eps": 0.2067,
+      "kind": "tolerance",
+      "value": 0.225
+    },
+    "slime_2": {
+      "eps": 0.235,
+      "kind": "tolerance",
+      "value": 0.3625
+    },
+    "slime_4": {
+      "eps": 0.2402,
+      "kind": "tolerance",
+      "value": 0.4125
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "vex_chance": {
+      "eps": 0.0633,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "vex_sword": {
+      "eps": 0.0633,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "witch_joins": {
+      "eps": 0.0633,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "witch_leader": {
+      "eps": 0.0633,
+      "kind": "tolerance",
+      "value": 0.0
+    }
+  },
+  "content_sha256": "1ca6d412a24741f40cfa76209d22bba395fa8d81aaf8db785cb543e9ed81b79f",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T00:04:17.212125+00:00",
+  "scenario_id": "birth_shares_2",
+  "scenario_sha256": "8a7678e947f60f6602f3e1b117bdba8df4d25a25c2694bab7614742aee500b01",
+  "schema_version": 1
+}

@@ -213,6 +213,7 @@ class ScenarioContext:
             # Only accelerate tick rate AFTER freeze is confirmed so server never runs free at 200 TPS!
             start_r = len(self.bot.chat_log)
             self.bot.send_command("tick rate 200")
+            self.server.__dict__["fast"] = True
             self.bot.drain_until(
                 lambda c: any("tick.rate" in l.lower() or "200" in l for l in c.chat_log[start_r:]),
                 timeout=1.5,
@@ -346,6 +347,10 @@ class ScenarioContext:
             self.bot2.clear_capture()
         # Unfreeze cleanly during setup commands and wait for ack
         self.cmd_expect_chat("tick unfreeze", timeout=0.8)
+        if not self.scenario.use_tick_freeze and self.server.__dict__.get("fast"):
+            # Scenarios that step through frozen ticks speed them up.
+            self.cmd("tick rate 20", wait=0.04)
+            self.server.__dict__["fast"] = False
         self.cmd(f"difficulty {self.scenario.difficulty}", wait=0.04)
         touched = self.server.__dict__.setdefault("touched_rules", set())
         for b in (self.bot, self.bot2):

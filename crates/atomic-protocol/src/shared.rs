@@ -22,10 +22,37 @@ fn join_records() -> Vec<(u8, Vec<u8>)> {
     let mut r = &raw[..];
     while r.len() >= 5 {
         let n = u32::from_le_bytes([r[1], r[2], r[3], r[4]]) as usize;
-        out.push((r[0], r[5..5 + n].to_vec()));
+        let body = &r[5..5 + n];
+        out.push((r[0], if matches!(r[0], 4 | 5) { with_help(body) } else { body.to_vec() }));
         r = &r[5 + n..];
     }
     out
+}
+
+/// The command tree with `/help [<command>]`, which Bukkit replaces by its own.
+fn with_help(tree: &[u8]) -> Vec<u8> {
+    let mut r = crate::types::PacketReader::new(tree);
+    let mut head = || Some((r.read_varint().ok()?, r.read_u8().ok()?, r.read_varint().ok()?));
+    let Some((nodes, flags, children)) = head() else { return tree.to_vec() };
+    let mut w = crate::types::PacketWriter::new();
+    w.write_varint(nodes + 2);
+    w.write_u8(flags);
+    w.write_varint(children + 1);
+    w.write_varint(nodes);
+    let rest = r.pos;
+    // The index of the root closes the packet.
+    w.write_bytes(&tree[rest..tree.len() - 1]);
+    w.write_u8(5);
+    w.write_varint(1);
+    w.write_varint(nodes + 1);
+    w.write_str("help");
+    w.write_u8(6);
+    w.write_varint(0);
+    w.write_str("command");
+    w.write_varint(5);
+    w.write_varint(2);
+    w.write_varint(0);
+    w.into_bytes()
 }
 
 /// Body of the packet with the command tree of an operator or anyone else.
@@ -35,6 +62,11 @@ pub fn command_tree(op: bool) -> Vec<u8> {
 
 /// Id of an entry (without its namespace) in a registry the client is sent.
 pub fn registry_index(registry: &str, name: &str) -> Option<i32> {
+    registry_names(registry).iter().position(|n| n == name).map(|i| i as i32)
+}
+
+/// Every entry (without its namespace) of a registry the client is sent.
+pub fn registry_names(registry: &str) -> &'static [String] {
     static R: std::sync::OnceLock<std::collections::HashMap<String, Vec<String>>> = std::sync::OnceLock::new();
     let all = R.get_or_init(|| {
         let mut out = std::collections::HashMap::new();
@@ -54,7 +86,7 @@ pub fn registry_index(registry: &str, name: &str) -> Option<i32> {
         }
         out
     });
-    all.get(registry)?.iter().position(|n| n == name).map(|i| i as i32)
+    all.get(registry).map_or(&[], Vec::as_slice)
 }
 
 const REGISTRY_PACKETS_JSON: &str = include_str!("../data/registry_packets.json");

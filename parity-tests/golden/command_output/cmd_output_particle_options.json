@@ -1,0 +1,556 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "particle.invalidOptions(No key scale in MapLike[{}]; No key color in MapLike[{}])",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "00_particle dust": {
+      "kind": "exact",
+      "value": [
+        "particle.invalidOptions(No key scale in MapLike[{}]; No key color in MapLike[{}])"
+      ]
+    },
+    "01_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "particle.invalidOptions(No key scale in MapLike[{}]; No key color in MapLike[{}])",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "01_particle dust ~ ~ ~": {
+      "kind": "exact",
+      "value": [
+        "particle.invalidOptions(No key scale in MapLike[{}]; No key color in MapLike[{}])"
+      ]
+    },
+    "02_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "particle.invalidOptions(No key scale in MapLike[{color:[1.0f,0.0f,0.0f]}])",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "02_particle dust{color:[1f,0f,0f]}": {
+      "kind": "exact",
+      "value": [
+        "particle.invalidOptions(No key scale in MapLike[{color:[1.0f,0.0f,0.0f]}])"
+      ]
+    },
+    "03_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "particle.invalidOptions(No key color in MapLike[{scale:1.0f}])",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "03_particle dust{scale:1f}": {
+      "kind": "exact",
+      "value": [
+        "particle.invalidOptions(No key color in MapLike[{scale:1.0f}])"
+      ]
+    },
+    "04_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "particle.invalidOptions(Value must be within range [0.01;4.0]: 9.0)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "04_particle dust{color:[1f,0f,0f],scale:9f}": {
+      "kind": "exact",
+      "value": [
+        "particle.invalidOptions(Value must be within range [0.01;4.0]: 9.0)"
+      ]
+    },
+    "05_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "particle.invalidOptions(Failed to parse either. First: Not a number; Second: Input is not a list of 3 elements)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "05_particle dust{color:[1f,0f],scale:1f}": {
+      "kind": "exact",
+      "value": [
+        "particle.invalidOptions(Failed to parse either. First: Not a number; Second: Input is not a list of 3 elements)"
+      ]
+    },
+    "06_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "particle.invalidOptions(Failed to parse either. First: Not a number; Second: Not a list: \"red\")",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "06_particle dust{color:\"red\",scale:1f}": {
+      "kind": "exact",
+      "value": [
+        "particle.invalidOptions(Failed to parse either. First: Not a number; Second: Not a list: \"red\")"
+      ]
+    },
+    "07_particle dust{color:16711680,scale:1f}": {
+      "kind": "exact",
+      "value": [
+        "commands.particle.success(minecraft:dust)"
+      ]
+    },
+    "08_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "particle.invalidOptions(No key scale in MapLike[{}]; No key to_color in MapLike[{}]; No key from_color in MapLike[{}])",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "08_particle dust_color_transition": {
+      "kind": "exact",
+      "value": [
+        "particle.invalidOptions(No key scale in MapLike[{}]; No key to_color in MapLike[{}]; No key from_color in MapLike[{}])"
+      ]
+    },
+    "09_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "particle.invalidOptions(No key to_color in MapLike[{from_color:[1.0f,0.0f,0.0f],scale:1.0f}])",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "09_particle dust_color_transition{from_color:[1f,0f,0f],scale:1": {
+      "kind": "exact",
+      "value": [
+        "particle.invalidOptions(No key to_color in MapLike[{from_color:[1.0f,0.0f,0.0f],scale:1.0f}])"
+      ]
+    },
+    "10_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "particle.invalidOptions(No key block_state in MapLike[{}])",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "10_particle block": {
+      "kind": "exact",
+      "value": [
+        "particle.invalidOptions(No key block_state in MapLike[{}])"
+      ]
+    },
+    "11_particle block{block_state:\"minecraft:stone\"}": {
+      "kind": "exact",
+      "value": [
+        "commands.particle.success(minecraft:block)"
+      ]
+    },
+    "12_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "particle.invalidOptions(Failed to parse either. First: Not a map: \"minecraft:nonsense\"; Second: Unknown registry key in ResourceKey[minecraft:root / minecraft:block]: minecraft:nonsense)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "12_particle block{block_state:\"minecraft:nonsense\"}": {
+      "kind": "exact",
+      "value": [
+        "particle.invalidOptions(Failed to parse either. First: Not a map: \"minecraft:nonsense\"; Second: Unknown registry key in ResourceKey[minecraft:root / minecraft:block]: minecraft:nonsense)"
+      ]
+    },
+    "13_particle block{block_state:{Name:\"minecraft:stone\"}}": {
+      "kind": "exact",
+      "value": [
+        "commands.particle.success(minecraft:block)"
+      ]
+    },
+    "14_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "particle.invalidOptions(No key block_state in MapLike[{}])",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "14_particle block_marker": {
+      "kind": "exact",
+      "value": [
+        "particle.invalidOptions(No key block_state in MapLike[{}])"
+      ]
+    },
+    "15_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "particle.invalidOptions(No key block_state in MapLike[{}])",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "15_particle falling_dust": {
+      "kind": "exact",
+      "value": [
+        "particle.invalidOptions(No key block_state in MapLike[{}])"
+      ]
+    },
+    "16_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "particle.invalidOptions(No key block_state in MapLike[{}])",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "16_particle dust_pillar": {
+      "kind": "exact",
+      "value": [
+        "particle.invalidOptions(No key block_state in MapLike[{}])"
+      ]
+    },
+    "17_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "particle.invalidOptions(No key block_state in MapLike[{}])",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "17_particle block_crumble": {
+      "kind": "exact",
+      "value": [
+        "particle.invalidOptions(No key block_state in MapLike[{}])"
+      ]
+    },
+    "18_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "particle.invalidOptions(No key item in MapLike[{}])",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "18_particle item": {
+      "kind": "exact",
+      "value": [
+        "particle.invalidOptions(No key item in MapLike[{}])"
+      ]
+    },
+    "19_particle item{item:\"minecraft:stone\"}": {
+      "kind": "exact",
+      "value": [
+        "commands.particle.success(minecraft:item)"
+      ]
+    },
+    "20_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "particle.invalidOptions(Failed to parse either. First: Not a map: \"minecraft:nonsense\"; Second: Unknown registry key in ResourceKey[minecraft:root / minecraft:item]: minecraft:nonsense)",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "20_particle item{item:\"minecraft:nonsense\"}": {
+      "kind": "exact",
+      "value": [
+        "particle.invalidOptions(Failed to parse either. First: Not a map: \"minecraft:nonsense\"; Second: Unknown registry key in ResourceKey[minecraft:root / minecraft:item]: minecraft:nonsense)"
+      ]
+    },
+    "21_particle item{item:{id:\"minecraft:stone\"}}": {
+      "kind": "exact",
+      "value": [
+        "commands.particle.success(minecraft:item)"
+      ]
+    },
+    "22_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "particle.invalidOptions(No key color in MapLike[{}])",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "22_particle entity_effect": {
+      "kind": "exact",
+      "value": [
+        "particle.invalidOptions(No key color in MapLike[{}])"
+      ]
+    },
+    "23_particle entity_effect{color:[1f,0f,0f,1f]}": {
+      "kind": "exact",
+      "value": [
+        "commands.particle.success(minecraft:entity_effect)"
+      ]
+    },
+    "24_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "particle.invalidOptions(No key color in MapLike[{}])",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "24_particle tinted_leaves": {
+      "kind": "exact",
+      "value": [
+        "particle.invalidOptions(No key color in MapLike[{}])"
+      ]
+    },
+    "25_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "particle.invalidOptions(No key roll in MapLike[{}])",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "25_particle sculk_charge": {
+      "kind": "exact",
+      "value": [
+        "particle.invalidOptions(No key roll in MapLike[{}])"
+      ]
+    },
+    "26_particle sculk_charge{roll:1f}": {
+      "kind": "exact",
+      "value": [
+        "commands.particle.success(minecraft:sculk_charge)"
+      ]
+    },
+    "27_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "particle.invalidOptions(No key delay in MapLike[{}])",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "27_particle shriek": {
+      "kind": "exact",
+      "value": [
+        "particle.invalidOptions(No key delay in MapLike[{}])"
+      ]
+    },
+    "28_particle shriek{delay:5}": {
+      "kind": "exact",
+      "value": [
+        "commands.particle.success(minecraft:shriek)"
+      ]
+    },
+    "29_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "particle.invalidOptions(No key arrival_in_ticks in MapLike[{}]; No key destination in MapLike[{}])",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "29_particle vibration": {
+      "kind": "exact",
+      "value": [
+        "particle.invalidOptions(No key arrival_in_ticks in MapLike[{}]; No key destination in MapLike[{}])"
+      ]
+    },
+    "30_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "particle.invalidOptions(No key duration in MapLike[{}]; No key color in MapLike[{}]; No key target in MapLike[{}])",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "30_particle trail": {
+      "kind": "exact",
+      "value": [
+        "particle.invalidOptions(No key duration in MapLike[{}]; No key color in MapLike[{}]; No key target in MapLike[{}])"
+      ]
+    },
+    "31_particle flame{x:1}": {
+      "kind": "exact",
+      "value": [
+        "commands.particle.success(minecraft:flame)"
+      ]
+    },
+    "32_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "particle.notFound(minecraft:nonsense)\n...e nonsense{x:1}command.context.here",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "...e nonsense{x:1}command.context.here",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/particle nonsense{x:1}"
+              },
+              "color": "gray"
+            }
+          ],
+          [
+            "{x:1}",
+            {
+              "color": "red",
+              "underlined": 1
+            }
+          ],
+          [
+            "command.context.here",
+            {
+              "color": "red",
+              "italic": 1
+            }
+          ]
+        ]
+      ]
+    },
+    "32_particle nonsense{x:1}": {
+      "kind": "exact",
+      "value": [
+        "particle.notFound(minecraft:nonsense)\n...e nonsense{x:1}command.context.here"
+      ]
+    },
+    "33_particle dust{color:[1f,0f,0f],scale:1f} ~ ~1 ~ 0 0 0 0 1": {
+      "kind": "exact",
+      "value": [
+        "commands.particle.success(minecraft:dust)"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "bab5e31f7888aa86b375f55a7b87b0d348d9b48fda8cec7b5c48067ee6846bfe",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T00:04:17.198821+00:00",
+  "scenario_id": "cmd_output_particle_options",
+  "scenario_sha256": "bb8de2fa8d7d099e824d740cf2798723716d1f08624e9916c77a7218d94a4d1b",
+  "schema_version": 1
+}

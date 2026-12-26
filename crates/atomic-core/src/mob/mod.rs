@@ -4,6 +4,7 @@
 //! [`MobAi`] that is created when the mob first gets close to a player, so mobs in quiet parts of
 //! a world stay small.
 
+pub mod birth;
 pub mod brain;
 pub mod control;
 pub mod goals;

@@ -1,12 +1,12 @@
 //! `NaturalSpawner`: mobs appearing around players, animals coming with new chunks, and
 //! `finalizeSpawn` of what gets spawned.
 
+use super::birth::{self, Reason};
 use super::{index_of, Rng};
 use crate::mob_ai::{MobExtra, WorldMob};
 use crate::tenant::{TenantInner, TenantRuntime};
 use crate::vanilla::gamerules::rule;
 use atomic_data::{state_bits, MobCategory};
-use atomic_protocol::items::ItemStack;
 use atomic_protocol::packets::*;
 use atomic_protocol::types::BlockPos;
 use atomic_world::source::Live;
@@ -501,6 +501,9 @@ impl TenantRuntime {
                     }
                 }
             }
+            if now % 20 == 0 {
+                chunks.iter().for_each(|c| *g.inhabited.entry((dim, *c)).or_default() += 20);
+            }
             for (ci, cat) in CATEGORIES.iter().enumerate() {
                 let hostile = ci == 0;
                 let allowed = if hostile { g.settings.spawn_monsters && light.difficulty > 0 } else { g.settings.spawn_animals };
@@ -560,7 +563,7 @@ impl TenantRuntime {
             let mut entry: Option<Entry> = None;
             let mut n = (r.f32() * 4.0).ceil() as i32;
             let mut group = 0;
-            let mut leader: Option<WorldMob> = None;
+            let mut born = birth::Group::default();
             let mut i = 0;
             while i < n {
                 i += 1;
@@ -604,10 +607,14 @@ impl TenantRuntime {
                 if !free_of_liquid(w, &m) || !likes(w, &m, light) || !unobstructed(g, &m) {
                     continue;
                 }
-                finalize(&mut m, light.difficulty, leader.as_ref(), r);
-                leader.get_or_insert_with(|| WorldMob::clone_look(&m));
+                let b = g.birth_at(dim, at, Reason::Natural);
+                let jockey = birth::be_born(&mut m, &b, &mut born, r);
                 let kind = name(e.kind);
+                let id = m.entity_id;
                 self.add_mob(g, m);
+                if let Some(j) = jockey {
+                    self.bring(g, id, j, &b);
+                }
                 made += 1;
                 group += 1;
                 let max = match kind {
@@ -638,7 +645,7 @@ impl TenantRuntime {
         let base = w.base(c);
         let mut out = Vec::new();
         if animals && dim != Dimension::TheEnd && w.source.generator().is_some() {
-            self.chunk_animals(w, c, &light, &mut out);
+            self.chunk_animals(g, w, c, &light, &mut out);
         }
         if Live::misses() != missing {
             // Animals at the edge look at the next chunk, which has just been asked for.
@@ -656,24 +663,25 @@ impl TenantRuntime {
                 nbt.remove(k);
             }
             let Some(id) = self.load_entity_quietly(g, data::strip(&e.id), Uuid::new_v4(), dim, e.pos, &nbt) else { continue };
-            let biome = kind_at(g, dim, e.pos);
+            let b = g.birth_at(dim, e.pos, Reason::Structure);
             if let Some(m) = g.mobs.iter_mut().rev().find(|m| m.entity_id == id) {
                 m.ext_mut().persistence_required |= m.def().name != "shulker";
                 let mut r = Rng(m.uuid.as_u128() as u64);
-                finalize(m, light.difficulty, None, &mut r);
+                let data = crate::vanilla::villager::villager_mut(m).map(|v| (v.kind, v.profession));
+                let _ = birth::be_born(m, &b, &mut birth::Group::default(), &mut r);
                 if m.def().name == "villager" {
                     m.let_pick_up();
                 }
                 match (m.def().name, crate::vanilla::villager::villager_mut(m)) {
                     ("villager", Some(v)) => v.new_in_village = true,
-                    ("zombie_villager", Some(v)) if nbt.get("VillagerData").is_none() => v.kind = biome,
+                    ("zombie_villager", Some(v)) if nbt.get("VillagerData").is_some() => (v.kind, v.profession) = data.unwrap_or_default(),
                     _ => {}
                 }
             }
         }
     }
 
-    fn chunk_animals(&self, w: &TenantWorld, c: ChunkPos, light: &Light, out: &mut Vec<WorldMob>) {
+    fn chunk_animals(&self, g: &TenantInner, w: &TenantWorld, c: ChunkPos, light: &Light, out: &mut Vec<WorldMob>) {
         let (x0, z0) = (c.x * 16, c.z * 16);
         let b = w.biome(BlockPos::new(x0, w.dimension.max_y(), z0));
         let list = biome_mobs(b, 1);
@@ -689,7 +697,7 @@ impl TenantRuntime {
             let n = e.min + r.next_int(1 + e.max - e.min);
             let (mut x, mut z) = (x0 + r.next_int(16), z0 + r.next_int(16));
             let (sx, sz) = (x, z);
-            let mut leader: Option<WorldMob> = None;
+            let mut born = birth::Group::default();
             for _ in 0..n {
                 let mut done = false;
                 for _ in 0..4 {
@@ -713,8 +721,8 @@ impl TenantRuntime {
                         let mut m = WorldMob::new(self.alloc_entity_id(), Uuid::new_v4(), e.kind, w.dimension, at[0], at[1], at[2]);
                         m.yaw = r.next_f32() * 360.0;
                         if free_of_liquid(w, &m) {
-                            finalize(&mut m, light.difficulty, leader.as_ref(), &mut lr);
-                            leader.get_or_insert_with(|| WorldMob::clone_look(&m));
+                            let b = g.birth_at(w.dimension, at, Reason::ChunkGeneration);
+                            let _ = birth::be_born(&mut m, &b, &mut born, &mut lr);
                             out.push(m);
                             done = true;
                         }
@@ -826,103 +834,8 @@ fn mobs_at(w: &TenantWorld, cat: usize, p: BlockPos, r: &mut Rng) -> Option<Vec<
     Some(biome_mobs(b, cat).to_vec())
 }
 
-fn stack(item: &str) -> ItemStack {
-    ItemStack::new(atomic_data::item_id_by_name(item).unwrap_or(0) as i32, 1)
-}
-
 /// `VillagerType.byBiome` at a place.
 pub fn kind_at(g: &TenantInner, dim: Dimension, p: [f64; 3]) -> u8 {
     let p = BlockPos::new(p[0].floor() as i32, p[1].floor() as i32, p[2].floor() as i32);
     g.world_for(dim).map_or(2, |w| super::villagers::kind_of_biome(w.biome(p)))
-}
-
-/// `finalizeSpawn`: babies, sizes, colours and equipment. `like` is the first mob of the group.
-pub fn finalize(m: &mut WorldMob, difficulty: u8, like: Option<&WorldMob>, r: &mut Rng) {
-    let n = m.def().name;
-    // Attributes: a slightly random follow range
-    let g = 0.114_85 * (r.f64() - r.f64());
-    let _ = g;
-    let mut equip = [ItemStack::EMPTY; 6];
-    match n {
-        "slime" | "magma_cube" => {
-            let mut i = r.int(3);
-            if i < 2 && r.f32() < 0.5 * difficulty as f32 / 3.0 {
-                i += 1;
-            }
-            let size = 1u8 << i;
-            m.extra = MobExtra::Slime { size };
-            m.health = (size as f32).powi(2);
-        }
-        "sheep" => {
-            // SheepColorSpawnRules of temperate biomes
-            m.color = match r.int(100) {
-                0..=4 => 15,
-                5..=9 => 7,
-                10..=14 => 8,
-                15..=17 => 12,
-                _ => {
-                    if r.int(500) == 0 { 6 } else { 0 }
-                }
-            };
-        }
-        "skeleton" | "stray" | "bogged" => equip[0] = stack("bow"),
-        "wither_skeleton" => equip[0] = stack("stone_sword"),
-        "pillager" => equip[0] = stack("crossbow"),
-        "vindicator" => equip[0] = stack("iron_axe"),
-        "illusioner" => equip[0] = stack("bow"),
-        "zombified_piglin" => equip[0] = stack("golden_sword"),
-        "piglin" => equip[0] = stack(if r.f32() < 0.5 { "crossbow" } else { "golden_sword" }),
-        "piglin_brute" => equip[0] = stack("golden_axe"),
-        "vex" => equip[0] = stack("iron_sword"),
-        "drowned" => {
-            if r.f32() > 0.9 {
-                equip[0] = stack(if r.int(16) < 10 { "trident" } else { "fishing_rod" });
-            } else if r.f32() < 0.03 {
-                equip[1] = stack("nautilus_shell");
-            }
-        }
-        "zombie" | "zombie_villager" | "husk" => {
-            if r.f32() < if difficulty == 3 { 0.05 } else { 0.01 } {
-                equip[0] = stack(if r.int(3) == 0 { "iron_sword" } else { "iron_shovel" });
-            }
-        }
-        _ => {}
-    }
-    if matches!(n, "zombie" | "zombie_villager" | "husk" | "drowned" | "zombified_piglin") {
-        m.is_baby = r.f32() < 0.05;
-    } else if matches!(m.def().category, MobCategory::Creature) && n != "wandering_trader" && !matches!(n, "strider") {
-        // AgeableMobGroupData: 5% babies, never the first
-        if like.is_some() && r.f32() <= 0.05 {
-            m.age = -24000;
-            m.is_baby = true;
-        }
-    }
-    // populateDefaultEquipmentSlots
-    if matches!(n, "zombie" | "zombie_villager" | "husk" | "skeleton" | "stray" | "bogged" | "wither_skeleton") && n != "wither_skeleton" {
-        let special = if difficulty == 3 { 0.6 } else { 0.3 };
-        if r.f32() < 0.15 * special {
-            let mut tier = r.int(2);
-            for _ in 0..3 {
-                if r.f32() < 0.095 {
-                    tier += 1;
-                }
-            }
-            let stop = if difficulty == 3 { 0.1 } else { 0.25 };
-            let mat = ["leather", "golden", "chainmail", "iron", "diamond"][tier.clamp(0, 4) as usize];
-            for (k, part) in ["helmet", "chestplate", "leggings", "boots"].iter().enumerate() {
-                if k > 0 && r.f32() < stop {
-                    break;
-                }
-                equip[5 - k] = stack(&format!("{mat}_{part}"));
-            }
-        }
-    }
-    if equip.iter().any(|e| !e.is_empty()) {
-        let mut all = [ItemStack::EMPTY; 8];
-        all[..6].copy_from_slice(&equip);
-        m.equipment = Some(Box::new(all));
-    }
-    if n == "chicken" {
-        m.egg_time = 6000 + r.int(6000);
-    }
 }

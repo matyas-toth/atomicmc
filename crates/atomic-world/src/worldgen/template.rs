@@ -403,6 +403,11 @@ fn index() -> &'static FxHashMap<&'static str, &'static [u8]> {
     INDEX.get_or_init(|| data::unpack(TEMPLATES).into_iter().collect())
 }
 
+/// `StructureTemplateManager.listTemplates`
+pub fn names() -> impl Iterator<Item = &'static str> {
+    index().keys().copied()
+}
+
 /// Template by name, if there is one.
 pub fn find(name: &str) -> Option<Arc<Template>> {
     index().contains_key(name).then(|| template(name))

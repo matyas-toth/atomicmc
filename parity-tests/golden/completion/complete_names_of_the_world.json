@@ -1,0 +1,1485 @@
+{
+  "category": "completion",
+  "checks": {
+    "/bossbar get |": {
+      "kind": "exact",
+      "value": [
+        13,
+        0,
+        [
+          "foo:two",
+          "minecraft:one"
+        ],
+        []
+      ]
+    },
+    "/bossbar get|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/bossbar set f |": {
+      "kind": "exact",
+      "value": [
+        15,
+        0,
+        [
+          "color",
+          "max",
+          "name",
+          "players",
+          "style",
+          "value",
+          "visible"
+        ],
+        []
+      ]
+    },
+    "/bossbar set f|": {
+      "kind": "exact",
+      "value": [
+        13,
+        1,
+        [
+          "foo:two"
+        ],
+        []
+      ]
+    },
+    "/bossbar set one color |": {
+      "kind": "exact",
+      "value": [
+        23,
+        0,
+        [
+          "blue",
+          "green",
+          "pink",
+          "purple",
+          "red",
+          "white",
+          "yellow"
+        ],
+        []
+      ]
+    },
+    "/bossbar set one color|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/bossbar set one |": {
+      "kind": "exact",
+      "value": [
+        17,
+        0,
+        [
+          "color",
+          "max",
+          "name",
+          "players",
+          "style",
+          "value",
+          "visible"
+        ],
+        []
+      ]
+    },
+    "/bossbar set one|": {
+      "kind": "exact",
+      "value": [
+        13,
+        3,
+        [
+          "minecraft:one"
+        ],
+        []
+      ]
+    },
+    "/bossbar set |": {
+      "kind": "exact",
+      "value": [
+        13,
+        0,
+        [
+          "foo:two",
+          "minecraft:one"
+        ],
+        []
+      ]
+    },
+    "/bossbar set|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/data get entity @s |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/data get entity @s|": {
+      "kind": "exact",
+      "value": [
+        19,
+        0,
+        [
+          "["
+        ],
+        []
+      ]
+    },
+    "/data get storage a |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/data get storage a|": {
+      "kind": "exact",
+      "value": [
+        18,
+        1,
+        [
+          "a:b"
+        ],
+        []
+      ]
+    },
+    "/data get storage m |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/data get storage m|": {
+      "kind": "exact",
+      "value": [
+        18,
+        1,
+        [
+          "minecraft:mine"
+        ],
+        []
+      ]
+    },
+    "/data get |": {
+      "kind": "exact",
+      "value": [
+        10,
+        0,
+        [
+          "block",
+          "entity",
+          "storage"
+        ],
+        []
+      ]
+    },
+    "/data get|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/data modify storage mine x set from storage m |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/data modify storage mine x set from storage m|": {
+      "kind": "exact",
+      "value": [
+        45,
+        1,
+        [
+          "minecraft:mine"
+        ],
+        []
+      ]
+    },
+    "/data modify storage mine x set from |": {
+      "kind": "exact",
+      "value": [
+        37,
+        0,
+        [
+          "block",
+          "entity",
+          "storage"
+        ],
+        []
+      ]
+    },
+    "/data modify storage mine x set from|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/datapack disable \"f |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/datapack disable \"f|": {
+      "kind": "exact",
+      "value": [
+        18,
+        2,
+        [
+          "\"file/bukkit\""
+        ],
+        []
+      ]
+    },
+    "/datapack disable v |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/datapack disable v|": {
+      "kind": "exact",
+      "value": [
+        18,
+        1,
+        [
+          "vanilla"
+        ],
+        []
+      ]
+    },
+    "/datapack disable |": {
+      "kind": "exact",
+      "value": [
+        18,
+        0,
+        [
+          "\"file/bukkit\"",
+          "paper",
+          "vanilla"
+        ],
+        []
+      ]
+    },
+    "/datapack disable|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/datapack enable |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/datapack enable|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/function # |": {
+      "kind": "exact",
+      "value": [
+        12,
+        0,
+        [
+          "with"
+        ],
+        []
+      ]
+    },
+    "/function #|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/function |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/function|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/gamerule keep |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/gamerule keepInventory f |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/gamerule keepInventory f|": {
+      "kind": "exact",
+      "value": [
+        24,
+        1,
+        [
+          "false"
+        ],
+        []
+      ]
+    },
+    "/gamerule keepInventory |": {
+      "kind": "exact",
+      "value": [
+        24,
+        0,
+        [
+          "false",
+          "true"
+        ],
+        []
+      ]
+    },
+    "/gamerule keepInventory|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/gamerule keep|": {
+      "kind": "exact",
+      "value": [
+        10,
+        4,
+        [
+          "keepInventory"
+        ],
+        []
+      ]
+    },
+    "/gamerule |": {
+      "kind": "exact",
+      "value": [
+        10,
+        0,
+        [
+          "allowFireTicksAwayFromPlayer",
+          "announceAdvancements",
+          "blockExplosionDropDecay",
+          "commandBlockOutput",
+          "commandModificationBlockLimit",
+          "disableElytraMovementCheck",
+          "disablePlayerMovementCheck",
+          "disableRaids",
+          "... 55 23e93b385ba2",
+          "tntExplodes",
+          "tntExplosionDropDecay",
+          "universalAnger",
+          "waterSourceConversion"
+        ],
+        []
+      ]
+    },
+    "/gamerule|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/list |": {
+      "kind": "exact",
+      "value": [
+        6,
+        0,
+        [
+          "uuids"
+        ],
+        []
+      ]
+    },
+    "/list|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/random reset my |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/random reset my|": {
+      "kind": "exact",
+      "value": [
+        14,
+        2,
+        [
+          "my:sequence"
+        ],
+        []
+      ]
+    },
+    "/random reset |": {
+      "kind": "exact",
+      "value": [
+        14,
+        0,
+        [
+          "*",
+          "my:sequence"
+        ],
+        []
+      ]
+    },
+    "/random reset|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/random value 1..5 |": {
+      "kind": "exact",
+      "value": [
+        19,
+        0,
+        [
+          "my:sequence"
+        ],
+        []
+      ]
+    },
+    "/random value 1..5|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/return |": {
+      "kind": "exact",
+      "value": [
+        8,
+        0,
+        [
+          "fail",
+          "run"
+        ],
+        []
+      ]
+    },
+    "/return|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/ride @s |": {
+      "kind": "exact",
+      "value": [
+        9,
+        0,
+        [
+          "dismount",
+          "mount"
+        ],
+        []
+      ]
+    },
+    "/ride @s|": {
+      "kind": "exact",
+      "value": [
+        8,
+        0,
+        [
+          "["
+        ],
+        []
+      ]
+    },
+    "/schedule clear |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/schedule clear|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/schedule function |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/schedule function|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/scoreboard objectives add x d |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/scoreboard objectives add x d|": {
+      "kind": "exact",
+      "value": [
+        29,
+        1,
+        [
+          "deathCount",
+          "dummy",
+          "killedByTeam.dark_aqua",
+          "killedByTeam.dark_blue",
+          "killedByTeam.dark_gray",
+          "killedByTeam.dark_green",
+          "killedByTeam.dark_purple",
+          "killedByTeam.dark_red",
+          "... 1000 acf1afefdeda",
+          "minecraft.dropped:minecraft.iron_leggings",
+          "minecraft.dropped:minecraft.iron_nugget",
+          "minecraft.dropped:minecraft.iron_ore",
+          "minecraft.dropped:minecraft.iron_pickaxe"
+        ],
+        []
+      ]
+    },
+    "/scoreboard objectives add x minecraft.custom:minecraft.ju |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/scoreboard objectives add x minecraft.custom:minecraft.ju|": {
+      "kind": "exact",
+      "value": [
+        29,
+        29,
+        [
+          "minecraft.custom:minecraft.jump"
+        ],
+        []
+      ]
+    },
+    "/scoreboard objectives add x teamkill |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/scoreboard objectives add x teamkill|": {
+      "kind": "exact",
+      "value": [
+        29,
+        8,
+        [
+          "teamkill.aqua",
+          "teamkill.black",
+          "teamkill.blue",
+          "teamkill.dark_aqua",
+          "teamkill.dark_blue",
+          "teamkill.dark_gray",
+          "teamkill.dark_green",
+          "teamkill.dark_purple",
+          "teamkill.dark_red",
+          "teamkill.gold",
+          "teamkill.gray",
+          "teamkill.green",
+          "teamkill.light_purple",
+          "teamkill.red",
+          "teamkill.white",
+          "teamkill.yellow"
+        ],
+        []
+      ]
+    },
+    "/scoreboard objectives add x |": {
+      "kind": "exact",
+      "value": [
+        29,
+        0,
+        [
+          "air",
+          "armor",
+          "deathCount",
+          "dummy",
+          "food",
+          "health",
+          "killedByTeam.aqua",
+          "killedByTeam.black",
+          "... 1000 8d0fd5c5a5f6",
+          "minecraft.broken:minecraft.polished_diorite_stairs",
+          "minecraft.broken:minecraft.polished_granite",
+          "minecraft.broken:minecraft.polished_granite_slab",
+          "minecraft.broken:minecraft.polished_granite_stairs"
+        ],
+        []
+      ]
+    },
+    "/scoreboard objectives add x|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/scoreboard objectives modify kills numberformat |": {
+      "kind": "exact",
+      "value": [
+        49,
+        0,
+        [
+          "blank",
+          "fixed",
+          "styled"
+        ],
+        []
+      ]
+    },
+    "/scoreboard objectives modify kills numberformat|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/scoreboard objectives modify kills rendertype |": {
+      "kind": "exact",
+      "value": [
+        47,
+        0,
+        [
+          "hearts",
+          "integer"
+        ],
+        []
+      ]
+    },
+    "/scoreboard objectives modify kills rendertype|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/scoreboard objectives modify kills |": {
+      "kind": "exact",
+      "value": [
+        36,
+        0,
+        [
+          "displayautoupdate",
+          "displayname",
+          "numberformat",
+          "rendertype"
+        ],
+        []
+      ]
+    },
+    "/scoreboard objectives modify kills|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/scoreboard objectives setdisplay sidebar.team. |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/scoreboard objectives setdisplay sidebar.team.|": {
+      "kind": "exact",
+      "value": [
+        34,
+        13,
+        [
+          "sidebar.team.aqua",
+          "sidebar.team.black",
+          "sidebar.team.blue",
+          "sidebar.team.dark_aqua",
+          "sidebar.team.dark_blue",
+          "sidebar.team.dark_gray",
+          "sidebar.team.dark_green",
+          "sidebar.team.dark_purple",
+          "sidebar.team.dark_red",
+          "sidebar.team.gold",
+          "sidebar.team.gray",
+          "sidebar.team.green",
+          "sidebar.team.light_purple",
+          "sidebar.team.red",
+          "sidebar.team.white",
+          "sidebar.team.yellow"
+        ],
+        []
+      ]
+    },
+    "/scoreboard objectives setdisplay |": {
+      "kind": "exact",
+      "value": [
+        34,
+        0,
+        [
+          "below_name",
+          "list",
+          "sidebar",
+          "sidebar.team.aqua",
+          "sidebar.team.black",
+          "sidebar.team.blue",
+          "sidebar.team.dark_aqua",
+          "sidebar.team.dark_blue",
+          "sidebar.team.dark_gray",
+          "sidebar.team.dark_green",
+          "sidebar.team.dark_purple",
+          "sidebar.team.dark_red",
+          "sidebar.team.gold",
+          "sidebar.team.gray",
+          "sidebar.team.green",
+          "sidebar.team.light_purple",
+          "sidebar.team.red",
+          "sidebar.team.white",
+          "sidebar.team.yellow"
+        ],
+        []
+      ]
+    },
+    "/scoreboard objectives setdisplay|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/scoreboard players enable @s |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/scoreboard players enable @s|": {
+      "kind": "exact",
+      "value": [
+        29,
+        0,
+        [
+          "["
+        ],
+        []
+      ]
+    },
+    "/scoreboard players enable Fake |": {
+      "kind": "exact",
+      "value": [
+        32,
+        0,
+        [
+          "go"
+        ],
+        []
+      ]
+    },
+    "/scoreboard players enable Fake|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/scoreboard players operation @s kills + |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/scoreboard players operation @s kills += @s |": {
+      "kind": "exact",
+      "value": [
+        45,
+        0,
+        [
+          "Alpha",
+          "go",
+          "kills",
+          "minecraft.custom"
+        ],
+        []
+      ]
+    },
+    "/scoreboard players operation @s kills += @s|": {
+      "kind": "exact",
+      "value": [
+        44,
+        0,
+        [
+          "["
+        ],
+        []
+      ]
+    },
+    "/scoreboard players operation @s kills +|": {
+      "kind": "exact",
+      "value": [
+        39,
+        1,
+        [
+          "+="
+        ],
+        []
+      ]
+    },
+    "/scoreboard players operation @s kills |": {
+      "kind": "exact",
+      "value": [
+        39,
+        0,
+        [
+          "%=",
+          "*=",
+          "+=",
+          "-=",
+          "/=",
+          "<",
+          "=",
+          ">",
+          "><"
+        ],
+        []
+      ]
+    },
+    "/scoreboard players operation @s kills|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/scoreboard players set # |": {
+      "kind": "exact",
+      "value": [
+        26,
+        0,
+        [
+          "Alpha",
+          "go",
+          "kills",
+          "minecraft.custom"
+        ],
+        []
+      ]
+    },
+    "/scoreboard players set #|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/scoreboard players set * k |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/scoreboard players set * k|": {
+      "kind": "exact",
+      "value": [
+        26,
+        1,
+        [
+          "kills"
+        ],
+        []
+      ]
+    },
+    "/scoreboard players set * |": {
+      "kind": "exact",
+      "value": [
+        26,
+        0,
+        [
+          "Alpha",
+          "go",
+          "kills",
+          "minecraft.custom"
+        ],
+        []
+      ]
+    },
+    "/scoreboard players set *|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/scoreboard players set @s a |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/scoreboard players set @s a|": {
+      "kind": "exact",
+      "value": [
+        27,
+        1,
+        [
+          "Alpha"
+        ],
+        []
+      ]
+    },
+    "/scoreboard players set @s c |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/scoreboard players set @s c|": {
+      "kind": "exact",
+      "value": [
+        27,
+        1,
+        [
+          "minecraft.custom"
+        ],
+        []
+      ]
+    },
+    "/scoreboard players set @s k |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/scoreboard players set @s k|": {
+      "kind": "exact",
+      "value": [
+        27,
+        1,
+        [
+          "kills"
+        ],
+        []
+      ]
+    },
+    "/scoreboard players set @s |": {
+      "kind": "exact",
+      "value": [
+        27,
+        0,
+        [
+          "Alpha",
+          "go",
+          "kills",
+          "minecraft.custom"
+        ],
+        []
+      ]
+    },
+    "/scoreboard players set @s|": {
+      "kind": "exact",
+      "value": [
+        26,
+        0,
+        [
+          "["
+        ],
+        []
+      ]
+    },
+    "/scoreboard players set F |": {
+      "kind": "exact",
+      "value": [
+        26,
+        0,
+        [
+          "Alpha",
+          "go",
+          "kills",
+          "minecraft.custom"
+        ],
+        []
+      ]
+    },
+    "/scoreboard players set F|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/scoreboard players set |": {
+      "kind": "exact",
+      "value": [
+        24,
+        0,
+        [
+          "@a",
+          "@e",
+          "@n",
+          "@p",
+          "@r",
+          "@s",
+          "OracleA"
+        ],
+        [
+          "@a: argument.entity.selector.allPlayers",
+          "@e: argument.entity.selector.allEntities",
+          "@n: argument.entity.selector.nearestEntity",
+          "@p: argument.entity.selector.nearestPlayer",
+          "@r: argument.entity.selector.randomPlayer",
+          "@s: argument.entity.selector.self"
+        ]
+      ]
+    },
+    "/scoreboard players set|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/scoreboard players |": {
+      "kind": "exact",
+      "value": [
+        20,
+        0,
+        [
+          "add",
+          "display",
+          "enable",
+          "get",
+          "list",
+          "operation",
+          "remove",
+          "reset",
+          "set"
+        ],
+        []
+      ]
+    },
+    "/scoreboard players|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/setworldspawn ~ ~ ~ |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/setworldspawn ~ ~ ~|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/stop |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/stop|": {
+      "kind": "exact",
+      "value": [
+        1,
+        4,
+        [
+          "stopsound"
+        ],
+        []
+      ]
+    },
+    "/tag @s add |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/tag @s add|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/tag @s remove f |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/tag @s remove f|": {
+      "kind": "exact",
+      "value": [
+        15,
+        1,
+        [
+          "first"
+        ],
+        []
+      ]
+    },
+    "/tag @s remove |": {
+      "kind": "exact",
+      "value": [
+        15,
+        0,
+        [
+          "first",
+          "second"
+        ],
+        []
+      ]
+    },
+    "/tag @s remove|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/tag @s |": {
+      "kind": "exact",
+      "value": [
+        8,
+        0,
+        [
+          "add",
+          "list",
+          "remove"
+        ],
+        []
+      ]
+    },
+    "/tag @s|": {
+      "kind": "exact",
+      "value": [
+        7,
+        0,
+        [
+          "["
+        ],
+        []
+      ]
+    },
+    "/team join r |": {
+      "kind": "exact",
+      "value": [
+        13,
+        0,
+        [
+          "@a",
+          "@e",
+          "@n",
+          "@p",
+          "@r",
+          "@s",
+          "OracleA"
+        ],
+        [
+          "@a: argument.entity.selector.allPlayers",
+          "@e: argument.entity.selector.allEntities",
+          "@n: argument.entity.selector.nearestEntity",
+          "@p: argument.entity.selector.nearestPlayer",
+          "@r: argument.entity.selector.randomPlayer",
+          "@s: argument.entity.selector.self"
+        ]
+      ]
+    },
+    "/team join red |": {
+      "kind": "exact",
+      "value": [
+        15,
+        0,
+        [
+          "@a",
+          "@e",
+          "@n",
+          "@p",
+          "@r",
+          "@s",
+          "OracleA"
+        ],
+        [
+          "@a: argument.entity.selector.allPlayers",
+          "@e: argument.entity.selector.allEntities",
+          "@n: argument.entity.selector.nearestEntity",
+          "@p: argument.entity.selector.nearestPlayer",
+          "@r: argument.entity.selector.randomPlayer",
+          "@s: argument.entity.selector.self"
+        ]
+      ]
+    },
+    "/team join red|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/team join r|": {
+      "kind": "exact",
+      "value": [
+        11,
+        1,
+        [
+          "red"
+        ],
+        []
+      ]
+    },
+    "/team join |": {
+      "kind": "exact",
+      "value": [
+        11,
+        0,
+        [
+          "bLue",
+          "green_team",
+          "red"
+        ],
+        []
+      ]
+    },
+    "/team join|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/team leave |": {
+      "kind": "exact",
+      "value": [
+        12,
+        0,
+        [
+          "@a",
+          "@e",
+          "@n",
+          "@p",
+          "@r",
+          "@s",
+          "OracleA"
+        ],
+        [
+          "@a: argument.entity.selector.allPlayers",
+          "@e: argument.entity.selector.allEntities",
+          "@n: argument.entity.selector.nearestEntity",
+          "@p: argument.entity.selector.nearestPlayer",
+          "@r: argument.entity.selector.randomPlayer",
+          "@s: argument.entity.selector.self"
+        ]
+      ]
+    },
+    "/team leave|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/team modify red collisionRule |": {
+      "kind": "exact",
+      "value": [
+        31,
+        0,
+        [
+          "always",
+          "never",
+          "pushOtherTeams",
+          "pushOwnTeam"
+        ],
+        []
+      ]
+    },
+    "/team modify red collisionRule|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/team modify red color d |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/team modify red color d|": {
+      "kind": "exact",
+      "value": [
+        23,
+        1,
+        [
+          "dark_aqua",
+          "dark_blue",
+          "dark_gray",
+          "dark_green",
+          "dark_purple",
+          "dark_red"
+        ],
+        []
+      ]
+    },
+    "/team modify red color |": {
+      "kind": "exact",
+      "value": [
+        23,
+        0,
+        [
+          "aqua",
+          "black",
+          "blue",
+          "dark_aqua",
+          "dark_blue",
+          "dark_gray",
+          "dark_green",
+          "dark_purple",
+          "dark_red",
+          "gold",
+          "gray",
+          "green",
+          "light_purple",
+          "red",
+          "reset",
+          "white",
+          "yellow"
+        ],
+        []
+      ]
+    },
+    "/team modify red color|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/team modify red friendlyFire |": {
+      "kind": "exact",
+      "value": [
+        30,
+        0,
+        [
+          "false",
+          "true"
+        ],
+        []
+      ]
+    },
+    "/team modify red friendlyFire|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/team modify red |": {
+      "kind": "exact",
+      "value": [
+        17,
+        0,
+        [
+          "collisionRule",
+          "color",
+          "deathMessageVisibility",
+          "displayName",
+          "friendlyFire",
+          "nametagVisibility",
+          "prefix",
+          "seeFriendlyInvisibles",
+          "suffix"
+        ],
+        []
+      ]
+    },
+    "/team modify red|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/tick rate 2 |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/tick rate 2|": {
+      "kind": "exact",
+      "value": [
+        11,
+        1,
+        [
+          "20"
+        ],
+        []
+      ]
+    },
+    "/tick rate |": {
+      "kind": "exact",
+      "value": [
+        11,
+        0,
+        [
+          "20"
+        ],
+        []
+      ]
+    },
+    "/tick rate|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/tick sprint |": {
+      "kind": "exact",
+      "value": [
+        13,
+        0,
+        [
+          "1d",
+          "3d",
+          "60s",
+          "stop"
+        ],
+        []
+      ]
+    },
+    "/tick sprint|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/tick step 5 |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/tick step 5|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/tick step |": {
+      "kind": "exact",
+      "value": [
+        11,
+        0,
+        [
+          "1s",
+          "1t",
+          "stop"
+        ],
+        []
+      ]
+    },
+    "/tick step|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/tick |": {
+      "kind": "exact",
+      "value": [
+        6,
+        0,
+        [
+          "freeze",
+          "query",
+          "rate",
+          "sprint",
+          "step",
+          "unfreeze"
+        ],
+        []
+      ]
+    },
+    "/tick|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/title @s times 5 5 |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/title @s times 5 5|": {
+      "kind": "exact",
+      "value": [
+        19,
+        0,
+        [
+          "d",
+          "s",
+          "t"
+        ],
+        []
+      ]
+    },
+    "/title @s times 5 |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/title @s times 5|": {
+      "kind": "exact",
+      "value": [
+        17,
+        0,
+        [
+          "d",
+          "s",
+          "t"
+        ],
+        []
+      ]
+    },
+    "/title @s title |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/title @s title|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/trigger g |": {
+      "kind": "exact",
+      "value": [
+        11,
+        0,
+        [
+          "add",
+          "set"
+        ],
+        []
+      ]
+    },
+    "/trigger go |": {
+      "kind": "exact",
+      "value": [
+        12,
+        0,
+        [
+          "add",
+          "set"
+        ],
+        []
+      ]
+    },
+    "/trigger go|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/trigger g|": {
+      "kind": "exact",
+      "value": [
+        9,
+        1,
+        [
+          "go"
+        ],
+        []
+      ]
+    },
+    "/trigger |": {
+      "kind": "exact",
+      "value": [
+        9,
+        0,
+        [
+          "go"
+        ],
+        []
+      ]
+    },
+    "/trigger|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/worldborder damage |": {
+      "kind": "exact",
+      "value": [
+        20,
+        0,
+        [
+          "amount",
+          "buffer"
+        ],
+        []
+      ]
+    },
+    "/worldborder damage|": {
+      "kind": "exact",
+      "value": null
+    }
+  },
+  "content_sha256": "4111cb2381bd07a204b637e332ed0dd19eebe9790a4463b26378b6f097ac6151",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T00:09:44.076416+00:00",
+  "scenario_id": "complete_names_of_the_world",
+  "scenario_sha256": "7a6dcab8b422c02b58a013ccd279f50e4f4e567c02bcda8c966152a719c0d553",
+  "schema_version": 1
+}

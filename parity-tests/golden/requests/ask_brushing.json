@@ -126,8 +126,8 @@
   "content_sha256": "f9adad6659dc03ea93f10c6e370083a1e487bdeedb1d8cab71f76679fe78a714",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T23:24:38.359247+00:00",
+  "recorded_at": "2026-12-25T23:47:07.827833+00:00",
   "scenario_id": "ask_brushing",
-  "scenario_sha256": "e5a67cfeafb0d870d5dd17efb8f9a35a0aa67ec00870e68f12757cdaccd62a15",
+  "scenario_sha256": "80b57d8e82cf6cbf3d4b3ebcf99077b653a34f1bf9ac1182bb06d32d055097cb",
   "schema_version": 1
 }

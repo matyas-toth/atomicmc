@@ -70,6 +70,11 @@ pub fn sound_event_id(name: &str) -> Option<i32> {
         .copied()
 }
 
+/// `BuiltInRegistries.SOUND_EVENT`
+pub fn sound_event_names() -> impl Iterator<Item = &'static str> {
+    include_str!("generated/sound_events.txt").lines()
+}
+
 /// Id of a jukebox song (registry entries in file order, as synced to clients).
 pub fn jukebox_song_id(name: &str) -> Option<i32> {
     const SONGS: [&str; 21] = [

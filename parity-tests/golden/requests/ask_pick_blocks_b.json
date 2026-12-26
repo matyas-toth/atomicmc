@@ -228,8 +228,8 @@
   "content_sha256": "8527882146d181239b6e475f53a49851b3694213fbe0b3adc5f9fe21a4ffdb22",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T23:19:37.421482+00:00",
+  "recorded_at": "2026-12-25T23:47:07.820846+00:00",
   "scenario_id": "ask_pick_blocks_b",
-  "scenario_sha256": "76f907dd2e2b253a50d03e2029368d6066464206e3d333fb08e058241d3056dc",
+  "scenario_sha256": "c1131502cb66c47b93744d0a4d9b00d0cfddb6b88e544a335bfcc6e4983dc87d",
   "schema_version": 1
 }

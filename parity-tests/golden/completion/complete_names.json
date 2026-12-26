@@ -1,0 +1,651 @@
+{
+  "category": "completion",
+  "checks": {
+    "/ |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/difficulty |": {
+      "kind": "exact",
+      "value": [
+        12,
+        0,
+        [
+          "easy",
+          "hard",
+          "normal",
+          "peaceful"
+        ],
+        []
+      ]
+    },
+    "/difficulty|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/execute a |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/execute as @s at @s run g |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/execute as @s at @s run g|": {
+      "kind": "exact",
+      "value": [
+        25,
+        1,
+        [
+          "gamemode",
+          "gamerule",
+          "give"
+        ],
+        []
+      ]
+    },
+    "/execute as @s at @s run |": {
+      "kind": "exact",
+      "value": [
+        25,
+        0,
+        [
+          "advancement",
+          "attribute",
+          "ban",
+          "ban-ip",
+          "banlist",
+          "bossbar",
+          "clear",
+          "clone",
+          "... 160 223a4e32cde5",
+          "weather",
+          "whitelist",
+          "worldborder",
+          "xp"
+        ],
+        []
+      ]
+    },
+    "/execute as @s at @s run|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/execute a|": {
+      "kind": "exact",
+      "value": [
+        9,
+        1,
+        [
+          "align",
+          "anchored",
+          "as",
+          "at"
+        ],
+        []
+      ]
+    },
+    "/execute if e |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/execute if e|": {
+      "kind": "exact",
+      "value": [
+        12,
+        1,
+        [
+          "entity"
+        ],
+        []
+      ]
+    },
+    "/execute if |": {
+      "kind": "exact",
+      "value": [
+        12,
+        0,
+        [
+          "biome",
+          "block",
+          "blocks",
+          "data",
+          "dimension",
+          "entity",
+          "function",
+          "items",
+          "loaded",
+          "predicate",
+          "score"
+        ],
+        []
+      ]
+    },
+    "/execute if|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/execute store result score |": {
+      "kind": "exact",
+      "value": [
+        28,
+        0,
+        [
+          "@a",
+          "@e",
+          "@n",
+          "@p",
+          "@r",
+          "@s",
+          "OracleA"
+        ],
+        [
+          "@a: argument.entity.selector.allPlayers",
+          "@e: argument.entity.selector.allEntities",
+          "@n: argument.entity.selector.nearestEntity",
+          "@p: argument.entity.selector.nearestPlayer",
+          "@r: argument.entity.selector.randomPlayer",
+          "@s: argument.entity.selector.self"
+        ]
+      ]
+    },
+    "/execute store result score|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/execute store result |": {
+      "kind": "exact",
+      "value": [
+        22,
+        0,
+        [
+          "block",
+          "bossbar",
+          "entity",
+          "score",
+          "storage"
+        ],
+        []
+      ]
+    },
+    "/execute store result|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/execute |": {
+      "kind": "exact",
+      "value": [
+        9,
+        0,
+        [
+          "align",
+          "anchored",
+          "as",
+          "at",
+          "facing",
+          "if",
+          "in",
+          "on",
+          "positioned",
+          "rotated",
+          "run",
+          "store",
+          "summon",
+          "unless"
+        ],
+        []
+      ]
+    },
+    "/execute|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/g |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/ga |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/gamem |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/gamemode c |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/gamemode creative @ |": {
+      "kind": "exact",
+      "value": [
+        19,
+        2,
+        [
+          "@a",
+          "@e",
+          "@n",
+          "@p",
+          "@r",
+          "@s"
+        ],
+        [
+          "@a: argument.entity.selector.allPlayers",
+          "@e: argument.entity.selector.allEntities",
+          "@n: argument.entity.selector.nearestEntity",
+          "@p: argument.entity.selector.nearestPlayer",
+          "@r: argument.entity.selector.randomPlayer",
+          "@s: argument.entity.selector.self"
+        ]
+      ]
+    },
+    "/gamemode creative @a |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/gamemode creative @a|": {
+      "kind": "exact",
+      "value": [
+        21,
+        0,
+        [
+          "["
+        ],
+        []
+      ]
+    },
+    "/gamemode creative @|": {
+      "kind": "exact",
+      "value": [
+        19,
+        1,
+        [
+          "@a",
+          "@e",
+          "@n",
+          "@p",
+          "@r",
+          "@s"
+        ],
+        [
+          "@a: argument.entity.selector.allPlayers",
+          "@e: argument.entity.selector.allEntities",
+          "@n: argument.entity.selector.nearestEntity",
+          "@p: argument.entity.selector.nearestPlayer",
+          "@r: argument.entity.selector.randomPlayer",
+          "@s: argument.entity.selector.self"
+        ]
+      ]
+    },
+    "/gamemode creative O |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/gamemode creative O|": {
+      "kind": "exact",
+      "value": [
+        19,
+        1,
+        [
+          "OracleA"
+        ],
+        []
+      ]
+    },
+    "/gamemode creative |": {
+      "kind": "exact",
+      "value": [
+        19,
+        0,
+        [
+          "@a",
+          "@e",
+          "@n",
+          "@p",
+          "@r",
+          "@s",
+          "OracleA"
+        ],
+        [
+          "@a: argument.entity.selector.allPlayers",
+          "@e: argument.entity.selector.allEntities",
+          "@n: argument.entity.selector.nearestEntity",
+          "@p: argument.entity.selector.nearestPlayer",
+          "@r: argument.entity.selector.randomPlayer",
+          "@s: argument.entity.selector.self"
+        ]
+      ]
+    },
+    "/gamemode creative|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/gamemode c|": {
+      "kind": "exact",
+      "value": [
+        10,
+        1,
+        [
+          "creative"
+        ],
+        []
+      ]
+    },
+    "/gamemode x |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/gamemode x|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/gamemode |": {
+      "kind": "exact",
+      "value": [
+        10,
+        0,
+        [
+          "adventure",
+          "creative",
+          "spectator",
+          "survival"
+        ],
+        []
+      ]
+    },
+    "/gamemode|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/gamem|": {
+      "kind": "exact",
+      "value": [
+        1,
+        5,
+        [
+          "gamemode"
+        ],
+        []
+      ]
+    },
+    "/ga|": {
+      "kind": "exact",
+      "value": [
+        1,
+        2,
+        [
+          "gamemode",
+          "gamerule"
+        ],
+        []
+      ]
+    },
+    "/g|": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        [
+          "gamemode",
+          "gamerule",
+          "give"
+        ],
+        []
+      ]
+    },
+    "/minecraft: |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/minecraft:|": {
+      "kind": "exact",
+      "value": [
+        1,
+        10,
+        [
+          "minecraft:advancement",
+          "minecraft:attribute",
+          "minecraft:ban",
+          "minecraft:ban-ip",
+          "minecraft:banlist",
+          "minecraft:bossbar",
+          "minecraft:clear",
+          "minecraft:clone",
+          "... 80 83232f19ef3b",
+          "minecraft:weather",
+          "minecraft:whitelist",
+          "minecraft:worldborder",
+          "minecraft:xp"
+        ],
+        []
+      ]
+    },
+    "/time set d |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/time set d|": {
+      "kind": "exact",
+      "value": [
+        10,
+        1,
+        [
+          "day"
+        ],
+        []
+      ]
+    },
+    "/time set |": {
+      "kind": "exact",
+      "value": [
+        10,
+        0,
+        [
+          "day",
+          "midnight",
+          "night",
+          "noon"
+        ],
+        []
+      ]
+    },
+    "/time set|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/time |": {
+      "kind": "exact",
+      "value": [
+        6,
+        0,
+        [
+          "add",
+          "query",
+          "set"
+        ],
+        []
+      ]
+    },
+    "/time|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/tp @s ~ |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/tp @s ~|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/tp O |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/tp O|": {
+      "kind": "exact",
+      "value": [
+        4,
+        1,
+        [
+          "OracleA"
+        ],
+        []
+      ]
+    },
+    "/tp |": {
+      "kind": "exact",
+      "value": [
+        4,
+        0,
+        [
+          "@a",
+          "@e",
+          "@n",
+          "@p",
+          "@r",
+          "@s",
+          "OracleA",
+          "~",
+          "~ ~",
+          "~ ~ ~"
+        ],
+        [
+          "@a: argument.entity.selector.allPlayers",
+          "@e: argument.entity.selector.allEntities",
+          "@n: argument.entity.selector.nearestEntity",
+          "@p: argument.entity.selector.nearestPlayer",
+          "@r: argument.entity.selector.randomPlayer",
+          "@s: argument.entity.selector.self"
+        ]
+      ]
+    },
+    "/tp|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/w O |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/w OracleA hello @ |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/w OracleA hello @|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/w O|": {
+      "kind": "exact",
+      "value": [
+        3,
+        1,
+        [
+          "OracleA"
+        ],
+        []
+      ]
+    },
+    "/w |": {
+      "kind": "exact",
+      "value": [
+        3,
+        0,
+        [
+          "@a",
+          "@e",
+          "@n",
+          "@p",
+          "@r",
+          "@s",
+          "OracleA"
+        ],
+        [
+          "@a: argument.entity.selector.allPlayers",
+          "@e: argument.entity.selector.allEntities",
+          "@n: argument.entity.selector.nearestEntity",
+          "@p: argument.entity.selector.nearestPlayer",
+          "@r: argument.entity.selector.randomPlayer",
+          "@s: argument.entity.selector.self"
+        ]
+      ]
+    },
+    "/weather r |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/weather r|": {
+      "kind": "exact",
+      "value": [
+        9,
+        1,
+        [
+          "rain"
+        ],
+        []
+      ]
+    },
+    "/w|": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        [
+          "waypoint",
+          "weather",
+          "whitelist",
+          "worldborder"
+        ],
+        []
+      ]
+    },
+    "/|": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        [
+          "advancement",
+          "attribute",
+          "ban",
+          "ban-ip",
+          "banlist",
+          "bossbar",
+          "clear",
+          "clone",
+          "... 160 223a4e32cde5",
+          "weather",
+          "whitelist",
+          "worldborder",
+          "xp"
+        ],
+        []
+      ]
+    },
+    "g |": {
+      "kind": "exact",
+      "value": null
+    },
+    "g|": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        [
+          "gamemode",
+          "gamerule",
+          "give"
+        ],
+        []
+      ]
+    }
+  },
+  "content_sha256": "45f2d0bf37960443668eab589cc2f50e59620940060d70453defec732a36759c",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T00:09:44.065410+00:00",
+  "scenario_id": "complete_names",
+  "scenario_sha256": "151da1f1644d8f53052cb1c4d5a718b5128a158693ceb37c636fa17c1163f24b",
+  "schema_version": 1
+}

@@ -77,8 +77,8 @@
   "content_sha256": "cb9ef735bfd582f702a065935411dc51eddd6ca9ecebab521a4300928f109ef4",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T23:24:38.357246+00:00",
+  "recorded_at": "2026-12-25T23:47:07.825833+00:00",
   "scenario_id": "ask_chat",
-  "scenario_sha256": "078b5dc5c8eb3083dd2a94401e00050674e645b5af78a1f377055d65fac25dd8",
+  "scenario_sha256": "a9e11259b5d9288c05cba22cbd9b12353d8f8e49ad8af37d3482987f20a491a9",
   "schema_version": 1
 }

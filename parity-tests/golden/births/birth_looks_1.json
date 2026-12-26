@@ -1,0 +1,331 @@
+{
+  "category": "births",
+  "checks": {
+    "frog_desert_cold": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "frog_desert_temperate": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "frog_desert_warm": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "frog_plains_cold": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "frog_plains_temperate": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "frog_plains_warm": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "frog_snowy_plains_cold": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "frog_snowy_plains_temperate": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "frog_snowy_plains_warm": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "wolf_forest_ashen": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_forest_black": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_forest_chestnut": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_forest_pale": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_forest_rusty": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_forest_snowy": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_forest_spotted": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_forest_striped": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_forest_woods": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "wolf_old_growth_pine_taiga_ashen": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_old_growth_pine_taiga_black": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "wolf_old_growth_pine_taiga_chestnut": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_old_growth_pine_taiga_pale": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_old_growth_pine_taiga_rusty": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_old_growth_pine_taiga_snowy": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_old_growth_pine_taiga_spotted": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_old_growth_pine_taiga_striped": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_old_growth_pine_taiga_woods": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_old_growth_spruce_taiga_ashen": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_old_growth_spruce_taiga_black": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_old_growth_spruce_taiga_chestnut": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "wolf_old_growth_spruce_taiga_pale": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_old_growth_spruce_taiga_rusty": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_old_growth_spruce_taiga_snowy": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_old_growth_spruce_taiga_spotted": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_old_growth_spruce_taiga_striped": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_old_growth_spruce_taiga_woods": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_snowy_taiga_ashen": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "wolf_snowy_taiga_black": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_snowy_taiga_chestnut": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_snowy_taiga_pale": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_snowy_taiga_rusty": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_snowy_taiga_snowy": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_snowy_taiga_spotted": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_snowy_taiga_striped": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_snowy_taiga_woods": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_sparse_jungle_ashen": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_sparse_jungle_black": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_sparse_jungle_chestnut": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_sparse_jungle_pale": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_sparse_jungle_rusty": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "wolf_sparse_jungle_snowy": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_sparse_jungle_spotted": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_sparse_jungle_striped": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_sparse_jungle_woods": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_taiga_ashen": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_taiga_black": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_taiga_chestnut": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_taiga_pale": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "wolf_taiga_rusty": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_taiga_snowy": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_taiga_spotted": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_taiga_striped": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wolf_taiga_woods": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    }
+  },
+  "content_sha256": "a783a2a452a295f6b4ddf69053c0020ed93fd8ebcd50c72ad2ec0c9262995e91",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T00:04:17.204527+00:00",
+  "scenario_id": "birth_looks_1",
+  "scenario_sha256": "3253c08c8a46d15bcdc72d0b90ce86a58810c511023cb375c3e720b994198112",
+  "schema_version": 1
+}

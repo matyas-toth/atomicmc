@@ -1423,7 +1423,7 @@ pub fn particle_exists(name: &str) -> bool {
 }
 
 /// `minecraft:particle_type` in registry order.
-const PARTICLES: [&str; 114] = [
+pub const PARTICLES: [&str; 114] = [
     "angry_villager", "block", "block_marker", "bubble", "cloud", "crit", "damage_indicator", "dragon_breath", "dripping_lava",
     "falling_lava", "landing_lava", "dripping_water", "falling_water", "dust", "dust_color_transition", "effect", "elder_guardian",
     "enchanted_hit", "enchant", "end_rod", "entity_effect", "explosion_emitter", "explosion", "gust", "small_gust", "gust_emitter_large",

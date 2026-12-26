@@ -1,0 +1,281 @@
+{
+  "category": "births",
+  "checks": {
+    "fox_snowy_taiga_red": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "fox_snowy_taiga_snow": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "fox_taiga_red": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "fox_taiga_snow": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "villager_desert_desert": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "villager_desert_jungle": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_desert_plains": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_desert_savanna": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_desert_snow": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_desert_swamp": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_desert_taiga": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_jungle_desert": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_jungle_jungle": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "villager_jungle_plains": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_jungle_savanna": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_jungle_snow": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_jungle_swamp": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_jungle_taiga": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_plains_desert": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_plains_jungle": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_plains_plains": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "villager_plains_savanna": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_plains_snow": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_plains_swamp": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_plains_taiga": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_savanna_desert": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_savanna_jungle": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_savanna_plains": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_savanna_savanna": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "villager_savanna_snow": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_savanna_swamp": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_savanna_taiga": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_snowy_plains_desert": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_snowy_plains_jungle": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_snowy_plains_plains": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_snowy_plains_savanna": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_snowy_plains_snow": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "villager_snowy_plains_swamp": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_snowy_plains_taiga": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_swamp_desert": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_swamp_jungle": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_swamp_plains": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_swamp_savanna": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_swamp_snow": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_swamp_swamp": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "villager_swamp_taiga": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_taiga_desert": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_taiga_jungle": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_taiga_plains": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_taiga_savanna": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_taiga_snow": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_taiga_swamp": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "villager_taiga_taiga": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 1.0
+    }
+  },
+  "content_sha256": "b1936135d2dfc0d1c613e6aa5cbdb6b82461ef890e0545feaa7cf6ddd35656f2",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T00:04:17.208283+00:00",
+  "scenario_id": "birth_looks_3",
+  "scenario_sha256": "db0ee37340348fcda41ccca0c5ebb79b27ca385860ab797e079f9fdadc8056f7",
+  "schema_version": 1
+}

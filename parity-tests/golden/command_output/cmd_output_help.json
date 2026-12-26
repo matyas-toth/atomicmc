@@ -1,0 +1,326 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_minecraft:help give": {
+      "kind": "exact",
+      "value": [
+        "/give <targets> <item> [<count>]"
+      ]
+    },
+    "01_minecraft:help execute": {
+      "kind": "exact",
+      "value": [
+        "/execute run ...",
+        "/execute if (block|biome|loaded|dimension|score|blocks|entity|predicate|function|items|data)",
+        "/execute unless (block|biome|loaded|dimension|score|blocks|entity|predicate|function|items|data)",
+        "/execute as <targets> -> execute",
+        "/execute at <targets> -> execute",
+        "/execute store (result|success)",
+        "/execute positioned (<pos>|as|over)",
+        "/execute rotated (<rot>|as)",
+        "/execute facing (entity|<pos>)",
+        "/execute align <axes> -> execute",
+        "/execute anchored <anchor> -> execute",
+        "/execute in <dimension> -> execute",
+        "/execute summon <entity> -> execute",
+        "/execute on (owner|leasher|target|attacker|vehicle|controller|origin|passengers)"
+      ]
+    },
+    "02_minecraft:help execute if": {
+      "kind": "exact",
+      "value": [
+        "/execute if block <pos> <block> -> execute",
+        "/execute if biome <pos> <biome> -> execute",
+        "/execute if loaded <pos> -> execute",
+        "/execute if dimension <dimension> -> execute",
+        "/execute if score <target> <targetObjective> (=|<|<=|>|>=|matches)",
+        "/execute if blocks <start> <end> <destination> (all|masked)",
+        "/execute if entity <entities> -> execute",
+        "/execute if predicate <predicate> -> execute",
+        "/execute if function <name> -> execute",
+        "/execute if items (entity|block)",
+        "/execute if data (entity|block|storage)"
+      ]
+    },
+    "03_minecraft:help execute if block": {
+      "kind": "exact",
+      "value": [
+        "/execute if block <pos> <block> -> execute"
+      ]
+    },
+    "04_minecraft:help execute run": {
+      "kind": "exact",
+      "value": []
+    },
+    "05_minecraft:help execute as @s": {
+      "kind": "exact",
+      "value": []
+    },
+    "06_minecraft:help xp": {
+      "kind": "exact",
+      "value": []
+    },
+    "07_minecraft:help tp": {
+      "kind": "exact",
+      "value": []
+    },
+    "08_minecraft:help tell": {
+      "kind": "exact",
+      "value": []
+    },
+    "09_minecraft:help scoreboard": {
+      "kind": "exact",
+      "value": [
+        "/scoreboard objectives (list|add|modify|remove|setdisplay)",
+        "/scoreboard players (list|set|get|add|remove|reset|enable|display|operation)"
+      ]
+    },
+    "10_minecraft:help scoreboard players": {
+      "kind": "exact",
+      "value": [
+        "/scoreboard players list [<target>]",
+        "/scoreboard players set <targets> <objective> <score>",
+        "/scoreboard players get <target> <objective>",
+        "/scoreboard players add <targets> <objective> <score>",
+        "/scoreboard players remove <targets> <objective> <score>",
+        "/scoreboard players reset <targets> [<objective>]",
+        "/scoreboard players enable <targets> <objective>",
+        "/scoreboard players display (name|numberformat)",
+        "/scoreboard players operation <targets> <targetObjective> <operation> <source> <sourceObjective>"
+      ]
+    },
+    "11_minecraft:help scoreboard players set": {
+      "kind": "exact",
+      "value": [
+        "/scoreboard players set <targets> <objective> <score>"
+      ]
+    },
+    "12_minecraft:help team modify": {
+      "kind": "exact",
+      "value": [
+        "/team modify <team> (displayName|color|friendlyFire|seeFriendlyInvisibles|nametagVisibility|deathMessageVisibility|collisionRule|prefix|suffix)"
+      ]
+    },
+    "13_minecraft:help data": {
+      "kind": "exact",
+      "value": [
+        "/data merge (entity|block|storage)",
+        "/data get (entity|block|storage)",
+        "/data remove (entity|block|storage)",
+        "/data modify (entity|block|storage)"
+      ]
+    },
+    "14_minecraft:help data modify": {
+      "kind": "exact",
+      "value": [
+        "/data modify entity <target> <targetPath> (insert|prepend|append|set|merge)",
+        "/data modify block <targetPos> <targetPath> (insert|prepend|append|set|merge)",
+        "/data modify storage <target> <targetPath> (insert|prepend|append|set|merge)"
+      ]
+    },
+    "15_minecraft:help worldborder": {
+      "kind": "exact",
+      "value": [
+        "/worldborder add <distance> [<time>]",
+        "/worldborder set <distance> [<time>]",
+        "/worldborder center <pos>",
+        "/worldborder damage (amount|buffer)",
+        "/worldborder get",
+        "/worldborder warning (distance|time)"
+      ]
+    },
+    "16_minecraft:help bossbar set": {
+      "kind": "exact",
+      "value": [
+        "/bossbar set <id> (name|color|style|value|max|visible|players)"
+      ]
+    },
+    "17_minecraft:help kill": {
+      "kind": "exact",
+      "value": [
+        "/kill [<targets>]"
+      ]
+    },
+    "18_minecraft:help seed": {
+      "kind": "exact",
+      "value": []
+    },
+    "19_minecraft:help time": {
+      "kind": "exact",
+      "value": [
+        "/time set (day|noon|night|midnight|<time>)",
+        "/time add <time>",
+        "/time query (daytime|gametime|day)"
+      ]
+    },
+    "20_minecraft:help weather": {
+      "kind": "exact",
+      "value": [
+        "/weather clear [<duration>]",
+        "/weather rain [<duration>]",
+        "/weather thunder [<duration>]"
+      ]
+    },
+    "21_minecraft:help gamerule": {
+      "kind": "exact",
+      "value": [
+        "/gamerule allowFireTicksAwayFromPlayer [<value>]",
+        "/gamerule announceAdvancements [<value>]",
+        "/gamerule blockExplosionDropDecay [<value>]",
+        "/gamerule commandBlockOutput [<value>]",
+        "/gamerule commandModificationBlockLimit [<value>]",
+        "/gamerule disableElytraMovementCheck [<value>]",
+        "/gamerule disablePlayerMovementCheck [<value>]",
+        "/gamerule disableRaids [<value>]",
+        "/gamerule doDaylightCycle [<value>]",
+        "/gamerule doEntityDrops [<value>]",
+        "/gamerule doFireTick [<value>]",
+        "/gamerule doImmediateRespawn [<value>]",
+        "/gamerule doInsomnia [<value>]",
+        "/gamerule doLimitedCrafting [<value>]",
+        "/gamerule doMobLoot [<value>]",
+        "/gamerule doMobSpawning [<value>]",
+        "/gamerule doPatrolSpawning [<value>]",
+        "/gamerule doTileDrops [<value>]",
+        "/gamerule doTraderSpawning [<value>]",
+        "/gamerule doVinesSpread [<value>]",
+        "/gamerule doWardenSpawning [<value>]",
+        "/gamerule doWeatherCycle [<value>]",
+        "/gamerule drowningDamage [<value>]",
+        "/gamerule enderPearlsVanishOnDeath [<value>]",
+        "/gamerule fallDamage [<value>]",
+        "/gamerule fireDamage [<value>]",
+        "/gamerule forgiveDeadPlayers [<value>]",
+        "/gamerule freezeDamage [<value>]",
+        "/gamerule globalSoundEvents [<value>]",
+        "/gamerule keepInventory [<value>]",
+        "/gamerule lavaSourceConversion [<value>]",
+        "/gamerule locatorBar [<value>]",
+        "/gamerule logAdminCommands [<value>]",
+        "/gamerule maxCommandChainLength [<value>]",
+        "/gamerule maxCommandForkCount [<value>]",
+        "/gamerule maxEntityCramming [<value>]",
+        "/gamerule mobExplosionDropDecay [<value>]",
+        "/gamerule mobGriefing [<value>]",
+        "/gamerule naturalRegeneration [<value>]",
+        "/gamerule playersNetherPortalCreativeDelay [<value>]",
+        "/gamerule playersNetherPortalDefaultDelay [<value>]",
+        "/gamerule playersSleepingPercentage [<value>]",
+        "/gamerule projectilesCanBreakBlocks [<value>]",
+        "/gamerule randomTickSpeed [<value>]",
+        "/gamerule reducedDebugInfo [<value>]",
+        "/gamerule sendCommandFeedback [<value>]",
+        "/gamerule showDeathMessages [<value>]",
+        "/gamerule snowAccumulationHeight [<value>]",
+        "/gamerule spawnChunkRadius [<value>]",
+        "/gamerule spawnRadius [<value>]",
+        "/gamerule spectatorsGenerateChunks [<value>]",
+        "/gamerule tntExplodes [<value>]",
+        "/gamerule tntExplosionDropDecay [<value>]",
+        "/gamerule universalAnger [<value>]",
+        "/gamerule waterSourceConversion [<value>]"
+      ]
+    },
+    "22_minecraft:help gamerule keepInventory": {
+      "kind": "exact",
+      "value": [
+        "/gamerule keepInventory [<value>]"
+      ]
+    },
+    "23_minecraft:help setblock": {
+      "kind": "exact",
+      "value": [
+        "/setblock <pos> <block> [destroy|keep|replace|strict]"
+      ]
+    },
+    "24_minecraft:help fill": {
+      "kind": "exact",
+      "value": [
+        "/fill <from> <to> <block> [outline|hollow|destroy|strict|replace|keep]"
+      ]
+    },
+    "25_minecraft:help fill 1 2 3 4 5 6 stone": {
+      "kind": "exact",
+      "value": [
+        "/fill 1 2 3 4 5 6 stone [outline]",
+        "/fill 1 2 3 4 5 6 stone [hollow]",
+        "/fill 1 2 3 4 5 6 stone [destroy]",
+        "/fill 1 2 3 4 5 6 stone [strict]",
+        "/fill 1 2 3 4 5 6 stone [replace] [<filter>]",
+        "/fill 1 2 3 4 5 6 stone [keep]"
+      ]
+    },
+    "26_minecraft:help loot": {
+      "kind": "exact",
+      "value": [
+        "/loot replace (entity|block)",
+        "/loot insert <targetPos> (fish|loot|kill|mine)",
+        "/loot give <players> (fish|loot|kill|mine)",
+        "/loot spawn <targetPos> (fish|loot|kill|mine)"
+      ]
+    },
+    "27_minecraft:help effect": {
+      "kind": "exact",
+      "value": [
+        "/effect clear [<targets>]",
+        "/effect give <targets> <effect> [<seconds>|infinite]"
+      ]
+    },
+    "28_minecraft:help advancement grant": {
+      "kind": "exact",
+      "value": [
+        "/advancement grant <targets> (only|from|until|through|everything)"
+      ]
+    },
+    "29_minecraft:help locate": {
+      "kind": "exact",
+      "value": [
+        "/locate structure <structure>",
+        "/locate biome <biome>",
+        "/locate poi <poi>"
+      ]
+    },
+    "30_minecraft:help summon": {
+      "kind": "exact",
+      "value": [
+        "/summon <entity> [<pos>]"
+      ]
+    },
+    "31_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "commands.help.failed",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "31_minecraft:help nonsense": {
+      "kind": "exact",
+      "value": [
+        "commands.help.failed"
+      ]
+    },
+    "32_minecraft:help give x y z": {
+      "kind": "exact",
+      "value": [
+        "/give x y z <item> [<count>]"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "237268e98b1a2467e4a66a40c131c9a2656ca0ec202747b7f6ce9e2b1ef1f058",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T00:04:17.196817+00:00",
+  "scenario_id": "cmd_output_help",
+  "scenario_sha256": "05321943c8beca8a968711ffc33da72290230ec2994417fd2dc81b449d33355d",
+  "schema_version": 1
+}

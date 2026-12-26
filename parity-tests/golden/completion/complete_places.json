@@ -1,0 +1,1460 @@
+{
+  "category": "completion",
+  "checks": {
+    "/execute align |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/execute align|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/execute anchored |": {
+      "kind": "exact",
+      "value": [
+        18,
+        0,
+        [
+          "eyes",
+          "feet"
+        ],
+        []
+      ]
+    },
+    "/execute anchored|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/execute in the |": {
+      "kind": "exact",
+      "value": [
+        16,
+        0,
+        [
+          "align",
+          "anchored",
+          "as",
+          "at",
+          "facing",
+          "if",
+          "in",
+          "on",
+          "positioned",
+          "rotated",
+          "run",
+          "store",
+          "summon",
+          "unless"
+        ],
+        []
+      ]
+    },
+    "/execute in the|": {
+      "kind": "exact",
+      "value": [
+        12,
+        3,
+        [
+          "minecraft:the_end",
+          "minecraft:the_nether"
+        ],
+        []
+      ]
+    },
+    "/execute in |": {
+      "kind": "exact",
+      "value": [
+        12,
+        0,
+        [
+          "minecraft:overworld",
+          "minecraft:the_end",
+          "minecraft:the_nether"
+        ],
+        []
+      ]
+    },
+    "/execute in|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/execute positioned over |": {
+      "kind": "exact",
+      "value": [
+        25,
+        0,
+        [
+          "motion_blocking",
+          "motion_blocking_no_leaves",
+          "ocean_floor",
+          "world_surface"
+        ],
+        []
+      ]
+    },
+    "/execute positioned over|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/fill ~ ~ ~ ~ ~ ~ air replace #beds |": {
+      "kind": "exact",
+      "value": [
+        36,
+        0,
+        [
+          "destroy",
+          "hollow",
+          "outline",
+          "strict"
+        ],
+        []
+      ]
+    },
+    "/fill ~ ~ ~ ~ ~ ~ air replace #beds|": {
+      "kind": "exact",
+      "value": [
+        35,
+        0,
+        [
+          "[",
+          "{"
+        ],
+        []
+      ]
+    },
+    "/fill ~ ~ ~ ~ ~ ~ air replace #lo |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/fill ~ ~ ~ ~ ~ ~ air replace #logs |": {
+      "kind": "exact",
+      "value": [
+        36,
+        0,
+        [
+          "destroy",
+          "hollow",
+          "outline",
+          "strict"
+        ],
+        []
+      ]
+    },
+    "/fill ~ ~ ~ ~ ~ ~ air replace #logs[ |": {
+      "kind": "exact",
+      "value": [
+        37,
+        0,
+        [
+          "]",
+          "axis="
+        ],
+        []
+      ]
+    },
+    "/fill ~ ~ ~ ~ ~ ~ air replace #logs[axis= |": {
+      "kind": "exact",
+      "value": [
+        42,
+        0,
+        [
+          "]",
+          "x",
+          "y",
+          "z"
+        ],
+        []
+      ]
+    },
+    "/fill ~ ~ ~ ~ ~ ~ air replace #logs[axis=x |": {
+      "kind": "exact",
+      "value": [
+        41,
+        2,
+        [
+          "]",
+          "x",
+          "y",
+          "z"
+        ],
+        []
+      ]
+    },
+    "/fill ~ ~ ~ ~ ~ ~ air replace #logs[axis=x, |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/fill ~ ~ ~ ~ ~ ~ air replace #logs[axis=x,|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/fill ~ ~ ~ ~ ~ ~ air replace #logs[axis=x|": {
+      "kind": "exact",
+      "value": [
+        41,
+        1,
+        [
+          "]",
+          "y",
+          "z"
+        ],
+        []
+      ]
+    },
+    "/fill ~ ~ ~ ~ ~ ~ air replace #logs[axis=|": {
+      "kind": "exact",
+      "value": [
+        41,
+        0,
+        [
+          "]",
+          "x",
+          "y",
+          "z"
+        ],
+        []
+      ]
+    },
+    "/fill ~ ~ ~ ~ ~ ~ air replace #logs[|": {
+      "kind": "exact",
+      "value": [
+        36,
+        0,
+        [
+          "]",
+          "axis="
+        ],
+        []
+      ]
+    },
+    "/fill ~ ~ ~ ~ ~ ~ air replace #logs|": {
+      "kind": "exact",
+      "value": [
+        35,
+        0,
+        [
+          "["
+        ],
+        []
+      ]
+    },
+    "/fill ~ ~ ~ ~ ~ ~ air replace #lo|": {
+      "kind": "exact",
+      "value": [
+        30,
+        3,
+        [
+          "#minecraft:acacia_logs",
+          "#minecraft:birch_logs",
+          "#minecraft:cherry_logs",
+          "#minecraft:dark_oak_logs",
+          "#minecraft:jungle_logs",
+          "#minecraft:logs",
+          "#minecraft:logs_that_burn",
+          "#minecraft:mangrove_logs",
+          "#minecraft:mangrove_logs_can_grow_through",
+          "#minecraft:oak_logs",
+          "#minecraft:overworld_natural_logs",
+          "#minecraft:pale_oak_logs",
+          "#minecraft:spruce_logs"
+        ],
+        []
+      ]
+    },
+    "/fill ~ ~ ~ ~ ~ ~ air |": {
+      "kind": "exact",
+      "value": [
+        22,
+        0,
+        [
+          "destroy",
+          "hollow",
+          "keep",
+          "outline",
+          "replace",
+          "strict"
+        ],
+        []
+      ]
+    },
+    "/fill ~ ~ ~ ~ ~ ~ air|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/forceload add |": {
+      "kind": "exact",
+      "value": [
+        15,
+        0,
+        [
+          "~",
+          "~ ~"
+        ],
+        []
+      ]
+    },
+    "/forceload add ~ |": {
+      "kind": "exact",
+      "value": [
+        15,
+        2,
+        [
+          "~ ~"
+        ],
+        []
+      ]
+    },
+    "/forceload add ~|": {
+      "kind": "exact",
+      "value": [
+        15,
+        1,
+        [
+          "~ ~"
+        ],
+        []
+      ]
+    },
+    "/forceload add|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/locate biome #is_o |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/locate biome #is_o|": {
+      "kind": "exact",
+      "value": [
+        14,
+        5,
+        [
+          "#minecraft:is_ocean",
+          "#minecraft:is_overworld"
+        ],
+        []
+      ]
+    },
+    "/locate biome |": {
+      "kind": "exact",
+      "value": [
+        14,
+        0,
+        [
+          "#minecraft:allows_surface_slime_spawns",
+          "#minecraft:allows_tropical_fish_spawns_at_any_height",
+          "#minecraft:has_closer_water_fog",
+          "#minecraft:has_structure/ancient_city",
+          "#minecraft:has_structure/bastion_remnant",
+          "#minecraft:has_structure/buried_treasure",
+          "#minecraft:has_structure/desert_pyramid",
+          "#minecraft:has_structure/end_city",
+          "... 137 0584613f986c",
+          "minecraft:windswept_gravelly_hills",
+          "minecraft:windswept_hills",
+          "minecraft:windswept_savanna",
+          "minecraft:wooded_badlands"
+        ],
+        []
+      ]
+    },
+    "/locate biome|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/locate poi |": {
+      "kind": "exact",
+      "value": [
+        12,
+        0,
+        [
+          "#minecraft:acquirable_job_site",
+          "#minecraft:bee_home",
+          "#minecraft:village",
+          "minecraft:armorer",
+          "minecraft:bee_nest",
+          "minecraft:beehive",
+          "minecraft:butcher",
+          "minecraft:cartographer",
+          "minecraft:cleric",
+          "minecraft:farmer",
+          "minecraft:fisherman",
+          "minecraft:fletcher",
+          "minecraft:home",
+          "minecraft:leatherworker",
+          "minecraft:librarian",
+          "minecraft:lightning_rod",
+          "minecraft:lodestone",
+          "minecraft:mason",
+          "minecraft:meeting",
+          "minecraft:nether_portal",
+          "minecraft:shepherd",
+          "minecraft:test_instance",
+          "minecraft:toolsmith",
+          "minecraft:weaponsmith"
+        ],
+        []
+      ]
+    },
+    "/locate poi|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/locate structure #v |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/locate structure #v|": {
+      "kind": "exact",
+      "value": [
+        18,
+        2,
+        [
+          "#minecraft:on_desert_village_maps",
+          "#minecraft:on_plains_village_maps",
+          "#minecraft:on_savanna_village_maps",
+          "#minecraft:on_snowy_village_maps",
+          "#minecraft:on_taiga_village_maps",
+          "#minecraft:village"
+        ],
+        []
+      ]
+    },
+    "/locate structure |": {
+      "kind": "exact",
+      "value": [
+        18,
+        0,
+        [
+          "#minecraft:cats_spawn_as_black",
+          "#minecraft:cats_spawn_in",
+          "#minecraft:dolphin_located",
+          "#minecraft:eye_of_ender_located",
+          "#minecraft:mineshaft",
+          "#minecraft:ocean_ruin",
+          "#minecraft:on_desert_village_maps",
+          "#minecraft:on_jungle_explorer_maps",
+          "... 54 3bc98a64f032",
+          "minecraft:village_plains",
+          "minecraft:village_savanna",
+          "minecraft:village_snowy",
+          "minecraft:village_taiga"
+        ],
+        []
+      ]
+    },
+    "/locate structure|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/locate |": {
+      "kind": "exact",
+      "value": [
+        8,
+        0,
+        [
+          "biome",
+          "poi",
+          "structure"
+        ],
+        []
+      ]
+    },
+    "/locate|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/place feature oa |": {
+      "kind": "exact",
+      "value": [
+        18,
+        0,
+        [
+          "~",
+          "~ ~",
+          "~ ~ ~"
+        ],
+        []
+      ]
+    },
+    "/place feature oa|": {
+      "kind": "exact",
+      "value": [
+        15,
+        2,
+        [
+          "minecraft:dark_oak",
+          "minecraft:dark_oak_leaf_litter",
+          "minecraft:fallen_oak_tree",
+          "minecraft:fancy_oak",
+          "minecraft:fancy_oak_bees",
+          "minecraft:fancy_oak_bees_0002_leaf_litter",
+          "minecraft:fancy_oak_bees_002",
+          "minecraft:fancy_oak_bees_005",
+          "minecraft:fancy_oak_leaf_litter",
+          "minecraft:oak",
+          "minecraft:oak_bees_0002_leaf_litter",
+          "minecraft:oak_bees_002",
+          "minecraft:oak_bees_005",
+          "minecraft:oak_leaf_litter",
+          "minecraft:pale_oak",
+          "minecraft:pale_oak_bonemeal",
+          "minecraft:pale_oak_creaking",
+          "minecraft:swamp_oak",
+          "minecraft:trees_birch_and_oak_leaf_litter"
+        ],
+        []
+      ]
+    },
+    "/place feature |": {
+      "kind": "exact",
+      "value": [
+        15,
+        0,
+        [
+          "minecraft:acacia",
+          "minecraft:amethyst_geode",
+          "minecraft:azalea_tree",
+          "minecraft:bamboo_no_podzol",
+          "minecraft:bamboo_some_podzol",
+          "minecraft:bamboo_vegetation",
+          "minecraft:basalt_blobs",
+          "minecraft:basalt_pillar",
+          "... 224 8eaf46906954",
+          "minecraft:warped_fungus_planted",
+          "minecraft:weeping_vines",
+          "minecraft:wildflowers_birch_forest",
+          "minecraft:wildflowers_meadow"
+        ],
+        []
+      ]
+    },
+    "/place feature|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/place jigsaw village/pl |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/place jigsaw village/pl|": {
+      "kind": "exact",
+      "value": [
+        14,
+        10,
+        [
+          "minecraft:village/plains/decor",
+          "minecraft:village/plains/houses",
+          "minecraft:village/plains/streets",
+          "minecraft:village/plains/terminators",
+          "minecraft:village/plains/town_centers",
+          "minecraft:village/plains/trees",
+          "minecraft:village/plains/villagers",
+          "minecraft:village/plains/zombie/decor",
+          "minecraft:village/plains/zombie/houses",
+          "minecraft:village/plains/zombie/streets",
+          "minecraft:village/plains/zombie/villagers"
+        ],
+        []
+      ]
+    },
+    "/place jigsaw |": {
+      "kind": "exact",
+      "value": [
+        14,
+        0,
+        [
+          "minecraft:ancient_city/city/entrance",
+          "minecraft:ancient_city/city_center",
+          "minecraft:ancient_city/city_center/walls",
+          "minecraft:ancient_city/sculk",
+          "minecraft:ancient_city/structures",
+          "minecraft:ancient_city/walls",
+          "minecraft:ancient_city/walls/no_corners",
+          "minecraft:bastion/blocks/gold",
+          "... 188 5715b95ae0b3",
+          "minecraft:village/taiga/zombie/decor",
+          "minecraft:village/taiga/zombie/houses",
+          "minecraft:village/taiga/zombie/streets",
+          "minecraft:village/taiga/zombie/villagers"
+        ],
+        []
+      ]
+    },
+    "/place jigsaw|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/place structure vill |": {
+      "kind": "exact",
+      "value": [
+        22,
+        0,
+        [
+          "~",
+          "~ ~",
+          "~ ~ ~"
+        ],
+        []
+      ]
+    },
+    "/place structure vill|": {
+      "kind": "exact",
+      "value": [
+        17,
+        4,
+        [
+          "minecraft:village_desert",
+          "minecraft:village_plains",
+          "minecraft:village_savanna",
+          "minecraft:village_snowy",
+          "minecraft:village_taiga"
+        ],
+        []
+      ]
+    },
+    "/place structure |": {
+      "kind": "exact",
+      "value": [
+        17,
+        0,
+        [
+          "minecraft:ancient_city",
+          "minecraft:bastion_remnant",
+          "minecraft:buried_treasure",
+          "minecraft:desert_pyramid",
+          "minecraft:end_city",
+          "minecraft:fortress",
+          "minecraft:igloo",
+          "minecraft:jungle_pyramid",
+          "... 34 4973e8305fc9",
+          "minecraft:village_plains",
+          "minecraft:village_savanna",
+          "minecraft:village_snowy",
+          "minecraft:village_taiga"
+        ],
+        []
+      ]
+    },
+    "/place structure|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/place template vill |": {
+      "kind": "exact",
+      "value": [
+        21,
+        0,
+        [
+          "~",
+          "~ ~",
+          "~ ~ ~"
+        ],
+        []
+      ]
+    },
+    "/place template vill|": {
+      "kind": "exact",
+      "value": [
+        16,
+        4,
+        [
+          "minecraft:village/common/animals/cat_black",
+          "minecraft:village/common/animals/cat_british",
+          "minecraft:village/common/animals/cat_calico",
+          "minecraft:village/common/animals/cat_jellie",
+          "minecraft:village/common/animals/cat_persian",
+          "minecraft:village/common/animals/cat_ragdoll",
+          "minecraft:village/common/animals/cat_red",
+          "minecraft:village/common/animals/cat_siamese",
+          "... 483 57279931158e",
+          "minecraft:village/taiga/zombie/town_centers/taiga_meeting_point_1",
+          "minecraft:village/taiga/zombie/town_centers/taiga_meeting_point_2",
+          "minecraft:village/taiga/zombie/villagers/nitwit",
+          "minecraft:village/taiga/zombie/villagers/unemployed"
+        ],
+        []
+      ]
+    },
+    "/place template x ~ ~ ~ |": {
+      "kind": "exact",
+      "value": [
+        24,
+        0,
+        [
+          "180",
+          "clockwise_90",
+          "counterclockwise_90",
+          "none"
+        ],
+        []
+      ]
+    },
+    "/place template x ~ ~ ~|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/place template |": {
+      "kind": "exact",
+      "value": [
+        16,
+        0,
+        [
+          "minecraft:ancient_city/city/entrance/entrance_connector",
+          "minecraft:ancient_city/city/entrance/entrance_path_1",
+          "minecraft:ancient_city/city/entrance/entrance_path_2",
+          "minecraft:ancient_city/city/entrance/entrance_path_3",
+          "minecraft:ancient_city/city/entrance/entrance_path_4",
+          "minecraft:ancient_city/city/entrance/entrance_path_5",
+          "minecraft:ancient_city/city_center/city_center_1",
+          "minecraft:ancient_city/city_center/city_center_2",
+          "... 1000 403171261bee",
+          "minecraft:village/snowy/streets/straight_08",
+          "minecraft:village/snowy/streets/turn_01",
+          "minecraft:village/snowy/town_centers/snowy_meeting_point_1",
+          "minecraft:village/snowy/town_centers/snowy_meeting_point_2"
+        ],
+        []
+      ]
+    },
+    "/place template|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/place |": {
+      "kind": "exact",
+      "value": [
+        7,
+        0,
+        [
+          "feature",
+          "jigsaw",
+          "structure",
+          "template"
+        ],
+        []
+      ]
+    },
+    "/place|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/setblock 1 2 |": {
+      "kind": "exact",
+      "value": [
+        10,
+        4,
+        [
+          "1 2 ~"
+        ],
+        []
+      ]
+    },
+    "/setblock 1 2|": {
+      "kind": "exact",
+      "value": [
+        10,
+        3,
+        [
+          "1 2 ~"
+        ],
+        []
+      ]
+    },
+    "/setblock 1 |": {
+      "kind": "exact",
+      "value": [
+        10,
+        2,
+        [
+          "1 ~",
+          "1 ~ ~"
+        ],
+        []
+      ]
+    },
+    "/setblock 1|": {
+      "kind": "exact",
+      "value": [
+        10,
+        1,
+        [
+          "1 ~",
+          "1 ~ ~"
+        ],
+        []
+      ]
+    },
+    "/setblock ^ ^ |": {
+      "kind": "exact",
+      "value": [
+        10,
+        4,
+        [
+          "^ ^ ^"
+        ],
+        []
+      ]
+    },
+    "/setblock ^ ^|": {
+      "kind": "exact",
+      "value": [
+        10,
+        3,
+        [
+          "^ ^ ^"
+        ],
+        []
+      ]
+    },
+    "/setblock ^ |": {
+      "kind": "exact",
+      "value": [
+        10,
+        2,
+        [
+          "^ ^",
+          "^ ^ ^"
+        ],
+        []
+      ]
+    },
+    "/setblock ^|": {
+      "kind": "exact",
+      "value": [
+        10,
+        1,
+        [
+          "^ ^",
+          "^ ^ ^"
+        ],
+        []
+      ]
+    },
+    "/setblock |": {
+      "kind": "exact",
+      "value": [
+        10,
+        0,
+        [
+          "~",
+          "~ ~",
+          "~ ~ ~"
+        ],
+        []
+      ]
+    },
+    "/setblock ~ |": {
+      "kind": "exact",
+      "value": [
+        10,
+        2,
+        [
+          "~ ~",
+          "~ ~ ~"
+        ],
+        []
+      ]
+    },
+    "/setblock ~ ~ |": {
+      "kind": "exact",
+      "value": [
+        10,
+        4,
+        [
+          "~ ~ ~"
+        ],
+        []
+      ]
+    },
+    "/setblock ~ ~ ~ # |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/setblock ~ ~ ~ #|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/setblock ~ ~ ~ chest |": {
+      "kind": "exact",
+      "value": [
+        22,
+        0,
+        [
+          "destroy",
+          "keep",
+          "replace",
+          "strict"
+        ],
+        []
+      ]
+    },
+    "/setblock ~ ~ ~ chest[facing=north] |": {
+      "kind": "exact",
+      "value": [
+        36,
+        0,
+        [
+          "destroy",
+          "keep",
+          "replace",
+          "strict"
+        ],
+        []
+      ]
+    },
+    "/setblock ~ ~ ~ chest[facing=north]|": {
+      "kind": "exact",
+      "value": [
+        35,
+        0,
+        [
+          "{"
+        ],
+        []
+      ]
+    },
+    "/setblock ~ ~ ~ chest{ |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/setblock ~ ~ ~ chest{|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/setblock ~ ~ ~ chest|": {
+      "kind": "exact",
+      "value": [
+        21,
+        0,
+        [
+          "[",
+          "{"
+        ],
+        []
+      ]
+    },
+    "/setblock ~ ~ ~ foo: |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/setblock ~ ~ ~ foo:|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/setblock ~ ~ ~ minecraft:sto |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/setblock ~ ~ ~ minecraft:sto|": {
+      "kind": "exact",
+      "value": [
+        16,
+        13,
+        [
+          "minecraft:stone",
+          "minecraft:stone_brick_slab",
+          "minecraft:stone_brick_stairs",
+          "minecraft:stone_brick_wall",
+          "minecraft:stone_bricks",
+          "minecraft:stone_button",
+          "minecraft:stone_pressure_plate",
+          "minecraft:stone_slab",
+          "minecraft:stone_stairs",
+          "minecraft:stonecutter"
+        ],
+        []
+      ]
+    },
+    "/setblock ~ ~ ~ oak_stairs |": {
+      "kind": "exact",
+      "value": [
+        27,
+        0,
+        [
+          "destroy",
+          "keep",
+          "replace",
+          "strict"
+        ],
+        []
+      ]
+    },
+    "/setblock ~ ~ ~ oak_stairs[ |": {
+      "kind": "exact",
+      "value": [
+        28,
+        0,
+        [
+          "]",
+          "facing=",
+          "half=",
+          "shape=",
+          "waterlogged="
+        ],
+        []
+      ]
+    },
+    "/setblock ~ ~ ~ oak_stairs[f |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/setblock ~ ~ ~ oak_stairs[facing |": {
+      "kind": "exact",
+      "value": [
+        34,
+        0,
+        [
+          "="
+        ],
+        []
+      ]
+    },
+    "/setblock ~ ~ ~ oak_stairs[facing= |": {
+      "kind": "exact",
+      "value": [
+        35,
+        0,
+        [
+          "east",
+          "north",
+          "south",
+          "west"
+        ],
+        []
+      ]
+    },
+    "/setblock ~ ~ ~ oak_stairs[facing=n |": {
+      "kind": "exact",
+      "value": [
+        34,
+        2,
+        [
+          "east",
+          "north",
+          "south",
+          "west"
+        ],
+        []
+      ]
+    },
+    "/setblock ~ ~ ~ oak_stairs[facing=north |": {
+      "kind": "exact",
+      "value": [
+        40,
+        0,
+        [
+          ",",
+          "]"
+        ],
+        []
+      ]
+    },
+    "/setblock ~ ~ ~ oak_stairs[facing=north, |": {
+      "kind": "exact",
+      "value": [
+        41,
+        0,
+        [
+          "half=",
+          "shape=",
+          "waterlogged="
+        ],
+        []
+      ]
+    },
+    "/setblock ~ ~ ~ oak_stairs[facing=north,|": {
+      "kind": "exact",
+      "value": [
+        40,
+        0,
+        [
+          "half=",
+          "shape=",
+          "waterlogged="
+        ],
+        []
+      ]
+    },
+    "/setblock ~ ~ ~ oak_stairs[facing=north] |": {
+      "kind": "exact",
+      "value": [
+        41,
+        0,
+        [
+          "destroy",
+          "keep",
+          "replace",
+          "strict"
+        ],
+        []
+      ]
+    },
+    "/setblock ~ ~ ~ oak_stairs[facing=north]|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/setblock ~ ~ ~ oak_stairs[facing=north|": {
+      "kind": "exact",
+      "value": [
+        39,
+        0,
+        [
+          ",",
+          "]"
+        ],
+        []
+      ]
+    },
+    "/setblock ~ ~ ~ oak_stairs[facing=n|": {
+      "kind": "exact",
+      "value": [
+        34,
+        1,
+        [
+          "east",
+          "north",
+          "south",
+          "west"
+        ],
+        []
+      ]
+    },
+    "/setblock ~ ~ ~ oak_stairs[facing=|": {
+      "kind": "exact",
+      "value": [
+        34,
+        0,
+        [
+          "east",
+          "north",
+          "south",
+          "west"
+        ],
+        []
+      ]
+    },
+    "/setblock ~ ~ ~ oak_stairs[facing|": {
+      "kind": "exact",
+      "value": [
+        33,
+        0,
+        [
+          "="
+        ],
+        []
+      ]
+    },
+    "/setblock ~ ~ ~ oak_stairs[f|": {
+      "kind": "exact",
+      "value": [
+        27,
+        1,
+        [
+          "facing="
+        ],
+        []
+      ]
+    },
+    "/setblock ~ ~ ~ oak_stairs[|": {
+      "kind": "exact",
+      "value": [
+        27,
+        0,
+        [
+          "]",
+          "facing=",
+          "half=",
+          "shape=",
+          "waterlogged="
+        ],
+        []
+      ]
+    },
+    "/setblock ~ ~ ~ oak_stairs|": {
+      "kind": "exact",
+      "value": [
+        26,
+        0,
+        [
+          "["
+        ],
+        []
+      ]
+    },
+    "/setblock ~ ~ ~ sto |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/setblock ~ ~ ~ stone d |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/setblock ~ ~ ~ stone d|": {
+      "kind": "exact",
+      "value": [
+        22,
+        1,
+        [
+          "destroy"
+        ],
+        []
+      ]
+    },
+    "/setblock ~ ~ ~ stone |": {
+      "kind": "exact",
+      "value": [
+        22,
+        0,
+        [
+          "destroy",
+          "keep",
+          "replace",
+          "strict"
+        ],
+        []
+      ]
+    },
+    "/setblock ~ ~ ~ stone_br |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/setblock ~ ~ ~ stone_br|": {
+      "kind": "exact",
+      "value": [
+        16,
+        8,
+        [
+          "minecraft:chiseled_stone_bricks",
+          "minecraft:cracked_stone_bricks",
+          "minecraft:end_stone_brick_slab",
+          "minecraft:end_stone_brick_stairs",
+          "minecraft:end_stone_brick_wall",
+          "minecraft:end_stone_bricks",
+          "minecraft:infested_chiseled_stone_bricks",
+          "minecraft:infested_cracked_stone_bricks",
+          "minecraft:infested_mossy_stone_bricks",
+          "minecraft:infested_stone_bricks",
+          "minecraft:mossy_stone_brick_slab",
+          "minecraft:mossy_stone_brick_stairs",
+          "minecraft:mossy_stone_brick_wall",
+          "minecraft:mossy_stone_bricks",
+          "minecraft:stone_brick_slab",
+          "minecraft:stone_brick_stairs",
+          "minecraft:stone_brick_wall",
+          "minecraft:stone_bricks"
+        ],
+        []
+      ]
+    },
+    "/setblock ~ ~ ~ stone|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/setblock ~ ~ ~ sto|": {
+      "kind": "exact",
+      "value": [
+        16,
+        3,
+        [
+          "minecraft:chiseled_stone_bricks",
+          "minecraft:cracked_stone_bricks",
+          "minecraft:end_stone",
+          "minecraft:end_stone_brick_slab",
+          "minecraft:end_stone_brick_stairs",
+          "minecraft:end_stone_brick_wall",
+          "minecraft:end_stone_bricks",
+          "minecraft:infested_chiseled_stone_bricks",
+          "... 28 f9e8d32623c2",
+          "minecraft:stone_pressure_plate",
+          "minecraft:stone_slab",
+          "minecraft:stone_stairs",
+          "minecraft:stonecutter"
+        ],
+        []
+      ]
+    },
+    "/setblock ~ ~ ~ wheat[age= |": {
+      "kind": "exact",
+      "value": [
+        27,
+        0,
+        [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7"
+        ],
+        []
+      ]
+    },
+    "/setblock ~ ~ ~ wheat[age=|": {
+      "kind": "exact",
+      "value": [
+        26,
+        0,
+        [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          "7"
+        ],
+        []
+      ]
+    },
+    "/setblock ~ ~ ~ |": {
+      "kind": "exact",
+      "value": [
+        16,
+        0,
+        [
+          "minecraft:acacia_button",
+          "minecraft:acacia_door",
+          "minecraft:acacia_fence",
+          "minecraft:acacia_fence_gate",
+          "minecraft:acacia_hanging_sign",
+          "minecraft:acacia_leaves",
+          "minecraft:acacia_log",
+          "minecraft:acacia_planks",
+          "... 1000 4618c052abc0",
+          "minecraft:verdant_froglight",
+          "minecraft:vine",
+          "minecraft:void_air",
+          "minecraft:wall_torch"
+        ],
+        []
+      ]
+    },
+    "/setblock ~ ~ ~|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/setblock ~ ~|": {
+      "kind": "exact",
+      "value": [
+        10,
+        3,
+        [
+          "~ ~ ~"
+        ],
+        []
+      ]
+    },
+    "/setblock ~|": {
+      "kind": "exact",
+      "value": [
+        10,
+        1,
+        [
+          "~ ~",
+          "~ ~ ~"
+        ],
+        []
+      ]
+    },
+    "/setblock|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/tp 1 2 3 |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/tp 1 2 3|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/tp 1 |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/tp 1|": {
+      "kind": "exact",
+      "value": [
+        4,
+        1,
+        [
+          "1 ~",
+          "1 ~ ~"
+        ],
+        []
+      ]
+    },
+    "/tp @s 1 2 3 facing entity @s |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/tp @s 1 2 3 facing entity @s|": {
+      "kind": "exact",
+      "value": [
+        29,
+        0,
+        [
+          "["
+        ],
+        []
+      ]
+    },
+    "/tp @s ^ ^ |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/tp @s ^ ^|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/worldborder center 5 |": {
+      "kind": "exact",
+      "value": [
+        20,
+        2,
+        [
+          "5 ~"
+        ],
+        []
+      ]
+    },
+    "/worldborder center 5|": {
+      "kind": "exact",
+      "value": [
+        20,
+        1,
+        [
+          "5 ~"
+        ],
+        []
+      ]
+    },
+    "/worldborder center |": {
+      "kind": "exact",
+      "value": [
+        20,
+        0,
+        [
+          "~",
+          "~ ~"
+        ],
+        []
+      ]
+    },
+    "/worldborder center|": {
+      "kind": "exact",
+      "value": null
+    }
+  },
+  "content_sha256": "adfc273a82385c33bdc3683a43510c48fee0c3e9987528bc3bab2c34146decfd",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T00:09:44.070421+00:00",
+  "scenario_id": "complete_places",
+  "scenario_sha256": "fca3f1920d462617082051302b21454cd801fb6a017b809f55296b8b8e6d19ed",
+  "schema_version": 1
+}

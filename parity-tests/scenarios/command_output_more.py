@@ -796,6 +796,77 @@ data get entity @s Rotation
 tp @s ~ ~ ~ 0 0
 kill @e[tag=k]
 """,
+    "help": """
+minecraft:help give
+minecraft:help execute
+minecraft:help execute if
+minecraft:help execute if block
+minecraft:help execute run
+minecraft:help execute as @s
+minecraft:help xp
+minecraft:help tp
+minecraft:help tell
+minecraft:help scoreboard
+minecraft:help scoreboard players
+minecraft:help scoreboard players set
+minecraft:help team modify
+minecraft:help data
+minecraft:help data modify
+minecraft:help worldborder
+minecraft:help bossbar set
+minecraft:help kill
+minecraft:help seed
+minecraft:help time
+minecraft:help weather
+minecraft:help gamerule
+minecraft:help gamerule keepInventory
+minecraft:help setblock
+minecraft:help fill
+minecraft:help fill 1 2 3 4 5 6 stone
+minecraft:help loot
+minecraft:help effect
+minecraft:help advancement grant
+minecraft:help locate
+minecraft:help summon
+minecraft:help nonsense
+minecraft:help give x y z
+""",
+    "particle_options": """
+particle dust
+particle dust ~ ~ ~
+particle dust{color:[1f,0f,0f]}
+particle dust{scale:1f}
+particle dust{color:[1f,0f,0f],scale:9f}
+particle dust{color:[1f,0f],scale:1f}
+particle dust{color:"red",scale:1f}
+particle dust{color:16711680,scale:1f}
+particle dust_color_transition
+particle dust_color_transition{from_color:[1f,0f,0f],scale:1f}
+particle block
+particle block{block_state:"minecraft:stone"}
+particle block{block_state:"minecraft:nonsense"}
+particle block{block_state:{Name:"minecraft:stone"}}
+particle block_marker
+particle falling_dust
+particle dust_pillar
+particle block_crumble
+particle item
+particle item{item:"minecraft:stone"}
+particle item{item:"minecraft:nonsense"}
+particle item{item:{id:"minecraft:stone"}}
+particle entity_effect
+particle entity_effect{color:[1f,0f,0f,1f]}
+particle tinted_leaves
+particle sculk_charge
+particle sculk_charge{roll:1f}
+particle shriek
+particle shriek{delay:5}
+particle vibration
+particle trail
+particle flame{x:1}
+particle nonsense{x:1}
+particle dust{color:[1f,0f,0f],scale:1f} ~ ~1 ~ 0 0 0 0 1
+""",
 }
 
 

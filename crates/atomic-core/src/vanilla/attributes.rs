@@ -62,6 +62,7 @@ pub mod attr {
     pub const MOVEMENT_SPEED: u8 = 22;
     pub const SAFE_FALL_DISTANCE: u8 = 24;
     pub const SCALE: u8 = 25;
+    pub const SPAWN_REINFORCEMENTS: u8 = 27;
     pub const STEP_HEIGHT: u8 = 28;
     pub const TEMPT_RANGE: u8 = 31;
     pub const WATER_MOVEMENT_EFFICIENCY: u8 = 32;

@@ -271,6 +271,17 @@ impl TenantRuntime {
                 Ok(())
             }
             "ban-ip" | "pardon-ip" => self.cmd_ban_ip(g, eid, root == "ban-ip", a),
+            "help" => {
+                let op = g.players.get(&eid).is_none_or(|p| g.is_op(&p.username));
+                match super::brigadier::help(line.split_once(' ').map_or("", |l| l.1), op) {
+                    Some(l) => {
+                        g.result = Some(l.len() as i32);
+                        l.into_iter().for_each(|s| self.cmd_success(g, eid, Text::lit(s), false));
+                        Ok(())
+                    }
+                    None => Err(Text::tr("commands.help.failed", vec![])),
+                }
+            }
             "version" | "ver" | "about" => {
                 let msg = match a {
                     [] => Text::lit(format!("This server is running AtomicMC for Minecraft {}", atomic_protocol::MC_VERSION)),

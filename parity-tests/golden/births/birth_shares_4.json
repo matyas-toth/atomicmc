@@ -1,0 +1,31 @@
+{
+  "category": "births",
+  "checks": {
+    "fox_holds": {
+      "eps": 0.2136,
+      "kind": "tolerance",
+      "value": 0.25
+    },
+    "ocelot_baby": {
+      "eps": 0.0633,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "phantom_small": {
+      "eps": 0.0633,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "ec48ec9a72ec9b33035cdbf3b20c322864770d378d0a713012fc2c15b7ed7f48",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T00:04:17.214650+00:00",
+  "scenario_id": "birth_shares_4",
+  "scenario_sha256": "35b5ba49cd0feec0ac1d33d7db85b254ed4b94bc09dcf151b44915acd654e9ae",
+  "schema_version": 1
+}

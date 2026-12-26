@@ -51,6 +51,7 @@ CB_BLOCK_ENTITY_DATA = 0x06
 CB_BLOCK_UPDATE = 0x08
 CB_BOSS_EVENT = 0x09
 CB_CHUNK_BATCH_FINISHED = 0x0B
+CB_COMMAND_SUGGESTIONS = 0x0F
 CB_CONTAINER_CLOSE = 0x11
 CB_CONTAINER_SET_CONTENT = 0x12
 CB_CONTAINER_SET_DATA = 0x13
@@ -1080,6 +1081,14 @@ class ProtocolClient:
                     named = {0: lambda v: strip_ns(cat.blocks_by_id[v]["name"]), 6: cat.entity_name, 7: cat.entity_name, 8: CUSTOM_STATS.__getitem__}
                     self.stats[f"{STAT_TYPES[kind]}:{named.get(kind, cat.item_name)(value)}"] = n
                 self._emit("stats")
+            elif pid == CB_COMMAND_SUGGESTIONS:
+                r = PacketReader(payload)
+                rid, start, length = r.read_varint(), r.read_varint(), r.read_varint()
+                found = []
+                for _ in range(r.read_varint()):
+                    text = r.read_str()
+                    found.append((text, nbt_text_to_plain(r.read_nbt()) if r.read_bool() else None))
+                self._emit("suggestions", id=rid, start=start, length=length, list=found)
             elif pid == CB_TAG_QUERY:
                 r = PacketReader(payload)
                 self._emit("tag_query", transaction=r.read_varint(), tag=r.read_nbt())

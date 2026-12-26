@@ -1,0 +1,36 @@
+{
+  "category": "births",
+  "checks": {
+    "skeleton_helmet": {
+      "eps": 0.0633,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "skeleton_picks_up": {
+      "eps": 0.0633,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "zombie_helmet": {
+      "eps": 0.0633,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "zombie_picks_up": {
+      "eps": 0.0633,
+      "kind": "tolerance",
+      "value": 0.0
+    }
+  },
+  "content_sha256": "1a0956e21a5fe661d429db0803c3d6777578cdac162d06c5325e34be9a516d91",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T00:04:17.201328+00:00",
+  "scenario_id": "birth_early",
+  "scenario_sha256": "f570e8398d3496994207eee9c1b3f7cb34cf9620f7451566daf625fc24044464",
+  "schema_version": 1
+}

@@ -80,6 +80,17 @@ fn item_ids(v: &Value) -> Vec<u16> {
     }
 }
 
+/// Ids of all advancements.
+pub fn names() -> impl Iterator<Item = &'static str> {
+    tree().all.iter().map(|a| a.id)
+}
+
+/// The criteria of an advancement.
+pub fn criteria_of(id: &str) -> Vec<&'static str> {
+    let t = tree();
+    t.ids.get(id).map(|i| t.all[*i as usize].criteria.iter().map(|c| c.name).collect()).unwrap_or_default()
+}
+
 fn tree() -> &'static Tree {
     static T: OnceLock<Tree> = OnceLock::new();
     T.get_or_init(|| {

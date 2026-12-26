@@ -248,6 +248,11 @@ fn book() -> &'static Book {
     })
 }
 
+/// Ids of all recipes.
+pub fn names() -> impl Iterator<Item = &'static str> {
+    book().ids.keys().map(|k| &**k)
+}
+
 pub fn get(i: u16) -> &'static Recipe {
     &book().all[i as usize]
 }

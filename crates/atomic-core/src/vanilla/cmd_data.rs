@@ -127,14 +127,18 @@ impl TenantRuntime {
         let eid = self.load_entity(g, tname, Uuid::new_v4(), dim, [pos.0, pos.1, pos.2], nbt)?;
         // SummonCommand: finalizeSpawn unless there is any NBT
         if nbt.is_empty() {
-            let difficulty = g.settings.difficulty;
-            let village = crate::mob::spawner::kind_at(g, dim, [pos.0, pos.1, pos.2]);
+            use crate::mob::birth::{be_born, Group, Reason};
+            let b = g.birth_at(dim, [pos.0, pos.1, pos.2], Reason::Command);
+            let mut jockey = None;
             if let Some(m) = g.mobs.iter_mut().find(|m| m.entity_id == eid && m.def().name != "armor_stand") {
                 let mut r = crate::mob::Rng(m.uuid.as_u128() as u64);
-                crate::mob::spawner::finalize(m, difficulty, None, &mut r);
-                if let Some(v) = super::villager::villager_mut(m) {
-                    v.kind = village;
+                jockey = be_born(m, &b, &mut Group::default(), &mut r);
+                if let Some(v) = super::villager::villager_mut(m).filter(|_| tname == "villager") {
+                    v.kind = crate::mob::villagers::kind_of_biome(b.biome);
                 }
+            }
+            if let Some(j) = jockey {
+                self.bring(g, eid, j, &b);
             }
         }
         Some(self.name_of(g, eid))

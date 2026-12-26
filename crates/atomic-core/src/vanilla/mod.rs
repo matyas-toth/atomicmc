@@ -59,6 +59,7 @@ pub mod scoreboard;
 pub mod selector;
 pub mod server_state;
 pub mod stats;
+pub mod suggest;
 pub mod things;
 pub mod tick_rate;
 pub mod tracker;

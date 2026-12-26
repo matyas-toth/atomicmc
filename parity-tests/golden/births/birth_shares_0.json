@@ -1,0 +1,201 @@
+{
+  "category": "births",
+  "checks": {
+    "drowned_baby": {
+      "eps": 0.1283,
+      "kind": "tolerance",
+      "value": 0.0625
+    },
+    "drowned_helmet": {
+      "eps": 0.0633,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "drowned_rod": {
+      "eps": 0.0978,
+      "kind": "tolerance",
+      "value": 0.0312
+    },
+    "drowned_shell": {
+      "eps": 0.1283,
+      "kind": "tolerance",
+      "value": 0.0625
+    },
+    "drowned_trident": {
+      "eps": 0.1332,
+      "kind": "tolerance",
+      "value": 0.0688
+    },
+    "husk_baby": {
+      "eps": 0.1115,
+      "kind": "tolerance",
+      "value": 0.0437
+    },
+    "husk_helmet": {
+      "eps": 0.1542,
+      "kind": "tolerance",
+      "value": 0.1
+    },
+    "skeleton_bow": {
+      "eps": 0.0633,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "skeleton_enchanted": {
+      "eps": 0.1679,
+      "kind": "tolerance",
+      "value": 0.125
+    },
+    "skeleton_helmet": {
+      "eps": 0.1464,
+      "kind": "tolerance",
+      "value": 0.0875
+    },
+    "skeleton_left_handed": {
+      "eps": 0.1115,
+      "kind": "tolerance",
+      "value": 0.0437
+    },
+    "skeleton_picks_up": {
+      "eps": 0.2391,
+      "kind": "tolerance",
+      "value": 0.4
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "wither_skeleton_helmet": {
+      "eps": 0.0633,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "wither_skeleton_picks_up": {
+      "eps": 0.2385,
+      "kind": "tolerance",
+      "value": 0.3937
+    },
+    "wither_skeleton_sword": {
+      "eps": 0.0633,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "zombie_armed": {
+      "eps": 0.1115,
+      "kind": "tolerance",
+      "value": 0.0437
+    },
+    "zombie_baby": {
+      "eps": 0.1175,
+      "kind": "tolerance",
+      "value": 0.05
+    },
+    "zombie_bonus": {
+      "eps": 0.0633,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "zombie_boots": {
+      "eps": 0.123,
+      "kind": "tolerance",
+      "value": 0.0563
+    },
+    "zombie_breaks_doors": {
+      "eps": 0.1542,
+      "kind": "tolerance",
+      "value": 0.1
+    },
+    "zombie_enchanted": {
+      "eps": 0.0898,
+      "kind": "tolerance",
+      "value": 0.025
+    },
+    "zombie_golden": {
+      "eps": 0.0898,
+      "kind": "tolerance",
+      "value": 0.025
+    },
+    "zombie_helmet": {
+      "eps": 0.1332,
+      "kind": "tolerance",
+      "value": 0.0688
+    },
+    "zombie_leader": {
+      "eps": 0.0978,
+      "kind": "tolerance",
+      "value": 0.0312
+    },
+    "zombie_leather": {
+      "eps": 0.105,
+      "kind": "tolerance",
+      "value": 0.0375
+    },
+    "zombie_left_handed": {
+      "eps": 0.1175,
+      "kind": "tolerance",
+      "value": 0.05
+    },
+    "zombie_picks_up": {
+      "eps": 0.2411,
+      "kind": "tolerance",
+      "value": 0.425
+    },
+    "zombie_sees_far": {
+      "eps": 0.0697,
+      "kind": "tolerance",
+      "value": 0.0125
+    },
+    "zombie_stands": {
+      "eps": 0.0633,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "zombie_villager_baby": {
+      "eps": 0.123,
+      "kind": "tolerance",
+      "value": 0.0563
+    },
+    "zombie_villager_farmer": {
+      "eps": 0.1283,
+      "kind": "tolerance",
+      "value": 0.0625
+    },
+    "zombie_villager_nitwit": {
+      "eps": 0.1332,
+      "kind": "tolerance",
+      "value": 0.0688
+    },
+    "zombie_villager_none": {
+      "eps": 0.123,
+      "kind": "tolerance",
+      "value": 0.0563
+    },
+    "zombified_piglin_baby": {
+      "eps": 0.0978,
+      "kind": "tolerance",
+      "value": 0.0312
+    },
+    "zombified_piglin_enchanted": {
+      "eps": 0.1824,
+      "kind": "tolerance",
+      "value": 0.1562
+    },
+    "zombified_piglin_helmet": {
+      "eps": 0.0633,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "zombified_piglin_sword": {
+      "eps": 0.0633,
+      "kind": "tolerance",
+      "value": 1.0
+    }
+  },
+  "content_sha256": "5fe7149830f273dc1265aaa178a060c9c9b5a35cc296ccfee7d1d2f0b2bf3453",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T00:04:17.209876+00:00",
+  "scenario_id": "birth_shares_0",
+  "scenario_sha256": "0a5da90573dabc222040854cdd8c70588d4f89c6bfc9438af8619253534ef8a1",
+  "schema_version": 1
+}

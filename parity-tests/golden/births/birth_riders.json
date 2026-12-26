@@ -1,0 +1,31 @@
+{
+  "category": "births",
+  "checks": {
+    "skeleton_on_spider": {
+      "eps": 0.041,
+      "kind": "tolerance",
+      "value": 0.0083
+    },
+    "strider_on_strider": {
+      "eps": 0.1261,
+      "kind": "tolerance",
+      "value": 0.12
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "zombified_piglin_on_strider": {
+      "eps": 0.0912,
+      "kind": "tolerance",
+      "value": 0.05
+    }
+  },
+  "content_sha256": "070c05aa6d81a45f2db6513839600191f1a1148868711afb24d14de7b95afd14",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T00:04:17.202390+00:00",
+  "scenario_id": "birth_riders",
+  "scenario_sha256": "0b803c68aecbd7fa65de5de266f4833b71f30ae80f32ca57cdd930438ae43a1f",
+  "schema_version": 1
+}

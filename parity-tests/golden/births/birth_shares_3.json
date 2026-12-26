@@ -1,0 +1,181 @@
+{
+  "category": "births",
+  "checks": {
+    "cat_all_black": {
+      "eps": 0.0633,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "cat_black": {
+      "eps": 0.1464,
+      "kind": "tolerance",
+      "value": 0.0875
+    },
+    "cat_british_shorthair": {
+      "eps": 0.1422,
+      "kind": "tolerance",
+      "value": 0.0813
+    },
+    "cat_calico": {
+      "eps": 0.1578,
+      "kind": "tolerance",
+      "value": 0.1062
+    },
+    "cat_jellie": {
+      "eps": 0.1578,
+      "kind": "tolerance",
+      "value": 0.1062
+    },
+    "cat_persian": {
+      "eps": 0.1378,
+      "kind": "tolerance",
+      "value": 0.075
+    },
+    "cat_ragdoll": {
+      "eps": 0.1769,
+      "kind": "tolerance",
+      "value": 0.1437
+    },
+    "cat_red": {
+      "eps": 0.1542,
+      "kind": "tolerance",
+      "value": 0.1
+    },
+    "cat_siamese": {
+      "eps": 0.1464,
+      "kind": "tolerance",
+      "value": 0.0875
+    },
+    "cat_tabby": {
+      "eps": 0.1647,
+      "kind": "tolerance",
+      "value": 0.1187
+    },
+    "cat_white": {
+      "eps": 0.1504,
+      "kind": "tolerance",
+      "value": 0.0938
+    },
+    "goat_both_horns": {
+      "eps": 0.1283,
+      "kind": "tolerance",
+      "value": 0.9375
+    },
+    "goat_screams": {
+      "eps": 0.0898,
+      "kind": "tolerance",
+      "value": 0.025
+    },
+    "panda_hidden_weak": {
+      "eps": 0.2152,
+      "kind": "tolerance",
+      "value": 0.2562
+    },
+    "panda_main_aggressive": {
+      "eps": 0.1283,
+      "kind": "tolerance",
+      "value": 0.0625
+    },
+    "panda_main_brown": {
+      "eps": 0.171,
+      "kind": "tolerance",
+      "value": 0.1313
+    },
+    "panda_main_lazy": {
+      "eps": 0.123,
+      "kind": "tolerance",
+      "value": 0.0563
+    },
+    "panda_main_normal": {
+      "eps": 0.2211,
+      "kind": "tolerance",
+      "value": 0.2812
+    },
+    "panda_main_playful": {
+      "eps": 0.0978,
+      "kind": "tolerance",
+      "value": 0.0312
+    },
+    "panda_main_weak": {
+      "eps": 0.2333,
+      "kind": "tolerance",
+      "value": 0.35
+    },
+    "panda_main_worried": {
+      "eps": 0.1464,
+      "kind": "tolerance",
+      "value": 0.0875
+    },
+    "parrot_0": {
+      "eps": 0.2103,
+      "kind": "tolerance",
+      "value": 0.2375
+    },
+    "parrot_1": {
+      "eps": 0.1923,
+      "kind": "tolerance",
+      "value": 0.1812
+    },
+    "parrot_2": {
+      "eps": 0.2049,
+      "kind": "tolerance",
+      "value": 0.2188
+    },
+    "parrot_3": {
+      "eps": 0.1989,
+      "kind": "tolerance",
+      "value": 0.2
+    },
+    "parrot_4": {
+      "eps": 0.185,
+      "kind": "tolerance",
+      "value": 0.1625
+    },
+    "salmon_large": {
+      "eps": 0.1923,
+      "kind": "tolerance",
+      "value": 0.1812
+    },
+    "salmon_medium": {
+      "eps": 0.2425,
+      "kind": "tolerance",
+      "value": 0.55
+    },
+    "salmon_small": {
+      "eps": 0.2183,
+      "kind": "tolerance",
+      "value": 0.2687
+    },
+    "strider_baby": {
+      "eps": 0.1422,
+      "kind": "tolerance",
+      "value": 0.0813
+    },
+    "strider_saddled": {
+      "eps": 0.1115,
+      "kind": "tolerance",
+      "value": 0.0437
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "tropical_fish_clownfish": {
+      "eps": 0.0978,
+      "kind": "tolerance",
+      "value": 0.0312
+    },
+    "tropical_fish_striped": {
+      "eps": 0.1175,
+      "kind": "tolerance",
+      "value": 0.05
+    }
+  },
+  "content_sha256": "2528facdfb0ff5292b32bdb8d7fec37d29b71e5ffcd783e6d14d809a0f035b57",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T00:04:17.213639+00:00",
+  "scenario_id": "birth_shares_3",
+  "scenario_sha256": "a7675de1a46f739a616c50b2368a4b35b0e3893cedd8d34e45c86ae9ea9e2af3",
+  "schema_version": 1
+}

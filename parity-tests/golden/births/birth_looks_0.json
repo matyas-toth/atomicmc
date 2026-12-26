@@ -1,0 +1,151 @@
+{
+  "category": "births",
+  "checks": {
+    "chicken_desert_cold": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "chicken_desert_temperate": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "chicken_desert_warm": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "chicken_plains_cold": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "chicken_plains_temperate": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "chicken_plains_warm": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "chicken_snowy_plains_cold": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "chicken_snowy_plains_temperate": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "chicken_snowy_plains_warm": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "cow_desert_cold": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "cow_desert_temperate": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "cow_desert_warm": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "cow_plains_cold": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "cow_plains_temperate": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "cow_plains_warm": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "cow_snowy_plains_cold": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "cow_snowy_plains_temperate": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "cow_snowy_plains_warm": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "pig_desert_cold": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "pig_desert_temperate": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "pig_desert_warm": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "pig_plains_cold": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "pig_plains_temperate": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "pig_plains_warm": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "pig_snowy_plains_cold": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 1.0
+    },
+    "pig_snowy_plains_temperate": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "pig_snowy_plains_warm": {
+      "eps": 0.1355,
+      "kind": "tolerance",
+      "value": 0.0
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "7ffec0acd6aad0d266ab827a4f2ab16259df2b26c6c6e668d1142acb9e97e05a",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T00:04:17.203443+00:00",
+  "scenario_id": "birth_looks_0",
+  "scenario_sha256": "2efbf0a8b9d7ac17a83888516b5b2799f75b559915bb4f5f205f7e8abfb95bf7",
+  "schema_version": 1
+}

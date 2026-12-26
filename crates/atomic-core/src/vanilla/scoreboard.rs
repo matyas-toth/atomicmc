@@ -145,6 +145,11 @@ impl Scoreboard {
         self.holders.iter().find(|h| h.0 == who)?.1.iter().find(|s| s.0 == objective).map(|s| &s.1)
     }
 
+    /// Whether `/trigger` may not use a score; None when there is none.
+    pub fn locked(&self, who: &str, objective: &str) -> Option<bool> {
+        self.score(who, objective).map(|s| !s.enabled)
+    }
+
     pub fn score_mut(&mut self, who: &str, objective: &str) -> Option<&mut Score> {
         self.holders.iter_mut().find(|h| h.0 == who)?.1.iter_mut().find(|s| s.0 == objective).map(|s| &mut s.1)
     }

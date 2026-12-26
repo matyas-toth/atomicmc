@@ -368,6 +368,8 @@ pub struct TenantInner {
     pub riding: crate::vanilla::riding::Riding,
     /// Positions of the players when their waypoints were last checked.
     pub waypoint_ends: Vec<(i32, ([u64; 3], bool))>,
+    /// `getInhabitedTime` of chunks with players around.
+    pub inhabited: FxHashMap<(Dimension, atomic_world::ChunkPos), u32>,
 }
 
 impl TenantInner {
@@ -796,6 +798,7 @@ impl TenantRuntime {
                 portals: Default::default(),
                 hooks: Vec::new(),
                 waypoint_ends: Vec::new(),
+            inhabited: FxHashMap::default(),
             }),
         });
         if !saved_entities.is_empty() || !saved_be_extra.is_empty() || !saved_rules.is_empty() {

@@ -1,0 +1,1338 @@
+{
+  "category": "completion",
+  "checks": {
+    "/deop |": {
+      "kind": "exact",
+      "value": [
+        6,
+        0,
+        [
+          "OracleA",
+          "OracleB"
+        ],
+        []
+      ]
+    },
+    "/deop|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/kill @ |": {
+      "kind": "exact",
+      "value": [
+        6,
+        2,
+        [
+          "@a",
+          "@e",
+          "@n",
+          "@p",
+          "@r",
+          "@s"
+        ],
+        [
+          "@a: argument.entity.selector.allPlayers",
+          "@e: argument.entity.selector.allEntities",
+          "@n: argument.entity.selector.nearestEntity",
+          "@p: argument.entity.selector.nearestPlayer",
+          "@r: argument.entity.selector.randomPlayer",
+          "@s: argument.entity.selector.self"
+        ]
+      ]
+    },
+    "/kill @a[ |": {
+      "kind": "exact",
+      "value": [
+        10,
+        0,
+        [
+          "advancements=",
+          "distance=",
+          "dx=",
+          "dy=",
+          "dz=",
+          "gamemode=",
+          "level=",
+          "limit=",
+          "name=",
+          "nbt=",
+          "predicate=",
+          "scores=",
+          "sort=",
+          "tag=",
+          "team=",
+          "x=",
+          "x_rotation=",
+          "y=",
+          "y_rotation=",
+          "z="
+        ],
+        [
+          "advancements=: argument.entity.options.advancements.description",
+          "distance=: argument.entity.options.distance.description",
+          "dx=: argument.entity.options.dx.description",
+          "dy=: argument.entity.options.dy.description",
+          "dz=: argument.entity.options.dz.description",
+          "gamemode=: argument.entity.options.gamemode.description",
+          "level=: argument.entity.options.level.description",
+          "limit=: argument.entity.options.limit.description"
+        ]
+      ]
+    },
+    "/kill @a[gamemode= |": {
+      "kind": "exact",
+      "value": [
+        19,
+        0,
+        [
+          "!adventure",
+          "!creative",
+          "!spectator",
+          "!survival",
+          "adventure",
+          "creative",
+          "spectator",
+          "survival"
+        ],
+        []
+      ]
+    },
+    "/kill @a[gamemode=! |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/kill @a[gamemode=!survival,gamemode= |": {
+      "kind": "exact",
+      "value": [
+        38,
+        0,
+        [
+          "!adventure",
+          "!creative",
+          "!spectator",
+          "!survival"
+        ],
+        []
+      ]
+    },
+    "/kill @a[gamemode=!survival,gamemode=|": {
+      "kind": "exact",
+      "value": [
+        37,
+        0,
+        [
+          "!adventure",
+          "!creative",
+          "!spectator",
+          "!survival"
+        ],
+        []
+      ]
+    },
+    "/kill @a[gamemode=!|": {
+      "kind": "exact",
+      "value": [
+        18,
+        1,
+        [
+          "!adventure",
+          "!creative",
+          "!spectator",
+          "!survival"
+        ],
+        []
+      ]
+    },
+    "/kill @a[gamemode=s |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/kill @a[gamemode=s|": {
+      "kind": "exact",
+      "value": [
+        18,
+        1,
+        [
+          "spectator",
+          "survival"
+        ],
+        []
+      ]
+    },
+    "/kill @a[gamemode=|": {
+      "kind": "exact",
+      "value": [
+        18,
+        0,
+        [
+          "!adventure",
+          "!creative",
+          "!spectator",
+          "!survival",
+          "adventure",
+          "creative",
+          "spectator",
+          "survival"
+        ],
+        []
+      ]
+    },
+    "/kill @a[|": {
+      "kind": "exact",
+      "value": [
+        9,
+        0,
+        [
+          "advancements=",
+          "distance=",
+          "dx=",
+          "dy=",
+          "dz=",
+          "gamemode=",
+          "level=",
+          "limit=",
+          "name=",
+          "nbt=",
+          "predicate=",
+          "scores=",
+          "sort=",
+          "tag=",
+          "team=",
+          "x=",
+          "x_rotation=",
+          "y=",
+          "y_rotation=",
+          "z="
+        ],
+        [
+          "advancements=: argument.entity.options.advancements.description",
+          "distance=: argument.entity.options.distance.description",
+          "dx=: argument.entity.options.dx.description",
+          "dy=: argument.entity.options.dy.description",
+          "dz=: argument.entity.options.dz.description",
+          "gamemode=: argument.entity.options.gamemode.description",
+          "level=: argument.entity.options.level.description",
+          "limit=: argument.entity.options.limit.description"
+        ]
+      ]
+    },
+    "/kill @e |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/kill @e[ |": {
+      "kind": "exact",
+      "value": [
+        10,
+        0,
+        [
+          "advancements=",
+          "distance=",
+          "dx=",
+          "dy=",
+          "dz=",
+          "gamemode=",
+          "level=",
+          "limit=",
+          "name=",
+          "nbt=",
+          "predicate=",
+          "scores=",
+          "sort=",
+          "tag=",
+          "team=",
+          "type=",
+          "x=",
+          "x_rotation=",
+          "y=",
+          "y_rotation=",
+          "z="
+        ],
+        [
+          "advancements=: argument.entity.options.advancements.description",
+          "distance=: argument.entity.options.distance.description",
+          "dx=: argument.entity.options.dx.description",
+          "dy=: argument.entity.options.dy.description",
+          "dz=: argument.entity.options.dz.description",
+          "gamemode=: argument.entity.options.gamemode.description",
+          "level=: argument.entity.options.level.description",
+          "limit=: argument.entity.options.limit.description"
+        ]
+      ]
+    },
+    "/kill @e[scores={ |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/kill @e[scores={|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/kill @e[t |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/kill @e[type |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/kill @e[type= |": {
+      "kind": "exact",
+      "value": [
+        15,
+        0,
+        [
+          "!#minecraft:aquatic",
+          "!#minecraft:arrows",
+          "!#minecraft:arthropod",
+          "!#minecraft:axolotl_always_hostiles",
+          "!#minecraft:axolotl_hunt_targets",
+          "!#minecraft:beehive_inhabitors",
+          "!#minecraft:boat",
+          "!#minecraft:can_breathe_under_water",
+          "... 380 c8c15e77ea52",
+          "minecraft:zombie",
+          "minecraft:zombie_horse",
+          "minecraft:zombie_villager",
+          "minecraft:zombified_piglin"
+        ],
+        []
+      ]
+    },
+    "/kill @e[type=! |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/kill @e[type=!#a |": {
+      "kind": "exact",
+      "value": [
+        18,
+        0,
+        [
+          ",",
+          "]"
+        ],
+        []
+      ]
+    },
+    "/kill @e[type=!#a|": {
+      "kind": "exact",
+      "value": [
+        17,
+        0,
+        [
+          ",",
+          "]"
+        ],
+        []
+      ]
+    },
+    "/kill @e[type=!c |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/kill @e[type=!cow, |": {
+      "kind": "exact",
+      "value": [
+        20,
+        0,
+        [
+          "advancements=",
+          "distance=",
+          "dx=",
+          "dy=",
+          "dz=",
+          "gamemode=",
+          "level=",
+          "limit=",
+          "name=",
+          "nbt=",
+          "predicate=",
+          "scores=",
+          "sort=",
+          "tag=",
+          "team=",
+          "type=",
+          "x=",
+          "x_rotation=",
+          "y=",
+          "y_rotation=",
+          "z="
+        ],
+        [
+          "advancements=: argument.entity.options.advancements.description",
+          "distance=: argument.entity.options.distance.description",
+          "dx=: argument.entity.options.dx.description",
+          "dy=: argument.entity.options.dy.description",
+          "dz=: argument.entity.options.dz.description",
+          "gamemode=: argument.entity.options.gamemode.description",
+          "level=: argument.entity.options.level.description",
+          "limit=: argument.entity.options.limit.description"
+        ]
+      ]
+    },
+    "/kill @e[type=!cow,type= |": {
+      "kind": "exact",
+      "value": [
+        25,
+        0,
+        [
+          "!#minecraft:aquatic",
+          "!#minecraft:arrows",
+          "!#minecraft:arthropod",
+          "!#minecraft:axolotl_always_hostiles",
+          "!#minecraft:axolotl_hunt_targets",
+          "!#minecraft:beehive_inhabitors",
+          "!#minecraft:boat",
+          "!#minecraft:can_breathe_under_water",
+          "... 190 027578b41ba3",
+          "!minecraft:zombie",
+          "!minecraft:zombie_horse",
+          "!minecraft:zombie_villager",
+          "!minecraft:zombified_piglin"
+        ],
+        []
+      ]
+    },
+    "/kill @e[type=!cow,type=|": {
+      "kind": "exact",
+      "value": [
+        24,
+        0,
+        [
+          "!#minecraft:aquatic",
+          "!#minecraft:arrows",
+          "!#minecraft:arthropod",
+          "!#minecraft:axolotl_always_hostiles",
+          "!#minecraft:axolotl_hunt_targets",
+          "!#minecraft:beehive_inhabitors",
+          "!#minecraft:boat",
+          "!#minecraft:can_breathe_under_water",
+          "... 190 027578b41ba3",
+          "!minecraft:zombie",
+          "!minecraft:zombie_horse",
+          "!minecraft:zombie_villager",
+          "!minecraft:zombified_piglin"
+        ],
+        []
+      ]
+    },
+    "/kill @e[type=!cow,|": {
+      "kind": "exact",
+      "value": [
+        19,
+        0,
+        [
+          "advancements=",
+          "distance=",
+          "dx=",
+          "dy=",
+          "dz=",
+          "gamemode=",
+          "level=",
+          "limit=",
+          "name=",
+          "nbt=",
+          "predicate=",
+          "scores=",
+          "sort=",
+          "tag=",
+          "team=",
+          "type=",
+          "x=",
+          "x_rotation=",
+          "y=",
+          "y_rotation=",
+          "z="
+        ],
+        [
+          "advancements=: argument.entity.options.advancements.description",
+          "distance=: argument.entity.options.distance.description",
+          "dx=: argument.entity.options.dx.description",
+          "dy=: argument.entity.options.dy.description",
+          "dz=: argument.entity.options.dz.description",
+          "gamemode=: argument.entity.options.gamemode.description",
+          "level=: argument.entity.options.level.description",
+          "limit=: argument.entity.options.limit.description"
+        ]
+      ]
+    },
+    "/kill @e[type=!c|": {
+      "kind": "exact",
+      "value": [
+        14,
+        2,
+        [
+          "!#minecraft:can_breathe_under_water",
+          "!#minecraft:can_equip_harness",
+          "!#minecraft:can_equip_saddle",
+          "!#minecraft:can_turn_in_boats",
+          "!#minecraft:can_wear_horse_armor",
+          "!#minecraft:no_anger_from_wind_charge",
+          "!#minecraft:non_controlling_rider",
+          "!minecraft:acacia_chest_boat",
+          "... 33 63a193de5496",
+          "!minecraft:oak_chest_boat",
+          "!minecraft:pale_oak_chest_boat",
+          "!minecraft:spruce_chest_boat",
+          "!minecraft:wind_charge"
+        ],
+        []
+      ]
+    },
+    "/kill @e[type=!|": {
+      "kind": "exact",
+      "value": [
+        14,
+        1,
+        [
+          "!#minecraft:aquatic",
+          "!#minecraft:arrows",
+          "!#minecraft:arthropod",
+          "!#minecraft:axolotl_always_hostiles",
+          "!#minecraft:axolotl_hunt_targets",
+          "!#minecraft:beehive_inhabitors",
+          "!#minecraft:boat",
+          "!#minecraft:can_breathe_under_water",
+          "... 190 027578b41ba3",
+          "!minecraft:zombie",
+          "!minecraft:zombie_horse",
+          "!minecraft:zombie_villager",
+          "!minecraft:zombified_piglin"
+        ],
+        []
+      ]
+    },
+    "/kill @e[type=# |": {
+      "kind": "exact",
+      "value": [
+        16,
+        0,
+        [
+          ",",
+          "]"
+        ],
+        []
+      ]
+    },
+    "/kill @e[type=#|": {
+      "kind": "exact",
+      "value": [
+        15,
+        0,
+        [
+          ",",
+          "]"
+        ],
+        []
+      ]
+    },
+    "/kill @e[type=c |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/kill @e[type=cow |": {
+      "kind": "exact",
+      "value": [
+        18,
+        0,
+        [
+          ",",
+          "]"
+        ],
+        []
+      ]
+    },
+    "/kill @e[type=cow, |": {
+      "kind": "exact",
+      "value": [
+        19,
+        0,
+        [
+          "advancements=",
+          "distance=",
+          "dx=",
+          "dy=",
+          "dz=",
+          "gamemode=",
+          "level=",
+          "limit=",
+          "name=",
+          "nbt=",
+          "predicate=",
+          "scores=",
+          "sort=",
+          "tag=",
+          "team=",
+          "x=",
+          "x_rotation=",
+          "y=",
+          "y_rotation=",
+          "z="
+        ],
+        [
+          "advancements=: argument.entity.options.advancements.description",
+          "distance=: argument.entity.options.distance.description",
+          "dx=: argument.entity.options.dx.description",
+          "dy=: argument.entity.options.dy.description",
+          "dz=: argument.entity.options.dz.description",
+          "gamemode=: argument.entity.options.gamemode.description",
+          "level=: argument.entity.options.level.description",
+          "limit=: argument.entity.options.limit.description"
+        ]
+      ]
+    },
+    "/kill @e[type=cow,|": {
+      "kind": "exact",
+      "value": [
+        18,
+        0,
+        [
+          "advancements=",
+          "distance=",
+          "dx=",
+          "dy=",
+          "dz=",
+          "gamemode=",
+          "level=",
+          "limit=",
+          "name=",
+          "nbt=",
+          "predicate=",
+          "scores=",
+          "sort=",
+          "tag=",
+          "team=",
+          "x=",
+          "x_rotation=",
+          "y=",
+          "y_rotation=",
+          "z="
+        ],
+        [
+          "advancements=: argument.entity.options.advancements.description",
+          "distance=: argument.entity.options.distance.description",
+          "dx=: argument.entity.options.dx.description",
+          "dy=: argument.entity.options.dy.description",
+          "dz=: argument.entity.options.dz.description",
+          "gamemode=: argument.entity.options.gamemode.description",
+          "level=: argument.entity.options.level.description",
+          "limit=: argument.entity.options.limit.description"
+        ]
+      ]
+    },
+    "/kill @e[type=cow|": {
+      "kind": "exact",
+      "value": [
+        17,
+        0,
+        [
+          ",",
+          "]"
+        ],
+        []
+      ]
+    },
+    "/kill @e[type=c|": {
+      "kind": "exact",
+      "value": [
+        14,
+        1,
+        [
+          "minecraft:acacia_chest_boat",
+          "minecraft:area_effect_cloud",
+          "minecraft:bamboo_chest_raft",
+          "minecraft:birch_chest_boat",
+          "minecraft:breeze_wind_charge",
+          "minecraft:camel",
+          "minecraft:cat",
+          "minecraft:cave_spider",
+          "... 26 daf1b4daae8b",
+          "minecraft:oak_chest_boat",
+          "minecraft:pale_oak_chest_boat",
+          "minecraft:spruce_chest_boat",
+          "minecraft:wind_charge"
+        ],
+        []
+      ]
+    },
+    "/kill @e[type=|": {
+      "kind": "exact",
+      "value": [
+        14,
+        0,
+        [
+          "!#minecraft:aquatic",
+          "!#minecraft:arrows",
+          "!#minecraft:arthropod",
+          "!#minecraft:axolotl_always_hostiles",
+          "!#minecraft:axolotl_hunt_targets",
+          "!#minecraft:beehive_inhabitors",
+          "!#minecraft:boat",
+          "!#minecraft:can_breathe_under_water",
+          "... 380 c8c15e77ea52",
+          "minecraft:zombie",
+          "minecraft:zombie_horse",
+          "minecraft:zombie_villager",
+          "minecraft:zombified_piglin"
+        ],
+        []
+      ]
+    },
+    "/kill @e[type|": {
+      "kind": "exact",
+      "value": [
+        9,
+        4,
+        [
+          "type="
+        ],
+        [
+          "type=: argument.entity.options.type.description"
+        ]
+      ]
+    },
+    "/kill @e[t|": {
+      "kind": "exact",
+      "value": [
+        9,
+        1,
+        [
+          "tag=",
+          "team=",
+          "type="
+        ],
+        [
+          "tag=: argument.entity.options.tag.description",
+          "team=: argument.entity.options.team.description",
+          "type=: argument.entity.options.type.description"
+        ]
+      ]
+    },
+    "/kill @e[x=1,y=2,z=3,dx=4,dy=5,dz=6, |": {
+      "kind": "exact",
+      "value": [
+        37,
+        0,
+        [
+          "advancements=",
+          "distance=",
+          "gamemode=",
+          "level=",
+          "limit=",
+          "name=",
+          "nbt=",
+          "predicate=",
+          "scores=",
+          "sort=",
+          "tag=",
+          "team=",
+          "type=",
+          "x_rotation=",
+          "y_rotation="
+        ],
+        [
+          "advancements=: argument.entity.options.advancements.description",
+          "distance=: argument.entity.options.distance.description",
+          "gamemode=: argument.entity.options.gamemode.description",
+          "level=: argument.entity.options.level.description",
+          "limit=: argument.entity.options.limit.description",
+          "name=: argument.entity.options.name.description",
+          "nbt=: argument.entity.options.nbt.description",
+          "predicate=: argument.entity.options.predicate.description"
+        ]
+      ]
+    },
+    "/kill @e[x=1,y=2,z=3,dx=4,dy=5,dz=6,|": {
+      "kind": "exact",
+      "value": [
+        36,
+        0,
+        [
+          "advancements=",
+          "distance=",
+          "gamemode=",
+          "level=",
+          "limit=",
+          "name=",
+          "nbt=",
+          "predicate=",
+          "scores=",
+          "sort=",
+          "tag=",
+          "team=",
+          "type=",
+          "x_rotation=",
+          "y_rotation="
+        ],
+        [
+          "advancements=: argument.entity.options.advancements.description",
+          "distance=: argument.entity.options.distance.description",
+          "gamemode=: argument.entity.options.gamemode.description",
+          "level=: argument.entity.options.level.description",
+          "limit=: argument.entity.options.limit.description",
+          "name=: argument.entity.options.name.description",
+          "nbt=: argument.entity.options.nbt.description",
+          "predicate=: argument.entity.options.predicate.description"
+        ]
+      ]
+    },
+    "/kill @e[|": {
+      "kind": "exact",
+      "value": [
+        9,
+        0,
+        [
+          "advancements=",
+          "distance=",
+          "dx=",
+          "dy=",
+          "dz=",
+          "gamemode=",
+          "level=",
+          "limit=",
+          "name=",
+          "nbt=",
+          "predicate=",
+          "scores=",
+          "sort=",
+          "tag=",
+          "team=",
+          "type=",
+          "x=",
+          "x_rotation=",
+          "y=",
+          "y_rotation=",
+          "z="
+        ],
+        [
+          "advancements=: argument.entity.options.advancements.description",
+          "distance=: argument.entity.options.distance.description",
+          "dx=: argument.entity.options.dx.description",
+          "dy=: argument.entity.options.dy.description",
+          "dz=: argument.entity.options.dz.description",
+          "gamemode=: argument.entity.options.gamemode.description",
+          "level=: argument.entity.options.level.description",
+          "limit=: argument.entity.options.limit.description"
+        ]
+      ]
+    },
+    "/kill @e|": {
+      "kind": "exact",
+      "value": [
+        8,
+        0,
+        [
+          "["
+        ],
+        []
+      ]
+    },
+    "/kill @p[distance=..5 |": {
+      "kind": "exact",
+      "value": [
+        22,
+        0,
+        [
+          ",",
+          "]"
+        ],
+        []
+      ]
+    },
+    "/kill @p[distance=..5] |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/kill @p[distance=..5]|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/kill @p[distance=..5|": {
+      "kind": "exact",
+      "value": [
+        21,
+        0,
+        [
+          ",",
+          "]"
+        ],
+        []
+      ]
+    },
+    "/kill @p[limit=1, |": {
+      "kind": "exact",
+      "value": [
+        18,
+        0,
+        [
+          "advancements=",
+          "distance=",
+          "dx=",
+          "dy=",
+          "dz=",
+          "gamemode=",
+          "level=",
+          "name=",
+          "nbt=",
+          "predicate=",
+          "scores=",
+          "sort=",
+          "tag=",
+          "team=",
+          "x=",
+          "x_rotation=",
+          "y=",
+          "y_rotation=",
+          "z="
+        ],
+        [
+          "advancements=: argument.entity.options.advancements.description",
+          "distance=: argument.entity.options.distance.description",
+          "dx=: argument.entity.options.dx.description",
+          "dy=: argument.entity.options.dy.description",
+          "dz=: argument.entity.options.dz.description",
+          "gamemode=: argument.entity.options.gamemode.description",
+          "level=: argument.entity.options.level.description",
+          "name=: argument.entity.options.name.description"
+        ]
+      ]
+    },
+    "/kill @p[limit=1,|": {
+      "kind": "exact",
+      "value": [
+        17,
+        0,
+        [
+          "advancements=",
+          "distance=",
+          "dx=",
+          "dy=",
+          "dz=",
+          "gamemode=",
+          "level=",
+          "name=",
+          "nbt=",
+          "predicate=",
+          "scores=",
+          "sort=",
+          "tag=",
+          "team=",
+          "x=",
+          "x_rotation=",
+          "y=",
+          "y_rotation=",
+          "z="
+        ],
+        [
+          "advancements=: argument.entity.options.advancements.description",
+          "distance=: argument.entity.options.distance.description",
+          "dx=: argument.entity.options.dx.description",
+          "dy=: argument.entity.options.dy.description",
+          "dz=: argument.entity.options.dz.description",
+          "gamemode=: argument.entity.options.gamemode.description",
+          "level=: argument.entity.options.level.description",
+          "name=: argument.entity.options.name.description"
+        ]
+      ]
+    },
+    "/kill @p[name=Or |": {
+      "kind": "exact",
+      "value": [
+        17,
+        0,
+        [
+          ",",
+          "]"
+        ],
+        []
+      ]
+    },
+    "/kill @p[name=Or|": {
+      "kind": "exact",
+      "value": [
+        16,
+        0,
+        [
+          ",",
+          "]"
+        ],
+        []
+      ]
+    },
+    "/kill @p[sort= |": {
+      "kind": "exact",
+      "value": [
+        15,
+        0,
+        [
+          "arbitrary",
+          "furthest",
+          "nearest",
+          "random"
+        ],
+        []
+      ]
+    },
+    "/kill @p[sort=n |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/kill @p[sort=n|": {
+      "kind": "exact",
+      "value": [
+        14,
+        1,
+        [
+          "nearest"
+        ],
+        []
+      ]
+    },
+    "/kill @p[sort=|": {
+      "kind": "exact",
+      "value": [
+        14,
+        0,
+        [
+          "arbitrary",
+          "furthest",
+          "nearest",
+          "random"
+        ],
+        []
+      ]
+    },
+    "/kill @p[team= |": {
+      "kind": "exact",
+      "value": [
+        15,
+        0,
+        [
+          ",",
+          "]"
+        ],
+        []
+      ]
+    },
+    "/kill @p[team=|": {
+      "kind": "exact",
+      "value": [
+        14,
+        0,
+        [
+          ",",
+          "]"
+        ],
+        []
+      ]
+    },
+    "/kill @s x |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/kill @s x|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/kill @s[ |": {
+      "kind": "exact",
+      "value": [
+        10,
+        0,
+        [
+          "advancements=",
+          "distance=",
+          "dx=",
+          "dy=",
+          "dz=",
+          "gamemode=",
+          "level=",
+          "name=",
+          "nbt=",
+          "predicate=",
+          "scores=",
+          "tag=",
+          "team=",
+          "type=",
+          "x=",
+          "x_rotation=",
+          "y=",
+          "y_rotation=",
+          "z="
+        ],
+        [
+          "advancements=: argument.entity.options.advancements.description",
+          "distance=: argument.entity.options.distance.description",
+          "dx=: argument.entity.options.dx.description",
+          "dy=: argument.entity.options.dy.description",
+          "dz=: argument.entity.options.dz.description",
+          "gamemode=: argument.entity.options.gamemode.description",
+          "level=: argument.entity.options.level.description",
+          "name=: argument.entity.options.name.description"
+        ]
+      ]
+    },
+    "/kill @s[|": {
+      "kind": "exact",
+      "value": [
+        9,
+        0,
+        [
+          "advancements=",
+          "distance=",
+          "dx=",
+          "dy=",
+          "dz=",
+          "gamemode=",
+          "level=",
+          "name=",
+          "nbt=",
+          "predicate=",
+          "scores=",
+          "tag=",
+          "team=",
+          "type=",
+          "x=",
+          "x_rotation=",
+          "y=",
+          "y_rotation=",
+          "z="
+        ],
+        [
+          "advancements=: argument.entity.options.advancements.description",
+          "distance=: argument.entity.options.distance.description",
+          "dx=: argument.entity.options.dx.description",
+          "dy=: argument.entity.options.dy.description",
+          "dz=: argument.entity.options.dz.description",
+          "gamemode=: argument.entity.options.gamemode.description",
+          "level=: argument.entity.options.level.description",
+          "name=: argument.entity.options.name.description"
+        ]
+      ]
+    },
+    "/kill @x |": {
+      "kind": "exact",
+      "value": [
+        6,
+        3,
+        [
+          "@a",
+          "@e",
+          "@n",
+          "@p",
+          "@r",
+          "@s"
+        ],
+        [
+          "@a: argument.entity.selector.allPlayers",
+          "@e: argument.entity.selector.allEntities",
+          "@n: argument.entity.selector.nearestEntity",
+          "@p: argument.entity.selector.nearestPlayer",
+          "@r: argument.entity.selector.randomPlayer",
+          "@s: argument.entity.selector.self"
+        ]
+      ]
+    },
+    "/kill @x|": {
+      "kind": "exact",
+      "value": [
+        6,
+        2,
+        [
+          "@a",
+          "@e",
+          "@n",
+          "@p",
+          "@r",
+          "@s"
+        ],
+        [
+          "@a: argument.entity.selector.allPlayers",
+          "@e: argument.entity.selector.allEntities",
+          "@n: argument.entity.selector.nearestEntity",
+          "@p: argument.entity.selector.nearestPlayer",
+          "@r: argument.entity.selector.randomPlayer",
+          "@s: argument.entity.selector.self"
+        ]
+      ]
+    },
+    "/kill @|": {
+      "kind": "exact",
+      "value": [
+        6,
+        1,
+        [
+          "@a",
+          "@e",
+          "@n",
+          "@p",
+          "@r",
+          "@s"
+        ],
+        [
+          "@a: argument.entity.selector.allPlayers",
+          "@e: argument.entity.selector.allEntities",
+          "@n: argument.entity.selector.nearestEntity",
+          "@p: argument.entity.selector.nearestPlayer",
+          "@r: argument.entity.selector.randomPlayer",
+          "@s: argument.entity.selector.self"
+        ]
+      ]
+    },
+    "/kill Nobody |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/kill Nobody|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/kill Ora |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/kill Ora|": {
+      "kind": "exact",
+      "value": [
+        6,
+        3,
+        [
+          "OracleA"
+        ],
+        []
+      ]
+    },
+    "/kill oracle |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/kill oracle|": {
+      "kind": "exact",
+      "value": [
+        6,
+        6,
+        [
+          "OracleA"
+        ],
+        []
+      ]
+    },
+    "/kill |": {
+      "kind": "exact",
+      "value": [
+        6,
+        0,
+        [
+          "@a",
+          "@e",
+          "@n",
+          "@p",
+          "@r",
+          "@s",
+          "OracleA"
+        ],
+        [
+          "@a: argument.entity.selector.allPlayers",
+          "@e: argument.entity.selector.allEntities",
+          "@n: argument.entity.selector.nearestEntity",
+          "@p: argument.entity.selector.nearestPlayer",
+          "@r: argument.entity.selector.randomPlayer",
+          "@s: argument.entity.selector.self"
+        ]
+      ]
+    },
+    "/kill|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/op O |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/op O|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/op |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/op|": {
+      "kind": "exact",
+      "value": null
+    },
+    "/pardon |": {
+      "kind": "exact",
+      "value": null
+    },
+    "/pardon|": {
+      "kind": "exact",
+      "value": [
+        1,
+        6,
+        [
+          "pardon-ip"
+        ],
+        []
+      ]
+    },
+    "/spectate @s |": {
+      "kind": "exact",
+      "value": [
+        13,
+        0,
+        [
+          "@a",
+          "@e",
+          "@n",
+          "@p",
+          "@r",
+          "@s",
+          "OracleA"
+        ],
+        [
+          "@a: argument.entity.selector.allPlayers",
+          "@e: argument.entity.selector.allEntities",
+          "@n: argument.entity.selector.nearestEntity",
+          "@p: argument.entity.selector.nearestPlayer",
+          "@r: argument.entity.selector.randomPlayer",
+          "@s: argument.entity.selector.self"
+        ]
+      ]
+    },
+    "/spectate @s|": {
+      "kind": "exact",
+      "value": [
+        12,
+        0,
+        [
+          "["
+        ],
+        []
+      ]
+    },
+    "/whitelist add |": {
+      "kind": "exact",
+      "value": [
+        15,
+        0,
+        [
+          "OracleA"
+        ],
+        []
+      ]
+    },
+    "/whitelist add|": {
+      "kind": "exact",
+      "value": null
+    }
+  },
+  "content_sha256": "2d291339206454587afb283978dc72d5b4e4204893d55715e2545e5679a2d80b",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T00:09:44.067417+00:00",
+  "scenario_id": "complete_selectors",
+  "scenario_sha256": "f56e4a7f6f19986038b3e5e8c9334ce0c9a0c0a06f4457a2c297a753738457e8",
+  "schema_version": 1
+}

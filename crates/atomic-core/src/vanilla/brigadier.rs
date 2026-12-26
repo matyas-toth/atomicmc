@@ -3,7 +3,7 @@
 //!
 //! The arguments are read, not kept; the handlers take the line apart again themselves.
 
-use super::nbt::SnbtParser;
+use super::nbt::{Compound, SnbtParser, Tag};
 use atomic_protocol::text::Text;
 use atomic_protocol::types::PacketReader;
 use atomic_world::vdata;
@@ -25,22 +25,25 @@ const PARSERS: [&str; 57] = [
 ];
 
 #[derive(Default, Debug)]
-struct Kind {
-    parser: &'static str,
-    min: Option<f64>,
-    max: Option<f64>,
-    flags: u8,
-    registry: String,
+pub(super) struct Kind {
+    pub name: String,
+    pub parser: &'static str,
+    pub min: Option<f64>,
+    pub max: Option<f64>,
+    pub flags: u8,
+    pub registry: String,
+    /// The provider of suggestions, when it is not the one of the type.
+    pub provider: String,
 }
 
-enum What {
+pub(super) enum What {
     Root,
     Literal(String),
     Argument(Kind),
 }
 
-struct Node {
-    what: What,
+pub(super) struct Node {
+    pub what: What,
     children: Vec<usize>,
     redirect: Option<usize>,
     runs: bool,
@@ -58,8 +61,8 @@ fn read_tree(body: &[u8]) -> Option<Vec<Node>> {
             0 => What::Root,
             1 => What::Literal(r.read_str(32767).ok()?),
             _ => {
-                r.read_str(32767).ok()?;
-                let mut k = Kind { parser: PARSERS.get(r.read_varint().ok()? as usize)?, ..Default::default() };
+                let name = r.read_str(32767).ok()?;
+                let mut k = Kind { name, parser: PARSERS.get(r.read_varint().ok()? as usize)?, ..Default::default() };
                 match k.parser {
                     "float" | "double" | "integer" | "long" => {
                         let f = r.read_u8().ok()?;
@@ -81,7 +84,7 @@ fn read_tree(body: &[u8]) -> Option<Vec<Node>> {
                     _ => {}
                 }
                 if flags & 16 != 0 {
-                    r.read_str(32767).ok()?;
+                    k.provider = r.read_str(32767).ok()?.trim_start_matches("minecraft:").to_string();
                 }
                 What::Argument(k)
             }
@@ -92,15 +95,60 @@ fn read_tree(body: &[u8]) -> Option<Vec<Node>> {
     (r.read_varint().ok()? == 0).then_some(out)
 }
 
-fn tree(op: bool) -> &'static [Node] {
+pub(super) fn tree(op: bool) -> &'static [Node] {
     static T: OnceLock<[Vec<Node>; 2]> = OnceLock::new();
     &T.get_or_init(|| [false, true].map(|op| read_tree(&atomic_protocol::shared::command_tree(op)).unwrap_or_default()))[op as usize]
 }
 
-/// `StringReader`
-struct Reader<'a> {
-    s: &'a str,
-    i: usize,
+/// What could stand where reading stopped (the `suggestions` of the parsers of the game).
+#[derive(Clone, Default, PartialEq, Debug)]
+pub(super) enum Hint {
+    #[default]
+    None,
+    NameOrSelector,
+    Name(usize),
+    Selector,
+    OpenOptions,
+    Option,
+    NextOption,
+    Sort,
+    GameMode,
+    Type,
+    BlockOrTag,
+    Block,
+    BlockTag,
+    OpenBlock,
+    OpenTagged,
+    PropertyOrEnd,
+    Property,
+    Equals,
+    Value(String),
+    NextProperty,
+    OpenNbt,
+    AnyPropertyOrEnd,
+    AnyProperty,
+    AnyValue(String),
+    Item,
+    OpenItem,
+    ComponentOrGone,
+    Component,
+    Assign,
+    NextComponent,
+}
+
+/// `StringReader`, and what was understood on the way.
+#[derive(Default)]
+pub(super) struct Reader<'a> {
+    pub s: &'a str,
+    pub i: usize,
+    pub hint: Hint,
+    /// Options of a selector that were given, and whether they were turned around.
+    pub given: FxHashMap<&'static str, bool>,
+    pub myself: bool,
+    pub not_type: bool,
+    pub state: Option<u16>,
+    pub tag: String,
+    pub seen: Vec<String>,
 }
 
 fn unquoted(c: char) -> bool {
@@ -160,7 +208,7 @@ impl<'a> Reader<'a> {
         Err((t, Some(i)))
     }
 
-    fn take(&mut self, f: impl Fn(char) -> bool) -> &'a str {
+    pub fn take(&mut self, f: impl Fn(char) -> bool) -> &'a str {
         let from = self.i;
         while self.peek().is_some_and(&f) {
             self.skip();
@@ -383,10 +431,14 @@ impl<'a> Reader<'a> {
     // -----------------------------------------------------------------------------------------
 
     /// `EntitySelectorParser.parse`
-    fn selector(&mut self) -> Res<Selected> {
+    pub fn selector(&mut self) -> Res<Selected> {
         let mut p = Selected { most: 1, entities: true, myself: false };
+        self.hint = Hint::NameOrSelector;
         if !self.at('@') {
             let from = self.i;
+            if self.more() {
+                self.hint = Hint::Name(from);
+            }
             let s = self.string()?;
             if uuid::Uuid::parse_str(&s).is_ok() && s.contains('-') {
                 return Ok(p);
@@ -398,6 +450,7 @@ impl<'a> Reader<'a> {
             return Ok(p);
         }
         self.skip();
+        self.hint = Hint::Selector;
         let from = self.i;
         let Some(c) = self.peek() else { return self.err(tr("argument.entity.selector.missing", &[])) };
         self.skip();
@@ -410,33 +463,28 @@ impl<'a> Reader<'a> {
             's' => p.myself = true,
             _ => return self.err_at(from, tr("argument.entity.selector.unknown", &[&format!("@{c}")])),
         }
+        self.hint = Hint::OpenOptions;
+        self.myself = p.myself;
+        self.not_type = false;
+        // Options that can only be given once, and whether they were turned around
+        self.given = FxHashMap::default();
+        if typed {
+            self.given.insert("type", false);
+        }
         if !self.at('[') {
             return Ok(p);
         }
         self.skip();
+        self.hint = Hint::Option;
         self.ws();
-        // Options that can only be given once, and whether they were turned around
-        let mut given: FxHashMap<&str, bool> = FxHashMap::default();
-        if typed {
-            given.insert("type", false);
-        }
         while self.more() && !self.at(']') {
             self.ws();
             let from = self.i;
             let name = self.string()?;
-            const OPTIONS: [&str; 21] = [
-                "name", "distance", "level", "x", "y", "z", "dx", "dy", "dz", "x_rotation", "y_rotation", "limit", "sort", "gamemode", "team", "type", "tag",
-                "nbt", "scores", "advancements", "predicate",
-            ];
             let Some(name) = OPTIONS.iter().find(|o| **o == name).copied() else {
                 return self.err_at(from, tr("argument.entity.options.unknown", &[&name]));
             };
-            let used = match name {
-                "tag" | "nbt" | "predicate" => false,
-                "limit" | "sort" if p.myself => true,
-                n => given.get(n).is_some_and(|inverse| !*inverse),
-            };
-            if used {
+            if !self.usable(name) {
                 return self.err(tr("argument.entity.options.inapplicable", &[name]));
             }
             self.ws();
@@ -445,12 +493,17 @@ impl<'a> Reader<'a> {
             }
             self.skip();
             self.ws();
-            let was = given.get(name).copied();
+            self.hint = Hint::None;
+            let was = self.given.get(name).copied();
             let inverse = self.option(name, was, &mut p)?;
-            given.insert(name, inverse);
+            if let Some(inverse) = inverse {
+                self.given.insert(name, inverse);
+            }
             self.ws();
+            self.hint = Hint::NextOption;
             if self.at(',') {
                 self.skip();
+                self.hint = Hint::Option;
             } else if self.more() && !self.at(']') {
                 return self.err(tr("argument.entity.options.unterminated", &[]));
             }
@@ -459,13 +512,29 @@ impl<'a> Reader<'a> {
             return self.err(tr("argument.entity.options.unterminated", &[]));
         }
         self.skip();
+        self.hint = Hint::None;
         Ok(p)
     }
 
-    /// The value of an option of a selector; true when it was turned around with `!`.
-    fn option(&mut self, name: &str, was: Option<bool>, p: &mut Selected) -> Res<bool> {
+    /// Whether an option may be given (again).
+    pub fn usable(&self, name: &str) -> bool {
+        match name {
+            "tag" | "nbt" | "predicate" => true,
+            "limit" | "sort" if self.myself => false,
+            n => self.given.get(n).is_none_or(|inverse| *inverse),
+        }
+    }
+
+    /// The value of an option of a selector; true when it was turned around with `!`, None when
+    /// that settles nothing.
+    fn option(&mut self, name: &str, was: Option<bool>, p: &mut Selected) -> Res<Option<bool>> {
         let from = self.i;
         let mut not = false;
+        self.hint = match name {
+            "gamemode" => Hint::GameMode,
+            "type" => Hint::Type,
+            _ => Hint::None,
+        };
         if matches!(name, "name" | "gamemode" | "team" | "type" | "tag" | "nbt" | "predicate") {
             self.ws();
             if self.at('!') {
@@ -507,6 +576,7 @@ impl<'a> Reader<'a> {
             }
             "sort" => {
                 let s = self.unquoted();
+                self.hint = Hint::Sort;
                 if !matches!(s, "nearest" | "furthest" | "random" | "arbitrary") {
                     return self.err_at(from, tr("argument.entity.options.sort.irreversible", &[s]));
                 }
@@ -528,13 +598,14 @@ impl<'a> Reader<'a> {
                 if clash {
                     return self.err_at(from, tr("argument.entity.options.inapplicable", &[name]));
                 }
+                self.not_type |= not;
                 self.ws();
                 if self.at('#') {
                     self.skip();
                     self.ws();
                     self.location()?;
                     // A tag does not settle the type.
-                    return Ok(true);
+                    return Ok(not.then_some(true));
                 }
                 let id = self.location()?;
                 if !exists("entity_type", &id) {
@@ -606,7 +677,7 @@ impl<'a> Reader<'a> {
                 }
             }
         }
-        Ok(not)
+        Ok(Some(not))
     }
 
     // -----------------------------------------------------------------------------------------
@@ -623,7 +694,9 @@ impl<'a> Reader<'a> {
         r
     }
 
-    fn block_parts(&mut self, testing: bool) -> Res<()> {
+    pub fn block_parts(&mut self, testing: bool) -> Res<()> {
+        self.hint = if testing { Hint::BlockOrTag } else { Hint::Block };
+        self.seen.clear();
         let from = self.i;
         let mut def = None;
         let mut id = String::new();
@@ -632,21 +705,26 @@ impl<'a> Reader<'a> {
                 return self.err(tr("argument.block.tag.disallowed", &[]));
             }
             self.skip();
+            self.hint = Hint::BlockTag;
             let t = self.location()?;
             if !tag_exists("block", &t) {
                 return self.err_at(from, tr("arguments.block.tag.unknown", &[&t]));
             }
+            self.tag = t;
+            self.hint = Hint::OpenTagged;
         } else {
             id = self.location()?;
             def = atomic_data::default_state_by_name(id.trim_start_matches("minecraft:")).filter(|_| id.starts_with("minecraft:"));
             if def.is_none() {
                 return self.err_at(from, tr("argument.block.id.invalid", &[&id]));
             }
+            self.hint = Hint::OpenBlock;
         }
+        self.state = def;
         if self.at('[') {
             self.skip();
+            self.hint = if def.is_some() { Hint::PropertyOrEnd } else { Hint::AnyPropertyOrEnd };
             self.ws();
-            let mut seen: Vec<String> = Vec::new();
             while self.more() && !self.at(']') {
                 self.ws();
                 let at = self.i;
@@ -655,10 +733,13 @@ impl<'a> Reader<'a> {
                 if !known {
                     return self.err_at(at, tr("argument.block.property.unknown", &[&id, &k]));
                 }
-                if seen.contains(&k) {
+                if self.seen.contains(&k) {
                     return self.err_at(at, tr("argument.block.property.duplicate", &[&k, &id]));
                 }
                 self.ws();
+                if def.is_some() {
+                    self.hint = Hint::Equals;
+                }
                 if !self.at('=') {
                     return if def.is_some() {
                         self.err(tr("argument.block.property.novalue", &[&id, &k]))
@@ -668,15 +749,22 @@ impl<'a> Reader<'a> {
                 }
                 self.skip();
                 self.ws();
+                self.hint = if def.is_some() { Hint::Value(k.clone()) } else { Hint::AnyValue(k.clone()) };
                 let at = self.i;
                 let v = self.string()?;
                 if def.is_some_and(|d| atomic_data::block_state::with_property(d, &k, &v).is_none()) {
                     return self.err_at(at, tr("argument.block.property.invalid", &[&id, &v, &k]));
                 }
-                seen.push(k);
+                self.seen.push(k);
+                if def.is_some() {
+                    self.hint = Hint::NextProperty;
+                }
                 self.ws();
                 if self.at(',') {
                     self.skip();
+                    self.hint = if def.is_some() { Hint::Property } else { Hint::AnyProperty };
+                } else if !self.more() && def.is_none() {
+                    return self.err_at(at, tr("argument.block.property.unclosed", &[]));
                 } else if self.more() && !self.at(']') {
                     return self.err(tr("argument.block.property.unclosed", &[]));
                 } else {
@@ -687,8 +775,10 @@ impl<'a> Reader<'a> {
                 return self.err(tr("argument.block.property.unclosed", &[]));
             }
             self.skip();
+            self.hint = Hint::OpenNbt;
         }
         if self.at('{') {
+            self.hint = Hint::None;
             self.snbt(true)?;
         }
         Ok(())
@@ -716,45 +806,55 @@ impl<'a> Reader<'a> {
         }
     }
 
-    fn item_parts(&mut self) -> Res<()> {
+    pub fn item_parts(&mut self) -> Res<()> {
+        self.hint = Hint::Item;
         let from = self.i;
         let id = self.location()?;
         if !exists("item", &id) {
             return self.err_at(from, tr("argument.item.id.invalid", &[&id]));
         }
+        self.hint = Hint::OpenItem;
         if !self.at('[') {
             return Ok(());
         }
         self.skip();
+        self.hint = Hint::ComponentOrGone;
         let mut seen: Vec<&str> = Vec::new();
         while self.more() && !self.at(']') {
             self.ws();
             let gone = self.at('!');
             if gone {
                 self.skip();
+                self.hint = Hint::Component;
             }
             let c = self.component()?;
             if seen.contains(&c) {
                 return Err((tr("arguments.item.component.repeated", &[&format!("minecraft:{c}")]), None));
             }
             seen.push(c);
+            self.hint = if gone { Hint::None } else { Hint::Assign };
             self.ws();
             if !gone {
                 self.expect('=')?;
+                self.hint = Hint::None;
                 self.ws();
                 self.snbt(false)?;
                 self.ws();
             }
+            self.hint = Hint::NextComponent;
             if !self.at(',') {
                 break;
             }
             self.skip();
             self.ws();
+            self.hint = Hint::ComponentOrGone;
             if !self.more() {
                 return self.err(tr("arguments.item.component.expected", &[]));
             }
         }
-        self.expect(']')
+        self.expect(']')?;
+        self.hint = Hint::None;
+        Ok(())
     }
 
     /// `ItemPredicateArgument`
@@ -882,7 +982,7 @@ impl<'a> Reader<'a> {
     // Any argument
     // -----------------------------------------------------------------------------------------
 
-    fn argument(&mut self, k: &Kind) -> Res<()> {
+    pub fn argument(&mut self, k: &Kind) -> Res<()> {
         let from = self.i;
         let one_of = |r: &mut Self, l: &[&str], key: &str, back: bool| -> Res<()> {
             let s = r.unquoted();
@@ -1010,11 +1110,17 @@ impl<'a> Reader<'a> {
             }
             "particle" => {
                 let id = self.location()?;
+                let name = id.trim_start_matches("minecraft:");
+                if !super::cmd_admin::particle_exists(name) {
+                    return self.err(tr("particle.notFound", &[&id]));
+                }
+                let at = self.i;
                 if self.at('{') {
                     self.snbt(true)?;
                 }
-                if !super::cmd_admin::particle_exists(id.trim_start_matches("minecraft:")) {
-                    return self.err(tr("particle.notFound", &[&id]));
+                let tag = super::nbt::parse_snbt_compound(&self.s[at..self.i]).unwrap_or_default();
+                if let Some(why) = particle_problem(name, &tag) {
+                    return Err((tr("particle.invalidOptions", &[&why]), None));
                 }
             }
             "scoreboard_slot" => {
@@ -1137,15 +1243,69 @@ impl<'a> Reader<'a> {
     }
 }
 
+/// Options of selectors, in the order they are registered.
+pub(super) const OPTIONS: [&str; 21] = [
+    "name", "distance", "level", "x", "y", "z", "dx", "dy", "dz", "x_rotation", "y_rotation", "limit", "sort", "gamemode", "team", "type", "tag", "nbt",
+    "scores", "advancements", "predicate",
+];
+
+/// What the codec of a particle's options says is wrong with them. Fields are looked at from the
+/// last to the first.
+fn particle_problem(name: &str, tag: &Compound) -> Option<String> {
+    let fields: &[&str] = match name {
+        "dust" => &["scale", "color"],
+        "dust_color_transition" => &["scale", "to_color", "from_color"],
+        "block" | "block_marker" | "falling_dust" | "dust_pillar" | "block_crumble" => &["block_state"],
+        "item" => &["item"],
+        "entity_effect" | "tinted_leaves" => &["color"],
+        "sculk_charge" => &["roll"],
+        "shriek" => &["delay"],
+        "vibration" => &["arrival_in_ticks", "destination"],
+        "trail" => &["duration", "color", "target"],
+        _ => return None,
+    };
+    let snbt = super::nbt::compact;
+    let color = |v: &Tag, n: usize| -> Option<String> {
+        let second = match v {
+            v if v.as_f64().is_some() => return None,
+            Tag::List(l) if l.len() == n => return None,
+            Tag::List(_) => format!("Input is not a list of {n} elements"),
+            v => format!("Not a list: {}", snbt(v)),
+        };
+        Some(format!("Failed to parse either. First: Not a number; Second: {second}"))
+    };
+    let named = |v: &Tag, registry: &str| -> Option<String> {
+        let Tag::String(s) = v else { return None };
+        let id = full(s);
+        (!exists(registry, &id)).then(|| {
+            format!("Failed to parse either. First: Not a map: {}; Second: Unknown registry key in ResourceKey[minecraft:root / minecraft:{registry}]: {id}", snbt(v))
+        })
+    };
+    let wrong: Vec<String> = fields
+        .iter()
+        .filter_map(|k| {
+            let Some(v) = tag.get(k) else { return Some(format!("No key {k} in MapLike[{}]", snbt(&Tag::Compound(tag.clone())))) };
+            match *k {
+                "scale" => v.as_f64().filter(|v| !(0.01..=4.0).contains(v)).map(|v| format!("Value must be within range [0.01;4.0]: {}", super::nbt::java_float_to_string(v as f32))),
+                "color" | "to_color" | "from_color" => color(v, if matches!(name, "entity_effect" | "tinted_leaves") { 4 } else { 3 }),
+                "block_state" => named(v, "block"),
+                "item" => named(v, "item"),
+                _ => None,
+            }
+        })
+        .collect();
+    (!wrong.is_empty()).then(|| wrong.join("; "))
+}
+
 /// What a selector may find.
-struct Selected {
+pub(super) struct Selected {
     most: i32,
     entities: bool,
     myself: bool,
 }
 
-const GAMEMODES: [&str; 4] = ["survival", "creative", "adventure", "spectator"];
-const COLORS: [&str; 17] = [
+pub(super) const GAMEMODES: [&str; 4] = ["survival", "creative", "adventure", "spectator"];
+pub(super) const COLORS: [&str; 17] = [
     "black", "dark_blue", "dark_green", "dark_aqua", "dark_red", "dark_purple", "gold", "gray", "dark_gray", "blue", "green", "aqua", "red", "light_purple",
     "yellow", "white", "reset",
 ];
@@ -1206,10 +1366,23 @@ struct Parsed {
     /// Something was understood at all.
     some: bool,
     runs: bool,
+    /// The last context: the node it began at, where, and what was read in it.
+    root: (usize, usize),
+    steps: Vec<Step>,
+    /// The last node of the first context, when there are more.
+    outer: Option<usize>,
+}
+
+/// A node that was read, and where.
+#[derive(Clone, Copy)]
+pub(super) struct Step {
+    pub node: usize,
+    pub from: usize,
+    pub to: usize,
 }
 
 /// `CommandDispatcher.parseNodes`
-fn parse(t: &[Node], node: usize, line: &str, from: usize, some: bool, runs: bool) -> Parsed {
+fn parse(t: &[Node], node: usize, line: &str, from: usize, some: bool, runs: bool, root: (usize, usize), steps: &[Step]) -> Parsed {
     let mut errors = Vec::new();
     let mut found: Vec<Parsed> = Vec::new();
     // getRelevantNodes: a literal that is there leaves no room for arguments.
@@ -1220,7 +1393,7 @@ fn parse(t: &[Node], node: usize, line: &str, from: usize, some: bool, runs: boo
     let relevant: Vec<usize> = literal.map_or_else(|| arguments.collect(), |l| vec![l]);
     for c in relevant {
         let child = &t[c];
-        let mut r = Reader { s: line, i: from };
+        let mut r = Reader { s: line, i: from, ..Default::default() };
         let ok = match &child.what {
             What::Argument(k) => r.argument(k),
             _ => {
@@ -1233,15 +1406,17 @@ fn parse(t: &[Node], node: usize, line: &str, from: usize, some: bool, runs: boo
             errors.push(e);
             continue;
         }
+        let mut steps = steps.to_vec();
+        steps.push(Step { node: c, from, to: r.i });
         let rest = line.len() - r.i;
         if rest >= if child.redirect.is_none() { 2 } else { 1 } {
             r.skip();
             if let Some(to) = child.redirect {
-                return parse(t, to, line, r.i, true, false);
+                return Parsed { outer: Some(c), ..parse(t, to, line, r.i, true, false, (to, r.i), &[]) };
             }
-            found.push(parse(t, c, line, r.i, true, child.runs));
+            found.push(parse(t, c, line, r.i, true, child.runs, root, &steps));
         } else {
-            found.push(Parsed { at: r.i, errors: Vec::new(), some: true, runs: child.runs });
+            found.push(Parsed { at: r.i, errors: Vec::new(), some: true, runs: child.runs, root, steps, outer: None });
         }
     }
     // Branches that got to the end come first, then those without complaints.
@@ -1251,7 +1426,38 @@ fn parse(t: &[Node], node: usize, line: &str, from: usize, some: bool, runs: boo
     }) {
         return best;
     }
-    Parsed { at: from, errors, some, runs }
+    Parsed { at: from, errors, some, runs, root, steps: steps.to_vec(), outer: None }
+}
+
+/// `CommandContextBuilder.findSuggestionContext`: the node whose children may come next, where they
+/// begin, and what was read before.
+pub(super) fn next(line: &str, from: usize, op: bool) -> (usize, usize, Vec<Step>) {
+    let t = tree(op);
+    if t.is_empty() {
+        return (0, from, Vec::new());
+    }
+    let named = line[from..].starts_with("minecraft:") && line[from..].contains(' ');
+    let first = if named { from + 10 } else { from };
+    let p = parse(t, 0, line, first, false, false, (0, from), &[]);
+    let end = p.steps.last().map_or(p.root.1, |s| s.to);
+    if end < line.len() {
+        return match p.steps.last() {
+            Some(s) => (s.node, s.to + 1, p.steps),
+            None => (p.root.0, p.root.1, p.steps),
+        };
+    }
+    let mut before = p.root.0;
+    for (i, s) in p.steps.iter().enumerate() {
+        if s.from <= line.len() && line.len() <= s.to {
+            return (before, s.from, p.steps[..i].to_vec());
+        }
+        before = s.node;
+    }
+    (before, p.root.1, p.steps)
+}
+
+pub(super) fn children(t: &'static [Node], node: usize) -> impl Iterator<Item = &'static Node> {
+    t[node].children.iter().map(move |c| &t[*c])
 }
 
 /// `Commands.validateParseResults`, and whether there is anything to run at the end. None when the
@@ -1261,7 +1467,8 @@ pub fn check(line: &str, op: bool) -> Option<Error> {
     if t.is_empty() {
         return None;
     }
-    let mut p = parse(t, 0, line, 0, false, false);
+    let from = if line.starts_with("minecraft:") { 10 } else { 0 };
+    let mut p = parse(t, 0, line, from, false, false, (0, 0), &[]);
     if !p.some {
         return None;
     }
@@ -1275,9 +1482,62 @@ pub fn check(line: &str, op: bool) -> Option<Error> {
     if !p.runs { unknown("command.unknown.command", p.at) } else { None }
 }
 
+/// `CommandNode.getUsageText`
+fn usage_text(n: &Node) -> String {
+    match &n.what {
+        What::Literal(l) => l.clone(),
+        What::Argument(k) => format!("<{}>", k.name),
+        What::Root => String::new(),
+    }
+}
+
+/// `CommandDispatcher.getSmartUsage`
+fn usage(t: &[Node], n: usize, optional: bool, deep: bool) -> String {
+    let node = &t[n];
+    let own = if optional { format!("[{}]", usage_text(node)) } else { usage_text(node) };
+    if deep {
+        return own;
+    }
+    if let Some(to) = node.redirect {
+        return if to == 0 { format!("{own} ...") } else { format!("{own} -> {}", usage_text(&t[to])) };
+    }
+    let more = node.runs;
+    match node.children[..] {
+        [] => own,
+        [c] => format!("{own} {}", usage(t, c, more, more)),
+        _ => {
+            let mut each: Vec<String> = Vec::new();
+            for c in &node.children {
+                let u = usage(t, *c, more, true);
+                if !each.contains(&u) {
+                    each.push(u);
+                }
+            }
+            if let [one] = &each[..] {
+                return format!("{own} {}", if more { format!("[{one}]") } else { one.clone() });
+            }
+            let l: Vec<String> = node.children.iter().map(|c| usage_text(&t[*c])).collect();
+            format!("{own} {}{}{}", if more { '[' } else { '(' }, l.join("|"), if more { ']' } else { ')' })
+        }
+    }
+}
+
+/// `HelpCommand`: how to go on from a command, or from the start. None when there is no such command.
+pub fn help(line: &str, op: bool) -> Option<Vec<String>> {
+    let t = tree(op);
+    let (from, before) = if line.is_empty() {
+        (0, "/".to_string())
+    } else {
+        let p = parse(t, 0, line, 0, false, false, (0, 0), &[]);
+        (p.outer.or(p.steps.last().map(|s| s.node))?, format!("/{line} "))
+    };
+    let runs = t[from].runs;
+    Some(t[from].children.iter().map(|c| format!("{before}{}", usage(t, *c, runs, false))).collect())
+}
+
 /// Where the nodes of an NBT path end.
 pub fn path_ends(s: &str) -> Vec<usize> {
-    let mut r = Reader { s, i: 0 };
+    let mut r = Reader { s, ..Default::default() };
     let mut out = Vec::new();
     while r.inside() {
         let from = r.i;
