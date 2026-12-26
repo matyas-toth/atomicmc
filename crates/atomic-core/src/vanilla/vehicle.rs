@@ -28,6 +28,8 @@ pub enum BoatStatus {
 pub struct VehiclePhys {
     /// `DATA_ID_PADDLE_LEFT`, `DATA_ID_PADDLE_RIGHT`
     pub paddles: [bool; 2],
+    /// When its command last ran.
+    pub last_activated: i64,
     pub on_ground: bool,
     pub in_water: bool,
     pub status: BoatStatus,
@@ -57,6 +59,8 @@ pub struct VehicleStep {
     pub detector: Option<BlockPos>,
     /// A TNT minecart on a powered activator rail.
     pub prime: bool,
+    /// A command block minecart on one.
+    pub commands: bool,
 }
 
 const BOAT: (f64, f64) = (1.375, 0.5625);
@@ -527,6 +531,9 @@ pub fn tick_minecart(w: &TenantWorld, v: &mut VehicleEntity) -> VehicleStep {
         }
         if name == "activator_rail" && v.kind == VehicleKind::TntMinecart {
             step.prime = atomic_data::block_state::get_property(st, "powered") == Some("true");
+        }
+        if name == "activator_rail" && v.kind == VehicleKind::CommandMinecart {
+            step.commands = atomic_data::block_state::get_property(st, "powered") == Some("true");
         }
     } else {
         // comeOffTrack

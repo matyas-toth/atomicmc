@@ -36,6 +36,17 @@ pub fn default_block_entity(state: u16) -> Option<BlockEntityState> {
 pub fn default_block_entity_extra(state: u16) -> Option<super::nbt::Compound> {
     use super::nbt::{Compound, Tag};
     let name = atomic_data::block_def_for_state(state).name;
+    if name.ends_with("command_block") {
+        let mut c = Compound::new();
+        c.put("Command", Tag::String(String::new()));
+        c.put("SuccessCount", Tag::Int(0));
+        c.put("TrackOutput", Tag::Byte(1));
+        c.put("UpdateLastExecution", Tag::Byte(1));
+        c.put("powered", Tag::Byte(0));
+        c.put("conditionMet", Tag::Byte(0));
+        c.put("auto", Tag::Byte((name == "chain_command_block") as i8));
+        return Some(c);
+    }
     if name.ends_with("_sign") {
         let side = || {
             let mut c = Compound::new();
@@ -267,13 +278,13 @@ impl TenantRuntime {
                     src_eid,
                     Text::tr(
                         "commands.setblock.success",
-                        vec![Text::lit(x.to_string()), Text::lit(y.to_string()), Text::lit(z.to_string())],
+                        vec![Text::arg(x), Text::arg(y), Text::arg(z)],
                     ),
                     true,
                 );
             }
             None if cleared => {
-                let at = [x, y, z].map(|v| Text::lit(v.to_string())).to_vec();
+                let at = [x, y, z].map(|v| Text::arg(v)).to_vec();
                 self.cmd_success(g, src_eid, Text::tr("commands.setblock.success", at), true);
             }
             None => self.cmd_failure(g, src_eid, Text::tr("commands.setblock.failed", vec![])),
@@ -329,7 +340,7 @@ impl TenantRuntime {
             self.cmd_failure(
                 g,
                 src_eid,
-                Text::tr("commands.fill.toobig", vec![Text::lit(limit.to_string()), Text::lit(vol.to_string())]),
+                Text::tr("commands.fill.toobig", vec![Text::arg(limit), Text::arg(vol)]),
             );
             return;
         }
@@ -402,7 +413,7 @@ impl TenantRuntime {
             self.cmd_failure(g, src_eid, Text::tr("commands.fill.failed", vec![]));
         } else {
             g.result = Some(count as i32);
-            self.cmd_success(g, src_eid, Text::tr("commands.fill.success", vec![Text::lit(count.to_string())]), true);
+            self.cmd_success(g, src_eid, Text::tr("commands.fill.success", vec![Text::arg(count)]), true);
         }
     }
 
@@ -437,7 +448,7 @@ impl TenantRuntime {
         let vol = (sx + 1) as i64 * (sy + 1) as i64 * (sz + 1) as i64;
         let limit = g.gamerules.get_int(GameRules::index_of("commandModificationBlockLimit").unwrap_or(26)) as i64;
         if vol > limit {
-            return Err(Text::tr("commands.clone.toobig", vec![Text::lit(limit.to_string()), Text::lit(vol.to_string())]));
+            return Err(Text::tr("commands.clone.toobig", vec![Text::arg(limit), Text::arg(vol)]));
         }
         // Solid blocks first, then those with data, then the rest.
         let mut sorted: [Vec<(BlockPos, BlockPos, u16, Option<BlockEntityState>)>; 3] = Default::default();
@@ -489,7 +500,7 @@ impl TenantRuntime {
             return Err(Text::tr("commands.clone.failed", vec![]));
         }
         g.result = Some(count as i32);
-        self.cmd_success(g, src_eid, Text::tr("commands.clone.success", vec![Text::lit(count.to_string())]), true);
+        self.cmd_success(g, src_eid, Text::tr("commands.clone.success", vec![Text::arg(count)]), true);
         Ok(())
     }
 }

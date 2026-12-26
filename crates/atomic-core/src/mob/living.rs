@@ -1237,7 +1237,8 @@ impl Cx<'_> {
     pub fn knock(&mut self, id: i32, strength: f64, x: f64, z: f64) {
         if let Some(i) = super::index_of(self.g, id) {
             let on_ground = self.g.mobs[i].ai.as_ref().is_none_or(|a| a.on_ground);
-            crate::vanilla::cmd_misc::mob_knockback(&mut self.g.mobs[i], on_ground, strength, [x, z], || 0.25);
+            let mut r = super::Rng(self.rng().next());
+            crate::vanilla::cmd_misc::mob_knockback(&mut self.g.mobs[i], on_ground, strength, [x, z], || r.f64());
         } else {
             self.g.push_player(id, strength, [x, z]);
         }

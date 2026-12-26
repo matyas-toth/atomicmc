@@ -236,12 +236,12 @@ impl TenantRuntime {
         let msg = if targets.len() == 1 {
             Text::tr(
                 "commands.give.success.single",
-                vec![Text::lit(count.to_string()), item_display(&proto), targets[0].display_name()],
+                vec![Text::arg(count), item_display(&proto), targets[0].display_name()],
             )
         } else {
             Text::tr(
                 "commands.give.success.multiple",
-                vec![Text::lit(count.to_string()), item_display(&proto), Text::lit(targets.len().to_string())],
+                vec![Text::arg(count), item_display(&proto), Text::arg(targets.len())],
             )
         };
         g.result = Some(targets.len() as i32);

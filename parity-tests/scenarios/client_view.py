@@ -14,6 +14,13 @@ Act = Callable[[ScenarioContext], Any]
 Step = tuple[str, Act, int]
 
 
+TOUCHED = (
+    "block_break_speed", "burning_time", "explosion_knockback_resistance", "fall_damage_multiplier", "gravity", "jump_strength", "luck",
+    "max_absorption", "mining_efficiency", "movement_efficiency", "oxygen_bonus", "safe_fall_distance", "scale", "sneaking_speed", "step_height",
+    "submerged_mining_speed", "sweeping_damage_ratio", "water_movement_efficiency",
+)
+
+
 def _run(ctx: ScenarioContext, steps: list[Step]) -> None:
     a, b = ctx.bot, ctx.bot2
     awake(ctx)
@@ -27,6 +34,9 @@ def _run(ctx: ScenarioContext, steps: list[Step]) -> None:
     b.send_set_held_slot(0)
     for slot, item in (("weapon.mainhand", "iron_sword"), ("armor.head", "netherite_helmet")):
         ctx.ask(f"item replace entity {b.username} {slot} with {item}")
+    for attr in TOUCHED:
+        ctx.ask(f"attribute {b.username} {attr} modifier add oracle:touch 0 add_value")
+        ctx.ask(f"attribute {b.username} {attr} modifier remove oracle:touch")
     ctx.step_ticks(3)
     ctx.ask(f"clear {b.username}")
     ctx.step_ticks(6)

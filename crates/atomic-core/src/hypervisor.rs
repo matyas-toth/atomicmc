@@ -348,7 +348,8 @@ impl Hypervisor {
 
         let cur_tick = self.global_tick.load(Ordering::Relaxed);
         let (settings, access, survival_save) = if is_new {
-            (TenantSettings::default(), AccessLists::default(), None)
+            // Lists somebody put there beforehand count from the start.
+            (TenantSettings::default(), panel::load_access_lists(&self.config.data_dir, &host), None)
         } else {
             (
                 panel::load_settings(&self.config.data_dir, &host),

@@ -175,6 +175,11 @@ pub fn item_predicate(spec: &str) -> Option<Box<dyn Fn(&ItemStack) -> bool>> {
     }))
 }
 
+/// Whether a line is an `/execute` that counts what it runs one by one.
+pub fn counts_itself(line: &str) -> bool {
+    line.trim_start_matches("minecraft:").starts_with("execute ") && line.contains(" run ")
+}
+
 impl TenantRuntime {
     /// Entities a selector finds from a context; none is no error here.
     fn entities_for(&self, g: &TenantInner, src: &Source, tok: &str) -> Result<Vec<EntityView>, Text> {
@@ -203,7 +208,7 @@ impl TenantRuntime {
 
     fn cmd_say(&self, g: &mut TenantInner, src: &Source, msg: &str) {
         // Sender display name: executing entity (player name / custom name / type), else "Server".
-        let name = src.entity.and_then(|e| g.entity_view(e)).map_or_else(|| Text::lit("Server"), |e| e.display_name());
+        let name = src.entity.and_then(|e| g.entity_view(e)).map_or_else(|| super::command_blocks::speaker_name(g), |e| e.display_name());
         let pkt = encode_disguised_chat(&Text::lit(msg), CHAT_TYPE_SAY, &name, self.compression());
         for p in g.players.values() {
             let _ = p.tx.try_send(pkt.clone());
@@ -275,6 +280,10 @@ impl TenantRuntime {
                             let cursor = line.len().saturating_sub(sub.len());
                             self.cmd_failure(g, src_eid, super::commands::syntax_error(unknown(), line, cursor));
                             return Ok(());
+                        }
+                        let ok = g.outcome.0;
+                        if let Some(s) = g.speaker.as_mut().filter(|_| ok && !counts_itself(&sub)) {
+                            s.runs += 1;
                         }
                         self.stored(g, &stores, c, &success);
                     }
@@ -463,7 +472,7 @@ impl TenantRuntime {
     }
 
     fn answer(&self, g: &mut TenantInner, src_eid: i32, want: bool, r: &Answer) {
-        let n = |n: i32| vec![Text::lit(n.to_string())];
+        let n = |n: i32| vec![Text::arg(n)];
         let t = |k: &str, a| Text::tr(format!("commands.execute.conditional.{k}"), a);
         match (want, r) {
             (true, Answer::Count(Some(k))) if *k > 0 || matches!(r, Answer::Count(_)) && r.holds() => {

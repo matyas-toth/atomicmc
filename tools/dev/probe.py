@@ -21,13 +21,13 @@ from harness.servers import ManagedServer  # noqa: E402
 
 
 def run(mod, target: str, port: int):
-    setup = dict(id="probe", category="probe", description="", run_fn=mod.probe)
+    setup = dict(id="probe", category="probe", description="", run_fn=mod.probe, use_tick_freeze=False)
     setup.update(getattr(mod, "SETUP", {}))
     sc = Scenario(**setup)
     srv = ManagedServer(target=target, port=port, seed=42424242, level_type=sc.level_type, difficulty=sc.difficulty)
     try:
-        srv.start(timeout=240.0)
         srv.tenant_host = "probe.parity.local"
+        srv.start(timeout=240.0)
         kw = dict(virtual_host=srv.tenant_host, view_distance=4)
         bot = ProtocolClient.connect("127.0.0.1", port, username="OracleA", **kw)
         bot2 = ProtocolClient.connect("127.0.0.1", port, username="OracleB", **kw) if sc.needs_second_bot else None

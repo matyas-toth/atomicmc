@@ -1144,7 +1144,7 @@ pub fn load_mob(mob: &mut WorldMob, nbt: &Compound) {
         let mut c = Compound::new();
         c.put("translate", Tag::String("entity.minecraft.killer_bunny".into()));
         mob.keep_mut().nbt.get_or_insert_with(Default::default).put("CustomName", Tag::Compound(c));
-        mob.ext_mut().custom_name = Some("entity.minecraft.killer_bunny".into());
+        mob.ext_mut().custom_name = Some("{translate:\"entity.minecraft.killer_bunny\"}".into());
     }
 }
 
@@ -1418,6 +1418,9 @@ impl TenantRuntime {
 
     /// Display name of an entity that was just made.
     pub(crate) fn name_of(&self, g: &TenantInner, eid: i32) -> Text {
+        if eid == super::command_blocks::BLOCK {
+            return super::command_blocks::speaker_name(g);
+        }
         g.entity_view(eid).map_or(Text::lit(""), |v| v.display_name())
     }
 }

@@ -24,8 +24,8 @@ const SOUND_SOURCES: [&str; 11] = ["master", "music", "record", "weather", "bloc
 /// Parse failure (`None`), or a finished command.
 type Done = Option<()>;
 
-fn n(v: impl ToString) -> Text {
-    Text::lit(v.to_string())
+fn n(v: impl atomic_protocol::text::Arg) -> Text {
+    v.text()
 }
 
 fn id(s: &str) -> String {
@@ -113,7 +113,7 @@ impl Cmd<'_> {
         self.src
             .entity
             .and_then(|e| self.g.entity_views().into_iter().find(|v| v.eid == e))
-            .map_or_else(|| Text::lit("Server"), |v| v.display_name())
+            .map_or_else(|| super::command_blocks::speaker_name(self.g), |v| v.display_name())
     }
 
     fn random(&mut self, a: &[&str]) -> Done {
@@ -262,7 +262,7 @@ impl Cmd<'_> {
         let views = self.g.entity_views();
         let shown = |name: &str| views.iter().find(|v| v.type_name == "player" && v.name.as_deref() == Some(name)).map_or(Text::lit(name), |v| v.display_name());
         let names = l.iter().map(|(_, name, u)| {
-            if a.is_empty() { shown(name) } else { Text::tr("commands.list.nameAndId", vec![Text::lit(name.clone()), n(u)]) }
+            if a.is_empty() { shown(name) } else { Text::tr("commands.list.nameAndId", vec![Text::lit(name.clone()), Text::lit(u.to_string())]) }
         });
         let args = vec![n(l.len()), n(self.g.meta.max_players), format_list(names.collect())];
         self.g.result = Some(l.len() as i32);
@@ -277,10 +277,16 @@ impl Cmd<'_> {
         let Ok(l) = self.players(who) else { return Some(()) };
         let (msg, me) = (Text::lit(text.join(" ")), self.me());
         for t in &l {
+            if self.eid == super::command_blocks::BLOCK {
+                // What went out comes back as an answer.
+                let out = Text::tr("commands.message.display.outgoing", vec![t.display_name(), msg.clone()]);
+                self.rt.block_hears(self.g, out.color("gray").flag("italic"), false, false);
+            }
             let out = encode_disguised_chat_to(&msg, 3, &me, Some(&t.display_name()), self.comp());
             self.send(self.eid, &out);
             self.send(t.eid, &encode_disguised_chat(&msg, 2, &me, self.comp()));
         }
+        self.g.outcome = (true, l.len() as i32);
         Some(())
     }
 
@@ -306,6 +312,7 @@ impl Cmd<'_> {
         }
         let p = encode_disguised_chat(&Text::lit(a.join(" ")), 1, &self.me(), self.comp());
         self.all(p);
+        self.g.outcome = (true, 1);
         Some(())
     }
 
@@ -322,6 +329,7 @@ impl Cmd<'_> {
         let Ok(l) = self.players(who) else { return Some(()) };
         let p = encode_system_chat_text(&t, false, self.comp());
         l.iter().for_each(|e| self.send(e.eid, &p));
+        self.g.outcome = (true, l.len() as i32);
         Some(())
     }
 

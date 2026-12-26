@@ -1601,6 +1601,7 @@ pub fn neighbor_changed(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16
                 set_block(w, cx, pos, setb(setb(st, "triggered", false), "crafting", false), UPDATE_CLIENTS, UPDATE_LIMIT);
             }
         }
+        C::CommandBlock => cx.out.command_blocks.push((pos, false)),
         C::FrostedIceBlock => {
             if from == bid(st) && frosted_ice_fewer_neighbours(w, pos, bid(st), 2) {
                 melt_ice(w, cx, pos);
@@ -1943,6 +1944,7 @@ pub fn tick(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16) {
             }
         }
         C::CrafterBlock => cx.out.triggered_dispensers.push(pos),
+        C::CommandBlock => cx.out.command_blocks.push((pos, true)),
         C::CreakingHeartBlock => {
             let axis = prop(st, "axis").unwrap_or("y");
             let ends = match axis {

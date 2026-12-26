@@ -260,8 +260,8 @@ fn err(key: &str, args: Vec<Text>) -> Text {
     Text::tr(key, args)
 }
 
-fn num(v: impl ToString) -> Text {
-    Text::lit(v.to_string())
+fn num(v: impl atomic_protocol::text::Arg) -> Text {
+    v.text()
 }
 
 impl TenantRuntime {

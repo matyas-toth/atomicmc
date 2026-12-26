@@ -109,6 +109,9 @@ pub fn load(state: u16, nbt: &Compound) -> Option<(BlockEntityState, Option<Comp
     for (k, v) in nbt.0.iter().filter(|(k, _)| keep.contains(&k.as_str())) {
         extra.put(k.clone(), v.clone());
     }
+    if atomic_data::block_def_for_state(state).name == "chain_command_block" && nbt.get("auto").is_none() {
+        extra.put("auto", Tag::Byte(0));
+    }
     if atomic_data::block_def_for_state(state).name == "spawner" {
         for (k, d) in [
             ("Delay", 20),
@@ -152,6 +155,7 @@ impl TenantRuntime {
     /// Give the block at `pos` the block entity described by `nbt`.
     pub(crate) fn set_block_entity(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos, nbt: &Compound) -> bool {
         let st = g.world_for_mut(dim).get_block(pos);
+        let was = self.command_block_auto(g, dim, pos);
         let Some((be, extra)) = load(st, nbt) else { return false };
         let food = atomic_data::block_class(st) == C::CampfireBlock && matches!(nbt.get("Items"), Some(Tag::List(l)) if !l.is_empty());
         g.block_entities.insert((dim, pos), be);
@@ -165,6 +169,7 @@ impl TenantRuntime {
         g.survival_dirty = true;
         let interner = self.interner.clone();
         self.block_entity_changed_locked(g, dim, pos, &interner);
+        self.command_block_loaded(g, dim, pos, was, &interner);
         true
     }
 

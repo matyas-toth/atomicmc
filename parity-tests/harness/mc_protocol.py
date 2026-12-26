@@ -105,6 +105,8 @@ SB_CLIENT_TICK_END = 0x0C
 SB_BLOCK_ENTITY_TAG_QUERY = 0x01
 SB_COMMAND_SUGGESTION = 0x0E
 SB_ENTITY_TAG_QUERY = 0x18
+SB_SET_COMMAND_BLOCK = 0x35
+SB_SET_COMMAND_MINECART = 0x36
 SB_PICK_FROM_BLOCK = 0x23
 SB_PICK_FROM_ENTITY = 0x24
 SB_TELEPORT_TO_ENTITY = 0x3D
@@ -1089,6 +1091,9 @@ class ProtocolClient:
                     text = r.read_str()
                     found.append((text, nbt_text_to_plain(r.read_nbt()) if r.read_bool() else None))
                 self._emit("suggestions", id=rid, start=start, length=length, list=found)
+            elif pid == CB_BLOCK_ENTITY_DATA:
+                r = PacketReader(payload)
+                self._emit("block_entity_data", pos=list(r.read_block_pos()), kind=r.read_varint(), tag=r.read_nbt())
             elif pid == CB_TAG_QUERY:
                 r = PacketReader(payload)
                 self._emit("tag_query", transaction=r.read_varint(), tag=r.read_nbt())

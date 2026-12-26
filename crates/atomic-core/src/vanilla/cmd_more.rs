@@ -24,8 +24,8 @@ fn tr(key: &str, args: Vec<Text>) -> Text {
     Text::tr(format!("commands.{key}"), args)
 }
 
-fn n(v: impl ToString) -> Text {
-    Text::lit(v.to_string())
+fn n(v: impl atomic_protocol::text::Arg) -> Text {
+    v.text()
 }
 
 fn unknown() -> Text {

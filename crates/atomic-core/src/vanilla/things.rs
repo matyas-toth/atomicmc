@@ -223,6 +223,9 @@ pub fn thing_data(kind: &str, n: Option<&Compound>) -> Vec<(u8, Vec<u8>)> {
                 if !c.is_empty() {
                     d.put(13, STRING, |w| w.write_str(&c));
                 }
+                if let Some(t) = d.get("LastOutput").map(super::server_state::component) {
+                    d.put(14, COMPONENT, |w| t.write_nbt(w));
+                }
             }
         }
         _ => {}

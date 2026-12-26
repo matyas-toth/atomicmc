@@ -838,6 +838,18 @@ fn dispatch_play_packet(
                 tenant.handle_tag_query(entity_id, t, None, Some(id));
             }
         }
+        play_sb::SET_COMMAND_BLOCK => {
+            let mut r = PacketReader::new(payload);
+            if let (Ok(p), Ok(c), Ok(m), Ok(f)) = (r.read_position(), r.read_str(32767), r.read_varint(), r.read_u8()) {
+                tenant.handle_set_command_block(entity_id, p, &c, m, f, &hv.interner);
+            }
+        }
+        play_sb::SET_COMMAND_MINECART => {
+            let mut r = PacketReader::new(payload);
+            if let (Ok(id), Ok(c), Ok(t)) = (r.read_varint(), r.read_str(32767), r.read_bool()) {
+                tenant.handle_set_command_minecart(entity_id, id, &c, t);
+            }
+        }
         play_sb::COMMAND_SUGGESTION => {
             let mut r = PacketReader::new(payload);
             if let (Ok(id), Ok(line)) = (r.read_varint(), r.read_str(32500)) {

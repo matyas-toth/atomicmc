@@ -1,0 +1,44 @@
+{
+  "category": "command_blocks",
+  "checks": {
+    "count": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.command_block_minecart, 1)"
+      ]
+    },
+    "new": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.command_block_minecart, \"\")"
+      ]
+    },
+    "not_yet": {
+      "kind": "exact",
+      "value": "commands.scoreboard.players.get.null(cb, cart)"
+    },
+    "output": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.command_block_minecart, {extra: [{with: [1, {with: [{hover_event: {action: \"show_text\", value: \"cb\"}, text: \"cb\"}], translate: \"chat.square_brackets\"}, \u0001, (n)], translate: \"commands.scoreboard.players.add.success.single\"}], text: \"[time] \"})"
+      ]
+    },
+    "runs_now_and_then": {
+      "kind": "exact",
+      "value": true
+    },
+    "told": {
+      "kind": "exact",
+      "value": [
+        "advMode.setCommand.success(scoreboard players add cart cb 1)"
+      ]
+    }
+  },
+  "content_sha256": "4e495691f77b579391f270c6a2f8e73ebbbe365a45cf9a9bac25d1efba8c4516",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T02:12:50.517133+00:00",
+  "scenario_id": "cblock_minecart",
+  "scenario_sha256": "17efdd8bf6238cb5c5b3b3a1df60692422a4aba19e671eafa3516492ebf3b2f8",
+  "schema_version": 1
+}

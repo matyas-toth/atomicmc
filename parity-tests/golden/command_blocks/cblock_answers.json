@@ -1,0 +1,556 @@
+{
+  "category": "command_blocks",
+  "checks": {
+    "00_scoreboard players set a cb 5": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {extra: [{with: [{with: [{hover_event: {action: \"show_text\", value: \"cb\"}, text: \"cb\"}], translate: \"chat.square_brackets\"}, \"a\", 5], translate: \"commands.scoreboard.players.set.success.single\"}], text: \"[time] \"})"
+      ]
+    },
+    "00_scoreboard players set a cb 5_count": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(160, 120, 2, 1)"
+        ],
+        "minecraft:comparator[facing=north,mode=compare,powered=true]"
+      ]
+    },
+    "00_scoreboard players set a cb 5_heard": {
+      "kind": "exact",
+      "value": [
+        "chat.type.admin(@, commands.scoreboard.players.set.success.single(chat.square_brackets(cb), a, 5))"
+      ]
+    },
+    "01_scoreboard players get nobody cb": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {extra: [{color: \"red\", extra: [{with: [\"cb\", \"nobody\"], translate: \"commands.scoreboard.players.get.null\"}], text: \"\"}], text: \"[time] \"})"
+      ]
+    },
+    "01_scoreboard players get nobody cb_count": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(160, 120, 2, 0)"
+        ],
+        "minecraft:comparator[facing=north,mode=compare,powered=false]"
+      ]
+    },
+    "01_scoreboard players get nobody cb_heard": {
+      "kind": "exact",
+      "value": []
+    },
+    "02_/time query day": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {extra: [{with: [0], translate: \"commands.time.query\"}], text: \"[time] \"})"
+      ]
+    },
+    "02_/time query day_count": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(160, 120, 2, 1)"
+        ],
+        "minecraft:comparator[facing=north,mode=compare,powered=true]"
+      ]
+    },
+    "02_/time query day_heard": {
+      "kind": "exact",
+      "value": []
+    },
+    "03_nonsense": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {extra: [{color: \"red\", extra: [{translate: \"command.unknown.command\"}, \"\\n\", {click_event: {command: \"/nonsense\", action: \"suggest_command\"}, color: \"gray\", extra: [{underlined: 1b, color: \"red\", text: \"nonsense\"}, {italic: 1b, color: \"red\", translate: \"command.context.here\"}], text: \"\"}], text: \"\"}], text: \"[time] \"})"
+      ]
+    },
+    "03_nonsense_count": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(160, 120, 2, 0)"
+        ],
+        "minecraft:comparator[facing=north,mode=compare,powered=false]"
+      ]
+    },
+    "03_nonsense_heard": {
+      "kind": "exact",
+      "value": []
+    },
+    "04_give nobody stone": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {extra: [{color: \"red\", extra: [{translate: \"argument.entity.notfound.player\"}], text: \"\"}], text: \"[time] \"})"
+      ]
+    },
+    "04_give nobody stone_count": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(160, 120, 2, 0)"
+        ],
+        "minecraft:comparator[facing=north,mode=compare,powered=false]"
+      ]
+    },
+    "04_give nobody stone_heard": {
+      "kind": "exact",
+      "value": []
+    },
+    "05_op OracleA": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {extra: [{color: \"red\", extra: [{translate: \"command.unknown.command\"}, \"\\n\", {click_event: {command: \"/op OracleA\", action: \"suggest_command\"}, color: \"gray\", extra: [{underlined: 1b, color: \"red\", text: \"op OracleA\"}, {italic: 1b, color: \"red\", translate: \"command.context.here\"}], text: \"\"}], text: \"\"}], text: \"[time] \"})"
+      ]
+    },
+    "05_op OracleA_count": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(160, 120, 2, 0)"
+        ],
+        "minecraft:comparator[facing=north,mode=compare,powered=false]"
+      ]
+    },
+    "05_op OracleA_heard": {
+      "kind": "exact",
+      "value": []
+    },
+    "06_tick rate 20": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {extra: [{color: \"red\", extra: [{translate: \"command.unknown.command\"}, \"\\n\", {click_event: {command: \"/tick rate 20\", action: \"suggest_command\"}, color: \"gray\", extra: [{underlined: 1b, color: \"red\", text: \"tick rate 20\"}, {italic: 1b, color: \"red\", translate: \"command.context.here\"}], text: \"\"}], text: \"\"}], text: \"[time] \"})"
+      ]
+    },
+    "06_tick rate 20_count": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(160, 120, 2, 0)"
+        ],
+        "minecraft:comparator[facing=north,mode=compare,powered=false]"
+      ]
+    },
+    "06_tick rate 20_heard": {
+      "kind": "exact",
+      "value": []
+    },
+    "07_gamemode": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {extra: [{color: \"red\", extra: [{translate: \"command.unknown.command\"}, \"\\n\", {click_event: {command: \"/gamemode\", action: \"suggest_command\"}, color: \"gray\", extra: [\"gamemode\", {italic: 1b, color: \"red\", translate: \"command.context.here\"}], text: \"\"}], text: \"\"}], text: \"[time] \"})"
+      ]
+    },
+    "07_gamemode_count": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(160, 120, 2, 0)"
+        ],
+        "minecraft:comparator[facing=north,mode=compare,powered=false]"
+      ]
+    },
+    "07_gamemode_heard": {
+      "kind": "exact",
+      "value": []
+    },
+    "08_tp @s ~ ~ ~": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {extra: [{color: \"red\", extra: [{translate: \"argument.entity.notfound.entity\"}], text: \"\"}], text: \"[time] \"})"
+      ]
+    },
+    "08_tp @s ~ ~ ~_count": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(160, 120, 2, 0)"
+        ],
+        "minecraft:comparator[facing=north,mode=compare,powered=false]"
+      ]
+    },
+    "08_tp @s ~ ~ ~_heard": {
+      "kind": "exact",
+      "value": []
+    },
+    "09_say hello from here": {
+      "kind": "exact",
+      "value": [
+        "arguments.nbtpath.nothing_found(LastOutput)"
+      ]
+    },
+    "09_say hello from here_count": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(160, 120, 2, 1)"
+        ],
+        "minecraft:comparator[facing=north,mode=compare,powered=true]"
+      ]
+    },
+    "09_say hello from here_heard": {
+      "kind": "exact",
+      "value": [
+        "[say_command] @ | hello from here",
+        "arguments.nbtpath.nothing_found(LastOutput)"
+      ]
+    },
+    "10_me waves": {
+      "kind": "exact",
+      "value": [
+        "arguments.nbtpath.nothing_found(LastOutput)"
+      ]
+    },
+    "10_me waves_count": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(160, 120, 2, 1)"
+        ],
+        "minecraft:comparator[facing=north,mode=compare,powered=true]"
+      ]
+    },
+    "10_me waves_heard": {
+      "kind": "exact",
+      "value": [
+        "[emote_command] @ | waves",
+        "arguments.nbtpath.nothing_found(LastOutput)"
+      ]
+    },
+    "11_msg @a psst": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {extra: [{italic: 1b, color: \"gray\", with: [{click_event: {command: \"/tell OracleA \", action: \"suggest_command\"}, insertion: \"OracleA\", hover_event: {name: \"OracleA\", id: \"minecraft:player\", action: \"show_entity\", uuid: (u)}, text: \"OracleA\"}, \"psst\"], translate: \"commands.message.display.outgoing\"}], text: \"[time] \"})"
+      ]
+    },
+    "11_msg @a psst_count": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(160, 120, 2, 1)"
+        ],
+        "minecraft:comparator[facing=north,mode=compare,powered=true]"
+      ]
+    },
+    "11_msg @a psst_heard": {
+      "kind": "exact",
+      "value": [
+        "[msg_command_incoming] @ | psst"
+      ]
+    },
+    "12_tellraw @a \"plain\"": {
+      "kind": "exact",
+      "value": [
+        "arguments.nbtpath.nothing_found(LastOutput)"
+      ]
+    },
+    "12_tellraw @a \"plain\"_count": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(160, 120, 2, 1)"
+        ],
+        "minecraft:comparator[facing=north,mode=compare,powered=true]"
+      ]
+    },
+    "12_tellraw @a \"plain\"_heard": {
+      "kind": "exact",
+      "value": [
+        "plain",
+        "arguments.nbtpath.nothing_found(LastOutput)"
+      ]
+    },
+    "13_execute as @e[tag=x] run scoreboard play": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {extra: [{with: [1, {with: [{hover_event: {action: \"show_text\", value: \"cb\"}, text: \"cb\"}], translate: \"chat.square_brackets\"}, \"s\", 2], translate: \"commands.scoreboard.players.add.success.single\"}], text: \"[time] \"})"
+      ]
+    },
+    "13_execute as @e[tag=x] run scoreboard play_count": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(160, 120, 2, 2)"
+        ],
+        "minecraft:comparator[facing=north,mode=compare,powered=true]"
+      ]
+    },
+    "13_execute as @e[tag=x] run scoreboard play_heard": {
+      "kind": "exact",
+      "value": [
+        "chat.type.admin(entity.minecraft.cow, commands.scoreboard.players.add.success.single(1, chat.square_brackets(cb), s, 1))",
+        "chat.type.admin(entity.minecraft.cow, commands.scoreboard.players.add.success.single(1, chat.square_brackets(cb), s, 2))"
+      ]
+    },
+    "14_execute as @e[tag=x,limit=1,sort=nearest": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {extra: [{with: [164, 123, 4], translate: \"commands.setblock.success\"}], text: \"[time] \"})"
+      ]
+    },
+    "14_execute as @e[tag=x,limit=1,sort=nearest_count": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(160, 120, 2, 1)"
+        ],
+        "minecraft:comparator[facing=north,mode=compare,powered=true]"
+      ]
+    },
+    "14_execute as @e[tag=x,limit=1,sort=nearest_heard": {
+      "kind": "exact",
+      "value": [
+        "chat.type.admin(entity.minecraft.cow, commands.setblock.success(164, 123, 4))"
+      ]
+    },
+    "15_execute if entity @e[tag=x]": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {extra: [{with: [2], translate: \"commands.execute.conditional.pass_count\"}], text: \"[time] \"})"
+      ]
+    },
+    "15_execute if entity @e[tag=x]_count": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(160, 120, 2, 1)"
+        ],
+        "minecraft:comparator[facing=north,mode=compare,powered=true]"
+      ]
+    },
+    "15_execute if entity @e[tag=x]_heard": {
+      "kind": "exact",
+      "value": []
+    },
+    "16_execute if entity @e[tag=nobody]": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {extra: [{color: \"red\", extra: [{translate: \"commands.execute.conditional.fail\"}], text: \"\"}], text: \"[time] \"})"
+      ]
+    },
+    "16_execute if entity @e[tag=nobody]_count": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(160, 120, 2, 0)"
+        ],
+        "minecraft:comparator[facing=north,mode=compare,powered=false]"
+      ]
+    },
+    "16_execute if entity @e[tag=nobody]_heard": {
+      "kind": "exact",
+      "value": []
+    },
+    "17_execute positioned ~ ~ ~ run summon mark": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {extra: [{with: [{insertion: \"<UUID>\", hover_event: {name: {translate: \"entity.minecraft.marker\"}, id: \"minecraft:marker\", action: \"show_entity\", uuid: (u)}, translate: \"entity.minecraft.marker\"}], translate: \"commands.summon.success\"}], text: \"[time] \"})"
+      ]
+    },
+    "17_execute positioned ~ ~ ~ run summon mark_count": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(160, 120, 2, 1)"
+        ],
+        "minecraft:comparator[facing=north,mode=compare,powered=true]"
+      ]
+    },
+    "17_execute positioned ~ ~ ~ run summon mark_heard": {
+      "kind": "exact",
+      "value": [
+        "chat.type.admin(@, commands.summon.success(entity.minecraft.marker))"
+      ]
+    },
+    "18_kill @e[tag=m]": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {extra: [{with: [{insertion: \"<UUID>\", hover_event: {name: {translate: \"entity.minecraft.marker\"}, id: \"minecraft:marker\", action: \"show_entity\", uuid: (u)}, translate: \"entity.minecraft.marker\"}], translate: \"commands.kill.success.single\"}], text: \"[time] \"})"
+      ]
+    },
+    "18_kill @e[tag=m]_count": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(160, 120, 2, 1)"
+        ],
+        "minecraft:comparator[facing=north,mode=compare,powered=true]"
+      ]
+    },
+    "18_kill @e[tag=m]_heard": {
+      "kind": "exact",
+      "value": [
+        "chat.type.admin(@, commands.kill.success.single(entity.minecraft.marker))"
+      ]
+    },
+    "19_seed": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {extra: [{with: [{with: [{click_event: {action: \"copy_to_clipboard\", value: \"42424242\"}, color: \"green\", insertion: \"42424242\", hover_event: {action: \"show_text\", value: {translate: \"chat.copy.click\"}}, text: \"42424242\"}], translate: \"chat.square_brackets\"}], translate: \"commands.seed.success\"}], text: \"[time] \"})"
+      ]
+    },
+    "19_seed_count": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(160, 120, 2, 1)"
+        ],
+        "minecraft:comparator[facing=north,mode=compare,powered=true]"
+      ]
+    },
+    "19_seed_heard": {
+      "kind": "exact",
+      "value": []
+    },
+    "20_Searge": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, \"#itzlipofutzli\")"
+      ]
+    },
+    "20_Searge_count": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(160, 120, 2, 1)"
+        ],
+        "minecraft:comparator[facing=north,mode=compare,powered=true]"
+      ]
+    },
+    "20_Searge_heard": {
+      "kind": "exact",
+      "value": []
+    },
+    "21_setblock ~ ~3 ~ gold_block": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {extra: [{with: [160, 123, 2], translate: \"commands.setblock.success\"}], text: \"[time] \"})"
+      ]
+    },
+    "21_setblock ~ ~3 ~ gold_block_count": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(160, 120, 2, 1)"
+        ],
+        "minecraft:comparator[facing=north,mode=compare,powered=true]"
+      ]
+    },
+    "21_setblock ~ ~3 ~ gold_block_heard": {
+      "kind": "exact",
+      "value": [
+        "chat.type.admin(@, commands.setblock.success(160, 123, 2))"
+      ]
+    },
+    "22_setblock ^ ^ ^2 iron_block": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {extra: [{with: [162, 120, 2], translate: \"commands.setblock.success\"}], text: \"[time] \"})"
+      ]
+    },
+    "22_setblock ^ ^ ^2 iron_block_count": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(160, 120, 2, 1)"
+        ],
+        "minecraft:comparator[facing=north,mode=compare,powered=true]"
+      ]
+    },
+    "22_setblock ^ ^ ^2 iron_block_heard": {
+      "kind": "exact",
+      "value": [
+        "chat.type.admin(@, commands.setblock.success(162, 120, 2))"
+      ]
+    },
+    "23_minecraft:list": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {extra: [{with: [1, 20, {click_event: {command: \"/tell OracleA \", action: \"suggest_command\"}, insertion: \"OracleA\", hover_event: {name: \"OracleA\", id: \"minecraft:player\", action: \"show_entity\", uuid: (u)}, text: \"OracleA\"}], translate: \"commands.list.players\"}], text: \"[time] \"})"
+      ]
+    },
+    "23_minecraft:list_count": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(160, 120, 2, 1)"
+        ],
+        "minecraft:comparator[facing=north,mode=compare,powered=true]"
+      ]
+    },
+    "23_minecraft:list_heard": {
+      "kind": "exact",
+      "value": []
+    },
+    "24_minecraft:help time": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {extra: [\"/time query (daytime|gametime|day)\"], text: \"[time] \"})"
+      ]
+    },
+    "24_minecraft:help time_count": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(160, 120, 2, 1)"
+        ],
+        "minecraft:comparator[facing=north,mode=compare,powered=true]"
+      ]
+    },
+    "24_minecraft:help time_heard": {
+      "kind": "exact",
+      "value": []
+    },
+    "25_summon marker ~1 ~ ~ {Tags:[here]}": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {extra: [{with: [{insertion: \"<UUID>\", hover_event: {name: {translate: \"entity.minecraft.marker\"}, id: \"minecraft:marker\", action: \"show_entity\", uuid: (u)}, translate: \"entity.minecraft.marker\"}], translate: \"commands.summon.success\"}], text: \"[time] \"})"
+      ]
+    },
+    "25_summon marker ~1 ~ ~ {Tags:[here]}_count": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(160, 120, 2, 1)"
+        ],
+        "minecraft:comparator[facing=north,mode=compare,powered=true]"
+      ]
+    },
+    "25_summon marker ~1 ~ ~ {Tags:[here]}_heard": {
+      "kind": "exact",
+      "value": [
+        "chat.type.admin(@, commands.summon.success(entity.minecraft.marker))"
+      ]
+    },
+    "deaf_output": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {z: 2, UpdateLastExecution: 1b, y: 120, id: \"minecraft:command_block\", powered: 0b, x: 160, conditionMet: 1b, Command: \"scoreboard players set a cb 7\", components: {}, SuccessCount: 1, LastExecution: (n), TrackOutput: 0b, auto: 0b})"
+      ]
+    },
+    "facing_up": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.marker, [161.5d, 120.5d, 2.5d])"
+      ]
+    },
+    "silent": {
+      "kind": "exact",
+      "value": []
+    },
+    "silent_output": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {extra: [{with: [{with: [{hover_event: {action: \"show_text\", value: \"cb\"}, text: \"cb\"}], translate: \"chat.square_brackets\"}, \"a\", 6], translate: \"commands.scoreboard.players.set.success.single\"}], text: \"[time] \"})"
+      ]
+    }
+  },
+  "content_sha256": "eb2fe635e416c3323aac819f451fbdc74423513236b90088dbfc1b129c375609",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T02:12:50.514135+00:00",
+  "scenario_id": "cblock_answers",
+  "scenario_sha256": "8985f4009ab6865675b307d33c54444c77e0dac65e9a0209c602db5d07524860",
+  "schema_version": 1
+}

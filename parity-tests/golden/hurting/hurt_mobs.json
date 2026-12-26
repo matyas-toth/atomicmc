@@ -1,0 +1,1152 @@
+{
+  "category": "hurting",
+  "checks": {
+    "absorbing": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "absorbing_health": {
+      "kind": "exact",
+      "value": [
+        "9.0"
+      ]
+    },
+    "bat": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "sound",
+          "entity.bat.hurt"
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "bat_health": {
+      "kind": "exact",
+      "value": [
+        "5.0"
+      ]
+    },
+    "bee": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "sound",
+          "entity.bee.hurt"
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "bee_health": {
+      "kind": "exact",
+      "value": [
+        "9.0"
+      ]
+    },
+    "berries": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:sweet_berry_bush",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "berries_health": {
+      "kind": "exact",
+      "value": [
+        "8.0"
+      ]
+    },
+    "blaze_fire": {
+      "kind": "exact",
+      "value": []
+    },
+    "blaze_fire_health": {
+      "kind": "exact",
+      "value": [
+        "20.0"
+      ]
+    },
+    "blaze_freeze": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:freeze",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.blaze.hurt"
+        ],
+        [
+          "motion",
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "blaze_freeze_health": {
+      "kind": "exact",
+      "value": [
+        "10.0"
+      ]
+    },
+    "cat_fall": {
+      "kind": "exact",
+      "value": []
+    },
+    "cat_fall_health": {
+      "kind": "exact",
+      "value": [
+        "10.0"
+      ]
+    },
+    "chicken_fall": {
+      "kind": "exact",
+      "value": []
+    },
+    "chicken_fall_health": {
+      "kind": "exact",
+      "value": [
+        "4.0"
+      ]
+    },
+    "cow": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "cow_at": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:generic",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "cow_at_health": {
+      "kind": "exact",
+      "value": [
+        "7.0"
+      ]
+    },
+    "cow_by_me": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:player_attack",
+          "somebody",
+          "somebody"
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          0.0,
+          0.0,
+          0.4
+        ],
+        [
+          "motion",
+          0.0,
+          0.0,
+          0.4
+        ]
+      ]
+    },
+    "cow_by_me_health": {
+      "kind": "exact",
+      "value": [
+        "7.0"
+      ]
+    },
+    "cow_deadly": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "sound",
+          "entity.cow.death"
+        ],
+        [
+          "event",
+          3
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "cow_deadly_health": {
+      "kind": "exact",
+      "value": []
+    },
+    "cow_health": {
+      "kind": "exact",
+      "value": [
+        "7.0"
+      ]
+    },
+    "cow_twice": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "cow_twice_health": {
+      "kind": "exact",
+      "value": [
+        "5.0"
+      ]
+    },
+    "cow_weaker": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "cow_weaker_health": {
+      "kind": "exact",
+      "value": [
+        "5.0"
+      ]
+    },
+    "creeper_blast": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:explosion",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.creeper.hurt"
+        ],
+        [
+          "motion",
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "creeper_blast_health": {
+      "kind": "exact",
+      "value": [
+        "17.0"
+      ]
+    },
+    "dolphin": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "sound",
+          "entity.dolphin.hurt"
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "dolphin_health": {
+      "kind": "exact",
+      "value": [
+        "8.0"
+      ]
+    },
+    "fox_berries": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:sweet_berry_bush",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.fox.hurt"
+        ],
+        [
+          "motion",
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "fox_berries_health": {
+      "kind": "exact",
+      "value": [
+        ".",
+        "8.0"
+      ]
+    },
+    "golem": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "sound",
+          "entity.iron_golem.hurt"
+        ],
+        [
+          "motion",
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "golem_health": {
+      "kind": "exact",
+      "value": [
+        "97.0"
+      ]
+    },
+    "horse_armor": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "sound",
+          "entity.horse.hurt"
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "horse_armor_health": {
+      "kind": "exact",
+      "value": [
+        "45.8"
+      ]
+    },
+    "invulnerable": {
+      "kind": "exact",
+      "value": []
+    },
+    "invulnerable_health": {
+      "kind": "exact",
+      "value": [
+        "10.0"
+      ]
+    },
+    "invulnerable_void": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:out_of_world",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "invulnerable_void_health": {
+      "kind": "exact",
+      "value": [
+        "5.0"
+      ]
+    },
+    "ravager": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "sound",
+          "entity.ravager.hurt"
+        ],
+        [
+          "motion",
+          -0.1,
+          0.0,
+          0.0
+        ],
+        [
+          "motion",
+          -0.1,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "ravager_health": {
+      "kind": "exact",
+      "value": [
+        "95.0"
+      ]
+    },
+    "resistant": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "resistant_health": {
+      "kind": "exact",
+      "value": [
+        "7.0"
+      ]
+    },
+    "shulker": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "sound",
+          "entity.shulker.hurt_closed"
+        ],
+        [
+          "motion",
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "shulker_health": {
+      "kind": "exact",
+      "value": [
+        "25.0"
+      ]
+    },
+    "skeleton_drown": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:drown",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.skeleton.hurt"
+        ]
+      ]
+    },
+    "skeleton_drown_health": {
+      "kind": "exact",
+      "value": [
+        "18.0"
+      ]
+    },
+    "slime": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "sound",
+          "entity.slime.hurt"
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "slime_health": {
+      "kind": "exact",
+      "value": [
+        "6.0"
+      ]
+    },
+    "snow_golem": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "sound",
+          "entity.snow_golem.hurt"
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "snow_golem_health": {
+      "kind": "exact",
+      "value": [
+        "2.0"
+      ]
+    },
+    "strider_freeze": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:freeze",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.strider.hurt"
+        ],
+        [
+          "motion",
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "strider_freeze_health": {
+      "kind": "exact",
+      "value": [
+        "10.0"
+      ]
+    },
+    "thorned": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:thorns",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "sound",
+          "enchant.thorns.hit"
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "thorned_health": {
+      "kind": "exact",
+      "value": [
+        "8.0"
+      ]
+    },
+    "turtle": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:thorns",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "sound",
+          "entity.turtle.hurt"
+        ],
+        [
+          "sound",
+          "enchant.thorns.hit"
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "turtle_health": {
+      "kind": "exact",
+      "value": [
+        "28.0"
+      ]
+    },
+    "vex": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "sound",
+          "entity.vex.hurt"
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "vex_health": {
+      "kind": "exact",
+      "value": [
+        "13.0"
+      ]
+    },
+    "villager": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "sound",
+          "entity.villager.hurt"
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "villager_health": {
+      "kind": "exact",
+      "value": [
+        "17.0"
+      ]
+    },
+    "witch_magic": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:indirect_magic",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "sound",
+          "entity.witch.hurt"
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "witch_magic_health": {
+      "kind": "exact",
+      "value": [
+        "24.5"
+      ]
+    },
+    "witch_plain": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "sound",
+          "entity.witch.hurt"
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "witch_plain_health": {
+      "kind": "exact",
+      "value": [
+        "16.0"
+      ]
+    },
+    "wither": {
+      "kind": "exact",
+      "value": []
+    },
+    "wither_health": {
+      "kind": "exact",
+      "value": [
+        "300.0"
+      ]
+    },
+    "wither_wither": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:wither",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.wither.hurt"
+        ],
+        [
+          "motion",
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "wither_wither_health": {
+      "kind": "exact",
+      "value": [
+        "295.0"
+      ]
+    },
+    "wolf_armor": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "wolf_armor_health": {
+      "kind": "exact",
+      "value": [
+        "8.0"
+      ]
+    },
+    "zombie_anvil": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:falling_anvil",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.zombie.hurt"
+        ],
+        [
+          "motion",
+          "any",
+          0.0,
+          0.4
+        ],
+        [
+          "motion",
+          "any",
+          0.0,
+          0.4
+        ]
+      ]
+    },
+    "zombie_anvil_health": {
+      "kind": "exact",
+      "value": [
+        "14.24"
+      ]
+    },
+    "zombie_armored": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "sound",
+          "entity.zombie.hurt"
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "zombie_armored_health": {
+      "kind": "exact",
+      "value": [
+        "13.2"
+      ]
+    },
+    "zombie_protected": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          "minecraft:husk",
+          "minecraft:husk"
+        ],
+        [
+          "sound",
+          "entity.zombie.hurt"
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ],
+        [
+          "motion",
+          -0.4,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "zombie_protected_health": {
+      "kind": "exact",
+      "value": [
+        "11.936"
+      ]
+    }
+  },
+  "content_sha256": "912e5d8347894470a124a1c640c1ecfc8b888894defd27440ca59a82db9135f9",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T02:16:42.517708+00:00",
+  "scenario_id": "hurt_mobs",
+  "scenario_sha256": "33520766fd2bc46a120eaabcee3cdb9436b7342b9ae89b3554034854939a950d",
+  "schema_version": 1
+}

@@ -9,6 +9,7 @@ pub mod brain;
 pub mod control;
 pub mod goals;
 pub mod kinds;
+pub mod hurt;
 pub mod life;
 pub mod living;
 pub mod meta;

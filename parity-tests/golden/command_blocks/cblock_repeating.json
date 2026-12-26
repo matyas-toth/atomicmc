@@ -1,0 +1,30 @@
+{
+  "category": "command_blocks",
+  "checks": {
+    "data": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {powered: 1b, z: 2, x: 160, auto: 0b, UpdateLastExecution: 1b, id: \"minecraft:command_block\", LastOutput: {extra: [{with: [1, {with: [{hover_event: {action: \"show_text\", value: \"cb\"}, text: \"cb\"}], translate: \"chat.square_brackets\"}, \u0001, (n)], translate: \"commands.scoreboard.players.add.success.single\"}], text: \"[time] \"}, y: 120, Command: \"scoreboard players add r cb 1\", conditionMet: 1b, SuccessCount: 1, LastExecution: (n), components: {}, TrackOutput: 1b})"
+      ]
+    },
+    "many": {
+      "kind": "exact",
+      "value": true
+    },
+    "powered": {
+      "kind": "exact",
+      "value": true
+    },
+    "stops": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "e7384ea564eb567266a0ffc3c5c8509e8badc448bf6efaf9dd5f95bc6904e55d",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T02:12:50.512136+00:00",
+  "scenario_id": "cblock_repeating",
+  "scenario_sha256": "898c3781be48bd5eb9b8947a01fb4072f63793e1dda4da78fa997b798d85706b",
+  "schema_version": 1
+}

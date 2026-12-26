@@ -608,6 +608,13 @@ impl TenantRuntime {
         let (dim, pos, eid) = (c.dim, c.pos, c.eid);
         let class = block_class(st);
         match class {
+            C::CommandBlock => {
+                if self.opens_command_block(g, eid, dim, pos) {
+                    Use::Success
+                } else {
+                    Use::Pass
+                }
+            }
             C::LeverBlock => {
                 self.world_act(g, dim, interner, |w, cx| eng::pull_lever(w, cx, pos));
                 let pitch = if flag(st, "powered") { 0.5 } else { 0.6 };
@@ -1593,6 +1600,9 @@ impl TenantRuntime {
             }
         } else {
             self.consume_hand(g, eid, hand);
+        }
+        if is_instance(st, C::CommandBlock) {
+            self.command_block_placed(g, dim, pos, interner);
         }
         if is_instance(st, C::SignBlock) {
             self.open_sign_editor(g, &Click { pos, ..*c });

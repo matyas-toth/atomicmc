@@ -15,6 +15,8 @@ from .entities_physics import get_scenarios as get_entities_physics
 from .entities import get_scenarios as get_entities
 from .fishing import get_scenarios as get_fishing
 from .births import get_scenarios as get_births
+from .command_blocks import get_scenarios as get_command_blocks
+from .pistons import get_scenarios as get_pistons
 from .completion import get_scenarios as get_completion
 from .stats import get_scenarios as get_stats
 from .requests import get_scenarios as get_requests
@@ -64,6 +66,8 @@ def get_handwritten_scenarios() -> list[Scenario]:
     out.extend(get_portals())
     out.extend(get_fishing())
     out.extend(get_births())
+    out.extend(get_command_blocks())
+    out.extend(get_pistons())
     out.extend(get_completion())
     out.extend(get_stats())
     out.extend(get_requests())

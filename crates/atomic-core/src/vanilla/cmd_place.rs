@@ -10,8 +10,8 @@ use atomic_world::section::SectionInterner;
 use atomic_world::worldgen::template::{Mirror, Rotation};
 use atomic_world::worldgen::{biome, data};
 
-fn n(v: impl ToString) -> Text {
-    Text::lit(v.to_string())
+fn n(v: impl atomic_protocol::text::Arg) -> Text {
+    v.text()
 }
 
 fn bare(s: &str) -> &str {

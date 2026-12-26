@@ -187,16 +187,7 @@ class ManagedServer:
 
         ops_path = os.path.join(self.run_dir, "ops.json")
         if not os.path.exists(ops_path):
-            ops = []
-            for uname in ("OracleA", "OracleB"):
-                ops.append({
-                    "uuid": str(offline_uuid(uname)),
-                    "name": uname,
-                    "level": 4,
-                    "bypassesPlayerLimit": False,
-                })
-            with open(ops_path, "w", encoding="utf-8") as f:
-                json.dump(ops, f)
+            self._write_ops(ops_path)
 
         # Keep Paper's network anti-DDoS packet-limiter high and set CraftBukkit's
         # `incoming-packet-threshold` cooldown window to 0ms (exact Vanilla behavior;
@@ -238,10 +229,20 @@ class ManagedServer:
             self.stop()
             raise TimeoutError(f"PaperMC port {self.port} did not accept TCP")
 
+    @staticmethod
+    def _write_ops(path: str) -> None:
+        """The same operators for both servers."""
+        ops = [{"uuid": str(offline_uuid(n)), "name": n, "level": 4, "bypassesPlayerLimit": False} for n in ("OracleA", "OracleB")]
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(ops, f)
+
     def _start_atomic(self, timeout: float) -> None:
         if not os.path.exists(ATOMIC_BIN):
             raise FileNotFoundError(f"AtomicMC release binary not found: {ATOMIC_BIN}")
-        os.makedirs(self.run_dir, exist_ok=True)
+        root = os.path.join(self.run_dir, "tenants", self.tenant_host or "127.0.0.1")
+        os.makedirs(root, exist_ok=True)
+        if not os.path.exists(os.path.join(root, "ops.json")):
+            self._write_ops(os.path.join(root, "ops.json"))
         metrics_port = self.port + 1000
         self._ready_event.clear()
         self.proc = subprocess.Popen(

@@ -85,6 +85,8 @@ pub mod rule {
     pub const SHOW_DEATH_MESSAGES: usize = 13;
     pub const RANDOM_TICK_SPEED: usize = 14;
     pub const SEND_COMMAND_FEEDBACK: usize = 15;
+    pub const MAX_COMMAND_CHAIN_LENGTH: usize = 24;
+    pub const COMMAND_BLOCK_OUTPUT: usize = 9;
     pub const DO_WEATHER_CYCLE: usize = 22;
     pub const SNOW_ACCUMULATION_HEIGHT: usize = 46;
     pub const DO_INSOMNIA: usize = 29;
@@ -201,6 +203,8 @@ mod tests {
             (SHOW_DEATH_MESSAGES, "showDeathMessages"),
             (RANDOM_TICK_SPEED, "randomTickSpeed"),
             (SEND_COMMAND_FEEDBACK, "sendCommandFeedback"),
+            (MAX_COMMAND_CHAIN_LENGTH, "maxCommandChainLength"),
+            (COMMAND_BLOCK_OUTPUT, "commandBlockOutput"),
             (DO_WEATHER_CYCLE, "doWeatherCycle"),
             (DO_INSOMNIA, "doInsomnia"),
             (DO_IMMEDIATE_RESPAWN, "doImmediateRespawn"),

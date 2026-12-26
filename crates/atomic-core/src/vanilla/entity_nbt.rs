@@ -227,6 +227,11 @@ pub fn be_nbt(g: &TenantInner, dim: atomic_world::Dimension, pos: atomic_protoco
             }
             c = n;
         }
+        "command_block" | "chain_command_block" | "repeating_command_block" => {
+            // BaseCommandBlock.save
+            let order = super::be_nbt::kept_keys(st);
+            c.0.sort_by_key(|(k, _)| order.iter().position(|o| o == k));
+        }
         "chiseled_bookshelf" => {
             let items = c.remove("Items").unwrap_or(Tag::List(Vec::new()));
             let last = c.remove("last_interacted_slot").unwrap_or(Tag::Int(-1));

@@ -41,8 +41,8 @@ pub struct PlayerSent {
     moves: Sent,
     ticks: u32,
     equipment: Equipment,
-    attributes: Vec<AttrOverride>,
-    attr_key: u64,
+    pub(crate) attributes: Vec<AttrOverride>,
+    pub(crate) attr_key: u64,
 }
 
 impl ConnectedPlayer {

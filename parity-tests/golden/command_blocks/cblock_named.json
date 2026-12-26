@@ -1,0 +1,33 @@
+{
+  "category": "command_blocks",
+  "checks": {
+    "data": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {powered: 0b, z: 2, x: 160, auto: 1b, UpdateLastExecution: 1b, id: \"minecraft:command_block\", CustomName: {color: \"red\", text: \"Boss\"}, y: 120, Command: \"say hi\", conditionMet: 1b, SuccessCount: 1, LastExecution: (n), components: {}, TrackOutput: 1b})"
+      ]
+    },
+    "placed": {
+      "kind": "exact",
+      "value": [
+        "minecraft:command_block[conditional=false,facing=north]",
+        [
+          "commands.data.block.query(163, 121, 2, {z: 2, UpdateLastExecution: 1b, y: 121, id: \"minecraft:command_block\", powered: 0b, x: 163, conditionMet: 0b, Command: \"\", SuccessCount: 0, components: {}, TrackOutput: 1b, auto: 0b})"
+        ]
+      ]
+    },
+    "says": {
+      "kind": "exact",
+      "value": [
+        "[say_command] Boss | hi"
+      ]
+    }
+  },
+  "content_sha256": "a75502019882dc0b3602d37b73a86298b34c2dc50203ab45ad8e331f22dc4155",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T02:12:50.516135+00:00",
+  "scenario_id": "cblock_named",
+  "scenario_sha256": "055ea5845549b250a2f23c90b5d48f1bceff430b571fbf155e79b6a4ecf8fd8c",
+  "schema_version": 1
+}

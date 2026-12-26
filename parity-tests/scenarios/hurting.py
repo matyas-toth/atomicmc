@@ -21,22 +21,24 @@ KINDS = [
 ]
 
 
-def _told(ctx: ScenarioContext, wait: float = 0.35, bot: Any = None) -> list[Any]:
+def _told(ctx: ScenarioContext, wait: float = 0.35, bot: Any = None, whom: int | None = None) -> list[Any]:
     """What a client heard about the one hurt since the events were cleared, in order."""
     ctx.ticks(round(wait * 20))
     if bot is None:
         bot = ctx.bot
     else:
         bot.drain(0.15)
-    me, out = ctx.bot.entity_id, []
+    me, out = whom or ctx.bot.entity_id, []
     who = lambda e: None if e is None else "me" if e == me else bot.entities.get(e, {}).get("type", "somebody")
     for e in bot.events:
         t = e["type"]
-        if t == "set_health":
+        if t == "set_health" and whom is None:
             out.append(["health", round(e["health"], 3), e["food"]])
         elif t == "sound":
             name = get_catalog().sound_name(e["sound"])
-            if re.search(r"player|shield|totem|item\.armor|entity\.item\.break|thorns", name):
+            if ".ambient" in name or name == "entity.witch.drink":
+                continue
+            if whom is not None and name.startswith("entity.") and not name.startswith("entity.player") or re.search(r"player|shield|totem|item\.armor|entity\.item\.break|thorns", name):
                 out.append(["sound", name])
         elif e.get("entity_id") != me:
             continue
@@ -267,6 +269,82 @@ def _protection(ctx: ScenarioContext) -> None:
         _hit(ctx, name, line, random_push=True)
 
 
+def _mob_hit(ctx: ScenarioContext, check: str, kind: str, nbt: str, lines: list[str]) -> None:
+    e = ctx.summon(kind, 0, 0, 3, "{NoAI:1b,Silent:0b,Tags:[t]" + (f",{nbt}" if nbt else "") + "}")
+    ctx.ticks(3)
+    ctx.bot.events.clear()
+    for line in lines:
+        ctx.ask(f"damage @e[tag=t,limit=1] {line}")
+    told = _told(ctx, 0.3, whom=e)
+    if not any(" by " in x or " at " in x for x in lines):
+        told = [["motion", "any", t[2], round((t[1] ** 2 + t[3] ** 2) ** 0.5, 1)] if t[0] == "motion" and (t[1] or t[3]) else t for t in told]
+    # Told once for the push and once for the hurt; now and then it is due for an update as well.
+    told = [t for i, t in enumerate(told) if not (t[0] == "motion" and i > 1 and told[i - 2:i] == [t, t])]
+    ctx.record_check(check, told)
+    health = re.findall(r"([\d.]+)f", " ".join(ctx.ask("data get entity @e[tag=t,limit=1] Health")))
+    ctx.record_check(f"{check}_health", health)
+    ctx.ask("tag @e[tag=t] remove t")
+    ctx.ask("kill @e[type=!player,tag=!a]")
+    ctx.ticks(2)
+
+
+def _mob_kinds(kinds: list[str]):
+    def run(ctx: ScenarioContext) -> None:
+        for k in kinds:
+            _mob_hit(ctx, k, "cow", "", [f"3 {k}"])
+
+    return run
+
+
+def _mobs(ctx: ScenarioContext) -> None:
+    ctx.ask("time set 18000")  # or the undead burn
+    ctx.summon("husk", 3, 0, 3, "{NoAI:1b,Tags:[a]}")
+    by = "by @e[tag=a,limit=1]"
+    for check, kind, nbt, lines in [
+        ("cow", "cow", "", [f"3 mob_attack {by}"]),
+        ("cow_by_me", "cow", "", [f"3 player_attack by {ME}"]),
+        ("cow_deadly", "cow", "", [f"30 mob_attack {by}"]),
+        ("cow_twice", "cow", "", [f"3 mob_attack {by}", f"5 mob_attack {by}"]),
+        ("cow_weaker", "cow", "", [f"5 mob_attack {by}", f"3 mob_attack {by}"]),
+        ("cow_at", "cow", "", ["3 generic at 163 120 3"]),
+        ("chicken_fall", "chicken", "", ["3 fall"]),
+        ("cat_fall", "cat", "", ["3 fall"]),
+        ("golem", "iron_golem", "", [f"3 mob_attack {by}"]),
+        ("witch_magic", "witch", "", [f"10 indirect_magic {by}"]),
+        ("witch_plain", "witch", "", [f"10 mob_attack {by}"]),
+        ("strider_freeze", "strider", "", ["2 freeze"]),
+        ("blaze_fire", "blaze", "", ["2 in_fire"]),
+        ("blaze_freeze", "blaze", "", ["2 freeze"]),
+        ("zombie_armored", "zombie", 'equipment:{chest:{id:diamond_chestplate,count:1},head:{id:iron_helmet,count:1}}', [f"10 mob_attack {by}"]),
+        ("zombie_anvil", "zombie", 'equipment:{head:{id:iron_helmet,count:1}}', ["8 falling_anvil"]),
+        ("zombie_protected", "zombie", 'equipment:{chest:{id:leather_chestplate,count:1,components:{enchantments:{protection:4}}}}', [f"10 mob_attack {by}"]),
+        ("skeleton_drown", "skeleton", "", ["2 drown"]),
+        ("wolf_armor", "wolf", 'equipment:{body:{id:wolf_armor,count:1}}', [f"5 mob_attack {by}"]),
+        ("horse_armor", "horse", 'equipment:{body:{id:diamond_horse_armor,count:1}}', [f"10 mob_attack {by}"]),
+        ("creeper_blast", "creeper", "", ["3 explosion"]),
+        ("snow_golem", "snow_golem", "", [f"2 mob_attack {by}"]),
+        ("shulker", "shulker", "", [f"5 mob_attack {by}"]),
+        ("wither", "wither", "", [f"5 mob_attack {by}"]),
+        ("wither_wither", "wither", "", ["5 wither"]),
+        ("bat", "bat", "", [f"1 mob_attack {by}"]),
+        ("bee", "bee", "", [f"1 mob_attack {by}"]),
+        ("vex", "vex", "", [f"1 mob_attack {by}"]),
+        ("villager", "villager", "", [f"3 mob_attack {by}"]),
+        ("resistant", "cow", 'active_effects:[{id:"resistance",amplifier:1,duration:1000}]', [f"5 mob_attack {by}"]),
+        ("absorbing", "cow", "AbsorptionAmount:4f", [f"5 mob_attack {by}"]),
+        ("invulnerable", "cow", "Invulnerable:1b", [f"5 mob_attack {by}"]),
+        ("invulnerable_void", "cow", "Invulnerable:1b", ["5 out_of_world"]),
+        ("ravager", "ravager", "", [f"5 mob_attack {by}"]),
+        ("dolphin", "dolphin", "", [f"2 mob_attack {by}"]),
+        ("turtle", "turtle", "", [f"2 thorns {by}"]),
+        ("thorned", "cow", "", [f"2 thorns {by}"]),
+        ("berries", "cow", "", ["2 sweet_berry_bush"]),
+        ("fox_berries", "fox", "", ["2 sweet_berry_bush"]),
+        ("slime", "slime", "Size:2", [f"3 mob_attack {by}"]),
+    ]:
+        _mob_hit(ctx, check, kind, nbt, lines)
+
+
 def _seen_by_others(ctx: ScenarioContext) -> None:
     ctx.summon("husk", 0, 0, 3, "{NoAI:1b,Tags:[a]}")
     ctx.ask(f"tp {ctx.bot2.username} {ctx.ox + 3.5} {ctx.oy} {ctx.oz + 0.5} 90 0")
@@ -305,6 +383,9 @@ def get_scenarios() -> list[Scenario]:
     return [
         make("kinds_a", _kinds(KINDS[:25]), meta={"kinds": json.dumps(KINDS[:25])}),
         make("kinds_b", _kinds(KINDS[25:]), meta={"kinds": json.dumps(KINDS[25:])}),
+        make("mob_kinds_a", _mob_kinds(KINDS[:25]), meta={"kinds": json.dumps(KINDS[:25])}),
+        make("mob_kinds_b", _mob_kinds(KINDS[25:]), meta={"kinds": json.dumps(KINDS[25:])}),
+        make("mobs", _mobs),
         make("from_somewhere", _from_somewhere),
         make("again_and_again", _again_and_again),
         make("armor", _armor),

@@ -86,11 +86,11 @@ impl TenantRuntime {
                         given
                     }
                     Some(Err(Some(slot))) => {
-                        self.cmd_failure(g, eid, Text::tr("commands.item.target.no_such_slot", vec![Text::lit(slot.to_string())]));
+                        self.cmd_failure(g, eid, Text::tr("commands.item.target.no_such_slot", vec![Text::arg(slot)]));
                         return Some(());
                     }
                     _ => {
-                        let at = [x, y, z].map(|v| Text::lit(v.to_string())).to_vec();
+                        let at = [x, y, z].map(|v| Text::arg(v)).to_vec();
                         self.cmd_failure(g, eid, Text::tr("commands.item.target.not_a_container", at));
                         return Some(());
                     }
@@ -116,8 +116,8 @@ impl TenantRuntime {
         let table = table.map(|t| Text::lit(format!("minecraft:{t}")));
         let with = if table.is_some() { "_with_table" } else { "" };
         let (kind, mut args) = match given[..] {
-            [one] => ("single", vec![Text::lit(one.count.to_string()), item_display(&one)]),
-            _ => ("multiple", vec![Text::lit(given.len().to_string())]),
+            [one] => ("single", vec![Text::arg(one.count), item_display(&one)]),
+            _ => ("multiple", vec![Text::arg(given.len())]),
         };
         args.extend(table);
         self.cmd_success(g, eid, Text::tr(format!("commands.drop.success.{kind}{with}"), args), false);

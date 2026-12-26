@@ -223,7 +223,7 @@ impl TenantRuntime {
         let Some(s) = m.keep.as_mut().and_then(|k| k.stand.as_mut()) else { return MobHurt::default() };
         let dies = |s: &mut Stand, hurt: bool| {
             s.gone = true;
-            MobHurt { hurt, fresh: false, died: true }
+            MobHurt { hurt, died: true, ..Default::default() }
         };
         if is(tag::BYPASSES_INVULNERABILITY) {
             s.how = Break::Gone;
@@ -272,7 +272,7 @@ impl TenantRuntime {
         if now - s.last_hit > 5 && !kills {
             s.last_hit = now;
             g.to_watchers(id, encode_entity_event(id, 32, self.compression()));
-            return MobHurt { hurt: true, fresh: false, died: false };
+            return MobHurt { hurt: true, ..Default::default() };
         }
         s.how = Break::All;
         let r = dies(s, true);

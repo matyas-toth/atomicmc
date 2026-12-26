@@ -252,6 +252,70 @@ pub fn to_snbt(tag: &Tag) -> String {
     out
 }
 
+/// The value of a tag of type `kind` from its binary form.
+pub fn read_payload(kind: u8, r: &mut atomic_protocol::types::PacketReader) -> Option<Tag> {
+    let string = |r: &mut atomic_protocol::types::PacketReader| -> Option<String> {
+        let n = r.read_u16().ok()? as usize;
+        Some(String::from_utf8_lossy(r.read_bytes(n).ok()?).into_owned())
+    };
+    let many = |r: &mut atomic_protocol::types::PacketReader| r.read_i32().ok().map(|n| n.max(0));
+    Some(match kind {
+        1 => Tag::Byte(r.read_u8().ok()? as i8),
+        2 => Tag::Short(r.read_u16().ok()? as i16),
+        3 => Tag::Int(r.read_i32().ok()?),
+        4 => Tag::Long(r.read_i64().ok()?),
+        5 => Tag::Float(r.read_f32().ok()?),
+        6 => Tag::Double(r.read_f64().ok()?),
+        7 => {
+            let n = many(r)?;
+            Tag::ByteArray((0..n).map(|_| r.read_u8().ok().map(|b| b as i8)).collect::<Option<_>>()?)
+        }
+        8 => Tag::String(string(r)?),
+        9 => {
+            let of = r.read_u8().ok()?;
+            let n = many(r)?;
+            let mut l = (0..n).map(|_| read_payload(of, r)).collect::<Option<Vec<_>>>()?;
+            // `ListTag.tryUnwrap`: what stands among compounds without being one.
+            for t in &mut l {
+                if let Tag::Compound(c) = t {
+                    if c.0.len() == 1 && c.0[0].0.is_empty() {
+                        *t = c.0.remove(0).1;
+                    }
+                }
+            }
+            Tag::List(l)
+        }
+        10 => {
+            let mut c = Compound::new();
+            loop {
+                let of = r.read_u8().ok()?;
+                if of == 0 {
+                    break Tag::Compound(c);
+                }
+                let name = string(r)?;
+                c.put(name, read_payload(of, r)?);
+            }
+        }
+        11 => {
+            let n = many(r)?;
+            Tag::IntArray((0..n).map(|_| r.read_i32().ok()).collect::<Option<_>>()?)
+        }
+        12 => {
+            let n = many(r)?;
+            Tag::LongArray((0..n).map(|_| r.read_i64().ok()).collect::<Option<_>>()?)
+        }
+        _ => return None,
+    })
+}
+
+/// A text as it is kept in NBT.
+pub fn text_tag(t: &atomic_protocol::text::Text) -> Tag {
+    let mut w = atomic_protocol::types::PacketWriter::new();
+    t.write_nbt(&mut w);
+    let b = w.into_bytes();
+    read_payload(b[0], &mut atomic_protocol::types::PacketReader::new(&b[1..])).unwrap_or_else(|| Tag::String(t.to_plain()))
+}
+
 /// `Tag.toString`: SNBT without any blanks, keys in order.
 pub fn compact(tag: &Tag) -> String {
     let list = |l: Vec<String>, open: &str| format!("[{open}{}]", l.join(","));

@@ -766,7 +766,7 @@ impl TenantRuntime {
                 if r.died {
                     let seed = g.meta.world_age as u64 ^ (eid as u64).wrapping_mul(0x2545_F491);
                     self.kill_mob_locked(g, i, from.by, 0, seed, interner);
-                } else if r.hurt {
+                } else if r.marked {
                     self.sync_mob_motion(g, i);
                 }
                 r.hurt

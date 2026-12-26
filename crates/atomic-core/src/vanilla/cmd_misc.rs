@@ -217,6 +217,11 @@ impl TenantRuntime {
 
     /// Side effects of an attribute change (e.g. max health clamps current health).
     fn after_attribute_change(&self, g: &mut TenantInner, e: &EntityView, attr: u8) {
+        if let Some(p) = g.players.get_mut(&e.eid) {
+            // AttributeInstance.setDirty: clients hear of it even when it ends up as it was.
+            p.sent.attributes.retain(|o| o.attr != attr);
+            p.sent.attr_key = 0;
+        }
         if attr != at::attr::MAX_HEALTH {
             return;
         }
@@ -314,8 +319,10 @@ impl TenantRuntime {
             let seed = g.meta.world_age as u64 ^ (eid as u64).wrapping_mul(0x2545_F491);
             self.kill_mob_locked(g, idx, from.by, 0, seed, interner);
         }
-        if r.hurt {
-            self.sync_mob_motion(g, idx);
+        if r.marked {
+            if let Some(i) = g.mobs.iter().position(|m| m.entity_id == eid) {
+                self.sync_mob_motion(g, i);
+            }
         }
         r.hurt
     }
@@ -336,6 +343,8 @@ pub struct MobHurt {
     /// A fresh hit (not an i-frame top-up): knockback and damage event were applied.
     pub fresh: bool,
     pub died: bool,
+    /// `hurtMarked`: clients have to hear how fast it moves now.
+    pub marked: bool,
 }
 
 /// Whether the mob stands on a collidable block (its feet box touches one just below).

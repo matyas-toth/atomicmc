@@ -1,0 +1,94 @@
+{
+  "category": "pistons",
+  "checks": {
+    "cow": {
+      "kind": "exact",
+      "value": [
+        [
+          0.0,
+          1.2,
+          3.0
+        ],
+        [
+          0.0,
+          1.09,
+          3.0
+        ],
+        [
+          0.0,
+          0.59,
+          3.0
+        ],
+        [
+          0.0,
+          0.59,
+          3.0
+        ],
+        [
+          0.0,
+          0.59,
+          3.0
+        ],
+        [
+          0.0,
+          0.59,
+          3.0
+        ]
+      ]
+    },
+    "cow_motion": {
+      "kind": "exact",
+      "value": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    "item": {
+      "kind": "exact",
+      "value": [
+        [
+          0.0,
+          0.963,
+          3.0
+        ],
+        [
+          0.0,
+          0.808,
+          3.0
+        ],
+        [
+          0.0,
+          0.616,
+          3.0
+        ],
+        [
+          0.0,
+          0.387,
+          3.0
+        ],
+        [
+          0.0,
+          0.124,
+          3.0
+        ],
+        [
+          0.0,
+          0.0,
+          3.0
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "fb256cfd2ff428aec2a9a5bf56dea0e570985f7aeb5eba2fdae4d16fd2b7ad59",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T01:45:11.627739+00:00",
+  "scenario_id": "piston_down",
+  "scenario_sha256": "df8c4c6c598be72ef955d8aa9ea2e43b1b8ede2dc32f3bc02c00e9dbf44ffc48",
+  "schema_version": 1
+}

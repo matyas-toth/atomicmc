@@ -253,7 +253,7 @@
   "content_sha256": "bce11ab16ec29fae860250e52c283cacc353c646fcb9ec5ed3fa87d21709cdfa",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T14:49:38.386319+00:00",
+  "recorded_at": "2026-12-26T02:02:13.678166+00:00",
   "scenario_id": "client_view_movement",
   "scenario_sha256": "dc7effa0ffaa3a2a514abc48aa3229fd146819c62a4814d77d8b7ab969348e2b",
   "schema_version": 1

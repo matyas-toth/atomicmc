@@ -8,6 +8,8 @@ use crate::types::PacketWriter;
 #[derive(Debug, Clone, PartialEq)]
 pub enum Text {
     Literal(String),
+    /// A number among the arguments of a translation.
+    Int(i32),
     Translate { key: String, args: Vec<Text> },
     /// `{"text": "", "extra": [...]}` — concatenation of child components.
     Concat(Vec<Text>),
@@ -17,7 +19,50 @@ pub enum Text {
     Styled(Box<Text>, Vec<u8>),
 }
 
+/// What may stand among the arguments of a translation without being a component.
+pub trait Arg {
+    fn text(self) -> Text;
+}
+
+macro_rules! int_args {
+    ($($t:ty)*) => {
+        $(impl Arg for $t {
+            fn text(self) -> Text {
+                i32::try_from(self).map_or_else(|_| Text::Literal(self.to_string()), Text::Int)
+            }
+        }
+        impl Arg for &$t {
+            fn text(self) -> Text {
+                (*self).text()
+            }
+        })*
+    };
+}
+int_args!(i8 u8 i16 u16 i32 u32 i64 u64 usize);
+
+impl Arg for String {
+    fn text(self) -> Text {
+        Text::Literal(self)
+    }
+}
+
+impl Arg for &String {
+    fn text(self) -> Text {
+        Text::Literal(self.clone())
+    }
+}
+
+impl Arg for &str {
+    fn text(self) -> Text {
+        Text::Literal(self.to_string())
+    }
+}
+
 impl Text {
+    pub fn arg(v: impl Arg) -> Self {
+        v.text()
+    }
+
     #[inline]
     pub fn lit(s: impl Into<String>) -> Self {
         Text::Literal(s.into())
@@ -62,8 +107,8 @@ impl Text {
         self.styled(|w| {
             w.write_u8(0x0A);
             write_name(w, "click_event");
-            write_string_tag(w, "action", "suggest_command");
             write_string_tag(w, "command", command);
+            write_string_tag(w, "action", "suggest_command");
             w.write_u8(0);
         })
     }
@@ -73,8 +118,8 @@ impl Text {
         let t = Text::lit(s).color("green").styled(|w| {
             w.write_u8(0x0A);
             write_name(w, "click_event");
-            write_string_tag(w, "action", "copy_to_clipboard");
             write_string_tag(w, "value", s);
+            write_string_tag(w, "action", "copy_to_clipboard");
             w.write_u8(0);
         });
         Text::tr("chat.square_brackets", vec![t.hover_text(&Text::tr("chat.copy.click", vec![])).insertion(s)])
@@ -85,8 +130,8 @@ impl Text {
         self.styled(|w| {
             w.write_u8(0x0A);
             write_name(w, "hover_event");
-            write_string_tag(w, "action", "show_text");
             text.write_field(w, "value");
+            write_string_tag(w, "action", "show_text");
             w.write_u8(0);
         })
     }
@@ -101,13 +146,13 @@ impl Text {
         self.styled(|w| {
             w.write_u8(0x0A);
             write_name(w, "hover_event");
-            write_string_tag(w, "action", "show_entity");
             write_string_tag(w, "id", &format!("minecraft:{kind}"));
             w.write_u8(0x0B);
             write_name(w, "uuid");
             w.write_i32(4);
             w.write_bytes(uuid.as_bytes());
             name.write_field(w, "name");
+            write_string_tag(w, "action", "show_entity");
             w.write_u8(0);
         })
     }
@@ -117,7 +162,6 @@ impl Text {
         self.styled(|w| {
             w.write_u8(0x0A);
             write_name(w, "hover_event");
-            write_string_tag(w, "action", "show_item");
             write_string_tag(w, "id", id);
             w.write_u8(0x03);
             write_name(w, "count");
@@ -127,6 +171,7 @@ impl Text {
                 write_name(w, "components");
                 w.write_bytes(c);
             }
+            write_string_tag(w, "action", "show_item");
             w.write_u8(0);
         })
     }
@@ -135,6 +180,7 @@ impl Text {
     pub fn to_plain(&self) -> String {
         match self {
             Text::Literal(s) => s.clone(),
+            Text::Int(v) => v.to_string(),
             Text::Translate { key, args } if args.is_empty() => key.clone(),
             Text::Translate { key, args } => {
                 let a: Vec<String> = args.iter().map(Text::to_plain).collect();
@@ -172,13 +218,27 @@ impl Text {
         w.write_u8(0x09);
         write_name(w, name);
         let plain = list.iter().all(|t| matches!(t, Text::Literal(_)));
-        w.write_u8(if plain { 0x08 } else { 0x0A });
+        let numbers = !list.is_empty() && list.iter().all(|t| matches!(t, Text::Int(_)));
+        w.write_u8(if plain {
+            0x08
+        } else if numbers {
+            0x03
+        } else {
+            0x0A
+        });
         w.write_i32(list.len() as i32);
         for t in list {
             match t {
                 Text::Literal(s) if plain => write_string(w, s),
                 Text::Literal(s) => {
                     write_string_tag(w, "", s);
+                    w.write_u8(0);
+                }
+                Text::Int(v) if numbers => w.write_i32(*v),
+                Text::Int(v) => {
+                    w.write_u8(0x03);
+                    write_name(w, "");
+                    w.write_i32(*v);
                     w.write_u8(0);
                 }
                 t => t.write_compound_body(w),
@@ -191,6 +251,7 @@ impl Text {
             Text::Literal(s) => {
                 write_string_tag(w, "text", s);
             }
+            Text::Int(v) => write_string_tag(w, "text", &v.to_string()),
             Text::Styled(t, style) => {
                 t.write_fields(w);
                 w.write_bytes(style);

@@ -325,7 +325,7 @@ impl TenantRuntime {
             } else {
                 Text::tr(
                     "commands.teleport.success.entity.multiple",
-                    vec![Text::lit(targets.len().to_string()), d.display_name()],
+                    vec![Text::arg(targets.len()), d.display_name()],
                 )
             };
             self.cmd_success(g, src_eid, msg, true);
@@ -398,7 +398,7 @@ impl TenantRuntime {
         } else {
             Text::tr(
                 "commands.teleport.success.location.multiple",
-                vec![Text::lit(targets.len().to_string()), fmt_f(pos.0), fmt_f(pos.1), fmt_f(pos.2)],
+                vec![Text::arg(targets.len()), fmt_f(pos.0), fmt_f(pos.1), fmt_f(pos.2)],
             )
         };
         self.cmd_success(g, src_eid, msg, true);
@@ -437,7 +437,7 @@ impl TenantRuntime {
         let msg = if n == 1 {
             Text::tr("commands.kill.success.single", vec![single_name])
         } else {
-            Text::tr("commands.kill.success.multiple", vec![Text::lit(n.to_string())])
+            Text::tr("commands.kill.success.multiple", vec![Text::arg(n)])
         };
         self.cmd_success(g, src_eid, msg, true);
     }
@@ -565,7 +565,7 @@ impl TenantRuntime {
             let msg = if targets.len() == 1 {
                 Text::tr("clear.failed.single", vec![Text::lit(targets[0].name.clone().unwrap_or_default())])
             } else {
-                Text::tr("clear.failed.multiple", vec![Text::lit(targets.len().to_string())])
+                Text::tr("clear.failed.multiple", vec![Text::arg(targets.len())])
             };
             self.cmd_failure(g, src_eid, msg);
             return;
@@ -573,10 +573,10 @@ impl TenantRuntime {
         let test = max == 0;
         g.result = Some(total);
         let msg = match (test, targets.len() == 1) {
-            (true, true) => Text::tr("commands.clear.test.single", vec![Text::lit(total.to_string()), targets[0].display_name()]),
-            (true, false) => Text::tr("commands.clear.test.multiple", vec![Text::lit(total.to_string()), Text::lit(targets.len().to_string())]),
-            (false, true) => Text::tr("commands.clear.success.single", vec![Text::lit(total.to_string()), targets[0].display_name()]),
-            (false, false) => Text::tr("commands.clear.success.multiple", vec![Text::lit(total.to_string()), Text::lit(targets.len().to_string())]),
+            (true, true) => Text::tr("commands.clear.test.single", vec![Text::arg(total), targets[0].display_name()]),
+            (true, false) => Text::tr("commands.clear.test.multiple", vec![Text::arg(total), Text::arg(targets.len())]),
+            (false, true) => Text::tr("commands.clear.success.single", vec![Text::arg(total), targets[0].display_name()]),
+            (false, false) => Text::tr("commands.clear.success.multiple", vec![Text::arg(total), Text::arg(targets.len())]),
         };
         self.cmd_success(g, src_eid, msg, true);
     }
@@ -633,7 +633,7 @@ impl TenantRuntime {
                         let msg = if targets.len() == 1 {
                             Text::tr("commands.effect.clear.everything.success.single", vec![targets[0].display_name()])
                         } else {
-                            Text::tr("commands.effect.clear.everything.success.multiple", vec![Text::lit(targets.len().to_string())])
+                            Text::tr("commands.effect.clear.everything.success.multiple", vec![Text::arg(targets.len())])
                         };
                         self.cmd_success(g, src_eid, msg, true);
                     }
@@ -642,7 +642,7 @@ impl TenantRuntime {
                         let msg = if targets.len() == 1 {
                             Text::tr("commands.effect.clear.specific.success.single", vec![ename, targets[0].display_name()])
                         } else {
-                            Text::tr("commands.effect.clear.specific.success.multiple", vec![ename, Text::lit(targets.len().to_string())])
+                            Text::tr("commands.effect.clear.specific.success.multiple", vec![ename, Text::arg(targets.len())])
                         };
                         self.cmd_success(g, src_eid, msg, true);
                     }
@@ -701,7 +701,7 @@ impl TenantRuntime {
                 let msg = if targets.len() == 1 {
                     Text::tr("commands.effect.give.success.single", vec![ename, targets[0].display_name(), secs])
                 } else {
-                    Text::tr("commands.effect.give.success.multiple", vec![ename, Text::lit(targets.len().to_string()), secs])
+                    Text::tr("commands.effect.give.success.multiple", vec![ename, Text::arg(targets.len()), secs])
                 };
                 self.cmd_success(g, src_eid, msg, true);
             }
@@ -748,7 +748,7 @@ impl TenantRuntime {
             };
             let name = targets[0].display_name();
             g.result = Some(v);
-            self.cmd_success(g, src_eid, Text::tr(format!("commands.experience.query.{unit}"), vec![name, Text::lit(v.to_string())]), false);
+            self.cmd_success(g, src_eid, Text::tr(format!("commands.experience.query.{unit}"), vec![name, Text::arg(v)]), false);
             return;
         }
         if op == "set" && unit == "points" {
@@ -776,9 +776,9 @@ impl TenantRuntime {
             "commands.experience.{op}.{unit}.success.{}",
             if targets.len() == 1 { "single" } else { "multiple" }
         );
-        let who = if targets.len() == 1 { targets[0].display_name() } else { Text::lit(targets.len().to_string()) };
+        let who = if targets.len() == 1 { targets[0].display_name() } else { Text::arg(targets.len()) };
         g.result = Some(targets.len() as i32);
-        self.cmd_success(g, src_eid, Text::tr(key, vec![Text::lit(amount.to_string()), who]), true);
+        self.cmd_success(g, src_eid, Text::tr(key, vec![Text::arg(amount), who]), true);
     }
 
     /// Damage type sanity: `GENERIC_KILL` must be `minecraft:generic_kill`.

@@ -1,0 +1,72 @@
+{
+  "category": "command_blocks",
+  "checks": {
+    "after": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {powered: 0b, z: 2, x: 160, auto: 0b, UpdateLastExecution: 1b, id: \"minecraft:command_block\", LastOutput: {extra: [{with: [1, {with: [{hover_event: {action: \"show_text\", value: \"cb\"}, text: \"cb\"}], translate: \"chat.square_brackets\"}, \"a\", 1], translate: \"commands.scoreboard.players.add.success.single\"}], text: \"[time] \"}, y: 120, Command: \"scoreboard players add a cb 1\", conditionMet: 1b, SuccessCount: 1, LastExecution: (n), components: {}, TrackOutput: 1b})"
+      ]
+    },
+    "chain": {
+      "kind": "exact",
+      "value": [
+        "minecraft:chain_command_block[conditional=true,facing=up]",
+        [
+          "commands.data.block.query(160, 120, 2, {z: 2, UpdateLastExecution: 1b, y: 120, id: \"minecraft:command_block\", powered: 0b, x: 160, conditionMet: 1b, Command: \"scoreboard players add b cb 1\", components: {}, SuccessCount: 0, LastExecution: (n), TrackOutput: 0b, auto: 0b})"
+        ]
+      ]
+    },
+    "empty": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {z: 2, UpdateLastExecution: 1b, y: 120, id: \"minecraft:command_block\", powered: 0b, x: 160, conditionMet: 1b, Command: \"\", components: {}, SuccessCount: 0, LastExecution: (n), TrackOutput: 1b, auto: 0b})"
+      ]
+    },
+    "new": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {z: 2, UpdateLastExecution: 1b, y: 120, id: \"minecraft:command_block\", powered: 0b, x: 160, conditionMet: 0b, Command: \"\", SuccessCount: 0, components: {}, TrackOutput: 1b, auto: 0b})"
+      ]
+    },
+    "quiet": {
+      "kind": "exact",
+      "value": "commands.scoreboard.players.get.null(cb, b)"
+    },
+    "ran": {
+      "kind": "exact",
+      "value": "commands.scoreboard.players.get.success(a, 1, chat.square_brackets(cb))"
+    },
+    "ran_again": {
+      "kind": "exact",
+      "value": "commands.scoreboard.players.get.success(a, 2, chat.square_brackets(cb))"
+    },
+    "repeating": {
+      "kind": "exact",
+      "value": [
+        "minecraft:repeating_command_block[conditional=false,facing=up]",
+        [
+          "commands.data.block.query(160, 120, 2, {powered: 0b, z: 2, x: 160, auto: 0b, UpdateLastExecution: 1b, id: \"minecraft:command_block\", LastOutput: {extra: [{with: [1, {with: [{hover_event: {action: \"show_text\", value: \"cb\"}, text: \"cb\"}], translate: \"chat.square_brackets\"}, \"a\", 2], translate: \"commands.scoreboard.players.add.success.single\"}], text: \"[time] \"}, y: 120, Command: \"scoreboard players add b cb 1\", conditionMet: 1b, SuccessCount: 0, LastExecution: (n), components: {}, TrackOutput: 1b})"
+        ]
+      ]
+    },
+    "set": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {z: 2, UpdateLastExecution: 1b, y: 120, id: \"minecraft:command_block\", powered: 0b, x: 160, conditionMet: 0b, Command: \"scoreboard players add a cb 1\", SuccessCount: 0, components: {}, TrackOutput: 1b, auto: 0b})"
+      ]
+    },
+    "told": {
+      "kind": "exact",
+      "value": [
+        "advMode.setCommand.success(scoreboard players add a cb 1)"
+      ]
+    }
+  },
+  "content_sha256": "ed8bf006a2579080ed599862676577dfcfdbaf2d13e1e95c22f8a0bc119e1856",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T02:12:50.510132+00:00",
+  "scenario_id": "cblock_by_hand",
+  "scenario_sha256": "73fc95150be8061b986f9c0bf5f7defc5ab04f8e6ed80e1b5845cce2d37b5aea",
+  "schema_version": 1
+}

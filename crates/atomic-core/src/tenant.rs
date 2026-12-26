@@ -322,6 +322,8 @@ pub struct TenantInner {
     pub gamerules: crate::vanilla::gamerules::GameRules,
     /// `/execute` source override for the command currently executing (vanilla `CommandSourceStack`).
     pub exec_source: Option<crate::vanilla::args::Source>,
+    /// The command block whose command is running.
+    pub speaker: Option<crate::vanilla::command_blocks::Speaker>,
     /// A forked `/execute` runs: failures stay unsaid.
     pub quiet: bool,
     /// What the command that just ran came to: whether it succeeded, and its number.
@@ -368,6 +370,8 @@ pub struct TenantInner {
     pub riding: crate::vanilla::riding::Riding,
     /// Positions of the players when their waypoints were last checked.
     pub waypoint_ends: Vec<(i32, ([u64; 3], bool))>,
+    /// What pistons moved lately.
+    pub piston_moved: Vec<crate::vanilla::pistons::Moved>,
     /// `getInhabitedTime` of chunks with players around.
     pub inhabited: FxHashMap<(Dimension, atomic_world::ChunkPos), u32>,
 }
@@ -770,6 +774,7 @@ impl TenantRuntime {
                 tick_rate: Default::default(),
                 gamerules: Default::default(),
                 exec_source: None,
+                speaker: None,
                 quiet: false,
                 outcome: (false, 0),
                 last_entity: -1,
@@ -798,6 +803,7 @@ impl TenantRuntime {
                 portals: Default::default(),
                 hooks: Vec::new(),
                 waypoint_ends: Vec::new(),
+            piston_moved: Vec::new(),
             inhabited: FxHashMap::default(),
             }),
         });
@@ -1326,6 +1332,17 @@ impl TenantRuntime {
         // Block.dropResources without break particles (fluid wash-out, leaf decay, rails)
         for (pos, old) in ev.drops {
             self.drop_block(guard, dim, pos, &Drop::plain(old));
+        }
+        for i in 0..ev.piston_moves.len() {
+            self.piston_moves(guard, dim, &ev.piston_moves[i..]);
+        }
+        for (pos, due) in ev.command_blocks {
+            let interner = self.interner.clone();
+            if due {
+                self.command_block_tick(guard, dim, pos, &interner);
+            } else {
+                self.command_block_power(guard, dim, pos, &interner);
+            }
         }
         if !guard.block_entities.brushing.is_empty() {
             let interner = self.interner.clone();
@@ -2305,28 +2322,38 @@ impl TenantRuntime {
             return;
         }
         let _wait = atomic_world::source::Live::pause();
+        let guard = &mut *self.inner.lock();
+        guard.exec_source = None;
+        self.run_line(guard, entity_id, cmd_line, interner);
+        guard.exec_source = None;
+    }
 
-        let mut guard = self.inner.lock();
-        let op = guard.players.get(&entity_id).is_some_and(|p| guard.is_op(&p.username));
-        if let Some((what, at)) = crate::vanilla::brigadier::check(cmd_line, op) {
+    /// `Commands.performCommand`
+    pub(crate) fn run_line(&self, guard: &mut TenantInner, src: i32, line: &str, interner: &SectionInterner) {
+        let block = src == crate::vanilla::command_blocks::BLOCK;
+        let op = block || guard.players.get(&src).is_some_and(|p| guard.is_op(&p.username));
+        if let Some((what, at)) = crate::vanilla::brigadier::check(line, op) {
             let msg = match at {
-                Some(at) => crate::vanilla::commands::syntax_error(what, cmd_line, at),
+                Some(at) => crate::vanilla::commands::syntax_error(what, line, at),
                 None => what,
             };
-            return self.cmd_failure(&mut guard, entity_id, msg);
+            return self.cmd_failure(guard, src, msg);
         }
-        if self.vanilla_command(&mut guard, entity_id, cmd_line, interner) {
-            guard.exec_source = None;
+        guard.outcome = (false, 0);
+        if self.vanilla_command(guard, src, line, interner) {
+            let ok = guard.outcome.0;
+            if let Some(s) = guard.speaker.as_mut().filter(|_| ok && !crate::vanilla::cmd_execute::counts_itself(line)) {
+                s.runs += 1;
+            }
             for (eid, dim, pos, rot) in std::mem::take(&mut guard.pending_dim_teleports) {
-                self.change_dimension(&mut guard, eid, dim, [pos.0, pos.1, pos.2], rot, 0);
+                self.change_dimension(guard, eid, dim, [pos.0, pos.1, pos.2], rot, 0);
             }
             return;
         }
-
         // Vanilla `CommandSyntaxException` for an unknown root literal; Brigadier leaves the cursor at 0
         // when no root literal matched.
-        let msg = crate::vanilla::commands::syntax_error(Text::tr("command.unknown.command", vec![]), cmd_line.trim(), 0);
-        self.cmd_failure(&mut guard, entity_id, msg);
+        let msg = crate::vanilla::commands::syntax_error(Text::tr("command.unknown.command", vec![]), line.trim(), 0);
+        self.cmd_failure(guard, src, msg);
     }
 
     /// Execute ONE 50ms survival simulation tick for this active tenant with exact per-subsystem timing!
@@ -2473,7 +2500,7 @@ impl TenantRuntime {
             if has_ticks {
                 let ev = guard
                     .world_for_mut(dim)
-                    .process_scheduled_ticks_full(global_tick, interner);
+                    .process_due_ticks(global_tick, interner);
                 timings.fluids_ns += ev.fluids_ns;
                 timings.redstone_ns += ev.redstone_ns;
                 self.broadcast_world_events_locked(&mut guard, dim, ev);
@@ -2757,6 +2784,7 @@ impl TenantRuntime {
                     ph.damage = (ph.damage - 1.0).max(0.0);
                     let mut eject = false;
                     let mut prime = false;
+                    let mut commands = false;
                     // A boat with a player at the oars is moved by that client (MOVE_VEHICLE).
                     if !boat || guard.driver(id).is_none() {
                         guard.world_for_mut(vdim);
@@ -2771,6 +2799,7 @@ impl TenantRuntime {
                         let step = if boat { crate::vanilla::vehicle::tick_boat(w, v) } else { crate::vanilla::vehicle::tick_minecart(w, v) };
                         eject = step.eject;
                         prime = step.prime;
+                        commands = step.commands;
                         if let Some(dp) = step.detector {
                             veh_detectors.push((vdim, dp));
                         }
@@ -2780,6 +2809,9 @@ impl TenantRuntime {
                     }
                     if prime {
                         self.prime_minecart(&mut guard, id);
+                    }
+                    if commands {
+                        self.minecart_commands(&mut guard, id, interner);
                     }
                     if boat {
                         self.board_boat(&mut guard, id);
@@ -3025,6 +3057,12 @@ impl TenantRuntime {
 
         // 7. Block entities, after every entity
         let t0 = Instant::now();
+        for dim in [Dimension::Overworld, Dimension::TheNether, Dimension::TheEnd] {
+            if guard.world_for(dim).is_some_and(|w| w.has_moving_pistons()) {
+                let ev = guard.world_for_mut(dim).process_moving_pistons(global_tick, interner);
+                self.broadcast_world_events_locked(&mut guard, dim, ev);
+            }
+        }
         self.tick_block_entities(&mut guard);
         timings.furnaces_ns += t0.elapsed().as_nanos() as u64;
         } // end runs_normally (sections 4-6)

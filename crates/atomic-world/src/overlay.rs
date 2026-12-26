@@ -131,6 +131,8 @@ impl WorldMutationEvents {
         self.golem_checks.extend(o.golem_checks);
         self.pushed_up.extend(o.pushed_up);
         self.brushable_resets.extend(o.brushable_resets);
+        self.command_blocks.extend(o.command_blocks);
+        self.piston_moves.extend(o.piston_moves);
         self.entity_checks.extend(o.entity_checks);
         self.spawns.extend(o.spawns);
         self.placed.extend(o.placed);
@@ -169,6 +171,10 @@ pub struct WorldMutationEvents {
     /// Blocks that grew to a full cube: entities inside are pushed up.
     pub pushed_up: Vec<BlockPos>,
     pub brushable_resets: Vec<BlockPos>,
+    /// Command blocks whose neighbours changed, or (true) whose tick has come.
+    pub command_blocks: Vec<(BlockPos, bool)>,
+    /// Blocks on their way that are about to move by half a block.
+    pub piston_moves: Vec<(BlockPos, crate::vredstone::MovingPiston)>,
     /// Tripwires and detector rails that must re-check the entities on them.
     pub entity_checks: Vec<BlockPos>,
     /// Entities created by blocks (hatching, portals): (type, pos, facing).
@@ -864,9 +870,28 @@ impl TenantWorld {
         s
     }
 
-    /// Scheduled block and fluid ticks, then block events and moving pistons
-    /// (`ServerLevel.tick`). Free when nothing is due.
-    pub fn process_scheduled_ticks_full(
+    /// Everything that is due, moving pistons too.
+    pub fn process_scheduled_ticks_full(&mut self, current_tick: u64, interner: &SectionInterner) -> WorldMutationEvents {
+        let mut ev = self.process_due_ticks(current_tick, interner);
+        ev.absorb(self.process_moving_pistons(current_tick, interner));
+        ev
+    }
+
+    pub fn has_moving_pistons(&self) -> bool {
+        self.vr.as_ref().is_some_and(|v| !v.moving.is_empty())
+    }
+
+    /// Moving pistons, which are block entities and have their turn after entities.
+    pub fn process_moving_pistons(&mut self, current_tick: u64, interner: &SectionInterner) -> WorldMutationEvents {
+        let mut events = WorldMutationEvents::default();
+        if self.has_moving_pistons() {
+            crate::vredstone::tick_moving_pistons(self, &mut crate::vredstone::Cx::new(interner, current_tick, &mut events));
+        }
+        events
+    }
+
+    /// Scheduled block and fluid ticks, then block events (`ServerLevel.tick`). Free when nothing is due.
+    pub fn process_due_ticks(
         &mut self,
         current_tick: u64,
         interner: &SectionInterner,
@@ -888,9 +913,7 @@ impl TenantWorld {
         }
         if eng::has_pending_work(self) {
             let t0 = Instant::now();
-            let mut cx = eng::Cx::new(interner, current_tick, &mut events);
-            eng::run_block_events(self, &mut cx);
-            eng::tick_moving_pistons(self, &mut cx);
+            eng::run_block_events(self, &mut eng::Cx::new(interner, current_tick, &mut events));
             events.redstone_ns += t0.elapsed().as_nanos() as u64;
         }
         events

@@ -51,7 +51,9 @@ pub fn sound(m: &WorldMob, kind: Kind, r: &mut Rng, bright: bool, trading: bool)
     let s = |x: &str| Some(format!("entity.{}.{x}", voice(name)));
     match (name, kind) {
         ("wolf", _) => {
-            let w = WOLVES[(m.uuid.as_u128() % 7) as usize];
+            let v = m.keep.as_ref().and_then(|k| k.nbt.as_ref()).and_then(|n| n.get("sound_variant")).and_then(|v| v.as_str()).unwrap_or("");
+            let v = v.trim_start_matches("minecraft:");
+            let w = WOLVES.iter().find(|w| w.strip_prefix("wolf_") == Some(v)).copied().unwrap_or("wolf");
             let x = match kind {
                 Kind::Ambient if angry => "growl",
                 Kind::Ambient if r.int(3) != 0 => "ambient",
@@ -70,6 +72,9 @@ pub fn sound(m: &WorldMob, kind: Kind, r: &mut Rng, bright: bool, trading: bool)
             _ => s("ambient"),
         },
         ("dolphin", Kind::Ambient) if wet => s("ambient_water"),
+        ("shulker", Kind::Hurt) if !m.keep.as_ref().and_then(|k| k.nbt.as_ref()).and_then(|n| n.get("Peek")).is_some_and(|v| v.as_f64() != Some(0.0)) => {
+            s("hurt_closed")
+        }
         ("drowned", _) if wet => s(&format!("{what}_water")),
         ("guardian" | "elder_guardian", _) if !wet => s(&format!("{what}_land")),
         ("fox", Kind::Ambient) if !bright && r.f32() < 0.1 => s("screech"),

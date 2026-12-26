@@ -83,8 +83,17 @@ fn difficulty_display(d: u8) -> Text {
 }
 
 #[inline]
-fn int(v: impl ToString) -> Text {
-    Text::lit(v.to_string())
+fn int(v: impl atomic_protocol::text::Arg) -> Text {
+    v.text()
+}
+
+/// `sendFailure`: what went wrong, in red.
+pub fn in_red(msg: Text) -> Text {
+    match msg {
+        Text::Concat(l) => Text::Concat(l),
+        t => Text::Concat(vec![t]),
+    }
+    .color("red")
 }
 
 /// The vanilla parse-failure message: `<raw message>\n<…input context><--[HERE]`.
@@ -94,7 +103,9 @@ pub fn syntax_error(raw: Text, input: &str, cursor: usize) -> Text {
     if min > 10 {
         ctx.push(Text::lit("..."));
     }
-    ctx.push(Text::lit(&input[min.saturating_sub(10)..min]));
+    if min > 0 {
+        ctx.push(Text::lit(&input[min.saturating_sub(10)..min]));
+    }
     if min < input.len() {
         ctx.push(Text::lit(&input[min..]).color("red").flag("underlined"));
     }
@@ -107,6 +118,9 @@ impl TenantRuntime {
     pub fn cmd_success(&self, g: &mut TenantInner, src: i32, msg: Text, broadcast: bool) {
         let comp = self.compression;
         g.outcome = (true, g.result.take().unwrap_or(1));
+        if src == super::command_blocks::BLOCK {
+            return self.block_hears(g, msg, false, broadcast);
+        }
         let feedback = g.gamerules.get_bool(rule::SEND_COMMAND_FEEDBACK);
         if !feedback {
             return;
@@ -131,8 +145,11 @@ impl TenantRuntime {
         if g.quiet {
             return;
         }
+        if src == super::command_blocks::BLOCK {
+            return self.block_hears(g, msg, true, false);
+        }
         if let Some(p) = g.players.get(&src) {
-            let msg = Text::Concat(vec![msg]).color("red");
+            let msg = in_red(msg);
             let _ = p.tx.try_send(encode_system_chat_text(&msg, false, self.compression));
         }
     }
@@ -180,7 +197,11 @@ impl TenantRuntime {
         let args: Vec<&str> = toks.iter().skip(1).map(String::as_str).collect();
         // Commands of permission level 0; the rest does not exist for others than operators.
         let open = matches!(root, "list" | "me" | "msg" | "tell" | "w" | "teammsg" | "tm" | "trigger" | "random" | "help");
-        if !open && !g.players.get(&src).is_some_and(|p| g.is_op(&p.username)) {
+        let allowed = match src {
+            super::command_blocks::BLOCK => Self::block_may(root),
+            _ => g.players.get(&src).is_some_and(|p| g.is_op(&p.username)),
+        };
+        if !open && !allowed {
             return false;
         }
         match root {

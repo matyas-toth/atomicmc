@@ -145,6 +145,7 @@ impl TenantRuntime {
         if m.sleeping().is_some() {
             self.mob_wakes(g, idx);
         }
+        let Some(amount) = self.before_hurt(g, idx, amount, dtype, from) else { return none };
         let m = &mut g.mobs[idx];
         let ext = m.ext.as_deref();
         m.no_action = 0;
@@ -154,7 +155,6 @@ impl TenantRuntime {
         {
             amount *= 5.0;
         }
-        // Damage that comes with a hit on a helmet
         let mut dealt = amount;
         let last = ext.map_or(0.0, |x| x.last_hurt);
         let fresh = m.invulnerable_ticks <= 10;
@@ -164,17 +164,22 @@ impl TenantRuntime {
             }
             dealt = amount - last;
         }
+        // A helmet takes a quarter of what falls on it.
+        if is(tag::DAMAGES_HELMET) && m.equipment.as_ref().is_some_and(|e| !e[5].is_empty()) {
+            dealt *= 0.75;
+            amount *= 0.75;
+        }
         // getDamageAfterArmorAbsorb
         if !is(tag::BYPASSES_ARMOR) {
             let (mut armor, mut tough) = (attribute(m, attr::ARMOR) as f32, attribute(m, attr::ARMOR_TOUGHNESS) as f32);
             if let Some(e) = &m.equipment {
-                for i in &e[2..6] {
+                for i in &e[2..7] {
                     let (a, t) = items::armor_stats(i.item_id);
                     armor += a;
                     tough += t;
                 }
             }
-            dealt = damage_after_armor(dealt, armor, tough);
+            dealt = damage_after_armor(dealt, armor.floor(), tough);
         }
         // getDamageAfterMagicAbsorb
         if !is(tag::BYPASSES_EFFECTS) {
@@ -188,15 +193,31 @@ impl TenantRuntime {
                     dealt *= crate::combat::armor_enchant_mitigation(&[e[5], e[4], e[3], e[2]], flags).0;
                 }
             }
-            if name == "witch" && is(tag::WITCH_RESISTANT_TO) {
-                dealt *= 0.15;
+            if name == "witch" {
+                if attacker == Some(m.entity_id) {
+                    dealt = 0.0;
+                } else if is(tag::WITCH_RESISTANT_TO) {
+                    dealt *= 0.15;
+                }
             }
         }
+        // Absorption
+        let gold = m.keep.as_ref().and_then(|k| k.nbt.as_ref()).and_then(|n| n.get("AbsorptionAmount")).and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
+        if gold > 0.0 {
+            let taken = gold.min(dealt);
+            dealt -= taken;
+            let left = crate::vanilla::nbt::Tag::Float(gold - taken);
+            m.keep_mut().nbt.get_or_insert_with(Default::default).put("AbsorptionAmount", left);
+        }
+        let armored = super::hurt::armor_absorbs(m, tags);
+        let before = m.health;
         let x = m.ext_mut();
         x.last_hurt = amount;
         // Its maximum is looked at from now on.
         crate::vanilla::attributes::get_mut(&mut x.attributes, attr::MAX_HEALTH);
-        m.health -= dealt;
+        if !armored {
+            m.health -= dealt;
+        }
         if fresh {
             m.invulnerable_ticks = 20;
         }
@@ -218,9 +239,12 @@ impl TenantRuntime {
                 g.mobs[idx].hurt_by_player = Some((owner, now));
             }
         }
+        if armored {
+            self.wear_wolf_armor(g, idx, dealt);
+        }
         let m = &mut g.mobs[idx];
         if fresh {
-            if !is(tag::NO_KNOCKBACK) {
+            if !is(tag::NO_KNOCKBACK) && name != "shulker" {
                 let d = from.from(m.x, m.z);
                 let mut r = Rng(now ^ (eid as u64) << 24);
                 mob_knockback(m, on_ground, 0.4, d, || r.f64());
@@ -247,9 +271,22 @@ impl TenantRuntime {
             if let Some(a) = m.ai.as_mut() {
                 a.ambient_time = -super::sounds::interval(d.name, d.category);
             }
-            self.mob_sound(g, &g.mobs[idx], super::sounds::Kind::Hurt);
+            if armored {
+                let at = &g.mobs[idx];
+                g.play_sound(at.dimension, (at.x, at.y, at.z), "item.wolf_armor.damage", 6, 0.4, 1.0, None, self.compression());
+            } else {
+                self.mob_sound(g, &g.mobs[idx], super::sounds::Kind::Hurt);
+            }
+            // playSecondaryHurtSound
+            if dtype == crate::vanilla::living::damage_id("thorns") {
+                let at = &g.mobs[idx];
+                g.play_sound(at.dimension, (at.x, at.y, at.z), "enchant.thorns.hit", 5, 1.0, 1.0, None, self.compression());
+            }
         }
-        MobHurt { hurt: true, fresh, died }
+        if !died {
+            self.after_hurt(g, idx, before, from);
+        }
+        MobHurt { hurt: true, fresh, died, marked: fresh && !is(tag::NO_IMPACT) }
     }
 
     /// `LivingEntity.die`: drops, experience, splitting and the death animation.
@@ -398,12 +435,17 @@ impl TenantRuntime {
             }
         }
         self.mob_sound(g, &dead, super::sounds::Kind::Death);
+        g.to_watchers(id, encode_entity_event(id, 3, comp));
         let news: Vec<_> = super::meta::unsent(&dead).into_iter().filter(|e| e.0 != 6 && e.0 != 9).collect();
         if !news.is_empty() {
             g.to_watchers(id, super::meta::data_packet(id, &news, &dead, comp));
         }
         let v = [dead.vx, dead.vy, dead.vz];
         if dead.ai.as_ref().is_some_and(|a| a.sent.vel != v) {
+            g.to_watchers(id, encode_set_entity_motion(id, v[0], v[1], v[2], comp));
+        }
+        if dead.last_damage.is_some_and(|d| damage_tags(d.0) & tag::NO_IMPACT == 0) {
+            // hurtMarked
             g.to_watchers(id, encode_set_entity_motion(id, v[0], v[1], v[2], comp));
         }
         g.to_watchers(
@@ -419,7 +461,6 @@ impl TenantRuntime {
                 w.write_u8(0xFF);
             }),
         );
-        g.to_watchers(id, encode_entity_event(id, 3, comp));
         g.dying.push(Dying { id, dim, until: now + 20 });
     }
 

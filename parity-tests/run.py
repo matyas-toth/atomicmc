@@ -146,9 +146,9 @@ def _worker_run_batch(
     bot: ProtocolClient | None = None
     bot2: ProtocolClient | None = None
     try:
-        srv.start(timeout=240.0)
         vhost = f"w{worker_id}.parity.local"
         srv.tenant_host = vhost
+        srv.start(timeout=240.0)
         for attempt in range(4):
             try:
                 bot = ProtocolClient.connect("127.0.0.1", port, username="OracleA", virtual_host=vhost, view_distance=4)

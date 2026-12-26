@@ -168,7 +168,7 @@ fn empty_enough(st: u16, kind: u16) -> bool {
 }
 
 /// `SpawnPlacements.isSpawnPositionOk`
-fn placement_ok(w: &TenantWorld, kind: u16, p: BlockPos) -> bool {
+pub(super) fn placement_ok(w: &TenantWorld, kind: u16, p: BlockPos) -> bool {
     let st = w.get_block(p);
     let up = w.get_block(rel(p, Dir::Up));
     match name(kind) {
@@ -180,7 +180,7 @@ fn placement_ok(w: &TenantWorld, kind: u16, p: BlockPos) -> bool {
     }
 }
 
-struct Light {
+pub(super) struct Light {
     dark: i32,
     thunder: bool,
     difficulty: u8,
@@ -212,7 +212,7 @@ fn dark_enough(w: &TenantWorld, p: BlockPos, l: &Light, r: &mut Rng) -> bool {
 }
 
 /// `SpawnPlacements.checkSpawnRules`; `natural` is false for animals coming with a chunk.
-fn rules(w: &TenantWorld, kind: u16, p: BlockPos, l: &Light, natural: bool, r: &mut Rng) -> bool {
+pub(super) fn rules(w: &TenantWorld, kind: u16, p: BlockPos, l: &Light, natural: bool, r: &mut Rng) -> bool {
     let below = rel(p, Dir::Down);
     let on = |tag: &str| tagged(w.get_block(below), tag);
     let bright = |w: &TenantWorld| !natural || raw(w, p, 0) > 8;
@@ -415,7 +415,7 @@ impl TenantRuntime {
         g.survival_dirty = true;
     }
 
-    fn light(&self, g: &TenantInner) -> Light {
+    pub(super) fn light(&self, g: &TenantInner) -> Light {
         let dark = crate::tenant::sky_darken_and_angle(g).0;
         let moon = (g.meta.time_of_day / 24_000).rem_euclid(8) as i32;
         Light { dark: dark | moon << 8, thunder: g.thundering, difficulty: g.settings.difficulty, spawner: false }
@@ -764,7 +764,7 @@ fn top_position(w: &TenantWorld, kind: u16, map: HeightmapKind, x: i32, z: i32) 
 
 /// `checkSpawnObstruction`: water mobs spawn in water, the rest where it is dry.
 /// `Level.isUnobstructed(entity)`: nothing living and no vehicle in the way.
-fn unobstructed(g: &TenantInner, m: &WorldMob) -> bool {
+pub(super) fn unobstructed(g: &TenantInner, m: &WorldMob) -> bool {
     let b = crate::vanilla::dispenser::mob_box(m);
     let dim = m.dimension;
     !g.mobs.iter().any(|o| o.dimension == dim && o.health > 0.0 && (o.x - m.x).abs() < 8.0 && crate::vanilla::dispenser::mob_box(o).intersects(&b))
@@ -775,7 +775,7 @@ fn unobstructed(g: &TenantInner, m: &WorldMob) -> bool {
         })
 }
 
-fn free_of_liquid(w: &TenantWorld, m: &WorldMob) -> bool {
+pub(super) fn free_of_liquid(w: &TenantWorld, m: &WorldMob) -> bool {
     if matches!(
         m.def().category,
         MobCategory::WaterCreature | MobCategory::WaterAmbient | MobCategory::UndergroundWater | MobCategory::Axolotls

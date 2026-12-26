@@ -1,0 +1,748 @@
+{
+  "category": "hurting",
+  "checks": {
+    "lightning_bolt": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:lightning_bolt",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "lightning_bolt_health": {
+      "kind": "exact",
+      "value": [
+        "7.0"
+      ]
+    },
+    "mace_smash": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mace_smash",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          "any",
+          0.0,
+          0.4
+        ],
+        [
+          "motion",
+          "any",
+          0.0,
+          0.4
+        ]
+      ]
+    },
+    "mace_smash_health": {
+      "kind": "exact",
+      "value": [
+        "7.0"
+      ]
+    },
+    "magic": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:magic",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "magic_health": {
+      "kind": "exact",
+      "value": [
+        "7.0"
+      ]
+    },
+    "mob_attack": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          "any",
+          0.0,
+          0.4
+        ],
+        [
+          "motion",
+          "any",
+          0.0,
+          0.4
+        ]
+      ]
+    },
+    "mob_attack_health": {
+      "kind": "exact",
+      "value": [
+        "7.0"
+      ]
+    },
+    "mob_attack_no_aggro": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_attack_no_aggro",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          "any",
+          0.0,
+          0.4
+        ],
+        [
+          "motion",
+          "any",
+          0.0,
+          0.4
+        ]
+      ]
+    },
+    "mob_attack_no_aggro_health": {
+      "kind": "exact",
+      "value": [
+        "7.0"
+      ]
+    },
+    "mob_projectile": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:mob_projectile",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          "any",
+          0.0,
+          0.4
+        ],
+        [
+          "motion",
+          "any",
+          0.0,
+          0.4
+        ]
+      ]
+    },
+    "mob_projectile_health": {
+      "kind": "exact",
+      "value": [
+        "7.0"
+      ]
+    },
+    "on_fire": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:on_fire",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "on_fire_health": {
+      "kind": "exact",
+      "value": [
+        "7.0"
+      ]
+    },
+    "out_of_world": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:out_of_world",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "out_of_world_health": {
+      "kind": "exact",
+      "value": [
+        "7.0"
+      ]
+    },
+    "outside_border": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:outside_border",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "outside_border_health": {
+      "kind": "exact",
+      "value": [
+        "7.0"
+      ]
+    },
+    "player_attack": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:player_attack",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          "any",
+          0.0,
+          0.4
+        ],
+        [
+          "motion",
+          "any",
+          0.0,
+          0.4
+        ]
+      ]
+    },
+    "player_attack_health": {
+      "kind": "exact",
+      "value": [
+        "7.0"
+      ]
+    },
+    "player_explosion": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:player_explosion",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "player_explosion_health": {
+      "kind": "exact",
+      "value": [
+        "7.0"
+      ]
+    },
+    "sonic_boom": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:sonic_boom",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          "any",
+          0.0,
+          0.4
+        ],
+        [
+          "motion",
+          "any",
+          0.0,
+          0.4
+        ]
+      ]
+    },
+    "sonic_boom_health": {
+      "kind": "exact",
+      "value": [
+        "7.0"
+      ]
+    },
+    "spit": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:spit",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          "any",
+          0.0,
+          0.4
+        ],
+        [
+          "motion",
+          "any",
+          0.0,
+          0.4
+        ]
+      ]
+    },
+    "spit_health": {
+      "kind": "exact",
+      "value": [
+        "7.0"
+      ]
+    },
+    "stalagmite": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:stalagmite",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "stalagmite_health": {
+      "kind": "exact",
+      "value": [
+        "7.0"
+      ]
+    },
+    "starve": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:starve",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "starve_health": {
+      "kind": "exact",
+      "value": [
+        "7.0"
+      ]
+    },
+    "sting": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:sting",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          "any",
+          0.0,
+          0.4
+        ],
+        [
+          "motion",
+          "any",
+          0.0,
+          0.4
+        ]
+      ]
+    },
+    "sting_health": {
+      "kind": "exact",
+      "value": [
+        "7.0"
+      ]
+    },
+    "sweet_berry_bush": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:sweet_berry_bush",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "sweet_berry_bush_health": {
+      "kind": "exact",
+      "value": [
+        "7.0"
+      ]
+    },
+    "thorns": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:thorns",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "sound",
+          "enchant.thorns.hit"
+        ],
+        [
+          "motion",
+          "any",
+          0.0,
+          0.4
+        ],
+        [
+          "motion",
+          "any",
+          0.0,
+          0.4
+        ]
+      ]
+    },
+    "thorns_health": {
+      "kind": "exact",
+      "value": [
+        "7.0"
+      ]
+    },
+    "thrown": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:thrown",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          "any",
+          0.0,
+          0.4
+        ],
+        [
+          "motion",
+          "any",
+          0.0,
+          0.4
+        ]
+      ]
+    },
+    "thrown_health": {
+      "kind": "exact",
+      "value": [
+        "7.0"
+      ]
+    },
+    "trident": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:trident",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          "any",
+          0.0,
+          0.4
+        ],
+        [
+          "motion",
+          "any",
+          0.0,
+          0.4
+        ]
+      ]
+    },
+    "trident_health": {
+      "kind": "exact",
+      "value": [
+        "7.0"
+      ]
+    },
+    "unattributed_fireball": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:unattributed_fireball",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          "any",
+          0.0,
+          0.4
+        ],
+        [
+          "motion",
+          "any",
+          0.0,
+          0.4
+        ]
+      ]
+    },
+    "unattributed_fireball_health": {
+      "kind": "exact",
+      "value": [
+        "7.0"
+      ]
+    },
+    "wind_charge": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:wind_charge",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          "any",
+          0.0,
+          0.4
+        ],
+        [
+          "motion",
+          "any",
+          0.0,
+          0.4
+        ]
+      ]
+    },
+    "wind_charge_health": {
+      "kind": "exact",
+      "value": [
+        "7.0"
+      ]
+    },
+    "wither": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:wither",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          0.0,
+          0.0,
+          0.0
+        ]
+      ]
+    },
+    "wither_health": {
+      "kind": "exact",
+      "value": [
+        "7.0"
+      ]
+    },
+    "wither_skull": {
+      "kind": "exact",
+      "value": [
+        [
+          "damage",
+          "minecraft:wither_skull",
+          null,
+          null
+        ],
+        [
+          "sound",
+          "entity.cow.hurt"
+        ],
+        [
+          "motion",
+          "any",
+          0.0,
+          0.4
+        ],
+        [
+          "motion",
+          "any",
+          0.0,
+          0.4
+        ]
+      ]
+    },
+    "wither_skull_health": {
+      "kind": "exact",
+      "value": [
+        "7.0"
+      ]
+    }
+  },
+  "content_sha256": "8aa4b199884083ea61f11ee3d057c74e41d8631d2e08110c409e82af22b3ea04",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T02:16:42.515194+00:00",
+  "scenario_id": "hurt_mob_kinds_b",
+  "scenario_sha256": "30e7ce85ea62f78543370cc1f35b78b10466b7c8d1ac386db5e6c2d6b8797bbb",
+  "schema_version": 1
+}

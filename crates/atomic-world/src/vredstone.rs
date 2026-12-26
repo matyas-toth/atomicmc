@@ -926,7 +926,7 @@ pub(crate) fn has_analog_output(st: u16) -> bool {
             n,
             "cake" | "composter" | "water_cauldron" | "lava_cauldron" | "powder_snow_cauldron" | "cauldron"
                 | "end_portal_frame" | "respawn_anchor" | "beehive" | "bee_nest" | "jukebox" | "lectern"
-                | "chiseled_bookshelf" | "crafter" | "decorated_pot"
+                | "chiseled_bookshelf" | "crafter" | "decorated_pot" | "command_block" | "chain_command_block" | "repeating_command_block"
         )
 }
 
@@ -2077,12 +2077,35 @@ pub struct MovingPiston {
 }
 
 impl MovingPiston {
-    fn push_direction(&self) -> Dir {
+    /// `getMovementDirection`
+    pub fn push_direction(&self) -> Dir {
         if self.extending {
             self.facing
         } else {
             self.facing.opposite()
         }
+    }
+
+    /// `getCollisionShape`, from the corner of its block; `noclip`: the way something is being pushed.
+    pub fn collision(&self, noclip: Option<Dir>) -> Vec<[f64; 6]> {
+        let mut out = Vec::new();
+        if !self.extending && self.source && is_piston_base(self.moved) {
+            out.extend_from_slice(atomic_data::collision_boxes(set(self.moved, "extended", "true")));
+        }
+        if self.progress < 1.0 && noclip == Some(self.push_direction()) {
+            return out;
+        }
+        let st = if self.source {
+            let head = set(atomic_data::default_state_by_name("piston_head").unwrap_or(0), "facing", self.facing.name());
+            set(head, "short", if self.extending != (1.0 - self.progress < 0.25) { "true" } else { "false" })
+        } else {
+            self.moved
+        };
+        let by = if self.extending { self.progress - 1.0 } else { 1.0 - self.progress } as f64;
+        let (x, y, z) = self.facing.offset();
+        let d = [x as f64 * by, y as f64 * by, z as f64 * by];
+        out.extend(atomic_data::collision_boxes(st).iter().map(|b| std::array::from_fn(|i| b[i] + d[i % 3])));
+        out
     }
 }
 
@@ -2545,6 +2568,7 @@ pub fn tick_moving_pistons(w: &mut TenantWorld, cx: &mut Cx) {
             m.last_ticked = cx.time;
             m.progress_o = m.progress;
             if m.progress_o < 1.0 {
+                cx.out.piston_moves.push((pos, *m));
                 m.progress = (m.progress + 0.5).min(1.0);
                 continue;
             }

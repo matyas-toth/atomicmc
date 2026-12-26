@@ -111,6 +111,7 @@ pub fn save_settings(data_dir: &Path, host: &str, settings: &TenantSettings) -> 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct WhitelistEntry {
     pub name: String,
+    #[serde(default)]
     pub added_at: u64,
 }
 
@@ -118,13 +119,17 @@ pub struct WhitelistEntry {
 pub struct OpEntry {
     pub name: String,
     pub level: u8,
+    /// Not in the files of other servers, which are read all the same.
+    #[serde(default)]
     pub added_at: u64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BanEntry {
     pub name: String,
+    #[serde(default)]
     pub reason: String,
+    #[serde(default)]
     pub created_at: u64,
 }
 

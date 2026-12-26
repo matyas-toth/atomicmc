@@ -4,6 +4,8 @@
 
 use crate::blocks;
 use crate::overlay::TenantWorld;
+use crate::vredstone::{Dir, MovingPiston};
+use atomic_data::BlockClass;
 use atomic_protocol::types::BlockPos;
 
 const EPS: f64 = 1.0e-7;
@@ -229,9 +231,21 @@ fn traverse_blocks(from: [f64; 3], to: [f64; 3], test: impl Fn(BlockPos) -> Opti
     None
 }
 
+/// While something is pushed by a piston: which way, and the moving blocks that are not further yet.
+#[derive(Clone, Copy, Default)]
+pub struct Pushing<'a> {
+    pub to: Option<Dir>,
+    pub behind: &'a [(BlockPos, MovingPiston)],
+}
+
 /// World-space collision boxes of all blocks intersecting `query`.
 pub fn block_collisions(world: &TenantWorld, query: &Aabb) -> Vec<Aabb> {
+    block_collisions_while(world, query, Pushing::default())
+}
+
+pub fn block_collisions_while(world: &TenantWorld, query: &Aabb, push: Pushing) -> Vec<Aabb> {
     let mut out = Vec::new();
+    let moving = world.vr.as_ref().map_or(&[][..], |v| &v.moving[..]);
     let lo = [
         (query.min[0] - EPS).floor() as i32 - 1,
         (query.min[1] - EPS).floor() as i32 - 1,
@@ -246,13 +260,20 @@ pub fn block_collisions(world: &TenantWorld, query: &Aabb) -> Vec<Aabb> {
         for y in lo[1]..=hi[1] {
             for z in lo[2]..=hi[2] {
                 let st = world.get_block(BlockPos::new(x, y, z));
-                for b in atomic_data::collision_boxes(st) {
+                let mut add = |b: &[f64; 6]| {
                     let w = Aabb {
                         min: [x as f64 + b[0], y as f64 + b[1], z as f64 + b[2]],
                         max: [x as f64 + b[3], y as f64 + b[4], z as f64 + b[5]],
                     };
                     if w.intersects(query) {
                         out.push(w);
+                    }
+                };
+                atomic_data::collision_boxes(st).iter().for_each(&mut add);
+                if !moving.is_empty() && atomic_data::block_class(st) == BlockClass::MovingPistonBlock {
+                    let p = BlockPos::new(x, y, z);
+                    if let Some((_, m)) = push.behind.iter().chain(moving).find(|m| m.0 == p) {
+                        m.collision(push.to).iter().for_each(add);
                     }
                 }
             }
@@ -317,6 +338,11 @@ pub fn collide(world: &TenantWorld, bb: &Aabb, movement: [f64; 3]) -> [f64; 3] {
     }
     let shapes = block_collisions(world, &bb.expand_towards(movement));
     collide_with_shapes(movement, bb, &shapes)
+}
+
+/// [`collide`] for something a piston pushes.
+pub fn collide_pushed(world: &TenantWorld, bb: &Aabb, movement: [f64; 3], push: Pushing) -> [f64; 3] {
+    collide_with_shapes(movement, bb, &block_collisions_while(world, &bb.expand_towards(movement), push))
 }
 
 /// `Entity.collide` with step-up (`maxUpStep`) for living entities.

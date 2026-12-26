@@ -1,0 +1,51 @@
+{
+  "category": "command_blocks",
+  "checks": {
+    "data": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(160, 120, 2, {z: 2, UpdateLastExecution: 1b, y: 120, id: \"minecraft:command_block\", powered: 0b, x: 160, conditionMet: 0b, Command: \"\", SuccessCount: 0, components: {}, TrackOutput: 1b, auto: 0b})"
+      ]
+    },
+    "not_opened": {
+      "kind": "exact",
+      "value": []
+    },
+    "opened": {
+      "kind": "exact",
+      "value": [
+        {
+          "kind": 23,
+          "pos": [
+            160,
+            120,
+            2
+          ],
+          "tag": {
+            "Command": "",
+            "SuccessCount": 0,
+            "TrackOutput": 1,
+            "UpdateLastExecution": 1,
+            "auto": 0,
+            "conditionMet": 0,
+            "powered": 0
+          },
+          "type": "block_entity_data"
+        }
+      ]
+    },
+    "told": {
+      "kind": "exact",
+      "value": [
+        "advMode.notAllowed"
+      ]
+    }
+  },
+  "content_sha256": "ef061e3f2c9309ee75af5692ea5447aa7a92995ce2b06f408e045ae1ec73cedc",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-26T02:12:50.511146+00:00",
+  "scenario_id": "cblock_not_allowed",
+  "scenario_sha256": "6c7a7a73ab21cbaa9c49be2f2973b5fd4d907c3b9d82f5ed1e00513edd10b5b5",
+  "schema_version": 1
+}
