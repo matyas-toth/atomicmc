@@ -458,8 +458,10 @@ async fn serve_connection(mut stream: TcpStream, hv: Arc<Hypervisor>, session: &
                         username = login.username;
                         player_uuid = login.uuid;
 
-                        // Asking for the list of servers is no login, so nobody waits because of it.
-                        let too_soon = client_info.address.and_then(|ip| hv.joins.log_in(ip, hv.join_limits(), Instant::now()).err());
+                        // Asking for the list of servers is no login, so nobody waits because of it. Everybody behind a
+                        // Velocity proxy has its address, and it has a limit of its own.
+                        let address = client_info.address.filter(|_| hv.config.velocity.is_none());
+                        let too_soon = address.and_then(|ip| hv.joins.log_in(ip, hv.join_limits(), Instant::now()).err());
                         if let Some(seconds) = too_soon {
                             debug!("{username:?} was refused, because the last login from the same address was a moment ago");
                             let why = format!(

@@ -48,7 +48,7 @@ Without a secret, the server does not start. It never falls back to letting ever
 ## Good to know
 
 - **Keep the port private anyway.** Leave `bind` at `127.0.0.1` if Velocity runs on the same machine. If not, let only the proxy through the firewall. The connection between them is not encrypted, and whoever can listen to it could use a signature again.
-- **If Velocity runs on another machine, set `seconds_per_ip = 0` under [`[joins]`](joins.md).** All players come from the address of the proxy, and only one could join every 4 seconds.
+- **`seconds_per_ip` under [`[joins]`](joins.md) does not count here**, because all players come from the address of the proxy. Velocity has `login-ratelimit` in `velocity.toml` for that. `max_per_tick` still counts.
 - **`/server` belongs to Velocity.** It catches the command before AtomicMC sees it. Use `/instance` to switch between Instances.
 - **The ids of players depend on who asks Mojang.** From `online_mode = true` to a Velocity with `online-mode = true`, everybody keeps theirs. If you did not ask Mojang before, everybody gets a new id, and inventories and ranks stay with the old one.
 - **With `online-mode = false` in Velocity**, set `online_mode = false` under `[velocity]` too. Anybody can join as anybody then, so use the plugin [`auth`](auth.md).
