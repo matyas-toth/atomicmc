@@ -245,6 +245,8 @@ impl TenantRuntime {
             g.entity_event(Event::EntityDamage, eid, eid);
             self.hurt(g, eid, r.health_lost, kind, from.by);
             let place = g.players.get(&eid).and_then(|p| super::death::fall_location(g, p));
+            // Without anybody behind it, what did the damage has the blame.
+            let named = from.by.and_then(|a| super::death::named(g, a)).or_else(|| from.direct.and_then(|d| super::death::named(g, d)));
             if let Some(p) = g.players.get_mut(&eid) {
                 let entry = super::death::CombatEntry {
                     dtype,
@@ -253,6 +255,7 @@ impl TenantRuntime {
                     fall: p.vitals.fall_distance,
                     place,
                     tick: p.vitals.tick_count,
+                    named,
                 };
                 super::death::record(p, entry);
             }

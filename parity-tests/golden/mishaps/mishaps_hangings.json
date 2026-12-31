@@ -1,0 +1,148 @@
+{
+  "category": "mishaps",
+  "checks": {
+    "behind_block": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          0
+        ],
+        0,
+        0
+      ]
+    },
+    "beside_big": {
+      "kind": "exact",
+      "value": [
+        [
+          2,
+          0
+        ],
+        2,
+        0
+      ]
+    },
+    "big_alone": {
+      "kind": "exact",
+      "value": [
+        [
+          1,
+          0
+        ],
+        1,
+        0
+      ]
+    },
+    "big_on_small": {
+      "kind": "exact",
+      "value": [
+        [
+          1,
+          0
+        ],
+        1,
+        0
+      ]
+    },
+    "corner": {
+      "kind": "exact",
+      "value": [
+        [
+          1,
+          0
+        ],
+        1,
+        0
+      ]
+    },
+    "corner_frame": {
+      "kind": "exact",
+      "value": [
+        [
+          1,
+          1
+        ],
+        1,
+        1
+      ]
+    },
+    "corner_frames": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          2
+        ],
+        0,
+        2
+      ]
+    },
+    "floor_and_wall": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          2
+        ],
+        0,
+        2
+      ]
+    },
+    "frame_beside_big": {
+      "kind": "exact",
+      "value": [
+        [
+          1,
+          1
+        ],
+        1,
+        1
+      ]
+    },
+    "frame_on_big": {
+      "kind": "exact",
+      "value": [
+        [
+          1,
+          0
+        ],
+        1,
+        0
+      ]
+    },
+    "frame_on_small": {
+      "kind": "exact",
+      "value": [
+        [
+          1,
+          0
+        ],
+        1,
+        0
+      ]
+    },
+    "on_big": {
+      "kind": "exact",
+      "value": [
+        [
+          1,
+          0
+        ],
+        1,
+        0
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "ff8ce2cd73a1aed182336625c637d20205f10e2fbd63e9a72d02fe55c120930c",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-31T21:30:55.093156+00:00",
+  "scenario_id": "mishaps_hangings",
+  "scenario_sha256": "a2af57d3475240cc6b918992b4eb71de27b4a1a9b1c1e548afe2aba07ccf466d",
+  "schema_version": 1
+}

@@ -26,6 +26,7 @@ from .dragons import get_scenarios as get_dragons
 from .habits import get_scenarios as get_habits
 from .bundles import get_scenarios as get_bundles
 from .deeds import get_scenarios as get_deeds
+from .mishaps import get_scenarios as get_mishaps
 from .selectors import get_scenarios as get_selectors
 from .stats import get_scenarios as get_stats
 from .requests import get_scenarios as get_requests
@@ -111,6 +112,7 @@ def get_handwritten_scenarios() -> list[Scenario]:
     out.extend(get_habits())
     out.extend(get_bundles())
     out.extend(get_deeds())
+    out.extend(get_mishaps())
     out.extend(get_selectors())
     out.extend(get_sculk())
     out.extend(get_illagers())

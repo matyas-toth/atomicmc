@@ -1512,7 +1512,8 @@ impl TenantRuntime {
                     return Use::Fail;
                 }
                 let before = self.alloc_entity_id();
-                if !self.hang_painting(g, dim, pos, c.face) {
+                let own = stack.extra().and_then(|x| x.components.iter().find(|c| &*c.0 == "painting/variant").map(|c| c.1.trim_matches('"').to_string()));
+                if !self.hang_painting(g, dim, pos, c.face, own.as_deref()) {
                     return Use::Consume;
                 }
                 self.dress_entity(g, before + 1, &stack, Some(eid));
@@ -1522,15 +1523,13 @@ impl TenantRuntime {
             }
             "item_frame" | "glow_item_frame" => {
                 let p = relative;
-                let w = g.world_for_mut(dim);
-                // ItemFrame.survives: solid block (or diode) behind, no other hanging entity
-                let behind = w.get_block(pos);
-                if !(atomic_data::state_bits::legacy_solid(behind) || matches!(name, "repeater" | "comparator")) {
-                    return Use::Consume;
-                }
                 let (dx, dy, dz) = c.face.offset();
                 let off = 0.46875;
                 let at = (p.x as f64 + 0.5 - dx as f64 * off, p.y as f64 + 0.5 - dy as f64 * off, p.z as f64 + 0.5 - dz as f64 * off);
+                // ItemFrame.survives
+                if !self.hanging_fits(g, dim, at.into(), c.face, None, None) {
+                    return Use::Consume;
+                }
                 let mut nbt = Compound::new();
                 nbt.put("Facing", Tag::Byte(c.face as i8));
                 nbt.put("block_pos", Tag::IntArray(vec![p.x, p.y, p.z]));

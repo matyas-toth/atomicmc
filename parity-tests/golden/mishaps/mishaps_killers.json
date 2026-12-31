@@ -1,0 +1,58 @@
+{
+  "category": "mishaps",
+  "checks": {
+    "arrow": {
+      "kind": "exact",
+      "value": [
+        "death.attack.arrow(OracleA, entity.minecraft.arrow)"
+      ]
+    },
+    "creeper": {
+      "kind": "exact",
+      "value": [
+        "death.attack.explosion.player(OracleA, entity.minecraft.creeper)"
+      ]
+    },
+    "creeper_armed": {
+      "kind": "exact",
+      "value": [
+        "death.attack.explosion.player.item(OracleA, entity.minecraft.creeper, chat.square_brackets(Zap))"
+      ]
+    },
+    "creeper_named": {
+      "kind": "exact",
+      "value": [
+        "death.attack.explosion.player(OracleA, Bob)"
+      ]
+    },
+    "shooter_gone": {
+      "kind": "exact",
+      "value": [
+        "death.attack.arrow(OracleA, entity.minecraft.arrow)"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "tnt_minecart": {
+      "kind": "exact",
+      "value": [
+        "death.attack.explosion(OracleA, entity.minecraft.tnt_minecart)"
+      ]
+    },
+    "trident": {
+      "kind": "exact",
+      "value": [
+        "death.attack.trident(OracleA, entity.minecraft.trident)"
+      ]
+    }
+  },
+  "content_sha256": "fdc2f7671733fd4a2a9b7afd06b04288a670640cd3ec0de4f8794133ad45c2d6",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-31T21:30:55.093057+00:00",
+  "scenario_id": "mishaps_killers",
+  "scenario_sha256": "07edb0e2b8a93c15fdd910dd3f03e65640108ed42aa016ac17d2e472496af952",
+  "schema_version": 1
+}

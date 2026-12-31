@@ -248,6 +248,8 @@ pub enum HitTarget {
     Mob(i32),
     /// A dragon and which part of it
     Part(i32, u8),
+    /// An end crystal
+    Crystal(i32),
 }
 
 /// What happened to a projectile during one tick.
