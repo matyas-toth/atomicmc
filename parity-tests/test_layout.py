@@ -190,6 +190,17 @@ class ServerTest(unittest.TestCase):
     def instance_file(self, service):
         return self.root / "services" / service / "instances/main/instance.toml"
 
+    def move(self, old, new):
+        # Windows refuses while the server has one of the files open, which is over in a moment.
+        deadline = time.monotonic() + 5
+        while True:
+            try:
+                return old.rename(new)
+            except PermissionError:
+                if new.exists() or time.monotonic() > deadline:
+                    raise
+                time.sleep(0.01)
+
     def wait(self, client, predicate, description):
         self.assertTrue(client.drain_until(predicate, timeout=8), f"{description}: {client.chat_log[-8:]}")
 
@@ -773,17 +784,6 @@ class LayoutTest(ServerTest):
         done = threading.Event()
         problems = []
 
-        def move(old, new):
-            # Windows refuses while the server has one of the files open, which is over in a moment.
-            deadline = time.monotonic() + 5
-            while True:
-                try:
-                    return old.rename(new)
-                except PermissionError:
-                    if new.exists() or time.monotonic() > deadline:
-                        raise
-                    time.sleep(0.01)
-
         def hop(client, places):
             try:
                 while not done.is_set():
@@ -800,13 +800,13 @@ class LayoutTest(ServerTest):
         away = self.root / "away"
         try:
             for count in range(12):
-                move(services / "arena", away)
+                self.move(services / "arena", away)
                 self.console("network reload", "Removed Instance arena/main")
                 time.sleep(0.15)
-                move(away, services / "arena")
+                self.move(away, services / "arena")
                 self.console("network reload", "New Instance arena/main")
                 old, new = ("lobby", "cave") if count % 2 == 0 else ("cave", "lobby")
-                move(services / old, services / new)
+                self.move(services / old, services / new)
                 self.console("network reload", f"{old}/main is {new}/main now")
                 time.sleep(0.15)
         finally:

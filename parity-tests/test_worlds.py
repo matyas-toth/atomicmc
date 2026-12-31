@@ -964,7 +964,7 @@ tab_format_bottom = "You are {NAME} ({RANK}) in {WORLD}"
         self.go(admin, "farms")
         self.block(admin, 0, 63, 0, "stone")
         # Everybody finds what they left, also when the Instance moves.
-        (self.root / "services/survival").rename(self.root / "services/smp")
+        self.move(self.root / "services/survival", self.root / "services/smp")
         network = self.root / "network.toml"
         network.write_text(network.read_text(encoding="utf-8").replace('"survival"', '"smp"'), encoding="utf-8")
         self.console("network reload", "survival/main is smp/main now")
@@ -974,13 +974,13 @@ tab_format_bottom = "You are {NAME} ({RANK}) in {WORLD}"
         # Its folder is taken away while somebody builds in one of its Worlds.
         admin.send_command("setblock 2 -60 1 iron_block")
         self.block(admin, 2, -60, 1, "iron_block")
-        (self.root / "services/smp").rename(self.root / "away")
+        self.move(self.root / "services/smp", self.root / "away")
         network.write_text(network.read_text(encoding="utf-8").replace('"smp"', '"lobby"'), encoding="utf-8")
         self.console("network reload", "Removed Instance smp/main")
         self.wait(admin, lambda c: any("Joined Instance lobby/main" in m for m in c.chat_log), "Sent to the lobby")
         self.assertFalse((self.root / "services/smp").exists())
         time.sleep(1)
-        (self.root / "away").rename(self.root / "services/smp")
+        self.move(self.root / "away", self.root / "services/smp")
         self.console("network reload", "New Instance smp/main")
         self.switch(admin, "instance smp", "smp/main")
         self.wait(admin, lambda c: c.dimension == "atomicmc:farms", "Still in farms")
