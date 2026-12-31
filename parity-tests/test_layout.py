@@ -81,11 +81,11 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(result.returncode == 0, success, result.stdout + result.stderr)
         return result.stdout + result.stderr
 
-    def start(self, *args):
+    def start(self, *args, bind=HOST):
         log = self.root / "test-console.log"
         with log.open("w", encoding="utf-8") as output:
             self.server = subprocess.Popen(
-                self.cmd("--bind", f"{HOST}:{PORT}", "--metrics-bind", f"{HOST}:{METRICS}", "--no-mobs", *args),
+                self.cmd("--bind", f"{bind}:{PORT}", "--metrics-bind", f"{HOST}:{METRICS}", "--no-mobs", *args),
                 stdin=subprocess.PIPE, stdout=output, stderr=subprocess.STDOUT, text=True,
             )
         deadline = time.monotonic() + 15
@@ -124,9 +124,9 @@ class ServerTest(unittest.TestCase):
             time.sleep(0.02)
         self.fail(f"{line}: {said!r} instead of {expected!r}")
 
-    def status(self):
+    def status(self, host=HOST):
         """What the list of servers shows."""
-        client = Client(socket.create_connection((HOST, PORT), timeout=3), "Nobody")
+        client = Client(socket.create_connection((host, PORT), timeout=3), "Nobody")
         client._send_packet(0, mc.pack_varint(mc.PROTOCOL_VERSION) + mc.pack_str(HOST)
                             + struct.pack(">H", PORT) + mc.pack_varint(1))
         client._send_packet(0)
@@ -139,9 +139,9 @@ class ServerTest(unittest.TestCase):
         self.clients.append(client)
         return client
 
-    def login(self, name):
+    def login(self, name, host=HOST):
         """Log in by hand and stop before the configuration is answered."""
-        client = Client(socket.create_connection((HOST, PORT), timeout=3), name)
+        client = Client(socket.create_connection((host, PORT), timeout=3), name)
         self.clients.append(client)
         client._send_packet(0, mc.pack_varint(mc.PROTOCOL_VERSION) + mc.pack_str(HOST)
                             + struct.pack(">H", PORT) + mc.pack_varint(2))
@@ -655,6 +655,71 @@ class LayoutTest(ServerTest):
         self.console("network reload", "Nothing changed. There is neither a server.toml nor a network.toml")
         self.assertFalse(config.exists())
         config.write_text(first, encoding="utf-8")
+
+    def test_an_address_waits_between_logins(self):
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as route:
+            try:
+                route.connect(("192.0.2.1", 9))  # Sends nothing.
+            except OSError:
+                self.skipTest("This machine has no address but its own")
+            outside = route.getsockname()[0]
+        config = self.root / "server.toml"
+        config.write_text('[joins]\nseconds_per_ip = 2\n[gameplay]\nlevel_type = "flat"\n', encoding="utf-8")
+        self.start(bind="0.0.0.0")
+
+        def refused(name):
+            client = Client(socket.create_connection((outside, PORT), timeout=3), name)
+            client._send_packet(0, mc.pack_varint(mc.PROTOCOL_VERSION) + mc.pack_str(HOST)
+                                + struct.pack(">H", PORT) + mc.pack_varint(2))
+            client._send_packet(mc.LOGIN_SB_HELLO, mc.pack_str(name) + client.uuid.bytes)
+            packet, payload = self.last_packet(client)
+            self.assertEqual(packet, mc.LOGIN_CB_DISCONNECT)
+            self.assertIn(b"Somebody joined from your connection a moment ago. Try again in ", payload)
+
+        # Who looks at the list of servers first can still join at once.
+        for _ in range(3):
+            self.status(outside)
+        self.login("First", outside)
+        first = time.monotonic()
+        refused("Second")
+        # Another address, and the one of this machine itself always.
+        self.login("Third")
+        self.login("Fourth")
+        # Having been refused does not make the wait longer.
+        time.sleep(max(0, first + 1.2 - time.monotonic()))
+        refused("Second")
+        time.sleep(max(0, first + 2.1 - time.monotonic()))
+        self.login("Second", outside)
+        config.write_text(config.read_text(encoding="utf-8").replace("_ip = 2", "_ip = 0"), encoding="utf-8")
+        self.console("network reload", "joins (seconds_per_ip 2, max_per_tick 5) → (seconds_per_ip 0, max_per_tick 5)")
+        self.login("Fifth", outside)
+        self.login("Sixth", outside)
+
+    def test_a_rush_comes_in_one_after_the_other(self):
+        config = self.root / "server.toml"
+        config.write_text('[joins]\nmax_per_tick = 1\n[gameplay]\nlevel_type = "flat"\nmax_players = 200\n', encoding="utf-8")
+        self.start()
+
+        def rush(prefix, count):
+            """How long it takes until everybody has the first packet of the configuration."""
+            begin = time.monotonic()
+            clients = [self.login(f"{prefix}{i}") for i in range(count)]
+            for client in clients:
+                client._recv_packet(timeout=20)
+            took = time.monotonic() - begin
+            self.leave(*clients)
+            return took
+
+        rush("Warm", 1)
+        self.assertGreater(rush("Slow", 40), 1.8)  # 40 ticks are 2 seconds.
+        # Those who hang up while they wait take no place.
+        self.leave(*[self.login(f"Gone{i}") for i in range(60)])
+        begin = time.monotonic()
+        self.connect("Player")
+        self.assertLess(time.monotonic() - begin, 2)
+        config.write_text(config.read_text(encoding="utf-8").replace("tick = 1", "tick = 0"), encoding="utf-8")
+        self.console("network reload", "max_per_tick 1) → ")
+        self.assertLess(rush("Fast", 40), 1.5)
 
     def test_stop_saves_and_save_all_exports(self):
         (self.root / "server.toml").write_text('[gameplay]\nlevel_type = "flat"\n', encoding="utf-8")

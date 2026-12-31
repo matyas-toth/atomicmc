@@ -8,6 +8,7 @@ pub mod files;
 pub mod hypervisor;
 pub mod instances;
 pub mod inventory;
+pub mod joins;
 pub mod layout;
 pub mod looks;
 pub mod messages;
