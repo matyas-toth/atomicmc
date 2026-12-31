@@ -535,6 +535,9 @@ impl TenantRuntime {
                         x.invulnerable = e.invulnerable;
                         x.persistence_required = e.persistence_required;
                     }
+                    if let Some(d) = dead.keep.as_ref().and_then(|k| k.nbt.as_ref()).and_then(|n| n.get("data")) {
+                        c.keep_mut().nbt.get_or_insert_with(Default::default).put("data", d.clone());
+                    }
                     self.add_mob(g, c);
                 }
             }

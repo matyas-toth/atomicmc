@@ -1334,6 +1334,7 @@ impl TenantRuntime {
     pub(crate) fn convert_mob(&self, g: &mut TenantInner, i: usize, into: &str) -> Option<i32> {
         let kind = atomic_data::entity_id_by_name(into)?;
         let m = g.mobs.remove(i);
+        let data = m.keep.as_ref().and_then(|k| k.nbt.as_ref()).and_then(|n| n.get("data")).cloned();
         let mut n = WorldMob::new(self.alloc_entity_id(), uuid::Uuid::new_v4(), kind, m.dimension, m.x, m.y, m.z);
         (n.yaw, n.age, n.is_baby, n.vx, n.vy, n.vz) = (m.yaw, m.age, m.is_baby, m.vx, m.vy, m.vz);
         if let Some(e) = &m.ext {
@@ -1341,6 +1342,9 @@ impl TenantRuntime {
             (x.custom_name, x.custom_name_visible) = (e.custom_name.clone(), e.custom_name_visible);
             (x.no_ai, x.persistence_required, x.silent) = (e.no_ai, e.persistence_required, e.silent);
             (x.invulnerable, x.no_gravity, x.tags) = (e.invulnerable, e.no_gravity, e.tags.clone());
+        }
+        if let Some(data) = data {
+            n.keep_mut().nbt.get_or_insert_with(Default::default).put("data", data);
         }
         n.equipment = m.equipment.clone();
         Some(self.add_mob(g, n))

@@ -2224,9 +2224,10 @@ pub fn after_tick(c: &mut Cx) -> bool {
             if swell > 0 && swell as f64 >= own("Fuse", 30.0) {
                 let radius = own("ExplosionRadius", 3.0) as i8 as f32;
                 let (id, dim, p, powered) = (c.id, c.dim, c.pos(), c.m().charged);
-                c.g.mobs.remove(c.i);
-                let b = Blast::new(if powered { radius * 2.0 } else { radius }, Interaction::Mob).by(Some(id));
+                let mut b = Blast::new(if powered { radius * 2.0 } else { radius }, Interaction::Mob).by(Some(id));
+                b.source = Some(id);
                 c.rt.explode(c.g, dim, (p[0], p[1], p[2]), b, c.interner);
+                c.g.mobs.retain(|m| m.entity_id != id);
                 return false;
             }
         }

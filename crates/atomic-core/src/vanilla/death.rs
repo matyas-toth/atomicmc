@@ -10,7 +10,7 @@ use atomic_protocol::types::{build_packet, BlockPos};
 use atomic_world::vredstone::tagged;
 
 /// `CombatEntry`
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub struct CombatEntry {
     pub dtype: i32,
     pub attacker: Option<i32>,
@@ -19,6 +19,8 @@ pub struct CombatEntry {
     /// `FallLocation` id.
     pub place: Option<&'static str>,
     pub tick: u32,
+    /// Who the attacker was called when the hit landed, for once they are gone.
+    pub(crate) named: Option<Named>,
 }
 
 /// `DamageType.msgId`
@@ -86,11 +88,11 @@ fn significant_fall(l: &[CombatEntry]) -> Option<CombatEntry> {
         let always = tags & tag::ALWAYS_MOST_SIGNIFICANT_FALL != 0;
         let d = if always { f32::MAX } else { e.fall };
         if (tags & tag::IS_FALL != 0 || always) && d > 0.0 && (fall.is_none() || d > fall_at) {
-            fall = Some(if i > 0 { l[i - 1] } else { *e });
+            fall = Some(if i > 0 { l[i - 1].clone() } else { e.clone() });
             fall_at = d;
         }
         if e.place.is_some() && (placed.is_none() || e.damage > most) {
-            placed = Some(*e);
+            placed = Some(e.clone());
             most = e.damage;
         }
     }
@@ -103,17 +105,23 @@ fn significant_fall(l: &[CombatEntry]) -> Option<CombatEntry> {
     }
 }
 
-struct Named {
+#[derive(Debug, Clone)]
+pub(crate) struct Named {
     name: Text,
     /// Display name of a renamed weapon.
     weapon: Option<Text>,
 }
 
-fn named(g: &TenantInner, eid: i32) -> Option<Named> {
+pub(crate) fn named(g: &TenantInner, eid: i32) -> Option<Named> {
     let name = g.entity_views().into_iter().find(|e| e.eid == eid)?.display_name();
     let held = super::drops::who(g, eid).weapon;
     let weapon = (!held.is_empty() && held.custom_name().is_some()).then(|| super::cmd_items::item_display(&held));
     Some(Named { name, weapon })
+}
+
+/// Who gets the blame for a hit, still alive or as they were when it landed.
+fn blamed(g: &TenantInner, e: &CombatEntry) -> Option<Named> {
+    e.attacker.and_then(|a| named(g, a)).or_else(|| e.named.clone())
 }
 
 /// `getDeathMessage` of a tamed animal, for its owner.
@@ -139,7 +147,7 @@ pub fn pet_message(g: &TenantInner, m: &crate::mob_ai::WorldMob, attacker: Optio
 pub fn death_message(g: &TenantInner, eid: i32) -> Text {
     let me = named(g, eid).map_or(Text::lit(""), |n| n.name);
     let Some(p) = g.players.get(&eid) else { return me };
-    let Some(last) = p.combat.last().copied() else { return Text::tr("death.attack.generic", vec![me]) };
+    let Some(last) = p.combat.last().cloned() else { return Text::tr("death.attack.generic", vec![me]) };
     let kind = DAMAGE_SEMANTICS.get(last.dtype as usize).map_or("generic", |d| d.0);
     let with = |key: &str, who: Named| match who.weapon {
         Some(w) => Text::tr(format!("{key}.item"), vec![me.clone(), who.name, w]),
@@ -152,10 +160,12 @@ pub fn death_message(g: &TenantInner, eid: i32) -> Text {
                 return Text::tr(format!("death.fell.accident.{}", f.place.unwrap_or("generic")), vec![me]);
             }
             let finisher = last.attacker;
-            return match (f.attacker.filter(|a| Some(*a) != finisher), finisher) {
-                (Some(a), _) if named(g, a).is_some() => with("death.fell.assist", named(g, a).unwrap()),
-                (_, Some(a)) if named(g, a).is_some() => with("death.fell.finish", named(g, a).unwrap()),
-                _ => Text::tr("death.fell.killer", vec![me]),
+            let assist = f.attacker.filter(|a| Some(*a) != finisher).and_then(|a| named(g, a).or_else(|| f.named.clone()));
+            let killer = finisher.and_then(|a| named(g, a).or_else(|| last.named.clone()));
+            return match (assist, killer) {
+                (Some(who), _) => with("death.fell.assist", who),
+                (None, Some(who)) => with("death.fell.finish", who),
+                (None, None) => Text::tr("death.fell.killer", vec![me]),
             };
         }
     }
@@ -164,7 +174,7 @@ pub fn death_message(g: &TenantInner, eid: i32) -> Text {
         let link = Text::tr("chat.square_brackets", vec![Text::tr(format!("{key}.link"), vec![])]);
         return Text::tr(format!("{key}.message"), vec![me, link]);
     }
-    if let Some(who) = last.attacker.and_then(|a| named(g, a)) {
+    if let Some(who) = blamed(g, &last) {
         return with(&key, who);
     }
     // getKillCredit

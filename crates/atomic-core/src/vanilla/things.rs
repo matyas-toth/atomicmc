@@ -697,11 +697,13 @@ impl TenantRuntime {
             }
             return;
         }
-        let v = g.vehicles.remove(i);
-        let r = g.world_for_mut(v.dimension).rand_f32() as f64;
+        let v = &g.vehicles[i];
+        let (dim, at) = (v.dimension, (v.x, v.y, v.z));
+        let r = g.world_for_mut(dim).rand_f32() as f64;
         let power = base + factor * r * 1.5 * speed.sqrt().min(5.0);
-        let b = super::blast::Blast::new(power as f32, super::blast::Interaction::Tnt).by(Some(id));
-        self.explode(g, v.dimension, (v.x, v.y, v.z), b, interner);
+        let b = super::blast::Blast { source: Some(id), ..super::blast::Blast::new(power as f32, super::blast::Interaction::Tnt) };
+        self.explode(g, dim, at, b, interner);
+        g.vehicles.retain(|v| v.entity_id != id);
     }
 
     /// `MinecartTNT.primeFuse`

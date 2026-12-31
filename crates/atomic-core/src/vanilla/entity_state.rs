@@ -525,6 +525,10 @@ impl TenantInner {
                 if a.kind.flies() {
                     c.put("acceleration_power", Tag::Double(a.power));
                 }
+                let owner = self.players.get(&a.shooter_id).map(|p| p.uuid).or_else(|| self.mobs.iter().find(|m| m.entity_id == a.shooter_id).map(|m| m.uuid));
+                if let Some(u) = owner {
+                    c.put("Owner", uuid_tag(u));
+                }
                 if let ProjectileKind::ShulkerBullet { target, dir, steps, d } = a.kind {
                     c.put("Steps", Tag::Int(steps as i32));
                     for (k, v) in ["TXD", "TYD", "TZD"].iter().zip(d) {
