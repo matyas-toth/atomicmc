@@ -307,6 +307,16 @@ class WorldsTest(layout.ServerTest):
             self.command(admin, f"execute if entity @e[tag={tag}]", found)
         self.command(admin, f"{far} forceload remove all", "commands.forceload.removed.all")
         self.command(admin, "forceload remove all", "commands.forceload.removed.all")
+        # The next tick lets go of the land. A command can come before that.
+        def gone(c):
+            c.clear_capture()
+            c.send_command("execute if entity @e[tag=other]")
+            c.drain_until(lambda c: any("commands.execute.conditional" in m for m in c.chat_log), timeout=2)
+            return any(none in m for m in c.chat_log)
+
+        deadline = time.monotonic() + 5
+        while not gone(admin):
+            self.assertLess(time.monotonic(), deadline, admin.chat_log)
         for tag, answer in (("other", none), ("far", none), ("near", found)):
             self.command(admin, f"execute if entity @e[tag={tag}]", answer)
         self.command(admin, "kill @e[type=pig]", "commands.kill.success.single")
