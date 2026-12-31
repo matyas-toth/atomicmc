@@ -22,7 +22,7 @@ Changes apply with [`network reload`](reload.md).
 
 ## When to switch them off
 
-**Behind a proxy or a tunnel**, such as Velocity, all players have the address of the proxy, and only one of them could join every 4 seconds. Set `seconds_per_ip = 0` if it runs on another machine. Velocity has a limit of its own, `login-ratelimit` in `velocity.toml`.
+**Behind a proxy or a tunnel**, all players have its address, and only one of them could join every 4 seconds. Set `seconds_per_ip = 0` if it runs on another machine. With [`[velocity]`](velocity.md), you do not have to: the server ignores `seconds_per_ip` then. Velocity has a limit of its own, `login-ratelimit` in `velocity.toml`.
 
 **Several players at one address**, such as in a school or at a LAN party, may have to try twice when they join together. Set `seconds_per_ip` lower, or to `0`.
 

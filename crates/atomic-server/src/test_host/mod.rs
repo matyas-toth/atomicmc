@@ -215,6 +215,8 @@ impl Server {
         let text = |e: Box<dyn std::error::Error>| e.to_string();
         let lock = crate::layout::lock(&root).map_err(text)?;
         let mut loaded = crate::layout::load(&root).map_err(text)?;
+        // Clients of tests connect without a proxy.
+        loaded.velocity = None;
         let online_mode = loaded.online_mode;
         // Tests decide when there is a tick, and nobody could join in between.
         let adjust = crate::layout::Adjust { server: Box::new(|loaded| loaded.joins.max_per_tick = 0), ..crate::layout::Adjust::nothing() };

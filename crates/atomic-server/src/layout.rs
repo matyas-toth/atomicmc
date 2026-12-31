@@ -1,4 +1,5 @@
 use crate::migrate::{self, Operators};
+use crate::velocity;
 use atomic_core::disk::Disk;
 use atomic_core::features::Features;
 use atomic_core::instances::{self, Made, TEMPLATES};
@@ -245,6 +246,8 @@ struct Standalone {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     plugins_off: Vec<String>,
     scripts: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    velocity: Option<velocity::Settings>,
     joins: Limits,
     logs: crate::log::Settings,
     gameplay: Gameplay,
@@ -261,6 +264,7 @@ impl Default for Standalone {
             plugins: Vec::new(),
             plugins_off: Vec::new(),
             scripts: Vec::new(),
+            velocity: None,
             joins: Limits::default(),
             logs: Default::default(),
             gameplay: Gameplay::default(),
@@ -289,6 +293,8 @@ struct Network {
     plugins_off: Vec<String>,
     #[serde(default)]
     scripts: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    velocity: Option<velocity::Settings>,
     #[serde(default)]
     joins: Limits,
     #[serde(default)]
@@ -358,6 +364,7 @@ pub struct Loaded {
     pub bind: SocketAddrV4,
     pub metrics_bind: SocketAddrV4,
     pub online_mode: bool,
+    pub velocity: Option<velocity::Settings>,
     pub joins: Limits,
     pub logs: crate::log::Settings,
     missing: Missing,
@@ -413,16 +420,17 @@ impl Adjust {
 
 impl Loaded {
     /// The settings that only count when the server starts.
-    fn at_start(&self) -> [(&'static str, String); 4] {
+    fn at_start(&self) -> [(&'static str, String); 5] {
         [
             ("bind", self.bind.to_string()),
             ("metrics_bind", self.metrics_bind.to_string()),
             ("online_mode", self.online_mode.to_string()),
+            ("velocity", self.velocity.as_ref().map_or_else(|| "off".into(), ToString::to_string)),
             ("logs", self.logs.to_string()),
         ]
     }
 
-    fn configured(self, root: PathBuf, started: &[(&'static str, String); 4]) -> Configured {
+    fn configured(self, root: PathBuf, started: &[(&'static str, String); 5]) -> Configured {
         let now = self.at_start();
         let restart = started.iter().zip(&now).filter(|(old, new)| old != new);
         let restart = restart.map(|((name, old), (_, new))| format!("{name} {old} → {new}")).collect();
@@ -445,7 +453,9 @@ impl Loaded {
     }
     pub fn permissions(&self, root: &Path, disk: &Arc<Disk>) -> Result<Permissions> {
         let places = layout::places(&self.services);
-        Ok(Permissions::open(&root.join("state/permissions"), places, self.online_mode, disk.clone())?)
+        // Whether a name says which id its player has.
+        let online_mode = self.velocity.as_ref().map_or(self.online_mode, |velocity| velocity.online_mode);
+        Ok(Permissions::open(&root.join("state/permissions"), places, online_mode, disk.clone())?)
     }
 
     /// Everything the Network shares: its permissions, carried over from old lists of operators if there are any, and
@@ -698,13 +708,15 @@ fn read_all(root: &Path, files: &Edited) -> Result<Loaded> {
                 .into(),
         );
     }
-    if network_exists {
-        return load_network(root, read_edited(&network, files)?, files);
-    }
-    if !standalone {
+    let loaded = if network_exists {
+        load_network(root, read_edited(&network, files)?, files)?
+    } else if standalone {
+        load_standalone(root, &server, files)?
+    } else {
         return Err("There is neither a server.toml nor a network.toml".into());
-    }
-    load_standalone(root, &server, files)
+    };
+    velocity::check(loaded.velocity.as_ref(), loaded.online_mode)?;
+    Ok(loaded)
 }
 
 /// The configuration of a new server.
@@ -756,6 +768,7 @@ fn load_standalone(root: &Path, server: &Path, files: &Edited) -> Result<Loaded>
         bind: config.bind,
         metrics_bind: config.metrics_bind,
         online_mode: config.online_mode,
+        velocity: config.velocity,
         joins: config.joins,
         logs: config.logs,
         missing: Missing { folders, ..Missing::default() },
@@ -956,6 +969,7 @@ fn load_network(root: &Path, config: Network, files: &Edited) -> Result<Loaded> 
         bind: config.bind,
         metrics_bind: config.metrics_bind,
         online_mode: config.online_mode,
+        velocity: config.velocity,
         joins: config.joins,
         logs: config.logs,
         missing,
@@ -1060,6 +1074,7 @@ pub fn upgrade(root: &Path, preview: bool) -> Result<()> {
         bind: config.bind,
         metrics_bind: config.metrics_bind,
         online_mode: config.online_mode,
+        velocity: config.velocity,
         entry_service: "survival".into(),
         motd: None,
         operators: Vec::new(),

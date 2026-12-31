@@ -94,10 +94,6 @@ pub fn encode_set_compression(threshold: i32) -> Bytes {
     })
 }
 
-pub fn encode_login_success(uuid: Uuid, username: &str, compression: Option<usize>) -> Bytes {
-    encode_login_success_with_props(uuid, username, &[], compression)
-}
-
 pub fn encode_login_success_with_props(
     uuid: Uuid,
     username: &str,

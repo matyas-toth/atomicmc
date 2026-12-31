@@ -4,7 +4,7 @@ With `online_mode = false`, a server lets people in without asking Mojang who th
 
 ![What a new player sees](auth.png)
 
-If all of your players bought the game, use `online_mode = true` instead. It is safer, and nobody has to type anything.
+If all of your players bought the game, use `online_mode = true` instead. It is safer, and nobody has to type anything. Behind a [Velocity proxy](velocity.md), the proxy does that for you.
 
 ## What players see
 
