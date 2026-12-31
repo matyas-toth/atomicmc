@@ -74,7 +74,7 @@ impl Permissions {
     pub fn target(&self, who: &str) -> Result<Target, Refused> {
         match self.find(who) {
             Some((id, name)) => Ok(Target { id: Some(id), name }),
-            None if crate::conn::valid_player_name(who) => Ok(Target { id: None, name: who.into() }),
+            None if crate::conn::valid_forwarded_name(who) => Ok(Target { id: None, name: who.into() }),
             None => Err(say!("{} is no player name", Name(who))),
         }
     }
@@ -811,6 +811,17 @@ mod tests {
         assert_eq!(shown("survival/main").prefix.to_json(), r#"{"text":"VIP ","color":"gold"}"#);
         assert_eq!(shown("lobby/main").prefix.plain(), "[Mod] ");
         assert_eq!(d.p.shown_rank(d.id("Eve"), None).name, "default");
+    }
+
+    #[test]
+    fn players_of_bedrock_get_a_rank_before_they_join() {
+        // The proxy decides their id, so it cannot be worked out from the name.
+        let d = Desk::new();
+        d.run("create vip\ngrant .Other_2 vip");
+        let id = Uuid::from_u128(7);
+        d.p.joined(id, ".Other_2");
+        assert_eq!(d.p.shown_rank(id, None).name, "vip");
+        assert!(d.p.target("../x").is_err());
     }
 
     #[test]

@@ -169,7 +169,7 @@ pub(crate) fn valid_player_name(name: &str) -> bool {
 }
 
 /// Proxies also let players of Bedrock in, with a dot in front of the name.
-fn valid_forwarded_name(name: &str) -> bool {
+pub(crate) fn valid_forwarded_name(name: &str) -> bool {
     (1..=16).contains(&name.len()) && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'.')
 }
 
