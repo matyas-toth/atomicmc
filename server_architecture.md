@@ -142,7 +142,7 @@ Preserve the existing Worlds, player identities, saves, and rank assignments. Mo
 
 ### Running Phase 1
 
-Run `atomic-server` from the directory you want to use, or pass `--root <directory>`. The first boot of a fresh directory writes `server.toml` and creates `worlds/survival/`, `schematics/`, `imports/`, `holograms/`, `plugins/`, `scripts/`, `state/`, and `logs/`. The server defaults to `127.0.0.1:25565` and local offline mode. Set `online_mode = true` before exposing a listener to untrusted clients. In offline mode, player names are self-asserted.
+Run `atomic-server` from the directory you want to use, or pass `--root <directory>`. The first boot of a fresh directory writes `server.toml` and creates `worlds/survival/`, `schematics/`, `imports/`, `holograms/`, `plugins/`, `scripts/`, `state/`, and `logs/`. The server defaults to `127.0.0.1:25565` and local offline mode. Set `online_mode = true` before exposing a listener to untrusted clients. In offline mode, player names are self-asserted. `[joins]` [limits how fast players can join](docs/joins.md).
 
 The server saves everything when you type `stop`, press Ctrl+C, close its terminal, or stop it with `systemctl stop` or `docker stop`. Give it enough time for that, because both kill it if it takes too long: `TimeoutStopSec` in the systemd unit, `docker stop -t`. With `nohup` it keeps running when the terminal closes.
 

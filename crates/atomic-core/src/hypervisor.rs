@@ -170,6 +170,8 @@ pub struct Hypervisor {
     /// Number of connections currently in Phase-1 (wake + 3x3 core chunk streaming).
     /// While > 0, Phase-2 background outer-ring tasks yield so `chunk_pool` gives 100% priority to joining players!
     pub phase1_inflight: std::sync::atomic::AtomicUsize,
+    /// Who came in lately, and who waits for a tick with room.
+    pub(crate) joins: crate::joins::Joins,
     /// Globally shared 1024-bit RSA keypair for online-mode authentication (lazy -> 0 ms boot in offline mode).
     pub rsa_keypair: OnceLock<Arc<ServerKeypair>>,
     /// Shared HTTP client for Mojang sessionserver verification.
@@ -267,6 +269,7 @@ impl Hypervisor {
             chunk_pool,
             outer_ring_sem,
             phase1_inflight: std::sync::atomic::AtomicUsize::new(0),
+            joins: Default::default(),
             rsa_keypair,
             http_client,
             global_tick: AtomicU64::new(0),
@@ -343,6 +346,12 @@ impl Hypervisor {
             home.layout.keep_command_settings(&home.instance(), crate::layout::CommandSettings::of(settings, gamemode));
         }
         let _ = panel::save_ops_and_bans(&data_dir, host, access);
+    }
+
+    /// How fast players may come in. The legacy mode has no limits.
+    pub(crate) fn join_limits(&self) -> crate::joins::Limits {
+        let none = crate::joins::Limits { seconds_per_ip: 0, max_per_tick: 0 };
+        self.layout.as_ref().map_or(none, |layout| layout.now().joins)
     }
 
     /// Answer Minecraft Server List Ping (`Status`) WITHOUT waking a frozen tenant!
@@ -559,6 +568,7 @@ impl Hypervisor {
     pub fn tick_all_active(&self) {
         let profile_start = self.tick_profile.as_ref().map(|_| Instant::now());
         let tick = self.global_tick.fetch_add(1, Ordering::Relaxed) + 1;
+        self.joins.tick(self.join_limits());
 
         if tick % 40 == 0 {
             atomic_world::source::trim_idle();

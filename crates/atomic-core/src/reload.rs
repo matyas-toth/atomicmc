@@ -347,6 +347,9 @@ impl Layout {
             let motd = |m: &Option<String>| m.as_ref().map_or("that of the entry Instance".into(), |m| format!("{m:?}"));
             lines.push(say!("motd {}", became(motd(&old.motd), motd(&new.motd))));
         }
+        if old.joins != new.joins {
+            lines.push(say!("joins {}", became(old.joins, new.joins)));
+        }
         for (name, service) in &new.services {
             if let Some(o) = old.services.get(name).filter(|o| o.routing != service.routing) {
                 lines.push(say!("{} routing {}", Name(format!("{name}:")), became(routing(&o.routing), routing(&service.routing))));
