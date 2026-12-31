@@ -1,0 +1,84 @@
+{
+  "category": "minecarts",
+  "checks": {
+    "0_moves": {
+      "kind": "exact",
+      "value": {
+        "q": [
+          [
+            3.648,
+            0.062,
+            0.5
+          ],
+          [
+            0.144,
+            0.0,
+            0.0
+          ]
+        ]
+      }
+    },
+    "1_moves": {
+      "kind": "exact",
+      "value": {
+        "q": [
+          [
+            4.156,
+            0.062,
+            0.5
+          ],
+          [
+            0.171,
+            0.0,
+            0.0
+          ]
+        ]
+      }
+    },
+    "2_moves": {
+      "kind": "exact",
+      "value": {
+        "q": [
+          [
+            4.648,
+            0.062,
+            0.5
+          ],
+          [
+            0.151,
+            0.0,
+            0.0
+          ]
+        ]
+      }
+    },
+    "3_moves": {
+      "kind": "exact",
+      "value": {
+        "q": [
+          [
+            5.084,
+            0.062,
+            0.5
+          ],
+          [
+            0.134,
+            0.0,
+            0.0
+          ]
+        ]
+      }
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "8502ba5a8a8788a4c9fb45fd42588aaa1e2b247b7a79a2b8f494551d0c790928",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-31T20:41:26.186789+00:00",
+  "scenario_id": "minecart_player_pushes",
+  "scenario_sha256": "61ddc4a4082e431968af98e2c17f8378a84ef390726ec3c0bb8ea233f1b0b6e8",
+  "schema_version": 1
+}

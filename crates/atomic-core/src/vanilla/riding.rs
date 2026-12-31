@@ -24,6 +24,8 @@ pub struct Riding {
     on: FxHashMap<i32, Vec<i32>>,
     /// `boardingCooldown`: game time from which an entity can board again.
     wait: FxHashMap<i32, i64>,
+    /// Who pushes minecarts once these have ticked, and how many at most
+    pub(crate) pushes: Vec<(i32, usize)>,
 }
 
 impl Riding {
@@ -38,6 +40,8 @@ pub(crate) struct Body {
     pub dim: Dimension,
     pub pos: [f64; 3],
     pub yaw: f32,
+    /// The yaw of `getMotionDirection`
+    travel: f32,
     pub w: f64,
     pub h: f64,
     pub kind: &'static str,
@@ -58,18 +62,20 @@ impl Body {
 pub(crate) fn body(g: &TenantInner, id: i32) -> Option<Body> {
     if let Some(p) = g.players.get(&id) {
         let (w, h, _) = super::player_move::dims(p);
-        return Some(Body { dim: p.dimension, pos: [p.x, p.y, p.z], yaw: p.yaw, w, h, kind: "player", scale: 1.0, player: true, living: true, lift: [0.0; 2] });
+        return Some(Body { dim: p.dimension, pos: [p.x, p.y, p.z], yaw: p.yaw, travel: p.yaw, w, h, kind: "player", scale: 1.0, player: true, living: true, lift: [0.0; 2] });
     }
-    if let Some(m) = g.mobs.iter().find(|m| m.entity_id == id) {
+    if let Some(m) = crate::mob::index_of(g, id).map(|i| &g.mobs[i]) {
         let (w, h, _) = crate::mob::dims(m);
         let d = &super::entity_data::VANILLA_ENTITY_TYPES[m.entity_type_id as usize];
         let scale = if h > 0.0 { h / d.height as f64 } else { 1.0 };
-        return Some(Body { dim: m.dimension, pos: [m.x, m.y, m.z], yaw: m.yaw, w, h, kind: d.name, scale, player: false, living: true, lift: [true, false].map(|f| crate::mob::beasts::saddle_lift(m, g.meta.world_age, f, scale)) });
+        return Some(Body { dim: m.dimension, pos: [m.x, m.y, m.z], yaw: m.yaw, travel: m.yaw, w, h, kind: d.name, scale, player: false, living: true, lift: [true, false].map(|f| crate::mob::beasts::saddle_lift(m, g.meta.world_age, f, scale)) });
     }
     if let Some(v) = g.vehicles.iter().find(|v| v.entity_id == id) {
         let d = &super::entity_data::VANILLA_ENTITY_TYPES[v.entity_type_id as usize];
         let (w, h) = (d.width as f64, d.height as f64);
-        return Some(Body { dim: v.dimension, pos: [v.x, v.y, v.z], yaw: v.yaw, w, h, kind: d.name, scale: 1.0, player: false, living: false, lift: [0.0; 2] });
+        // OldMinecartBehavior.getMotionDirection: a cart lies across its yaw
+        let travel = if super::minecart::is_cart(v) { v.yaw + if v.phys.flipped { 270.0 } else { 90.0 } } else { v.yaw };
+        return Some(Body { dim: v.dimension, pos: [v.x, v.y, v.z], yaw: v.yaw, travel, w, h, kind: d.name, scale: 1.0, player: false, living: false, lift: [0.0; 2] });
     }
     None
 }
@@ -312,7 +318,7 @@ fn landing(w: &TenantWorld, v: &Body, r: &Body) -> ([f64; 3], i32) {
                 _ => &[0, 1],
             };
             for up in ups {
-                for (dx, dz) in offsets(heading(v.yaw)) {
+                for (dx, dz) in offsets(heading(v.travel)) {
                     let q = BlockPos::new(feet.x + dx, feet.y + up, feet.z + dz);
                     let Some(f) = floor_height(w, q, cart) else { continue };
                     let s = [q.x as f64 + 0.5, q.y as f64 + f, q.z as f64 + 0.5];
@@ -676,27 +682,6 @@ impl TenantRuntime {
             .collect();
         for m in near {
             self.start_riding(g, m, boat, false);
-        }
-    }
-
-    /// `OldMinecartBehavior.pushAndPickupEntities`: a moving cart scoops up what is in its way.
-    pub(crate) fn board_minecart(&self, g: &mut TenantInner, cart: i32) {
-        let Some(v) = g.vehicles.iter().find(|v| v.entity_id == cart) else { return };
-        if v.kind != VehicleKind::Minecart || v.passenger_eid.is_some() || v.vx * v.vx + v.vz * v.vz < 0.01 {
-            return;
-        }
-        let Some(b) = body(g, cart) else { return };
-        let bb = b.bb();
-        let area = Aabb { min: [bb.min[0] - 0.2, bb.min[1], bb.min[2] - 0.2], max: [bb.max[0] + 0.2, bb.max[1], bb.max[2] + 0.2] };
-        let found = g.mobs.iter().find(|m| {
-            m.dimension == b.dim
-                && m.vehicle.is_none()
-                && m.health > 0.0
-                && !matches!(m.def().name, "iron_golem" | "armor_stand" | "bat")
-                && super::dispenser::mob_box(m).intersects(&area)
-        });
-        if let Some(id) = found.map(|m| m.entity_id) {
-            self.start_riding(g, id, cart, false);
         }
     }
 

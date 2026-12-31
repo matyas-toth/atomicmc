@@ -31,7 +31,7 @@ fn block_name(st: u16) -> &'static str {
 }
 
 /// `Entity.getBlockSpeedFactor()` (soul sand / honey slow horizontal motion).
-fn block_speed_factor(world: &TenantWorld, x: f64, y: f64, z: f64) -> f64 {
+pub fn block_speed_factor(world: &TenantWorld, [x, y, z]: [f64; 3], below: BlockPos) -> f64 {
     let f = |st: u16| match block_name(st) {
         "soul_sand" | "honey_block" => 0.4,
         _ => 1.0,
@@ -40,7 +40,7 @@ fn block_speed_factor(world: &TenantWorld, x: f64, y: f64, z: f64) -> f64 {
     if here != 1.0 {
         return here;
     }
-    f(world.get_block(BlockPos::new(x.floor() as i32, (y - 0.500_000_1).floor() as i32, z.floor() as i32)))
+    f(world.get_block(below))
 }
 
 /// `Entity.move(SELF, movement)` for non-living entities (no step-up). Updates position and
@@ -73,18 +73,23 @@ pub fn entity_move(
         vel[2] = 0.0;
     }
     if vert {
-        // Block.updateEntityMovementAfterFallOn (block at getOnPosLegacy: y - 0.2)
-        let on = block_at(world, pos[0], pos[1] - 0.2, pos[2]);
-        match block_name(on) {
-            "slime_block" if vel[1] < 0.0 => vel[1] = -vel[1] * if living { 1.0 } else { 0.8 },
-            n if n.ends_with("_bed") && vel[1] < 0.0 => vel[1] = -vel[1] * 0.66 * if living { 1.0 } else { 0.8 },
-            _ => vel[1] = 0.0,
-        }
+        after_landing(world, pos, vel, living);
     }
-    let sf = block_speed_factor(world, pos[0], pos[1], pos[2]);
+    let below = BlockPos::new(pos[0].floor() as i32, (pos[1] - 0.500_000_1).floor() as i32, pos[2].floor() as i32);
+    let sf = block_speed_factor(world, *pos, below);
     vel[0] *= sf;
     vel[2] *= sf;
     MoveResult { on_ground, horizontal_collision: hx || hz, vertical_collision: vert }
+}
+
+/// `Block.updateEntityMovementAfterFallOn` (block at getOnPosLegacy: y - 0.2)
+pub fn after_landing(world: &TenantWorld, pos: &[f64; 3], vel: &mut [f64; 3], living: bool) {
+    let on = block_at(world, pos[0], pos[1] - 0.2, pos[2]);
+    match block_name(on) {
+        "slime_block" if vel[1] < 0.0 => vel[1] = -vel[1] * if living { 1.0 } else { 0.8 },
+        n if n.ends_with("_bed") && vel[1] < 0.0 => vel[1] = -vel[1] * 0.66 * if living { 1.0 } else { 0.8 },
+        _ => vel[1] = 0.0,
+    }
 }
 
 /// `HoneyBlock.isSlidingDown`: something `width` wide falls along the side of the honey at `p`.
@@ -248,6 +253,8 @@ pub enum HitTarget {
     Mob(i32),
     /// A dragon and which part of it
     Part(i32, u8),
+    /// A boat or a minecart
+    Vehicle(i32),
 }
 
 /// What happened to a projectile during one tick.

@@ -56,6 +56,7 @@ pub mod living;
 pub mod maps;
 pub mod menu;
 pub mod menus;
+pub(crate) mod minecart;
 pub mod mob_interact;
 pub mod nbt;
 pub mod nbt_path;

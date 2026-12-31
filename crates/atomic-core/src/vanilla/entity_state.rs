@@ -553,6 +553,10 @@ impl TenantInner {
                     c.put("PushX", Tag::Double(v.phys.push[0]));
                     c.put("PushZ", Tag::Double(v.phys.push[1]));
                 }
+                if super::minecart::is_cart(v) {
+                    c.put("FlippedRotation", Tag::Byte(v.phys.flipped as i8));
+                    c.put("fall_distance", Tag::Double(v.phys.fall));
+                }
                 if v.kind == VehicleKind::HopperMinecart {
                     c.put("Enabled", Tag::Byte(v.enabled as i8));
                 }
@@ -1584,6 +1588,8 @@ impl TenantRuntime {
                         no_gravity: flag(nbt, "NoGravity"),
                         fuel: num("Fuel", 0.0) as i32,
                         push: [num("PushX", 0.0), num("PushZ", 0.0)],
+                        flipped: flag(nbt, "FlippedRotation"),
+                        fall: num("fall_distance", 0.0),
                         ..Default::default()
                     },
                 });

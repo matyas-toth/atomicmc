@@ -48,6 +48,7 @@ from .inventory import get_scenarios as get_inventory
 from .light import get_scenarios as get_light
 from .loot import get_scenarios as get_loot
 from .machines import get_scenarios as get_machines
+from .minecarts import get_scenarios as get_minecarts
 from .mob_behavior import get_scenarios as get_mob_behavior
 from .mob_physics import get_scenarios as get_mob_physics
 from .persistence import get_scenarios as get_persistence
@@ -84,6 +85,7 @@ def get_handwritten_scenarios() -> list[Scenario]:
     out.extend(get_villagers())
     out.extend(get_mob_physics())
     out.extend(get_machines())
+    out.extend(get_minecarts())
     out.extend(get_entities())
     out.extend(get_progress())
     out.extend(get_portals())
