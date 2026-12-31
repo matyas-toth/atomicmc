@@ -214,7 +214,9 @@ impl Server {
     fn open(root: PathBuf, own: bool) -> Result<Self, String> {
         let text = |e: Box<dyn std::error::Error>| e.to_string();
         let lock = crate::layout::lock(&root).map_err(text)?;
-        let loaded = crate::layout::load(&root).map_err(text)?;
+        let mut loaded = crate::layout::load(&root).map_err(text)?;
+        // Clients of tests connect without a proxy.
+        loaded.velocity = None;
         let online_mode = loaded.online_mode;
         let layout = loaded.open(&root, crate::layout::Adjust::nothing()).map_err(text)?;
         layout.plugins.start_trace();

@@ -17,6 +17,7 @@ pub mod status_cb {
 pub mod login_sb {
     pub const HELLO: i32 = 0x00;
     pub const KEY: i32 = 0x01;
+    pub const CUSTOM_QUERY_ANSWER: i32 = 0x02;
     pub const LOGIN_ACKNOWLEDGED: i32 = 0x03;
 }
 
@@ -25,6 +26,7 @@ pub mod login_cb {
     pub const HELLO: i32 = 0x01; // Encryption Request
     pub const LOGIN_FINISHED: i32 = 0x02;
     pub const LOGIN_COMPRESSION: i32 = 0x03;
+    pub const CUSTOM_QUERY: i32 = 0x04;
 }
 
 pub mod config_sb {

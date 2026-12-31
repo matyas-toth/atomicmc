@@ -15,6 +15,7 @@ use atomic_protocol::ids::*;
 use atomic_protocol::packets::*;
 use atomic_protocol::text::Text;
 use atomic_protocol::types::{build_packet, try_decode_frame, PacketReader};
+use atomic_protocol::velocity::{self, Refused};
 use atomic_world::overlay::encode_chunk_from_snapshot;
 use bytes::{Bytes, BytesMut};
 use rand::RngCore;
@@ -167,6 +168,11 @@ pub(crate) fn valid_player_name(name: &str) -> bool {
     (1..=16).contains(&name.len()) && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_')
 }
 
+/// Proxies also let players of Bedrock in, with a dot in front of the name.
+fn valid_forwarded_name(name: &str) -> bool {
+    (1..=16).contains(&name.len()) && name.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'.')
+}
+
 pub(crate) fn offline_uuid(name: &str) -> Uuid {
     use md5::{Digest, Md5};
     let mut bytes: [u8; 16] = Md5::digest(format!("OfflinePlayer:{name}")).into();
@@ -190,6 +196,26 @@ async fn prepare_instance(
         let _ = tx.send((tenant, hold));
     });
     rx.await.ok()
+}
+
+/// Say during the login why somebody cannot come in.
+async fn refuse_login(stream: &mut TcpStream, cipher: &mut Option<Aes128Cfb8Pair>, why: &str) {
+    let _ = write_encrypted(stream, cipher, &encode_login_disconnect(why, None)).await;
+}
+
+/// The end of every login: from here on, packets are compressed and the client has its profile.
+async fn accept_login(
+    stream: &mut TcpStream,
+    cipher: &mut Option<Aes128Cfb8Pair>,
+    comp: Option<usize>,
+    uuid: Uuid,
+    username: &str,
+    props: &[(String, String, Option<String>)],
+) -> std::io::Result<()> {
+    if let Some(thresh) = comp {
+        write_encrypted(stream, cipher, &encode_set_compression(thresh as i32)).await?;
+    }
+    write_encrypted(stream, cipher, &encode_login_success_with_props(uuid, username, props, comp)).await
 }
 
 /// Say why somebody cannot come in, and wait until they have hung up. The client has just begun to tell of itself. If the
@@ -351,6 +377,8 @@ async fn serve_connection(mut stream: TcpStream, hv: Arc<Hypervisor>, session: &
     // Skin and cape of the verified profile.
     let mut profile_props: ProfileProperties = Vec::new();
     let mut pending_verify_token: Option<[u8; 4]> = None;
+    // The question to the Velocity proxy that has no answer yet.
+    let mut pending_query: Option<i32> = None;
 
     let mut tenant_opt: Option<Arc<TenantRuntime>> = None;
     let mut phase1_guard: Option<Phase1Guard> = None;
@@ -397,7 +425,7 @@ async fn serve_connection(mut stream: TcpStream, hv: Arc<Hypervisor>, session: &
                 },
                 ConnState::Login => match pkt_id {
                     login_sb::HELLO => {
-                        if login_complete || pending_verify_token.is_some() {
+                        if login_complete || pending_verify_token.is_some() || pending_query.is_some() {
                             return;
                         }
                         let Ok(login) = LoginStartPacket::decode(&payload) else {
@@ -405,6 +433,16 @@ async fn serve_connection(mut stream: TcpStream, hv: Arc<Hypervisor>, session: &
                         };
                         username = login.username;
                         player_uuid = login.uuid;
+
+                        if hv.config.velocity.is_some() {
+                            // An id nobody can guess, so that no answer can be ready before the question.
+                            let id = rand::thread_rng().next_u32() as i32;
+                            pending_query = Some(id);
+                            if write_encrypted(&mut stream, &mut cipher, &velocity::encode_request(id)).await.is_err() {
+                                return;
+                            }
+                            continue;
+                        }
 
                         if hv.is_online_mode_for_host(&target_host) {
                             let kp = hv.shared_keypair();
@@ -435,21 +473,36 @@ async fn serve_connection(mut stream: TcpStream, hv: Arc<Hypervisor>, session: &
                             player_uuid = offline_uuid(&username);
                         }
                         // Offline mode: negotiate compression + send LoginSuccess immediately
-                        if let Some(thresh) = comp_cfg {
-                            let pkt = encode_set_compression(thresh as i32);
-                            if write_encrypted(&mut stream, &mut cipher, &pkt).await.is_err() {
-                                return;
-                            }
-                            compression_enabled = true;
-                        }
-                        let succ = encode_login_success(
-                            player_uuid,
-                            &username,
-                            if compression_enabled { comp_cfg } else { None },
-                        );
-                        if write_encrypted(&mut stream, &mut cipher, &succ).await.is_err() {
+                        if accept_login(&mut stream, &mut cipher, comp_cfg, player_uuid, &username, &[]).await.is_err() {
                             return;
                         }
+                        compression_enabled = comp_cfg.is_some();
+                        login_complete = true;
+                    }
+                    login_sb::CUSTOM_QUERY_ANSWER => {
+                        let (Some(id), Some(secret)) = (pending_query.take(), &hv.config.velocity) else {
+                            return;
+                        };
+                        let player = match velocity::read_answer(&payload, id, secret) {
+                            Ok(player) if valid_forwarded_name(&player.username) => player,
+                            Ok(_) => return refuse_login(&mut stream, &mut cipher, "Invalid username").await,
+                            Err(Refused::NoAnswer) => {
+                                return refuse_login(&mut stream, &mut cipher, "This server only lets players in through its Velocity proxy").await;
+                            }
+                            Err(why) => {
+                                match why {
+                                    Refused::Content => tracing::warn!("Velocity sent something about a player that this server cannot read"),
+                                    _ => tracing::warn!("Somebody was refused, because the forwarding secret of Velocity is not the one of this server"),
+                                }
+                                return refuse_login(&mut stream, &mut cipher, "The proxy could not prove who you are").await;
+                            }
+                        };
+                        (player_uuid, username, profile_props) = (player.uuid, player.username, player.properties);
+                        client_info.address = Some(player.address);
+                        if accept_login(&mut stream, &mut cipher, comp_cfg, player_uuid, &username, &profile_props).await.is_err() {
+                            return;
+                        }
+                        compression_enabled = comp_cfg.is_some();
                         login_complete = true;
                     }
                     login_sb::KEY => {
@@ -512,29 +565,16 @@ async fn serve_connection(mut stream: TcpStream, hv: Arc<Hypervisor>, session: &
                         };
                         player_uuid = official_uuid;
                         username = profile.name;
-                        let props: Vec<(String, String, Option<String>)> = profile
+                        profile_props = profile
                             .properties
                             .into_iter()
                             .map(|p| (p.name, p.value, p.signature))
                             .collect();
-                        profile_props = props.clone();
 
-                        if let Some(thresh) = comp_cfg {
-                            let pkt = encode_set_compression(thresh as i32);
-                            if write_encrypted(&mut stream, &mut cipher, &pkt).await.is_err() {
-                                return;
-                            }
-                            compression_enabled = true;
-                        }
-                        let succ = encode_login_success_with_props(
-                            player_uuid,
-                            &username,
-                            &props,
-                            if compression_enabled { comp_cfg } else { None },
-                        );
-                        if write_encrypted(&mut stream, &mut cipher, &succ).await.is_err() {
+                        if accept_login(&mut stream, &mut cipher, comp_cfg, player_uuid, &username, &profile_props).await.is_err() {
                             return;
                         }
+                        compression_enabled = comp_cfg.is_some();
                         login_complete = true;
                     }
                     login_sb::LOGIN_ACKNOWLEDGED => {

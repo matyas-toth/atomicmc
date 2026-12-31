@@ -4,6 +4,7 @@
 
 - [The example Network](example-network.md): a lobby and Survival with compass, shop and scoreboard, in five minutes.
 - [Accounts with a password](auth.md): the plugin `auth`, for servers with `online_mode = false`.
+- [Behind a Velocity proxy](velocity.md): together with Paper servers, or on several machines
 - [The Bridge](thebridge.md): a minigame for two that is ready to play, with a lobby, a queue, arenas and levels.
 - [Ranks and permissions](permissions.md)
 - [Worlds](worlds.md): more than one in an Instance, from terrain, schematics or vanilla worlds. Also the spawn

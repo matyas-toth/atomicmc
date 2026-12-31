@@ -47,6 +47,8 @@ pub struct HypervisorConfig {
     pub spawn_ambient_mobs: bool,
     /// Enable Mojang online-mode RSA-1024 + AES-128-CFB8 authentication globally.
     pub online_mode: bool,
+    /// Players only come through a Velocity proxy that knows this, and are who it says. Not with `online_mode`.
+    pub velocity: Option<atomic_protocol::velocity::Secret>,
     /// Session server base URL (defaults to official Mojang sessionserver; overridable for differential tests).
     pub session_server_url: String,
     /// Optional template seed mode: if `Some(seed)`, newly auto-created tenants share a base seed
@@ -75,6 +77,7 @@ impl Default for HypervisorConfig {
             chunk_threads: 2,
             spawn_ambient_mobs: true,
             online_mode: false,
+            velocity: None,
             session_server_url: "https://sessionserver.mojang.com".into(),
             shared_template_seed: None,
             level_type: LevelType::Normal,

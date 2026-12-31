@@ -6,6 +6,7 @@ mod migrate;
 mod plugin;
 mod signals;
 mod test_host;
+mod velocity;
 
 use atomic_core::conn::handle_connection;
 use atomic_core::{Hypervisor, HypervisorConfig};
@@ -196,6 +197,9 @@ fn run(args: Args) -> Result<(), Box<dyn std::error::Error>> {
         managed.as_ref().map_or_else(|| "127.0.0.1:25580".into(), |layout| layout.metrics_bind.to_string())
     });
     let online_mode = args.online_mode || managed.as_ref().is_some_and(|layout| layout.online_mode);
+    let velocity = managed.as_ref().and_then(|layout| layout.velocity.as_ref());
+    velocity::check(velocity, online_mode)?;
+    let velocity = velocity.map(|velocity| velocity.secret(&args.root)).transpose()?;
     let level_type = args
         .level_type
         .as_deref()
@@ -289,6 +293,7 @@ fn run(args: Args) -> Result<(), Box<dyn std::error::Error>> {
             },
             spawn_ambient_mobs: !args.no_mobs,
             online_mode,
+            velocity,
             session_server_url: args.session_server.clone(),
             shared_template_seed: args.shared_seed,
             level_type: level_type.unwrap_or(atomic_world::source::LevelType::Normal),

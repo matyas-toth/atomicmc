@@ -5,6 +5,7 @@ pub mod packets;
 pub mod shared;
 pub mod text;
 pub mod types;
+pub mod velocity;
 
 pub const MC_VERSION: &str = "1.21.8";
 pub const PROTOCOL_VERSION: i32 = 772;
