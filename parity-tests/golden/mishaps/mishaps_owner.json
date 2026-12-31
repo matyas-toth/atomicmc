@@ -1,0 +1,40 @@
+{
+  "category": "mishaps",
+  "checks": {
+    "gravity": {
+      "kind": "exact",
+      "value": [
+        true,
+        0,
+        0
+      ]
+    },
+    "plain": {
+      "kind": "exact",
+      "value": [
+        true,
+        0,
+        0
+      ]
+    },
+    "tags": {
+      "kind": "exact",
+      "value": [
+        true,
+        0,
+        0
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "a5006b0a72250c2335d0f72261c6fa80cba27c132b64ea8f5c50b719f5296fc0",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-31T21:30:55.093335+00:00",
+  "scenario_id": "mishaps_owner",
+  "scenario_sha256": "3336e0975b669b035ac84dcec6b5f7159cd65401f102f9a645bde6f4b7bb9b9c",
+  "schema_version": 1
+}

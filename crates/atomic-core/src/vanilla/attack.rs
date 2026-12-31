@@ -96,6 +96,28 @@ fn strength_scale(p: &ConnectedPlayer, now: u64) -> f32 {
     ((ticks as f32 + 0.5) / delay).clamp(0.0, 1.0)
 }
 
+/// How many blocks a painting covers; frames have a size of their own.
+fn hanging_size(kind: &str, n: Option<&super::nbt::Compound>) -> Option<(i32, i32)> {
+    (kind == "painting").then(|| {
+        let v = n.and_then(|n| n.get("variant")).and_then(Tag::as_str).unwrap_or("alban");
+        super::entity_state::painting_size(v.trim_start_matches("minecraft:"))
+    })
+}
+
+/// `calculateBoundingBox` of a painting of so many blocks, or of a frame.
+fn hanging_box(mid: [f64; 3], d: Dir, size: Option<(i32, i32)>) -> Aabb {
+    let o = d.offset();
+    let n = [o.0, o.1, o.2];
+    let half = |k: usize| match size {
+        _ if n[k] != 0 => 0.03125,
+        None => 0.375,
+        Some((_, h)) if k == 1 => h as f64 / 2.0,
+        Some((w, _)) => w as f64 / 2.0,
+    };
+    let h = [half(0), half(1), half(2)];
+    Aabb { min: [0, 1, 2].map(|k| mid[k] - h[k] + 1.0e-7), max: [0, 1, 2].map(|k| mid[k] + h[k] - 1.0e-7) }
+}
+
 impl TenantRuntime {
     /// `ServerboundInteractPacket.Action.ATTACK`
     pub(crate) fn attack(&self, g: &mut TenantInner, eid: i32, target: i32, interner: &SectionInterner) {
@@ -582,7 +604,8 @@ impl TenantRuntime {
         let by_mob = by.is_some_and(|b| !g.players.contains_key(&b));
         match kind {
             "end_crystal" => {
-                if safe || by.is_some_and(|b| g.mobs.iter().any(|m| m.entity_id == b && m.def().name == "ender_dragon")) {
+                // Crystals do not burn
+                if safe || tags & tag::IS_FIRE != 0 || by.is_some_and(|b| g.mobs.iter().any(|m| m.entity_id == b && m.def().name == "ender_dragon")) {
                     return false;
                 }
                 let (dim, at) = (e.dimension, (e.x, e.y, e.z));
@@ -760,15 +783,8 @@ impl TenantRuntime {
             tagged(g.world_for_mut(dim).get_block(at), "fences")
         } else {
             let d = Dir::ALL[super::things::hang_data(kind, n) as usize % 6];
-            let size = match kind {
-                "painting" => {
-                    let v = e.nbt.as_ref().and_then(|n| n.get("variant")).and_then(Tag::as_str).unwrap_or("alban");
-                    super::entity_state::painting_size(v.trim_start_matches("minecraft:"))
-                }
-                _ => (1, 1),
-            };
             let mid = [e.x, e.y, e.z];
-            self.hanging_fits(g, dim, mid, d, size, Some(id))
+            self.hanging_fits(g, dim, mid, d, hanging_size(kind, n), Some(id))
         };
         if !holds {
             self.break_hanging(g, id, None);
@@ -776,29 +792,19 @@ impl TenantRuntime {
     }
 
     /// Whether something hanging has a wall behind it, air in front and no other one in its place.
-    pub(crate) fn hanging_fits(&self, g: &mut TenantInner, dim: Dimension, mid: [f64; 3], d: Dir, size: (i32, i32), own: Option<i32>) -> bool {
+    pub(crate) fn hanging_fits(&self, g: &mut TenantInner, dim: Dimension, mid: [f64; 3], d: Dir, size: Option<(i32, i32)>, own: Option<i32>) -> bool {
         let o = d.offset();
         let n = [o.0, o.1, o.2];
-        let half = |k: usize| {
-            if n[k] != 0 {
-                0.03125
-            } else if n[1] != 0 {
-                0.375
-            } else if k == 1 {
-                (size.1 as f64 - if size == (1, 1) { 0.25 } else { 0.0 }) / 2.0
-            } else {
-                (size.0 as f64 - if size == (1, 1) { 0.25 } else { 0.0 }) / 2.0
-            }
-        };
-        let h = [half(0), half(1), half(2)];
-        let b = Aabb { min: [0, 1, 2].map(|k| mid[k] - h[k] + 1.0e-7), max: [0, 1, 2].map(|k| mid[k] + h[k] - 1.0e-7) };
+        let b = hanging_box(mid, d, size);
         let taken = g.generic_entities.iter().any(|o| {
+            let kind = o.kind();
             Some(o.entity_id) != own
                 && o.dimension == dim
-                && matches!(o.kind(), "item_frame" | "glow_item_frame" | "painting")
-                && (o.x - mid[0]).abs() < 0.5
-                && (o.y - mid[1]).abs() < 0.5
-                && (o.z - mid[2]).abs() < 0.5
+                && matches!(kind, "item_frame" | "glow_item_frame" | "painting")
+                && {
+                    let od = Dir::ALL[super::things::hang_data(kind, o.nbt.as_deref()) as usize % 6];
+                    hanging_box([o.x, o.y, o.z], od, hanging_size(kind, o.nbt.as_deref())).intersects(&b)
+                }
         });
         let w = g.world_for_mut(dim);
         if taken || atomic_world::physics::block_collisions(w, &b).iter().any(|o| o.intersects(&b)) {
@@ -818,7 +824,8 @@ impl TenantRuntime {
     }
 
     /// `HangingEntityItem.useOn` for paintings: a random one of the biggest that fit.
-    pub(crate) fn hang_painting(&self, g: &mut TenantInner, dim: Dimension, wall: BlockPos, d: Dir) -> bool {
+    /// An item with a variant of its own hangs that one, if it fits.
+    pub(crate) fn hang_painting(&self, g: &mut TenantInner, dim: Dimension, wall: BlockPos, d: Dir, own: Option<&str>) -> bool {
         let at = rel(wall, d);
         let o = d.offset();
         let n = [o.0, o.1, o.2];
@@ -828,13 +835,19 @@ impl TenantRuntime {
         let base = [at.x as f64 + 0.5 - n[0] as f64 * 0.46875, at.y as f64 + 0.5, at.z as f64 + 0.5 - n[2] as f64 * 0.46875];
         let ccw = [n[2] as f64, -n[0] as f64];
         let mut fits: Vec<(&'static str, i32)> = Vec::new();
-        for v in atomic_world::vdata::tag("painting_variant", "placeable") {
+        let room = |g: &mut TenantInner, v: &str| {
             let (w, h) = super::entity_state::painting_size(v);
             let off = |n: i32| if n % 2 == 0 { 0.5 } else { 0.0 };
             let mid = [base[0] + ccw[0] * off(w), base[1] + off(h), base[2] + ccw[1] * off(w)];
-            if self.hanging_fits(g, dim, mid, d, (w, h), None) {
-                fits.push((v, w * h));
+            self.hanging_fits(g, dim, mid, d, Some((w, h)), None).then_some(w * h)
+        };
+        for v in atomic_world::vdata::tag("painting_variant", "placeable") {
+            if let Some(area) = room(g, v) {
+                fits.push((v, area));
             }
+        }
+        if own.is_some_and(|v| room(g, v.trim_start_matches("minecraft:")).is_none()) {
+            return false;
         }
         let most = fits.iter().map(|f| f.1).max().unwrap_or(0);
         fits.retain(|f| f.1 == most);

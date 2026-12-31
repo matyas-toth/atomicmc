@@ -1,0 +1,150 @@
+{
+  "category": "mishaps",
+  "checks": {
+    "arrow": {
+      "kind": "exact",
+      "value": [
+        0,
+        0
+      ]
+    },
+    "bottle": {
+      "kind": "exact",
+      "value": [
+        1,
+        0
+      ]
+    },
+    "breath": {
+      "kind": "exact",
+      "value": [
+        1,
+        0
+      ]
+    },
+    "burning": {
+      "kind": "exact",
+      "value": [
+        0,
+        0
+      ]
+    },
+    "egg": {
+      "kind": "exact",
+      "value": [
+        0,
+        0
+      ]
+    },
+    "fire": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.damage.invulnerable"
+        ],
+        [
+          "commands.damage.invulnerable"
+        ],
+        [
+          "commands.damage.invulnerable"
+        ],
+        1
+      ]
+    },
+    "fireball": {
+      "kind": "exact",
+      "value": [
+        0,
+        0
+      ]
+    },
+    "pearl": {
+      "kind": "exact",
+      "value": [
+        0,
+        0
+      ]
+    },
+    "piercing": {
+      "kind": "exact",
+      "value": [
+        0,
+        1
+      ]
+    },
+    "potion": {
+      "kind": "exact",
+      "value": [
+        1,
+        0
+      ]
+    },
+    "safe_arrow": {
+      "kind": "exact",
+      "value": [
+        1,
+        1
+      ]
+    },
+    "safe_snowball": {
+      "kind": "exact",
+      "value": [
+        1,
+        0
+      ]
+    },
+    "skull": {
+      "kind": "exact",
+      "value": [
+        0,
+        0
+      ]
+    },
+    "small_fireball": {
+      "kind": "exact",
+      "value": [
+        1,
+        0
+      ]
+    },
+    "snowball": {
+      "kind": "exact",
+      "value": [
+        0,
+        0
+      ]
+    },
+    "spectral": {
+      "kind": "exact",
+      "value": [
+        0,
+        0
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "trident": {
+      "kind": "exact",
+      "value": [
+        0,
+        1
+      ]
+    },
+    "wind": {
+      "kind": "exact",
+      "value": [
+        1,
+        1
+      ]
+    }
+  },
+  "content_sha256": "708d7055fc524d2477c4fcffdae71621c41fad88425f568e924fd4cc304e8173",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-31T21:30:55.092788+00:00",
+  "scenario_id": "mishaps_crystals",
+  "scenario_sha256": "8507393d1ccf09cbd3b6091db4a3494ee270fffe55d59b3cf875d14d2b615ce3",
+  "schema_version": 1
+}

@@ -1,0 +1,52 @@
+{
+  "category": "mishaps",
+  "checks": {
+    "cured": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.villager.none, {b: {c: \"x\"}, foo: 1})"
+      ]
+    },
+    "hoglin": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.zoglin, {b: {c: \"x\"}, foo: 1})"
+      ]
+    },
+    "pig": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.zombified_piglin, {b: {c: \"x\"}, foo: 1})"
+      ]
+    },
+    "slime": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.slime, {b: {c: \"x\"}, foo: 1})"
+      ]
+    },
+    "tadpole": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.frog, {b: {c: \"x\"}, foo: 1})"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "villager": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.witch, {b: {c: \"x\"}, foo: 1})"
+      ]
+    }
+  },
+  "content_sha256": "9cc8edc2650bce08a3605d1046e19c8c0f078b549d5b3c2f51c3e986be18b2a9",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-31T21:30:55.093269+00:00",
+  "scenario_id": "mishaps_data",
+  "scenario_sha256": "308b74511dba956ba20ec1e308cd2a9002cb17045434cf17e91b2a83c59174ee",
+  "schema_version": 1
+}

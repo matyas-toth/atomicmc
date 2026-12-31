@@ -255,6 +255,8 @@ pub enum HitTarget {
     Part(i32, u8),
     /// A boat or a minecart
     Vehicle(i32),
+    /// An end crystal
+    Crystal(i32),
 }
 
 /// What happened to a projectile during one tick.

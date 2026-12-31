@@ -17,7 +17,7 @@ use atomic_world::Dimension;
 
 use super::blast::{Blast, Interaction};
 use super::entity_tick::{tick_projectile, HitBox, HitTarget};
-use super::living::damage_id;
+use super::living::{damage_id, damage_tags};
 use crate::combat::ActiveEffect;
 use crate::mob_ai::{ArrowProjectile, ProjectileKind};
 use crate::tenant::{TenantInner, TenantRuntime};
@@ -195,6 +195,15 @@ impl TenantRuntime {
                 bb: Aabb::of_entity(v.x, v.y, v.z, d.width as f64, d.height as f64),
             });
         }
+        // AbstractWindCharge.canHitEntity: they fly through crystals.
+        if !matches!(a.kind, ProjectileKind::WindCharge | ProjectileKind::BreezeWindCharge) {
+            for e in g.generic_entities.iter() {
+                if e.dimension != a.dimension || e.kind() != "end_crystal" || a.hit_ids.contains(&e.entity_id) {
+                    continue;
+                }
+                out.push(HitBox { target: HitTarget::Crystal(e.entity_id), bb: Aabb::of_entity(e.x, e.y, e.z, 2.0, 2.0) });
+            }
+        }
         if a.dealt {
             out.clear();
         }
@@ -295,6 +304,7 @@ impl TenantRuntime {
         };
         let (target_id, mob_name) = match t {
             HitTarget::Player(p) => (p, "player"),
+            HitTarget::Crystal(c) => (c, "end_crystal"),
             HitTarget::Part(..) => return false,
             HitTarget::Vehicle(v) => (v, ""),
             HitTarget::Mob(m) => match g.mobs.iter().find(|o| o.entity_id == m) {
@@ -329,7 +339,7 @@ impl TenantRuntime {
                 if fire && mob_name != "enderman" {
                     self.ignite(g, t, 100);
                 }
-                let victim = g.subject(target_id);
+                let victim = g.subject(target_id).filter(|_| !matches!(t, HitTarget::Crystal(_)));
                 let hurt = self.hurt_target(g, t, dmg as f32, "arrow", &from);
                 if hurt {
                     let alive = g.players.get(&target_id).map_or_else(|| g.mobs.iter().any(|m| m.entity_id == target_id && m.health > 0.0), |p| !p.vitals.is_dead);
@@ -1053,7 +1063,10 @@ impl TenantRuntime {
     }
 
     fn ignite(&self, g: &mut TenantInner, t: HitTarget, ticks: u16) {
-        let (HitTarget::Player(id) | HitTarget::Mob(id) | HitTarget::Part(id, _) | HitTarget::Vehicle(id)) = t;
+        let id = match t {
+            HitTarget::Player(id) | HitTarget::Mob(id) | HitTarget::Part(id, _) | HitTarget::Vehicle(id) => id,
+            HitTarget::Crystal(_) => return,
+        };
         self.set_alight(g, id, ticks as i32);
     }
 
@@ -1090,7 +1103,7 @@ impl TenantRuntime {
                 let speed = burning.map(|a| a.vx * a.vx + a.vy * a.vy + a.vz * a.vz);
                 let tnt =
                     g.vehicles.iter().any(|o| o.entity_id == v && o.kind == crate::mob_ai::VehicleKind::TntMinecart);
-                let tags = super::living::damage_tags(damage_id(dtype));
+                let tags = damage_tags(damage_id(dtype));
                 if let (true, Some(speed), false) = (tnt, speed, g.harmless_to_things(tags, from.by)) {
                     self.explode_minecart(g, v, speed, from.by, &interner);
                     return true;
@@ -1107,6 +1120,10 @@ impl TenantRuntime {
                     self.sync_mob_motion(g, i);
                 }
                 r.hurt
+            }
+            HitTarget::Crystal(c) => {
+                let interner = self.interner.clone();
+                self.hurt_thing(g, c, damage_tags(damage_id(dtype)), from.by, &interner)
             }
         }
     }
