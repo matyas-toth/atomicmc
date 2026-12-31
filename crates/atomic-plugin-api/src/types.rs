@@ -702,14 +702,78 @@ impl Text {
         out
     }
 
-    /// The form Minecraft reads.
+    /// The form Minecraft reads. A client that finds a single part it cannot read closes the connection, so whatever is
+    /// wrong is put right or left out: parts without any words, colors that are none, links without `https://`.
     pub fn to_json(&self) -> String {
         let mut whole = self.clone();
-        if whole.text.is_none() && whole.translate.is_none() {
-            whole.text = Some(String::new());
-        }
+        whole.put_right();
         serde_json::to_string(&whole).unwrap_or_default()
     }
+
+    fn put_right(&mut self) {
+        if self.text.is_none() && self.translate.is_none() {
+            self.text = Some(String::new());
+        }
+        self.color = self.color.take().and_then(|c| known_color(&c));
+        match &mut self.click_event {
+            Some(ClickEvent::RunCommand { command } | ClickEvent::SuggestCommand { command }) => {
+                command.retain(|c| c != '\u{a7}' && c >= ' ' && c != '\u{7f}');
+            }
+            Some(ClickEvent::OpenUrl { url }) => match readable_url(url) {
+                Some(good) => *url = good,
+                None => self.click_event = None,
+            },
+            Some(ClickEvent::CopyToClipboard { .. }) | None => {}
+        }
+        if let Some(HoverEvent::ShowText { value }) = &mut self.hover_event {
+            value.put_right();
+        }
+        self.with.iter_mut().chain(&mut self.extra).for_each(Text::put_right);
+    }
+}
+
+/// `TextColor.parseColor`: one of the 16 names, or up to six digits behind a `#`.
+fn known_color(color: &str) -> Option<String> {
+    const NAMES: [&str; 16] = [
+        "black", "dark_blue", "dark_green", "dark_aqua", "dark_red", "dark_purple", "gold", "gray", "dark_gray", "blue", "green", "aqua", "red",
+        "light_purple", "yellow", "white",
+    ];
+    let color = color.trim().to_ascii_lowercase();
+    if NAMES.contains(&color.as_str()) {
+        return Some(color);
+    }
+    let digits = color.strip_prefix('#').or(Some(color.as_str()).filter(|c| c.len() == 6))?;
+    ((1..=6).contains(&digits.len()) && digits.bytes().all(|b| b.is_ascii_hexdigit())).then(|| format!("#{digits}"))
+}
+
+/// A link as `java.net.URI` takes it, which is strict about letters. The client only takes `http` and `https`.
+fn readable_url(url: &str) -> Option<String> {
+    let url = url.trim();
+    let secure = url.get(..8).is_some_and(|s| s.eq_ignore_ascii_case("https://"));
+    let (scheme, rest) = match url.split_once("://") {
+        Some((_, rest)) if secure => ("https", rest),
+        Some((scheme, rest)) if scheme.eq_ignore_ascii_case("http") => ("http", rest),
+        Some(_) => return None,
+        None => ("https", url),
+    };
+    let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let (host, path) = rest.split_at(end);
+    let fits = |c: char| c.is_alphanumeric() || matches!(c, '.' | '-' | '_' | ':' | '@');
+    if host.is_empty() || !host.chars().all(fits) {
+        return None;
+    }
+    let mut out = format!("{scheme}://{host}");
+    let mut fragment = false;
+    for (i, c) in path.char_indices() {
+        let escape = c == '%' && path.as_bytes().get(i + 1..i + 3).is_some_and(|h| h.iter().all(u8::is_ascii_hexdigit));
+        let again = c == '#' && std::mem::replace(&mut fragment, true);
+        if escape || !again && (c.is_ascii_alphanumeric() || "/?#-_.!~*'();:@&=+$,".contains(c)) {
+            out.push(c);
+        } else {
+            c.encode_utf8(&mut [0; 4]).bytes().for_each(|b| out += &format!("%{b:02X}"));
+        }
+    }
+    Some(out)
 }
 
 impl From<&str> for Text {
@@ -750,5 +814,35 @@ mod tests {
             r#"{"text":"Hi ","color":"gold","extra":[{"text":"you","bold":true,"click_event":{"action":"run_command","command":"/spawn"}}]}"#
         );
         assert_eq!(text.plain(), "Hi you");
+    }
+
+    #[test]
+    fn text_can_always_be_read() {
+        // What every part of it becomes, however deep it is.
+        let nothing = Text::default();
+        let nested = Text::translate("chat.type.text", [nothing.clone()]).append(Text::new("a").append(nothing.clone())).on_hover(nothing);
+        assert_eq!(
+            nested.to_json(),
+            r#"{"translate":"chat.type.text","with":[{"text":""}],"hover_event":{"action":"show_text","value":{"text":""}},"extra":[{"text":"a","extra":[{"text":""}]}]}"#
+        );
+        for (color, becomes) in [
+            ("gold", Some("gold")), ("Dark_Red", Some("dark_red")), ("#ff8800", Some("#ff8800")), ("ff8800", Some("#ff8800")), ("#F80", Some("#f80")),
+            ("bogus", None), ("", None), ("#", None), ("#ff88001", None), ("#gg0000", None), ("reset", None),
+        ] {
+            assert_eq!(known_color(color).as_deref(), becomes, "{color}");
+        }
+        for (url, becomes) in [
+            ("https://discord.gg/abc", Some("https://discord.gg/abc")),
+            ("HTTP://example.com", Some("http://example.com")),
+            ("discord.gg/abc", Some("https://discord.gg/abc")),
+            ("https://a.b/c d?e[]=1&f=%20%zz#g#h", Some("https://a.b/c%20d?e%5B%5D=1&f=%20%25zz#g%23h")),
+            ("https://a.b/ä", Some("https://a.b/%C3%A4")),
+            ("localhost:8080/x", Some("https://localhost:8080/x")),
+            ("ftp://a.b/c", None), ("https://", None), ("", None), ("two words", None), ("file:///C:/x", None),
+        ] {
+            assert_eq!(readable_url(url).as_deref(), becomes, "{url}");
+        }
+        assert!(Text::new("x").on_click_run("/say \u{a7}ahi\n").to_json().contains(r#""command":"/say ahi""#));
+        assert!(!Text::new("x").on_click_open("ftp://a.b").to_json().contains("click_event"));
     }
 }

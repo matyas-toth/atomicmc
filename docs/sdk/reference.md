@@ -515,6 +515,8 @@ player.tell(
 
 Color codes such as `&a` or `§a` are not read. Use `.green()`.
 
+Minecraft closes the connection when it gets text it cannot read, so the server puts right what it can and leaves out the rest: a color it does not know, and a link that is neither `http` nor `https`. A link without either gets `https://`.
+
 ## 9. Items
 
 ```rust,handler

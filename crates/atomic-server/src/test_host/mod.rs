@@ -218,7 +218,10 @@ impl Server {
         // Clients of tests connect without a proxy.
         loaded.velocity = None;
         let online_mode = loaded.online_mode;
-        let layout = loaded.open(&root, crate::layout::Adjust::nothing()).map_err(text)?;
+        // Tests decide when there is a tick, and nobody could join in between.
+        let adjust = crate::layout::Adjust { server: Box::new(|loaded| loaded.joins.max_per_tick = 0), ..crate::layout::Adjust::nothing() };
+        adjust.apply(&mut loaded);
+        let layout = loaded.open(&root, adjust).map_err(text)?;
         layout.plugins.start_trace();
         let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().map_err(|e| e.to_string())?;
         let config = HypervisorConfig {

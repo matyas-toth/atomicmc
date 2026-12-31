@@ -4,9 +4,9 @@ Every change to the plugin SDK is written down here, with what plugins have to d
 
 | Version | ABI | Servers | Reference at that version | Schema |
 | --- | --- | --- | --- | --- |
-| 1.9 | 1 | after 1.21.8-303 | [reference](reference.md) | [1.9.json](schema/1.9.json) |
-| 1.8 | 1 | after 1.21.8-287 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-303/docs/sdk/reference.md) | [1.8.json](schema/1.8.json) |
-| 1.7 | 1 | after 1.21.8-284 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-287/docs/sdk/reference.md) | [1.7.json](schema/1.7.json) |
+| 1.9 | 1 | after 1.21.8-305 | [reference](reference.md) | [1.9.json](schema/1.9.json) |
+| 1.8 | 1 | after 1.21.8-291 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-305/docs/sdk/reference.md) | [1.8.json](schema/1.8.json) |
+| 1.7 | 1 | after 1.21.8-284 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-291/docs/sdk/reference.md) | [1.7.json](schema/1.7.json) |
 | 1.6 | 1 | after 1.21.8-242 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-284/docs/sdk/reference.md) | [1.6.json](schema/1.6.json) |
 | 1.5 | 1 | after 1.21.8-205 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-242/docs/sdk/reference.md) | [1.5.json](schema/1.5.json) |
 | 1.4 | 1 | after 1.21.8-195 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-205/docs/sdk/reference.md) | [1.4.json](schema/1.4.json) |
@@ -24,6 +24,10 @@ Plugins built with an older version work as before.
 - **New:** the event `ImpossibleMove`, before a player or what they steer moves in a way that the game does not allow. `Impossible` says what is wrong with it. The server only looks for it while a plugin listens.
 
 A `match` on `EventKind` or `Event` of `atomic_sdk::api` without `_` needs a line for the new event when you build a plugin anew.
+
+### Servers with 1.9
+
+- **After 1.21.8-318:** text the game cannot read does not end the connection of whoever gets it any more. Such were a `Text::default()` inside another text, which the prefix of a rank without one is, a color that is none, and a link without `https://`. The server puts it right. For the names of items and other text your plugin writes as JSON itself, this comes with a new build of your plugin.
 
 ## 1.8
 

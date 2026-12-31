@@ -143,6 +143,16 @@ fn a_whole_match_from_the_lobby_and_back() {
     bob.expect("Waiting for players 1/2");
     assert!(bob.figure("The Bridge Solo").lines.iter().any(|l| l.contains("1 waiting, 0 playing")));
 
+    // Everybody can chat, with a rank and without one.
+    bob.chat("hello");
+    alice.expect("[1✫] Bob: hello");
+    for line in ["rank create vip", "rank prefix set vip \"&6[VIP] \"", "rank grant Bob vip"] {
+        server.console(line);
+    }
+    bob.chat("hello");
+    alice.expect("[1✫] [VIP] Bob: hello");
+    server.console("rank revoke Bob vip");
+
     let (red, blue) = begin(&server, alice, bob);
     let at = red.instance();
     assert_eq!(red.state().gamemode, GameMode::Survival);

@@ -52,3 +52,5 @@ chat_format = "<{PREFIX}{NAME}{SUFFIX}> {MESSAGE}"
 ```
 
 With exactly this line, messages are real chat messages for the client, which can hide those of single players under **Social Interactions**. With any other format they are lines of the server, and players cannot hide each other.
+
+With `online_mode = false`, Minecraft greets everybody who joins with "Chat messages can't be verified" if this is the format, because nobody's messages are signed. With any other format the server tells it that there is nothing to verify, and the note does not appear. This is only about the note: nobody can check who wrote something in either case.

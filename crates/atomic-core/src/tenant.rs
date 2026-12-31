@@ -239,6 +239,8 @@ pub struct ConnectedPlayer {
     pub shoved: Option<[f64; 3]>,
     /// A plugin keeps them where they are.
     pub rooted: bool,
+    /// The client takes no messages from players, see [`LoginInfo::secure_chat`].
+    pub secure_chat: bool,
     /// `Entity.hurtMarked`
     pub hurt_marked: bool,
     /// The speed others were last told.
@@ -1290,6 +1292,7 @@ impl TenantRuntime {
                 pushed: [0.0; 2],
                 shoved: None,
                 rooted: false,
+                secure_chat: false,
                 hurt_marked: false,
                 told_speed: [0.0; 3],
                 bars: Vec::new(),
@@ -1366,6 +1369,7 @@ impl TenantRuntime {
             respawn_screen: !g.rules(dim).get_bool(rule::DO_IMMEDIATE_RESPAWN),
             limited_crafting: g.rules(dim).get_bool(rule::DO_LIMITED_CRAFTING),
             more_dimensions: g.dimensions().skip(3).map(Dimension::registry_name).collect(),
+            secure_chat: self.chat_is_its_own(g),
         };
         let mut out = vec![
             encode_login_play(&login, &spawn_info(g, dim, p.gamemode, p.prev_gamemode, p.last_death, 0), comp),
@@ -1398,6 +1402,7 @@ impl TenantRuntime {
         }
         if let Some(p) = g.players.get_mut(&eid) {
             crate::vanilla::player_sync::mark_sent(p);
+            p.secure_chat = login.secure_chat;
             p.vitals.health_changed();
         }
         out
@@ -2602,6 +2607,11 @@ impl TenantRuntime {
         }
         let name = guard.players.get(&entity_id).and_then(|p| self.decorated_name(p)).unwrap_or(Text::lit(username));
         for p in guard.players.values_mut().filter(|p| p.client.chat == 0) {
+            if p.secure_chat {
+                // The format is that of vanilla since they came. It looks the same, but comes from the server.
+                let _ = p.tx.try_send(encode_disguised_chat(&Text::lit(msg), 0, &name, self.compression));
+                continue;
+            }
             let _ = p.tx.try_send(encode_player_chat(p.chat_index, uuid, msg, (sent, salt), 0, &name, self.compression));
             p.chat_index += 1;
         }

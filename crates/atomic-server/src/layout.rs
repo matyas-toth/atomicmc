@@ -3,6 +3,7 @@ use crate::velocity;
 use atomic_core::disk::Disk;
 use atomic_core::features::Features;
 use atomic_core::instances::{self, Made, TEMPLATES};
+use atomic_core::joins::Limits;
 use atomic_core::layout::{self, Commanded, CommandSettings, Configured, Edited, Instance, Layout, Routing, Service, Structure};
 use atomic_core::looks::{DEFAULT_CHAT, Format};
 use atomic_core::panel::TenantSettings;
@@ -247,6 +248,7 @@ struct Standalone {
     scripts: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     velocity: Option<velocity::Settings>,
+    joins: Limits,
     logs: crate::log::Settings,
     gameplay: Gameplay,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
@@ -263,6 +265,7 @@ impl Default for Standalone {
             plugins_off: Vec::new(),
             scripts: Vec::new(),
             velocity: None,
+            joins: Limits::default(),
             logs: Default::default(),
             gameplay: Gameplay::default(),
             plugin: PluginTables::new(),
@@ -292,6 +295,8 @@ struct Network {
     scripts: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     velocity: Option<velocity::Settings>,
+    #[serde(default)]
+    joins: Limits,
     #[serde(default)]
     logs: crate::log::Settings,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -360,6 +365,7 @@ pub struct Loaded {
     pub metrics_bind: SocketAddrV4,
     pub online_mode: bool,
     pub velocity: Option<velocity::Settings>,
+    pub joins: Limits,
     pub logs: crate::log::Settings,
     missing: Missing,
     /// Ids of Instances that ended with the last run of the server.
@@ -428,10 +434,10 @@ impl Loaded {
         let now = self.at_start();
         let restart = started.iter().zip(&now).filter(|(old, new)| old != new);
         let restart = restart.map(|((name, old), (_, new))| format!("{name} {old} → {new}")).collect();
-        let Self { network, entry_service, motd, services, plugins, lists, operators, missing, .. } = self;
+        let Self { network, entry_service, motd, joins, services, plugins, lists, operators, missing, .. } = self;
         Configured {
             network,
-            structure: Structure { entry_service, motd, services },
+            structure: Structure { entry_service, motd, joins, services },
             plugins,
             lists,
             restart,
@@ -473,7 +479,7 @@ impl Loaded {
             adjust.apply(&mut loaded);
             Ok(loaded.configured(again.clone(), &started))
         });
-        let structure = Structure { entry_service: self.entry_service, motd: self.motd, services: self.services };
+        let structure = Structure { entry_service: self.entry_service, motd: self.motd, joins: self.joins, services: self.services };
         let plugins = PluginHost::new(&root.join("state"), disk);
         let mut layout = Layout::new(self.network, root.to_owned(), structure, store_settings, permissions, plugins, Some(source));
         (layout.open_instance, layout.ended) = (Some(open), self.ended);
@@ -763,6 +769,7 @@ fn load_standalone(root: &Path, server: &Path, files: &Edited) -> Result<Loaded>
         metrics_bind: config.metrics_bind,
         online_mode: config.online_mode,
         velocity: config.velocity,
+        joins: config.joins,
         logs: config.logs,
         missing: Missing { folders, ..Missing::default() },
         ended: Vec::new(),
@@ -963,6 +970,7 @@ fn load_network(root: &Path, config: Network, files: &Edited) -> Result<Loaded> 
         metrics_bind: config.metrics_bind,
         online_mode: config.online_mode,
         velocity: config.velocity,
+        joins: config.joins,
         logs: config.logs,
         missing,
         ended: Vec::new(),
@@ -1073,6 +1081,7 @@ pub fn upgrade(root: &Path, preview: bool) -> Result<()> {
         plugins: Vec::new(),
         plugins_off: Vec::new(),
         scripts: Vec::new(),
+        joins: config.joins,
         logs: config.logs,
         plugin: PluginTables::new(),
     };

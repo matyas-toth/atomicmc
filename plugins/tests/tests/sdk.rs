@@ -126,6 +126,14 @@ fn events_come_before_and_after() {
     alice.chat("own words");
     let heard: Vec<_> = bob.messages().into_iter().map(|m| m.text).collect();
     assert_eq!(heard, ["* words *"]);
+    // Clients never get text they cannot read, whatever a plugin says.
+    alice.messages();
+    alice.chat("odd");
+    server.tick(2);
+    let heard: Vec<_> = alice.messages().into_iter().filter(|m| m.text == "odd text with links").map(|m| m.kind).collect();
+    assert_eq!(heard.len(), 4, "{heard:?}");
+    assert_eq!(alice.state().sidebar.unwrap().title, "odd text with links");
+    bob.expect("Alice: odd");
 
     let ground = alice.state().position.block().offset(0, -1, 0);
     alice.break_block(ground);

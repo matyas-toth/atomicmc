@@ -89,9 +89,55 @@ impl Shared {
     }
 }
 
-fn text(r: &mut PacketReader) -> Option<String> {
+fn text(shared: &Shared, r: &mut PacketReader) -> Option<String> {
     let kind = r.read_u8().ok()?;
-    Some(plain(&read_payload(kind, r)?))
+    let tag = read_payload(kind, r)?;
+    if let Err(why) = readable(&tag) {
+        // The game closes the connection as well.
+        say(shared, "kick", Some(format!("The game cannot read {why} in {}", atomic_core::vanilla::nbt::to_snbt(&tag))));
+        let _ = shared.out.lock().expect("no panics").shutdown(std::net::Shutdown::Both);
+        return None;
+    }
+    Some(plain(&tag))
+}
+
+/// Whether the codecs of the game would take a component.
+fn readable(t: &Tag) -> Result<(), String> {
+    let c = match t {
+        Tag::Compound(c) => c,
+        Tag::List(l) if l.is_empty() => return Err("an empty list".into()),
+        Tag::List(l) => return l.iter().try_for_each(readable),
+        // A bare word or, among the arguments of a translation, a number.
+        _ => return Ok(()),
+    };
+    // Lists of different things wrap the plain ones into a compound without a name.
+    if !["text", "translate", "keybind", "score", "selector", "nbt", ""].iter().any(|k| c.get(k).is_some()) {
+        return Err(format!("the part {}", atomic_core::vanilla::nbt::to_snbt(t)));
+    }
+    if let Some(color) = c.get("color").and_then(Tag::as_str) {
+        let digits = color.strip_prefix('#');
+        let hex = digits.is_some_and(|d| (1..=6).contains(&d.len()) && d.bytes().all(|b| b.is_ascii_hexdigit()));
+        const NAMES: &str = " black dark_blue dark_green dark_aqua dark_red dark_purple gold gray dark_gray blue green aqua red light_purple yellow white ";
+        if !hex && !NAMES.contains(&format!(" {color} ")) {
+            return Err(format!("the color {color:?}"));
+        }
+    }
+    if let Some(Tag::Compound(click)) = c.get("click_event") {
+        let part = |k: &str| click.get(k).and_then(Tag::as_str);
+        if let Some(command) = part("command").filter(|s| s.chars().any(|c| c == '\u{a7}' || c < ' ' || c == '\u{7f}')) {
+            return Err(format!("the command {command:?}"));
+        }
+        let bad = |u: &&str| !(u.starts_with("https://") || u.starts_with("http://")) || u.contains([' ', '"', '<', '>', '[', ']', '{', '}', '|', '\\', '^', '`']);
+        if let Some(url) = part("url").filter(bad) {
+            return Err(format!("the link {url:?}"));
+        }
+    }
+    if let Some(Tag::Compound(hover)) = c.get("hover_event") {
+        if let Some(value) = hover.get("value").filter(|_| hover.get("action").and_then(Tag::as_str) == Some("show_text")) {
+            readable(value)?;
+        }
+    }
+    ["extra", "with"].iter().filter_map(|k| c.get(k)).try_for_each(readable)
 }
 
 /// The words of a component. What the game would translate appears as `key(arguments)`.
@@ -404,7 +450,7 @@ fn configuration(shared: &Shared, id: i32, r: &mut PacketReader, stage: &mut Sta
             *stage = Stage::Play;
         }
         config_cb::DISCONNECT => {
-            say(shared, "kick", text(r));
+            say(shared, "kick", text(shared, r));
             return None;
         }
         _ => {}
@@ -453,7 +499,7 @@ fn play(shared: &Shared, id: i32, r: &mut PacketReader, stage: &mut Stage) -> Op
                     33 => (0..3).try_for_each(|_| r.read_f32().ok().map(drop))?,
                     34 => (0..4).try_for_each(|_| r.read_f32().ok().map(drop))?,
                     5 => {
-                        let text = text(r)?;
+                        let text = text(shared, r)?;
                         if index == 23 {
                             seen().texts.insert(id, text);
                         }
@@ -498,7 +544,7 @@ fn play(shared: &Shared, id: i32, r: &mut PacketReader, stage: &mut Stage) -> Op
         play_cb::CHUNK_BATCH_FINISHED => shared.send(play_sb::CHUNK_BATCH_RECEIVED, |w| w.write_f32(64.0)),
         play_cb::PONG_RESPONSE => seen().pong = r.read_i64().ok()?,
         play_cb::SYSTEM_CHAT => {
-            let text = text(r);
+            let text = text(shared, r);
             say(shared, if r.read_bool().unwrap_or(false) { "action_bar" } else { "chat" }, text);
         }
         play_cb::PLAYER_CHAT => {
@@ -513,19 +559,36 @@ fn play(shared: &Shared, id: i32, r: &mut PacketReader, stage: &mut Stage) -> Op
             r.read_bool().ok()?;
             r.read_varint().ok()?;
             r.read_varint().ok()?;
-            let name = text(r).unwrap_or_default();
+            let name = text(shared, r).unwrap_or_default();
             say(shared, "chat", Some(format!("<{name}> {message}")));
         }
-        play_cb::SET_TITLE_TEXT => say(shared, "title", text(r)),
-        play_cb::SET_SUBTITLE_TEXT => say(shared, "subtitle", text(r)),
+        play_cb::DISGUISED_CHAT => {
+            let message = text(shared, r)?;
+            r.read_varint().ok()?;
+            let name = text(shared, r)?;
+            say(shared, "chat", Some(format!("<{name}> {message}")));
+        }
+        play_cb::TAB_LIST => {
+            text(shared, r)?;
+            text(shared, r)?;
+        }
+        play_cb::BOSS_EVENT => {
+            r.read_uuid().ok()?;
+            // Only a new bar and a new name have a text.
+            if matches!(r.read_varint().ok()?, 0 | 3) {
+                text(shared, r)?;
+            }
+        }
+        play_cb::SET_TITLE_TEXT => say(shared, "title", text(shared, r)),
+        play_cb::SET_SUBTITLE_TEXT => say(shared, "subtitle", text(shared, r)),
         play_cb::DISCONNECT => {
-            say(shared, "kick", text(r));
+            say(shared, "kick", text(shared, r));
             return None;
         }
         play_cb::OPEN_SCREEN => {
             let id = r.read_varint().ok()?;
             r.read_varint().ok()?;
-            seen().window = Some((id, text(r).unwrap_or_default()));
+            seen().window = Some((id, text(shared, r).unwrap_or_default()));
         }
         play_cb::CONTAINER_CLOSE => seen().window = None,
         play_cb::COMMANDS => {
@@ -540,7 +603,7 @@ fn play(shared: &Shared, id: i32, r: &mut PacketReader, stage: &mut Stage) -> Op
             for _ in 0..r.read_varint().ok()? {
                 list.push(r.read_str(32767).ok()?);
                 if r.read_bool().ok()? {
-                    text(r)?;
+                    text(shared, r)?;
                 }
             }
             seen().suggestions.insert(id, list);
@@ -548,7 +611,7 @@ fn play(shared: &Shared, id: i32, r: &mut PacketReader, stage: &mut Stage) -> Op
         play_cb::SET_OBJECTIVE => {
             let name = r.read_str(32767).ok()?;
             let method = r.read_u8().ok()?;
-            let title = if method == 1 { None } else { text(r) };
+            let title = if method == 1 { None } else { text(shared, r) };
             let mut seen = seen();
             match title {
                 None => drop(seen.objectives.remove(&name)),
@@ -565,7 +628,7 @@ fn play(shared: &Shared, id: i32, r: &mut PacketReader, stage: &mut Stage) -> Op
         play_cb::SET_SCORE => {
             let (who, name) = (r.read_str(32767).ok()?, r.read_str(32767).ok()?);
             let value = r.read_varint().ok()?;
-            let shown = if r.read_bool().ok()? { text(r) } else { None };
+            let shown = if r.read_bool().ok()? { text(shared, r) } else { None };
             seen().objectives.entry(name).or_default().scores.insert(who, (value, shown));
         }
         play_cb::RESET_SCORE => {

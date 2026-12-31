@@ -212,6 +212,14 @@ impl TenantRuntime {
         Some(format.fill(&self.facts(g, p, message)?))
     }
 
+    /// Whether everything that is said comes from the server, and nobody expects signatures. Without online mode there are
+    /// none, and clients greet everybody with a warning about that. They do not if the server says that it takes care of
+    /// signatures, but then they refuse messages of players. So this is only for where there are no such messages.
+    pub(crate) fn chat_is_its_own(&self, g: &TenantInner) -> bool {
+        let own = |home: &crate::tenant::Home| home.instance().chat_format.source() != VANILLA_CHAT;
+        !g.settings.online_mode && self.home.as_deref().is_some_and(own)
+    }
+
     /// A line of the chat in the format of the Instance. `None` when it is to look like in vanilla.
     pub(crate) fn chat_line(&self, g: &TenantInner, p: &ConnectedPlayer, message: &str) -> Option<atomic_protocol::text::Text> {
         let instance = self.home.as_ref()?.instance();

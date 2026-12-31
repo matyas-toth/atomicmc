@@ -291,6 +291,8 @@ pub struct LoginInfo {
     pub limited_crafting: bool,
     /// Names of dimensions beside those of vanilla.
     pub more_dimensions: Vec<&'static str>,
+    /// `enforcesSecureChat`: the client does not warn of messages without a signature, and takes none from players.
+    pub secure_chat: bool,
 }
 
 pub fn encode_login_play(l: &LoginInfo, spawn: &SpawnInfo, compression: Option<usize>) -> Bytes {
@@ -307,7 +309,7 @@ pub fn encode_login_play(l: &LoginInfo, spawn: &SpawnInfo, compression: Option<u
         w.write_bool(l.respawn_screen);
         w.write_bool(l.limited_crafting);
         spawn.write(w);
-        w.write_bool(false); // enforces_secure_chat
+        w.write_bool(l.secure_chat);
     })
 }
 

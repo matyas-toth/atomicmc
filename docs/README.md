@@ -16,6 +16,7 @@
 - [Running plugins](plugins.md)
 - [Changing a server while it runs](reload.md): `network reload`
 - [How the Network is doing](stats.md): `network stats` with TPS, MSPT, pings and load
+- [How fast players can join](joins.md): limits against a rush of bots, and how to switch them off
 - [The log](logs.md): where it is, one for each Instance, and how much of it stays
 - [Folders and configuration files](../server_architecture.md#running-phase-1)
 

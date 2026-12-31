@@ -23,7 +23,7 @@ use serde::Deserialize;
 use std::collections::hash_map::Entry;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio::sync::{oneshot, watch};
@@ -232,6 +232,30 @@ async fn turn_away(stream: &mut TcpStream, cipher: &mut Option<Aes128Cfb8Pair>, 
     let _ = tokio::time::timeout(REPLACED_GRACE, rest).await;
 }
 
+/// Wait until there is room for one more player. What the client says meanwhile is kept for later. If it hangs up, there is
+/// nobody to answer, and its place goes to the next one.
+async fn wait_for_place(
+    stream: &mut TcpStream,
+    cipher: &mut Option<Aes128Cfb8Pair>,
+    read_buf: &mut BytesMut,
+    hv: &Hypervisor,
+) -> Result<(), Option<&'static str>> {
+    /// Far more than a client says before it is asked.
+    const MOST_UNREAD: usize = 64 * 1024;
+    let mut place = std::pin::pin!(hv.joins.place(hv.join_limits()));
+    loop {
+        tokio::select! {
+            biased;
+            there_is = &mut place => return there_is.then_some(()).ok_or(Some("Too many players are joining right now. Try again in a moment")),
+            read = read_decrypted(stream, cipher, read_buf), if read_buf.len() < MOST_UNREAD => {
+                if !matches!(read, Ok(1..)) {
+                    return Err(None);
+                }
+            }
+        }
+    }
+}
+
 async fn send_configuration_assets(
     stream: &mut TcpStream,
     cipher: &mut Option<Aes128Cfb8Pair>,
@@ -434,6 +458,18 @@ async fn serve_connection(mut stream: TcpStream, hv: Arc<Hypervisor>, session: &
                         username = login.username;
                         player_uuid = login.uuid;
 
+                        // Asking for the list of servers is no login, so nobody waits because of it.
+                        let too_soon = client_info.address.and_then(|ip| hv.joins.log_in(ip, hv.join_limits(), Instant::now()).err());
+                        if let Some(seconds) = too_soon {
+                            debug!("{username:?} was refused, because the last login from the same address was a moment ago");
+                            let why = format!(
+                                "Somebody joined from your connection a moment ago. Try again in {seconds} second{}",
+                                if seconds == 1 { "" } else { "s" }
+                            );
+                            let _ = write_encrypted(&mut stream, &mut cipher, &encode_login_disconnect(&why, None)).await;
+                            return;
+                        }
+
                         if hv.config.velocity.is_some() {
                             // An id nobody can guess, so that no answer can be ready before the question.
                             let id = rand::thread_rng().next_u32() as i32;
@@ -579,6 +615,13 @@ async fn serve_connection(mut stream: TcpStream, hv: Arc<Hypervisor>, session: &
                     }
                     login_sb::LOGIN_ACKNOWLEDGED => {
                         if !login_complete {
+                            return;
+                        }
+                        if let Err(why) = wait_for_place(&mut stream, &mut cipher, &mut read_buf, &hv).await {
+                            if let Some(why) = why {
+                                let comp = if compression_enabled { comp_cfg } else { None };
+                                turn_away(&mut stream, &mut cipher, why, comp).await;
+                            }
                             return;
                         }
                         if hv.layout.is_some() {

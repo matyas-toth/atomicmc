@@ -232,6 +232,14 @@ fn setup(app: &mut App) -> Result<()> {
         } else if let Some(own) = e.message.strip_prefix("own ").map(String::from) {
             e.hidden = true;
             server::broadcast(format!("* {own} *"));
+        } else if e.message == "odd" {
+            // Everything the game cannot read. One of these is enough to end the connection of whoever gets it.
+            let odd = || Text::new("odd").append(Text::default()).append(Text::new(" text").color("bogus").on_hover(Text::default()));
+            let odd = || odd().append(Text::new(" with links").on_click_open("example.com/a b")).append(Text::new("").on_click_run("/say \u{a7}a"));
+            server::broadcast(odd());
+            e.player.title(odd(), odd());
+            e.player.action_bar(odd());
+            e.player.sidebar(odd(), [odd(), Text::default()]);
         }
     });
     app.before::<PlayerCommand>(|e| {
