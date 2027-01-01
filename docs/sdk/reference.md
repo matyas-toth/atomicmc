@@ -744,7 +744,7 @@ spawn(async move {
 
 ### Generating terrain ahead
 
-Since 1.10. New land takes a moment to generate when players get there first. A plugin can have it made before, as [chunky](../../plugins/chunky/src/lib.rs) does for whole worlds:
+Since 1.10. New land takes a moment to generate when players get there first. A plugin can have it made before, as [pregen](../../plugins/pregen/src/lib.rs) does for whole worlds:
 
 ```rust,handler
 let space = player.info()?.position.space();
@@ -761,7 +761,7 @@ spawn(async move {
 - At most 1024 chunks in one call. A few calls of 64 under way at a time keep the server as busy as it can be, and squares of 8 by 8 chunks that begin at a multiple of 8 are stored best.
 - The server uses all processors but one for it, at a low priority, and begins no new chunks while players wait for theirs.
 - It changes nothing in the game: no event is fired, nothing is loaded, and the blocks are the same that players would have got.
-- The terrain stays on the disk until somebody deletes it, about 5 KB a chunk in the Overworld. [Running plugins](../plugins.md#chunky) tells where.
+- The terrain stays on the disk until somebody deletes it, about 5 KB a chunk in the Overworld. [Running plugins](../plugins.md#pregen) tells where.
 - The Instance does not fall asleep while it waits for such a call.
 - It fails for a flat Overworld, which has nothing to generate, beyond 1,875,000 chunks from the middle, and when less than 1 GiB is free on the disk. Without any chunks, `generate(vec![])` only tells whether it is possible.
 

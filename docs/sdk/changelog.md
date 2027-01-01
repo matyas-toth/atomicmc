@@ -22,7 +22,7 @@ When a new version comes out, its row links to the reference at the tag of the l
 
 Plugins built with an older version work as before.
 
-- **New:** `dimension.generate(chunks)` makes terrain before anybody is there and keeps it on the disk. [Generating terrain ahead](reference.md#generating-terrain-ahead) explains it, and the plugin [chunky](../plugins.md#chunky) uses it.
+- **New:** `dimension.generate(chunks)` makes terrain before anybody is there and keeps it on the disk. [Generating terrain ahead](reference.md#generating-terrain-ahead) explains it, and the plugin [pregen](../plugins.md#pregen) uses it.
 
 ## 1.9
 

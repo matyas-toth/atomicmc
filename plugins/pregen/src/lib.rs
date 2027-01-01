@@ -1,5 +1,5 @@
-//! `/chunky`: generates the world before anybody gets there, so that nobody has to wait for new land. The commands are
-//! those people know from the plugin of this name for Paper and Fabric.
+//! `/pregen`: generates the world before anybody gets there, so that nobody has to wait for new land. The commands are
+//! much like those of Chunky, which people know from Paper and Fabric.
 
 mod area;
 
@@ -22,7 +22,7 @@ const SAVE_EVERY: u64 = 5_000;
 /// The speed is that of the last minute.
 const SPEED_OVER: u64 = 60_000;
 
-/// `[plugin.chunky.config]` in the configuration of the server.
+/// `[plugin.pregen.config]` in the configuration of the server.
 #[derive(Deserialize)]
 #[serde(default, deny_unknown_fields)]
 struct Config {
@@ -160,11 +160,11 @@ fn describe(area: &Area) -> String {
 }
 
 fn say(text: impl Into<Text>) -> Text {
-    Text::new("chunky").gold().append(Text::new(" › ").dark_gray()).append(Text::new("").white().append(text))
+    Text::new("pregen").gold().append(Text::new(" › ").dark_gray()).append(Text::new("").white().append(text))
 }
 
 /// Everything this copy knows.
-struct Chunky {
+struct Pregen {
     config: Config,
     /// Of this Instance in the storage, which a plugin of the Network has for all of them.
     prefix: String,
@@ -173,7 +173,7 @@ struct Chunky {
     selections: RefCell<BTreeMap<PlayerId, Selection>>,
 }
 
-impl Chunky {
+impl Pregen {
     fn selection(&self, player: &Player) -> Result<Selection> {
         if let Some(s) = self.selections.borrow().get(&player.id) {
             return Ok(*s);
@@ -235,8 +235,8 @@ impl Chunky {
             r.turn
         };
         self.save(&key);
-        let chunky = self.clone();
-        spawn(async move { chunky.work(key, turn).await });
+        let pregen = self.clone();
+        spawn(async move { pregen.work(key, turn).await });
     }
 
     /// Generate one part after the other. After a pause or a restart it goes on behind the last part that was done;
@@ -335,8 +335,8 @@ impl Chunky {
     async fn start(self: &Rc<Self>, cx: &CommandContext, s: Selection) -> Result<()> {
         let key = name(s.space);
         let taken = |all: &BTreeMap<String, Running>| match all.get(&key) {
-            Some(r) if r.task.paused => fail(format!("{key} is paused. Use /chunky continue {key}, or /chunky cancel {key} first")),
-            Some(_) => fail(format!("{key} is being generated already. /chunky progress tells how far it is")),
+            Some(r) if r.task.paused => fail(format!("{key} is paused. Use /pregen continue {key}, or /pregen cancel {key} first")),
+            Some(_) => fail(format!("{key} is being generated already. /pregen progress tells how far it is")),
             None => Ok(()),
         };
         taken(&self.running.borrow())?;
@@ -391,8 +391,8 @@ impl Chunky {
 
     /// One of the tasks there are. Its world may be gone.
     fn task_arg(self: &Rc<Self>) -> arg::Optional<arg::Custom<String>> {
-        let chunky = self.clone();
-        let all = move |_: &Player| Ok(chunky.running.borrow().keys().cloned().collect());
+        let pregen = self.clone();
+        let all = move |_: &Player| Ok(pregen.running.borrow().keys().cloned().collect());
         arg::choice_by("task", all, String::clone).optional()
     }
 
@@ -418,23 +418,23 @@ fn shape_of(text: &str) -> Shape {
 }
 
 fn setup(app: &mut App) -> Result<()> {
-    app.permission("chunky.use", "Generate the world ahead of the players", Access::Granted);
+    app.permission("pregen.use", "Generate the world ahead of the players", Access::Granted);
     let prefix = format!("task/{}/{}/", app.instance().service, app.instance().instance);
-    let chunky = Rc::new(Chunky { config: app.config()?, prefix, running: RefCell::default(), selections: RefCell::default() });
+    let pregen = Rc::new(Pregen { config: app.config()?, prefix, running: RefCell::default(), selections: RefCell::default() });
     if !app.in_background() {
         // What was under way when the server stopped goes on.
-        for (key, task) in storage::all::<Task>(&chunky.prefix)? {
-            let key = key[chunky.prefix.len()..].to_string();
+        for (key, task) in storage::all::<Task>(&pregen.prefix)? {
+            let key = key[pregen.prefix.len()..].to_string();
             let goes_on = !task.paused;
-            chunky.running.borrow_mut().insert(key.clone(), Running::new(task));
+            pregen.running.borrow_mut().insert(key.clone(), Running::new(task));
             if goes_on {
                 info!("{key} goes on");
-                chunky.launch(key);
+                pregen.launch(key);
             }
         }
     }
     app.on_stop({
-        let c = chunky.clone();
+        let c = pregen.clone();
         move || {
             let keys: Vec<String> = c.running.borrow().keys().cloned().collect();
             keys.iter().for_each(|key| c.save(key));
@@ -457,23 +457,23 @@ fn setup(app: &mut App) -> Result<()> {
             ("progress", "how far it is"),
             ("pause|continue|cancel [world]", "all of them without a world"),
         ] {
-            let line = Text::new(format!("/chunky {command}")).yellow();
+            let line = Text::new(format!("/pregen {command}")).yellow();
             let typed = command.split(' ').next().filter(|c| !c.contains('|')).unwrap_or("");
-            let line = line.on_click_suggest(format!("/chunky {typed}"));
+            let line = line.on_click_suggest(format!("/pregen {typed}"));
             cx.reply(if what.is_empty() { line } else { line.append(Text::new(format!("  {what}")).gray()) });
         }
     };
-    let c = &chunky;
-    app.command("chunky").about("Generate the world ahead of the players").permission("chunky.use").alone(help).group(|chunky| {
+    let c = &pregen;
+    app.command("pregen").about("Generate the world ahead of the players").permission("pregen.use").alone(help).group(|pregen| {
         let on = c.clone();
-        chunky.command("world").about("Pick the world").arg(world_arg().optional()).run(move |cx, (space,)| {
+        pregen.command("world").about("Pick the world").arg(world_arg().optional()).run(move |cx, (space,)| {
             let here = cx.player.info()?.position.space();
             on.select(cx, |s| s.space = space.unwrap_or(here))
         });
         let on = c.clone();
-        chunky.command("shape").about("Pick the shape").arg(shape()).run(move |cx, (shape,)| on.select(cx, |s| s.area.shape = shape_of(&shape)));
+        pregen.command("shape").about("Pick the shape").arg(shape()).run(move |cx, (shape,)| on.select(cx, |s| s.area.shape = shape_of(&shape)));
         let on = c.clone();
-        chunky
+        pregen
             .command("center")
             .about("Pick the middle")
             .arg(coordinate("x").optional())
@@ -490,17 +490,17 @@ fn setup(app: &mut App) -> Result<()> {
                 on.select(cx, |s| (s.area.x, s.area.z) = (x, z))
             });
         let on = c.clone();
-        chunky.command("spawn").about("The spawn of the world is the middle").run(move |cx, ()| {
+        pregen.command("spawn").about("The spawn of the world is the middle").run(move |cx, ()| {
             let world = on.selection(&cx.player)?.space.world;
             let at = worlds::get(world.name())?.spawn.block();
             on.select(cx, |s| (s.area.x, s.area.z) = (at.x, at.z))
         });
         let on = c.clone();
-        chunky.command("radius").about("Pick how far it goes").arg(radius()).run(move |cx, (radius,)| on.select(cx, |s| s.area.radius = radius as i32));
+        pregen.command("radius").about("Pick how far it goes").arg(radius()).run(move |cx, (radius,)| on.select(cx, |s| s.area.radius = radius as i32));
         let on = c.clone();
-        chunky.command("selection").about("What you picked").run(move |cx, ()| on.select(cx, |_| {}));
+        pregen.command("selection").about("What you picked").run(move |cx, ()| on.select(cx, |_| {}));
         let on = c.clone();
-        chunky
+        pregen
             .command("start")
             .about("Generate what you picked, or what you type")
             .arg(world_arg().optional())
@@ -524,7 +524,7 @@ fn setup(app: &mut App) -> Result<()> {
                 }
             });
         let on = c.clone();
-        chunky.command("progress").about("How far it is").run(move |cx, ()| {
+        pregen.command("progress").about("How far it is").run(move |cx, ()| {
             for key in on.pick(None, None)? {
                 let line = on.running.borrow().get(&key).map(Running::progress);
                 let rests = if on.rests() { ", resting while players are here" } else { "" };
@@ -533,15 +533,15 @@ fn setup(app: &mut App) -> Result<()> {
             Ok(())
         });
         let on = c.clone();
-        chunky.command("pause").about("Stop for now").arg(c.task_arg()).run(move |cx, (key,)| {
+        pregen.command("pause").about("Stop for now").arg(c.task_arg()).run(move |cx, (key,)| {
             for key in on.pick(key, Some(false))? {
                 on.pause(&key);
-                cx.reply(say(format!("{key} is paused. /chunky continue goes on with it")));
+                cx.reply(say(format!("{key} is paused. /pregen continue goes on with it")));
             }
             Ok(())
         });
         let on = c.clone();
-        chunky.command("continue").about("Go on with what is paused").arg(c.task_arg()).run(move |cx, (key,)| {
+        pregen.command("continue").about("Go on with what is paused").arg(c.task_arg()).run(move |cx, (key,)| {
             for key in on.pick(key, Some(true))? {
                 on.launch(key.clone());
                 cx.reply(say(format!("{key} goes on")));
@@ -549,7 +549,7 @@ fn setup(app: &mut App) -> Result<()> {
             Ok(())
         });
         let on = c.clone();
-        chunky.command("cancel").about("Stop for good").arg(c.task_arg()).run(move |cx, (key,)| {
+        pregen.command("cancel").about("Stop for good").arg(c.task_arg()).run(move |cx, (key,)| {
             for key in on.pick(key, None)? {
                 on.forget(&key)?;
                 cx.reply(say(format!("{key} is cancelled. What was generated stays")));

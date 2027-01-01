@@ -76,7 +76,7 @@ In the game, `load` and `unload` are about the Instance you are in. For another 
 
 ## The reference plugins
 
-Their source is in [`plugins/`](../plugins). Most of them come with the [example Network](example-network.md) in every release, and `thebridge` with [The Bridge](thebridge.md). [Build](../plugins/README.md#build-and-test) `anticheat`, `chunky`, `profiler`, `tpsbar` and `worldedit` yourself.
+Their source is in [`plugins/`](../plugins). Most of them come with the [example Network](example-network.md) in every release, and `thebridge` with [The Bridge](thebridge.md). [Build](../plugins/README.md#build-and-test) `anticheat`, `pregen`, `profiler`, `tpsbar` and `worldedit` yourself.
 
 ### economy
 
@@ -215,27 +215,27 @@ It only knows about movement, so it does not notice reach, automatic fighting or
 
 Permissions: `anticheat.bypass` and `anticheat.alerts`. The rank `admin` has both.
 
-### chunky
+### pregen
 
-Generates the world before anybody gets there, so that nobody has to wait for new land. Its commands are those of the [Chunky](https://github.com/pop4959/Chunky) people know from Paper and Fabric. It needs a server with SDK 1.10.
+Generates the world before anybody gets there, so that nobody has to wait for new land. It works like [Chunky](https://github.com/pop4959/Chunky) for Paper and Fabric and has most of its commands, with `/pregen` instead of `/chunky`, but is a plugin of its own. It needs a server with SDK 1.10.
 
 ```text
-/chunky radius 2000
-/chunky start
+/pregen radius 2000
+/pregen start
 ```
 
 This makes everything up to 2000 blocks from the middle of the world you are in.
 
 | Command | |
 | --- | --- |
-| `/chunky start [world] [shape] [x] [z] [radius]` | Starts with what you picked, or with what stands here. |
-| `/chunky world [world]` | Picks a world: `survival`, or `survival/the_nether` and `survival/the_end`. Without one, that where you are. |
-| `/chunky shape <square\|circle>` | |
-| `/chunky center [x] [z]`, `/chunky spawn` | Picks the middle: a place, or the spawn. Without numbers, where you stand. |
-| `/chunky radius <blocks>` | Up to 500,000. |
-| `/chunky selection` | What you picked. At first that is a square of 500 blocks around 0 0. |
-| `/chunky progress` | How far everything is, how fast it goes, and how long it will take. |
-| `/chunky pause\|continue\|cancel [world]` | One task, or all. What is generated stays. |
+| `/pregen start [world] [shape] [x] [z] [radius]` | Starts with what you picked, or with what stands here. |
+| `/pregen world [world]` | Picks a world: `survival`, or `survival/the_nether` and `survival/the_end`. Without one, that where you are. |
+| `/pregen shape <square\|circle>` | |
+| `/pregen center [x] [z]`, `/pregen spawn` | Picks the middle: a place, or the spawn. Without numbers, where you stand. |
+| `/pregen radius <blocks>` | Up to 500,000. |
+| `/pregen selection` | What you picked. At first that is a square of 500 blocks around 0 0. |
+| `/pregen progress` | How far everything is, how fast it goes, and how long it will take. |
+| `/pregen pause\|continue\|cancel [world]` | One task, or all. What is generated stays. |
 
 | Setting | Default | |
 | --- | --- | --- |
@@ -248,7 +248,7 @@ This makes everything up to 2000 blocks from the middle of the world you are in.
 - Worlds with the same seed share it, and it stays when one of them is deleted. With the server stopped, you can delete the folder: the server then generates the terrain anew when somebody gets there. If the generator changed in the meantime, that may not fit what players built.
 - Commands of plugins only work in the game, not in the console. The log tells the progress.
 
-Permission: `chunky.use`. The rank `admin` has it.
+Permission: `pregen.use`. The rank `admin` has it.
 
 ### worldedit
 

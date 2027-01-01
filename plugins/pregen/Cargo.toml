@@ -1,5 +1,5 @@
 [package]
-name = "chunky"
+name = "pregen"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
