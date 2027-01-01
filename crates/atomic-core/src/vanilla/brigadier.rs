@@ -1557,6 +1557,19 @@ pub fn check(line: &str, op: bool) -> Option<Error> {
     if !p.runs { unknown("command.unknown.command", p.at) } else { None }
 }
 
+/// What the line runs in the end: the command behind the last `run` of an `/execute` or `/return`.
+pub fn innermost(line: &str) -> &str {
+    let from = if line.starts_with("minecraft:") { 10 } else { 0 };
+    let t = tree(true);
+    if t.is_empty() {
+        return &line[from..];
+    }
+    match parse(t, 0, line, from, false, false, (0, from), &[]).root {
+        (0, at) => &line[at..],
+        _ => &line[from..],
+    }
+}
+
 /// `CommandNode.getUsageText`
 fn usage_text(n: &Node) -> String {
     match &n.what {

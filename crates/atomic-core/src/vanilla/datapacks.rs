@@ -144,7 +144,7 @@ pub fn problem(line: &str) -> Option<String> {
         let at = at.map_or(String::new(), |at| format!(" at position {at}"));
         return Some(format!("{}{at}", super::english::english(&what).replace('\n', ": ")));
     }
-    let root = line.split(' ').next().unwrap_or("").trim_start_matches("minecraft:");
+    let root = super::brigadier::innermost(line).split(' ').next().unwrap_or("");
     let known = super::brigadier::roots(true).any(|r| r == root) && TenantRuntime::block_may(root);
     (!known).then(|| format!("Unknown command, or one that functions may not run: {root}"))
 }
@@ -249,10 +249,14 @@ fn written(t: &Tag) -> String {
     }
 }
 
-/// `DecimalFormat("#")` with up to 15 digits behind the point: there is no zero in front of it.
+/// `DecimalFormat("#")`: the shortest digits that mean this number, with up to 15 of them behind the point and no
+/// zero in front of it.
 fn decimal(v: f64) -> String {
-    let s = format!("{v:.15}");
-    let s = s.trim_end_matches('0').trim_end_matches('.');
+    let mut s = v.to_string();
+    if s.split_once('.').is_some_and(|(_, behind)| behind.len() > 15) {
+        s = format!("{v:.15}").trim_end_matches('0').trim_end_matches('.').to_string();
+    }
+    let s = s.as_str();
     match s.strip_prefix('-') {
         Some(r) if r.starts_with("0.") => format!("-{}", &r[1..]),
         None if s.starts_with("0.") => s[1..].to_string(),
@@ -463,7 +467,15 @@ pub fn load(folder: &Path, choice: &Choice) -> (Packs, Choice, Vec<String>) {
                 let about = super::nbt::parse_snbt(&meta["pack"]["description"].to_string())
                     .unwrap_or(Tag::String(String::new()));
                 packs.known.insert(id.clone(), super::server_state::component(&about));
-                let others = not_read(&names);
+                let mut others = not_read(&names);
+                let old = others.len();
+                others.retain(|kind| !matches!(kind.as_str(), "functions" | "tags/functions"));
+                if others.len() < old && !choice.off.contains(id) {
+                    notes.push(format!(
+                        "{FOLDER}/{}: since Minecraft 1.21 the folder functions is called function, also in tags. Rename it, or its functions are not read",
+                        &id[5..]
+                    ));
+                }
                 if !others.is_empty() && !choice.off.contains(id) {
                     notes.push(format!(
                         "{FOLDER}/{}: only functions and their tags are used so far, not {}",
@@ -731,6 +743,8 @@ mod tests {
         assert!(fails("say a\\").contains("continuation"));
         assert!(fails("say a\nnonsense").contains("line 2"), "{}", fails("say a\nnonsense"));
         assert!(fails("op somebody").contains("may not run"));
+        assert!(fails("execute as @a run return run op somebody").contains("may not run: op"));
+        assert!(Function::parse("a:b", "execute if score run op matches 1 run say hi").is_ok());
         assert!(fails("$say nothing").contains("No variables"));
         assert!(fails("$say $(a b)").contains("Invalid macro variable name 'a b'"));
         assert!(fails("$say $(a").contains("Unterminated"));
@@ -764,6 +778,10 @@ mod tests {
             (1e20, "100000000000000000000"),
             (1e-16, "0"),
             (1e-5, ".00001"),
+            (160.1, "160.1"),
+            (12.7, "12.7"),
+            (99999.99, "99999.99"),
+            (1.0 / 3.0, ".333333333333333"),
         ] {
             assert_eq!(decimal(v), s);
         }

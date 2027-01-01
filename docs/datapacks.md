@@ -38,6 +38,8 @@ The log of the Instance names every function that did not load, with the line an
 - Functions may only use commands that command blocks may use. Others, such as `/op`, `/stop` and the commands of AtomicMC, keep the function from loading.
 - The game rule `maxCommandChainLength` (65,536) ends a function that calls itself forever.
 - `/datapack create` does not exist yet, and the `filter` in a `pack.mcmeta` is not applied.
+- More than 1,000,000 calls that wait at the same time end the command, where vanilla allows ten million. A line such as `execute as @e as @e as @e run function …` in a function that calls itself gets there.
+- Packs from before Minecraft 1.21 have their functions in `functions/`. Rename it to `function/`, and `tags/functions/` to `tags/function/`.
 - Files over 16 MiB and links to other folders are left out.
 - Plugins cannot be part of a data pack. They have [their own folder](plugins.md).
 

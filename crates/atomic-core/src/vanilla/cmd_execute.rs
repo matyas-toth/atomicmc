@@ -248,15 +248,15 @@ impl TenantRuntime {
     pub(super) fn resume_execute(&self, g: &mut TenantInner, src_eid: i32, p: Paused, interner: &SectionInterner) -> bool {
         let passed = std::mem::take(&mut *p.passed.lock());
         let now: Vec<Context> = passed.into_iter().map(|i| p.now[i].clone()).collect();
-        if now.is_empty() {
-            return false;
-        }
+        // The rest counts for the limit even if nobody is left for it.
+        let some = !now.is_empty();
+        g.quiet |= !some;
         let toks = super::commands::tokenize(&p.line);
         let a: Vec<&str> = toks.iter().skip(1).map(String::as_str).collect();
         if let Err(e) = self.execute_from(g, src_eid, &p.line, &a, now, p.at, interner) {
             self.cmd_failure(g, src_eid, e);
         }
-        true
+        some
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -285,6 +285,8 @@ impl TenantRuntime {
             }
             came = a[i] != "run" && !now.is_empty();
             let word = |k: usize| a.get(i + k).copied().ok_or_else(unknown);
+            let calls = matches!(a[i], "if" | "unless") && word(1)? == "function";
+            g.flow.cost += (a[i] != "run" && !calls) as i32;
             // One context for each entity found
             let each = |f: &mut dyn FnMut(&Context, &EntityView) -> Source, tok: &str, now: &[Context]| -> Result<Vec<Context>, Text> {
                 let mut next = Vec::new();
@@ -324,7 +326,7 @@ impl TenantRuntime {
                             self.stored(g, c);
                         }
                         // Only the first one counts for `return run`, and `run return` ends it all.
-                        if g.flow.over || g.flow.returning {
+                        if g.flow.over || g.flow.returning || g.flow.full {
                             break;
                         }
                     }
@@ -481,7 +483,13 @@ impl TenantRuntime {
                     now.iter_mut().for_each(|c| c.stores.push(s.clone()));
                     i += n;
                 }
-                cond @ ("if" | "unless") if word(1)? == "function" => {
+                "if" | "unless" if calls && now.is_empty() => {
+                    if g.functions(word(2)?)?.is_empty() {
+                        return Ok(());
+                    }
+                    i += 3;
+                }
+                cond @ ("if" | "unless") if calls => {
                     let paused = Paused { line: line.to_string(), at: i + 3, now, passed: Default::default(), quiet: g.quiet || forked };
                     return self.queue_function_test(g, word(2)?, cond == "if", paused);
                 }
@@ -499,7 +507,8 @@ impl TenantRuntime {
                     }
                     i += 1 + n;
                     if i >= a.len() {
-                        // Nothing to run: the answer itself is what comes out.
+                        // Nothing to run: the answer itself is what comes out. It counts once for each source.
+                        g.flow.cost += now.len() as i32 - 1;
                         for (c, r) in now.iter().zip(&found) {
                             (g.outcome, g.result) = ((false, 0), None);
                             self.answer(g, src_eid, want, r);

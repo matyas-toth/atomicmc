@@ -21,6 +21,9 @@ use std::sync::Arc;
 
 pub(super) type R = Result<(), Text>;
 
+/// `ExecutionContext.MAX_QUEUE_DEPTH`. Vanilla has room for ten million, but here all Instances share the memory.
+const MAX_QUEUE: usize = 1_000_000;
+
 /// Who hears what a function returned (`CommandResultCallback`).
 #[derive(Clone)]
 pub(super) enum Hear {
@@ -85,6 +88,10 @@ pub struct Flow {
     pub(super) returning: bool,
     /// The outcome of the command that just ran comes later, from the queue.
     pub(super) later: bool,
+    /// What ran so far, as `maxCommandChainLength` counts it (`ExecutionContext.incrementCost`).
+    pub(super) cost: i32,
+    /// More is waiting than there is room for.
+    pub(super) full: bool,
     /// The function that the command is in is over.
     pub(super) over: bool,
     /// Who still has to hear what.
@@ -101,6 +108,14 @@ impl Flow {
 
     pub(crate) fn waits(&self) -> bool {
         !self.fresh.is_empty()
+    }
+
+    /// `ExecutionContext.queueNext`
+    fn queue(&mut self, task: Task) {
+        self.full |= self.tasks.len() + self.fresh.len() >= MAX_QUEUE;
+        if !self.full {
+            self.fresh.push(task);
+        }
     }
 
     /// `Frame.returnSuccess` or `returnFailure`, and `discard`
@@ -141,7 +156,7 @@ fn kind(t: &Tag) -> &'static str {
 
 impl TenantInner {
     /// `FunctionArgument`: a function or those of a tag.
-    fn functions(&self, name: &str) -> Result<Vec<Arc<Function>>, Text> {
+    pub(super) fn functions(&self, name: &str) -> Result<Vec<Arc<Function>>, Text> {
         let id = super::brigadier::shown_id(name.trim_start_matches('#'));
         if name.starts_with('#') {
             return Ok(self.packs.tag(&id).to_vec());
@@ -161,27 +176,32 @@ impl TenantRuntime {
         // Nobody hears what the commands of a function answer (`withSuppressedOutput`).
         let mut other = Some(Speaker { name, listens: false, heard: None, runs: 0, silent: true });
         let (was_quiet, was_source) = (g.quiet, g.exec_source);
-        let mut ran = 0;
         loop {
             self.tell_returned(g);
+            if g.flow.full {
+                tracing::error!(
+                    instance = self.whereabouts(),
+                    "Command execution stopped due to command queue overflow (max {MAX_QUEUE})"
+                );
+                break;
+            }
             let fresh = std::mem::take(&mut g.flow.fresh);
             g.flow.tasks.extend(fresh.into_iter().rev());
             let Some(task) = g.flow.tasks.pop() else { break };
-            if ran >= most {
+            if g.flow.cost >= most {
                 tracing::info!(
                     instance = self.whereabouts(),
-                    "Command execution stopped due to limit (executed {ran} commands)"
+                    "Command execution stopped due to limit (executed {most} commands)"
                 );
                 break;
             }
             match task {
                 Task::Call { lines, src, frame, .. } => {
-                    // Calling a function counts like a command.
-                    ran += 1;
+                    // The call is what counts, not the command that made it.
+                    g.flow.cost += 1;
                     g.flow.tasks.push(Task::Run { lines, at: 0, src, frame });
                 }
                 Task::Run { lines, at, src, frame } => {
-                    ran += 1;
                     let line = lines.get(at).cloned();
                     if at + 1 < lines.len() {
                         g.flow.tasks.push(Task::Run { lines, at: at + 1, src, frame: frame.clone() });
@@ -209,7 +229,6 @@ impl TenantRuntime {
                     }
                 }
                 Task::Resume { paused, hears, returning, frame } => {
-                    ran += 1;
                     let inside = frame.depth > 0;
                     if inside {
                         std::mem::swap(&mut g.speaker, &mut other);
@@ -302,7 +321,7 @@ impl TenantRuntime {
         for f in &list {
             let lines =
                 f.with(args.as_ref()).map_err(|e| tr("function.instantiationFailure", vec![Text::lit(&f.id), e]))?;
-            calls.push((lines, Arc::<str>::from(f.id.as_str())));
+            calls.push((lines, &f.id));
         }
         let msg = match &list[..] {
             [f] => tr("function.scheduled.single", vec![Text::lit(&f.id)]),
@@ -317,8 +336,8 @@ impl TenantRuntime {
         let hears = flow.hears.clone();
         // `decorateOutputIfNeeded`: inside of a function nobody is told.
         let told = (flow.frame.depth == 0).then_some(eid);
-        let and_told = |mut l: Vec<Hear>, id: Arc<str>| {
-            l.extend(told.map(|to| Hear::Told(to, id)));
+        let and_told = |mut l: Vec<Hear>, id: &String| {
+            l.extend(told.map(|to| Hear::Told(to, id.as_str().into())));
             l
         };
         let src = *src;
@@ -327,19 +346,19 @@ impl TenantRuntime {
             let all: Vec<Hear> = hears.into_iter().chain(frame.hears.iter().cloned()).collect();
             for (lines, id) in calls {
                 let inner = Frame { depth: frame.depth + 1, stop: frame.stop, hears: and_told(all.clone(), id) };
-                flow.fresh.push(Task::Call { lines, src, frame: inner, depth: frame.depth });
+                flow.queue(Task::Call { lines, src, frame: inner, depth: frame.depth });
             }
-            flow.fresh.push(Task::Fallthrough(frame));
+            flow.queue(Task::Fallthrough(frame));
             return Ok(());
         }
         let sum = (calls.len() > 1 && !hears.is_empty()).then(|| Arc::new(Mutex::new(None)));
         for (lines, id) in calls {
             let hears = sum.as_ref().map_or_else(|| hears.clone(), |s| vec![Hear::Sum(s.clone())]);
             let frame = flow.inner(and_told(hears, id));
-            flow.fresh.push(Task::Call { lines, src, frame, depth: flow.frame.depth });
+            flow.queue(Task::Call { lines, src, frame, depth: flow.frame.depth });
         }
         if let Some(sum) = sum {
-            flow.fresh.push(Task::Total { sum, hears, depth: flow.frame.depth });
+            flow.queue(Task::Total { sum, hears, depth: flow.frame.depth });
         }
         Ok(())
     }
@@ -384,7 +403,7 @@ impl TenantRuntime {
         flow.later = true;
         for (i, c) in paused.now.iter().enumerate() {
             let hear = Hear::Passes(paused.passed.clone(), i, want);
-            flow.fresh.push(Task::Test { calls: calls.clone(), src: c.src, hear, depth: flow.frame.depth });
+            flow.queue(Task::Test { calls: calls.clone(), src: c.src, hear, depth: flow.frame.depth });
         }
         let task = Task::Resume {
             paused: Box::new(paused),
@@ -392,7 +411,7 @@ impl TenantRuntime {
             returning: flow.returning,
             frame: flow.frame.clone(),
         };
-        flow.fresh.push(task);
+        flow.queue(task);
         Ok(())
     }
 

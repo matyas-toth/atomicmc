@@ -263,3 +263,48 @@ fn time_runs_functions_and_packs_come_and_go() {
     s.until("switching it on", |s| s.run("function t:new").0);
     assert_eq!(ticks(&mut s), 30);
 }
+
+#[test]
+fn the_limit_counts_what_vanilla_counts() {
+    let mut s = Server::start(
+        &[
+            ("empty", ""),
+            ("one", "return 1"),
+            ("plain", "scoreboard players add plain s 1\nfunction t:plain"),
+            ("calls", "scoreboard players add calls s 1\nfunction t:empty\nfunction t:calls"),
+            ("tests", "scoreboard players add tests s 1\nexecute if function t:each run function t:tests"),
+            ("each", "scoreboard players add each s 1\nreturn 1"),
+            (
+                "parts",
+                "scoreboard players add parts s 1\n\
+                 execute as @e[type=marker,limit=1] if score parts s matches 1.. run function t:parts",
+            ),
+            ("returns", "scoreboard players add returns s 1\nreturn run function t:returns"),
+            ("boom", "scoreboard players add boom s 1\nexecute as @e[type=marker] as @e[type=marker] as @e[type=marker] run function t:boom"),
+        ],
+        &[],
+    );
+    for _ in 0..40 {
+        s.run("summon marker 0 100 0");
+    }
+    // The first four were measured on Paper 1.21.8.
+    for (name, times) in [("plain", 32768), ("calls", 21845), ("tests", 16384), ("parts", 16384), ("returns", 32768)] {
+        s.run(&format!("function t:{name}"));
+        assert_eq!(s.score(name), Some(times), "{name}");
+    }
+    // Far more calls than there is room for: the line ends, and the server goes on.
+    s.run("function t:boom");
+    assert!(s.score("boom").is_some_and(|n| n < 20), "{:?}", s.score("boom"));
+    assert_eq!(s.run("function t:one"), (true, 1));
+}
+
+#[test]
+fn players_trigger_and_talk_in_functions() {
+    let mut s = Server::start(&[("do", "trigger buy set 3\nteammsg hello")], &[]);
+    for line in ["scoreboard objectives add buy trigger", "scoreboard players enable Ann buy", "team add red", "team join red Ann"] {
+        s.run(line);
+    }
+    let told = s.told("execute as @a run function t:do");
+    assert_eq!(s.run("scoreboard players get Ann buy"), (true, 3));
+    assert!(told.iter().any(|m| m.contains("hello")), "{told:?}");
+}
