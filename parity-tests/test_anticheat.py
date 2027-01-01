@@ -376,7 +376,13 @@ class AnticheatTest(layout.ServerTest):
                 b.ground = b.y == FLOOR
                 b.send()
             elif name == "scaffolding":
-                # Stands on top and jumps
+                # Stands on top and jumps, then sneaks down through it and climbs back up
+                if i >= 40:
+                    if i in (40, 110):
+                        b.bot.send_player_input(0x20 if i == 40 else 0x10)
+                    b.y, b.ground = max(b.y - 0.15, FLOOR) if i < 110 else b.y + 0.1176, False
+                    b.send()
+                    return
                 if b.y <= -50:
                     b.y, v[1] = -50.0, 0.42 if i % 20 == 5 else 0.0
                 b.y = max(b.y + v[1], -50.0)

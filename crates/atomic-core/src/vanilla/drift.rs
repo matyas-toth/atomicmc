@@ -11,7 +11,7 @@ use crate::tenant::{TenantInner, TenantRuntime};
 use atomic_data::state_bits;
 use atomic_protocol::types::BlockPos;
 use atomic_world::overlay::TenantWorld;
-use atomic_world::physics::{block_collisions, collide_with_step, fluid_push, Aabb};
+use atomic_world::physics::{block_collisions_for, collide_with_step, fluid_push, Aabb, Stance};
 use atomic_world::vredstone::tagged;
 
 /// What pulls somebody who stands onto the ground
@@ -212,7 +212,7 @@ impl TenantRuntime {
         // Entity.move
         let mut go = |v: &mut [f64; 3], ground: &mut bool| {
             let mv = *v;
-            let r = if mv == [0.0; 3] { mv } else { collide_with_step(w, &b, mv, *ground, step) };
+            let r = if mv == [0.0; 3] { mv } else { collide_with_step(w, &b, mv, *ground, step, sneaks) };
             moved = r;
             at = [0, 1, 2].map(|k| from[k] + r[k]);
             let (hx, hz) = ((mv[0] - r[0]).abs() >= 1.0e-5, (mv[2] - r[2]).abs() >= 1.0e-5);
@@ -289,7 +289,7 @@ impl TenantRuntime {
                     fluid_push(w, b, &mut [0.0; 3], true, 0.0, false, true).touching
                         || fluid_push(w, b, &mut [0.0; 3], false, 0.0, false, true).touching
                 };
-                if block_collisions(w, &b).is_empty() && !wet(&b) {
+                if block_collisions_for(w, &b, Stance { feet: at[1], descending: sneaks }).is_empty() && !wet(&b) {
                     v[1] = 0.3f32 as f64;
                 }
             }

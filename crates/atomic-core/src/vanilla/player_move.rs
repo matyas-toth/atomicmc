@@ -11,7 +11,7 @@ use atomic_protocol::ids::play_cb;
 use atomic_protocol::packets::*;
 use atomic_protocol::text::Text;
 use atomic_protocol::types::{build_packet, BlockPos};
-use atomic_world::physics::{block_collisions, collide_with_step, fluid_push, Aabb};
+use atomic_world::physics::{block_collisions_for, collide_with_step, collision_boxes_for, fluid_push, Aabb, Stance};
 use atomic_world::vredstone::tagged;
 use atomic_world::overlay::TenantWorld;
 use atomic_world::{blocks, ChunkPos, Dimension};
@@ -259,7 +259,7 @@ pub(crate) fn on_pos(w: &TenantWorld, b: &Aabb, at: [f64; 3], on_ground: bool, o
         for z in feet.min[2].floor() as i32..=feet.max[2].floor() as i32 {
             for y in [(at[1] - 1.0e-6).floor() as i32 - 1, (at[1] - 1.0e-6).floor() as i32] {
                 let q = BlockPos::new(x, y, z);
-                let hit = atomic_data::collision_boxes(w.get_block(q)).iter().any(|s| {
+                let hit = collision_boxes_for(w.get_block(q), y, Stance::at(at[1])).iter().any(|s| {
                     let (x, y, z) = (x as f64, y as f64, z as f64);
                     Aabb { min: [x + s[0], y + s[1], z + s[2]], max: [x + s[3], y + s[4], z + s[5]] }.intersects(&feet)
                 });
@@ -295,8 +295,9 @@ fn name_of(st: u16) -> &'static str {
 }
 
 /// `hasNewCollision`: blocks in the way that were not touched before.
-pub(super) fn new_collision(w: &TenantWorld, old: &Aabb, new: &Aabb) -> bool {
-    block_collisions(w, &new.deflate(1.0e-7)).iter().any(|s| !s.intersects(&old.deflate(1.0e-7)))
+pub(super) fn new_collision(w: &TenantWorld, old: &Aabb, new: &Aabb, descending: bool) -> bool {
+    let who = Stance { feet: new.min[1], descending };
+    block_collisions_for(w, &new.deflate(1.0e-7), who).iter().any(|s| !s.intersects(&old.deflate(1.0e-7)))
 }
 
 /// `Player.canFallAtLeast`: whether nothing is within `far` below a box that is moved to the side.
@@ -305,7 +306,8 @@ fn can_fall(w: &TenantWorld, b: &Aabb, x: f64, z: f64, far: f64) -> bool {
         min: [b.min[0] + 1.0e-7 + x, b.min[1] - far - 1.0e-7, b.min[2] + 1.0e-7 + z],
         max: [b.max[0] - 1.0e-7 + x, b.min[1], b.max[2] - 1.0e-7 + z],
     };
-    block_collisions(w, &q).is_empty()
+    // Only asked about somebody who sneaks
+    block_collisions_for(w, &q, Stance { feet: b.min[1], descending: true }).is_empty()
 }
 
 /// `Player.isAboveGround`: on the ground, or so little above it that it can step back up.
@@ -468,14 +470,14 @@ impl TenantRuntime {
             if mv == [0.0; 3] {
                 mv
             } else {
-                collide_with_step(w, &old_box, mv, was_grounded, step)
+                collide_with_step(w, &old_box, mv, was_grounded, step, sneaking)
             }
         };
         let after = [0, 1, 2].map(|i| from[i] + moved[i]);
         let collided = after != d;
         let wrong = (d[0] - after[0]).powi(2) + (d[2] - after[2]).powi(2) > 0.0625 && !creative && !spectator;
         let new_box = old_box.moved([d[0] - from[0], d[1] - from[1], d[2] - from[2]]);
-        let allowed = spectator || !wrong && !((collided || new_box != old_box) && new_collision(w, &old_box, &new_box));
+        let allowed = spectator || !wrong && !((collided || new_box != old_box) && new_collision(w, &old_box, &new_box, sneaking));
         self.player_steps(g, eid, moved, after, on_ground);
         let Some(p) = g.players.get_mut(&eid) else { return false };
         if !allowed {
@@ -603,7 +605,8 @@ impl TenantRuntime {
                 _ => (0.6, 1.8),
             };
             let b = Aabb::of_entity(at[0], at[1], at[2], width as f64 * scale, h as f64 * scale).deflate(1.0e-7);
-            !atomic_world::physics::block_collisions(w, &b).iter().any(|o| o.intersects(&b))
+            let who = Stance { feet: at[1], descending: p.vitals.is_sneaking };
+            !block_collisions_for(w, &b, who).iter().any(|o| o.intersects(&b))
         };
         let pose = if p.gamemode == 3 || rides || fits(want) {
             Some(want).filter(|_| p.gamemode == 3 || fits(3))

@@ -1,0 +1,44 @@
+{
+  "category": "blocks",
+  "checks": {
+    "down_from_inside": {
+      "kind": "exact",
+      "value": "goes through"
+    },
+    "down_from_inside_sneaking": {
+      "kind": "exact",
+      "value": "goes through"
+    },
+    "down_from_the_top": {
+      "kind": "exact",
+      "value": "goes through"
+    },
+    "down_from_the_top_sneaking": {
+      "kind": "exact",
+      "value": "goes through"
+    },
+    "down_through_a_hanging_floor_sneaking": {
+      "kind": "exact",
+      "value": "put back"
+    },
+    "down_to_a_hanging_floor_sneaking": {
+      "kind": "exact",
+      "value": "goes through"
+    },
+    "up_from_the_bottom_jumping": {
+      "kind": "exact",
+      "value": "goes through"
+    },
+    "up_through_a_hanging_floor": {
+      "kind": "exact",
+      "value": "goes through"
+    }
+  },
+  "content_sha256": "41e962277953d78c6918e9395a8f96c4acefc7f43d99f6e2a32265ef4d9e491e",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-01T20:26:15.341076+00:00",
+  "scenario_id": "block_scaffolding_climb",
+  "scenario_sha256": "4947db2804f8f4ca25a24fd920178029039fa773bbec56b11244720342236933",
+  "schema_version": 1
+}

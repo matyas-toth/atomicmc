@@ -731,14 +731,14 @@ impl TenantRuntime {
         let delta = [0, 1, 2].map(|i| to[i] - mount.last_good[i]);
         let (old, new) = (v.bb(), Aabb::of_entity(x, y, z, v.w, v.h));
         let Some(w) = g.world_for(v.dim) else { return };
-        let moved = if delta == [0.0; 3] { delta } else { collide_with_step(w, &old, delta, grounded, step) };
+        let moved = if delta == [0.0; 3] { delta } else { collide_with_step(w, &old, delta, grounded, step, false) };
         let after = [0, 1, 2].map(|i| v.pos[i] + moved[i]);
         let off = (x - after[0]).powi(2) + (z - after[2]).powi(2);
         if off > 0.0625 {
             tracing::warn!(instance = self.whereabouts(), "{kind} (vehicle of {name}) moved wrongly! {}", off.sqrt());
             return back(g);
         }
-        if (after != to || new != old) && new_collision(w, &old, &new) {
+        if (after != to || new != old) && new_collision(w, &old, &new, false) {
             return back(g);
         }
         if let Some(safe) = self.believes_ride(g, eid, root, to, &new) {

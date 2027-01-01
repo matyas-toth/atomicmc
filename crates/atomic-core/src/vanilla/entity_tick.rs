@@ -3,7 +3,7 @@
 use atomic_protocol::types::BlockPos;
 use atomic_world::blocks;
 use atomic_world::overlay::TenantWorld;
-use atomic_world::physics::{block_collisions, clip_blocks, collide, fluid_push, friction_below, Aabb};
+use atomic_world::physics::{block_collisions, block_collisions_for, clip_blocks, collide, fluid_push, friction_below, Aabb, Stance};
 use atomic_world::Dimension;
 
 use crate::mob_ai::{ArrowProjectile, DroppedItemEntity, ExperienceOrbEntity, FallingBlockEntity, PrimedTntEntity, ProjectileKind};
@@ -187,7 +187,7 @@ pub fn tick_item(world: &TenantWorld, it: &mut DroppedItemEntity) -> bool {
     let start = (it.x, it.y, it.z);
     // Whatever is in a block goes through it on its way out.
     let bb = Aabb::of_entity(it.x, it.y, it.z, 0.25, 0.25);
-    let stuck = !block_collisions(world, &bb.deflate(1.0e-7)).is_empty();
+    let stuck = !block_collisions_for(world, &bb.deflate(1.0e-7), Stance::at(it.y)).is_empty();
     if stuck {
         let r = crate::tenant::rnd_unit((it.entity_id as u64) << 16 ^ it.tick_count as u64) as f32;
         let mut v = [it.vx, it.vy, it.vz];
@@ -579,7 +579,7 @@ pub fn tick_xp_orb(world: &TenantWorld, o: &mut ExperienceOrbEntity, players: &[
     fluid_push(world, &bb, &mut v, true, WATER_PUSH, true, false);
     fluid_push(world, &bb, &mut v, false, lava_push(o.dimension), true, false);
 
-    let colliding = !block_collisions(world, &bb.deflate(1.0e-7)).is_empty();
+    let colliding = !block_collisions_for(world, &bb.deflate(1.0e-7), Stance::at(o.y)).is_empty();
     let eye = BlockPos::new(o.x.floor() as i32, (o.y + 0.425).floor() as i32, o.z.floor() as i32);
     let eye_state = world.get_block(eye);
     if blocks::is_water_or_waterlogged(eye_state) {
@@ -612,7 +612,7 @@ pub fn tick_xp_orb(world: &TenantWorld, o: &mut ExperienceOrbEntity, players: &[
         let n = atomic_world::physics::normalize(d);
         let s = f * f * 0.1;
         v = [v[0] + n[0] * s, v[1] + n[1] * s, v[2] + n[2] * s];
-    } else if colliding && !block_collisions(world, &bb.moved(v)).is_empty() {
+    } else if colliding && !block_collisions_for(world, &bb.moved(v), Stance::at(o.y)).is_empty() {
         let r = crate::tenant::rnd_unit((o.entity_id as u64) << 16 ^ o.tick_count as u64 ^ 5) as f32;
         super::lying::nudge_out(world, [o.x, o.y + 0.25, o.z], &mut v, r);
     }
