@@ -299,15 +299,23 @@ pub(super) fn new_collision(w: &TenantWorld, old: &Aabb, new: &Aabb) -> bool {
     block_collisions(w, &new.deflate(1.0e-7)).iter().any(|s| !s.intersects(&old.deflate(1.0e-7)))
 }
 
+/// `Player.canFallAtLeast`: whether nothing is within `far` below a box that is moved to the side.
+fn can_fall(w: &TenantWorld, b: &Aabb, x: f64, z: f64, far: f64) -> bool {
+    let q = Aabb {
+        min: [b.min[0] + 1.0e-7 + x, b.min[1] - far - 1.0e-7, b.min[2] + 1.0e-7 + z],
+        max: [b.max[0] - 1.0e-7 + x, b.min[1], b.max[2] - 1.0e-7 + z],
+    };
+    block_collisions(w, &q).is_empty()
+}
+
+/// `Player.isAboveGround`: on the ground, or so little above it that it can step back up.
+fn above_ground(w: &TenantWorld, b: &Aabb, on_ground: bool, fall: f64, step: f64) -> bool {
+    on_ground || fall < step && !can_fall(w, b, 0.0, 0.0, step - fall)
+}
+
 /// `Player.maybeBackOffFromEdge` for someone sneaking.
 fn back_off(w: &TenantWorld, b: &Aabb, d: [f64; 3], step: f64) -> [f64; 3] {
-    let falls = |x: f64, z: f64| {
-        let q = Aabb {
-            min: [b.min[0] + 1.0e-7 + x, b.min[1] - step - 1.0e-7, b.min[2] + 1.0e-7 + z],
-            max: [b.max[0] - 1.0e-7 + x, b.min[1], b.max[2] - 1.0e-7 + z],
-        };
-        block_collisions(w, &q).is_empty()
-    };
+    let falls = |x: f64, z: f64| can_fall(w, b, x, z, step);
     let shorten = |v: f64| if v.abs() <= 0.05 { 0.0 } else { v - 0.05f64.copysign(v) };
     let (mut x, mut z) = (d[0], d[2]);
     while x != 0.0 && falls(x, 0.0) {
@@ -454,7 +462,7 @@ impl TenantRuntime {
             delta
         } else {
             let mut mv = delta;
-            if !flying && mv[1] <= 0.0 && sneaking && (was_grounded || fall < step) {
+            if !flying && mv[1] <= 0.0 && sneaking && above_ground(w, &old_box, was_grounded, fall, step) {
                 mv = back_off(w, &old_box, mv, step);
             }
             if mv == [0.0; 3] {
@@ -1052,4 +1060,25 @@ impl TenantRuntime {
 
 fn p_tick(g: &TenantInner, eid: i32) -> u32 {
     g.players.get(&eid).map_or(1, |p| p.vitals.tick_count)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use atomic_world::section::SectionInterner;
+
+    #[test]
+    fn only_the_ground_holds_back_who_sneaks() {
+        let i = SectionInterner::new();
+        let mut w = TenantWorld::flat(1);
+        w.set_block_raw(BlockPos::new(4, 80, 4), atomic_data::default_state_by_name("stone").unwrap(), &i);
+        let at = |y: f64| Aabb::of_entity(4.5, y, 4.5, 0.6, 1.5);
+        let near = |y: f64, on_ground: bool, fall: f64| above_ground(&w, &at(y), on_ground, fall, 0.6);
+        assert!(near(81.0, true, 0.0) && near(81.5, false, 0.0) && near(81.3, false, 0.2));
+        // At the top of a jump, and after a fall that used up the step.
+        assert!(!near(82.25, false, 0.0) && !near(81.5, false, 0.2) && !near(81.1, false, 0.7));
+        // Nobody who sneaks gets off the block, but along it.
+        assert_eq!(back_off(&w, &at(81.0), [0.2, -0.08, 0.0], 0.6), [0.2, -0.08, 0.0]);
+        assert!(back_off(&w, &at(81.0), [1.2, -0.08, 0.0], 0.6)[0] < 0.8);
+    }
 }

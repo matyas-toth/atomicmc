@@ -1028,6 +1028,30 @@ class AnticheatTest(layout.ServerTest):
         self.assertRegex((self.root / "test-console.log").read_text(encoding="utf-8"), r"failed Fly A x.*, Ping: \d+ ms, TPS: (20\.0|1\d\.\d)")
         self.assertFalse([x for x in said if exempt.name in x])
 
+    def test_sneaking_in_the_air(self):
+        """Only the ground holds back who sneaks. The server checks that itself, without the plugin."""
+        admin = self.begin(plugin=False)
+        bodies = [Body(self, admin, n + 1) for n in range(2)]
+        for b in bodies:
+            b.bot.drain(0.1)
+            b.pulled, b.answers, b.sneaks, b.times = 0, False, False, 0
+
+        def act(b, i):
+            # The first sneaks from the top of its jumps, the other one as soon as it is in the air, until they land.
+            sneaks = not b.ground and (b is bodies[1] or b.v[1] <= 0)
+            if sneaks != b.sneaks:
+                b.sneaks = sneaks
+                b.times += sneaks
+                b.bot.send_player_input(0x21 if sneaks else 0x01)
+            b.tick(ahead=0.3 if sneaks else 1.0, jump=i > 10)
+
+        play(bodies, 80, act)
+        log = (self.root / "test-console.log").read_text(encoding="utf-8")
+        for b in bodies:
+            with self.subTest(b.name):
+                self.assertGreater(b.times, 3)
+                self.assertEqual((b.pulled, log.count(f"{b.name} moved wrongly!")), (0, 0))
+
     def test_nothing_happens_without_it(self):
         b = Body(self, self.begin(plugin=False), 1)
         play([b], 40, lambda b, i: (setattr(b, "y", b.y + 0.2), b.send()))
