@@ -620,7 +620,7 @@ fn dripstone_tip(st: u16, merge: bool) -> bool {
     is(st, "pointed_dripstone") && matches!(prop(st, "thickness"), Some("tip")) || merge && prop(st, "thickness") == Some("tip_merge")
 }
 
-fn find_vertical(w: &TenantWorld, pos: BlockPos, d: Dir, max: i32, pass: impl Fn(u16) -> bool, hit: impl Fn(u16) -> bool) -> Option<BlockPos> {
+fn find_vertical(w: &TenantWorld, pos: BlockPos, d: Dir, max: i32, pass: impl Fn(BlockPos, u16) -> bool, hit: impl Fn(u16) -> bool) -> Option<BlockPos> {
     let mut p = pos;
     for _ in 1..max {
         p = rel(p, d);
@@ -628,7 +628,7 @@ fn find_vertical(w: &TenantWorld, pos: BlockPos, d: Dir, max: i32, pass: impl Fn
         if hit(st) {
             return Some(p);
         }
-        if p.y < w.dimension.min_y() || p.y > w.dimension.max_y() || !pass(st) {
+        if p.y < w.dimension.min_y() || p.y > w.dimension.max_y() || !pass(p, st) {
             return None;
         }
     }
@@ -640,11 +640,11 @@ fn dripstone_find_tip(w: &TenantWorld, pos: BlockPos, st: u16, max: i32, merge: 
         return Some(pos);
     }
     let d = tip_dir(st);
-    find_vertical(w, pos, d, max, |s| is_dripstone(s, d), |s| dripstone_tip(s, merge))
+    find_vertical(w, pos, d, max, |_, s| is_dripstone(s, d), |s| dripstone_tip(s, merge))
 }
 
-fn can_drip_through(st: u16) -> bool {
-    blocks::is_air(st) || (!state_bits::solid_render(st) && Fluid::of(st).is_empty() && !shapes::column_blocked(st, 6.0 / 16.0, 10.0 / 16.0))
+fn can_drip_through(pos: BlockPos, st: u16) -> bool {
+    blocks::is_air(st) || (!state_bits::solid_render(st) && Fluid::of(st).is_empty() && !shapes::column_blocked(st, pos, 6.0 / 16.0, 10.0 / 16.0))
 }
 
 /// `getFluidAboveStalactite`: (position, fluid kind, state) above the root block.
@@ -652,7 +652,7 @@ fn dripstone_fluid_above(w: &TenantWorld, pos: BlockPos, st: u16) -> Option<(Blo
     if !is_dripstone(st, Dir::Down) {
         return None;
     }
-    let root = find_vertical(w, pos, Dir::Up, 11, |s| is_dripstone(s, Dir::Down), |s| !is(s, "pointed_dripstone"))?;
+    let root = find_vertical(w, pos, Dir::Up, 11, |_, s| is_dripstone(s, Dir::Down), |s| !is(s, "pointed_dripstone"))?;
     let p = rel(root, Dir::Up);
     let s = w.get_block(p);
     let f = if is(s, "mud") && !w.dimension.is_ultrawarm() { Fluid { kind: fluids::WATER, amount: 8, source: true, falling: false } } else { Fluid::of(s) };
@@ -746,7 +746,7 @@ fn dripstone_grow_stalagmite(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos) {
             dripstone_grow(w, cx, below, Dir::Up);
             return;
         }
-        if !can_drip_through(st) {
+        if !can_drip_through(p, st) {
             return;
         }
     }

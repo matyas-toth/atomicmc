@@ -640,13 +640,7 @@ fn on_pos(c: &Cx, off: f64) -> BlockPos {
     for x in feet.min[0].floor() as i32..=feet.max[0].floor() as i32 {
         for z in feet.min[2].floor() as i32..=feet.max[2].floor() as i32 {
             let q = BlockPos::new(x, (p[1] - 1.0e-6).floor() as i32, z);
-            let hit = collision_boxes_for(c.state(q), q.y, Stance::at(p[1])).iter().any(|s| {
-                Aabb {
-                    min: [x as f64 + s[0], q.y as f64 + s[1], z as f64 + s[2]],
-                    max: [x as f64 + s[3], q.y as f64 + s[4], z as f64 + s[5]],
-                }
-                .intersects(&feet)
-            });
+            let hit = collision_boxes_for(c.state(q), q, Stance::at(p[1])).at(q).any(|s| s.intersects(&feet));
             if hit {
                 let d = (x as f64 + 0.5 - p[0]).powi(2) + (q.y as f64 + 0.5 - p[1]).powi(2) + (z as f64 + 0.5 - p[2]).powi(2);
                 if best.is_none_or(|b| d < b.0) {

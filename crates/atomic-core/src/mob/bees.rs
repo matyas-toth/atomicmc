@@ -11,7 +11,7 @@ use crate::vanilla::nbt::{parse_snbt_compound, Compound, Tag};
 use atomic_data::block_state::{get_property, with_property};
 use atomic_data::{is_instance, BlockClass as C};
 use atomic_protocol::types::BlockPos;
-use atomic_world::physics::Aabb;
+use atomic_world::physics::{collision_boxes_at, Aabb};
 use atomic_world::poi::{Occupancy, BEEHIVE, BEE_NEST};
 use atomic_world::section::SectionInterner;
 use atomic_world::vredstone::{rel, tagged, Dir};
@@ -560,7 +560,7 @@ pub fn smokey(g: &TenantInner, dim: Dimension, p: BlockPos) -> bool {
             return true;
         }
         // Smoke stops where a block fills the middle.
-        let full = atomic_data::collision_boxes(st).iter().any(|b| b[0] < 0.625 && b[3] > 0.375 && b[2] < 0.625 && b[5] > 0.375 && b[4] - b[1] > 0.0);
+        let full = collision_boxes_at(st, q).iter().any(|b| b[0] < 0.625 && b[3] > 0.375 && b[2] < 0.625 && b[5] > 0.375 && b[4] - b[1] > 0.0);
         if full {
             let under = w.get_block(rel(q, Dir::Down));
             return tagged(under, "campfires") && get_property(under, "lit") == Some("true");

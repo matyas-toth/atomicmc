@@ -259,10 +259,7 @@ pub(crate) fn on_pos(w: &TenantWorld, b: &Aabb, at: [f64; 3], on_ground: bool, o
         for z in feet.min[2].floor() as i32..=feet.max[2].floor() as i32 {
             for y in [(at[1] - 1.0e-6).floor() as i32 - 1, (at[1] - 1.0e-6).floor() as i32] {
                 let q = BlockPos::new(x, y, z);
-                let hit = collision_boxes_for(w.get_block(q), y, Stance::at(at[1])).iter().any(|s| {
-                    let (x, y, z) = (x as f64, y as f64, z as f64);
-                    Aabb { min: [x + s[0], y + s[1], z + s[2]], max: [x + s[3], y + s[4], z + s[5]] }.intersects(&feet)
-                });
+                let hit = collision_boxes_for(w.get_block(q), q, Stance::at(at[1])).at(q).any(|s| s.intersects(&feet));
                 if hit {
                     let c = [x as f64 + 0.5 - at[0], y as f64 + 0.5 - at[1], z as f64 + 0.5 - at[2]];
                     let d = c.iter().map(|v| v * v).sum();

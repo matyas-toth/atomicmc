@@ -1,0 +1,20 @@
+{
+  "category": "blocks",
+  "checks": {
+    "bamboo_ways_through": {
+      "kind": "exact",
+      "value": "..#######...#######..####..##"
+    },
+    "pointed_dripstone_ways_through": {
+      "kind": "exact",
+      "value": "#...#######....#######...####"
+    }
+  },
+  "content_sha256": "7c6c134272d3578ec5984436721e637c05f168c107f4379b09562fd2203c20d4",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-01T21:49:05.989766+00:00",
+  "scenario_id": "block_walk_between_stalks",
+  "scenario_sha256": "9ce0196510c3c30d41050503083d1014c12e614fdd432fb44f925b8f18cea40d",
+  "schema_version": 1
+}
