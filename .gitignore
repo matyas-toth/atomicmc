@@ -8,3 +8,7 @@ dashboard/.next/
 __pycache__/
 *.pyc
 parity-tests/out/
+landing/node_modules/
+landing/.next/
+landing/next-env.d.ts
+*.tsbuildinfo
