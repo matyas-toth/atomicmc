@@ -346,6 +346,48 @@ def _sc_scaffolding_lands(ctx: ScenarioContext) -> None:
     ctx.record_check("set_on_the_ground", ctx.get_block(6, 0, 0), kind="exact")
 
 
+def _sc_break_heard(ctx: ScenarioContext) -> None:
+    """Whose client is told of the sound and the particles: the one that breaks a block makes them itself."""
+    ctx.ask(f"gamemode creative {ctx.bot2.username}")
+    ctx.ask(f"item replace entity {ctx.bot.username} hotbar.0 with diamond_pickaxe")
+    ctx.bot.send_set_held_slot(0)
+    bed = "red_bed[facing=east,part={}]"
+    ways = [
+        # name, game mode, blocks by their place, the one to break, ticks it takes
+        ("stone", "survival", {(0, 0, 2): "stone"}, (0, 0, 2), 10),
+        ("slime_block", "survival", {(0, 0, 2): "slime_block"}, (0, 0, 2), 0),
+        ("torch_on_top", "survival", {(0, 0, 2): "stone", (0, 1, 2): "torch"}, (0, 0, 2), 10),
+        ("stone_creative", "creative", {(0, 0, 2): "stone"}, (0, 0, 2), 0),
+    ]
+    for name, low, high in (("door", "oak_door[half=lower]", "oak_door[half=upper]"), ("plant", "sunflower[half=lower]", "sunflower[half=upper]")):
+        both = {(0, -1, 2): "grass_block", (0, 0, 2): low, (0, 1, 2): high}
+        ways.append((f"{name}_top_creative", "creative", both, (0, 1, 2), 0))
+        ways.append((f"{name}_bottom_creative", "creative", both, (0, 0, 2), 0))
+    both = {(0, 0, 2): bed.format("foot"), (1, 0, 2): bed.format("head")}
+    ways.append(("bed_foot_creative", "creative", both, (0, 0, 2), 0))
+    ways.append(("bed_head_creative", "creative", both, (1, 0, 2), 0))
+    for name, mode, blocks, at, ticks in ways:
+        ctx.ask(f"gamemode {mode} {ctx.bot.username}")
+        ctx.fill(0, 0, 2, 1, 1, 2, "air")
+        for (x, y, z), block in blocks.items():
+            # Strict, so that the first half stays without the second one.
+            ctx.ask(f"setblock {ctx.ox + x} {ctx.oy + y} {ctx.oz + z} {block} strict")
+        ctx.ticks(3)
+        for b in (ctx.bot, ctx.bot2):
+            b.drain(0.1)
+            b.events.clear()
+        x, y, z = ctx.abs_pos(*at)
+        ctx.bot.send_dig(x, y, z, 0)
+        if ticks:
+            ctx.ticks(ticks)
+            ctx.bot.send_dig(x, y, z, 2)
+        ctx.ticks(4)
+        for who, b in (("breaks", ctx.bot), ("looks_on", ctx.bot2)):
+            b.drain(0.1)
+            told = [[e["pos"][0] - ctx.ox, e["pos"][1] - ctx.oy, e["pos"][2] - ctx.oz, e["data"]] for e in b.events if e["type"] == "level_event" and e["event_id"] == 2001]
+            ctx.record_check(f"{name}_{who}", sorted(told), kind="exact")
+
+
 def get_scenarios() -> list[Scenario]:
     return [
         Scenario(id="block_place_log_axes", category="blocks", description="Directional oak_log axis X/Y/Z from hit face", run_fn=_sc_place_log_axes),
@@ -365,6 +407,7 @@ def get_scenarios() -> list[Scenario]:
         Scenario(id="block_gravity_sand_torch", category="blocks", description="Sand fall landing & Gravel breaking onto Torch", run_fn=_sc_gravity_sand_and_torch_break),
         Scenario(id="block_scaffolding_climb", category="blocks", description="Up and down through scaffolding, sneaking, jumping or neither", run_fn=_sc_scaffolding_climb, use_tick_freeze=False),
         Scenario(id="block_scaffolding_lands", category="blocks", description="Distance of scaffolding that fell and of what is put on it", run_fn=_sc_scaffolding_lands),
+        Scenario(id="block_break_heard", category="blocks", description="Who is told of the sound and particles of a broken block", run_fn=_sc_break_heard, use_tick_freeze=False, needs_second_bot=True),
         Scenario(id="block_support_attachment_break", category="blocks", description="Torch and Rail pop off when support block breaks", run_fn=_sc_support_attachment_breaking),
         Scenario(id="block_neighbor_shapes", category="blocks", description="Fence, Wall, and Glass Pane dynamic neighbor connections", run_fn=_sc_neighbor_shapes_fence_wall_pane),
         Scenario(id="block_copper_wax_scrape", category="blocks", description="Honeycomb copper waxing & Axe unwax/scrape", run_fn=_sc_copper_wax_and_scrape),

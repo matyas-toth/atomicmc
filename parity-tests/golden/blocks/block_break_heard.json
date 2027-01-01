@@ -1,0 +1,271 @@
+{
+  "category": "blocks",
+  "checks": {
+    "bed_foot_creative_breaks": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          0,
+          2,
+          1970
+        ]
+      ]
+    },
+    "bed_foot_creative_looks_on": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          0,
+          2,
+          1970
+        ],
+        [
+          0,
+          0,
+          2,
+          1970
+        ],
+        [
+          1,
+          0,
+          2,
+          1969
+        ]
+      ]
+    },
+    "bed_head_creative_breaks": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          0,
+          2,
+          1970
+        ]
+      ]
+    },
+    "bed_head_creative_looks_on": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          0,
+          2,
+          1970
+        ],
+        [
+          1,
+          0,
+          2,
+          1969
+        ]
+      ]
+    },
+    "door_bottom_creative_breaks": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          1,
+          2,
+          4689
+        ]
+      ]
+    },
+    "door_bottom_creative_looks_on": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          0,
+          2,
+          4697
+        ],
+        [
+          0,
+          1,
+          2,
+          4689
+        ]
+      ]
+    },
+    "door_top_creative_breaks": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          1,
+          2,
+          4689
+        ]
+      ]
+    },
+    "door_top_creative_looks_on": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          0,
+          2,
+          4697
+        ],
+        [
+          0,
+          1,
+          2,
+          4689
+        ],
+        [
+          0,
+          1,
+          2,
+          4689
+        ]
+      ]
+    },
+    "plant_bottom_creative_breaks": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          1,
+          2,
+          11636
+        ]
+      ]
+    },
+    "plant_bottom_creative_looks_on": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          0,
+          2,
+          11637
+        ],
+        [
+          0,
+          1,
+          2,
+          11636
+        ]
+      ]
+    },
+    "plant_top_creative_breaks": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          1,
+          2,
+          11636
+        ]
+      ]
+    },
+    "plant_top_creative_looks_on": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          0,
+          2,
+          11637
+        ],
+        [
+          0,
+          1,
+          2,
+          11636
+        ],
+        [
+          0,
+          1,
+          2,
+          11636
+        ]
+      ]
+    },
+    "slime_block_breaks": {
+      "kind": "exact",
+      "value": []
+    },
+    "slime_block_looks_on": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          0,
+          2,
+          11253
+        ]
+      ]
+    },
+    "stone_breaks": {
+      "kind": "exact",
+      "value": []
+    },
+    "stone_creative_breaks": {
+      "kind": "exact",
+      "value": []
+    },
+    "stone_creative_looks_on": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          0,
+          2,
+          1
+        ]
+      ]
+    },
+    "stone_looks_on": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          0,
+          2,
+          1
+        ]
+      ]
+    },
+    "torch_on_top_breaks": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          1,
+          2,
+          2401
+        ]
+      ]
+    },
+    "torch_on_top_looks_on": {
+      "kind": "exact",
+      "value": [
+        [
+          0,
+          0,
+          2,
+          1
+        ],
+        [
+          0,
+          1,
+          2,
+          2401
+        ]
+      ]
+    }
+  },
+  "content_sha256": "3521676e4685774ce8e265bd6531da5b3ace3ceeef5119c7df992f084240106e",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-01T22:19:08.538171+00:00",
+  "scenario_id": "block_break_heard",
+  "scenario_sha256": "7171b4b1c6f7a356c17b18fedfbcc151b75df71f6fbe4d5480520bd7d1c6107a",
+  "schema_version": 1
+}

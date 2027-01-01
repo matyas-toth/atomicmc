@@ -314,9 +314,10 @@ impl TenantRuntime {
         }
         self.broke(g, eid, pos, st);
         self.will_destroy(g, dim, pos, st, creative, eid, interner);
+        // Block.spawnDestroyParticles: who breaks it has seen and heard it already
+        g.level_event_except(dim, 2001, pos, st as i32, eid, comp);
         self.unpack_loot(g, dim, pos, Some(eid));
         let Some((old, ev)) = g.world_for_mut(dim).set_block_with_events(pos, blocks::AIR, tick, interner) else { return false };
-        g.level_event(dim, 2001, pos, old as i32, false, comp);
         g.game_event(dim, Event::BlockDestroy, super::sculk::mid(pos), eid, old);
         self.broadcast_world_events_locked(g, dim, ev);
         let (be, extra) = self.take_block_entity(g, dim, pos);
@@ -394,7 +395,7 @@ impl TenantRuntime {
             let other = g.world_for_mut(dim).get_block(head);
             if name_of(other) == name_of(st) && prop(other, "part") == Some("head") {
                 self.set_state(g, dim, interner, head, blocks::AIR, 35);
-                g.level_event(dim, 2001, head, other as i32, false, self.compression());
+                g.level_event_except(dim, 2001, head, other as i32, eid, self.compression());
             }
         }
         if creative && (is_instance(st, C::DoorBlock) || is_instance(st, C::DoublePlantBlock)) && prop(st, "half") == Some("upper") {
@@ -404,7 +405,7 @@ impl TenantRuntime {
                 let wet = prop(other, "waterlogged") == Some("true") || atomic_data::state_bits::fluid_kind(other) == 1;
                 let left = if wet { atomic_data::default_state_by_name("water").unwrap_or(0) } else { blocks::AIR };
                 self.set_state(g, dim, interner, low, left, 35);
-                g.level_event(dim, 2001, low, other as i32, false, self.compression());
+                g.level_event_except(dim, 2001, low, other as i32, eid, self.compression());
             }
         }
         if !creative && is_instance(st, C::DoublePlantBlock) && prop(st, "half").is_some() {
