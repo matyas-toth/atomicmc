@@ -18,12 +18,12 @@ use crate::{chunk_store, ChunkPos, DimensionKind, SECTION_VOLUME};
 use atomic_data::state_bits;
 use atomic_protocol::types::BlockPos;
 use dashmap::DashMap;
-use parking_lot::Mutex;
+use parking_lot::{Condvar, Mutex};
 use rustc_hash::{FxBuildHasher, FxHashMap, FxHashSet};
 use std::cell::Cell;
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering};
-use std::sync::{Arc, OnceLock, Weak};
+use std::sync::{Arc, Once, OnceLock, Weak};
 use std::time::{Duration, Instant};
 
 /// `level-type`.
@@ -606,12 +606,18 @@ struct Schedule {
     worlds: FxHashMap<u64, Work>,
     /// Worlds with something to do, next one first.
     turn: VecDeque<u64>,
+    /// The same for [`Work::ahead`].
+    turn_ahead: VecDeque<u64>,
     open: usize,
+    /// Threads outside the pool that wait for chunks right now.
+    waiting: usize,
 }
 
 struct Work {
     source: Weak<WorldSource>,
     jobs: VecDeque<ChunkPos>,
+    /// Chunks nobody waits for, see [`WorldSource::generate_ahead`].
+    ahead: VecDeque<(ChunkPos, Arc<Ahead>)>,
     /// Chunks a thread of the pool is at. Others help with them when there is nothing else to do.
     begun: Vec<ChunkPos>,
     running: u32,
@@ -635,6 +641,7 @@ impl Schedule {
         self.worlds.entry(s.id).or_insert_with(|| Work {
             source: s.me.clone(),
             jobs: VecDeque::new(),
+            ahead: VecDeque::new(),
             begun: Vec::new(),
             running: 0,
             open: false,
@@ -642,12 +649,36 @@ impl Schedule {
         })
     }
 
+    /// Whether a chunk is being made that somebody waits for.
+    fn is_waited_for(&self) -> bool {
+        self.waiting > 0 || !self.turn.is_empty() || self.worlds.values().any(|w| !w.begun.is_empty())
+    }
+
     /// Next chunk to generate. Worlds take turns.
-    fn next(&mut self) -> Option<(Arc<WorldSource>, ChunkPos)> {
-        for _ in 0..self.turn.len() {
-            let id = self.turn.pop_front()?;
+    fn next(&mut self) -> Option<Next> {
+        let mut turn = std::mem::take(&mut self.turn);
+        let next = self.take_from(&mut turn, false);
+        self.turn = turn;
+        next
+    }
+
+    /// Next chunk to generate ahead, as long as nobody waits for anything.
+    fn next_ahead(&mut self) -> Option<Next> {
+        if self.is_waited_for() {
+            return None;
+        }
+        let mut turn = std::mem::take(&mut self.turn_ahead);
+        let next = self.take_from(&mut turn, true);
+        self.turn_ahead = turn;
+        next
+    }
+
+    fn take_from(&mut self, turn: &mut VecDeque<u64>, ahead: bool) -> Option<Next> {
+        for _ in 0..turn.len() {
+            let id = turn.pop_front()?;
             let Some(w) = self.worlds.get_mut(&id) else { continue };
-            let Some(s) = w.source.upgrade().filter(|_| !w.jobs.is_empty()) else {
+            let left = |w: &Work| if ahead { w.ahead.len() } else { w.jobs.len() };
+            let Some(s) = w.source.upgrade().filter(|_| left(w) > 0) else {
                 // Nobody is there any more, or nothing is left to do.
                 if w.running == 0 && w.source.strong_count() == 0 {
                     self.open -= w.open as usize;
@@ -657,7 +688,7 @@ impl Schedule {
             };
             if !w.open {
                 if self.open >= max_open() && is_crowded() && !self.close_idle(Duration::ZERO, 1) {
-                    self.turn.push_back(id);
+                    turn.push_back(id);
                     continue;
                 }
                 self.open += 1;
@@ -665,12 +696,17 @@ impl Schedule {
             let w = self.worlds.get_mut(&id)?;
             w.open = true;
             w.running += 1;
-            let c = w.jobs.pop_front()?;
-            w.begun.push(c);
-            if !w.jobs.is_empty() {
-                self.turn.push_back(id);
+            let (c, order) = if ahead {
+                w.ahead.pop_front().map(|(c, order)| (c, Some(order)))?
+            } else {
+                let c = w.jobs.pop_front()?;
+                w.begun.push(c);
+                (c, None)
+            };
+            if left(w) > 0 {
+                turn.push_back(id);
             }
-            return Some((s, c));
+            return Some((s, c, order));
         }
         None
     }
@@ -694,6 +730,7 @@ impl Schedule {
                 w.open
                     && w.running == 0
                     && w.jobs.is_empty()
+                    && w.ahead.is_empty()
                     && w.idle_since.elapsed() >= after
                     && !w.source.upgrade().is_some_and(|s| s.touched_within(after))
             })
@@ -719,6 +756,58 @@ impl Schedule {
     }
 }
 
+/// A chunk to generate, and the order it belongs to if nobody waits for it.
+type Next = (Arc<WorldSource>, ChunkPos, Option<Arc<Ahead>>);
+
+/// What became of chunks that were generated ahead.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Made {
+    /// Were generated, or taken over from the cache.
+    pub made: u32,
+    /// Were there already.
+    pub there: u32,
+    /// Bytes on the disk that took.
+    pub bytes: u64,
+}
+
+type Told = Box<dyn FnOnce(Result<Made, String>) + Send>;
+
+/// Chunks somebody wants to have on the disk. Whoever works on one holds on to this, so the last one to let go is done.
+struct Ahead {
+    /// Stays while there is something to do for it.
+    _source: Option<Arc<WorldSource>>,
+    so_far: Mutex<Result<Made, String>>,
+    done: Mutex<Option<Told>>,
+}
+
+impl Ahead {
+    fn failed(&self) -> bool {
+        self.so_far.lock().is_err()
+    }
+
+    fn count(&self, add: impl FnOnce(&mut Made)) {
+        if let Ok(made) = &mut *self.so_far.lock() {
+            add(made);
+        }
+    }
+
+    /// Put a finished chunk on the disk.
+    fn keep(&self, s: &WorldSource, p: ChunkPos, c: &BaseChunk) {
+        match chunk_store::keep((s.dim, s.seed, s.level), p, c) {
+            Ok(bytes) => self.count(|m| (m.made, m.bytes) = (m.made + 1, m.bytes + bytes)),
+            Err(e) => *self.so_far.lock() = Err(format!("Cannot write terrain: {e}")),
+        }
+    }
+}
+
+impl Drop for Ahead {
+    fn drop(&mut self) {
+        if let Some(done) = self.done.get_mut().take() {
+            done(std::mem::replace(self.so_far.get_mut(), Ok(Made::default())));
+        }
+    }
+}
+
 /// Return freed memory to the system. The allocator keeps it otherwise, as what is freed lies
 /// between what stays. False if that was done only a moment ago.
 fn give_back() -> bool {
@@ -736,11 +825,16 @@ fn give_back() -> bool {
 }
 
 /// A world that is generating right now; its working data stays until this is over.
-struct Busy(u64);
+struct Busy {
+    id: u64,
+    /// Somebody waits until this is over.
+    waits: bool,
+}
 
 impl Busy {
     fn new(s: &WorldSource) -> Self {
         let mut q = schedule().lock();
+        q.waiting += 1;
         let w = q.work(s);
         w.running += 1;
         let new = !std::mem::replace(&mut w.open, true);
@@ -748,21 +842,27 @@ impl Busy {
         if q.open > max_open() && is_crowded() {
             q.close_idle(Duration::ZERO, 1);
         }
-        Busy(s.id)
+        Busy { id: s.id, waits: true }
+    }
+
+    /// For a chunk from the queue, which counted it already.
+    fn queued(id: u64) -> Self {
+        Busy { id, waits: false }
     }
 }
 
 impl Drop for Busy {
     fn drop(&mut self) {
         let mut q = schedule().lock();
-        let Some(w) = q.worlds.get_mut(&self.0) else { return };
+        q.waiting -= self.waits as usize;
+        let Some(w) = q.worlds.get_mut(&self.id) else { return };
         w.running -= 1;
         if w.running > 0 {
             return;
         }
         w.idle_since = Instant::now();
         if w.source.strong_count() == 0 {
-            q.worlds.remove(&self.0);
+            q.worlds.remove(&self.id);
             q.open -= 1;
         }
         // Somebody may have waited for this one to finish.
@@ -781,16 +881,36 @@ struct Job {
     chunk: ChunkPos,
     /// `None` if the chunk is there already, or nothing has to be generated.
     plan: Option<Plan>,
+    /// Nobody waits for it, see [`WorldSource::generate_ahead`].
+    ahead: Option<Arc<Ahead>>,
     /// Dropped last.
     _busy: Busy,
 }
 
 impl Job {
     fn next() -> Option<Self> {
-        let (source, chunk) = { schedule().lock().next() }?;
-        let busy = Busy(source.id);
+        let (source, chunk, _) = { schedule().lock().next() }?;
+        let busy = Busy::queued(source.id);
         let plan = if source.known(chunk).is_some() { None } else { source.generator().map(|g| g.plan((chunk.x, chunk.z))) };
-        Some(Job { source, chunk, plan, _busy: busy })
+        Some(Job { source, chunk, plan, ahead: None, _busy: busy })
+    }
+
+    /// One nobody waits for. Those that only have to be written down are done on the way.
+    fn next_ahead() -> Option<Self> {
+        loop {
+            let (source, chunk, order) = { schedule().lock().next_ahead() }?;
+            let busy = Busy::queued(source.id);
+            let Some(order) = order.filter(|o| !o.failed()) else { continue };
+            let world = (source.dim, source.seed, source.level);
+            if source.in_map(chunk) || chunk_store::is_kept(world, chunk) {
+                order.count(|m| m.there += 1);
+            } else if let Some(c) = source.cached(chunk).or_else(|| chunk_store::load(world, chunk).map(Arc::new)) {
+                order.keep(&source, chunk, &c);
+            } else {
+                let plan = source.generator().map(|g| g.plan((chunk.x, chunk.z)));
+                return Some(Job { source, chunk, plan, ahead: Some(order), _busy: busy });
+            }
+        }
     }
 
     fn advance(&mut self) -> Progress {
@@ -802,6 +922,13 @@ impl Job {
 
     fn finish(self) {
         let (s, c) = (&self.source, self.chunk);
+        if let Some(order) = &self.ahead {
+            // It stays out of the memory: nobody is there.
+            if let Some(g) = s.generator() {
+                order.keep(s, c, &g.finished(c.x, c.z));
+            }
+            return;
+        }
         let chunk = s.chunk(c);
         s.spawn_structures(c, &chunk);
         s.in_flight.lock().remove(&c);
@@ -813,16 +940,22 @@ impl Job {
 
 /// Work on the chunks of the queue until none is left for this thread.
 fn generate_next() {
-    let mut jobs: Vec<Job> = Job::next().into_iter().collect();
+    generate(Job::next, call_helpers);
+}
+
+/// Work on chunks as long as this thread has any, and say whether it had. `alone` is called while the queue is empty.
+fn generate(next: fn() -> Option<Job>, alone: fn()) -> bool {
+    let mut jobs: Vec<Job> = next().into_iter().collect();
+    let any = !jobs.is_empty();
     while !jobs.is_empty() {
         if schedule().lock().turn.is_empty() {
-            call_helpers();
+            alone();
         }
         // The one taken first comes first.
         let mut i = 0;
         let progress = loop {
             if i == jobs.len() {
-                match (i < AT_ONCE).then(Job::next).flatten() {
+                match (i < AT_ONCE).then(next).flatten() {
                     Some(j) => jobs.push(j),
                     None => break Progress::Waiting,
                 }
@@ -843,6 +976,42 @@ fn generate_next() {
             }
         }
     }
+    any
+}
+
+/// Wakes the threads of [`work_ahead`].
+static MORE_AHEAD: Condvar = Condvar::new();
+
+/// Threads of their own for what is generated ahead. In the pool, everything else would queue up behind it for hours.
+fn start_ahead() {
+    static STARTED: Once = Once::new();
+    STARTED.call_once(|| {
+        for i in 0..pool().current_num_threads() {
+            let thread = std::thread::Builder::new().name(format!("atomic-ahead-{i}"));
+            thread.spawn(work_ahead).expect("failed to spawn a thread");
+        }
+    });
+}
+
+fn work_ahead() {
+    // The game comes first where there are not enough processors for everybody.
+    #[cfg(all(target_os = "linux", target_env = "gnu"))]
+    // SAFETY: only about this thread. If it is not allowed, nothing changes.
+    unsafe {
+        libc::setpriority(libc::PRIO_PROCESS, 0, 5);
+    }
+    loop {
+        if generate(Job::next_ahead, || {}) {
+            continue;
+        }
+        let mut q = schedule().lock();
+        if q.turn_ahead.is_empty() {
+            MORE_AHEAD.wait(&mut q);
+        } else {
+            // Somebody waits for other chunks.
+            MORE_AHEAD.wait_for(&mut q, Duration::from_millis(20));
+        }
+    }
 }
 
 /// Threads that help with chunks others have taken.
@@ -861,7 +1030,7 @@ fn call_helpers() {
 
 fn help() {
     let Some((source, c)) = ({ schedule().lock().to_help() }) else { return };
-    let _busy = Busy(source.id);
+    let _busy = Busy::queued(source.id);
     // Gone before the above.
     let s = source;
     let Some(g) = s.generator() else { return };
@@ -1185,6 +1354,32 @@ impl WorldSource {
             pool().spawn(generate_next);
         }
         None
+    }
+
+    /// Generate chunks nobody is at yet and keep them on the disk for good. This happens in the background and whenever
+    /// no thread has to make chunks somebody waits for. `done` hears once what became of them, on any thread. Fails at
+    /// once where no terrain is generated, or none can be kept.
+    pub fn generate_ahead(&self, chunks: Vec<ChunkPos>, done: impl FnOnce(Result<Made, String>) + Send + 'static) -> Result<(), String> {
+        if self.is_flat() {
+            return Err("No terrain is generated there".into());
+        }
+        chunk_store::can_keep()?;
+        let order = Arc::new(Ahead { _source: self.me.upgrade(), so_far: Mutex::new(Ok(Made::default())), done: Mutex::new(Some(Box::new(done))) });
+        if chunks.is_empty() {
+            return Ok(());
+        }
+        {
+            let mut q = schedule().lock();
+            let w = q.work(self);
+            let first = w.ahead.is_empty();
+            w.ahead.extend(chunks.into_iter().map(|c| (c, order.clone())));
+            if first {
+                q.turn_ahead.push_back(self.id);
+            }
+        }
+        MORE_AHEAD.notify_all();
+        start_ahead();
+        Ok(())
     }
 
     /// Structures with mobs of their own that touch a chunk. Waits for them, unlike [`Self::spawn_structures_now`].

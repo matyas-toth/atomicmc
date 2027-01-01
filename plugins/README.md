@@ -15,6 +15,7 @@ Small, complete plugins that only use the public [SDK](../docs/sdk/README.md). R
 | [profiler](profiler/src/lib.rs) | Timings and usage of the server, a command that goes on over several ticks, boss bars |
 | [tpsbar](tpsbar/src/lib.rs) | A boss bar through vanilla commands, remembering what a player chose |
 | [anticheat](anticheat/src/lib.rs) | Deciding what the server only measures, remembering things about players for a while |
+| [pregen](pregen/src/lib.rs) | Work that goes on for hours and after a restart, operations that overlap, terrain made ahead |
 | [worldedit](worldedit/src/lib.rs) | Large edits, tools in the hand, a table of a hundred commands that complete what is typed |
 | [worldedit-api](worldedit-api/src/lib.rs) | What it offers to others: selections, edits in the name of a player, and fences |
 
@@ -39,6 +40,6 @@ ATOMIC_SERVER=../target/release/atomic-server cargo test
 - `tests/tests/thebridge.rs` plays whole matches of The Bridge, from the lobby and back.
 - `tests/tests/permissions.rs` checks ranks and permissions the way players meet them.
 - `tests/tests/sdk.rs` tries every part of the SDK with the plugin in `tests/probe`.
-- `tests/tests/profiler.rs`, `tests/tests/tpsbar.rs` and `tests/tests/worldedit.rs` try these three plugins.
+- `tests/tests/profiler.rs`, `tests/tests/tpsbar.rs`, `tests/tests/pregen.rs` and `tests/tests/worldedit.rs` try these four plugins.
 - `tests/tests/worldedit_speed.rs` measures large edits. It is ignored unless asked for: `cargo test --release -p reference-tests --test worldedit_speed -- --ignored --nocapture`, with `ATOMIC_SERVER` naming a release build.
 - `tests/tests/docs.rs` compiles every example of the documentation, and looks whether the reference has everything.

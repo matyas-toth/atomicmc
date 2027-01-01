@@ -2,7 +2,7 @@
 
 How a plugin and the server talk, below the SDK. You need this to write an SDK for another language, not to write a plugin.
 
-This is **ABI 1**. The exact shape of every message is in [`schema/1.9.json`](schema/1.9.json) as JSON Schema, generated from [`crates/atomic-plugin-api`](../../crates/atomic-plugin-api/src). The changes between versions are in the [changelog](changelog.md).
+This is **ABI 1**. The exact shape of every message is in [`schema/1.10.json`](schema/1.10.json) as JSON Schema, generated from [`crates/atomic-plugin-api`](../../crates/atomic-plugin-api/src). The changes between versions are in the [changelog](changelog.md).
 
 ## The module
 
@@ -54,7 +54,7 @@ While it handles a message, the plugin can call `atomic.call` as often as it lik
 {"op": "tell", "player": "0b6f3f3a-1d52-3c0c-9b3c-7c2f4f0a1e11", "text": {"text": "Hello"}}
 ```
 
-`transfer`, `teleport_to`, `transfer_group`, `run_job`, `send_message`, `create_instance`, `reset_instance`, `retire_instance` and `wait` answer with the number of an operation. Its result comes later as a `complete` message with that number in `op`. The reason of a failed transfer is one of the names of `TransferError` in `message`.
+`transfer`, `teleport_to`, `transfer_group`, `run_job`, `send_message`, `create_instance`, `reset_instance`, `retire_instance`, `generate` and `wait` answer with the number of an operation. Its result comes later as a `complete` message with that number in `op`. The reason of a failed transfer is one of the names of `TransferError` in `message`.
 
 In a job or a router nothing can arrive later. The three requests about Instances have `"now": true` for that, and answer with the result itself. In the game they fail with it.
 

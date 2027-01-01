@@ -302,6 +302,7 @@ fn run(args: Args) -> Result<(), Box<dyn std::error::Error>> {
 
         atomic_world::source::set_chunk_cache_size(args.chunk_cache);
         atomic_world::chunk_store::enable(&data_dir.join("chunks"), args.chunk_disk_mb << 20);
+        atomic_world::chunk_store::keep_in(&data_dir.join("pregenerated"));
         let hv = Hypervisor::with_layout(cfg, topology).expect("failed to initialize AtomicMC hypervisor");
 
         if args.provision_tenants > 0 {

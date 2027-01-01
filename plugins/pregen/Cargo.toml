@@ -1,0 +1,12 @@
+[package]
+name = "pregen"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+atomic-sdk = { workspace = true }
+serde = { workspace = true }

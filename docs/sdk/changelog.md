@@ -4,7 +4,8 @@ Every change to the plugin SDK is written down here, with what plugins have to d
 
 | Version | ABI | Servers | Reference at that version | Schema |
 | --- | --- | --- | --- | --- |
-| 1.9 | 1 | after 1.21.8-305 | [reference](reference.md) | [1.9.json](schema/1.9.json) |
+| 1.10 | 1 | after 1.21.8-358 | [reference](reference.md) | [1.10.json](schema/1.10.json) |
+| 1.9 | 1 | after 1.21.8-305 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-358/docs/sdk/reference.md) | [1.9.json](schema/1.9.json) |
 | 1.8 | 1 | after 1.21.8-291 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-305/docs/sdk/reference.md) | [1.8.json](schema/1.8.json) |
 | 1.7 | 1 | after 1.21.8-284 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-291/docs/sdk/reference.md) | [1.7.json](schema/1.7.json) |
 | 1.6 | 1 | after 1.21.8-242 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-284/docs/sdk/reference.md) | [1.6.json](schema/1.6.json) |
@@ -16,6 +17,12 @@ Every change to the plugin SDK is written down here, with what plugins have to d
 | 1.0 | 1 | since the first release with plugins | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-104/docs/sdk/reference.md) | [1.0.json](schema/1.0.json) |
 
 When a new version comes out, its row links to the reference at the tag of the last release that had it, so that the documentation of every version stays available.
+
+## 1.10
+
+Plugins built with an older version work as before.
+
+- **New:** `dimension.generate(chunks)` makes terrain before anybody is there and keeps it on the disk. [Generating terrain ahead](reference.md#generating-terrain-ahead) explains it, and the plugin [pregen](../plugins.md#pregen) uses it.
 
 ## 1.9
 

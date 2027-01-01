@@ -76,7 +76,7 @@ In the game, `load` and `unload` are about the Instance you are in. For another 
 
 ## The reference plugins
 
-Their source is in [`plugins/`](../plugins). Most of them come with the [example Network](example-network.md) in every release, and `thebridge` with [The Bridge](thebridge.md). [Build](../plugins/README.md#build-and-test) `anticheat`, `profiler`, `tpsbar` and `worldedit` yourself.
+Their source is in [`plugins/`](../plugins). Most of them come with the [example Network](example-network.md) in every release, and `thebridge` with [The Bridge](thebridge.md). [Build](../plugins/README.md#build-and-test) `anticheat`, `pregen`, `profiler`, `tpsbar` and `worldedit` yourself.
 
 ### economy
 
@@ -214,6 +214,41 @@ It only knows about movement, so it does not notice reach, automatic fighting or
 - Boats that go up a little and then sink slowly get further than they should.
 
 Permissions: `anticheat.bypass` and `anticheat.alerts`. The rank `admin` has both.
+
+### pregen
+
+Generates the world before anybody gets there, so that nobody has to wait for new land. It works like [Chunky](https://github.com/pop4959/Chunky) for Paper and Fabric and has most of its commands, with `/pregen` instead of `/chunky`, but is a plugin of its own. It needs a server with SDK 1.10.
+
+```text
+/pregen radius 2000
+/pregen start
+```
+
+This makes everything up to 2000 blocks from the middle of the world you are in.
+
+| Command | |
+| --- | --- |
+| `/pregen start [world] [shape] [x] [z] [radius]` | Starts with what you picked, or with what stands here. |
+| `/pregen world [world]` | Picks a world: `survival`, or `survival/the_nether` and `survival/the_end`. Without one, that where you are. |
+| `/pregen shape <square\|circle>` | |
+| `/pregen center [x] [z]`, `/pregen spawn` | Picks the middle: a place, or the spawn. Without numbers, where you stand. |
+| `/pregen radius <blocks>` | Up to 500,000. |
+| `/pregen selection` | What you picked. At first that is a square of 500 blocks around 0 0. |
+| `/pregen progress` | How far everything is, how fast it goes, and how long it will take. |
+| `/pregen pause\|continue\|cancel [world]` | One task, or all. What is generated stays. |
+
+| Setting | Default | |
+| --- | --- | --- |
+| `log_every` | `60` | Seconds between two lines about the progress in the log. 0 writes none. |
+| `rest_at_players` | `0` | Rest while so many players are in the Instance. 0 never rests. |
+
+- The server uses all processors but one for it, at a low priority, and begins no new chunks while players wait for theirs. Expect 20 to 27 chunks a second for each processor: a radius of 2000 blocks has 63,001 chunks, which take 10 to 14 minutes with four of them, and 350 MB.
+- It goes on when everybody leaves, and the Instance stays awake until it is done. **After a restart it goes on once the Instance wakes up, which is when the first player joins.**
+- The terrain is in `state/pregenerated`, apart from the cache in `state/chunks`. It has no limit and survives updates of the server, so what was generated stays the way it was even when the generator changes. It stops when less than 1 GiB is free on the disk.
+- Worlds with the same seed share it, and it stays when one of them is deleted. With the server stopped, you can delete the folder: the server then generates the terrain anew when somebody gets there. If the generator changed in the meantime, that may not fit what players built.
+- Commands of plugins only work in the game, not in the console. The log tells the progress.
+
+Permission: `pregen.use`. The rank `admin` has it.
 
 ### worldedit
 

@@ -2736,7 +2736,8 @@ impl TenantRuntime {
                     timings,
                 };
             }
-            if self.joining.load(Ordering::Relaxed) > 0 || guard.edits.busy() {
+            let generates = guard.plugins.as_ref().is_some_and(|c| !c.generating.is_empty());
+            if self.joining.load(Ordering::Relaxed) > 0 || guard.edits.busy() || generates {
                 guard.empty_since_tick = None;
             }
             let since = *guard.empty_since_tick.get_or_insert(global_tick);

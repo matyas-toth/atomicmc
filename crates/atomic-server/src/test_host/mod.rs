@@ -232,6 +232,7 @@ impl Server {
             online_mode,
             ..HypervisorConfig::default()
         };
+        atomic_world::chunk_store::keep_in(&root.join("state/pregenerated"));
         let hv = Hypervisor::with_layout(config, Some(Arc::clone(&layout))).map_err(|e| e.to_string())?;
         let listener = runtime.block_on(tokio::net::TcpListener::bind("127.0.0.1:0")).map_err(|e| e.to_string())?;
         let address = listener.local_addr().map_err(|e| e.to_string())?;
