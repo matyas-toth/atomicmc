@@ -25,7 +25,7 @@ use parking_lot::Mutex;
 use rustc_hash::FxHashMap;
 use serde_json::Value;
 use std::rc::Rc;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 /// `TerrainAdjustment`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -235,7 +235,7 @@ const STEPS: [&str; 11] = [
 
 /// All structures in registry order.
 pub fn defs() -> &'static [Def] {
-    static D: std::sync::OnceLock<Vec<Def>> = std::sync::OnceLock::new();
+    static D: OnceLock<Vec<Def>> = OnceLock::new();
     D.get_or_init(|| {
         let mut per_step = [0; 11];
         data::list("worldgen/structure")
@@ -310,7 +310,7 @@ struct Set {
 }
 
 fn sets() -> &'static [Set] {
-    static S: std::sync::OnceLock<Vec<Set>> = std::sync::OnceLock::new();
+    static S: OnceLock<Vec<Set>> = OnceLock::new();
     S.get_or_init(|| {
         data::list("worldgen/structure_set")
             .into_iter()
@@ -375,7 +375,12 @@ pub struct Structures {
     rings: Mutex<Vec<Ring>>,
     starts: Mutex<FxHashMap<(i32, i32), Arc<[Arc<Start>]>>>,
     spawn_starts: Mutex<FxHashMap<(i32, i32), Arc<[Arc<Start>]>>>,
+    /// Structures by the name of their set and the chunk they start in. All chunks around one ask for it at the same
+    /// time, and a large one takes long: the first thread makes it, the others wait.
+    made: Mutex<FxHashMap<(&'static str, i32, i32), Cell>>,
 }
+
+type Cell = Arc<OnceLock<Option<Arc<Start>>>>;
 
 /// Bound of the start cache. Nearly all entries are empty.
 const START_CACHE: usize = 16_384;
@@ -408,16 +413,25 @@ impl Structures {
                 _ => None,
             })
             .unwrap_or_default();
-        Structures { seed: st.seed, sets, spawn_sets, rings: Mutex::new(rings), starts: Mutex::default(), spawn_starts: Mutex::default() }
+        Structures {
+            seed: st.seed,
+            sets,
+            spawn_sets,
+            rings: Mutex::new(rings),
+            starts: Mutex::default(),
+            spawn_starts: Mutex::default(),
+            made: Mutex::default(),
+        }
     }
 
     pub fn trim(&self) {
-        self.starts.lock().clear();
+        self.trim_starts();
         self.spawn_starts.lock().clear();
     }
 
     pub fn trim_starts(&self) {
         self.starts.lock().clear();
+        self.made.lock().clear();
     }
 
     pub fn enabled(&self) -> bool {
@@ -532,7 +546,7 @@ impl Structures {
         let mut out = Vec::new();
         for s in sets {
             if self.is_start(&g.noise, s, cx, cz) {
-                out.extend(self.create(g, s, cx, cz));
+                out.extend(self.start(g, s, cx, cz));
             }
         }
         let out: Arc<[Arc<Start>]> = out.into();
@@ -541,6 +555,18 @@ impl Structures {
             c.retain(|k, _| (k.0 - cx).abs() <= 24 && (k.1 - cz).abs() <= 24);
         }
         c.entry((cx, cz)).or_insert(out).clone()
+    }
+
+    /// The structure of a set that starts in a chunk, made once.
+    fn start(&self, g: &Generator, s: &Set, cx: i32, cz: i32) -> Option<Arc<Start>> {
+        let cell = {
+            let mut made = self.made.lock();
+            if made.len() >= START_CACHE {
+                made.retain(|k, _| (k.1 - cx).abs() <= 24 && (k.2 - cz).abs() <= 24);
+            }
+            made.entry((s.name, cx, cz)).or_default().clone()
+        };
+        cell.get_or_init(|| self.create(g, s, cx, cz)).clone()
     }
 
     fn create(&self, g: &Generator, s: &Set, cx: i32, cz: i32) -> Option<Arc<Start>> {
@@ -814,5 +840,20 @@ mod tests {
             let p = g.structures.locate(&g, &[name], 8, 8, 100).map(|f| (f.0.x, f.0.z));
             assert_eq!(p, Some(at), "{name} of {seed}");
         }
+    }
+    /// Trial chambers, which also decide what spawns in them.
+    #[test]
+    fn a_structure_is_made_once() {
+        let g = Generator::new(Overworld, 42);
+        let at = |c: i32| {
+            let of = |r: References| r.into_iter().flat_map(|r| r.1).find(|s| s.def.name == "trial_chambers").unwrap();
+            [of(g.structures.references(&g, 3005 + c, 998)), of(g.structures.spawn_references(&g, 3005 + c, 998))]
+        };
+        let all: Vec<Arc<Start>> = std::thread::scope(|s| {
+            let at = &at;
+            let asked: Vec<_> = (0..8).map(|i| s.spawn(move || at(i % 2))).collect();
+            asked.into_iter().flat_map(|a| a.join().unwrap()).collect()
+        });
+        assert!(all.len() == 16 && all.iter().all(|s| Arc::ptr_eq(s, &all[0])));
     }
 }
