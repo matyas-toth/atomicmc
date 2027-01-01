@@ -36,9 +36,9 @@ const MOBS_NEAR: f64 = 10.0;
 /// The same for vehicles, which are all small and slow.
 const VEHICLES_NEAR: f64 = 3.0;
 
-fn cells(l: impl Iterator<Item = (i32, Dimension, f64, f64)>) -> Cells {
+fn cells(l: impl Iterator<Item = (usize, i32, Dimension, f64, f64)>) -> Cells {
     let mut cells = Cells::default();
-    for (i, (id, dim, x, z)) in l.enumerate() {
+    for (i, id, dim, x, z) in l {
         let c = |v: f64| (v / CELL).floor() as i32;
         cells.entry((dim, c(x), c(z))).or_default().push((i, id, x, z));
     }
@@ -65,15 +65,24 @@ fn near(l: &Cells, dim: Dimension, b: &Aabb, by: f64) -> Vec<(usize, i32)> {
 }
 
 impl Crowd {
-    /// Nobody, if there are no minecarts.
-    pub fn new(g: &TenantInner) -> Self {
+    /// Nobody, if there are no minecarts. Mobs push carts, so they only need the vehicles.
+    pub fn new(g: &TenantInner, with_mobs: bool) -> Self {
+        let count = g.vehicles.len();
         if !g.vehicles.iter().any(is_cart) {
-            return Crowd { count: g.vehicles.len(), ..Crowd::default() };
+            return Crowd { count, ..Crowd::default() };
         }
+        // There can be thousands of mobs in Worlds where nobody is.
+        let mut dims: Vec<Dimension> = Vec::new();
+        for v in g.vehicles.iter().filter(|v| with_mobs && is_cart(v)) {
+            if !dims.contains(&v.dimension) && g.world_for(v.dimension).is_none_or(|w| w.awake(v.x, v.z)) {
+                dims.push(v.dimension);
+            }
+        }
+        let mobs = g.mobs.iter().enumerate().filter(|(_, m)| dims.contains(&m.dimension));
         Crowd {
-            mobs: cells(g.mobs.iter().map(|m| (m.entity_id, m.dimension, m.x, m.z))),
-            vehicles: cells(g.vehicles.iter().map(|v| (v.entity_id, v.dimension, v.x, v.z))),
-            count: g.vehicles.len(),
+            mobs: cells(mobs.map(|(i, m)| (i, m.entity_id, m.dimension, m.x, m.z))),
+            vehicles: cells(g.vehicles.iter().enumerate().map(|(i, v)| (i, v.entity_id, v.dimension, v.x, v.z))),
+            count,
         }
     }
 
@@ -464,7 +473,7 @@ mod tests {
     fn a_crowd_knows_who_is_near() {
         let dim = Dimension::OVERWORLD;
         let at = [(3, 9.0), (5, 0.5), (8, 500.0), (9, -7.0), (12, -2.0)];
-        let l = cells(at.into_iter().map(|(id, x)| (id, dim, x, 0.5)));
+        let l = cells(at.into_iter().enumerate().map(|(i, (id, x))| (i, id, dim, x, 0.5)));
         let b = Aabb { min: [0.0; 3], max: [1.0; 3] };
         assert_eq!(near(&l, dim, &b, 3.0), [(1, 5), (4, 12)]);
         // In the order of the list, whichever columns they are in

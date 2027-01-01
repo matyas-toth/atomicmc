@@ -3170,7 +3170,7 @@ impl TenantRuntime {
                     guard.vehicles.sort_by_key(|v| v.entity_id);
                 }
                 let ids: Vec<i32> = guard.vehicles.iter().map(|v| v.entity_id).collect();
-                guard.riding.crowd = crate::vanilla::minecart::Crowd::new(&guard);
+                guard.riding.crowd = crate::vanilla::minecart::Crowd::new(&guard, true);
                 for id in ids {
                     let Some(vi) = crate::vanilla::minecart::place(&guard.vehicles, id) else { continue };
                     let vdim = guard.vehicles[vi].dimension;
