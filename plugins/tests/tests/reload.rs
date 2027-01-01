@@ -1,6 +1,6 @@
 //! `network reload`: what `docs/reload.md` promises.
 
-use atomic_test::{Click, Player, Plugin, Server, TestServer};
+use atomic_test::{BlockPos, Click, Player, Plugin, Server, TestServer, World};
 use std::cell::RefCell;
 use std::fs;
 use std::io::ErrorKind;
@@ -356,6 +356,75 @@ fn an_instance_without_its_files_stays_asleep() {
     alice.command("instance moved");
     server.settle();
     assert_eq!(alice.state().count("diamond"), 3);
+}
+
+#[test]
+fn a_moved_folder_misses_nothing_without_a_reload() {
+    let folder = Folder::network();
+    folder.write("services/survival/instances/main/worlds/farms/world.toml", "type = \"flat\"\n");
+    let server = folder.start();
+    let alice = server.join("Alice");
+    let (farms, at) = (World::named("farms").unwrap(), BlockPos::new(1, -60, 1));
+    alice.command("instance survival");
+    server.settle();
+    assert!(server.run("survival/main", "give Alice diamond 1"));
+    assert!(server.run("survival/main", "execute in atomicmc:farms run tp Alice 0.5 -60 0.5"));
+    server.tick(40);
+
+    // All of this is saved after the folder is gone.
+    folder.rename("services/survival", "services/moved");
+    assert!(server.run("survival/main", "give Alice diamond 2"));
+    assert!(server.run("survival/main", &format!("execute in atomicmc:farms run setblock {at} gold_block")));
+    alice.command("instance lobby");
+    server.settle();
+    server.tick(40);
+    folder.wait_for("state/removed/tenants/survival.main/.atomic/survival.json");
+    folder.wait_for("state/removed/open/survival.main/farms/blocks.dat");
+    assert!(!folder.has("services/survival"), "no second one in the old place");
+
+    server.restart();
+    let alice = server.join("Alice");
+    alice.command("instance moved");
+    server.settle();
+    assert_eq!((alice.instance().as_str(), alice.state().count("diamond")), ("moved/main", 3));
+    assert_eq!(alice.state().position.world, farms);
+    assert!(server.block_in("moved/main", farms, at).is("gold_block"));
+
+    // What is saved from now on is newer than what was brought home.
+    assert!(server.run("moved/main", "give Alice diamond 4"));
+    alice.command("instance lobby");
+    server.settle();
+    server.tick(40);
+    server.restart();
+    let alice = server.join("Alice");
+    alice.command("instance moved");
+    server.settle();
+    assert_eq!(alice.state().count("diamond"), 7);
+    assert!(server.block_in("moved/main", farms, at).is("gold_block"));
+}
+
+#[test]
+fn a_folder_that_is_back_before_anybody_noticed_goes_on() {
+    let folder = Folder::network();
+    let server = folder.start();
+    let alice = server.join("Alice");
+    alice.command("instance survival");
+    server.settle();
+    assert!(server.run("survival/main", "give Alice diamond 1"));
+    folder.rename("services/survival", "away");
+    assert!(server.run("survival/main", "give Alice diamond 1"));
+    server.tick(200);
+    folder.wait_for("state/removed/tenants/survival.main/.atomic/survival.json");
+    folder.rename("away", "services/survival");
+    assert!(server.run("survival/main", "give Alice diamond 1"));
+    alice.command("instance lobby");
+    server.settle();
+    server.tick(40);
+    // The older save does not come back over the newer one.
+    alice.command("instance survival");
+    server.settle();
+    assert_eq!(alice.state().count("diamond"), 3);
+    assert!(!folder.has("state/removed"));
 }
 
 #[test]

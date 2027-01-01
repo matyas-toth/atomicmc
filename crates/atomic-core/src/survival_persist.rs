@@ -14,6 +14,7 @@ use crate::inventory::{
     HopperState, PlayerInventory, SerItem,
 };
 use crate::panel::tenant_root_dir;
+use crate::reload::Away;
 use atomic_protocol::items::ItemStack;
 use atomic_protocol::types::BlockPos;
 use atomic_world::{Dimension, World};
@@ -216,7 +217,7 @@ impl SurvivalSnapshot {
     }
 
     /// Write everything.
-    pub fn write(self, data_dir: &Path, host: &str, known: &mut FxHashMap<PathBuf, u64>) -> std::io::Result<()> {
+    pub(crate) fn write(self, data_dir: &Path, host: &str, known: &mut FxHashMap<PathBuf, u64>, away: Option<&Away>) -> std::io::Result<()> {
         let mut own = self;
         let more = std::mem::take(&mut own.more_worlds);
         let extra: Vec<((Dimension, BlockPos), String)> = if more.is_empty() {
@@ -226,16 +227,26 @@ impl SurvivalSnapshot {
             of_others.map(|(k, c)| (*k, to_snbt(&Tag::Compound(c.clone())))).collect()
         };
         let (save, block_entities) = own.split();
-        let mut done = save_survival_state(data_dir, host, &save);
+        let save_it = || {
+            let place = away.map_or_else(|| data_dir.to_owned(), |a| a.place(host, data_dir));
+            let top = away.and_then(Away::top).filter(|top| place.starts_with(top));
+            save_survival_state(&place, host, &save, top)
+        };
+        let mut done = save_it();
         if done.is_err() {
             // Somebody may be moving the folder in this moment.
             std::thread::sleep(std::time::Duration::from_millis(50));
-            done = save_survival_state(data_dir, host, &save);
+            done = save_it();
         }
+        if away.is_some_and(|a| a.bring_worlds(host)) {
+            // Other files are there now.
+            known.clear();
+        }
+        let elsewhere = away.map(|a| (a, a.worlds(host)));
         // One broken folder does not keep the others from being saved.
         for world in more {
             let known = known.entry(world.folder.clone()).or_default();
-            done = world.write(&block_entities, &extra, known).and(done);
+            done = world.write(&block_entities, &extra, known, elsewhere.as_ref().map(|(a, w)| (*a, w.as_path()))).and(done);
         }
         done
     }
@@ -270,10 +281,21 @@ pub fn load_survival_state(data_dir: &Path, host: &str) -> Option<TenantSurvival
     serde_json::from_str(&raw).ok()
 }
 
+/// Like `create_dir_all`, but fails if `top` is not there.
+fn make_below(top: &Path, dir: &Path) -> std::io::Result<()> {
+    let missing: Vec<&Path> = dir.ancestors().take_while(|d| *d != top).collect();
+    missing.into_iter().rev().try_for_each(|d| match fs::create_dir(d) {
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Ok(()),
+        done => done,
+    })
+}
+
+/// A folder `top` that is not there stays away: whoever moved it does not get a second one in its old place.
 pub fn save_survival_state(
     data_dir: &Path,
     host: &str,
     save: &TenantSurvivalSave,
+    top: Option<&Path>,
 ) -> std::io::Result<()> {
     let dir = tenant_root_dir(data_dir, host).join(".atomic");
     if save.players.is_empty()
@@ -287,7 +309,10 @@ pub fn save_survival_state(
     {
         return Ok(());
     }
-    fs::create_dir_all(&dir)?;
+    match top {
+        Some(top) => make_below(top, &dir)?,
+        None => fs::create_dir_all(&dir)?,
+    }
     let bytes = serde_json::to_vec(save)?;
     // Never leave half a file behind: it has everybody's inventory.
     let (path, temp) = (dir.join("survival.json"), dir.join("survival.json.tmp"));

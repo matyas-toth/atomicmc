@@ -262,13 +262,62 @@ fn bring_or_say(id: &str, from: &Path, to: &Path) {
     }
 }
 
+/// Where an Instance of a Network is saved while its folder is not where it was, because somebody has moved it and the
+/// server does not know yet where to. Whatever is there goes home before anything newer is saved there.
+pub(crate) struct Away {
+    pub instance: Arc<Instance>,
+    /// See [`crate::hypervisor::Hypervisor::removed_dir`].
+    pub removed: PathBuf,
+}
+
+impl Away {
+    pub fn is_gone(&self) -> bool {
+        self.instance.was_taken()
+    }
+
+    /// The folder nothing above which may be made: if it is not there, it was moved.
+    pub fn top(&self) -> Option<&Path> {
+        self.instance.config.parent()
+    }
+
+    /// Where to save what would belong into `home`.
+    pub fn place(&self, id: &str, home: &Path) -> PathBuf {
+        for _ in 0..3 {
+            if self.is_gone() {
+                break;
+            }
+            if bring_saves(id, &self.removed, home).is_ok() {
+                return home.into();
+            }
+            // On Windows a virus scanner can be in the way for a moment.
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+        self.removed.clone()
+    }
+
+    /// Where the Worlds beside the first one are saved meanwhile.
+    pub fn worlds(&self, id: &str) -> PathBuf {
+        removed_worlds(&self.removed, id)
+    }
+
+    /// Returns whether there was something to bring.
+    pub fn bring_worlds(&self, id: &str) -> bool {
+        let from = self.worlds(id);
+        let any = from != self.instance.more_worlds && from.is_dir() && !self.is_gone();
+        if any {
+            bring_worlds(&from, &self.instance.more_worlds);
+        }
+        any
+    }
+}
+
 impl Instance {
     /// Whether its folder is still where the configuration had it.
     pub(crate) fn is_there(&self) -> bool {
         std::fs::read_to_string(&self.config).is_ok_and(|text| text.contains(&self.storage_id))
     }
 
-    /// Whether its folder was taken away. The server may have saved to where it was since.
+    /// Whether its folder was taken away. Something may have been saved to where it was since.
     fn was_taken(&self) -> bool {
         let Some(folder) = self.config.parent() else { return false };
         std::fs::read_dir(folder).map_or(true, |mut all| all.all(|e| e.is_ok_and(|e| e.file_name() == "worlds")))
