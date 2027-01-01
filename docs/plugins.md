@@ -244,7 +244,7 @@ This makes everything up to 2000 blocks from the middle of the world you are in.
 
 - The server uses all processors but one for it, at a low priority, and begins no new chunks while players wait for theirs. Expect 20 to 27 chunks a second for each processor: a radius of 2000 blocks has 63,001 chunks, which take 10 to 14 minutes with four of them, and 350 MB.
 - It goes on when everybody leaves, and the Instance stays awake until it is done. **After a restart it goes on once the Instance wakes up, which is when the first player joins.**
-- The terrain is in `state/pregenerated`, apart from the cache in `state/chunks`. It has no limit and survives updates of the server, so what was generated stays the way it was even when the generator changes. It stops when less than 1 GiB is free on the disk.
+- The terrain is in `state/pregenerated`, apart from the cache in `state/chunks`. It has no limit and survives updates of the server, so what was generated stays the way it was even when the generator changes. Where it meets land that a server with a newer generator made, a tree or a vein of ore may be cut off. It stops when less than 1 GiB is free on the disk.
 - Worlds with the same seed share it, and it stays when one of them is deleted. With the server stopped, you can delete the folder: the server then generates the terrain anew when somebody gets there. If the generator changed in the meantime, that may not fit what players built.
 - Commands of plugins only work in the game, not in the console. The log tells the progress.
 
