@@ -834,6 +834,8 @@ class LayoutTest(ServerTest):
             if not client.has_item("diamond"):
                 self.switch(client, "instance survival", "survival/main")
             self.wait(client, lambda c: any(s and s["count"] == i + 1 for s in c.player_inventory), "Diamonds are still there")
+        # What the arena saved while its folder was away waits there until somebody enters it again.
+        self.switch(hoppers[0], "instance arena", "arena/main")
         self.leave(*hoppers)
         self.wait_until_asleep()
         self.assertFalse((self.root / "state/removed").exists())

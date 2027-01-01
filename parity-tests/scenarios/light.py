@@ -45,6 +45,22 @@ BUILDS: dict[str, list[str]] = {
     "every_brightness": [f"setblock {162 + i * 2} 121 {2 + i % 4 * 3} light[level={i}]" for i in range(16)],
     "border_glow": ["setblock 159 122 -1 glowstone", "setblock 176 122 15 soul_lantern", "setblock 175 122 16 redstone_torch"],
     "high_and_low": ["setblock 165 300 5 glowstone", "setblock 170 319 9 glowstone", "fill 162 200 2 173 200 13 stone", "setblock 167 -63 7 glowstone"],
+    # Blocks that fill their space and still let light through
+    "seen_through": [
+        "fill 164 120 4 176 126 12 stone hollow",
+        "fill 165 126 5 166 126 11 slime_block",
+        "fill 168 126 5 168 126 11 shulker_box",
+        "fill 170 126 5 170 126 11 spawner",
+        "fill 172 126 5 172 126 11 mangrove_roots",
+        "fill 174 126 5 175 126 11 barrier",
+    ],
+    "under_water": [
+        "fill 164 120 4 176 126 12 stone hollow",
+        "fill 165 126 5 167 126 11 oak_slab[waterlogged=true]",
+        "fill 169 126 5 170 126 11 mangrove_roots[waterlogged=true]",
+        "fill 172 126 5 172 126 11 iron_bars[waterlogged=true]",
+        "fill 174 126 5 175 126 11 honey_block",
+    ],
 }
 
 

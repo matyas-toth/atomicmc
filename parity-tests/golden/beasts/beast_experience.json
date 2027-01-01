@@ -1,0 +1,64 @@
+{
+  "category": "beasts",
+  "checks": {
+    "allay": {
+      "kind": "exact",
+      "value": [
+        false,
+        false,
+        false
+      ]
+    },
+    "calf": {
+      "kind": "exact",
+      "value": [
+        false,
+        false,
+        false
+      ]
+    },
+    "hoglin": {
+      "kind": "exact",
+      "value": [
+        true,
+        true,
+        false
+      ]
+    },
+    "jockey": {
+      "kind": "exact",
+      "value": [
+        false,
+        true,
+        true
+      ]
+    },
+    "tadpole": {
+      "kind": "exact",
+      "value": [
+        false,
+        false,
+        false
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "young_hoglin": {
+      "kind": "exact",
+      "value": [
+        false,
+        true,
+        false
+      ]
+    }
+  },
+  "content_sha256": "e8c369b83369a6e2c6feabbb88566adcc07faf5c408bf4e9388aa6de24917c7d",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-01T21:18:23.634422+00:00",
+  "scenario_id": "beast_experience",
+  "scenario_sha256": "e14cff058b7794db546ea41d535013f70b84cfa6a760ddffdc073cd57c4cfd4e",
+  "schema_version": 1
+}
