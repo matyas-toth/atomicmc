@@ -658,8 +658,9 @@ impl TenantRuntime {
     /// Fuel, fuses and spawners of minecarts.
     pub(crate) fn tick_minecarts(&self, g: &mut TenantInner, interner: &SectionInterner) {
         use VehicleKind::*;
+        let awake = |v: &&crate::mob_ai::VehicleEntity| g.world_for(v.dimension).is_none_or(|w| w.awake(v.x, v.z));
         let ids: Vec<(i32, VehicleKind)> =
-            g.vehicles.iter().filter(|v| matches!(v.kind, TntMinecart | SpawnerMinecart)).map(|v| (v.entity_id, v.kind)).collect();
+            g.vehicles.iter().filter(|v| matches!(v.kind, TntMinecart | SpawnerMinecart)).filter(awake).map(|v| (v.entity_id, v.kind)).collect();
         for (id, kind) in ids {
             let num = |g: &TenantInner, k: &str, d: f64| g.extras.get(&id).and_then(|n| n.get(k)).and_then(Tag::as_f64).unwrap_or(d);
             match kind {
@@ -673,26 +674,33 @@ impl TenantRuntime {
                     let Some(v) = g.vehicles.iter().find(|v| v.entity_id == id) else { continue };
                     let speed = v.vx * v.vx + v.vz * v.vz;
                     if fuse == 0 || v.phys.collided && speed >= 0.01f32 as f64 {
-                        self.explode_minecart(g, id, speed, interner);
+                        self.explode_minecart(g, id, speed, None, interner);
                     }
                 }
                 _ => {
-                    let delay = num(g, "Delay", 20.0) as i16;
-                    if delay > 0 {
-                        g.extras.entry(id).or_default().put("Delay", Tag::Short(delay - 1));
-                    }
+                    let Some(v) = g.vehicles.iter().find(|v| v.entity_id == id) else { continue };
+                    let pos = BlockPos::new(v.x.floor() as i32, v.y.floor() as i32, v.z.floor() as i32);
+                    self.tick_spawner(g, v.dimension, pos, Some(id));
                 }
             }
         }
     }
 
-    /// `MinecartTNT.explode`
-    pub(crate) fn explode_minecart(&self, g: &mut TenantInner, id: i32, speed: f64, interner: &SectionInterner) {
+    /// `MinecartTNT.explode`, set off by whoever shot it
+    pub(crate) fn explode_minecart(
+        &self,
+        g: &mut TenantInner,
+        id: i32,
+        speed: f64,
+        by: Option<i32>,
+        interner: &SectionInterner,
+    ) {
         let Some(i) = g.vehicles.iter().position(|v| v.entity_id == id) else { return };
         let num = |k: &str, d: f64| g.extras.get(&id).and_then(|n| n.get(k)).and_then(Tag::as_f64).unwrap_or(d);
+        let primed = num("fuse", -1.0) >= 0.0;
         let (base, factor) = (num("explosion_power", 4.0), num("explosion_speed_factor", 1.0));
         if !g.rules(g.vehicles[i].dimension).get_bool(super::gamerules::rule::TNT_EXPLODES) {
-            if num("fuse", -1.0) >= 0.0 {
+            if primed {
                 g.vehicles.remove(i);
             }
             return;
@@ -701,7 +709,8 @@ impl TenantRuntime {
         let (dim, at) = (v.dimension, (v.x, v.y, v.z));
         let r = g.world_for_mut(dim).rand_f32() as f64;
         let power = base + factor * r * 1.5 * speed.sqrt().min(5.0);
-        let b = super::blast::Blast { source: Some(id), ..super::blast::Blast::new(power as f32, super::blast::Interaction::Tnt) };
+        let tnt = super::blast::Blast::new(power as f32, super::blast::Interaction::Tnt).by(by);
+        let b = super::blast::Blast { source: Some(id), spares_rails: primed, ..tnt };
         self.explode(g, dim, at, b, interner);
         g.vehicles.retain(|v| v.entity_id != id);
     }

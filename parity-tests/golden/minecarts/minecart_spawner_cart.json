@@ -1,0 +1,49 @@
+{
+  "category": "minecarts",
+  "checks": {
+    "0_answers": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.entity.query(entity.minecraft.spawner_minecart, 1s)"
+        ],
+        [
+          "commands.execute.conditional.fail"
+        ]
+      ]
+    },
+    "1_answers": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.entity.query(entity.minecraft.spawner_minecart, 198s)"
+        ],
+        [
+          "commands.execute.conditional.pass_count(1)"
+        ]
+      ]
+    },
+    "2_answers": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.entity.query(entity.minecraft.spawner_minecart, 193s)"
+        ],
+        [
+          "commands.execute.conditional.pass_count(1)"
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "c04bd7ca95865d78d7b990ce41804b72214fa1f9137a5a22cdc63207e6cb5481",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-31T20:41:26.186585+00:00",
+  "scenario_id": "minecart_spawner_cart",
+  "scenario_sha256": "ee9ba663752ff307bb6e662c1afd56cd728fd59b89db37c627ec771e7a70b9fd",
+  "schema_version": 1
+}

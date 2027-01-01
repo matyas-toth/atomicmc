@@ -208,6 +208,11 @@ impl Drop for JoinGuard {
     }
 }
 
+fn say_gone(instance: &crate::layout::Instance) {
+    let file = instance.config.display();
+    tracing::error!("{file} is gone, so its Instance stays asleep. If you moved or removed it, use `network reload`");
+}
+
 impl Hypervisor {
     pub fn new(config: HypervisorConfig) -> Result<Arc<Self>, atomic_storage::StorageError> {
         Self::with_layout(config, None)
@@ -425,8 +430,7 @@ impl Hypervisor {
             Some(layout) => {
                 let instance = layout.instance(&host)?;
                 if layout.network && !instance.is_there() {
-                    let file = instance.config.display();
-                    tracing::error!("{file} is gone, so its Instance stays asleep. If you moved or removed it, use `network reload`");
+                    say_gone(&instance);
                     return None;
                 }
                 Some(instance)
@@ -442,6 +446,11 @@ impl Hypervisor {
         if let Some(instance) = &managed {
             // It was removed while somebody was there, and is back.
             if let Err(e) = crate::reload::bring_saves(&host, &self.removed_dir(), &instance.worlds) {
+                if self.layout.as_ref().is_some_and(|layout| layout.network) && !instance.is_there() {
+                    // Its folder was moved just now. The saves that are left wait until it is back.
+                    say_gone(instance);
+                    return None;
+                }
                 tracing::error!("{host} stays asleep, because its latest saves cannot be moved out of {}: {e}", self.removed_dir().display());
                 return None;
             }

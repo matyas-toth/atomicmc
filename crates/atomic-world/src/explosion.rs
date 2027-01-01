@@ -10,6 +10,7 @@ use crate::blocks;
 use crate::fluids::Fluid;
 use crate::overlay::TenantWorld;
 use crate::physics::{clip_states, floor, Aabb};
+use crate::rails::is_rail;
 
 const RAY_COUNT: usize = 16 * 16 * 16 - 14 * 14 * 14;
 
@@ -62,8 +63,13 @@ fn destroyable(st: u16) -> bool {
     ) || atomic_data::block_def_for_state(st).name == "piston_head"
 }
 
+/// A rail, or the block under one.
+fn carries_rails(w: &TenantWorld, p: BlockPos, st: u16) -> bool {
+    is_rail(st) || is_rail(w.get_block(BlockPos::new(p.x, p.y + 1, p.z)))
+}
+
 /// `calculateExplodedPositions` for any radius: reads blocks through a map.
-fn far_exploded_positions(w: &mut TenantWorld, center: [f64; 3], radius: f32, fire: bool, cap: Option<f32>) -> Vec<BlockPos> {
+fn far_exploded_positions(w: &mut TenantWorld, center: [f64; 3], radius: f32, fire: bool, cap: Option<f32>, spares_rails: bool) -> Vec<BlockPos> {
     struct Cell {
         resistance: f32,
         out: bool,
@@ -84,6 +90,9 @@ fn far_exploded_positions(w: &mut TenantWorld, center: [f64; 3], radius: f32, fi
                 let mut r = resistance(st).unwrap_or(-0.3);
                 if let (Some(cap), true) = (cap, r > 0.0) {
                     r = r.min(cap);
+                }
+                if spares_rails && r != -0.3 && carries_rails(w, BlockPos::new(k.0, k.1, k.2), st) {
+                    r = 0.0;
                 }
                 Cell { resistance: (r + 0.3) * 0.3, out: k.1 < min_y || k.1 > max_y, air: blocks::is_air(st), explode: None, state: st }
             });
@@ -161,6 +170,8 @@ pub struct Sight {
     cells: Option<Cells>,
     /// Limit of the resistance (`WitherSkull.getBlockExplosionResistance`).
     cap: Option<f32>,
+    /// Rails and what they lie on stay whole and stop nothing (`MinecartTNT`).
+    pub spares_rails: bool,
     /// Entities stacked on one spot see the same.
     last: Option<([f64; 6], f32)>,
 }
@@ -187,7 +198,7 @@ impl Sight {
             hit: vec![0; CELLS / 64].into(),
         });
         let from = center.map(|c| (c.floor() as i32).wrapping_sub(SIDE / 2));
-        Sight { center, from, cells: Some(cells), cap, last: None }
+        Sight { center, from, cells: Some(cells), cap, spares_rails: false, last: None }
     }
 
     fn cells(&mut self) -> &mut Cells {
@@ -206,6 +217,7 @@ impl Sight {
         } else {
             let r = toughness().resistance.get(st as usize).copied().unwrap_or(-0.3);
             let r = self.cap.filter(|_| r > 0.0).map_or(r, |cap| r.min(cap));
+            let r = if self.spares_rails && r != -0.3 && carries_rails(w, p, st) { 0.0 } else { r };
             (r + 0.3) * 0.3
         };
         let c = self.cells();
@@ -227,8 +239,16 @@ impl Sight {
 
     /// `calculateExplodedPositions`, in the order of the cells.
     pub fn exploded_positions(&mut self, w: &mut TenantWorld, radius: f32, fire: bool) -> Vec<BlockPos> {
+        let mut out = self.reached(w, radius, fire);
+        if self.spares_rails {
+            out.retain(|p| !carries_rails(w, *p, w.get_block(*p)));
+        }
+        out
+    }
+
+    fn reached(&mut self, w: &mut TenantWorld, radius: f32, fire: bool) -> Vec<BlockPos> {
         if radius > FITS {
-            return far_exploded_positions(w, self.center, radius, fire, self.cap);
+            return far_exploded_positions(w, self.center, radius, fire, self.cap, self.spares_rails);
         }
         let mut power = [0.0f32; RAY_COUNT];
         for p in &mut power {
@@ -431,7 +451,7 @@ mod tests {
     fn rays_agree() {
         let interner = crate::section::SectionInterner::new();
         let mut w = TenantWorld::flat(7);
-        let names = ["stone", "dirt", "tnt", "oak_slab", "water", "obsidian", "bedrock", "short_grass", "cave_air"];
+        let names = ["stone", "dirt", "tnt", "oak_slab", "water", "obsidian", "bedrock", "short_grass", "cave_air", "rail"];
         let states = names.map(|n| atomic_data::default_state_by_name(n).unwrap());
         let sorted = |mut v: Vec<BlockPos>| {
             v.sort_unstable_by_key(|p| (p.x, p.y, p.z));
@@ -455,16 +475,22 @@ mod tests {
                 let radius = [0.0, 1.0, 2.5, 4.0, 4.0, 5.0, 6.0, FITS][n as usize % 8];
                 let (fire, cap) = (n % 3 == 0, (n % 4 == 0).then_some(0.8));
                 let dice = w.rng;
-                let want = far_exploded_positions(&mut w, center, radius, fire, cap);
+                let spares_rails = n % 2 == 1;
+                let mut want = far_exploded_positions(&mut w, center, radius, fire, cap, spares_rails);
                 let after = w.rng;
                 w.rng = dice;
                 let mut sight = Sight::new(center, cap);
+                sight.spares_rails = spares_rails;
                 let got = sight.exploded_positions(&mut w, radius, fire);
                 assert_eq!(w.rng, after);
                 w.rng = dice;
                 let power = std::array::from_fn(|_| radius * (0.7 + w.rand_f32() * 0.6));
                 sight.trace(&w, &power);
-                assert_eq!(got, sight.take_hit(fire), "round {round}, explosion {n}");
+                let mut traced = sight.take_hit(fire);
+                for l in [&mut want, &mut traced] {
+                    l.retain(|p| !spares_rails || !carries_rails(&w, *p, w.get_block(*p)));
+                }
+                assert_eq!(got, traced, "round {round}, explosion {n}");
                 assert_eq!(got, sorted(want), "round {round}, explosion {n}");
                 broken += got.len();
             }

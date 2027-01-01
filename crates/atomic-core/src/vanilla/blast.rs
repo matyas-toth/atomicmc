@@ -43,6 +43,8 @@ pub struct Blast {
     pub source: Option<i32>,
     /// Resistance cap of charged wither skulls.
     pub resistance_cap: Option<f32>,
+    /// Rails stay where they are.
+    pub spares_rails: bool,
     /// Knockback multiplier of wind.
     pub lift: Option<f32>,
     /// The wind of a breeze sounds different.
@@ -51,7 +53,7 @@ pub struct Blast {
 
 impl Blast {
     pub fn new(radius: f32, interaction: Interaction) -> Self {
-        Blast { radius, fire: false, interaction, attacker: None, source: None, resistance_cap: None, lift: None, breeze: false }
+        Blast { radius, fire: false, interaction, attacker: None, source: None, resistance_cap: None, spares_rails: false, lift: None, breeze: false }
     }
 
     pub fn by(mut self, attacker: Option<i32>) -> Self {
@@ -99,6 +101,7 @@ impl TenantRuntime {
             Interaction::Trigger => (true, false),
         };
         let mut sight = Sight::new(center, b.resistance_cap);
+        sight.spares_rails = b.spares_rails;
         let positions = sight.exploded_positions(g.world_for_mut(dim), b.radius, b.fire);
         let mut positions = if breaks { self.may_blow_up(g, dim, center, positions, b.source) } else { positions };
         g.game_event(dim, Event::Explode, center, b.source.unwrap_or(-1), 0);

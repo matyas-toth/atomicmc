@@ -5,11 +5,11 @@ use atomic_protocol::types::BlockPos;
 use atomic_world::blocks;
 use atomic_world::fluids::{self, Fluid};
 use atomic_world::overlay::TenantWorld;
-use atomic_world::physics::{block_collisions, fluid_push, Aabb};
+use atomic_world::physics::{block_collisions, collide_with_shapes, fluid_push, Aabb};
 use atomic_world::rails::is_rail;
-use atomic_world::Dimension;
 
-use super::entity_tick::{apply_block_effects, entity_move, lava_push};
+use super::entity_tick::{after_landing, apply_block_effects, block_speed_factor, entity_move, lava_push};
+use super::player_move::on_pos;
 use crate::mob_ai::{VehicleEntity, VehicleKind};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -54,22 +54,40 @@ pub struct VehiclePhys {
     pub damage: f32,
     pub fuel: i32,
     pub push: [f64; 2],
+    /// The furnace cart also pushes a little downwards once gravity pulled at it.
+    pub push_y: f64,
+    /// `fallDistance` and `stuckSpeedMultiplier` of a minecart
+    pub fall: f64,
+    pub stuck: [f64; 3],
+}
+
+/// What a minecart has to know besides the blocks.
+#[derive(Debug, Default)]
+pub struct Around {
+    /// Whoever stands in its way.
+    pub bodies: Vec<Aabb>,
+    /// Where the player in it wants to go (`getLastClientMoveIntent`).
+    pub intent: [f64; 2],
+    /// Comparator signal of what it carries, `None` while its loot is not made up yet.
+    pub load: Option<u8>,
 }
 
 /// What the server must do after a vehicle tick.
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Default)]
 pub struct VehicleStep {
     pub eject: bool,
-    /// A rail under the cart whose state depends on it (detector rail).
-    pub detector: Option<BlockPos>,
-    /// A TNT minecart on a powered activator rail.
-    pub prime: bool,
-    /// A command block minecart on one.
-    pub commands: bool,
+    /// Detector rails the cart touches.
+    pub detectors: Vec<BlockPos>,
+    /// The activator rail under the cart, and whether it is powered.
+    pub activator: Option<bool>,
+    /// It came down after falling that far, on that block.
+    pub landed: Option<(f64, BlockPos)>,
+    /// What the blocks it is in do to it: kinds of damage and how much.
+    pub pains: Vec<(&'static str, f32)>,
 }
 
 const BOAT: (f64, f64) = (1.375, 0.5625);
-const CART: (f64, f64) = (0.98, 0.7);
+const CART: (f64, f64) = (0.98f32 as f64, 0.7f32 as f64);
 
 fn water_height(w: &TenantWorld, p: BlockPos) -> Option<(f32, bool)> {
     let f = Fluid::of(w.get_block(p));
@@ -406,15 +424,109 @@ fn hdist(v: &[f64; 3]) -> f64 {
     (v[0] * v[0] + v[2] * v[2]).sqrt()
 }
 
+/// `Entity.move` of a minecart, which other entities stop as well.
+fn cart_move(
+    w: &TenantWorld,
+    v: &mut VehicleEntity,
+    pos: &mut [f64; 3],
+    vel: &mut [f64; 3],
+    mut mv: [f64; 3],
+    bodies: &[Aabb],
+    step: &mut VehicleStep,
+) {
+    if v.phys.stuck != [0.0; 3] {
+        let by = std::mem::take(&mut v.phys.stuck);
+        mv = [mv[0] * by[0], mv[1] * by[1], mv[2] * by[2]];
+        *vel = [0.0; 3];
+    }
+    let bb = Aabb::of_entity(pos[0], pos[1], pos[2], CART.0, CART.1);
+    let mut shapes = block_collisions(w, &bb.expand_towards(mv));
+    shapes.extend_from_slice(bodies);
+    let d = collide_with_shapes(mv, &bb, &shapes);
+    let square = |v: &[f64; 3]| v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
+    if square(&d) > 1.0e-7 || square(&mv) - square(&d) < 1.0e-7 {
+        *pos = [pos[0] + d[0], pos[1] + d[1], pos[2] + d[2]];
+    }
+    let [hx, hz] = [0, 2].map(|k| (mv[k] - d[k]).abs() > 1.0e-5);
+    let vert = mv[1] != d[1];
+    v.phys.collided = hx || hz;
+    if mv[1] != 0.0 {
+        v.phys.on_ground = vert && mv[1] < 0.0;
+    }
+    let bb = Aabb::of_entity(pos[0], pos[1], pos[2], CART.0, CART.1);
+    let on = on_pos(w, &bb, *pos, v.phys.on_ground, 0.2f32 as f64);
+    if !v.phys.in_water && d[1] < 0.0 {
+        v.phys.fall -= d[1] as f32 as f64;
+    }
+    if v.phys.on_ground {
+        let fell = std::mem::take(&mut v.phys.fall);
+        if fell > 0.0 {
+            step.landed = Some((fell, on));
+        }
+    }
+    if hx {
+        vel[0] = 0.0;
+    }
+    if hz {
+        vel[2] = 0.0;
+    }
+    if vert {
+        after_landing(w, pos, vel, false);
+    }
+    if !is_rail(w.get_block(BlockPos::new(floor(pos[0]), floor(pos[1]), floor(pos[2])))) {
+        let below = on_pos(w, &bb, *pos, v.phys.on_ground, 0.500_001f32 as f64);
+        let f = block_speed_factor(w, *pos, below);
+        vel[0] *= f;
+        vel[2] *= f;
+    }
+    cart_in_blocks(w, v, pos, vel, step);
+}
+
+/// `applyEffectsFromBlocks(position, position)`, once for every move and once more after it.
+fn cart_in_blocks(w: &TenantWorld, v: &mut VehicleEntity, pos: &[f64; 3], vel: &mut [f64; 3], step: &mut VehicleStep) {
+    apply_block_effects(w, pos, vel, CART);
+    step.pains.extend(super::lying::pains(w, *pos, *pos, CART).into_iter().map(|p| (p.kind, p.amount as f32)));
+    let b = Aabb::of_entity(pos[0], pos[1], pos[2], CART.0, CART.1).deflate(1.0e-5);
+    for x in floor(b.min[0])..=floor(b.max[0]) {
+        for y in floor(b.min[1])..=floor(b.max[1]) {
+            for z in floor(b.min[2])..=floor(b.max[2]) {
+                let p = BlockPos::new(x, y, z);
+                let by = match atomic_data::block_def_for_state(w.get_block(p)).name {
+                    "cobweb" => [0.25, 0.05f32 as f64, 0.25],
+                    "powder_snow" => [0.9f32 as f64, 1.5, 0.9f32 as f64],
+                    "detector_rail" => {
+                        if !step.detectors.contains(&p) {
+                            step.detectors.push(p);
+                        }
+                        continue;
+                    }
+                    _ => continue,
+                };
+                v.phys.stuck = by;
+                v.phys.fall = 0.0;
+            }
+        }
+    }
+}
+
 /// `OldMinecartBehavior.moveAlongTrack`.
-fn move_along_track(w: &TenantWorld, v: &mut VehicleEntity, pos: &mut [f64; 3], vel: &mut [f64; 3], max_speed: f64) {
+fn move_along_track(
+    w: &TenantWorld,
+    v: &mut VehicleEntity,
+    pos: &mut [f64; 3],
+    vel: &mut [f64; 3],
+    max_speed: f64,
+    around: &Around,
+    step: &mut VehicleStep,
+) {
+    v.phys.fall = 0.0;
     let rp = rail_pos(w, pos[0], pos[1], pos[2]);
     let st = w.get_block(rp);
     let start = track_pos(w, pos[0], pos[1], pos[2]);
     let mut y = rp.y as f64;
     let powered_rail = atomic_data::block_def_for_state(st).name == "powered_rail";
     let on = atomic_data::block_state::get_property(st, "powered") == Some("true");
-    let (boost, brake) = (powered_rail && on, powered_rail && !on);
+    let (boost, mut brake) = (powered_rail && on, powered_rail && !on);
     let slope = if v.phys.in_water { 0.0078125 * 0.2 } else { 0.0078125 };
     let shape = rail_shape(st);
     match shape {
@@ -438,6 +550,11 @@ fn move_along_track(w: &TenantWorld, v: &mut VehicleEntity, pos: &mut [f64; 3], 
     let speed = hdist(vel).min(2.0);
     vel[0] = speed * d1 / len;
     vel[2] = speed * d2 / len;
+    if around.intent != [0.0; 2] && vel[0] * vel[0] + vel[2] * vel[2] < 0.01 {
+        vel[0] += around.intent[0] * 0.001;
+        vel[2] += around.intent[1] * 0.001;
+        brake = false;
+    }
     if brake {
         if hdist(vel) < 0.03 {
             *vel = [0.0; 3];
@@ -460,15 +577,7 @@ fn move_along_track(w: &TenantWorld, v: &mut VehicleEntity, pos: &mut [f64; 3], 
     *pos = [d5 + dx * t, y, d6 + dz * t];
     let k = if v.passenger_eid.is_some() { 0.75 } else { 1.0 };
     let want = [(k * vel[0]).clamp(-max_speed, max_speed), 0.0, (k * vel[2]).clamp(-max_speed, max_speed)];
-    // Entity.move with its own movement vector: collisions zero the real motion's components
-    let mut mv = want;
-    entity_move(w, pos, &mut mv, CART, false);
-    if mv[0] == 0.0 && want[0] != 0.0 {
-        vel[0] = 0.0;
-    }
-    if mv[2] == 0.0 && want[2] != 0.0 {
-        vel[2] = 0.0;
-    }
+    cart_move(w, v, pos, vel, want, &around.bodies, step);
     for e in [a, b] {
         if e[1] != 0 && floor(pos[0]) - rp.x == e[0] && floor(pos[2]) - rp.z == e[2] {
             pos[1] += e[1] as f64;
@@ -476,18 +585,27 @@ fn move_along_track(w: &TenantWorld, v: &mut VehicleEntity, pos: &mut [f64; 3], 
         }
     }
     // applyNaturalSlowdown
-    let slow = if v.passenger_eid.is_none() { 0.96 } else { 0.997 };
+    let slow = if v.container.is_some() {
+        // AbstractMinecartContainer.applyNaturalSlowdown: the fuller, the sooner it stops
+        (0.98f32 + around.load.map_or(0.0, |n| (15 - n.min(15)) as f32 * 0.001)) as f64
+    } else if v.passenger_eid.is_none() {
+        0.96
+    } else {
+        0.997
+    };
     if v.kind == VehicleKind::FurnaceMinecart {
         let [px, pz] = v.phys.push;
-        let len = (px * px + pz * pz).sqrt();
+        let py = v.phys.push_y;
+        let len = (px * px + py * py + pz * pz).sqrt();
         if len * len > 1.0e-7 {
             let h2 = vel[0] * vel[0] + vel[2] * vel[2];
-            if len * len > 1.0e-4 && h2 > 0.001 {
+            if px * px + pz * pz > 1.0e-4 && h2 > 0.001 {
                 // The push turns the way it goes
-                let k = (px * vel[0] + pz * vel[2]) / h2;
-                let (x, z) = (vel[0] * k, vel[2] * k);
-                let l = (x * x + z * z).sqrt();
-                v.phys.push = if l < 1.0e-5 { [0.0; 2] } else { [x / l * len, z / l * len] };
+                let k = (px * vel[0] + py * vel[1] + pz * vel[2]) / (h2 + vel[1] * vel[1]);
+                let to = vel.map(|c| c * k);
+                let l = (to[0] * to[0] + to[1] * to[1] + to[2] * to[2]).sqrt();
+                let to = if l < 1.0e-5f32 as f64 { [0.0; 3] } else { to.map(|c| c / l * len) };
+                (v.phys.push, v.phys.push_y) = ([to[0], to[2]], to[1]);
             }
             let s = if v.phys.in_water { 0.1 } else { 1.0 };
             *vel = [(vel[0] * 0.8 + v.phys.push[0]) * s, 0.0, (vel[2] * 0.8 + v.phys.push[1]) * s];
@@ -541,7 +659,7 @@ fn move_along_track(w: &TenantWorld, v: &mut VehicleEntity, pos: &mut [f64; 3], 
 }
 
 /// `AbstractMinecart.tick`.
-pub fn tick_minecart(w: &TenantWorld, v: &mut VehicleEntity) -> VehicleStep {
+pub fn tick_minecart(w: &TenantWorld, v: &mut VehicleEntity, around: &Around) -> VehicleStep {
     let mut step = VehicleStep::default();
     let mut pos = [v.x, v.y, v.z];
     let mut vel = [v.vx, v.vy, v.vz];
@@ -555,16 +673,9 @@ pub fn tick_minecart(w: &TenantWorld, v: &mut VehicleEntity) -> VehicleStep {
     let rp = rail_pos(w, pos[0], pos[1], pos[2]);
     let st = w.get_block(rp);
     if is_rail(st) {
-        move_along_track(w, v, &mut pos, &mut vel, max);
-        let name = atomic_data::block_def_for_state(st).name;
-        if name == "activator_rail" && v.kind == VehicleKind::Minecart {
-            step.eject = atomic_data::block_state::get_property(st, "powered") == Some("true");
-        }
-        if name == "activator_rail" && v.kind == VehicleKind::TntMinecart {
-            step.prime = atomic_data::block_state::get_property(st, "powered") == Some("true");
-        }
-        if name == "activator_rail" && v.kind == VehicleKind::CommandMinecart {
-            step.commands = atomic_data::block_state::get_property(st, "powered") == Some("true");
+        move_along_track(w, v, &mut pos, &mut vel, max, around, &mut step);
+        if atomic_data::block_def_for_state(st).name == "activator_rail" {
+            step.activator = Some(atomic_data::block_state::get_property(st, "powered") == Some("true"));
         }
     } else {
         // comeOffTrack
@@ -572,14 +683,13 @@ pub fn tick_minecart(w: &TenantWorld, v: &mut VehicleEntity) -> VehicleStep {
         if v.phys.on_ground {
             vel = [vel[0] * 0.5, vel[1] * 0.5, vel[2] * 0.5];
         }
-        let r = entity_move(w, &mut pos, &mut vel, CART, false);
-        v.phys.on_ground = r.on_ground;
-        v.phys.collided = r.horizontal_collision;
-        if !r.on_ground {
+        let mv = vel;
+        cart_move(w, v, &mut pos, &mut vel, mv, &around.bodies, &mut step);
+        if !v.phys.on_ground {
             vel = [vel[0] * 0.95, vel[1] * 0.95, vel[2] * 0.95];
         }
     }
-    apply_block_effects(w, &pos, &mut vel, CART);
+    cart_in_blocks(w, v, &pos, &mut vel, &mut step);
     // rotation follows the direction of travel
     let (dx, dz) = (v.x - pos[0], v.z - pos[2]);
     let yaw_o = v.yaw;
@@ -598,34 +708,31 @@ pub fn tick_minecart(w: &TenantWorld, v: &mut VehicleEntity) -> VehicleStep {
     // updateInWaterStateAndDoFluidPushing
     let bb = Aabb::of_entity(pos[0], pos[1], pos[2], CART.0, CART.1).deflate(0.001);
     let c = fluid_push(w, &bb, &mut vel, true, 0.014, true, false);
-    fluid_push(w, &bb, &mut vel, false, lava_push(v.dimension), true, false);
+    let lava = fluid_push(w, &bb, &mut vel, false, lava_push(v.dimension), true, false);
     v.phys.in_water = c.height > 0.0;
-    let here = rail_pos(w, pos[0], pos[1], pos[2]);
-    if atomic_data::block_def_for_state(w.get_block(here)).name == "detector_rail" {
-        step.detector = Some(here);
+    if v.phys.in_water {
+        v.phys.fall = 0.0;
+    }
+    if lava.height > 0.0 {
+        v.phys.fall *= 0.5;
+        step.pains.push(("lava", 4.0));
     }
     (v.x, v.y, v.z) = (pos[0], pos[1], pos[2]);
     (v.vx, v.vy, v.vz) = (vel[0], vel[1], vel[2]);
     if furnace && v.phys.fuel <= 0 {
-        v.phys.push = [0.0; 2];
+        (v.phys.push, v.phys.push_y) = ([0.0; 2], 0.0);
     }
     step
-}
-
-/// Ultrawarm dimensions burn boats and carts in lava; kept for callers deciding damage.
-pub fn in_lava(w: &TenantWorld, v: &VehicleEntity) -> bool {
-    let _: Dimension = v.dimension;
-    Fluid::of(w.get_block(BlockPos::new(floor(v.x), floor(v.y), floor(v.z)))).kind == fluids::LAVA
 }
 
 impl crate::tenant::TenantRuntime {
     /// `applyMovementEmissionAndPlaySound` and `applyEffectsFromBlocks` of boats and minecarts.
     pub(crate) fn vehicle_moved(&self, g: &mut crate::tenant::TenantInner, id: i32, from: [f64; 3]) {
         use atomic_world::sculk::Event;
-        let Some(v) = g.vehicles.iter_mut().find(|v| v.entity_id == id) else { return };
+        let Some(v) = g.vehicle_mut(id) else { return };
         let (dim, at) = (v.dimension, [v.x, v.y, v.z]);
         let d = [at[0] - from[0], at[2] - from[2]];
-        let size = if v.kind == crate::mob_ai::VehicleKind::Boat { (1.375, 0.5625) } else { (0.98f32 as f64, 0.7f32 as f64) };
+        let size = if v.kind == crate::mob_ai::VehicleKind::Boat { (1.375, 0.5625) } else { CART };
         v.phys.dist += ((d[0] * d[0] + d[1] * d[1]).sqrt() * 0.6f32 as f64) as f32;
         let steps = v.phys.dist > v.phys.next_step;
         if steps && g.listening(dim) {
@@ -640,7 +747,7 @@ impl crate::tenant::TenantRuntime {
             let on_rail = atomic_world::rails::is_rail(here).then_some((Event::Step, here));
             if let Some((e, st)) = event.or(on_rail) {
                 g.game_event(dim, e, at, id, st);
-                if let Some(v) = g.vehicles.iter_mut().find(|v| v.entity_id == id) {
+                if let Some(v) = g.vehicle_mut(id) {
                     v.phys.next_step = v.phys.dist.trunc() + 1.0;
                 }
             }

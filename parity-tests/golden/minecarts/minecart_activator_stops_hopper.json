@@ -1,0 +1,27 @@
+{
+  "category": "minecarts",
+  "checks": {
+    "0_answers": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.entity.query(entity.minecraft.hopper_minecart, 0b)"
+        ],
+        [
+          "commands.data.entity.query(entity.minecraft.hopper_minecart, 1b)"
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "5df280f4fcca7752ee539a7dde34a33ced4a307d24dcfc6ebb116e2673ee3c4c",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-31T20:41:26.185771+00:00",
+  "scenario_id": "minecart_activator_stops_hopper",
+  "scenario_sha256": "c409be6132f05c40c1db724f520964beee102c6d138ccdb1b0df271cc9ae5f77",
+  "schema_version": 1
+}

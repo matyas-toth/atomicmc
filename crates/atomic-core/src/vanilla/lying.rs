@@ -88,9 +88,9 @@ pub fn merge_orbs(l: &mut [ExperienceOrbEntity]) {
 
 /// What a block does to a thing in it: damage of a kind, and how long it burns afterwards.
 #[derive(Clone, Copy)]
-struct Pain {
-    kind: &'static str,
-    amount: i16,
+pub(crate) struct Pain {
+    pub kind: &'static str,
+    pub amount: i16,
     fire: i16,
 }
 
@@ -108,7 +108,7 @@ fn pain(st: u16) -> Option<Pain> {
 }
 
 /// What hurts a thing on its way from `a` to `b`.
-fn pains(w: &TenantWorld, a: [f64; 3], b: [f64; 3], size: (f64, f64)) -> Vec<Pain> {
+pub(crate) fn pains(w: &TenantWorld, a: [f64; 3], b: [f64; 3], size: (f64, f64)) -> Vec<Pain> {
     let mut out: Vec<Pain> = Vec::new();
     let (p, q) = (Aabb::of_entity(a[0], a[1], a[2], size.0, size.1), Aabb::of_entity(b[0], b[1], b[2], size.0, size.1));
     let lo = [0, 1, 2].map(|k| p.min[k].min(q.min[k]) + 1.0e-5);

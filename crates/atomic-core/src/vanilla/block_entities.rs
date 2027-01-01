@@ -581,7 +581,7 @@ impl TenantRuntime {
                 Ticker::Brewing => self.tick_brewing(g, dim, pos),
                 Ticker::Beacon => self.tick_beacon(g, dim, pos),
                 Ticker::Conduit => self.tick_conduit(g, dim, pos),
-                Ticker::Spawner => self.tick_spawner(g, dim, pos),
+                Ticker::Spawner => self.tick_spawner(g, dim, pos, None),
                 Ticker::Hive => self.tick_hive(g, dim, pos),
                 Ticker::Heart => self.tick_heart(g, dim, pos),
                 Ticker::Trial => self.tick_trial_spawner(g, dim, pos),
@@ -855,9 +855,9 @@ impl TenantRuntime {
     // Mob spawners
     // -----------------------------------------------------------------------------------------
 
-    /// `BaseSpawner.serverTick`
-    fn tick_spawner(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos) {
-        let e = g.block_entity_extra.get(&(dim, pos)).cloned().unwrap_or_default();
+    /// `BaseSpawner.serverTick` of the block at `pos`, or of the minecart that is there
+    pub(crate) fn tick_spawner(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos, cart: Option<i32>) {
+        let e = spawner_data(g, dim, pos, cart);
         let num = |k: &str, d: f64| e.get(k).and_then(Tag::as_f64).unwrap_or(d);
         let (count, most, range) = (num("SpawnCount", 4.0) as i32, num("MaxNearbyEntities", 6.0) as usize, num("SpawnRange", 4.0));
         if count <= 0 || most == 0 {
@@ -876,25 +876,25 @@ impl TenantRuntime {
         }
         let mut delay = num("Delay", 20.0) as i32;
         if delay < -1 {
-            delay = self.spawner_delay(g, dim, pos, &e);
+            delay = self.spawner_delay(g, dim, pos, cart, &e);
         }
         if delay > 0 {
-            g.block_entity_extra.entry((dim, pos)).or_default().put("Delay", Tag::Short((delay - 1) as i16));
+            spawner_mut(g, dim, pos, cart).put("Delay", Tag::Short((delay - 1) as i16));
             return;
         }
-        let e = g.block_entity_extra.get(&(dim, pos)).cloned().unwrap_or_default();
+        let e = spawner_data(g, dim, pos, cart);
         let data = match e.get("SpawnData").and_then(Tag::as_compound) {
             Some(d) => d.clone(),
             None => {
                 let d = pick_potential(g, dim, &e).unwrap_or_default();
-                g.block_entity_extra.entry((dim, pos)).or_default().put("SpawnData", Tag::Compound(d.clone()));
+                spawner_mut(g, dim, pos, cart).put("SpawnData", Tag::Compound(d.clone()));
                 d
             }
         };
         let entity = data.get("entity").and_then(Tag::as_compound).cloned().unwrap_or_default();
         let kind = entity.get("id").and_then(Tag::as_str).map(|s| s.trim_start_matches("minecraft:").to_string());
         let Some(kind) = kind.filter(|k| atomic_data::entity_id_by_name(k).is_some()) else {
-            self.spawner_delay(g, dim, pos, &e);
+            self.spawner_delay(g, dim, pos, cart, &e);
             return;
         };
         let mut nbt = entity.clone();
@@ -929,7 +929,7 @@ impl TenantRuntime {
                 Aabb::of_entity(m.x, m.y, m.z, d.width as f64, d.height as f64).intersects(&b)
             });
             if same.count() >= most {
-                self.spawner_delay(g, dim, pos, &e);
+                self.spawner_delay(g, dim, pos, cart, &e);
                 return;
             }
             let mobs = g.mobs.len();
@@ -947,7 +947,7 @@ impl TenantRuntime {
             spawned = true;
         }
         if spawned {
-            self.spawner_delay(g, dim, pos, &e);
+            self.spawner_delay(g, dim, pos, cart, &e);
         }
     }
 
@@ -969,15 +969,26 @@ impl TenantRuntime {
     }
 
     /// `BaseSpawner.delay`
-    fn spawner_delay(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos, e: &Compound) -> i32 {
+    fn spawner_delay(
+        &self,
+        g: &mut TenantInner,
+        dim: Dimension,
+        pos: BlockPos,
+        cart: Option<i32>,
+        e: &Compound,
+    ) -> i32 {
         let num = |k: &str, d: f64| e.get(k).and_then(Tag::as_f64).unwrap_or(d) as i32;
         let (min, max) = (num("MinSpawnDelay", 200.0), num("MaxSpawnDelay", 800.0));
         let n = if max <= min { min } else { min + g.world_for_mut(dim).rand_int((max - min) as u32) as i32 };
         let next = pick_potential(g, dim, e);
-        let x = g.block_entity_extra.entry((dim, pos)).or_default();
+        let x = spawner_mut(g, dim, pos, cart);
         x.put("Delay", Tag::Short(n as i16));
         if let Some(d) = next {
             x.put("SpawnData", Tag::Compound(d));
+        }
+        if let Some(id) = cart {
+            g.to_watchers(id, encode_entity_event(id, 1, self.compression()));
+            return n;
         }
         g.block_entities.entry((dim, pos)).or_insert(BlockEntityState::Generic);
         let b = atomic_data::state_to_block_id(g.world_for_mut(dim).get_block(pos));
@@ -1043,6 +1054,21 @@ impl TenantRuntime {
                 self.visit_map(g, dim, ChunkPos::new(x, z));
             }
         }
+    }
+}
+
+fn spawner_data(g: &TenantInner, dim: Dimension, pos: BlockPos, cart: Option<i32>) -> Compound {
+    match cart {
+        Some(id) => g.extras.get(&id).map(|c| (**c).clone()),
+        None => g.block_entity_extra.get(&(dim, pos)).cloned(),
+    }
+    .unwrap_or_default()
+}
+
+fn spawner_mut(g: &mut TenantInner, dim: Dimension, pos: BlockPos, cart: Option<i32>) -> &mut Compound {
+    match cart {
+        Some(id) => g.extras.entry(id).or_default(),
+        None => g.block_entity_extra.entry((dim, pos)).or_default(),
     }
 }
 

@@ -930,7 +930,7 @@ pub(crate) fn has_analog_output(st: u16) -> bool {
             n,
             "cake" | "composter" | "water_cauldron" | "lava_cauldron" | "powder_snow_cauldron" | "cauldron"
                 | "end_portal_frame" | "respawn_anchor" | "beehive" | "bee_nest" | "jukebox" | "lectern"
-                | "sculk_sensor" | "calibrated_sculk_sensor" | "chiseled_bookshelf" | "crafter" | "decorated_pot" | "creaking_heart" | "command_block" | "chain_command_block" | "repeating_command_block"
+                | "sculk_sensor" | "calibrated_sculk_sensor" | "chiseled_bookshelf" | "crafter" | "decorated_pot" | "creaking_heart" | "detector_rail" | "command_block" | "chain_command_block" | "repeating_command_block"
         )
 }
 

@@ -803,16 +803,35 @@ fn fall(c: &mut Cx, dy: f64, on_ground: bool, st: u16) -> bool {
     }
     let (id, on) = (c.id, on_pos(c, 0.2f32 as f64));
     c.rt.hit_the_ground(c.g, id, dist, on);
-    let mult = match name_of(st) {
-        "hay_block" | "honey_block" => 0.2,
-        "slime_block" | "powder_snow" => 0.0,
-        n if n.ends_with("_bed") => return hit_ground(c, dist * 0.5, 1.0),
+    if name_of(st).ends_with("_bed") {
+        return hit_ground(c, dist * 0.5, 1.0);
+    }
+    let (more, mult, source) = landing(st);
+    hit_ground_as(c, dist + more, mult, source)
+}
+
+impl crate::tenant::TenantRuntime {
+    /// A mob comes down together with what it rides.
+    pub(crate) fn mob_fell_with(&self, g: &mut crate::tenant::TenantInner, id: i32, dist: f64, st: u16) {
+        let Some(i) = super::index_of(g, id) else { return };
+        let (dim, now) = (g.mobs[i].dimension, g.meta.world_age.max(0) as u64);
+        let interner = self.interner.clone();
+        let mut c = Cx { rt: self, g, interner: &interner, id, i, dim, now };
+        let (more, mult, source) = landing(st);
+        hit_ground_as(&mut c, dist + more, mult, source);
+    }
+}
+
+/// `Block.fallOn` apart from beds: how much further it feels, how hard, and the kind of damage.
+fn landing(st: u16) -> (f64, f32, &'static str) {
+    match name_of(st) {
+        "hay_block" | "honey_block" => (0.0, 0.2, "fall"),
+        "slime_block" | "powder_snow" => (0.0, 0.0, "fall"),
         "pointed_dripstone" if prop(st, "vertical_direction") == Some("up") && prop(st, "thickness") == Some("tip") => {
-            return hit_ground_as(c, dist + 2.5, 2.0, "stalagmite");
+            (2.5, 2.0, "stalagmite")
         }
-        _ => 1.0,
-    };
-    hit_ground(c, dist, mult)
+        _ => (0.0, 1.0, "fall"),
+    }
 }
 
 /// `getFluidJumpThreshold`
@@ -1236,14 +1255,27 @@ fn push_entities(c: &mut Cx) {
     } else {
         near
     };
-    if near.is_empty() {
+    let rides = c.m().vehicle;
+    let mut carts = Vec::new();
+    if !c.g.vehicles.is_empty() {
+        let near_by = Aabb { min: bb.min.map(|v| v - 0.5), max: bb.max.map(|v| v + 0.5) };
+        if crate::vanilla::minecart::carts_near(c.g, c.dim, &near_by, rides).iter().any(|v| *v < c.id) {
+            c.g.riding.pushes.push((c.id, 8usize.saturating_sub(near.len())));
+        }
+        carts = crate::vanilla::minecart::carts_near(c.g, c.dim, &bb, rides);
+    }
+    if near.is_empty() && carts.is_empty() {
         return;
     }
     let cram = c.g.rules(c.dim).get_int(crate::vanilla::gamerules::rule::MAX_ENTITY_CRAMMING);
-    if cram > 0 && near.len() as i32 > cram - 1 && c.rng().int(4) == 0 && !c.hurt_me(6.0, "cramming") {
+    if cram > 0 && (near.len() + carts.len()) as i32 > cram - 1 && c.rng().int(4) == 0 && !c.hurt_me(6.0, "cramming") {
         return;
     }
     // Paper: at most 8 collisions per entity and tick
+    let left = 8usize.saturating_sub(near.len());
+    for id in carts.into_iter().filter(|v| *v > c.id).take(left) {
+        crate::vanilla::minecart::push_cart(c.g, id, c.id);
+    }
     for e in near.into_iter().take(8) {
         if e.player && matches!(name, "parrot") {
             continue;
@@ -1286,7 +1318,7 @@ fn push_entities(c: &mut Cx) {
 }
 
 /// `Entity.push(Entity)`: how far `a` moves `b` away; `a` gets the opposite.
-fn push_apart(a: (f64, f64), b: (f64, f64)) -> Option<(f64, f64)> {
+pub fn push_apart(a: (f64, f64), b: (f64, f64)) -> Option<(f64, f64)> {
     let (dx, dz) = (b.0 - a.0, b.1 - a.1);
     let max = dx.abs().max(dz.abs());
     if max < 0.01f32 as f64 {
@@ -1302,7 +1334,7 @@ impl crate::tenant::TenantRuntime {
     /// `LivingEntity.pushEntities` of a player.
     pub(crate) fn player_push(&self, g: &mut crate::tenant::TenantInner, eid: i32) {
         let Some(p) = g.players.get(&eid).filter(|p| p.gamemode != 3 && !p.vitals.is_dead && p.sleep.bed.is_none()) else { return };
-        if g.mobs.is_empty() {
+        if g.mobs.is_empty() && g.vehicles.is_empty() {
             return;
         }
         let mut me = super::player_ent(p);
@@ -1333,6 +1365,9 @@ impl crate::tenant::TenantRuntime {
         }
         if let Some(p) = g.players.get_mut(&eid) {
             p.pushed = v;
+        }
+        if g.vehicles.iter().any(crate::vanilla::minecart::is_cart) {
+            g.riding.pushes.push((eid, left));
         }
     }
 }

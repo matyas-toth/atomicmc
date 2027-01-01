@@ -1,0 +1,71 @@
+{
+  "category": "minecarts",
+  "checks": {
+    "hay_block": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.entity.query(entity.minecraft.cow, 9.0f)"
+        ],
+        [
+          "commands.data.entity.query(entity.minecraft.minecart, 0.0d)"
+        ]
+      ]
+    },
+    "pointed_dripstone": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.entity.query(entity.minecraft.cow, 1.0f)"
+        ],
+        [
+          "commands.data.entity.query(entity.minecraft.minecart, 0.0d)"
+        ]
+      ]
+    },
+    "red_bed": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.entity.query(entity.minecraft.cow, 8.0f)"
+        ],
+        [
+          "commands.data.entity.query(entity.minecraft.minecart, 0.0d)"
+        ]
+      ]
+    },
+    "slime_block": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.entity.query(entity.minecraft.cow, 10.0f)"
+        ],
+        [
+          "commands.data.entity.query(entity.minecraft.minecart, 0.0d)"
+        ]
+      ]
+    },
+    "stone": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.entity.query(entity.minecraft.cow, 3.0f)"
+        ],
+        [
+          "commands.data.entity.query(entity.minecraft.minecart, 0.0d)"
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "1fb8aede91f9ea0092b82c12b27414d5db455bac34337255a9549557d65c9ea5",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-31T20:41:26.187047+00:00",
+  "scenario_id": "minecart_riders_fall",
+  "scenario_sha256": "0a295c8fd9a3efefbe423664c8007a90ecc807f5f19ab4fe1f21ff9ecbc5472e",
+  "schema_version": 1
+}
