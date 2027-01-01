@@ -279,6 +279,20 @@ fn the_limit_counts_what_vanilla_counts() {
                 "scoreboard players add parts s 1\n\
                  execute as @e[type=marker,limit=1] if score parts s matches 1.. run function t:parts",
             ),
+            // What comes after a condition that failed counts as well.
+            (
+                "failed",
+                "scoreboard players add failed s 1\n\
+                 execute if function t:zero if score failed s matches 1.. if score failed s matches 1.. run say no\n\
+                 function t:failed",
+            ),
+            (
+                "nobody",
+                "scoreboard players add nobody s 1\n\
+                 execute as @e[type=cow] at @s positioned ~ ~1 ~ if score nobody s matches 1.. run say no\n\
+                 function t:nobody",
+            ),
+            ("zero", "return 0"),
             ("returns", "scoreboard players add returns s 1\nreturn run function t:returns"),
             ("boom", "scoreboard players add boom s 1\nexecute as @e[type=marker] as @e[type=marker] as @e[type=marker] run function t:boom"),
         ],
@@ -287,8 +301,10 @@ fn the_limit_counts_what_vanilla_counts() {
     for _ in 0..40 {
         s.run("summon marker 0 100 0");
     }
-    // The first four were measured on Paper 1.21.8.
-    for (name, times) in [("plain", 32768), ("calls", 21845), ("tests", 16384), ("parts", 16384), ("returns", 32768)] {
+    // All measured on Paper 1.21.8.
+    let times =
+        [("plain", 32768), ("calls", 21845), ("tests", 16384), ("parts", 16384), ("returns", 32768), ("failed", 13107), ("nobody", 10923)];
+    for (name, times) in times {
         s.run(&format!("function t:{name}"));
         assert_eq!(s.score(name), Some(times), "{name}");
     }

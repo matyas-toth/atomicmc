@@ -239,8 +239,9 @@ impl Function {
 /// `MacroFunction.stringify`
 fn written(t: &Tag) -> String {
     match t {
-        Tag::Float(v) => decimal(*v as f64),
-        Tag::Double(v) => decimal(*v),
+        // `DoubleTag.valueOf` knows no negative zero.
+        Tag::Float(v) => decimal(*v as f64 + 0.0),
+        Tag::Double(v) => decimal(*v + 0.0),
         Tag::Byte(v) => v.to_string(),
         Tag::Short(v) => v.to_string(),
         Tag::Long(v) => v.to_string(),
@@ -762,6 +763,7 @@ mod tests {
         };
         assert_eq!(with("{x:1.50d,y:\"a b\"}").unwrap(), ["say 1.5 and a b, 1.5$", "say plain"]);
         assert_eq!(with("{x:5b,y:[1,2]}").unwrap()[0], "say 5 and [1,2], 5$");
+        assert_eq!(with("{x:-0.0d,y:-0.0f}").unwrap()[0], "say 0 and 0, 0$");
         assert_eq!(with("{x:1}").unwrap_err().to_plain(), "commands.function.error.missing_argument(a:b, y)");
         assert_eq!(f.with(None).unwrap_err().to_plain(), "commands.function.error.missing_arguments(a:b)");
     }
