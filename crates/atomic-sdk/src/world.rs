@@ -1,5 +1,5 @@
 use crate::rt::{ask, handlers, tell};
-use crate::{Block, BlockPos, Dimension, Player, Position, Result, Space, World};
+use crate::{Block, BlockPos, Dimension, Generated, Operation, Player, Position, Result, Space, World};
 use atomic_plugin_api::Request;
 use serde::{Deserialize, Serialize};
 use std::rc::Rc;
@@ -19,6 +19,11 @@ pub trait DimensionExt {
 
     /// Read a box of up to 32,768 blocks in one go.
     fn read(&self, area: Area) -> Result<atomic_plugin_api::Area>;
+
+    /// Generate terrain before anybody is there, and keep it on the disk. Each chunk is `(x, z)`, its place in blocks
+    /// divided by 16. At most 1024 in one go. See [the reference](https://github.com/matyas-toth/atomicmc/blob/master/docs/sdk/reference.md#generating-terrain-ahead).
+    /// Since 1.10.
+    fn generate(&self, chunks: Vec<(i32, i32)>) -> Operation<Generated>;
 
     /// Hear who goes into a box of any size and out of it. See [`Zone`]. Since 1.8.
     fn watch(&self, area: Area) -> Result<Zone>;
@@ -46,6 +51,10 @@ impl DimensionExt for Dimension {
         World::FIRST.at(*self).read(area)
     }
 
+    fn generate(&self, chunks: Vec<(i32, i32)>) -> Operation<Generated> {
+        World::FIRST.at(*self).generate(chunks)
+    }
+
     fn watch(&self, area: Area) -> Result<Zone> {
         World::FIRST.at(*self).watch(area)
     }
@@ -71,6 +80,10 @@ impl DimensionExt for Space {
 
     fn read(&self, area: Area) -> Result<atomic_plugin_api::Area> {
         ask(&Request::ReadArea { world: self.world, dimension: self.dimension, from: area.from, to: area.to })
+    }
+
+    fn generate(&self, chunks: Vec<(i32, i32)>) -> Operation<Generated> {
+        Operation::start(&Request::Generate { world: self.world, dimension: self.dimension, chunks })
     }
 
     fn watch(&self, area: Area) -> Result<Zone> {

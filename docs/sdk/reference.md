@@ -1,6 +1,6 @@
 # Plugin SDK reference
 
-Everything the SDK can do, in one file. It describes **SDK version 1.9** (see the [changelog](changelog.md)) for Minecraft Java 1.21.8.
+Everything the SDK can do, in one file. It describes **SDK version 1.10** (see the [changelog](changelog.md)) for Minecraft Java 1.21.8.
 
 People may prefer to start with the [tutorial](tutorial.md). Coding agents can work from this file alone.
 
@@ -19,7 +19,7 @@ Every Rust example here is compiled by the tests of AtomicMC. Unless it says oth
 9. [Items](#9-items)
 10. [Menus](#10-menus)
 11. [The sidebar](#11-the-sidebar)
-12. [Blocks and dimensions](#12-blocks-and-dimensions), [zones](#zones), [Worlds](#worlds), [large edits](#large-edits), [NPCs and holograms](#npcs-and-holograms)
+12. [Blocks and dimensions](#12-blocks-and-dimensions), [zones](#zones), [Worlds](#worlds), [large edits](#large-edits), [generating terrain ahead](#generating-terrain-ahead), [NPCs and holograms](#npcs-and-holograms)
 13. [The Instance: `server`](#13-the-instance-server)
 14. [Storage](#14-storage), [memory](#memory)
 15. [Waiting: `spawn`, `wait` and operations](#15-waiting-spawn-wait-and-operations)
@@ -610,6 +610,7 @@ Dimension::Overworld.fill(Area::new(at.offset(-5, 10, -5), at.offset(5, 10, 5)),
 | `dimension.set_blocks(vec![(pos, block)]) -> Result<bool>` | Many at once, up to 32,768. |
 | `dimension.fill(area, block) -> Result<u32>` | A box of up to 32,768 blocks. How many changed. |
 | `dimension.watch(area) -> Result<Zone>` | Hears who goes in and out, see [zones](#zones). Since 1.8. |
+| `dimension.generate(chunks) -> Operation<Generated>` | Makes terrain before anybody is there, see [generating terrain ahead](#generating-terrain-ahead). Since 1.10. |
 | `dimension.read(area) -> Result<...>` | A box of up to 32,768 blocks. `.get(pos) -> Option<&Block>` reads one; `.palette` lists the kinds that occur. |
 
 Each call crosses the border of the plugin, which takes a few microseconds. For more than a handful of blocks, `set_blocks`, `fill` and `read` are far quicker than one call per block.
@@ -740,6 +741,29 @@ spawn(async move {
 - An `Edited` has `changed`, `edits` (how many were undone or redone), `millis`, `from` and `to` (corners of what it was about), `blocks` and `names`.
 - Edits of one session come one after the other, so there is no need to wait for a copy before the paste. Those of other sessions go on at the same time.
 - Large edits do **not** update neighbours, unlike `set_blocks` and `fill`, and fire no events.
+
+### Generating terrain ahead
+
+Since 1.10. New land takes a moment to generate when players get there first. A plugin can have it made before, as [chunky](../../plugins/chunky/src/lib.rs) does for whole worlds:
+
+```rust,handler
+let space = player.info()?.position.space();
+// Chunks, which are blocks divided by 16.
+let chunks = (-8..8).flat_map(|x| (-8..8).map(move |z| (x, z))).collect();
+spawn(async move {
+    match space.generate(chunks).await {
+        Ok(g) => info!("{} new chunks, {} bytes, {} were there already", g.made, g.bytes, g.there),
+        Err(e) => warn!("No terrain: {e}"),
+    }
+});
+```
+
+- At most 1024 chunks in one call. A few calls of 64 under way at a time keep the server as busy as it can be, and squares of 8 by 8 chunks that begin at a multiple of 8 are stored best.
+- The server uses all processors but one for it, at a low priority, and begins no new chunks while players wait for theirs.
+- It changes nothing in the game: no event is fired, nothing is loaded, and the blocks are the same that players would have got.
+- The terrain stays on the disk until somebody deletes it, about 5 KB a chunk in the Overworld. [Running plugins](../plugins.md#chunky) tells where.
+- The Instance does not fall asleep while it waits for such a call.
+- It fails for a flat Overworld, which has nothing to generate, beyond 1,875,000 chunks from the middle, and when less than 1 GiB is free on the disk. Without any chunks, `generate(vec![])` only tells whether it is possible.
 
 ### NPCs and holograms
 
@@ -1257,6 +1281,7 @@ Handlers of `after` events and timers have no result. Deal with errors in them, 
 | A value in the storage or memory | 1 MiB as JSON |
 | Zones in an Instance, of all plugins | 10,000 |
 | Blocks in one call | 32,768. [Large edits](edits.md#what-to-know) have limits of their own. |
+| Chunks in one `generate` | 1024 |
 | Lines in the sidebar | 15 |
 | Rows in a menu | 6 |
 | Arguments of a command | 8 |

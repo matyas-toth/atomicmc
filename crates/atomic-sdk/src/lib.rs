@@ -47,7 +47,7 @@ pub use app::{App, Export, Job};
 pub use atomic_plugin_api as api;
 pub use atomic_plugin_api::{
     Access, Alignment, Arrived, Billboard, Block, BlockPos, Caller, Click, ClickAction, ClickDo, ClickOn, ClickOrder, CommandResult, Dimension, Entity,
-    EquipmentSlot, Error, ErrorCode, GameMode, Hand, Hologram, Line, LookAt, Npc, Origin, Page, Pose, SavedFigure,
+    EquipmentSlot, Error, ErrorCode, GameMode, Generated, Hand, Hologram, Line, LookAt, Npc, Origin, Page, Pose, SavedFigure,
     InstanceInfo, InstanceName, Item, Level, Load, Moved, NewInstance, Player, PlayerId, PlayerInfo, Position, RankInfo, Registry, Route, Scope, Snapshot,
     Space, Stats, Target, Text, Timings, TransferError, Usage, World, WorldInfo, WorldSource,
 };

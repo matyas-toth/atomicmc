@@ -3,6 +3,10 @@
 //!
 //! One file holds an area of 8x8 chunks of one seed: a table of offsets and the compressed chunks
 //! behind it, appended as they are made. Nothing about it stays in memory.
+//!
+//! Chunks somebody generated on purpose, ahead of the players, are kept in files of the same kind in
+//! a folder of their own. These do not count for the limit, and stay when the generator changes:
+//! they are the terrain of that world from then on.
 
 use crate::lighting::{ChunkLight, Layer};
 use crate::section::{ChunkSection, SectionBiomes, SectionInterner, SectionStorage};
@@ -12,7 +16,7 @@ use crate::{ChunkPos, DimensionKind, SECTION_VOLUME};
 use atomic_protocol::types::BlockPos;
 use parking_lot::Mutex;
 use std::fs::{self, File, OpenOptions};
-use std::io::{Read, Seek, SeekFrom, Write};
+use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, OnceLock};
@@ -123,18 +127,27 @@ fn slot(p: ChunkPos) -> u64 {
     8 + ((p.z.rem_euclid(SIDE) * SIDE + p.x.rem_euclid(SIDE)) * 8) as u64
 }
 
-/// The chunk, if it was made before.
-pub fn load(w: World, p: ChunkPos) -> Option<BaseChunk> {
-    let s = STORE.get()?;
-    let h = s.hash(w, (p.x.div_euclid(SIDE), p.z.div_euclid(SIDE), 0));
-    let mut f = File::open(s.path(h)).ok()?;
+/// The file with a chunk in it, and where it is there: its first byte and its length.
+fn find(path: &Path, p: ChunkPos) -> Option<(File, u32, u32)> {
+    let mut f = File::open(path).ok()?;
     let mut at = [0u8; 8];
     f.seek(SeekFrom::Start(slot(p))).ok()?;
     f.read_exact(&mut at).ok()?;
     let (from, len) = (u32::from_le_bytes(at[..4].try_into().unwrap()), u32::from_le_bytes(at[4..].try_into().unwrap()));
-    if from == 0 || !(9..1 << 22).contains(&len) {
-        return None;
-    }
+    (from != 0 && (9..1 << 22).contains(&len)).then_some((f, from, len))
+}
+
+/// The chunk, if it was made before.
+pub fn load(w: World, p: ChunkPos) -> Option<BaseChunk> {
+    let kept = KEPT.get().and_then(|k| take(&k.path(w, p), p));
+    kept.or_else(|| {
+        let s = STORE.get()?;
+        take(&s.path(s.hash(w, (p.x.div_euclid(SIDE), p.z.div_euclid(SIDE), 0))), p)
+    })
+}
+
+fn take(path: &Path, p: ChunkPos) -> Option<BaseChunk> {
+    let (mut f, from, len) = find(path, p)?;
     let mut b = vec![0u8; len as usize];
     f.seek(SeekFrom::Start(from as u64)).ok()?;
     f.read_exact(&mut b).ok()?;
@@ -164,38 +177,123 @@ pub(crate) fn pack(c: &BaseChunk) -> Vec<u8> {
     body
 }
 
+/// Put a packed chunk at the end of its file. Gives back how much longer the file is.
+fn append(path: &Path, p: ChunkPos, body: &[u8]) -> io::Result<u64> {
+    if let Some(d) = path.parent() {
+        fs::create_dir_all(d)?;
+    }
+    let mut f = OpenOptions::new().read(true).write(true).create(true).truncate(false).open(path)?;
+    let mut end = f.seek(SeekFrom::End(0))?;
+    let mut new = body.len() as u64;
+    if end < HEADER as u64 {
+        let mut head = vec![0u8; HEADER];
+        head[..8].copy_from_slice(b"ATOMCHK1");
+        f.seek(SeekFrom::Start(0))?;
+        f.write_all(&head)?;
+        (end, new) = (HEADER as u64, new + HEADER as u64);
+    }
+    f.write_all(body)?;
+    let mut at = [0u8; 8];
+    at[..4].copy_from_slice(&(end as u32).to_le_bytes());
+    at[4..].copy_from_slice(&(body.len() as u32).to_le_bytes());
+    f.seek(SeekFrom::Start(slot(p)))?;
+    f.write_all(&at)?;
+    Ok(new)
+}
+
 /// Keep a chunk for later. Failing to only costs time.
 pub fn save(w: World, p: ChunkPos, c: &BaseChunk) {
     let Some(s) = STORE.get() else { return };
     let body = pack(c);
     let h = s.hash(w, (p.x.div_euclid(SIDE), p.z.div_euclid(SIDE), 0));
-    let path = s.path(h);
     let _own = s.locks[(h & 63) as usize].lock();
-    let append = || -> std::io::Result<u64> {
-        if let Some(d) = path.parent() {
-            fs::create_dir_all(d)?;
-        }
-        let mut f = OpenOptions::new().read(true).write(true).create(true).truncate(false).open(&path)?;
-        let mut end = f.seek(SeekFrom::End(0))?;
-        let mut new = body.len() as u64;
-        if end < HEADER as u64 {
-            let mut head = vec![0u8; HEADER];
-            head[..8].copy_from_slice(b"ATOMCHK1");
-            f.seek(SeekFrom::Start(0))?;
-            f.write_all(&head)?;
-            (end, new) = (HEADER as u64, new + HEADER as u64);
-        }
-        f.write_all(&body)?;
-        let mut at = [0u8; 8];
-        at[..4].copy_from_slice(&(end as u32).to_le_bytes());
-        at[4..].copy_from_slice(&(body.len() as u32).to_le_bytes());
-        f.seek(SeekFrom::Start(slot(p)))?;
-        f.write_all(&at)?;
-        Ok(new)
-    };
-    if let Ok(n) = append() {
+    if let Ok(n) = append(&s.path(h), p, &body) {
         s.add(n);
     }
+}
+
+// ---- generated on purpose ----
+
+/// What [`write`] makes. Raise it with every change after which older files cannot be read or mean something else;
+/// what was generated ahead is then made anew. A test notices most of them.
+const FORMAT: u32 = 1;
+/// Bytes that stay free on the disk, for the worlds themselves.
+const SPARE: u64 = 1 << 30;
+
+struct Kept {
+    root: PathBuf,
+    /// Files being written, by a part of their place.
+    locks: [Mutex<()>; 64],
+}
+
+static KEPT: OnceLock<Kept> = OnceLock::new();
+
+/// Where chunks go that are generated on purpose. Their folders have names, so that people can remove them.
+pub fn keep_in(root: &Path) {
+    let root = root.join(format!("{}-{FORMAT}", atomic_protocol::MC_VERSION));
+    let _ = KEPT.set(Kept { root, locks: std::array::from_fn(|_| Mutex::new(())) });
+}
+
+impl Kept {
+    fn path(&self, w: World, p: ChunkPos) -> PathBuf {
+        let dim = ["overworld", "the_nether", "the_end"][w.0 as usize];
+        let level = ["normal", "flat", "empty"][w.2 as usize];
+        self.root.join(format!("{}_{dim}_{level}", w.1 as i64)).join(format!("{}.{}.chunks", p.x.div_euclid(SIDE), p.z.div_euclid(SIDE)))
+    }
+}
+
+/// Whether a chunk was generated on purpose.
+pub(crate) fn is_kept(w: World, p: ChunkPos) -> bool {
+    KEPT.get().is_some_and(|k| find(&k.path(w, p), p).is_some())
+}
+
+/// Keep a chunk for good. Gives back how many bytes that took.
+pub(crate) fn keep(w: World, p: ChunkPos, c: &BaseChunk) -> io::Result<u64> {
+    let k = KEPT.get().ok_or_else(|| io::Error::other("There is no folder for it"))?;
+    let body = pack(c);
+    let _own = k.locks[(p.x.div_euclid(SIDE) & 7 | (p.z.div_euclid(SIDE) & 7) << 3) as usize].lock();
+    append(&k.path(w, p), p, &body)
+}
+
+/// Whether there is a folder, and room on its disk.
+pub(crate) fn can_keep() -> Result<(), String> {
+    let k = KEPT.get().ok_or("This server has no folder for generated terrain")?;
+    fs::create_dir_all(&k.root).map_err(|e| format!("{}: {e}", k.root.display()))?;
+    match free(&k.root) {
+        Some(free) if free < SPARE => Err(format!("The disk is almost full: {} MB are left", free >> 20)),
+        _ => Ok(()),
+    }
+}
+
+/// Bytes the disk of a folder has left, where the system tells.
+#[cfg(all(target_os = "linux", target_env = "gnu"))]
+fn free(folder: &Path) -> Option<u64> {
+    use std::os::unix::ffi::OsStrExt;
+    let path = std::ffi::CString::new(folder.as_os_str().as_bytes()).ok()?;
+    let mut about = std::mem::MaybeUninit::<libc::statvfs>::zeroed();
+    // SAFETY: the path ends with a zero, and there is room for the answer.
+    (unsafe { libc::statvfs(path.as_ptr(), about.as_mut_ptr()) } == 0).then(|| {
+        // SAFETY: it was filled in, and zeros were fine as well.
+        let about = unsafe { about.assume_init() };
+        about.f_bavail as u64 * about.f_frsize as u64
+    })
+}
+
+#[cfg(windows)]
+fn free(folder: &Path) -> Option<u64> {
+    use std::os::windows::ffi::OsStrExt;
+    let path: Vec<u16> = folder.as_os_str().encode_wide().chain([0]).collect();
+    let mut free = 0u64;
+    // SAFETY: the path ends with a zero, and the other two answers may be left out.
+    let done = unsafe {
+        windows_sys::Win32::Storage::FileSystem::GetDiskFreeSpaceExW(path.as_ptr(), &mut free, std::ptr::null_mut(), std::ptr::null_mut())
+    };
+    (done != 0).then_some(free)
+}
+
+#[cfg(not(any(windows, all(target_os = "linux", target_env = "gnu"))))]
+fn free(_: &Path) -> Option<u64> {
+    None
 }
 
 /// Where new players appear, which takes a search through the terrain.
@@ -416,5 +514,38 @@ mod tests {
         save_spawn(w, BlockPos::new(1, -2, 3));
         assert_eq!(load_spawn(w), Some(BlockPos::new(1, -2, 3)));
         let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn what_is_generated_ahead_is_what_players_would_get() {
+        let dir = std::env::temp_dir().join(format!("atomic-kept-{}", std::process::id()));
+        keep_in(&dir);
+        let w = (DimensionKind::TheEnd, 7, LevelType::Normal);
+        let g = WorldSource::get(w.0, w.1, w.2);
+        let chunks = [ChunkPos::new(-1, 0), ChunkPos::new(0, 0), ChunkPos::new(0, 1)];
+        let make = || {
+            let (tell, heard) = std::sync::mpsc::channel();
+            g.generate_ahead(chunks.to_vec(), move |made| tell.send(made).unwrap()).unwrap();
+            heard.recv().unwrap().unwrap()
+        };
+        assert!(chunks.iter().all(|p| !is_kept(w, *p)));
+        let first = make();
+        assert!((first.made, first.there) == (3, 0) && first.bytes > 0, "{first:?}");
+        assert_eq!(make(), crate::source::Made { made: 0, there: 3, bytes: 0 });
+        for p in chunks {
+            let made = g.generator().unwrap().finished(p.x, p.z);
+            assert!(is_kept(w, p) && load(w, p).unwrap().sections == made.sections);
+        }
+        assert!(WorldSource::get(w.0, w.1, LevelType::Flat).generate_ahead(Vec::new(), |_| ()).is_ok(), "only the overworld is flat");
+        assert!(WorldSource::get(DimensionKind::Overworld, 7, LevelType::Flat).generate_ahead(Vec::new(), |_| ()).is_err());
+        let _ = fs::remove_dir_all(dir);
+    }
+
+    /// Terrain that was generated on purpose outlives updates, so what its files mean must not change unnoticed.
+    /// If this fails, raise [`FORMAT`] and put the new number here.
+    #[test]
+    fn the_format_stays() {
+        let c = WorldSource::get(DimensionKind::Overworld, 1, LevelType::Flat).chunk(ChunkPos::new(0, 0));
+        assert_eq!((FORMAT, xxh3_64(&write(&c))), (1, 11699793721129289059));
     }
 }

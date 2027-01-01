@@ -114,6 +114,10 @@ pub enum Request {
     ResetWorld { world: World },
     /// Take a World away. Who is in it goes to the spawn of the Instance. Since 1.1.
     DeleteWorld { world: World },
+    /// Generate terrain before anybody is there and keep it on the disk for good. Chunks are `[x, z]`, which are blocks
+    /// divided by 16, and at most 1024 → operation, done with a [`Generated`]. The Instance stays awake until then.
+    /// Without any chunks it only tells whether that is possible there. Since 1.10.
+    Generate { #[serde(default, skip_serializing_if = "World::is_first")] world: World, dimension: Dimension, chunks: Vec<(i32, i32)> },
     /// Change many blocks at once, beside the game → operation, done with an [`Edited`](crate::Edited). Edits of one
     /// session come one after the other. Since 1.3.
     Edit { edit: Box<Edit> },
@@ -344,6 +348,18 @@ impl std::fmt::Display for TransferError {
 }
 
 impl std::error::Error for TransferError {}
+
+/// What became of chunks that were generated ahead. Since 1.10.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct Generated {
+    /// Chunks that are on the disk now and were not before.
+    pub made: u32,
+    /// Chunks that were there already.
+    pub there: u32,
+    /// Bytes on the disk that the new ones take.
+    pub bytes: u64,
+}
 
 /// A stored value.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

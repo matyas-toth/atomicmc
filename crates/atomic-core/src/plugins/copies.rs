@@ -60,6 +60,8 @@ pub struct Copies {
     /// When, for whom, and the number of the operation.
     waits: Vec<(u64, usize, u64)>,
     pub jobs: BTreeMap<u64, usize>,
+    /// Terrain that is generated for plugins. The Instance stays awake as long as there is any.
+    pub generating: BTreeMap<u64, usize>,
     pub menus: BTreeMap<u64, MenuOwner>,
     /// What plugins hear at the beginning of the next tick, when whatever caused it is over.
     pub(super) later: Vec<Later>,
@@ -90,6 +92,7 @@ impl Copies {
             next: 0,
             waits: Vec::new(),
             jobs: BTreeMap::new(),
+            generating: BTreeMap::new(),
             menus: BTreeMap::new(),
             later: Vec::new(),
             zones: Vec::new(),
@@ -132,6 +135,7 @@ impl Copies {
         };
         self.waits.retain_mut(|w| to(&mut w.1));
         self.jobs.retain(|_, plugin| to(plugin));
+        self.generating.retain(|_, plugin| to(plugin));
         self.menus.retain(|_, menu| to(&mut menu.plugin));
         self.zones.retain_mut(|z| to(&mut z.plugin));
         self.later.retain_mut(|l| match l {
@@ -203,9 +207,9 @@ fn describe(call: &Call) -> String {
 }
 
 impl TenantInner {
-    /// For tests: the numbers of the jobs under way.
+    /// For tests: the numbers of the jobs under way, and of terrain that is generated for plugins.
     pub fn jobs(&self) -> Vec<u64> {
-        self.plugins.iter().flat_map(|c| c.jobs.keys().copied()).collect()
+        self.plugins.iter().flat_map(|c| c.jobs.keys().chain(c.generating.keys()).copied()).collect()
     }
 }
 
@@ -268,6 +272,7 @@ impl TenantRuntime {
         if let Some(c) = &mut g.plugins {
             c.waits.retain(|w| w.1 != index);
             c.jobs.retain(|_, p| *p != index);
+            c.generating.retain(|_, p| *p != index);
         }
         let Some(one) = g.plugins.as_mut().and_then(|c| c.installed.get_mut(index)) else { return };
         let name = one.plugin.config.name.clone();
@@ -508,6 +513,7 @@ impl TenantRuntime {
             Letter::Complete { plugin, number, op, result } => {
                 let Some(c) = &mut g.plugins else { return };
                 c.jobs.remove(&op);
+                c.generating.remove(&op);
                 if let Some(index) = c.installed.iter().position(|p| p.plugin.config.name == plugin && p.plugin.number == number) {
                     self.tell_plugin(g, index, &Call::Complete { op, result });
                 }

@@ -11,7 +11,7 @@ use crate::vanilla::args::Source;
 use crate::worlds::config::{TYPES, WorldConfig};
 use crate::worlds::make::{New, Tell};
 use atomic_plugin_api::{
-    Area, CommandResult, Dimension, Error, ErrorCode, InstanceInfo, Item, Level, Located, PlayerId, PlayerInfo, Registry, Request, Scope, Stats,
+    Area, CommandResult, Dimension, Error, ErrorCode, Generated, InstanceInfo, Item, Level, Located, PlayerId, PlayerInfo, Registry, Request, Scope, Stats,
     Target, TeleportCause, TransferError, WorldSource,
 };
 use atomic_world::World;
@@ -27,6 +27,9 @@ use std::sync::atomic::Ordering;
 
 /// Blocks one request may touch.
 const AREA_LIMIT: i64 = 32_768;
+/// Chunks one request may generate, and how far from the middle they may be.
+const GENERATE_LIMIT: usize = 1024;
+const FARTHEST: i32 = 1_875_000;
 /// Jobs of one plugin in one Instance that may be under way.
 const JOB_LIMIT: usize = 8;
 
@@ -308,6 +311,25 @@ impl InWorld<'_> {
             Err(source) => self.rt.clone_world(self.g, &home, source, world.name(), how),
         }
         .map_err(|why| failed(why.plain()))?;
+        ok(op)
+    }
+
+    fn generate(&mut self, dim: atomic_world::Dimension, chunks: &[(i32, i32)]) -> Answer {
+        if chunks.len() > GENERATE_LIMIT {
+            return Err(invalid(format!("That is more than {GENERATE_LIMIT} chunks")));
+        }
+        let within = -FARTHEST..FARTHEST;
+        if let Some((x, z)) = chunks.iter().find(|c| !within.contains(&c.0) || !within.contains(&c.1)) {
+            return Err(invalid(format!("The chunk {x} {z} is outside the world")));
+        }
+        let (op, back) = self.operation()?;
+        let chunks = chunks.iter().map(|c| atomic_world::ChunkPos::new(c.0, c.1)).collect();
+        let done = move |result: Result<atomic_world::source::Made, String>| {
+            back.send(result.map_err(failed).and_then(|m| ok(Generated { made: m.made, there: m.there, bytes: m.bytes })));
+        };
+        self.g.source_for(dim).generate_ahead(chunks, done).map_err(unavailable)?;
+        let plugin = self.plugin;
+        self.g.plugins.as_mut().map(|c| c.generating.insert(op, plugin));
         ok(op)
     }
 
@@ -593,6 +615,7 @@ impl InWorld<'_> {
                 let palette = palette.into_iter().map(values::block).collect();
                 ok(Area { from: values::api_pos(from), to: values::api_pos(to), palette, blocks })
             }
+            Request::Generate { world, dimension, chunks } => self.generate(values::dimension(self.g, world, dimension)?, &chunks),
             Request::Edit { edit } => {
                 let dim = values::dimension(self.g, edit.world, edit.dimension)?;
                 let (op, back) = self.operation()?;
