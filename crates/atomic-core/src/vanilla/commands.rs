@@ -228,6 +228,14 @@ impl TenantRuntime {
         if let Some(at) = g.exec_source {
             g.maybe_touched(at.dim.world);
         }
+        // `ExecuteCommand`: nothing runs any more once the limit is reached. These three count what they do themselves.
+        if !matches!(root, "execute" | "function" | "return") {
+            let most = g.gamerules.get_int(super::gamerules::rule::MAX_COMMAND_CHAIN_LENGTH).max(1);
+            if g.flow.cost >= most {
+                return true;
+            }
+            g.flow.cost += 1;
+        }
         match root {
             "loot" => self.cmd_loot(g, src, line, &args, interner),
             "tick" => self.cmd_tick(g, src, line, &args),

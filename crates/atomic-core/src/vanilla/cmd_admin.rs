@@ -298,12 +298,17 @@ impl Cmd<'_> {
         if a.is_empty() {
             return None;
         }
-        let name = self.g.players.get(&self.eid).map(|p| p.username.clone()).unwrap_or_default();
+        let Some(from) = self.src.entity else { return self.fail("permissions.requires.entity", vec![]) };
+        let name = match self.g.players.get(&from) {
+            Some(p) => p.username.clone(),
+            None => self.g.entity_view(from).map(|v| v.uuid.to_string()).unwrap_or_default(),
+        };
         let Some(team) = self.g.state.team_of(&name).cloned() else { return self.fail("commands.teammsg.failed.noteam", vec![]) };
         let (msg, me) = (Text::lit(a.join(" ")), self.me());
         let members: Vec<i32> = self.g.players.values().filter(|p| team.members.contains(&p.username)).map(|p| p.entity_id).collect();
+        self.g.outcome = (true, members.len() as i32);
         for e in members {
-            let kind = if e == self.eid { 6 } else { 5 };
+            let kind = if e == from { 6 } else { 5 };
             let to = team.shown().hover_text(&Text::tr("chat.type.team.hover", vec![])).suggest("/teammsg ");
             self.send(e, &encode_disguised_chat_to(&msg, kind, &me, Some(&to), self.comp()));
         }
@@ -1299,7 +1304,8 @@ impl Cmd<'_> {
         if o.criteria != "trigger" {
             return self.fail("commands.trigger.failed.invalid", vec![]);
         }
-        let who = self.g.players.get(&self.eid).map(|p| p.username.clone()).unwrap_or_default();
+        let player = self.src.entity.and_then(|e| self.g.players.get(&e)).map(|p| p.username.clone());
+        let Some(who) = player else { return self.fail("permissions.requires.player", vec![]) };
         if !self.g.scoreboard.score_mut(&who, name).is_some_and(|s| std::mem::take(&mut s.enabled)) {
             return self.fail("commands.trigger.failed.unprimed", vec![]);
         }

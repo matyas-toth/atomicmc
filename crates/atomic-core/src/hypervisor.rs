@@ -525,6 +525,7 @@ impl Hypervisor {
             Arc::clone(&self.protocol_assets),
             (Arc::clone(&self.saver), data_dir.to_owned()),
         );
+        runtime.first_datapacks();
 
         // Race-safe insertion: if another player simultaneously woke the same tenant, reuse winner
         let chosen = {

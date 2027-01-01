@@ -12,6 +12,7 @@ A Template is a folder in `templates/` that looks like that of an Instance:
 templates/
 └── lighthouse/
     ├── instance.toml          # Optional: its settings
+    ├── datapacks/             # Optional: functions, see datapacks.md
     └── worlds/
         └── arena/             # A World, just as in an Instance
             ├── world.toml

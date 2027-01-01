@@ -10,6 +10,7 @@ use crate::permissions::{At, in_order};
 use crate::scene::config::{HOLOGRAMS, NPCS};
 use crate::template_maps;
 use crate::tenant::TenantRuntime;
+use crate::vanilla::datapacks::FOLDER as DATAPACKS;
 use crate::worlds::config::FILE as WORLD;
 use crate::worlds::load::MAPS;
 use crate::worlds::make::rename;
@@ -115,6 +116,7 @@ fn copy(root: &Path, template: &str, to: &Path) -> Result<(), String> {
         return Err(format!("There is no Template {template:?} in {TEMPLATES}/"));
     }
     std::fs::create_dir_all(to.join("worlds")).map_err(failed_to(to))?;
+    copy_all(&from.join(DATAPACKS), &to.join(DATAPACKS))?;
     let worlds = from.join("worlds");
     let entries = match std::fs::read_dir(&worlds) {
         Ok(entries) => entries,
@@ -135,6 +137,26 @@ fn copy(root: &Path, template: &str, to: &Path) -> Result<(), String> {
         }
         for map in MAPS {
             template_maps::give(root, template, name, map, &to.join(map))?;
+        }
+    }
+    Ok(())
+}
+
+/// A folder with everything in it but links. It does not have to be there.
+fn copy_all(from: &Path, to: &Path) -> Result<(), String> {
+    let entries = match std::fs::read_dir(from) {
+        Ok(entries) => entries,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(failed_to(from)(e)),
+    };
+    std::fs::create_dir_all(to).map_err(failed_to(to))?;
+    for entry in entries {
+        let entry = entry.map_err(failed_to(from))?;
+        let (kind, to) = (entry.file_type().map_err(failed_to(from))?, to.join(entry.file_name()));
+        if kind.is_dir() {
+            copy_all(&entry.path(), &to)?;
+        } else if kind.is_file() {
+            std::fs::copy(entry.path(), &to).map_err(failed_to(&entry.path()))?;
         }
     }
     Ok(())
@@ -638,5 +660,24 @@ impl TenantRuntime {
     /// Whether it ends with the server.
     pub(crate) fn ends_with_the_server(&self) -> bool {
         self.home.as_ref().is_some_and(|home| home.instance().made.as_ref().is_some_and(|m| !m.persistent))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn data_packs_come_along_from_a_template() {
+        let root = std::env::temp_dir().join(format!("atomic-copy-{}", uuid::Uuid::new_v4()));
+        let (from, to) = (root.join("template"), root.join("new"));
+        let inner = Path::new("arena/data/arena/function");
+        std::fs::create_dir_all(from.join(inner)).unwrap();
+        std::fs::write(from.join(inner).join("start.mcfunction"), "say go").unwrap();
+        copy_all(&from, &to).unwrap();
+        assert_eq!(std::fs::read_to_string(to.join(inner).join("start.mcfunction")).unwrap(), "say go");
+        copy_all(&root.join("none"), &root.join("nothing")).unwrap();
+        assert!(!root.join("nothing").exists());
+        std::fs::remove_dir_all(root).unwrap();
     }
 }

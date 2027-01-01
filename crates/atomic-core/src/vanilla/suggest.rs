@@ -469,8 +469,13 @@ impl TenantRuntime {
                 }
             }
             ("bossbar" | "execute", "id") => f.ids("", g.state.bars.iter().map(|b| b.id.clone()).collect::<Vec<_>>()),
-            ("datapack", _) if last == "enable" => {}
-            ("datapack", _) => f.any(["vanilla", "file/bukkit", "paper"].map(quoted)),
+            ("datapack", _) if last == "enable" => f.any(Self::packs_off(g).iter().map(|p| quoted(p))),
+            ("datapack", _) => f.any(g.state.packs.selected().iter().map(|p| quoted(p))),
+            ("schedule", _) if last == "clear" => f.any(g.state.timers.iter().map(|t| &t.1)),
+            _ if last == "function" => {
+                f.ids("#", g.packs.tag_names());
+                f.ids("", g.packs.names());
+            }
             ("place", "template") => f.ids("", atomic_world::worldgen::template::names()),
             ("random", "sequence") => {
                 let l = g.world_for(src.dim).map(|w| w.loot.save()).unwrap_or_default();

@@ -52,6 +52,7 @@ friends/
 │   └── claims.wasm
 ├── scripts/
 │   └── welcome.sk
+├── datapacks/                   # Functions, see docs/datapacks.md
 ├── state/                       # Ranks, player data, and durable plugin data
 └── logs/                        # `latest.log`, and those of before
 ```
@@ -81,12 +82,14 @@ my-network/
 │   │       │   ├── scripts/
 │   │       │   │   └── welcome.sk
 │   │       │   ├── plugins/
+│   │       │   ├── datapacks/       # Functions, see docs/datapacks.md
 │   │       │   └── worlds/
 │   │       │       └── spawn/
 │   │       └── lobby-02/
 │   │           ├── instance.toml
 │   │           ├── scripts/
 │   │           ├── plugins/
+│   │           ├── datapacks/
 │   │           └── worlds/
 │   │               └── spawn/
 │   │
@@ -100,6 +103,7 @@ my-network/
 │   │           │   └── rules.sk
 │   │           ├── plugins/
 │   │           │   └── claims.wasm  # Applies to this Instance
+│   │           ├── datapacks/
 │   │           └── worlds/
 │   │               ├── survival/
 │   │               ├── farms/
@@ -142,7 +146,7 @@ Preserve the existing Worlds, player identities, saves, and rank assignments. Mo
 
 ### Running Phase 1
 
-Run `atomic-server` from the directory you want to use, or pass `--root <directory>`. The first boot of a fresh directory writes `server.toml` and creates `worlds/survival/`, `schematics/`, `imports/`, `holograms/`, `plugins/`, `scripts/`, `state/`, and `logs/`. The server defaults to `127.0.0.1:25565` and local offline mode. Set `online_mode = true` before exposing a listener to untrusted clients. In offline mode, player names are self-asserted. `[joins]` [limits how fast players can join](docs/joins.md).
+Run `atomic-server` from the directory you want to use, or pass `--root <directory>`. The first boot of a fresh directory writes `server.toml` and creates `worlds/survival/`, `schematics/`, `imports/`, `holograms/`, `plugins/`, `scripts/`, `datapacks/`, `state/`, and `logs/`. The server defaults to `127.0.0.1:25565` and local offline mode. Set `online_mode = true` before exposing a listener to untrusted clients. In offline mode, player names are self-asserted. `[joins]` [limits how fast players can join](docs/joins.md).
 
 The server saves everything when you type `stop`, press Ctrl+C, close its terminal, or stop it with `systemctl stop` or `docker stop`. Give it enough time for that, because both kill it if it takes too long: `TimeoutStopSec` in the systemd unit, `docker stop -t`. With `nohup` it keeps running when the terminal closes.
 
@@ -152,7 +156,7 @@ Set `spawn_protection` under `[gameplay]` to keep players from changing blocks w
 
 Every command that players run and everything they say in the chat goes into the console and the [log](docs/logs.md), with the name of the player and the Instance. This includes private messages such as `/msg`. Set `log_commands = false` or `log_chat = false` under `[gameplay]` to leave them out.
 
-Stop the server before upgrading. Use `atomic-server upgrade --preview` to see the migration target and `atomic-server upgrade` to apply it. The upgrade creates `survival/main`, moves the existing worlds and extension folders, and saves the original settings in `state/standalone-server.toml`. Ranks and permissions stay as they are. If the upgrade is interrupted, run the same command again. The stable `storage_id` identifies the Instance's player and world records. The server writes one into every `instance.toml` that has none. Keep it when renaming a Service or Instance, and remove the line from a copied `instance.toml` so that the copy gets its own. Back up `state/` and the Instance's `worlds/` together.
+Stop the server before upgrading. Use `atomic-server upgrade --preview` to see the migration target and `atomic-server upgrade` to apply it. The upgrade creates `survival/main`, moves the existing worlds, data packs and extension folders, and saves the original settings in `state/standalone-server.toml`. Ranks and permissions stay as they are. If the upgrade is interrupted, run the same command again. The stable `storage_id` identifies the Instance's player and world records. The server writes one into every `instance.toml` that has none. Keep it when renaming a Service or Instance, and remove the line from a copied `instance.toml` so that the copy gets its own. Back up `state/` and the Instance's `worlds/` together.
 
 To add a lobby, create `services/lobby/service.toml` with the following content.
 
