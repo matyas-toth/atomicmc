@@ -64,6 +64,42 @@ pub struct Generator {
     pub structures: Structures,
 }
 
+/// The chunks whose steps others need, see [`Generator::needs`].
+struct Needs {
+    carved: Vec<(i32, i32)>,
+    first: Vec<(i32, i32)>,
+    /// In the order they decorate.
+    full: Vec<(i32, i32)>,
+    raws: Vec<(i32, i32)>,
+    settled: Vec<(i32, i32)>,
+}
+
+#[derive(Clone, Copy)]
+enum Kind {
+    Carved,
+    First,
+    Full,
+    Raw,
+    Settled,
+}
+
+/// The steps on the way to one finished chunk. Several threads may each have a plan for the same chunk or for
+/// neighbours: every step is made once.
+pub struct Plan {
+    /// What is not known to be there, the steps that others need first.
+    left: [(Kind, Vec<(i32, i32)>); 5],
+}
+
+/// What [`Generator::advance`] did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Progress {
+    Made,
+    /// Other threads make what has to come next.
+    Waiting,
+    /// [`Generator::finished`] finds everything it needs.
+    Ready,
+}
+
 /// A chunk with its features, before its first ticks.
 struct Decorated {
     column: Column,
@@ -212,6 +248,15 @@ impl<T> SharedMap<T> {
     }
 }
 
+/// What became of a value somebody would like to have, without waiting for it.
+enum Attempt {
+    /// It is there, and was before.
+    There,
+    Made,
+    /// Another thread is making it.
+    Busy,
+}
+
 impl<T: Clone> Shared<T> {
     fn new(max: usize, pool: &'static Pool) -> Self {
         let map = SharedMap { cells: FxHashMap::default(), clock: 0, sweep_at: 0 };
@@ -219,22 +264,40 @@ impl<T: Clone> Shared<T> {
     }
 
     fn get(&self, key: (i32, i32), make: impl FnOnce() -> T) -> T {
-        let cell = {
-            let mut m = self.map.lock();
-            m.clock = m.clock.wrapping_add(1);
-            let (used, at) = (m.clock, Instant::now());
-            if let Some(c) = m.cells.get_mut(&key) {
-                (c.used, c.at) = (used, at);
-                c.value.clone()
-            } else {
-                self.make_room(&mut m, at);
-                let value = Arc::<OnceLock<T>>::default();
-                m.cells.insert(key, Cell { used, at, value: value.clone() });
-                self.pool.held.fetch_add(1, Ordering::Relaxed);
-                value
-            }
-        };
-        cell.get_or_init(make).clone()
+        self.cell(key).0.get_or_init(make).clone()
+    }
+
+    /// Make a value unless it is there or another thread makes it.
+    fn attempt(&self, key: (i32, i32), make: impl FnOnce() -> T) -> Attempt {
+        let (cell, new) = self.cell(key);
+        if new {
+            cell.get_or_init(make);
+            Attempt::Made
+        } else if cell.get().is_some() {
+            Attempt::There
+        } else {
+            Attempt::Busy
+        }
+    }
+
+    fn has(&self, key: (i32, i32)) -> bool {
+        self.map.lock().cells.get(&key).is_some_and(|c| c.value.get().is_some())
+    }
+
+    /// The place of a value, and whether nobody asked for it before. Who gets a new one has to fill it.
+    fn cell(&self, key: (i32, i32)) -> (Arc<OnceLock<T>>, bool) {
+        let mut m = self.map.lock();
+        m.clock = m.clock.wrapping_add(1);
+        let (used, at) = (m.clock, Instant::now());
+        if let Some(c) = m.cells.get_mut(&key) {
+            (c.used, c.at) = (used, at);
+            return (c.value.clone(), false);
+        }
+        self.make_room(&mut m, at);
+        let value = Arc::<OnceLock<T>>::default();
+        m.cells.insert(key, Cell { used, at, value: value.clone() });
+        self.pool.held.fetch_add(1, Ordering::Relaxed);
+        (value, true)
     }
 
     /// Before another value comes in.
@@ -382,12 +445,14 @@ impl Generator {
 
     /// Carved chunk with all heightmaps primed, cached.
     pub fn carved(&self, cx: i32, cz: i32) -> Arc<Carved> {
-        self.terrain_cache.get((cx, cz), || {
-            let beard = Beardifier::new(&self.references(cx, cz), cx, cz);
-            let mut c = self.terrain(cx, cz, Some(&beard), Stage::Carvers);
-            c.prime_final_heightmaps();
-            Arc::new(Carved::new(c))
-        })
+        self.terrain_cache.get((cx, cz), || self.make_carved(cx, cz))
+    }
+
+    fn make_carved(&self, cx: i32, cz: i32) -> Arc<Carved> {
+        let beard = Beardifier::new(&self.references(cx, cz), cx, cz);
+        let mut c = self.terrain(cx, cz, Some(&beard), Stage::Carvers);
+        c.prime_final_heightmaps();
+        Arc::new(Carved::new(c))
     }
 
     /// Structure starts touching a chunk.
@@ -437,20 +502,24 @@ impl Generator {
 
     /// `ChunkGenerator.applyBiomeDecoration` of one chunk on top of the chunks before it.
     pub fn decoration(&self, cx: i32, cz: i32) -> Arc<Decoration> {
-        self.decoration_cache.get((cx, cz), || {
-            let me = self.order((cx, cz));
-            let mut earlier: Vec<([i64; 5], (i32, i32))> = (-2..=2)
-                .flat_map(|x| (-2..=2).map(move |z| (cx + x, cz + z)))
-                .map(|c| (self.order(c), c))
-                .filter(|c| c.0 < me)
-                .collect();
-            earlier.sort_unstable();
-            let before: Vec<Arc<Decoration>> = earlier
-                .into_iter()
-                .map(|(_, c)| if self.is_exact(c) { self.decoration(c.0, c.1) } else { self.first_decoration(c.0, c.1) })
-                .collect();
-            Arc::new(self.decorate_on(cx, cz, &before))
-        })
+        self.decoration_cache.get((cx, cz), || self.make_decoration(cx, cz))
+    }
+
+    fn make_decoration(&self, cx: i32, cz: i32) -> Arc<Decoration> {
+        let before: Vec<Arc<Decoration>> = self
+            .earlier((cx, cz))
+            .into_iter()
+            .map(|c| if self.is_exact(c) { self.decoration(c.0, c.1) } else { self.first_decoration(c.0, c.1) })
+            .collect();
+        Arc::new(self.decorate_on(cx, cz, &before))
+    }
+
+    /// Chunks that decorate before one and reach what it sees, in their order.
+    fn earlier(&self, c: (i32, i32)) -> Vec<(i32, i32)> {
+        let me = self.order(c);
+        let mut l: Vec<_> = around(c, 2).map(|c| (self.order(c), c)).filter(|c| c.0 < me).collect();
+        l.sort_unstable();
+        l.into_iter().map(|(_, c)| c).collect()
     }
 
     fn first_decoration(&self, cx: i32, cz: i32) -> Arc<Decoration> {
@@ -594,24 +663,34 @@ impl Generator {
     }
 
     pub(super) fn raw(&self, cx: i32, cz: i32) -> Arc<Raw> {
-        self.raw_cache.get((cx, cz), || {
-            let d = self.decorated(cx, cz);
-            let (min_y, biomes) = (self.noise.dim.min_y(), self.biomes(cx, cz));
-            let base = BaseChunk::assemble(min_y, &d.column, &biomes, d.block_entities, d.entities, SectionInterner::global());
-            Arc::new(Raw {
-                base: Arc::new(base),
-                post_process: d.post_process,
-                block_ticks: d.block_ticks,
-                fluid_ticks: d.fluid_ticks,
-                loose_vines: d.loose_vines,
-            })
+        self.raw_cache.get((cx, cz), || self.make_raw(cx, cz))
+    }
+
+    fn make_raw(&self, cx: i32, cz: i32) -> Arc<Raw> {
+        let d = self.decorated(cx, cz);
+        let (min_y, biomes) = (self.noise.dim.min_y(), self.biomes(cx, cz));
+        let base = BaseChunk::assemble(min_y, &d.column, &biomes, d.block_entities, d.entities, SectionInterner::global());
+        Arc::new(Raw {
+            base: Arc::new(base),
+            post_process: d.post_process,
+            block_ticks: d.block_ticks,
+            fluid_ticks: d.fluid_ticks,
+            loose_vines: d.loose_vines,
         })
     }
 
-    /// Everything the finished chunks need, computed on all threads of the current pool: one
-    /// chunk alone looks at so many others that waiting for them one by one takes long.
-    pub fn prepare(&self, targets: &[(i32, i32)]) {
-        use rayon::prelude::*;
+    /// What the first updates of a chunk change, cached.
+    fn settled(&self, cx: i32, cz: i32) -> Arc<[(BlockPos, u16)]> {
+        self.settle_cache.get((cx, cz), || self.make_settled(cx, cz))
+    }
+
+    fn make_settled(&self, cx: i32, cz: i32) -> Arc<[(BlockPos, u16)]> {
+        let near: Vec<Arc<Raw>> = around((cx, cz), 1).map(|(x, z)| self.raw(x, z)).collect();
+        settle(self, cx, cz, &near).into()
+    }
+
+    /// Every step the finished chunks need.
+    fn needs(&self, targets: &[(i32, i32)]) -> Needs {
         type Set = rustc_hash::FxHashSet<(i32, i32)>;
         let grow = |s: &Set, r: i32| -> Set { s.iter().flat_map(|c| around(*c, r)).collect() };
         let settled = grow(&targets.iter().copied().collect(), 2);
@@ -631,16 +710,20 @@ impl Generator {
             }
         }
         let carved: Set = grow(&full, 1).union(&grow(&first, 1)).copied().collect();
-        let sorted = |s: Set| {
-            let mut l: Vec<_> = s.into_iter().collect();
-            l.sort_unstable_by_key(|c| self.order(*c));
-            l
-        };
-        let carved: Vec<_> = carved.into_iter().collect();
+        let mut full: Vec<_> = full.into_iter().collect();
+        full.sort_by_cached_key(|c| self.order(*c));
+        let list = |s: Set| s.into_iter().collect();
+        Needs { carved: list(carved), first: list(first), full, raws: list(raws), settled: list(settled) }
+    }
+
+    /// Everything the finished chunks need, computed on all threads of the current pool: one
+    /// chunk alone looks at so many others that waiting for them one by one takes long.
+    pub fn prepare(&self, targets: &[(i32, i32)]) {
+        use rayon::prelude::*;
+        let Needs { carved, first, full, raws, .. } = self.needs(targets);
         carved.par_iter().with_max_len(1).for_each(|c| drop(self.carved(c.0, c.1)));
-        first.into_iter().collect::<Vec<_>>().par_iter().with_max_len(1).for_each(|c| drop(self.first_decoration(c.0, c.1)));
+        first.par_iter().with_max_len(1).for_each(|c| drop(self.first_decoration(c.0, c.1)));
         // Each in turn takes the next in order, so nobody waits long for an earlier one.
-        let full = sorted(full);
         let next = std::sync::atomic::AtomicUsize::new(0);
         rayon::scope(|s| {
             for _ in 0..rayon::current_num_threads() {
@@ -651,22 +734,83 @@ impl Generator {
                 });
             }
         });
-        raws.into_iter().collect::<Vec<_>>().par_iter().with_max_len(1).for_each(|c| drop(self.raw(c.0, c.1)));
+        raws.par_iter().with_max_len(1).for_each(|c| drop(self.raw(c.0, c.1)));
+    }
+
+    pub fn plan(&self, c: (i32, i32)) -> Plan {
+        let n = self.needs(&[c]);
+        let left = [
+            (Kind::Carved, n.carved),
+            (Kind::First, n.first),
+            (Kind::Full, n.full),
+            (Kind::Raw, n.raws),
+            (Kind::Settled, n.settled),
+        ];
+        Plan { left }
+    }
+
+    /// Make the next step of a plan that no other thread is making. Never waits for one.
+    pub fn advance(&self, plan: &mut Plan) -> Progress {
+        for (kind, left) in &mut plan.left {
+            let mut made = false;
+            left.retain(|c| {
+                if made {
+                    return true;
+                }
+                match self.attempt(*kind, *c) {
+                    Attempt::There => false,
+                    Attempt::Made => {
+                        made = true;
+                        false
+                    }
+                    Attempt::Busy => true,
+                }
+            });
+            if made {
+                return Progress::Made;
+            }
+            if !left.is_empty() {
+                return Progress::Waiting;
+            }
+        }
+        Progress::Ready
+    }
+
+    /// Wait for a step that another thread is making.
+    pub fn wait(&self, plan: &Plan) {
+        let Some((kind, c)) = plan.left.iter().find_map(|(k, l)| l.first().map(|c| (*k, *c))) else { return };
+        match kind {
+            Kind::Carved => drop(self.carved(c.0, c.1)),
+            Kind::First => drop(self.first_decoration(c.0, c.1)),
+            Kind::Full => drop(self.decoration(c.0, c.1)),
+            Kind::Raw => drop(self.raw(c.0, c.1)),
+            Kind::Settled => drop(self.settled(c.0, c.1)),
+        }
+    }
+
+    fn attempt(&self, kind: Kind, c: (i32, i32)) -> Attempt {
+        let (x, z) = c;
+        match kind {
+            Kind::Carved => self.terrain_cache.attempt(c, || self.make_carved(x, z)),
+            Kind::First => self.first_cache.attempt(c, || Arc::new(self.decorate_on(x, z, &[]))),
+            Kind::Full => {
+                // Would wait for the ones before it.
+                let early = || self.earlier(c).into_iter().any(|e| self.is_exact(e) && !self.decoration_cache.has(e));
+                if !self.decoration_cache.has(c) && early() {
+                    return Attempt::Busy;
+                }
+                self.decoration_cache.attempt(c, || self.make_decoration(x, z))
+            }
+            Kind::Raw => self.raw_cache.attempt(c, || self.make_raw(x, z)),
+            Kind::Settled => self.settle_cache.attempt(c, || self.make_settled(x, z)),
+        }
     }
 
     /// The finished chunk players see: decorated and after its first updates (see
     /// [`super::settle`]).
     pub fn finished(&self, cx: i32, cz: i32) -> Arc<BaseChunk> {
         // Chunks two away change the ones next to this one, which shine into it.
-        let changes: Vec<Arc<[(BlockPos, u16)]>> = around((cx, cz), 2)
-            .map(|(x, z)| {
-                self.settle_cache.get((x, z), || {
-                    let near: Vec<Arc<Raw>> =
-                        (-1..=1).flat_map(|i| (-1..=1).map(move |k| (i, k))).map(|(i, k)| self.raw(x + i, z + k)).collect();
-                    settle(self, x, z, &near).into()
-                })
-            })
-            .collect();
+        let changes: Vec<Arc<[(BlockPos, u16)]>> = around((cx, cz), 2).map(|(x, z)| self.settled(x, z)).collect();
         let min_y = self.noise.dim.min_y();
         let changes: Vec<(BlockPos, u16)> = changes.iter().flat_map(|c| c.iter().copied()).collect();
         // Light comes from the chunks around as well.
@@ -771,6 +915,30 @@ mod tests {
         a.clear();
         drop(b);
         assert_eq!(P.held.load(Ordering::Relaxed), 0);
+    }
+
+    #[test]
+    fn nobody_waits_for_an_attempt() {
+        static P: Pool = Pool::new();
+        let s = Shared::new(8, &P);
+        let inner = || {
+            // While the value is made.
+            assert!(matches!(s.attempt((0, 0), || unreachable!()), Attempt::Busy) && !s.has((0, 0)));
+            1
+        };
+        assert!(matches!(s.attempt((0, 0), inner), Attempt::Made));
+        assert!(matches!(s.attempt((0, 0), || unreachable!()), Attempt::There) && s.has((0, 0)));
+        assert_eq!(s.get((0, 0), || 2), 1);
+    }
+
+    #[test]
+    fn a_plan_ends_with_all_a_chunk_needs() {
+        let g = Generator::new(DimensionKind::TheEnd, 1);
+        let mut p = g.plan((70, 0));
+        while g.advance(&mut p) != Progress::Ready {}
+        let made = [held(&g.terrain_cache), held(&g.raw_cache), held(&g.settle_cache)];
+        g.finished(70, 0);
+        assert_eq!(made, [held(&g.terrain_cache), held(&g.raw_cache), held(&g.settle_cache)]);
     }
 
     #[test]

@@ -11,7 +11,7 @@ use crate::lighting::ChunkLight;
 use crate::world_map::WorldMap;
 use crate::section::{ChunkSection, SectionBiomes, SectionInterner, SectionStorage};
 use crate::worldgen::level::HeightmapKind;
-use crate::worldgen::pipeline::{is_crowded, Generator};
+use crate::worldgen::pipeline::{is_crowded, Generator, Plan, Progress};
 use crate::worldgen::proto::{is_opaque, no_blocks, Blocks, Column, ProtoBlockEntity, ProtoEntity};
 use crate::worldgen::structure::References;
 use crate::{chunk_store, ChunkPos, DimensionKind, SECTION_VOLUME};
@@ -612,6 +612,8 @@ struct Schedule {
 struct Work {
     source: Weak<WorldSource>,
     jobs: VecDeque<ChunkPos>,
+    /// Chunks a thread of the pool is at. Others help with them when there is nothing else to do.
+    begun: Vec<ChunkPos>,
     running: u32,
     /// Has working data.
     open: bool,
@@ -633,6 +635,7 @@ impl Schedule {
         self.worlds.entry(s.id).or_insert_with(|| Work {
             source: s.me.clone(),
             jobs: VecDeque::new(),
+            begun: Vec::new(),
             running: 0,
             open: false,
             idle_since: Instant::now(),
@@ -663,12 +666,23 @@ impl Schedule {
             w.open = true;
             w.running += 1;
             let c = w.jobs.pop_front()?;
+            w.begun.push(c);
             if !w.jobs.is_empty() {
                 self.turn.push_back(id);
             }
             return Some((s, c));
         }
         None
+    }
+
+    /// A chunk that is being made, for one more thread to help with.
+    fn to_help(&mut self) -> Option<(Arc<WorldSource>, ChunkPos)> {
+        let w = self.worlds.values_mut().filter(|w| !w.begun.is_empty()).min_by_key(|w| w.running)?;
+        let s = w.source.upgrade()?;
+        w.running += 1;
+        // The next thread gets another one.
+        w.begun.rotate_left(1);
+        Some((s, *w.begun.last()?))
     }
 
     /// Drop the working data of up to `n` worlds that did nothing for some time.
@@ -758,14 +772,108 @@ impl Drop for Busy {
     }
 }
 
+/// Chunks one thread may be at. While other threads make what one needs, it goes on with the next.
+const AT_ONCE: usize = 3;
+
+/// A chunk from the queue that a thread of the pool has taken.
+struct Job {
+    source: Arc<WorldSource>,
+    chunk: ChunkPos,
+    /// `None` if the chunk is there already, or nothing has to be generated.
+    plan: Option<Plan>,
+    /// Dropped last.
+    _busy: Busy,
+}
+
+impl Job {
+    fn next() -> Option<Self> {
+        let (source, chunk) = { schedule().lock().next() }?;
+        let busy = Busy(source.id);
+        let plan = if source.known(chunk).is_some() { None } else { source.generator().map(|g| g.plan((chunk.x, chunk.z))) };
+        Some(Job { source, chunk, plan, _busy: busy })
+    }
+
+    fn advance(&mut self) -> Progress {
+        match (&mut self.plan, self.source.generator()) {
+            (Some(p), Some(g)) => g.advance(p),
+            _ => Progress::Ready,
+        }
+    }
+
+    fn finish(self) {
+        let (s, c) = (&self.source, self.chunk);
+        let chunk = s.chunk(c);
+        s.spawn_structures(c, &chunk);
+        s.in_flight.lock().remove(&c);
+        if let Some(w) = schedule().lock().worlds.get_mut(&s.id) {
+            w.begun.retain(|b| *b != c);
+        }
+    }
+}
+
+/// Work on the chunks of the queue until none is left for this thread.
 fn generate_next() {
-    let Some((s, c)) = ({ schedule().lock().next() }) else { return };
-    let done = Busy(s.id);
-    let chunk = s.chunk(c);
-    s.spawn_structures(c, &chunk);
-    s.in_flight.lock().remove(&c);
-    drop(s);
-    drop(done);
+    let mut jobs: Vec<Job> = Job::next().into_iter().collect();
+    while !jobs.is_empty() {
+        if schedule().lock().turn.is_empty() {
+            call_helpers();
+        }
+        // The one taken first comes first.
+        let mut i = 0;
+        let progress = loop {
+            if i == jobs.len() {
+                match (i < AT_ONCE).then(Job::next).flatten() {
+                    Some(j) => jobs.push(j),
+                    None => break Progress::Waiting,
+                }
+            }
+            match jobs[i].advance() {
+                Progress::Waiting => i += 1,
+                p => break p,
+            }
+        };
+        match progress {
+            Progress::Made => {}
+            Progress::Ready => jobs.remove(i).finish(),
+            // Nothing else to do.
+            Progress::Waiting => {
+                if let (Some(p), Some(g)) = (&jobs[0].plan, jobs[0].source.generator()) {
+                    g.wait(p);
+                }
+            }
+        }
+    }
+}
+
+/// Threads that help with chunks others have taken.
+static HELPERS: AtomicUsize = AtomicUsize::new(0);
+
+/// The queue is empty: let threads without work make parts of the last chunks.
+fn call_helpers() {
+    let max = pool().current_num_threads() - 1;
+    while HELPERS.try_update(Ordering::Relaxed, Ordering::Relaxed, |n| (n < max).then_some(n + 1)).is_ok() {
+        pool().spawn(|| {
+            help();
+            HELPERS.fetch_sub(1, Ordering::Relaxed);
+        });
+    }
+}
+
+fn help() {
+    let Some((source, c)) = ({ schedule().lock().to_help() }) else { return };
+    let _busy = Busy(source.id);
+    // Gone before the above.
+    let s = source;
+    let Some(g) = s.generator() else { return };
+    let mut plan = g.plan((c.x, c.z));
+    // Chunks in the queue come first, and have a thread of their own.
+    while schedule().lock().turn.is_empty() {
+        match g.advance(&mut plan) {
+            Progress::Made => {}
+            Progress::Waiting => g.wait(&plan),
+            Progress::Ready => return,
+        }
+    }
 }
 
 /// Free working data nobody used for a while. To be called now and then.
@@ -1340,5 +1448,33 @@ mod tests {
         assert!(is_empty_section(&empty(1).chunk(ChunkPos::new(0, 0)).sections[0]));
         assert!(Arc::ptr_eq(&empty(1).chunk(here), &empty(2).chunk(there)));
         assert_eq!(empty(1).look(here), empty(2).look(here));
+    }
+
+    /// Chunks from the queue, which several threads make together, are those one thread makes alone.
+    #[test]
+    fn the_queue_makes_the_same_chunks() {
+        let seed = 0x9E3_1ABE;
+        // Next to the origin, where decorations wait for earlier ones, and far from it.
+        for dim in [DimensionKind::Overworld, DimensionKind::TheNether] {
+            for from in [(7, -2), (-700, 900)] {
+                let s = WorldSource::get(dim, seed, LevelType::Normal);
+                let all: Vec<ChunkPos> = (0..6).map(|i| ChunkPos::new(from.0 + i % 3, from.1 + i / 3)).collect();
+                let start = Instant::now();
+                while all.iter().filter(|c| s.request(**c).is_none()).count() > 0 {
+                    assert!(start.elapsed() < Duration::from_secs(600), "the queue stands still");
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+                let alone = Generator::new(dim, seed as i64);
+                for c in &all {
+                    let (a, b) = (s.chunk(*c), alone.finished(c.x, c.z));
+                    assert!((0..dim.height() as usize * 256).all(|i| {
+                        let (x, y, z) = (i & 15, i >> 8, i >> 4 & 15);
+                        a.get(x, y, z) == b.get(x, y, z)
+                    }));
+                }
+            }
+        }
+        let q = schedule().lock();
+        assert!(q.worlds.values().all(|w| w.begun.len() <= pool().current_num_threads() * AT_ONCE));
     }
 }
