@@ -364,9 +364,14 @@ fn run(args: Args) -> Result<(), Box<dyn std::error::Error>> {
         std::thread::Builder::new()
             .name("console".into())
             .spawn(move || {
-                use std::io::BufRead;
+                use std::io::{BufRead, IsTerminal};
                 let stdin = std::io::stdin();
+                let interactive = stdin.is_terminal() && std::io::stdout().is_terminal();
+                if interactive {
+                    log::prompt();
+                }
                 for line in stdin.lock().lines() {
+                    log::no_prompt();
                     let Ok(line) = line else { break };
                     let line = line.trim();
                     if !line.is_empty() {
@@ -378,7 +383,11 @@ fn run(args: Args) -> Result<(), Box<dyn std::error::Error>> {
                         log::flush();
                         std::process::exit(0);
                     }
+                    if interactive {
+                        log::prompt();
+                    }
                 }
+                log::no_prompt();
             })
             .expect("failed to spawn console thread");
 
@@ -427,6 +436,7 @@ fn run(args: Args) -> Result<(), Box<dyn std::error::Error>> {
         });
 
         let why = signals::stop().await;
+        log::no_prompt();
         info!("Shutting down AtomicMC ({why}), flushing active tenants...");
         accept_task.abort();
         hv.stop();
