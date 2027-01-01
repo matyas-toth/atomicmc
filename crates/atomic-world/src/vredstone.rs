@@ -1346,6 +1346,8 @@ fn on_place(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, old: u16, 
             }
         }
         Kind::ColumnBase => schedule_tick(w, cx, pos, bid(st), 20, prio::NORMAL),
+        // ScaffoldingBlock.onPlace: also works out the distance of a piece that fell
+        Kind::Scaffolding => schedule_tick(w, cx, pos, bid(st), 1, prio::NORMAL),
         Kind::Sponge => {
             if !same {
                 sponge_try_absorb(w, cx, pos);

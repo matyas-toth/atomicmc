@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from harness.dsl import Scenario, ScenarioContext
+from harness.mc_protocol import CB_PLAYER_POSITION
 
 
 def _sc_place_log_axes(ctx: ScenarioContext) -> None:
@@ -276,6 +277,75 @@ def _sc_farming_till_and_bonemeal(ctx: ScenarioContext) -> None:
     ctx.record_check("wheat_grown", grown != planted, kind="exact")
 
 
+class _Pulls:
+    """Counts how often the server puts the player back."""
+
+    def __init__(self) -> None:
+        self.n = 0
+
+    def add(self, pid: int, payload: bytes) -> None:
+        self.n += pid == CB_PLAYER_POSITION
+
+
+def _sc_scaffolding_climb(ctx: ScenarioContext) -> None:
+    sneak, jump = 0x20, 0x10
+    ctx.fill(0, 0, 0, 0, 9, 0, "scaffolding[distance=0]")
+    # Two pieces out, the last of them without one below: it has a thin floor.
+    ctx.setblock(4, 0, 0, "stone")
+    ctx.setblock(4, 1, 0, "stone")
+    ctx.setblock(4, 2, 0, "scaffolding[distance=0]")
+    ctx.setblock(5, 2, 0, "scaffolding[distance=1,bottom=true]")
+    ctx.ticks(4)
+    bot, tap = ctx.bot, ctx.bot.packet_tap
+    ways = [
+        # name, x, height, held keys, speed, steps
+        ("down_from_the_top_sneaking", 0, 10.0, sneak, -0.15, 30),
+        ("down_from_the_top", 0, 10.0, 0, -0.15, 5),
+        ("down_from_inside_sneaking", 0, 5.5, sneak, -0.15, 30),
+        ("down_from_inside", 0, 5.5, 0, -0.15, 3),
+        ("up_from_the_bottom_jumping", 0, 0.0, jump, 0.1176, 60),
+        ("down_to_a_hanging_floor_sneaking", 5, 3.0, sneak, -0.15, 5),
+        ("down_through_a_hanging_floor_sneaking", 5, 3.0, sneak, -0.15, 10),
+        ("up_through_a_hanging_floor", 5, 0.2, jump, 0.1176, 20),
+    ]
+    for name, x, y, keys, dy, steps in ways:
+        bot.send_player_input(0)
+        ctx.ask(f"tp OracleA {ctx.ox + x + 0.5} {ctx.oy + y} {ctx.oz + 0.5} 0 0")
+        ctx.ticks(3)
+        px, py, pz = bot.pos
+        bot.send_player_input(keys)
+        # The first movement after a teleport is one to get over.
+        for _ in range(2):
+            bot.send_move(px, py, pz, 0.0, 0.0, False)
+            bot.send_tick_end()
+            bot.drain(0.05)
+        bot.packet_tap = pulls = _Pulls()
+        for i in range(1, steps + 1):
+            bot.send_move(px, py + dy * i, pz, 0.0, 0.0, False)
+            bot.send_tick_end()
+            bot.drain(0.05)
+            if pulls.n:
+                break
+        bot.drain(0.2)
+        bot.packet_tap = tap
+        ctx.record_check(name, "put back" if pulls.n else "goes through")
+    bot.send_player_input(0)
+
+
+def _sc_scaffolding_lands(ctx: ScenarioContext) -> None:
+    ctx.setblock(2, 8, 0, "scaffolding")
+    ctx.step_ticks(40)
+    ctx.record_check("landed", ctx.get_block(2, 0, 0), kind="exact")
+    ctx.setblock(2, 1, 0, "scaffolding")
+    ctx.step_ticks(10)
+    ctx.record_check("lower", ctx.get_block(2, 0, 0), kind="exact")
+    ctx.record_check("upper", ctx.get_block(2, 1, 0), kind="exact")
+    # Placed on the ground without anything next to it that changes
+    ctx.setblock(6, 0, 0, "scaffolding[distance=7,bottom=true]")
+    ctx.step_ticks(5)
+    ctx.record_check("set_on_the_ground", ctx.get_block(6, 0, 0), kind="exact")
+
+
 def get_scenarios() -> list[Scenario]:
     return [
         Scenario(id="block_place_log_axes", category="blocks", description="Directional oak_log axis X/Y/Z from hit face", run_fn=_sc_place_log_axes),
@@ -293,6 +363,8 @@ def get_scenarios() -> list[Scenario]:
         Scenario(id="block_drops_normal_vs_silk", category="blocks", description="Normal vs Silk Touch drops for stone, diamond_ore, glass, grass", run_fn=_sc_drops_normal_vs_silk_touch),
         Scenario(id="block_drops_fortune3_dist", category="blocks", description="Fortune III diamond_ore drop count distribution (24 trials)", run_fn=_sc_fortune3_distribution),
         Scenario(id="block_gravity_sand_torch", category="blocks", description="Sand fall landing & Gravel breaking onto Torch", run_fn=_sc_gravity_sand_and_torch_break),
+        Scenario(id="block_scaffolding_climb", category="blocks", description="Up and down through scaffolding, sneaking, jumping or neither", run_fn=_sc_scaffolding_climb, use_tick_freeze=False),
+        Scenario(id="block_scaffolding_lands", category="blocks", description="Distance of scaffolding that fell and of what is put on it", run_fn=_sc_scaffolding_lands),
         Scenario(id="block_support_attachment_break", category="blocks", description="Torch and Rail pop off when support block breaks", run_fn=_sc_support_attachment_breaking),
         Scenario(id="block_neighbor_shapes", category="blocks", description="Fence, Wall, and Glass Pane dynamic neighbor connections", run_fn=_sc_neighbor_shapes_fence_wall_pane),
         Scenario(id="block_copper_wax_scrape", category="blocks", description="Honeycomb copper waxing & Axe unwax/scrape", run_fn=_sc_copper_wax_and_scrape),

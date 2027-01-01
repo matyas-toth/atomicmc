@@ -5,7 +5,7 @@ use super::selector::EntityKind;
 use crate::tenant::{TenantInner, TenantRuntime};
 use atomic_data::block_state::with_property;
 use atomic_protocol::types::BlockPos;
-use atomic_world::physics::{collide_pushed, Aabb, Pushing};
+use atomic_world::physics::{collide_pushed, Aabb, Pushing, Stance};
 use atomic_world::vredstone::{Dir, MovingPiston};
 use atomic_world::Dimension;
 
@@ -175,8 +175,9 @@ impl TenantRuntime {
         let b = Aabb::of_entity(v.pos.0, v.pos.1, v.pos.2, v.width, v.height);
         let mut d = [0.0; 3];
         d[a] = step;
+        let who = Stance { feet: b.min[1], descending: g.players.get(&id).is_some_and(|p| p.vitals.is_sneaking) };
         let Some(w) = g.world_for(dim) else { return };
-        let moved = collide_pushed(w, &b, d, push);
+        let moved = collide_pushed(w, &b, d, who, push);
         g.shift_entity(id, moved);
         if moved[a] != d[a] {
             g.stop_entity(id, a);

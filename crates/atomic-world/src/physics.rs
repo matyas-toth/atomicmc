@@ -261,12 +261,53 @@ pub struct Pushing<'a> {
     pub behind: &'a [(BlockPos, MovingPiston)],
 }
 
-/// World-space collision boxes of all blocks intersecting `query`.
-pub fn block_collisions(world: &TenantWorld, query: &Aabb) -> Vec<Aabb> {
-    block_collisions_while(world, query, Pushing::default())
+/// `EntityCollisionContext`: who asks for the shape of a block, for blocks where that matters.
+#[derive(Debug, Clone, Copy)]
+pub struct Stance {
+    /// Height of its feet
+    pub feet: f64,
+    /// A player who sneaks
+    pub descending: bool,
 }
 
-pub fn block_collisions_while(world: &TenantWorld, query: &Aabb, push: Pushing) -> Vec<Aabb> {
+impl Stance {
+    /// `CollisionContext.empty()`
+    pub const NOBODY: Stance = Stance { feet: f64::INFINITY, descending: false };
+
+    pub fn at(feet: f64) -> Self {
+        Stance { feet, descending: false }
+    }
+}
+
+/// `getCollisionShape` of a block at height `y` for `who`, in block-local coordinates.
+#[inline]
+pub fn collision_boxes_for(st: u16, y: i32, who: Stance) -> &'static [[f64; 6]] {
+    let boxes = atomic_data::collision_boxes(st);
+    if boxes.is_empty() || atomic_data::block_class(st) != BlockClass::ScaffoldingBlock {
+        return boxes;
+    }
+    // ScaffoldingBlock: one stands on top of it, and goes through it otherwise
+    let above = |top: f64| who.feet > y as f64 + top - 1.0e-5f32 as f64;
+    if above(1.0) && !who.descending {
+        boxes
+    } else if crate::vredstone::int(st, "distance") != 0 && crate::vredstone::flag(st, "bottom") && above(0.0) {
+        &[[0.0, 0.0, 0.0, 1.0, 0.125, 1.0]]
+    } else {
+        &[]
+    }
+}
+
+/// World-space collision boxes of all blocks intersecting `query`, whoever asks.
+pub fn block_collisions(world: &TenantWorld, query: &Aabb) -> Vec<Aabb> {
+    block_collisions_for(world, query, Stance::NOBODY)
+}
+
+/// World-space collision boxes that the blocks intersecting `query` have for `who`.
+pub fn block_collisions_for(world: &TenantWorld, query: &Aabb, who: Stance) -> Vec<Aabb> {
+    block_collisions_while(world, query, who, Pushing::default())
+}
+
+pub fn block_collisions_while(world: &TenantWorld, query: &Aabb, who: Stance, push: Pushing) -> Vec<Aabb> {
     let mut out = Vec::new();
     let moving = world.vr.as_ref().map_or(&[][..], |v| &v.moving[..]);
     // Static block shapes stay within their own cell, but fences, walls and gates reach half a block
@@ -295,7 +336,7 @@ pub fn block_collisions_while(world: &TenantWorld, query: &Aabb, push: Pushing) 
                         out.push(w);
                     }
                 };
-                atomic_data::collision_boxes(st).iter().for_each(&mut add);
+                collision_boxes_for(st, y, who).iter().for_each(&mut add);
                 if !moving.is_empty() && atomic_data::block_class(st) == BlockClass::MovingPistonBlock {
                     let p = BlockPos::new(x, y, z);
                     if let Some((_, m)) = push.behind.iter().chain(moving).find(|m| m.0 == p) {
@@ -362,18 +403,19 @@ pub fn collide(world: &TenantWorld, bb: &Aabb, movement: [f64; 3]) -> [f64; 3] {
     if movement == [0.0, 0.0, 0.0] {
         return movement;
     }
-    let shapes = block_collisions(world, &bb.expand_towards(movement));
+    let shapes = block_collisions_for(world, &bb.expand_towards(movement), Stance::at(bb.min[1]));
     collide_with_shapes(movement, bb, &shapes)
 }
 
 /// [`collide`] for something a piston pushes.
-pub fn collide_pushed(world: &TenantWorld, bb: &Aabb, movement: [f64; 3], push: Pushing) -> [f64; 3] {
-    collide_with_shapes(movement, bb, &block_collisions_while(world, &bb.expand_towards(movement), push))
+pub fn collide_pushed(world: &TenantWorld, bb: &Aabb, movement: [f64; 3], who: Stance, push: Pushing) -> [f64; 3] {
+    collide_with_shapes(movement, bb, &block_collisions_while(world, &bb.expand_towards(movement), who, push))
 }
 
-/// `Entity.collide` with step-up (`maxUpStep`) for living entities.
-pub fn collide_with_step(world: &TenantWorld, bb: &Aabb, movement: [f64; 3], on_ground: bool, step: f64) -> [f64; 3] {
-    let shapes = block_collisions(world, &bb.expand_towards(movement));
+/// `Entity.collide` with step-up (`maxUpStep`) for living entities; `descending` for a player who sneaks.
+pub fn collide_with_step(world: &TenantWorld, bb: &Aabb, movement: [f64; 3], on_ground: bool, step: f64, descending: bool) -> [f64; 3] {
+    let who = Stance { feet: bb.min[1], descending };
+    let shapes = block_collisions_for(world, &bb.expand_towards(movement), who);
     let v = if movement == [0.0, 0.0, 0.0] { movement } else { collide_with_shapes(movement, bb, &shapes) };
     let hx = movement[0] != v[0];
     let vy = movement[1] != v[1];
@@ -385,7 +427,7 @@ pub fn collide_with_step(world: &TenantWorld, bb: &Aabb, movement: [f64; 3], on_
         if !landed {
             sbb = sbb.expand_towards([0.0, -EPS, 0.0]);
         }
-        let shapes2 = block_collisions(world, &sbb);
+        let shapes2 = block_collisions_for(world, &sbb, who);
         let mut best = v;
         // Candidate step heights: the step itself plus every box top within reach.
         let mut heights: Vec<f64> = vec![step];
@@ -585,5 +627,29 @@ mod tests {
         let bb = Aabb::of_entity(0.5, 1.5, 0.5, 0.25, 0.25);
         let r = collide_with_shapes([0.0, -1.0, 0.0], &bb, &shapes);
         assert!((r[1] + 0.5).abs() < 1e-9);
+    }
+
+    #[test]
+    fn scaffolding_only_carries_who_is_above_and_does_not_sneak() {
+        let interner = crate::section::SectionInterner::new();
+        let mut w = TenantWorld::flat(1);
+        let stable = atomic_data::default_state_by_name("scaffolding").unwrap();
+        let prop = |st, k, v| atomic_data::block_state::with_property(st, k, v).unwrap();
+        let stable = prop(prop(stable, "distance", "0"), "bottom", "false");
+        let hangs = prop(prop(stable, "distance", "1"), "bottom", "true");
+        w.set_block_raw(BlockPos::new(4, 80, 4), stable, &interner);
+        w.set_block_raw(BlockPos::new(8, 80, 8), hangs, &interner);
+        let go = |x: f64, y: f64, dy: f64, sneaks| collide_with_step(&w, &Aabb::of_entity(x, y, x, 0.6, 1.8), [0.0, dy, 0.0], false, 0.6, sneaks)[1];
+        // On top, sneaking or not, and inside
+        assert_eq!(go(4.5, 81.0, -0.15, false), 0.0);
+        assert_eq!(go(4.5, 81.0, -0.15, true), -0.15);
+        assert_eq!(go(4.5, 80.5, -0.15, false), -0.15);
+        // Up, with the head against the top plate
+        assert_eq!(go(4.5, 79.0, 0.2, false), 0.2);
+        // A piece without support has a thin floor, even for who sneaks, but not from below.
+        assert!((go(8.5, 80.25, -0.5, true) + 0.125).abs() < 1.0e-9);
+        assert_eq!(go(8.5, 79.5, -0.25, true), -0.25);
+        // Whoever asks without being anywhere sees the full shape.
+        assert!(!block_collisions(&w, &Aabb::of_entity(4.5, 80.5, 4.5, 0.6, 1.8)).is_empty());
     }
 }

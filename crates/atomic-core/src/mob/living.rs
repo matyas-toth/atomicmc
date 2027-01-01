@@ -16,7 +16,7 @@ use crate::vanilla::living::damage_id;
 use atomic_data::{is_instance, state_bits, BlockClass as C};
 use atomic_protocol::types::BlockPos;
 use atomic_world::blocks;
-use atomic_world::physics::{block_collisions, collide_with_step, fluid_push, Aabb};
+use atomic_world::physics::{block_collisions, block_collisions_for, collide_with_step, collision_boxes_for, fluid_push, Aabb, Stance};
 use atomic_world::vredstone::tagged;
 
 fn name_of(st: u16) -> &'static str {
@@ -330,7 +330,7 @@ fn make_room(c: &mut Cx) {
         let p = c.pos();
         let y = p[1] + oh / 2.0 - h / 2.0;
         let b = Aabb::of_entity(p[0], y, p[2], w, h);
-        if !atomic_world::physics::block_collisions(c.w(), &b).iter().any(|o| o.intersects(&b)) {
+        if !block_collisions_for(c.w(), &b, Stance::at(y)).iter().any(|o| o.intersects(&b)) {
             c.mm().y = y;
         }
     }
@@ -640,7 +640,7 @@ fn on_pos(c: &Cx, off: f64) -> BlockPos {
     for x in feet.min[0].floor() as i32..=feet.max[0].floor() as i32 {
         for z in feet.min[2].floor() as i32..=feet.max[2].floor() as i32 {
             let q = BlockPos::new(x, (p[1] - 1.0e-6).floor() as i32, z);
-            let hit = atomic_data::collision_boxes(c.state(q)).iter().any(|s| {
+            let hit = collision_boxes_for(c.state(q), q.y, Stance::at(p[1])).iter().any(|s| {
                 Aabb {
                     min: [x as f64 + s[0], q.y as f64 + s[1], z as f64 + s[2]],
                     max: [x as f64 + s[3], q.y as f64 + s[4], z as f64 + s[5]],
@@ -722,7 +722,7 @@ pub fn do_move(c: &mut Cx) -> bool {
     }
     let bb = c.bb();
     let step = c.attr(attr::STEP_HEIGHT);
-    let mut v = if mv == [0.0; 3] { mv } else { collide_with_step(c.w(), &bb, mv, c.ai().on_ground, step) };
+    let mut v = if mv == [0.0; 3] { mv } else { collide_with_step(c.w(), &bb, mv, c.ai().on_ground, step, false) };
     if v[1] < 0.0 && c.name() == "strider" {
         v[1] = super::steered::floats(c.w(), &bb.moved([v[0], 0.0, v[2]]), v[1]);
     }
@@ -783,7 +783,7 @@ pub fn do_move(c: &mut Cx) -> bool {
 /// Moved by its rider: what is heard of it.
 pub fn ridden(c: &mut Cx, d: [f64; 3]) {
     let b = c.bb();
-    let down = collide_with_step(c.w(), &b, [0.0, -0.08, 0.0], true, 0.0)[1];
+    let down = collide_with_step(c.w(), &b, [0.0, -0.08, 0.0], true, 0.0, false)[1];
     c.aim().on_ground = down > -0.08;
     let (legacy, below) = (on_pos(c, 0.2f32 as f64), on_pos(c, 1.0e-5f32 as f64));
     super::sounds::steps(c, d, legacy, below);
@@ -1238,7 +1238,7 @@ fn block_effects(c: &mut Cx) -> bool {
 
 /// `!level.noCollision(mob)`
 pub fn blocked(c: &Cx) -> bool {
-    !block_collisions(c.w(), &c.bb()).is_empty()
+    !block_collisions_for(c.w(), &c.bb(), Stance::at(c.m().y)).is_empty()
 }
 
 /// `LivingEntity.pushEntities`

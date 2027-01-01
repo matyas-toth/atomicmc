@@ -5,7 +5,7 @@ use atomic_protocol::types::BlockPos;
 use atomic_world::blocks;
 use atomic_world::fluids::{self, Fluid};
 use atomic_world::overlay::TenantWorld;
-use atomic_world::physics::{block_collisions, collide_with_shapes, fluid_push, Aabb};
+use atomic_world::physics::{block_collisions, block_collisions_for, collide_with_shapes, fluid_push, Aabb, Stance};
 use atomic_world::rails::is_rail;
 
 use super::entity_tick::{after_landing, apply_block_effects, block_speed_factor, entity_move, lava_push};
@@ -440,7 +440,7 @@ fn cart_move(
         *vel = [0.0; 3];
     }
     let bb = Aabb::of_entity(pos[0], pos[1], pos[2], CART.0, CART.1);
-    let mut shapes = block_collisions(w, &bb.expand_towards(mv));
+    let mut shapes = block_collisions_for(w, &bb.expand_towards(mv), Stance::at(pos[1]));
     shapes.extend_from_slice(bodies);
     let d = collide_with_shapes(mv, &bb, &shapes);
     let square = |v: &[f64; 3]| v[0] * v[0] + v[1] * v[1] + v[2] * v[2];

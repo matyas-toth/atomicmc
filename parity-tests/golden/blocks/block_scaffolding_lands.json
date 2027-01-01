@@ -1,0 +1,32 @@
+{
+  "category": "blocks",
+  "checks": {
+    "landed": {
+      "kind": "exact",
+      "value": "minecraft:scaffolding[bottom=false,distance=0,waterlogged=false]"
+    },
+    "lower": {
+      "kind": "exact",
+      "value": "minecraft:scaffolding[bottom=false,distance=0,waterlogged=false]"
+    },
+    "set_on_the_ground": {
+      "kind": "exact",
+      "value": "minecraft:scaffolding[bottom=false,distance=0,waterlogged=false]"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "upper": {
+      "kind": "exact",
+      "value": "minecraft:scaffolding[bottom=false,distance=0,waterlogged=false]"
+    }
+  },
+  "content_sha256": "f0f8b9e5a3f3650deaf50611834ff80eaa9de7c6622339b09f9e35efbbcb4755",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-01T20:25:33.297768+00:00",
+  "scenario_id": "block_scaffolding_lands",
+  "scenario_sha256": "ad7d8432b2c8902ac5d6866fa589d7a498610495b6ef570d95b42677e6fe2f83",
+  "schema_version": 1
+}
