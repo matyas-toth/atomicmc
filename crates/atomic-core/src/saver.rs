@@ -3,6 +3,7 @@
 //! A world hands over a snapshot while it is locked, so snapshots arrive in the order they were
 //! taken. Only the newest one of a world waits; whoever needs the file calls [`Saver::settle`].
 
+use crate::reload::Away;
 use crate::survival_persist::SurvivalSnapshot;
 use parking_lot::{Condvar, Mutex};
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -16,6 +17,8 @@ pub struct SaveJob {
     pub data_dir: PathBuf,
     pub host: String,
     pub snapshot: SurvivalSnapshot,
+    /// Where to save when the folder was moved. Only Instances of a Network have that.
+    pub(crate) away: Option<Away>,
 }
 
 impl SaveJob {
@@ -29,7 +32,7 @@ impl SaveJob {
                 let mut all = known.lock();
                 folders.into_iter().filter_map(|f| all.remove_entry(&f)).collect()
             };
-            let done = self.snapshot.write(&self.data_dir, &self.host, &mut own);
+            let done = self.snapshot.write(&self.data_dir, &self.host, &mut own, self.away.as_ref());
             known.lock().extend(own);
             done
         });
@@ -188,7 +191,7 @@ mod tests {
             let rest = WorldSave { day_time, ..WorldSave::default() };
             let world = WorldSnapshot { world: World::named("farms"), folder: folder.clone(), entities: Vec::new(), blocks, rest };
             let snapshot = SurvivalSnapshot { more_worlds: vec![world], ..SurvivalSnapshot::default() };
-            saver.submit(1, SaveJob { data_dir: dir.clone(), host: "w".into(), snapshot });
+            saver.submit(1, SaveJob { data_dir: dir.clone(), host: "w".into(), snapshot, away: None });
         };
         // The second one replaces the first before it was written, and has no new blocks.
         submit(Some(7), 1);
@@ -199,7 +202,7 @@ mod tests {
         assert!(!saver.take_failed(&folder));
         // The second one leaves the World out, as nothing changed there since the first.
         submit(None, 4);
-        saver.submit(1, SaveJob { data_dir: dir.clone(), host: "w".into(), snapshot: SurvivalSnapshot::default() });
+        saver.submit(1, SaveJob { data_dir: dir.clone(), host: "w".into(), snapshot: SurvivalSnapshot::default(), away: None });
         saver.settle(1);
         assert_eq!(read(&folder).unwrap().0.unwrap().day_time, 4);
         // Something is in the way of the file.
@@ -219,7 +222,7 @@ mod tests {
             for tenant in 0..4u64 {
                 let mut snapshot = SurvivalSnapshot::default();
                 snapshot.rest.end_deltas = vec![(round, tenant as i32, 0, 1)];
-                thread.submit(tenant, SaveJob { data_dir: dir.clone(), host: format!("w{tenant}"), snapshot });
+                thread.submit(tenant, SaveJob { data_dir: dir.clone(), host: format!("w{tenant}"), snapshot, away: None });
             }
             let tenant = round as u64 % 4;
             thread.settle(tenant);

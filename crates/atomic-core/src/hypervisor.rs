@@ -348,7 +348,8 @@ impl Hypervisor {
 
     /// Save what commands changed. In a managed layout the configuration file has some of it.
     pub(crate) fn keep_access(&self, tenant: &TenantRuntime, settings: &TenantSettings, access: &panel::AccessLists, gamemode: u8) {
-        let (data_dir, host) = (tenant.data_dir(), &tenant.host);
+        let host = &tenant.host;
+        let data_dir = tenant.away().map_or_else(|| tenant.data_dir(), |away| away.place(host, &tenant.data_dir()));
         let _ = panel::save_settings(&data_dir, host, settings);
         if let Some(home) = &tenant.home {
             home.layout.keep_command_settings(&home.instance(), crate::layout::CommandSettings::of(settings, gamemode));

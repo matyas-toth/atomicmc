@@ -2,6 +2,7 @@
 //! can be copied and renamed.
 
 use crate::mob::fight::Fight;
+use crate::reload::Away;
 use crate::survival_persist::{SavedBlockEntity, serialize_block_entities};
 use crate::tenant::TenantInner;
 use crate::vanilla::block_entities::BlockEntitySnapshot;
@@ -232,14 +233,20 @@ impl TenantInner {
 }
 
 impl WorldSnapshot {
-    /// Write the files, if the World still has its folder. `known` is what is in them already.
-    pub fn write(self, block_entities: &BlockEntitySnapshot, extra: &[((Dimension, BlockPos), String)], known: &mut u64) -> Result<()> {
-        if !self.folder.join(super::config::FILE).is_file() {
+    /// Write the files, if the World still has its folder. `known` is what is in them already. If the whole Instance was
+    /// moved, they go into the folder for that in `elsewhere`.
+    pub(crate) fn write(
+        self,
+        block_entities: &BlockEntitySnapshot,
+        extra: &[((Dimension, BlockPos), String)],
+        known: &mut u64,
+        elsewhere: Option<(&Away, &Path)>,
+    ) -> Result<()> {
+        let is_there = self.folder.join(super::config::FILE).is_file();
+        if !is_there && !elsewhere.is_some_and(|(away, _)| away.is_gone()) {
             return Ok(());
         }
-        if let Some(blocks) = &self.blocks {
-            replace(&self.folder.join(BLOCKS), &pack(blocks)?)?;
-        }
+        let blocks = self.blocks.as_ref().map(pack).transpose()?;
         let mut save = self.rest;
         save.block_entities = serialize_block_entities(block_entities, self.world);
         save.entities = self.entities.into_iter().map(|c| to_snbt(&Tag::Compound(c))).collect();
@@ -248,11 +255,26 @@ impl WorldSnapshot {
         save.block_entity_extra.sort_unstable();
         let bytes = serde_json::to_vec(&save)?;
         let sum = xxhash_rust::xxh3::xxh3_64(&bytes);
-        if *known != sum {
-            replace(&self.folder.join(STATE), &bytes)?;
-            *known = sum;
+        let put = |folder: &Path, known: &mut u64| -> Result<()> {
+            if let Some(blocks) = &blocks {
+                replace(&folder.join(BLOCKS), blocks)?;
+            }
+            if *known != sum {
+                replace(&folder.join(STATE), &bytes)?;
+                *known = sum;
+            }
+            Ok(())
+        };
+        let done = if is_there { put(&self.folder, known) } else { Ok(()) };
+        match elsewhere {
+            // It may have been moved in this moment.
+            Some((away, folder)) if (!is_there || done.is_err()) && away.is_gone() => {
+                let folder = folder.join(self.world.name());
+                std::fs::create_dir_all(&folder)?;
+                put(&folder, &mut 0)
+            }
+            _ => done,
         }
-        Ok(())
     }
 }
 

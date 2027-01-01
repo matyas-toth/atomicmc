@@ -1112,10 +1112,9 @@ impl WorldSource {
         None
     }
 
-    /// Chunks that are being generated in the background, or wait for it.
-    #[cfg(test)]
-    pub(crate) fn asked_for(&self) -> usize {
-        self.in_flight.lock().len()
+    /// How many chunks are being generated or read in the background, or wait for it.
+    pub fn asked_for(&self) -> usize {
+        self.in_flight.lock().len() + self.old.as_ref().map_or(0, |(_, before)| before.asked_for())
     }
 
     /// Generate several chunks in parallel and wait for them.

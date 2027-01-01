@@ -1430,8 +1430,14 @@ impl TenantRuntime {
                 }
             }
         }
-        let job = SaveJob { data_dir: self.data_dir(), host: self.host.clone(), snapshot: g.snapshot(regular) };
+        let job = SaveJob { data_dir: self.data_dir(), host: self.host.clone(), snapshot: g.snapshot(regular), away: self.away() };
         self.saver.0.submit(self.tenant_hash, job);
+    }
+
+    /// Where to save while the folder of the Instance is somewhere else.
+    pub(crate) fn away(&self) -> Option<crate::reload::Away> {
+        let home = self.home.as_ref().filter(|home| home.layout.network)?;
+        Some(crate::reload::Away { instance: home.instance(), removed: home.layout.hypervisor()?.removed_dir() })
     }
 
     pub(crate) fn data_dir(&self) -> PathBuf {

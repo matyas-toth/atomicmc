@@ -97,6 +97,7 @@ Things to know:
 
 - `after` events arrive at the beginning of the next tick. Call `server.tick(1)` before you look at what they did. Joining, breaking a block and `settle` do that themselves.
 - Texts of the game itself appear as their keys, such as `commands.op.success(Bob)`, because the client translates them.
+- After every tick the server waits until the land that the game asked for is there, so no test sees air where land is still on its way.
 - Players see what plugins show after up to 5 ticks. Give clicks on the same NPC some time: clients send one click in several packets, so what comes within 120 milliseconds of real time is one click.
 - Outside creative mode, `break_block` takes as long as it takes in the game.
 - Each `start()` runs a server of its own, so tests can run side by side.

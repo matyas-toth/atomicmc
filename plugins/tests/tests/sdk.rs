@@ -713,10 +713,12 @@ fn waiting_jobs_and_timers() {
     server.tick(100);
     assert_eq!(ticks(&alice), before + 10);
 
-    alice.command("probe job 300");
+    // Long enough that even a busy machine is done with the ticks before.
+    const JOB: u32 = 2000;
+    alice.command(&format!("probe job {JOB}"));
     let begun = std::time::Instant::now();
     server.tick(20);
-    assert!(begun.elapsed().as_millis() < 250, "the game does not wait for a job");
+    assert!(begun.elapsed().as_millis() < JOB.into(), "the game does not wait for a job");
     server.settle();
     alice.expect(
         "job ok \"1 players in lobby/main; error Unavailable: A background job cannot touch the game. Do it with the result of the job; \
@@ -871,9 +873,11 @@ fn a_plugin_that_crashes_does_not_take_the_server_along() {
     let alice = server.join("Alice");
     answers(&alice, "probe remember", "seen 1");
     answers(&alice, "probe remember", "seen 2");
-    let begun = std::time::Instant::now();
+    server.trace();
+    // It would go on for ever. How long the whole answer takes depends on the machine, the limit does not.
     answers(&alice, "probe spin", "The plugin probe crashed");
-    assert!(begun.elapsed().as_millis() < 2000);
+    let trace = server.trace();
+    assert!(trace.iter().any(|t| t.outcome == "crash: it took longer than 250 ms and was stopped"), "{trace:#?}");
     // It starts afresh.
     answers(&alice, "probe remember", "seen 1");
     let at = BlockPos::new(1, -60, 1);

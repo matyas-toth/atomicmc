@@ -337,7 +337,7 @@ impl TenantRuntime {
             config.store(&temp.join(FILE))?;
             let extra: Vec<_> = extra.into_iter().map(|(k, c)| (k, crate::vanilla::nbt::to_snbt(&crate::vanilla::nbt::Tag::Compound(c)))).collect();
             let snapshot = WorldSnapshot { world: from, folder: temp.to_owned(), entities, blocks: Some(blocks), rest };
-            snapshot.write(&block_entities, &extra, &mut 0).map_err(|e| said(e, temp))?;
+            snapshot.write(&block_entities, &extra, &mut 0, None).map_err(|e| said(e, temp))?;
             for (file, bytes) in scenes {
                 if let Some(bytes) = bytes {
                     std::fs::write(temp.join(file), bytes).map_err(|e| said(e, temp))?;

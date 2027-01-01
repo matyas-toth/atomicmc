@@ -349,7 +349,9 @@ fn run(args: Args) -> Result<(), Box<dyn std::error::Error>> {
             interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
             loop {
                 interval.tick().await;
-                hv_tick.tick_all_active();
+                // It writes files as well, which can take seconds on a busy disk. What else this thread has to do,
+                // such as answering `/metrics`, goes on in another one.
+                tokio::task::block_in_place(|| hv_tick.tick_all_active());
             }
         });
 

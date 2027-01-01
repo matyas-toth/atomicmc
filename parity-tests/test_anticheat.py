@@ -673,14 +673,15 @@ class AnticheatTest(layout.ServerTest):
                 return
             name, v = next((k, v) for k, v in fished.items() if v.fisher is b)
             away, up, pitch = kinds[name]
-            if i % 40 == 5:
+            if i % 50 == 5:
                 if up:
                     admin.send_command(f"setblock {v.x0} {int(FLOOR) + up - 1} {math.floor(v.z - away)} barrier")
                 admin.send_command(f"tp {b.name} {v.x} {FLOOR + up} {v.z - away} 0 {pitch}")
-            if i % 40 in (10, 32):
+            # The hook flies about 21 ticks to whoever is far away. Reeled in any sooner, it has caught nobody.
+            if i % 50 in (10, 38):
                 b.bot.send_use_item(yaw=0.0, pitch=float(pitch))
 
-        play(everybody, 130, act)
+        play(everybody, 150, act)
         log = (self.root / "test-console.log").read_text(encoding="utf-8")
         print({name: (b.reeled, b.pulled, round(b.y, 1), round(b.z, 1), re.findall(rf"{b.name} failed .*?total", log)[:2]) for name, b in fished.items()})
         for name, b in fished.items():

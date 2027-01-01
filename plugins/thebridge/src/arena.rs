@@ -323,7 +323,9 @@ impl Game {
             }
         }
         if server::players().is_empty() {
-            self.close();
+            // Also if they were sent home: the arena can fall asleep before `send_everybody_home` hears that they arrived.
+            self.closed = true;
+            take_away(&self.here, &self.record.arena);
         }
     }
 
@@ -347,12 +349,6 @@ impl Game {
             return;
         }
         spawn(send_everybody_home(self.here.clone(), self.record.arena.clone()));
-    }
-
-    fn close(&mut self) {
-        if !std::mem::replace(&mut self.closed, true) {
-            take_away(&self.here, &self.record.arena);
-        }
     }
 
     // ---- rounds

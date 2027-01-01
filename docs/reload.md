@@ -58,7 +58,7 @@ Make the folder with its `instance.toml` and, for a new Service, the `service.to
 
 Move its folder away, or only rename its `instance.toml` to switch it off. After `network reload`, its players hear that it was closed and go to the entry Service, even if that is private. Who finds no room there is disconnected with the reason.
 
-The server never deletes saves. If you put the folder back and reload, everything is as it was. Should somebody still have been in there when you took the folder away, the last save is in `state/removed` and joins the rest when the Instance is back.
+The server never deletes saves. If you put the folder back and reload, everything is as it was. What is saved after you took the folder away, for example because somebody was still in there, waits in `state/removed` and joins the rest the next time somebody enters the Instance, also if you restarted the server instead of reloading.
 
 A new Instance with the name of a removed one starts with a new world.
 

@@ -242,7 +242,7 @@ pub fn tidy(root: &Path) -> Vec<String> {
 }
 
 impl Layout {
-    fn hypervisor(&self) -> Option<Arc<Hypervisor>> {
+    pub(crate) fn hypervisor(&self) -> Option<Arc<Hypervisor>> {
         self.server.get().and_then(Weak::upgrade)
     }
 
