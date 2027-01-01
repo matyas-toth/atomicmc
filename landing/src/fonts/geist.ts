@@ -16,13 +16,3 @@ export const GeistMono = localFont({
   adjustFontFallback: false,
   fallback: ["ui-monospace", "Menlo", "Consolas", "monospace"],
 });
-
-/** For what stands in the game. One of its pixels is 0.038 em, so the letters are sharpest at 26.3 px. */
-export const GeistPixel = localFont({
-  src: "./GeistPixel-Latin.woff2",
-  variable: "--font-geist-pixel",
-  weight: "400",
-  preload: false,
-  adjustFontFallback: false,
-  fallback: ["ui-monospace", "Menlo", "Consolas", "monospace"],
-});

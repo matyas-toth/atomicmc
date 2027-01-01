@@ -4,7 +4,7 @@ import { CheckIcon } from "@/components/icons";
 import { Molten, type Kind } from "@/components/molten";
 import { Npc } from "@/components/npc";
 import { MINER, Rust } from "@/components/rust";
-import { GeistPixel } from "@/fonts/geist";
+import { Minecraftia } from "@/fonts/minecraftia";
 import { LINKS, PARITY } from "@/lib/facts";
 import { FAQ } from "@/lib/faq";
 import { getRelease } from "@/lib/release";
@@ -30,7 +30,7 @@ export default async function Home() {
   const release = await getRelease();
   const { downloads } = release;
   return (
-    <div className={`${s.page} ${GeistPixel.variable}`}>
+    <div className={`${s.page} ${Minecraftia.variable}`}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(schema(release)).replace(/</g, "\u003c") }}

@@ -221,16 +221,16 @@
   padding: clamp(14px, 1.8vw, 28px);
 }
 
-/* Letters made of pixels, with a shadow as wide as their strokes. */
+/* The letters of the game, with a shadow of one of their pixels. */
 .inside li > div {
-  --pixel: var(--font-geist-pixel), monospace;
-  --drop: 0.076em 0.076em;
+  --pixel: var(--font-minecraftia), monospace;
+  --drop: 0.125em 0.125em;
   flex: 1;
   display: grid;
   place-content: center;
   justify-items: center;
   gap: 16px;
-  font: 400 26.316px / 1 var(--pixel);
+  font: 400 24px / 1 var(--pixel);
   text-shadow: var(--drop) 0 rgb(20 5 40 / 0.75);
 }
 
@@ -630,17 +630,17 @@
   font-size: clamp(16px, 1.6vw, 24px);
 }
 
-@media (min-width: 1400px) {
+@media (min-width: 1800px) {
   .inside li > div {
     gap: 22px;
-    font-size: 39.474px;
+    font-size: 32px;
   }
 }
 
 @media (max-width: 1160px) {
   .inside li > div {
     gap: 12px;
-    font-size: 19.737px;
+    font-size: 16px;
   }
 }
 
