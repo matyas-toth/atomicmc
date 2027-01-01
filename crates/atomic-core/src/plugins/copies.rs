@@ -197,6 +197,7 @@ fn describe(call: &Call) -> String {
         Call::Export { name, .. } => format!("export {name}"),
         Call::Message { topic, .. } => format!("message {topic}"),
         Call::Route { name, .. } => format!("router {name}"),
+        Call::Login(_) => "login".into(),
         Call::MenuClick { .. } => "menu click".into(),
         Call::MenuClosed { .. } => "menu closed".into(),
         Call::FigureClick { .. } => "figure click".into(),

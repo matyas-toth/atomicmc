@@ -10,7 +10,7 @@ use crate::messages::{Message, Name, joined, say};
 use crate::permissions::{At, PLUGINS, Place};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 use uuid::Uuid;
 
 /// What to do with a single plugin.
@@ -86,7 +86,7 @@ impl PluginHost {
             let off = p.config.off.iter().filter(|o| *o != at).cloned().collect();
             Arc::new(Plugin { config: PluginConfig { off, ..p.config.clone() }, ..Plugin::clone(p) })
         };
-        self.put(Set { number: set.number, plugins: set.plugins.iter().map(without).collect() });
+        self.put(Set { number: set.number, plugins: set.plugins.iter().map(without).collect(), logins: set.logins.clone() });
     }
 
     /// Plugins somebody switched off, and where.
@@ -356,7 +356,7 @@ impl Layout {
         if load && places.is_empty() {
             return Err(say!("{} is still switched off there since the files were read last. Use `/plugins reload`", Name(name)));
         }
-        let set = Set { number: running.number + 1, plugins };
+        let set = Set { number: running.number + 1, plugins, logins: OnceLock::new() };
         let permissions = self.check_plugins(&set, &map)?;
         self.keep_plugin_edits(name, &edits)?;
         self.permissions.declare(permissions);
@@ -384,7 +384,7 @@ impl Layout {
         }
         let places: Vec<Message> = new.iter().map(|c| self.permissions.placed(&c.at())).collect();
         self.add_plugins(&mut plugins, new, &found.plugins)?;
-        let set = Set { number: running.number + 1, plugins };
+        let set = Set { number: running.number + 1, plugins, logins: OnceLock::new() };
         self.permissions.declare(self.check_plugins(&set, &map)?);
         self.plugins.know(found.lists);
         self.plugins.put(set);

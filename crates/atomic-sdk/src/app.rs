@@ -165,6 +165,31 @@ impl App {
         self.registration.routers.push(name.into());
     }
 
+    /// Decide who may come onto the server, before any Instance wakes up for them. Somebody waits, so be quick: after a
+    /// second they are refused, as they are when the handler fails or crashes.
+    ///
+    /// It runs in a copy of its own in the background, which cannot touch the world. That copy stays as long as the
+    /// server has the same plugins and is asked about everybody, one after the other, so it can remember things in its
+    /// own variables. What other copies have to know belongs into [`memory`](crate::memory) or
+    /// [`storage`](crate::storage). Only for plugins that reach the Service people join. Since 1.11.
+    ///
+    /// ```
+    /// # use atomic_sdk::prelude::*;
+    /// # fn setup(app: &mut App) -> Result<()> {
+    /// app.login(|login| {
+    ///     if storage::get::<bool>("closed")?.unwrap_or(false) && !login.verified {
+    ///         return Ok(Admission::refuse("Only for those who bought the game right now"));
+    ///     }
+    ///     Ok(Admission::welcome())
+    /// });
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub fn login(&mut self, decide: impl Fn(&crate::Login) -> Result<crate::Admission> + 'static) {
+        handlers(|h| h.login = Some(Rc::new(decide)));
+        self.registration.logins = true;
+    }
+
     /// Answer what [`network::send`](crate::network::send) sends from the copies of this plugin in other
     /// Instances. The handler gets the address of the sender and the payload.
     pub fn on_message<T, R>(&mut self, topic: &str, answer: impl Fn(&str, T) -> Result<R> + 'static)

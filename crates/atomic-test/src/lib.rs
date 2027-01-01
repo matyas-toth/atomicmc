@@ -257,6 +257,13 @@ impl Server {
         Ok(Player { server: self, name: name.into() })
     }
 
+    /// Like [`try_join`](Self::try_join), but with a client that says nothing about itself, like a simple bot: no brand,
+    /// no language, no data of the game, and no answer when it is asked for a cookie. Since 1.11.
+    pub fn try_join_bare(&self, name: &str) -> Result<Player<'_>, String> {
+        self.ask(json!({ "do": "join", "player": name, "bare": true }))?;
+        Ok(Player { server: self, name: name.into() })
+    }
+
     /// Let time pass. 20 ticks are a second in the game.
     #[track_caller]
     pub fn tick(&self, count: u32) {

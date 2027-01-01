@@ -206,10 +206,13 @@ impl Hypervisor {
         chosen.await.ok().flatten().ok_or(TransferError::Unavailable)
     }
 
-    /// The Instance for somebody who joins the Network, by its id.
-    pub(crate) async fn entry_host(&self, raw_host: &str, player: Uuid, name: &str) -> Result<String, TransferError> {
+    /// The Instance for somebody who joins the Network, by its id: in the entry Service, unless a plugin said `to`.
+    pub(crate) async fn entry_host(&self, raw_host: &str, player: Uuid, name: &str, to: Option<String>) -> Result<String, TransferError> {
         let Some(layout) = &self.layout else { return Ok(raw_host.to_owned()) };
-        let entry = layout.now().entry_service.clone();
+        let entry = match to.filter(|_| layout.network) {
+            Some(to) => to.to_ascii_lowercase(),
+            None => layout.now().entry_service.clone(),
+        };
         self.route(&entry, &[(player, name.to_owned())], None).await.map(|instance| instance.storage_id.clone())
     }
 

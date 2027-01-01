@@ -9,10 +9,12 @@
 //! - [`change`] loads and unloads them while the server runs.
 //! - [`serve`] does what they ask for.
 //! - [`background`] runs jobs, and checks plugins before the server starts.
+//! - [`door`] asks plugins who may come onto the server.
 
 pub mod background;
 mod change;
 pub mod copies;
+mod door;
 pub mod engine;
 mod events;
 mod screen;
@@ -36,7 +38,7 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Weak};
+use std::sync::{Arc, OnceLock, Weak};
 use storage::Storage;
 use uuid::Uuid;
 
@@ -156,6 +158,8 @@ impl Layout {
 pub struct Set {
     pub number: u64,
     pub plugins: Vec<Arc<Plugin>>,
+    /// Which of them decide about logins. [`Layout::check_plugins`] finds out.
+    logins: OnceLock<Vec<usize>>,
 }
 
 /// Something for a copy of a plugin, which it gets in the next tick of its Instance.
@@ -295,6 +299,7 @@ pub struct PluginHost {
     storages: Mutex<BTreeMap<PathBuf, (Arc<Storage>, Arc<Storage>)>>,
     rooms: Mutex<BTreeMap<String, Weak<Room>>>,
     pool: Pool,
+    door: door::Door,
     /// What the configuration files said when they were read last.
     lists: Mutex<AllLists>,
     /// One load at a time, of plugins or of everything.
@@ -327,6 +332,7 @@ impl PluginHost {
             storages: Mutex::default(),
             rooms: Mutex::default(),
             pool: Pool::default(),
+            door: door::Door::default(),
             lists: Mutex::default(),
             loading: Mutex::new(()),
             trace: Mutex::new(None),
@@ -378,7 +384,7 @@ impl PluginHost {
             };
             plugins.push(Arc::new(Plugin { module, storage, memory, config, print, number }));
         }
-        Ok(Set { number, plugins })
+        Ok(Set { number, plugins, logins: OnceLock::new() })
     }
 
     pub(crate) fn put(&self, set: Set) {

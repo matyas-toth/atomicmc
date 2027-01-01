@@ -248,6 +248,69 @@ pub struct Route {
     pub from: Option<String>,
 }
 
+/// Somebody wants to come onto the server. They are in no Instance yet, and none was woken for them. Since 1.11.
+///
+/// What the client tells of itself can be made up, so it is a hint and never a proof.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+pub struct Login {
+    pub player: crate::Player,
+    /// The IP address they come from, also behind a Velocity proxy.
+    pub address: Option<String>,
+    /// What they typed to get here. Behind a proxy it is the address the proxy uses.
+    pub host: String,
+    /// The protocol version of their client. 1.21.8 has 772.
+    pub protocol: i32,
+    /// They come through a Velocity proxy. It tells `brand` only later, so that is missing then.
+    pub proxied: bool,
+    /// Mojang said that they own this name. Otherwise they are whoever they say they are.
+    pub verified: bool,
+    /// What the client calls itself, such as `vanilla` or `fabric`.
+    pub brand: Option<String>,
+    /// The language of the client, such as `en_us`.
+    pub language: Option<String>,
+    /// The client has the data of this version of Minecraft, which the real one always does.
+    pub knows_packs: bool,
+    /// The client answers when it is asked for a cookie, which the real one does since 1.20.5.
+    pub answers_cookies: bool,
+}
+
+/// Whether somebody may come onto the server, and how. Since 1.11.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(default)]
+pub struct Admission {
+    /// They may not, and this is why.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub refuse: Option<crate::Text>,
+    /// If there is a queue, they go before all others.
+    pub first: bool,
+    /// A Service or an Instance to go to, instead of the entry Service. Only in a Network.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub to: Option<String>,
+}
+
+impl Admission {
+    /// Like everybody else.
+    pub fn welcome() -> Self {
+        Self::default()
+    }
+
+    /// Before all others, if there is a queue.
+    pub fn first() -> Self {
+        Self { first: true, ..Self::default() }
+    }
+
+    pub fn refuse(why: impl Into<crate::Text>) -> Self {
+        Self { refuse: Some(why.into()), ..Self::default() }
+    }
+
+    /// Let them begin in another Service or Instance.
+    pub fn to(self, place: impl Into<String>) -> Self {
+        Self { to: Some(place.into()), ..self }
+    }
+}
+
 /// How somebody of a group got on. Since 1.5.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]

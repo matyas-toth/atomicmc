@@ -69,7 +69,8 @@ enum Do {
     /// Stop the server and start it again in the same folder.
     Restart,
     Stop,
-    Join { player: String },
+    /// With `bare`, the client says nothing about itself, like a simple bot.
+    Join { player: String, #[serde(default)] bare: bool },
     Leave { player: String },
     Tick {
         #[serde(default = "one")]
@@ -385,9 +386,9 @@ impl Server {
     fn run(&mut self, what: Do) -> Answer {
         match what {
             Do::Start { .. } | Do::Restart | Do::Stop => unreachable!("handled by the caller"),
-            Do::Join { player } => {
+            Do::Join { player, bare } => {
                 // Whoever is here already with this name goes, unless the server refuses the new one.
-                let client = Client::join(self.address, &player)?;
+                let client = Client::join(self.address, &player, bare)?;
                 self.clients.insert(player, client);
                 self.tick(2);
                 Ok(Value::Null)

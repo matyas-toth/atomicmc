@@ -60,6 +60,7 @@ fn the_shop_needs_money() {
 | Function | What it does |
 | --- | --- |
 | `server.join(name) -> Player` | Panics when the server refuses them; `try_join` gives back why. Whoever is there already with this name loses the connection, as in the game. |
+| `server.try_join_bare(name)` | Joins like a simple bot, which tells nothing of itself: for [`app.login`](reference.md#who-may-come-onto-the-server). Since 1.11. |
 | `server.tick(count)` | Lets time pass. 20 ticks are a second. |
 | `server.settle()` | Ticks until the transfers, jobs, messages between Instances, and Instances being made or taken away that are under way are done. |
 | `server.wait_until(what, \|\| condition)` | Ticks until something is true. |

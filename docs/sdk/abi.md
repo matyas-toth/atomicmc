@@ -2,7 +2,7 @@
 
 How a plugin and the server talk, below the SDK. You need this to write an SDK for another language, not to write a plugin.
 
-This is **ABI 1**. The exact shape of every message is in [`schema/1.10.json`](schema/1.10.json) as JSON Schema, generated from [`crates/atomic-plugin-api`](../../crates/atomic-plugin-api/src). The changes between versions are in the [changelog](changelog.md).
+This is **ABI 1**. The exact shape of every message is in [`schema/1.11.json`](schema/1.11.json) as JSON Schema, generated from [`crates/atomic-plugin-api`](../../crates/atomic-plugin-api/src). The changes between versions are in the [changelog](changelog.md).
 
 ## The module
 
@@ -26,7 +26,7 @@ Everything is JSON in UTF-8. A plugin should ignore fields it does not know and 
 2. It calls `atomic_handle` with the address and length.
 3. The plugin gives back its answer, `{"Ok": value}` or `{"Err": {"code": "failed", "message": "why"}}`. That memory stays the plugin's; it has to be valid until the next call.
 
-The first message is `setup`, and its answer is the registration: commands, events, permissions, timers, jobs, exports, topics and routers. Numbers in it, such as the `handler` of a command, are up to the plugin; the server only sends them back.
+The first message is `setup`, and its answer is the registration: commands, events, permissions, timers, jobs, exports, topics, routers, and with `"logins": true` that it decides about logins. Numbers in it, such as the `handler` of a command, are up to the plugin; the server only sends them back.
 
 ```json
 {"type": "setup", "plugin": "shop", "scope": "instance", "instance": {"service": "survival", "instance": "main"}, "config": {"price": 5}, "background": false}
@@ -36,7 +36,7 @@ The first message is `setup`, and its answer is the registration: commands, even
 {"Ok": {"version": "1.0.0", "commands": [{"name": "shop", "handler": 0}], "events": [{"event": "block_break", "phase": "before"}]}}
 ```
 
-Afterwards come `event`, `command`, `suggest`, `complete`, `timer`, `job`, `export`, `route`, `message`, `menu_click`, `menu_closed`, `figure_click`, `figure_gone`, `zone_crossed` and `stop`:
+Afterwards come `event`, `command`, `suggest`, `complete`, `timer`, `job`, `export`, `route`, `login`, `message`, `menu_click`, `menu_closed`, `figure_click`, `figure_gone`, `zone_crossed` and `stop`:
 
 ```json
 {"type": "event", "phase": "before", "event": {"event": "block_break", "player": {"id": "0b6f3f3a-1d52-3c0c-9b3c-7c2f4f0a1e11", "name": "Alice"}, "dimension": "overworld", "pos": {"x": 3, "y": 64, "z": -7}, "block": "minecraft:stone"}}
@@ -73,7 +73,7 @@ A request the server does not know fails with the code `unsupported`.
 - There is one instance of the module per copy of the plugin, and it runs one call at a time. `atomic_alloc` is the only function that is called while `atomic_handle` runs.
 - A trap ends the instance. The server makes a new one and starts with `setup`.
 - Time and memory are limited, see [limits](reference.md#22-limits).
-- With `"background": true` in `setup`, the copy only gets `job`, `route` or `export`, or nothing at all when the server only checks the plugin.
+- With `"background": true` in `setup`, the copy only gets `job`, `route`, `login` or `export`, or nothing at all when the server only checks the plugin.
 
 ## Compatibility
 

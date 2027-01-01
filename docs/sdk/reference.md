@@ -1,6 +1,6 @@
 # Plugin SDK reference
 
-Everything the SDK can do, in one file. It describes **SDK version 1.10** (see the [changelog](changelog.md)) for Minecraft Java 1.21.8.
+Everything the SDK can do, in one file. It describes **SDK version 1.11** (see the [changelog](changelog.md)) for Minecraft Java 1.21.8.
 
 People may prefer to start with the [tutorial](tutorial.md). Coding agents can work from this file alone.
 
@@ -181,6 +181,7 @@ The server runs `setup` once for every Instance before it opens its port, withou
 | `app.job(name, work) -> Job<I, O>` | Work for the [background](#17-background-jobs). |
 | `app.export(&EXPORT, answer)` | Offers something to [other plugins](#18-other-plugins-exports). |
 | `app.router(name, choose)` | Chooses the Instance for everybody who goes to a [Service](#choosing-the-instance-of-a-service). Since 1.5. |
+| `app.login(decide)` | Decides who may come [onto the server](#who-may-come-onto-the-server). Since 1.11. |
 | `app.on_message(topic, answer)` | Answers [messages](#19-beyond-the-instance-network) of the plugin's copies in other Instances. |
 | `app.on_stop(handler)` | The last chance to store something: the Instance falls asleep, the server stops, or the plugin is reloaded. It does not run after a crash. |
 
@@ -1228,6 +1229,49 @@ A router runs like a [job](#17-background-jobs), in a fresh copy that cannot tou
 
 It is also asked by `/instance bedwars` and for the entry Service. An error or a crash counts as no place and goes to the log.
 
+### Who may come onto the server
+
+*Since 1.11.* `PlayerJoin` comes when somebody already stands in the world. `app.login` is asked before: no Instance was woken for them, and nothing of the world was sent.
+
+```rust,setup
+app.login(|login| {
+    if storage::get::<bool>("closed")?.unwrap_or(false) && !login.verified {
+        return Ok(Admission::refuse("Only for those who bought the game right now"));
+    }
+    if memory::get::<bool>(&format!("helper/{}", login.player.id))?.is_some() {
+        return Ok(Admission::first());
+    }
+    Ok(Admission::welcome())
+});
+```
+
+| `Login` | |
+| --- | --- |
+| `player` | Their id and name. |
+| `address: Option<String>` | Their IP address, also behind a Velocity proxy. |
+| `host` | What they typed to get here. Behind a proxy, the address the proxy uses. |
+| `protocol: i32` | The version of their client. 1.21.8 has 772. |
+| `proxied`, `verified` | Whether they come through a proxy, and whether Mojang said that they own this name. |
+| `brand`, `language: Option<String>` | What the client tells of itself, such as `fabric` and `en_us`. The brand is missing behind a proxy, which tells it later. |
+| `knows_packs`, `answers_cookies: bool` | What the real client always does, and a simple bot does not. |
+
+Everything a client tells of itself can be made up. Take it as a hint.
+
+| `Admission` | |
+| --- | --- |
+| `Admission::welcome()` | They come in like everybody else. |
+| `Admission::first()` | They go before all others who wait because of [`max_per_tick`](../joins.md). |
+| `Admission::refuse(text)` | They do not come in, and read why. |
+| `.to("check")` | They begin in this Service or Instance instead of the entry Service. Only in a Network. |
+
+- It runs in the background and cannot touch the game, as in a [job](#17-background-jobs). Unlike a job, its copy **stays**: it is asked about everybody, one after the other, and can remember things in its own variables. They are gone when the plugins are loaded anew, and after a crash. What other copies have to know belongs into [`memory`](#memory) or the [storage](#14-storage).
+- Somebody waits meanwhile, and so do all after them. After a second they are refused. They are also refused if the handler gives back an error or crashes, so that a mistake never opens the door.
+- If several plugins have one, all of them are asked in the order of `plugins`. The first one that refuses ends it, the first place one of them names counts, and so does `first` if any says it.
+- The plugin has to reach the Service people join: install it on the Network or on that Service. Otherwise the server does not start and says why.
+- Bans, the whitelist and full Instances are looked at as always. Going from one Instance to another is no login.
+
+[`antibot`](../../plugins/antibot/src/door.rs) decides about bots this way.
+
 ## 20. Permissions
 
 `player.has("shop.discount")` asks the same service that decides over commands. The answer follows ranks, rules and the Instance the player is in; [permissions](../permissions.md) explains how. Ask every time you need to know instead of remembering the answer.
@@ -1275,6 +1319,8 @@ Handlers of `after` events and timers have no result. Deal with errors in them, 
 | Jobs under way per plugin and Instance | 8 |
 | Jobs waiting on the whole server | 256 |
 | A router, from beginning to end | 10 s |
+| `app.login` of all plugins together, for one login | 1 s |
+| Logins that wait for an answer | 1024 |
 | Instances being made, reset or retired at once | 64 |
 | Players in one `transfer_all` | 1000 |
 | A key in the storage or memory | 256 bytes |

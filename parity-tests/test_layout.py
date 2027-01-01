@@ -166,6 +166,13 @@ class ServerTest(unittest.TestCase):
         client._send_packet(mc.LOGIN_SB_ACK)
         return client
 
+    def wait_for_place(self, name):
+        """Log in by hand and stand in the queue, which begins once the server knows what data the client has."""
+        client = self.login(name)
+        self.assertEqual(client._recv_packet(timeout=3)[0], mc.CFG_CB_KNOWN_PACKS)
+        client._send_packet(mc.CFG_SB_KNOWN_PACKS, mc.pack_varint(1) + b"".join(map(mc.pack_str, ("minecraft", "core", mc.MC_VERSION))))
+        return client
+
     def last_packet(self, client, timeout=5):
         """The last packet before the server closes the connection."""
         last = None
@@ -724,9 +731,9 @@ class LayoutTest(ServerTest):
         self.start()
 
         def rush(prefix, count):
-            """How long it takes until everybody has the first packet of the configuration."""
+            """How long it takes until everybody has a place."""
             begin = time.monotonic()
-            clients = [self.login(f"{prefix}{i}") for i in range(count)]
+            clients = [self.wait_for_place(f"{prefix}{i}") for i in range(count)]
             for client in clients:
                 client._recv_packet(timeout=20)
             took = time.monotonic() - begin
@@ -736,7 +743,7 @@ class LayoutTest(ServerTest):
         rush("Warm", 1)
         self.assertGreater(rush("Slow", 40), 1.8)  # 40 ticks are 2 seconds.
         # Those who hang up while they wait take no place.
-        self.leave(*[self.login(f"Gone{i}") for i in range(60)])
+        self.leave(*[self.wait_for_place(f"Gone{i}") for i in range(60)])
         begin = time.monotonic()
         self.connect("Player")
         self.assertLess(time.monotonic() - begin, 2)
@@ -897,7 +904,7 @@ class LayoutTest(ServerTest):
         self.leave(third)
 
         # A client that froze while joining.
-        frozen = self.login("Frozen")
+        frozen = self.wait_for_place("Frozen")
         started = time.monotonic()
         self.connect("Frozen")
         self.assertLess(time.monotonic() - started, 5)

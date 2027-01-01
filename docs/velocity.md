@@ -52,6 +52,7 @@ Without a secret, the server does not start. It never falls back to letting ever
 - **`/server` belongs to Velocity.** It catches the command before AtomicMC sees it. Use `/instance` to switch between Instances.
 - **The ids of players depend on who asks Mojang.** From `online_mode = true` to a Velocity with `online-mode = true`, everybody keeps theirs. If you did not ask Mojang before, everybody gets a new id, and inventories and ranks stay with the old one.
 - **With `online-mode = false` in Velocity**, set `online_mode = false` under `[velocity]` too. Anybody can join as anybody then, so use the plugin [`auth`](auth.md).
+- **Against bots**, the plugin [`antibot`](antibot.md) works behind the proxy too. It sees the addresses of the players.
 - **Only the modern forwarding works.** `legacy` and `bungeeguard` are for Minecraft 1.12 and older.
 - Plugins of AtomicMC cannot send players to another server of the proxy yet.
 
