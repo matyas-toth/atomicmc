@@ -138,25 +138,33 @@ pub fn pick_up(c: &mut super::Cx) {
 
 /// `getExperienceReward` of what has died, 0 when it drops none.
 fn experience(dead: &WorldMob, r: &mut Rng) -> i32 {
-    let name = dead.def().name;
-    let hostile = matches!(dead.def().category, MobCategory::Monster);
-    if dead.is_baby && !hostile || armor_stand::is_stand(dead) {
+    use MobCategory as Cat;
+    let (name, category) = (dead.def().name, dead.def().category);
+    // shouldDropExperience
+    if dead.is_baby && !matches!(category, Cat::Monster) || name == "tadpole" || armor_stand::is_stand(dead) {
         return 0;
     }
-    let mut xp = match (&dead.extra, dead.def().category) {
-        (MobExtra::Slime { size }, _) => *size as i32,
-        (_, MobCategory::Creature | MobCategory::WaterCreature | MobCategory::WaterAmbient | MobCategory::Axolotls | MobCategory::UndergroundWater)
-            if !matches!(name, "wandering_trader") =>
-        {
-            1 + r.int(3)
-        }
+    // getBaseExperienceReward: these are worth the same whatever they wear
+    match (name, category) {
+        ("hoglin", _) => return if dead.is_baby { 3 } else { 5 },
+        ("piglin", _) => return dead.def().xp_reward as i32,
+        ("chicken", _) if super::hurt::note(dead, "IsChickenJockey") > 0.0 => return 10,
+        // Creatures, but no `Animal`
+        ("allay" | "wandering_trader", _) => return 0,
+        (_, Cat::Creature | Cat::WaterCreature | Cat::WaterAmbient | Cat::Axolotls | Cat::UndergroundWater) => return 1 + r.int(3),
+        _ => {}
+    }
+    let mut xp = match &dead.extra {
+        MobExtra::Slime { size } => *size as i32,
         _ => dead.def().xp_reward as i32,
     };
     if dead.is_baby && matches!(name, "zombie" | "husk" | "drowned" | "zombie_villager" | "zombified_piglin") {
         xp = (xp as f64 * 2.5) as i32;
     }
     if xp > 0 {
-        xp += dead.equipment.iter().flat_map(|e| e.iter()).filter(|i| !i.is_empty()).map(|_| 1 + r.int(3)).sum::<i32>();
+        // All slots but the one of the saddle, and only what it may keep to itself
+        let worn = dead.equipment.iter().flat_map(|e| e.iter().take(7)).enumerate();
+        xp += worn.filter(|(k, i)| !i.is_empty() && dead.drop_chance(*k) <= 1.0).map(|_| 1 + r.int(3)).sum::<i32>();
     }
     xp
 }

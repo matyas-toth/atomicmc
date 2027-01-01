@@ -620,6 +620,19 @@ mod tests {
     }
 
     #[test]
+    fn full_blocks_that_let_light_through() {
+        for s in ["slime_block", "shulker_box", "spawner", "mangrove_roots", "honey_block", "lava", "ladder[waterlogged=true]", "iron_bars[waterlogged=true]"] {
+            assert_eq!(light_opacity(st(s)), 1, "{s}");
+        }
+        for s in ["barrier", "glass", "ladder", "iron_bars"] {
+            assert_eq!(light_opacity(st(s)), 0, "{s}");
+        }
+        for s in ["stone", "tinted_glass"] {
+            assert_eq!(light_opacity(st(s)), 15, "{s}");
+        }
+    }
+
+    #[test]
     fn changes_end_up_where_a_new_start_does() {
         let interner = SectionInterner::new();
         let mut w = TenantWorld::flat(1);

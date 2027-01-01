@@ -136,6 +136,25 @@ def _breed(kind: str):
     return run
 
 
+def _experience(ctx: ScenarioContext) -> None:
+    """Those that leave none, and those that leave another amount than others of their kind."""
+    for name, kind, nbt in (
+        ("allay", "allay", ""),
+        ("tadpole", "tadpole", ""),
+        ("calf", "cow", "Age:-9000"),
+        ("hoglin", "hoglin", "IsImmuneToZombification:1b"),
+        ("young_hoglin", "hoglin", "Age:-9000,IsImmuneToZombification:1b"),
+        ("jockey", "chicken", "IsChickenJockey:1b"),
+    ):
+        y = yard(ctx)
+        y.ask(f"summon {kind} {y.rel(5.5, 0, 5.5)} {{NoAI:1b{',' if nbt else ''}{nbt}}}")
+        ctx.step_ticks(2)
+        y.ask(f"damage {one(kind)} 1000 player_attack by {ME}")
+        ctx.step_ticks(1)
+        # 3 is one orb, 5 is 3 + 1 + 1, 10 is 7 + 3
+        y.check(name, [y.count("experience_orb", f",nbt={{Value:{v}}}") > 0 for v in (1, 3, 7)])
+
+
 def _child(kind: str, speed: str = ""):
     """A child runs after its elders."""
 
@@ -491,6 +510,7 @@ def get_scenarios() -> list[Scenario]:
     out += [make(f"{k}_breeds", _breed(k)) for k in ("goat", "camel", "sniffer", "armadillo")]
     out += [make(f"{k}_child", _child(k)) for k in ("goat", "camel", "armadillo")]
     out += [
+        make("experience", _experience),
         make("goat_jumps", _goat_jumps),
         make("goat_rams", _goat_rams),
         make("goat_loses_horn", _goat_loses_horn),
