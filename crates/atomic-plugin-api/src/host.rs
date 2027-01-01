@@ -58,6 +58,8 @@ pub enum Request {
     /// Keep a player where they are, in the air as well. They can look around. Counts until it is taken back or they
     /// leave the Instance. Since 1.8.
     Freeze { player: PlayerId, on: bool },
+    /// Begin to fly, or stop it. Only in creative and spectator mode, and spectators cannot stop. Since 1.11.
+    Fly { player: PlayerId, on: bool },
     /// While they are connected, nobody else can join with their name. Otherwise the newest connection counts, and the
     /// one before it ends. Counts in all Instances until it is taken back. Since 1.8.
     HoldName { player: PlayerId, on: bool },

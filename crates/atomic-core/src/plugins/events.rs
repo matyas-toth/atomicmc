@@ -28,6 +28,17 @@ impl TenantRuntime {
         listens(g, kind, Phase::After).then(|| Self::plugin_player(g, eid)).flatten()
     }
 
+    /// The attack button: on a block, or at nothing.
+    pub(crate) fn may_click(&self, g: &mut TenantInner, eid: i32, pos: Option<BlockPos>) -> bool {
+        let Some(player) = self.asker(g, EventKind::LeftClick, eid) else { return true };
+        let dim = g.players[&eid].dimension;
+        let block = pos.map(|pos| (values::api_pos(pos), values::block(g.world_for_mut(dim).get_block(pos))));
+        let (pos, block) = block.unzip();
+        let (world, dimension) = (values::api_world(dim), values::api_dimension(dim));
+        let item = values::item(&self.hand_item(g, eid, 0));
+        self.may_happen(g, LeftClick { player, world, dimension, pos, block, item }.into()).is_some()
+    }
+
     pub(crate) fn may_break(&self, g: &mut TenantInner, eid: i32, pos: BlockPos, state: u16) -> bool {
         let Some(player) = self.asker(g, EventKind::BlockBreak, eid) else { return true };
         let (world, dimension) = (values::api_world(g.players[&eid].dimension), values::api_dimension(g.players[&eid].dimension));

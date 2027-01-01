@@ -540,6 +540,20 @@
             ]
           },
           {
+            "description": "A player presses the attack button at a block, which begins to dig it or breaks it at once, or at nothing: in the\nair or at something out of reach. Before only. Denied, the block is not dug. What hits an entity is an\n[`EntityAttack`]. Since 1.11.",
+            "type": "object",
+            "properties": {
+              "event": {
+                "type": "string",
+                "const": "left_click"
+              }
+            },
+            "$ref": "#/$defs/LeftClick",
+            "required": [
+              "event"
+            ]
+          },
+          {
             "description": "A player finishes eating or drinking. Before and after. Denied, nothing is used up and nothing happens. Since 1.8.",
             "type": "object",
             "properties": {
@@ -1072,6 +1086,58 @@
           "player",
           "hand",
           "item"
+        ]
+      },
+      "LeftClick": {
+        "description": "A player presses the attack button at a block, which begins to dig it or breaks it at once, or at nothing: in the\nair or at something out of reach. Before only. Denied, the block is not dug. What hits an entity is an\n[`EntityAttack`]. Since 1.11.",
+        "type": "object",
+        "properties": {
+          "player": {
+            "$ref": "#/$defs/Player"
+          },
+          "world": {
+            "description": "Not written for the first World.",
+            "$ref": "#/$defs/World"
+          },
+          "dimension": {
+            "$ref": "#/$defs/Dimension"
+          },
+          "pos": {
+            "description": "The block within reach.",
+            "anyOf": [
+              {
+                "$ref": "#/$defs/BlockPos"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "block": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Block"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "item": {
+            "description": "What is in the main hand.",
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Item"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "player",
+          "dimension"
         ]
       },
       "ItemConsume": {
@@ -2762,6 +2828,7 @@
           "block_place",
           "block_use",
           "item_use",
+          "left_click",
           "item_consume",
           "item_shoot",
           "item_drop",
@@ -3121,6 +3188,20 @@
               }
             },
             "$ref": "#/$defs/ItemUse",
+            "required": [
+              "event"
+            ]
+          },
+          {
+            "description": "A player presses the attack button at a block, which begins to dig it or breaks it at once, or at nothing: in the\nair or at something out of reach. Before only. Denied, the block is not dug. What hits an entity is an\n[`EntityAttack`]. Since 1.11.",
+            "type": "object",
+            "properties": {
+              "event": {
+                "type": "string",
+                "const": "left_click"
+              }
+            },
+            "$ref": "#/$defs/LeftClick",
             "required": [
               "event"
             ]
@@ -3658,6 +3739,58 @@
           "player",
           "hand",
           "item"
+        ]
+      },
+      "LeftClick": {
+        "description": "A player presses the attack button at a block, which begins to dig it or breaks it at once, or at nothing: in the\nair or at something out of reach. Before only. Denied, the block is not dug. What hits an entity is an\n[`EntityAttack`]. Since 1.11.",
+        "type": "object",
+        "properties": {
+          "player": {
+            "$ref": "#/$defs/Player"
+          },
+          "world": {
+            "description": "Not written for the first World.",
+            "$ref": "#/$defs/World"
+          },
+          "dimension": {
+            "$ref": "#/$defs/Dimension"
+          },
+          "pos": {
+            "description": "The block within reach.",
+            "anyOf": [
+              {
+                "$ref": "#/$defs/BlockPos"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "block": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Block"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "item": {
+            "description": "What is in the main hand.",
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Item"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "player",
+          "dimension"
         ]
       },
       "ItemConsume": {
@@ -5061,6 +5194,27 @@
           "op": {
             "type": "string",
             "const": "freeze"
+          },
+          "player": {
+            "$ref": "#/$defs/PlayerId"
+          },
+          "on": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "op",
+          "player",
+          "on"
+        ]
+      },
+      {
+        "description": "Begin to fly, or stop it. Only in creative and spectator mode, and spectators cannot stop. Since 1.11.",
+        "type": "object",
+        "properties": {
+          "op": {
+            "type": "string",
+            "const": "fly"
           },
           "player": {
             "$ref": "#/$defs/PlayerId"

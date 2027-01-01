@@ -515,6 +515,13 @@ impl Player<'_> {
         self.act("use_item", json!({}));
     }
 
+    /// Press the attack button at nothing. What is within reach in front of them is for [`break_block`](Self::break_block)
+    /// and [`attack`](Self::attack). Since 1.11.
+    #[track_caller]
+    pub fn left_click(&self) {
+        self.act("left_click", json!({}));
+    }
+
     /// Let go of the use button, which shoots a bow that was drawn with [`use_item`](Self::use_item) some
     /// [ticks](Server::tick) before. Since 1.8.
     #[track_caller]

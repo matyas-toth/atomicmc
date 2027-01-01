@@ -443,14 +443,98 @@ fn it_gets_people_around() {
     goes("up 4", 204.0);
     is(&server, at(0, 203, 0), "glass");
     goes("descend", 200.0);
+    server.run(HERE, "setblock 0 203 0 air");
+    goes("/up 4 -f", 204.0);
+    is(&server, at(0, 203, 0), "air");
+    ask(&server, &alice, "up 7", "something above you");
+    ask(&server, &alice, "up 7 -f", "something above you");
     server.run(HERE, "tp Alice 0.5 200 0.5 0 0");
     server.tick(3);
-    alice.command("thru");
-    server.settle();
-    assert!(alice.state().position.z > 7.0, "{:?}", alice.state().position);
+    ask(&server, &alice, "thru", "no way through");
+    // The ground behind it, however deep it is.
+    server.run(HERE, "fill -3 197 7 3 197 9 stone");
+    server.run(HERE, "tp Alice 0.5 200 1.5 0 0");
+    server.tick(3);
+    ask(&server, &alice, "thru", "other side");
+    assert_eq!(alice.state().position.block(), at(0, 198, 7));
     server.run(HERE, "tp Alice 0.5 200 0.5 0 0");
     server.tick(3);
     goes("jumpto", 206.0);
+    goes("jumpto 1,199,1", 200.0);
+    assert_eq!(alice.state().position.block(), at(1, 200, 1));
+    ask(&server, &alice, "unstuck", "not stuck");
+    server.run(HERE, "fill 1 200 1 1 202 1 stone");
+    goes("/unstuck", 203.0);
+    goes("j 1,-999,1", -60.0);
+}
+
+#[test]
+fn a_compass_travels() {
+    let server = start();
+    let alice = alice(&server);
+    server.run(HERE, "fill -3 199 -9 3 199 50 stone");
+    server.run(HERE, "fill -3 200 5 3 205 6 stone");
+    server.run(HERE, "fill -3 200 40 3 210 40 stone");
+    server.run(HERE, "item replace entity Alice weapon.mainhand with compass 9");
+    let back = |mode: &str| {
+        server.run(HERE, &format!("gamemode {mode} Alice"));
+        server.run(HERE, "tp Alice 0.5 200 -5.5 0 0");
+        // Real clients do not click within the same tick as something else either.
+        server.tick(5);
+    };
+    let here = || alice.state().position.block();
+    for mode in ["creative", "survival"] {
+        // Within reach, where the button would break the block.
+        back(mode);
+        server.run(HERE, "tp Alice 0.5 200 3.5 0 0");
+        server.tick(5);
+        alice.break_block(at(0, 201, 5));
+        assert_eq!(here(), at(0, 206, 5), "{mode}");
+        is(&server, at(0, 201, 5), "stone");
+        // From afar.
+        back(mode);
+        alice.left_click();
+        server.settle();
+        assert_eq!(here(), at(0, 206, 5), "{mode}");
+        // To the ground behind the wall.
+        back(mode);
+        std::thread::sleep(std::time::Duration::from_millis(100));
+        alice.use_item();
+        server.settle();
+        assert_eq!(here(), at(0, 200, 7), "{mode}");
+    }
+    back("creative");
+    // Throwing something swings the arm as well.
+    alice.drop_item();
+    alice.left_click();
+    server.settle();
+    assert_eq!(here(), at(0, 200, -6));
+
+    // Not further than 50 blocks.
+    alice.look(180.0, 0.0);
+    server.run(HERE, "setblock 0 201 -58 stone");
+    server.tick(5);
+    alice.messages();
+    alice.left_click();
+    server.settle();
+    alice.expect("no block in sight");
+
+    back("creative");
+    ask(&server, &alice, "tool none", "ordinary");
+    alice.left_click();
+    server.settle();
+    assert_eq!(here(), at(0, 200, -6));
+    ask(&server, &alice, "//wand -n", "Left click jumps");
+    alice.left_click();
+    server.settle();
+    assert_eq!(here(), at(0, 206, 5));
+
+    // Without the permission it is an ordinary one.
+    back("creative");
+    server.console("rank revoke Alice admin");
+    alice.left_click();
+    server.settle();
+    assert_eq!(here(), at(0, 200, -6));
 }
 
 #[test]

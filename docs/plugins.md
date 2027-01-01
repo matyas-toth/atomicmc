@@ -256,7 +256,7 @@ Permission: `pregen.use`. The rank `admin` has it.
 
 ### worldedit
 
-Edits the world by the million, with the commands people know from WorldEdit and FastAsyncWorldEdit. The server works everything out beside the game, so players do not notice large edits. It needs a server with SDK 1.3.
+Edits the world by the million, with the commands people know from WorldEdit and FastAsyncWorldEdit. The server works everything out beside the game, so players do not notice large edits. It needs a server with SDK 1.11.
 
 `//wand` gives the axe that selects, `/we [search]` lists all commands, `/brush` all brushes, and Tab completes blocks, patterns and masks. [Large edits](sdk/edits.md) explains patterns, masks and formulas.
 
@@ -268,22 +268,28 @@ Edits the world by the million, with the commands people know from WorldEdit and
 | Clipboard | `//copy`, `//cut`, `//paste`, `//rotate`, `//flip`, `//schem save\|load\|list\|delete`, `/clearclipboard` |
 | History | `//undo [times] [player]`, `//redo`, `//clearhistory` |
 | Around you | `//fill`, `//fillr`, `//drain`, `/fixwater`, `/fixlava`, `/removeabove`, `/removebelow`, `/removenear`, `/replacenear`, `/snow`, `/thaw`, `/green`, `/ex`, `/butcher`, `/remove`, `//calc`, `/biomelist`, `/biomeinfo` |
-| Getting around | `/unstuck`, `/ascend`, `/descend`, `/ceil`, `/thru`, `/jumpto`, `/up` |
+| Getting around | `/unstuck`, `/ascend [levels]`, `/descend [levels]`, `/ceil [clearance]`, `/thru`, `/jumpto [x,y,z]`, `/up <blocks>`, and a compass |
 | Tools | `/tool <name>`, `/brush <kind>`, `/mask`, `/material`, `/size`, `/range`, `/superpickaxe` |
 | Settings | `//gmask`, `//limit`, `//fast`, `/toggleplace`, `/toggleeditwand` |
 
 | Setting | Default | |
 | --- | --- | --- |
 | `wand` | `"wooden_axe"` | The item that selects. |
-| `navigation_wand` | `"compass"` | The item of `//wand -n`, which jumps and goes through walls. |
+| `navigation_wand` | `"compass"` | The item that jumps and goes through walls. |
+| `navigation_range` | `50` | How many blocks it jumps. It goes through walls up to 10 less. With `0` it is an ordinary item. |
+| `navigation_glass` | `true` | `/up` and `/ceil` put glass below the feet. With `false`, those in creative mode fly instead. |
 | `limit` | `50000000` | Blocks one edit may change. |
 | `max_radius` | `500` | For commands with a radius. |
 | `max_brush_radius` | `50` | For brushes. |
-| `range` | `300` | How far tools reach. |
+| `range` | `300` | How far tools and `/jumpto` reach. |
+
+A compass is the navigation wand of everybody with the permission for it, without a command before. Left click jumps onto what you look at (`worldedit.navigation.jumpto.tool`), and right click goes through the wall ahead (`worldedit.navigation.thru.tool`), in any game mode. `//wand -n` gives one, `/tool navwand` makes the item in your hand one, and with `/tool none` a compass is an ordinary one until you ask for it again or the plugin starts anew. A compass that another plugin made keeps what it does there.
+
+`/thru` looks for the other side up to 6 blocks ahead. `/up` and `/ceil` fly with `-f`, in creative mode, and stand on glass with `-g`.
 
 Every command has a permission such as `worldedit.region.set`; the rank `admin` has all of them, and `/perm rank allow builder worldedit.*` gives them to another one. `worldedit.limit.unrestricted` lifts the limits. **`worldedit.brush.command` lets somebody run commands with the rights of the server**, so be careful with `*`.
 
-- A block breaks at once only in creative mode. In survival, sneak and right click where the left button would be used.
+- A block breaks at once only in creative mode. In survival, sneak and right click where the left button would be used. The navigation wand does not need that.
 - Edits do not make sand fall or water flow, and do not ask other plugins. Those can keep a player within a mask through [`worldedit-api`](../plugins/worldedit-api/src/lib.rs).
 - Clipboards and history are in memory, up to 64 edits for each player and 512 MB for all. They are gone when the Instance falls asleep or the server stops. `//schem save` keeps a clipboard.
 - Schematics are in `schematics/` in the folder of the server, which all Instances share. Pictures for `/brush height` and `/brush stencil` are in `heightmaps/`.

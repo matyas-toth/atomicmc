@@ -83,6 +83,7 @@ fn the_shop_needs_money() {
 | `player.state().count("diamond")` | How many they have. |
 | `player.instance()` | |
 | `player.hold(slot)`, `player.use_item()`, `player.drop_item()` | The hotbar slot, the use button, the drop key. |
+| `player.left_click()` | The attack button, at nothing. For blocks there is `break_block`, and for entities `attack`. Since 1.11. |
 | `player.release_item()` | Lets go of the use button. A bow: `use_item()`, `server.tick(22)`, `release_item()`. To eat, `use_item()` and `server.tick(34)`. Since 1.8. |
 | `player.look(yaw, pitch)` | Turns the head: 0 is south, 90 west, and a pitch of 90 straight down. Since 1.8. |
 | `player.use_block(pos)`, `player.break_block(pos)` | Within reach, like in the game. |
@@ -129,7 +130,7 @@ END
 | `command`, `suggest` | `player`, `line` | `suggest`: list of texts |
 | `chat` | `player`, `message` | |
 | `hold` | `player`, `slot` | |
-| `use_item`, `release_item` | `player` | |
+| `use_item`, `left_click`, `release_item` | `player` | |
 | `look` | `player`, `yaw`, `pitch` | |
 | `use_block` | `player`, `pos`: `[x, y, z]`, `face` (1, the top) | |
 | `break_block` | `player`, `pos` | |

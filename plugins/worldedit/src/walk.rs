@@ -1,9 +1,13 @@
 //! Getting around.
 
 use crate::select::{add, height};
-use crate::state::Cx;
+use crate::state::{Cx, plural};
 use atomic_sdk::fail;
 use atomic_sdk::prelude::*;
+
+/// What the item that travels needs, for either button.
+pub const JUMP: &str = "worldedit.navigation.jumpto.tool";
+pub const THROUGH: &str = "worldedit.navigation.thru.tool";
 
 /// Whether one can stand within a block, as far as its name tells.
 fn open(block: &Block) -> bool {
@@ -96,11 +100,20 @@ impl Seen {
         (self.0.from.y..=y.min(self.0.to.y)).rev().find(|y| ok(*y)).map(|y| BlockPos::new(x, y, z))
     }
 
+    /// Whether somebody fits with the feet there.
+    fn fits(&self, feet: BlockPos) -> bool {
+        self.open(feet) && self.open(add(feet, [0, 1, 0]))
+    }
+
+    /// Where the feet are after a fall from there, or there if nothing is below. `None` where nobody fits.
+    fn lands(&self, at: BlockPos) -> Option<BlockPos> {
+        let ground = self.ground(at.x, at.y, at.z).map_or(at, |g| add(g, [0, 1, 0]));
+        Some(ground).filter(|feet| self.fits(*feet))
+    }
+
     /// Whether somebody fits with the feet there, on something.
     fn stands(&self, feet: BlockPos) -> bool {
-        self.open(feet)
-            && self.open(add(feet, [0, 1, 0]))
-            && self.0.get(add(feet, [0, -1, 0])).is_some_and(|b| !open(b))
+        self.fits(feet) && self.0.get(add(feet, [0, -1, 0])).is_some_and(|b| !open(b))
     }
 }
 
@@ -110,59 +123,70 @@ fn go(cx: &Cx, feet: BlockPos) -> Result<()> {
 }
 
 /// To the next free place at or above `at`.
-fn go_up(cx: &Cx, at: BlockPos) -> Result<()> {
+pub fn go_up(cx: &Cx, at: BlockPos) -> Result<()> {
     let space = cx.space()?;
+    let (low, high) = height(space.dimension);
+    let at = BlockPos::new(at.x, at.y.clamp(low, high + 1), at.z);
     let seen = Seen::column(space, at)?;
-    let fits = |y: &i32| seen.open(BlockPos::new(at.x, *y, at.z)) && seen.open(BlockPos::new(at.x, y + 1, at.z));
-    let y = (at.y..=height(space.dimension).1 + 1).find(fits).unwrap_or(at.y);
+    let y = (at.y..=high + 1).find(|y| seen.fits(BlockPos::new(at.x, *y, at.z))).unwrap_or(high + 1);
     go(cx, BlockPos::new(at.x, y, at.z))
 }
 
 pub fn unstuck(cx: &Cx) -> Result<()> {
-    go_up(cx, cx.info()?.position.block())
+    let at = cx.info()?.position.block();
+    if Seen::column(cx.space()?, at)?.fits(at) {
+        return fail("You are not stuck");
+    }
+    go_up(cx, at)?;
+    cx.tell("You are free");
+    Ok(())
 }
 
 pub fn levels(cx: &Cx, times: u32, up: bool) -> Result<()> {
     let at = cx.info()?.position.block();
     let seen = Seen::column(cx.space()?, at)?;
     let at_y = |y: i32| BlockPos::new(at.x, y, at.z);
-    let mut found = None;
     let all: Vec<i32> = if up { (at.y + 1..=seen.0.to.y + 1).collect() } else { (seen.0.from.y..at.y).rev().collect() };
-    let mut left = times;
-    for y in all {
-        if left > 0 && seen.stands(at_y(y)) {
-            found = Some(y);
-            left -= 1;
-        }
-    }
-    match found {
-        Some(y) => go(cx, at_y(y)),
-        None => fail(if up { "There is nothing above you" } else { "There is nothing below you" }),
-    }
+    let found: Vec<i32> = all.into_iter().filter(|y| seen.stands(at_y(*y))).take(times.max(1) as usize).collect();
+    let Some(y) = found.last() else {
+        return fail(if up { "There is nothing above you" } else { "There is nothing below you" });
+    };
+    go(cx, at_y(*y))?;
+    cx.tell(format!("{} {}", plural(found.len() as u64, "floor"), if up { "up" } else { "down" }));
+    Ok(())
 }
 
-/// Glass below the feet, to have something to stand on.
-fn glass(cx: &Cx, at: BlockPos) -> Result<()> {
+/// Go there and stay there: on glass, or flying for those who can.
+fn stay(cx: &Cx, at: BlockPos, said: String) -> Result<()> {
+    let glass = cx.args.has('g') || cx.we.config.navigation_glass && !cx.args.has('f');
+    if !glass && matches!(cx.info()?.gamemode, GameMode::Creative | GameMode::Spectator) {
+        cx.player.fly(true)?;
+        go(cx, at)?;
+        cx.tell(said);
+        return Ok(());
+    }
     let below = add(at, [0, -1, 0]);
     let place = atomic_sdk::edit::Region::cuboid(below, below);
     let set = atomic_sdk::edit::Action::set("glass");
-    let (cx2, feet) = (cx.clone(), at);
     // The player only goes there once there is something to stand on.
-    cx.edit_then(Some(place), set, Some("#air".into()), move |_, _| {
-        if let Err(e) = go(&cx2, feet) {
-            cx2.error(e.message);
-        }
+    cx.edit_then(Some(place), set, Some("#air".into()), move |cx, _| match go(cx, at) {
+        Ok(()) => cx.tell(said),
+        Err(e) => cx.error(e.message),
     })
 }
 
 pub fn up(cx: &Cx, n: i32) -> Result<()> {
+    if n < 1 {
+        return fail("How many blocks up?");
+    }
+    let space = cx.space()?;
     let at = cx.info()?.position.block();
-    let seen = Seen::column(cx.space()?, at)?;
-    let free = (1..=n.max(1) + 1).take_while(|d| seen.open(add(at, [0, *d, 0]))).last().unwrap_or(0) - 1;
-    if free < 1 {
+    let seen = Seen::column(space, at)?;
+    let n = n.min(height(space.dimension).1 + 1 - at.y);
+    if n < 1 || !(1..=n + 1).all(|d| seen.open(add(at, [0, d, 0]))) {
         return fail("There is something above you");
     }
-    glass(cx, add(at, [0, free.min(n), 0]))
+    stay(cx, add(at, [0, n, 0]), format!("{} up", plural(n as u64, "block")))
 }
 
 /// Right below the ceiling.
@@ -172,37 +196,48 @@ pub fn ceiling(cx: &Cx, clear: i32) -> Result<()> {
     let Some(top) = (at.y + 2..=seen.0.to.y).find(|y| !seen.open(BlockPos::new(at.x, *y, at.z))) else {
         return fail("There is no ceiling above you");
     };
-    let feet = top - 2 - clear.max(0);
-    if feet <= at.y { fail("There is not enough room") } else { glass(cx, BlockPos::new(at.x, feet, at.z)) }
+    let feet = (top - 2).saturating_sub(clear.max(0));
+    if feet <= at.y {
+        return fail("There is not enough room");
+    }
+    stay(cx, BlockPos::new(at.x, feet, at.z), "You are at the ceiling".into())
 }
 
-pub fn jump_to(cx: &Cx) -> Result<()> {
-    match cx.player.looks_at(cx.we.config.range)? {
-        Some(t) => go_up(cx, add(t.pos, [0, 1, 0])),
+pub fn jump_to(cx: &Cx, range: f64) -> Result<()> {
+    match cx.player.looks_at(range)? {
+        Some(t) => go_up(cx, t.pos),
         None => fail("There is no block in sight"),
     }
 }
 
-/// Through the wall ahead.
-pub fn through(cx: &Cx) -> Result<()> {
-    let at = cx.info()?.position;
+/// Through the wall ahead and onto the ground behind it, which is at most `range` blocks from the eyes.
+pub fn through(cx: &Cx, range: f64) -> Result<()> {
+    const STEP: f64 = 0.2;
+    let info = cx.info()?;
+    let at = info.position;
+    let eyes = if info.sneaking { 1.27 } else { 1.62 };
     let (yaw, pitch) = (f64::from(at.yaw).to_radians(), f64::from(at.pitch).to_radians());
     let look = [-yaw.sin() * pitch.cos(), -pitch.sin(), yaw.cos() * pitch.cos()];
     let mut walls = false;
+    let mut last = None;
     let mut seen: Option<Seen> = None;
-    for step in 1..200 {
-        let d = f64::from(step) * 0.5;
-        let p = Position { x: at.x + look[0] * d, y: at.y + look[1] * d, z: at.z + look[2] * d, ..at }.block();
+    for step in 0..=(range / STEP).round() as i32 {
+        let d = f64::from(step) * STEP;
+        let p = Position { x: at.x + look[0] * d, y: at.y + eyes + look[1] * d, z: at.z + look[2] * d, ..at }.block();
+        if last.replace(p) == Some(p) {
+            continue;
+        }
         // A small box is read again whenever the way leaves it.
-        if seen.as_ref().is_none_or(|s| s.0.get(add(p, [0, 1, 0])).is_none() || s.0.get(p).is_none()) {
+        if seen.as_ref().is_none_or(|s| s.0.get(p).is_none()) {
             seen = Some(Seen::around(at.space(), p, 8, 8)?);
         }
-        let s = seen.as_ref().expect("just read");
-        let free = s.open(p) && s.open(add(p, [0, 1, 0]));
-        if walls && free {
-            return go(cx, p);
+        if !seen.as_ref().expect("just read").open(p) {
+            walls = true;
+        } else if walls {
+            if let Some(feet) = Seen::column(at.space(), p)?.lands(p) {
+                return go(cx, feet);
+            }
         }
-        walls |= !free;
     }
-    fail("There is nothing to go through")
+    fail("There is no way through")
 }

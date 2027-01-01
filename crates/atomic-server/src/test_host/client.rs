@@ -296,6 +296,10 @@ impl Client {
         });
     }
 
+    pub fn swing(&self) {
+        self.act(play_sb::SWING, |w| w.write_varint(0));
+    }
+
     pub fn use_block(&self, pos: BlockPos, face: i32, hand: i32) {
         let sequence = self.number();
         self.act(play_sb::USE_ITEM_ON, |w| {

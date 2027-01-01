@@ -1979,6 +1979,8 @@ impl TenantRuntime {
             return;
         };
 
+        guard.acts(entity_id);
+
         // ServerGamePacketListenerImpl.ackBlockChangesUpTo
         let ack = |g: &mut TenantInner, sequence: i32| {
             if let Some(p) = g.players.get_mut(&entity_id) {
@@ -2053,6 +2055,12 @@ impl TenantRuntime {
             let st = guard.world_for(dim).map_or(blocks::AIR, |w| w.get_block(action.location));
             let may = gamemode < 2 || gamemode == 2 && crate::vanilla::traits::allows(&held, "can_break", st);
             let may = may && guard.may_interact(entity_id, dim, action.location);
+            if action.status == 0 && far < range * range && gamemode != 3 && !self.may_click(&mut guard, entity_id, Some(action.location)) {
+                guard.undo_on_client(entity_id, action.location, 0, comp);
+                ack(&mut guard, action.sequence);
+                return;
+            }
+            let Some(p) = guard.players.get(&entity_id) else { return };
             if far >= range * range || !may && action.status == 0 {
                 if far < range * range {
                     let _ = p.tx.try_send(encode_block_update(action.location, st as i32, comp));
@@ -2140,6 +2148,7 @@ impl TenantRuntime {
         if let Some(p) = guard.players.get_mut(&entity_id) {
             p.pending.ack = p.pending.ack.max(pkt.sequence);
         }
+        guard.acts(entity_id);
         let pos = pkt.location;
         // Player.canInteractWithBlock(pos, 1.0): distance from the eye to the block's box
         let range = guard.players.get(&entity_id).map_or(4.5, |p| crate::vanilla::living::player_attribute(p, "block_interaction_range")) + 1.0;
@@ -2177,6 +2186,7 @@ impl TenantRuntime {
             p.yaw = yaw;
             p.pitch = pitch;
         }
+        guard.acts(entity_id);
         let interner = self.interner.clone();
         self.use_item(&mut guard, entity_id, (hand & 1) as u8, &interner);
     }
@@ -2239,6 +2249,7 @@ impl TenantRuntime {
     /// Handle melee combat (`INTERACT` action=1 Attack) AND mob interaction (action=0 feeding/breeding/shearing).
     pub fn handle_interact(&self, attacker_eid: i32, pkt: &InteractPacket, interner: &SectionInterner) {
         let mut guard = self.inner.lock();
+        guard.acts(attacker_eid);
         let is_dead = guard.players.get(&attacker_eid).is_none_or(|p| p.vitals.is_dead);
         if is_dead {
             return;

@@ -196,7 +196,7 @@ fn the_reference_is_complete() {
     let list = part(&events, "\nevents! {", "\nimpl Event {");
     let kinds: BTreeSet<String> =
         list.lines().filter_map(|l| l.strip_prefix("    ")?.strip_suffix(" {")).filter(|l| !l.starts_with(' ')).map(String::from).collect();
-    assert_eq!(kinds.len(), 26);
+    assert_eq!(kinds.len(), 27);
     check("event", kinds.clone(), &[], &|n| vec![format!("| `{n}` |")]);
     for kind in &kinds {
         let row = reference.lines().find(|l| l.starts_with(&format!("| `{kind}` |"))).unwrap_or_default();

@@ -8,6 +8,7 @@ use crate::combat::{effect_flag, effect_id, ActiveEffects};
 use crate::mob::meta::{self, encode_equipment, move_packets, Meta, Now};
 use crate::mob::Sent;
 use crate::tenant::{ConnectedPlayer, TenantInner, TenantRuntime};
+use atomic_plugin_api::{EventKind, Phase};
 use atomic_protocol::ids::play_cb;
 use atomic_protocol::items::ItemStack;
 use atomic_protocol::packets::*;
@@ -74,11 +75,13 @@ pub struct Pending {
     pub ack: i32,
     /// Tick the current arm swing started.
     pub swing: i64,
+    /// Tick the client last said what its click did. It swings the arm for that as well.
+    pub acted: i64,
 }
 
 impl Default for Pending {
     fn default() -> Self {
-        Pending { ack: -1, swing: i64::MIN / 2 }
+        Pending { ack: -1, swing: i64::MIN / 2, acted: i64::MIN / 2 }
     }
 }
 
@@ -283,11 +286,29 @@ pub fn ability_flags(gamemode: u8, flying: bool) -> u8 {
 }
 
 impl ConnectedPlayer {
+    /// From the eyes to as far as `range` in the direction they look.
+    pub(crate) fn sight(&self, range: f64) -> ([f64; 3], [f64; 3]) {
+        let from = [self.x, self.y + super::player_move::dims(self).2, self.z];
+        let (yaw, pitch) = (f64::from(self.yaw).to_radians(), f64::from(self.pitch).to_radians());
+        let to = [-yaw.sin() * pitch.cos(), -pitch.sin(), yaw.cos() * pitch.cos()];
+        (from, std::array::from_fn(|i| from[i] + to[i] * range))
+    }
+
     /// What the client may do, and how fast it flies. Who is frozen hovers without getting anywhere. The walking speed
     /// only decides how wide the client sees, and 0 leaves that as it is.
     pub(crate) fn abilities(&self, comp: Option<usize>) -> Bytes {
         let flags = ability_flags(self.gamemode, self.flying);
         if self.rooted { encode_player_abilities(flags | 2, 0.0, 0.0, comp) } else { encode_player_abilities(flags, 0.05, 0.1, comp) }
+    }
+}
+
+impl TenantInner {
+    /// The client says what its click did, and is about to swing the arm for it.
+    pub(crate) fn acts(&mut self, eid: i32) {
+        let now = self.tick_rate.server_ticks as i64;
+        if let Some(p) = self.players.get_mut(&eid) {
+            p.pending.acted = now;
+        }
     }
 }
 
@@ -459,9 +480,40 @@ impl TenantRuntime {
         true
     }
 
+    /// Begin or stop to fly. `false` if their game mode does not let them.
+    pub(crate) fn fly(&self, g: &mut TenantInner, eid: i32, on: bool) -> bool {
+        let comp = self.compression();
+        let Some(p) = g.players.get_mut(&eid).filter(|p| p.gamemode == 1 || p.gamemode == 3 && on) else { return false };
+        p.flying = on;
+        let _ = p.tx.try_send(p.abilities(comp));
+        true
+    }
+
     /// `handleAnimate` / `LivingEntity.swing`
     pub fn handle_swing(&self, eid: i32, off_hand: bool) {
-        self.swing(&mut self.inner.lock(), eid, off_hand as u8, false);
+        let g = &mut *self.inner.lock();
+        self.swing(g, eid, off_hand as u8, false);
+        if !off_hand {
+            self.clicks_at_nothing(g, eid);
+        }
+    }
+
+    /// The client only swings the arm when the attack button hits nothing, so plugins hear of such a click from here.
+    /// It swings for everything else, too: digging, hitting, throwing, and much of what the use button does.
+    fn clicks_at_nothing(&self, g: &mut TenantInner, eid: i32) {
+        if !crate::plugins::listens(g, EventKind::LeftClick, Phase::Before) {
+            return;
+        }
+        let now = g.tick_rate.server_ticks as i64;
+        let Some(p) = g.players.get(&eid) else { return };
+        if p.gamemode == 3 || p.vitals.is_dead || now - p.pending.acted <= 1 || p.dig.destroying.is_some() {
+            return;
+        }
+        let (dim, (from, to)) = (p.dimension, p.sight(super::living::player_attribute(p, "block_interaction_range")));
+        let w = g.world_for_mut(dim);
+        if atomic_world::physics::clip_outline(w, from, to, atomic_world::physics::ClipFluid::None).is_none() {
+            self.may_click(g, eid, None);
+        }
     }
 
     /// `LivingEntity.swing`; with `own` the player sees it too.
