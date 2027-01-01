@@ -381,10 +381,15 @@ impl Server {
                 Ok(Value::Null)
             }
             Do::Leave { player } => {
+                let id = self.find(&player).and_then(|t| {
+                    t.inner.lock().players.values().find(|p| p.username.eq_ignore_ascii_case(&player)).map(|p| p.uuid)
+                });
                 drop(self.clients.remove(&player).ok_or_else(|| format!("{player} has not joined"))?);
-                // The connection ends on a thread of its own, which may be slower than any number of ticks.
+                // The connection ends on a thread of its own, which may be slower than any number of ticks. It saves the
+                // player before others can have the name.
                 let until = Instant::now() + Duration::from_secs(5);
-                while self.find(&player).is_some() && Instant::now() < until {
+                let leaves = || self.find(&player).is_some() || id.is_some_and(|id| self.hv.has_session(id));
+                while leaves() && Instant::now() < until {
                     std::thread::sleep(Duration::from_millis(1));
                 }
                 self.tick(1);
