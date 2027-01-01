@@ -379,12 +379,11 @@ impl BrewingStandState {
 /// Block entities tick where the world does: near players and in chunks that stay loaded.
 pub(crate) fn ticks_here(g: &TenantInner, dim: Dimension, pos: BlockPos) -> bool {
     let c = ChunkPos::from_block(pos.x, pos.z);
-    let far = g.view_distance(dim).clamp(2, 10);
-    let near = |x: f64, z: f64, r: i32| {
+    let near = |x: f64, z: f64| {
         let p = ChunkPos::from_block(x.floor() as i32, z.floor() as i32);
-        (p.x - c.x).abs().max((p.z - c.z).abs()) <= r
+        (p.x - c.x).abs().max((p.z - c.z).abs()) <= g.view_distance(dim).clamp(2, 10)
     };
-    g.players.values().any(|p| p.dimension == dim && near(p.x, p.z, far)) || g.world_for(dim).is_some_and(|w| w.running.contains_key(&c))
+    g.players.values().any(|p| p.dimension == dim && near(p.x, p.z)) || g.world_for(dim).is_some_and(|w| w.running.contains_key(&c))
 }
 
 /// Tell the worlds where chunks tick, as [`ticks_here`] has it.
@@ -510,7 +509,18 @@ impl TenantRuntime {
         if g.block_entities.is_idle() {
             return;
         }
-        for k in std::mem::take(&mut g.block_entities.fresh) {
+        // Nothing ticks in Worlds nobody is in, and there can be thousands of these.
+        let mut later = std::mem::take(&mut g.block_entities.fresh);
+        let mut now = Vec::new();
+        later.retain(|k| {
+            let wait = g.world_for(k.0).is_some_and(|w| w.is_idle());
+            if !wait {
+                now.push(*k);
+            }
+            wait
+        });
+        g.block_entities.fresh = later;
+        for k in now {
             let t = match g.block_entities.get(&k) {
                 Some(BlockEntityState::Furnace(_)) => Ticker::Furnace,
                 Some(BlockEntityState::BrewingStand(_)) => Ticker::Brewing,
@@ -546,11 +556,9 @@ impl TenantRuntime {
             }
         }
         self.tick_songs(g);
-        for (k, t) in g.block_entities.tickers.clone() {
+        let here: Vec<_> = g.block_entities.tickers.iter().filter(|(k, _)| ticks_here(g, k.0, k.1)).copied().collect();
+        for (k, t) in here {
             let (dim, pos) = k;
-            if !ticks_here(g, dim, pos) {
-                continue;
-            }
             match t {
                 Ticker::Hopper => self.tick_hopper(g, dim, pos),
                 Ticker::Furnace => {

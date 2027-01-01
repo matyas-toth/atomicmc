@@ -3169,7 +3169,9 @@ impl TenantRuntime {
                 if !guard.vehicles.is_sorted_by_key(|v| v.entity_id) {
                     guard.vehicles.sort_by_key(|v| v.entity_id);
                 }
-                let ids: Vec<i32> = guard.vehicles.iter().map(|v| v.entity_id).collect();
+                // Most are in Worlds nobody is in, or far away: those are not even looked up.
+                let awake = |v: &&VehicleEntity| guard.world_for(v.dimension).is_none_or(|w| w.awake(v.x, v.z));
+                let ids: Vec<i32> = guard.vehicles.iter().filter(awake).map(|v| v.entity_id).collect();
                 guard.riding.crowd = crate::vanilla::minecart::Crowd::new(&guard, true);
                 for id in ids {
                     let Some(vi) = crate::vanilla::minecart::place(&guard.vehicles, id) else { continue };
