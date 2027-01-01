@@ -1,6 +1,6 @@
 //! `SurfaceRules` and `SurfaceSystem`.
 
-use super::biome::{self, biome_id};
+use super::biome::{self, biome_id, BIOME_COUNT};
 use super::data::{block_state, f64_of, i32_of, strip};
 use super::density::make_noise;
 use super::noise::{lerp2, map, NormalNoise};
@@ -13,6 +13,7 @@ use atomic_protocol::types::BlockPos;
 use rustc_hash::FxHashMap;
 use serde_json::Value;
 
+#[derive(Clone)]
 enum Cond {
     Biome(u128),
     Noise { noise: usize, min: f64, max: f64 },
@@ -27,11 +28,160 @@ enum Cond {
     AbovePreliminary,
 }
 
+#[derive(Clone)]
 enum Rule {
     Sequence(Vec<Rule>),
+    /// Rules per biome, without the conditions on the biome. Most sequences have many of them.
+    Biomes(Box<([u8; BIOME_COUNT], Vec<Rule>)>),
     If(Cond, Box<Rule>),
     Block(u16),
     Bandlands,
+}
+
+/// What is known of a condition other than [`Cond::Not`].
+type Known<'a> = &'a dyn Fn(&Cond) -> Option<bool>;
+
+/// For [`Known`]: conditions on the biome.
+fn in_biome(b: usize) -> impl Fn(&Cond) -> Option<bool> {
+    move |c| match c {
+        Cond::Biome(m) => Some(m >> b & 1 != 0),
+        _ => None,
+    }
+}
+
+/// For [`Known`]: stone with more stone above and below it than [`SurfaceSystem::reach`].
+fn inside(c: &Cond) -> Option<bool> {
+    matches!(c, Cond::StoneDepth { .. }).then_some(false)
+}
+
+impl Cond {
+    /// Whether it is true, where that is known of some conditions.
+    fn known(&self, of: Known) -> Option<bool> {
+        match self {
+            Cond::Not(c) => c.known(of).map(|v| !v),
+            c => of(c),
+        }
+    }
+
+    /// Biomes whose membership it asks for.
+    fn biomes(&self, out: &mut Vec<u128>) {
+        match self {
+            Cond::Biome(m) => out.push(*m),
+            Cond::Not(c) => c.biomes(out),
+            _ => {}
+        }
+    }
+}
+
+impl Rule {
+    fn biomes(&self, out: &mut Vec<u128>) {
+        match self {
+            Rule::Sequence(s) => s.iter().for_each(|r| r.biomes(out)),
+            Rule::If(c, r) => {
+                c.biomes(out);
+                r.biomes(out);
+            }
+            _ => {}
+        }
+    }
+
+    /// What is left of it. `None` if it never does anything.
+    fn with(&self, of: Known) -> Option<Rule> {
+        match self {
+            Rule::Sequence(s) => {
+                let mut l: Vec<Rule> = s.iter().filter_map(|r| r.with(of)).collect();
+                if l.len() > 1 { Some(Rule::Sequence(l)) } else { l.pop() }
+            }
+            Rule::If(c, r) => match c.known(of) {
+                Some(true) => r.with(of),
+                Some(false) => None,
+                None => Some(Rule::If(c.clone(), Box::new(r.with(of)?))),
+            },
+            r => Some(r.clone()),
+        }
+    }
+
+    /// Offset, whether the surface depth counts, and secondary depth of the conditions on the depth in stone.
+    fn depths(&self, out: &mut Vec<(i32, bool, i32)>) {
+        match self {
+            Rule::Sequence(s) => s.iter().for_each(|r| r.depths(out)),
+            Rule::If(c, r) => {
+                let mut c = c;
+                while let Cond::Not(n) = c {
+                    c = n;
+                }
+                if let Cond::StoneDepth { offset, add_surface, secondary, .. } = c
+                    && !out.contains(&(*offset, *add_surface, *secondary))
+                {
+                    out.push((*offset, *add_surface, *secondary));
+                }
+                r.depths(out);
+            }
+            _ => {}
+        }
+    }
+
+    /// Ask for the biome once instead of in one rule after the other, where that is the first thing to ask.
+    fn by_biome(self) -> Rule {
+        match self {
+            Rule::Sequence(s) if s.iter().any(|r| matches!(r, Rule::If(c, _) if c.known(&in_biome(0)).is_some())) => {
+                let all = Rule::Sequence(s);
+                let mut masks = Vec::new();
+                all.biomes(&mut masks);
+                let mut kinds: Vec<Vec<bool>> = Vec::new();
+                let mut rules = Vec::new();
+                let of = std::array::from_fn(|b| {
+                    let kind: Vec<bool> = masks.iter().map(|m| m >> b & 1 != 0).collect();
+                    let i = kinds.iter().position(|k| *k == kind).unwrap_or_else(|| {
+                        rules.push(all.with(&in_biome(b)).unwrap_or(Rule::Sequence(Vec::new())));
+                        kinds.push(kind);
+                        kinds.len() - 1
+                    });
+                    i as u8
+                });
+                Rule::Biomes(Box::new((of, rules)))
+            }
+            Rule::Sequence(s) => Rule::Sequence(s.into_iter().map(Rule::by_biome).collect()),
+            Rule::If(c, r) => Rule::If(c, Box::new(r.by_biome())),
+            r => r,
+        }
+    }
+
+    /// What it does below the preliminary surface, if only the height and chance decide there.
+    fn deep(&self, out: &mut Vec<Layer>) -> bool {
+        match self {
+            Rule::Sequence(s) => s.iter().all(|r| r.deep(out)),
+            Rule::If(Cond::AbovePreliminary, _) => true,
+            Rule::If(Cond::Gradient { random, below, above }, r) => match **r {
+                Rule::Block(state) => {
+                    out.push(Layer { random: *random, below: *below, above: *above, state });
+                    true
+                }
+                _ => false,
+            },
+            _ => false,
+        }
+    }
+}
+
+/// A block that replaces all stone up to `below`, none from `above` on, and some between them.
+struct Layer {
+    random: PositionalRandom,
+    below: i32,
+    above: i32,
+    state: u16,
+}
+
+impl Layer {
+    fn has(&self, x: i32, y: i32, z: i32) -> bool {
+        y <= self.below || y < self.above && gradient(&self.random, self.below, self.above, x, y, z)
+    }
+}
+
+/// `SurfaceRules.VerticalGradientConditionSource` between its two heights.
+fn gradient(random: &PositionalRandom, below: i32, above: i32, x: i32, y: i32, z: i32) -> bool {
+    let d = map(y as f64, below as f64, above as f64, 1.0, 0.0);
+    (random.at(x, y, z).next_f32() as f64) < d
 }
 
 /// `VerticalAnchor.resolveY` for a generation range.
@@ -46,7 +196,17 @@ pub fn anchor(v: &Value, min_y: i32, height: i32) -> i32 {
 }
 
 pub struct SurfaceSystem {
+    /// The rule as it is written.
+    #[cfg(test)]
+    plain: Rule,
     rule: Rule,
+    /// All there is to do below the preliminary surface, see [`Rule::deep`].
+    deep: Option<Vec<Layer>>,
+    /// What is left of the rule inside of stone, farther from its surfaces than [`Self::reach`]. Only where there is
+    /// no [`Self::deep`], because there is not enough of such stone above it.
+    inner: Option<Rule>,
+    /// See [`Rule::depths`].
+    depths: Vec<(i32, bool, i32)>,
     noises: Vec<NormalNoise>,
     noise_random: PositionalRandom,
     default_block: u16,
@@ -165,11 +325,25 @@ impl SurfaceSystem {
         let height = if dim == DimensionKind::Overworld { 384 } else { 128 };
         let mut p = Parser { random, noises: Vec::new(), ids: FxHashMap::default(), min_y: dim.min_y(), height };
         let rule = p.rule(rule);
+        let mut layers = Vec::new();
+        let deep = rule.deep(&mut layers).then_some(layers);
+        let mut depths = Vec::new();
+        rule.depths(&mut depths);
+        let inner = || rule.with(&inside).unwrap_or(Rule::Sequence(Vec::new())).by_biome();
+        let inner = deep.is_none().then(inner);
+        #[cfg(test)]
+        let plain = rule.clone();
+        let rule = rule.by_biome();
         let noises = p.noises;
         let n = |s: &str| make_noise(random, s);
         let st = |s: &str| atomic_data::default_state_by_name(s).unwrap();
         SurfaceSystem {
+            #[cfg(test)]
+            plain,
             rule,
+            deep,
+            inner,
+            depths,
             noises,
             noise_random: *random,
             default_block,
@@ -217,6 +391,23 @@ impl SurfaceSystem {
         }
     }
 
+    /// Greatest distance from the surface of the stone at which [`Cond::StoneDepth`] is true in a column.
+    fn depth(&self, c: &mut Ctx, offset: i32, add_surface: bool, secondary: i32) -> i32 {
+        let i1 = if add_surface { c.surface_depth } else { 0 };
+        let i2 = if secondary == 0 {
+            0
+        } else {
+            let s = *c.secondary.get_or_insert_with(|| self.secondary.get(c.x as f64, 0.0, c.z as f64));
+            map(s, -1.0, 1.0, 0.0, secondary as f64) as i32
+        };
+        1 + offset + i1 + i2
+    }
+
+    /// Greatest [`Self::depth`] of all conditions of the rule.
+    fn reach(&self, c: &mut Ctx) -> i32 {
+        self.depths.iter().map(|(offset, add, secondary)| self.depth(c, *offset, *add, *secondary)).max().unwrap_or(0)
+    }
+
     fn min_surface_level(&self, c: &mut Ctx, nc: &mut NoiseChunk) -> i32 {
         if let Some(v) = c.min_surface {
             return v;
@@ -253,8 +444,7 @@ impl SurfaceSystem {
                 } else if c.y >= *above {
                     false
                 } else {
-                    let d = map(c.y as f64, *below as f64, *above as f64, 1.0, 0.0);
-                    (random.at(c.x, c.y, c.z).next_f32() as f64) < d
+                    gradient(random, *below, *above, c.x, c.y, c.z)
                 }
             }
             Cond::Y { y, depth_mul, add_stone } => {
@@ -266,14 +456,7 @@ impl SurfaceSystem {
             }
             Cond::StoneDepth { offset, add_surface, secondary, ceiling } => {
                 let i = if *ceiling { c.below } else { c.above };
-                let i1 = if *add_surface { c.surface_depth } else { 0 };
-                let i2 = if *secondary == 0 {
-                    0
-                } else {
-                    let s = *c.secondary.get_or_insert_with(|| self.secondary.get(c.x as f64, 0.0, c.z as f64));
-                    map(s, -1.0, 1.0, 0.0, *secondary as f64) as i32
-                };
-                i <= 1 + offset + i1 + i2
+                i <= self.depth(c, *offset, *add_surface, *secondary)
             }
             Cond::Not(n) => !self.test(n, c, nc, chunk, biomes),
             Cond::Temperature => {
@@ -294,6 +477,10 @@ impl SurfaceSystem {
     fn apply(&self, r: &Rule, c: &mut Ctx, nc: &mut NoiseChunk, chunk: &Proto, biomes: &mut BiomeAt) -> Option<u16> {
         match r {
             Rule::Sequence(s) => s.iter().find_map(|r| self.apply(r, c, nc, chunk, biomes)),
+            Rule::Biomes(l) => {
+                let b = *c.biome.get_or_insert_with(|| biomes(BlockPos::new(c.x, c.y, c.z)));
+                self.apply(&l.1[l.0[b as usize] as usize], c, nc, chunk, biomes)
+            }
             Rule::If(cond, r) => {
                 if self.test(cond, c, nc, chunk, biomes) {
                     self.apply(r, c, nc, chunk, biomes)
@@ -320,6 +507,8 @@ impl SurfaceSystem {
     pub fn build(&self, nc: &mut NoiseChunk, chunk: &mut Proto, biomes: &mut BiomeAt) {
         let (x0, z0) = (chunk.cx * 16, chunk.cz * 16);
         let min_y = chunk.min_y;
+        // Below this, [`Self::deep`] is all there is, by column (`[z][x]`).
+        let mut limits = [min_y; 256];
         for i in 0..16 {
             for k in 0..16 {
                 let (x, z) = (x0 + i, z0 + k);
@@ -334,7 +523,10 @@ impl SurfaceSystem {
                 let mut above = 0;
                 let mut water = i32::MIN;
                 let mut stone_floor = i32::MAX;
-                for y in (min_y..=h2).rev() {
+                let mut reach = None;
+                let limit = if self.deep.is_some() { self.min_surface_level(&mut c, nc).max(min_y) } else { min_y };
+                limits[((k << 4) | i) as usize] = limit;
+                for y in (limit..=h2).rev() {
                     let st = chunk.get(x, y, z);
                     if blocks::is_air(st) {
                         above = 0;
@@ -364,7 +556,11 @@ impl SurfaceSystem {
                         c.below = y - stone_floor + 1;
                         c.water = water;
                         c.biome = None;
-                        if let Some(s) = self.apply(&self.rule, &mut c, nc, chunk, biomes) {
+                        let rule = match &self.inner {
+                            Some(r) if c.above.min(c.below) > *reach.get_or_insert_with(|| self.reach(&mut c)) => r,
+                            _ => &self.rule,
+                        };
+                        if let Some(s) = self.apply(rule, &mut c, nc, chunk, biomes) {
                             self.column_set(chunk, x, y, z, s);
                         }
                     }
@@ -373,6 +569,34 @@ impl SurfaceSystem {
                     let lvl = self.min_surface_level(&mut c, nc);
                     self.frozen_ocean_extension(chunk, lvl, b, x, z, h);
                 }
+            }
+        }
+        if let Some(layers) = &self.deep {
+            self.build_deep(chunk, layers, &limits);
+        }
+    }
+
+    /// The rules for all stone below `limits`, one height after the other. Heightmaps stay as they are.
+    fn build_deep(&self, chunk: &mut Proto, layers: &[Layer], limits: &[i32; 256]) {
+        let (x0, z0, min_y) = (chunk.cx * 16, chunk.cz * 16, chunk.min_y);
+        let highest = limits.iter().copied().max().unwrap_or(min_y).min(min_y + chunk.height);
+        for (y, blocks) in (min_y..highest).zip(chunk.blocks.chunks_exact_mut(256)) {
+            // Those below the first one that has all stone here.
+            let end = layers.iter().position(|l| y <= l.below).map_or(layers.len(), |i| i + 1);
+            let here = &layers[..end];
+            let stone =
+                blocks.iter_mut().zip(limits).enumerate().filter(|(_, (s, l))| **s == self.default_block && y < **l);
+            if here.iter().all(|l| y >= l.above) {
+                continue;
+            }
+            match here.iter().find(|l| y < l.above) {
+                Some(l) if y <= l.below => stone.for_each(|(_, (s, _))| *s = l.state),
+                _ => stone.for_each(|(i, (s, _))| {
+                    let (x, z) = (x0 + (i & 15) as i32, z0 + (i >> 4) as i32);
+                    if let Some(l) = here.iter().find(|l| l.has(x, y, z)) {
+                        *s = l.state;
+                    }
+                }),
             }
         }
     }
@@ -494,4 +718,27 @@ fn generate_bands(r: &mut Rng) -> Vec<u16> {
         i += r.next_int(16) as usize + 4;
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::pipeline::{Generator, Stage};
+    use super::*;
+
+    #[test]
+    fn shortcuts_make_the_same_surface() {
+        for (dim, chunks) in [(DimensionKind::Overworld, 60), (DimensionKind::TheNether, 12)] {
+            let (quick, mut slow) = (Generator::new(dim, 42), Generator::new(dim, 42));
+            let s = &mut slow.noise.surface;
+            assert_eq!(s.deep.is_some(), dim == DimensionKind::Overworld);
+            (s.deep, s.inner, s.rule) = (None, None, s.plain.clone());
+            // Far apart, for many biomes.
+            for i in 0..chunks {
+                let (x, z) = (i * 97 - 2000, i * i * 13 - 9000);
+                let of = |g: &Generator| g.terrain(x, z, None, Stage::Surface);
+                let (a, b) = (of(&quick), of(&slow));
+                assert!(a.blocks == b.blocks && a.heights == b.heights, "{dim:?} {x} {z}");
+            }
+        }
+    }
 }

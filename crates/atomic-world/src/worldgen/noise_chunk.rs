@@ -55,7 +55,12 @@ pub struct NoiseState {
     lava_state: u16,
     water_state: u16,
     columns: Mutex<Columns>,
+    /// [`NoiseChunk::preliminary_surface_level`] of recent places. Neighbouring chunks ask for the same.
+    levels: Mutex<FxHashMap<(i32, i32), i32>>,
 }
+
+/// Bound of the surface levels, 12 bytes each. A chunk asks for up to about 200.
+const LEVEL_CACHE: usize = 16_384;
 
 /// Recently computed cell corner columns on chunk borders. Each is needed by two or four chunks.
 #[derive(Default)]
@@ -177,11 +182,13 @@ impl NoiseState {
             lava_state: st("lava"),
             water_state: st("water"),
             columns: Mutex::default(),
+            levels: Mutex::default(),
         }
     }
 
     pub fn trim(&self) {
         *self.columns.lock() = Columns::default();
+        *self.levels.lock() = FxHashMap::default();
     }
 
     /// Global fluid picker of `NoiseBasedChunkGenerator`.
@@ -275,13 +282,18 @@ impl NoiseState {
             }
         }
         let mut last = None;
+        let mut before = None;
         for section in 0..ny / 4 {
             for x in 0..4 {
                 for y in 0..4 {
                     for z in 0..4 {
                         let i = (section * 4 + y) * 16 + z * 4 + x;
-                        let leaf = p.find_from(&targets[i], last);
-                        last = Some(leaf);
+                        // The same climate has the same leaf again.
+                        let leaf = match last {
+                            Some(l) if before == Some(targets[i]) => l,
+                            _ => p.find_from(&targets[i], last),
+                        };
+                        (last, before) = (Some(leaf), Some(targets[i]));
                         out[i] = p.biome(leaf);
                     }
                 }
@@ -433,6 +445,11 @@ impl<'a> NoiseChunk<'a> {
             return *v;
         }
         let st = self.st;
+        let known = st.levels.lock().get(&key).copied();
+        if let Some(v) = known {
+            self.surface_levels.insert(key, v);
+            return v;
+        }
         let n = st.height / st.cell_h;
         let top = st.min_y + st.height;
         self.lanes.set_column(key.0, key.1, (0..=n).map(|i| top - i * st.cell_h));
@@ -445,6 +462,11 @@ impl<'a> NoiseChunk<'a> {
             .position(|d| *d > 0.390625)
             .map_or(i32::MAX, |i| top - i as i32 * st.cell_h);
         self.surface_levels.insert(key, v);
+        let mut levels = st.levels.lock();
+        if levels.len() >= LEVEL_CACHE {
+            levels.clear();
+        }
+        levels.insert(key, v);
         v
     }
 

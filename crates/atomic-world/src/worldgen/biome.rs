@@ -112,16 +112,53 @@ pub fn quantize(v: f32) -> i64 {
     (v * 10_000.0) as i64
 }
 
+/// Children of a node that are looked at together.
+const TOGETHER: usize = 8;
+
+/// The spaces of up to [`TOGETHER`] siblings: lowest and highest value per axis, then per sibling.
+struct Siblings {
+    low: [[i32; TOGETHER]; 7],
+    high: [[i32; TOGETHER]; 7],
+}
+
+impl Siblings {
+    fn new(s: &[Space]) -> Self {
+        // No climate is anywhere near the spaces in the places that are left.
+        let none = (i32::MAX / 2, i32::MAX / 2);
+        let at = |axis: usize, i: usize| s.get(i).map_or(none, |s| (s[axis].0 as i32, s[axis].1 as i32));
+        Siblings {
+            low: std::array::from_fn(|a| std::array::from_fn(|i| at(a, i).0)),
+            high: std::array::from_fn(|a| std::array::from_fn(|i| at(a, i).1)),
+        }
+    }
+
+    #[inline]
+    fn distances(&self, t: &[i32; 7]) -> [u64; TOGETHER] {
+        let mut out = [0; TOGETHER];
+        for ((low, high), v) in self.low.iter().zip(&self.high).zip(t) {
+            for i in 0..TOGETHER {
+                let d = (v - high[i]).max(low[i] - v).max(0) as u32 as u64;
+                out[i] += d * d;
+            }
+        }
+        out
+    }
+}
+
 /// `MultiNoiseBiomeSource` parameter index: the R-tree flattened so siblings are contiguous.
 pub struct ParameterList {
     spaces: Vec<Space>,
+    /// The children of each node, and where they start in it.
+    siblings: Vec<Siblings>,
+    groups: Vec<u32>,
     /// `(first child, child count)`, or `(biome, 0)` for leaves.
     links: Vec<(u32, u32)>,
 }
 
 impl ParameterList {
     fn flatten(root: RNode) -> Self {
-        let mut out = ParameterList { spaces: vec![*root.space()], links: vec![(0, 0)] };
+        let (siblings, groups) = (Vec::new(), Vec::new());
+        let mut out = ParameterList { spaces: vec![*root.space()], siblings, groups, links: vec![(0, 0)] };
         let mut queue = std::collections::VecDeque::from([(0usize, root)]);
         while let Some((at, n)) = queue.pop_front() {
             match n {
@@ -136,6 +173,12 @@ impl ParameterList {
                 }
             }
         }
+        for (first, count) in &out.links {
+            out.groups.push(out.siblings.len() as u32);
+            // A leaf has its biome in place of the first child.
+            let children = if *count == 0 { &[][..] } else { &out.spaces[*first as usize..][..*count as usize] };
+            out.siblings.extend(children.chunks(TOGETHER).map(Siblings::new));
+        }
         out
     }
 
@@ -149,15 +192,21 @@ impl ParameterList {
         l
     }
 
-    fn search(&self, n: u32, t: &[i64; 7], best: &mut (i64, u32)) {
+    fn search(&self, n: u32, t: &[i32; 7], best: &mut (u64, u32)) {
         let (first, count) = self.links[n as usize];
-        for c in first..first + count {
-            let d = self.distance(c, t);
-            if best.0 > d {
-                if self.links[c as usize].1 == 0 {
-                    *best = (d, c);
-                } else {
-                    self.search(c, t, best);
+        let group = self.groups[n as usize] as usize;
+        let siblings = &self.siblings[group..][..(count as usize).div_ceil(TOGETHER)];
+        for (k, s) in siblings.iter().enumerate() {
+            let (at, distances) = (k * TOGETHER, s.distances(t));
+            for (i, d) in distances.into_iter().enumerate() {
+                // Places without a child have the greatest distance.
+                if best.0 > d {
+                    let c = first + (at + i) as u32;
+                    if self.links[c as usize].1 == 0 {
+                        *best = (d, c);
+                    } else {
+                        self.search(c, t, best);
+                    }
                 }
             }
         }
@@ -167,8 +216,9 @@ impl ParameterList {
     /// so callers iterate in vanilla order and pass the last leaf along.
     #[inline]
     pub fn find_from(&self, t: &[i64; 7], last: Option<u32>) -> u32 {
-        let mut best = last.map_or((i64::MAX, 0), |l| (self.distance(l, t), l));
-        self.search(0, t, &mut best);
+        let mut best = last.map_or((u64::MAX, 0), |l| (self.distance(l, t) as u64, l));
+        // Climate is between -2 and 2, and ten thousand times that here.
+        self.search(0, &t.map(|v| v as i32), &mut best);
         best.1
     }
 
@@ -435,6 +485,33 @@ pub fn legacy_random(seed: i64) -> WorldgenRandom {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_nearest_biome_is_found() {
+        // One child after the other, as vanilla does.
+        fn search(p: &ParameterList, n: u32, t: &[i64; 7], best: &mut (i64, u32)) {
+            let (first, count) = p.links[n as usize];
+            for c in first..first + count {
+                let d = p.distance(c, t);
+                if best.0 > d {
+                    if p.links[c as usize].1 == 0 { *best = (d, c) } else { search(p, c, t, best) }
+                }
+            }
+        }
+        let mut r = WorldgenRandom::legacy(5);
+        for p in [ParameterList::overworld(), ParameterList::nether()] {
+            let mut last = None;
+            for i in 0..3000 {
+                let wide = if i % 10 == 0 { 60_000 } else { 24_000 };
+                let mut t: [i64; 7] = std::array::from_fn(|_| (r.next_int(wide) - wide / 2) as i64);
+                t[6] = 0;
+                let mut best = last.map_or((i64::MAX, 0), |l| (p.distance(l, &t), l));
+                search(p, 0, &t, &mut best);
+                assert_eq!(p.find_from(&t, last), best.1);
+                last = Some(best.1);
+            }
+        }
+    }
 
     #[test]
     fn sha256_matches_the_reference() {

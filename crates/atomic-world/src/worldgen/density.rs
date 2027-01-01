@@ -6,13 +6,13 @@
 //! positions. Results are bit-identical.
 
 use super::data::{self, f32_of, f64_of, i32_of, strip};
-use super::noise::{clamped_map, lerp, BlendedNoise, NormalNoise, SimplexNoise};
+use super::noise::{clamped_map, lerp, BlendedNoise, NormalNoise, SimplexNoise, COLUMN};
 use super::random::{LegacyRandom, PositionalRandom, RandomSource, Rng};
 use rustc_hash::FxHashMap;
 use serde_json::Value;
 
 pub type NodeId = u32;
-pub const LANES: usize = 128;
+pub const LANES: usize = COLUMN;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum MapKind {
@@ -620,6 +620,38 @@ impl Lanes {
         self.valid[id] |= need;
     }
 
+    /// Values for the lanes of `need` in order.
+    fn spread(&mut self, id: usize, need: u128, from: &[f64], f: impl Fn(f64) -> f64) {
+        let (to, mut from) = (&mut self.buf[id], from.iter());
+        each_lane(need, |i| {
+            if let Some(v) = from.next() {
+                to[i] = f(*v);
+            }
+        });
+    }
+
+    /// A noise for some lanes of a column. `y` turns a height into a coordinate, `f` the noise into the value.
+    #[allow(clippy::too_many_arguments)]
+    fn noise_column(
+        &mut self,
+        n: &NormalNoise,
+        id: usize,
+        need: u128,
+        x: f64,
+        z: f64,
+        y: impl Fn(f64) -> f64,
+        f: impl Fn(f64) -> f64,
+    ) {
+        let (mut ys, mut out) = ([0.0; LANES], [0.0; LANES]);
+        let mut count = 0;
+        each_lane(need, |i| {
+            ys[count] = y(self.ys[i] as f64);
+            count += 1;
+        });
+        n.column(x, z, &ys[..count], &mut out[..count]);
+        self.spread(id, need, &out, f);
+    }
+
     fn compute(&mut self, g: &Graph, id: usize, need: u128) {
         macro_rules! each {
             ($i:ident => $e:expr) => {{
@@ -632,11 +664,56 @@ impl Lanes {
                 }
             }};
         }
+        // The same for what is cheap: all lanes at once, unless only a few are needed. Lanes nobody needs get some
+        // value, and those that are known get the one they have.
+        macro_rules! map {
+            ([$($v:ident = $n:expr),+] $e:expr) => {{
+                let n = self.n;
+                if (need.count_ones() as usize) * 4 < n {
+                    each!(i => { $(let $v = self.buf[$n as usize][i];)+ $e });
+                } else {
+                    // Nodes come after those they are made of.
+                    let (from, to) = self.buf.split_at_mut(id);
+                    map!(@ to[0][..n], from, n, [$($v = $n),+], $e);
+                }
+            }};
+            (@ $out:expr, $from:ident, $len:ident, [$v:ident = $n:expr], $e:expr) => {
+                for (o, $v) in $out.iter_mut().zip(&$from[$n as usize][..$len]) {
+                    let $v = *$v;
+                    *o = $e;
+                }
+            };
+            (@ $out:expr, $from:ident, $len:ident, [$v:ident = $n:expr, $w:ident = $m:expr], $e:expr) => {
+                for ((o, $v), $w) in $out.iter_mut().zip(&$from[$n as usize][..$len]).zip(&$from[$m as usize][..$len]) {
+                    let ($v, $w) = (*$v, *$w);
+                    *o = $e;
+                }
+            };
+        }
+        // Lanes of `need` where something is true of a node.
+        macro_rules! lanes {
+            ($n:expr, |$v:ident| $e:expr) => {{
+                let (mut m, mut out) = (need, 0u128);
+                let b = &self.buf[$n as usize];
+                while m != 0 {
+                    let i = m.trailing_zeros() as usize;
+                    m &= m - 1;
+                    let $v = b[i];
+                    out |= (($e) as u128) << i;
+                }
+                out
+            }};
+        }
         match &g.nodes[id] {
             Node::Const(c) => each!(_i => *c),
             Node::Noise { noise, xz, y } => {
                 let n = &g.noises[*noise];
-                each!(i => n.get(self.xs[i] as f64 * xz, self.ys[i] as f64 * y, self.zs[i] as f64 * xz))
+                if self.column && need & (need - 1) != 0 {
+                    let (x, z) = (self.xs[0] as f64 * xz, self.zs[0] as f64 * xz);
+                    self.noise_column(n, id, need, x, z, |v| v * y, |v| v);
+                } else {
+                    each!(i => n.get(self.xs[i] as f64 * xz, self.ys[i] as f64 * y, self.zs[i] as f64 * xz))
+                }
             }
             Node::Shift { noise, kind } => {
                 let n = &g.noises[*noise];
@@ -656,88 +733,75 @@ impl Lanes {
             Node::Weird { input, noise, three_d } => {
                 self.eval(g, *input, need);
                 let n = &g.noises[*noise];
-                each!(i => weird(n, *three_d, self.get(*input, i), self.xs[i], self.ys[i], self.zs[i]))
+                if self.column {
+                    // There are only a few scales.
+                    let mut left = need;
+                    while left != 0 {
+                        let scale = |v: f64| if *three_d { rarity_3d(v) } else { rarity_2d(v) };
+                        let d = scale(self.get(*input, left.trailing_zeros() as usize));
+                        let same = lanes!(*input, |v| scale(v) == d) & left;
+                        left &= !same;
+                        let (x, z) = (self.xs[0] as f64 / d, self.zs[0] as f64 / d);
+                        self.noise_column(n, id, same, x, z, |y| y / d, |v| d * v.abs());
+                    }
+                } else {
+                    each!(i => weird(n, *three_d, self.get(*input, i), self.xs[i], self.ys[i], self.zs[i]))
+                }
             }
             Node::RangeChoice { input, min, max, inside, outside } => {
                 self.eval(g, *input, need);
-                let mut in_mask = 0u128;
-                let mut m = need;
-                while m != 0 {
-                    let i = m.trailing_zeros() as usize;
-                    m &= m - 1;
-                    let d = self.get(*input, i);
-                    if d >= *min && d < *max {
-                        in_mask |= 1 << i;
-                    }
-                }
+                let in_mask = lanes!(*input, |d| d >= *min && d < *max);
                 self.eval(g, *inside, in_mask);
                 self.eval(g, *outside, need & !in_mask);
                 each!(i => self.get(if in_mask >> i & 1 != 0 { *inside } else { *outside }, i))
             }
             Node::Clamp { input, min, max } => {
                 self.eval(g, *input, need);
-                each!(i => self.get(*input, i).clamp(*min, *max))
+                map!([v = *input] v.clamp(*min, *max))
             }
             Node::Map { kind, input } => {
                 self.eval(g, *input, need);
-                each!(i => map_value(*kind, self.get(*input, i)))
+                match kind {
+                    MapKind::Abs => map!([v = *input] map_value(MapKind::Abs, v)),
+                    MapKind::Square => map!([v = *input] map_value(MapKind::Square, v)),
+                    MapKind::Cube => map!([v = *input] map_value(MapKind::Cube, v)),
+                    MapKind::HalfNegative => map!([v = *input] map_value(MapKind::HalfNegative, v)),
+                    MapKind::QuarterNegative => map!([v = *input] map_value(MapKind::QuarterNegative, v)),
+                    MapKind::Squeeze => map!([v = *input] map_value(MapKind::Squeeze, v)),
+                }
             }
             Node::AddConst { input, c } => {
                 self.eval(g, *input, need);
-                each!(i => self.get(*input, i) + c)
+                map!([v = *input] v + c)
             }
             Node::MulConst { input, c } => {
                 self.eval(g, *input, need);
-                each!(i => self.get(*input, i) * c)
+                map!([v = *input] v * c)
             }
             Node::Add(a, b) => {
                 self.eval(g, *a, need);
                 self.eval(g, *b, need);
-                each!(i => self.get(*a, i) + self.get(*b, i))
+                map!([v = *a, w = *b] v + w)
             }
             Node::Mul(a, b) => {
                 self.eval(g, *a, need);
-                let mut nz = 0u128;
-                let mut m = need;
-                while m != 0 {
-                    let i = m.trailing_zeros() as usize;
-                    m &= m - 1;
-                    if self.get(*a, i) != 0.0 {
-                        nz |= 1 << i;
-                    }
-                }
+                let nz = lanes!(*a, |v| v != 0.0);
                 self.eval(g, *b, nz);
-                each!(i => if nz >> i & 1 == 0 { 0.0 } else { self.get(*a, i) * self.get(*b, i) })
+                map!([v = *a, w = *b] if v != 0.0 { v * w } else { 0.0 })
             }
             Node::Min(a, b) => {
                 self.eval(g, *a, need);
                 let lo = g.range[*b as usize].0;
-                let mut m = need;
-                let mut both = 0u128;
-                while m != 0 {
-                    let i = m.trailing_zeros() as usize;
-                    m &= m - 1;
-                    if self.get(*a, i) >= lo {
-                        both |= 1 << i;
-                    }
-                }
+                let both = lanes!(*a, |v| v >= lo);
                 self.eval(g, *b, both);
-                each!(i => if both >> i & 1 == 0 { self.get(*a, i) } else { self.get(*a, i).min(self.get(*b, i)) })
+                map!([v = *a, w = *b] if v >= lo { v.min(w) } else { v })
             }
             Node::Max(a, b) => {
                 self.eval(g, *a, need);
                 let hi = g.range[*b as usize].1;
-                let mut m = need;
-                let mut both = 0u128;
-                while m != 0 {
-                    let i = m.trailing_zeros() as usize;
-                    m &= m - 1;
-                    if self.get(*a, i) <= hi {
-                        both |= 1 << i;
-                    }
-                }
+                let both = lanes!(*a, |v| v <= hi);
                 self.eval(g, *b, both);
-                each!(i => if both >> i & 1 == 0 { self.get(*a, i) } else { self.get(*a, i).max(self.get(*b, i)) })
+                map!([v = *a, w = *b] if v <= hi { v.max(w) } else { v })
             }
             Node::Spline(s) => {
                 let s = &g.splines[*s];
@@ -751,7 +815,18 @@ impl Lanes {
             }
             Node::Blended(b) => {
                 let n = &g.blended[*b];
-                each!(i => n.get(self.xs[i], self.ys[i], self.zs[i]))
+                if self.column {
+                    let (mut ys, mut out) = ([0; LANES], [0.0; LANES]);
+                    let mut count = 0;
+                    each_lane(need, |i| {
+                        ys[count] = self.ys[i];
+                        count += 1;
+                    });
+                    n.column(self.xs[0], self.zs[0], &ys[..count], &mut out[..count]);
+                    self.spread(id, need, &out, |v| v);
+                } else {
+                    each!(i => n.get(self.xs[i], self.ys[i], self.zs[i]))
+                }
             }
             Node::EndIslands => {
                 let e = g.end.as_ref().unwrap();
@@ -760,9 +835,17 @@ impl Lanes {
             Node::FlatCache { input, .. } | Node::Interpolated { input, .. } => {
                 debug_assert!(self.xs[0] & 3 == 0 && self.zs[0] & 3 == 0);
                 self.eval(g, *input, need);
-                each!(i => self.get(*input, i))
+                map!([v = *input] v)
             }
         }
+    }
+}
+
+#[inline]
+fn each_lane(mut mask: u128, mut f: impl FnMut(usize)) {
+    while mask != 0 {
+        f(mask.trailing_zeros() as usize);
+        mask &= mask - 1;
     }
 }
 
