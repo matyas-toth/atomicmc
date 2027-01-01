@@ -997,6 +997,7 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
         in_powder_snow: false,
         was_in_powder_snow: false,
         frozen_ticks: 0,
+        soaked: super::raids::note(m, "InWaterTime").unwrap_or(0),
         air: max_air(name),
         xxa: 0.0,
         yya: 0.0,

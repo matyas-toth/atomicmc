@@ -1,0 +1,368 @@
+{
+  "category": "mishaps",
+  "checks": {
+    "child_alone": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1,
+        [
+          "glowing",
+          "speed"
+        ],
+        "arguments.nbtpath.nothing_found(equipment)",
+        "arguments.nbtpath.nothing_found(drop_chances)",
+        "arguments.nbtpath.nothing_found(IsBaby)",
+        "arguments.nbtpath.nothing_found(Age)",
+        "commands.data.entity.query(entity.minecraft.witch, 0b)"
+      ]
+    },
+    "child_ridden": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "child_riding": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "cured_alone": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1,
+        [
+          "glowing",
+          "nausea",
+          "speed"
+        ],
+        "arguments.nbtpath.nothing_found(equipment)",
+        "arguments.nbtpath.nothing_found(drop_chances)",
+        "arguments.nbtpath.nothing_found(IsBaby)",
+        "commands.data.entity.query(entity.minecraft.villager.none, 0)",
+        "commands.data.entity.query(entity.minecraft.villager.none, 1b)"
+      ]
+    },
+    "cured_ridden": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "cured_riding": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "hoglin_alone": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1,
+        [
+          "glowing",
+          "nausea",
+          "speed"
+        ],
+        "arguments.nbtpath.nothing_found(equipment)",
+        "arguments.nbtpath.nothing_found(drop_chances)",
+        "commands.data.entity.query(entity.minecraft.zoglin, 0b)",
+        "arguments.nbtpath.nothing_found(Age)",
+        "commands.data.entity.query(entity.minecraft.zoglin, 0b)"
+      ]
+    },
+    "hoglin_ridden": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "hoglin_riding": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "husk_alone": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1,
+        [
+          "glowing",
+          "speed"
+        ],
+        "{id: \"minecraft:stone\", count: 1}})",
+        "0.5f})",
+        "commands.data.entity.query(entity.minecraft.zombie, 0b)",
+        "arguments.nbtpath.nothing_found(Age)",
+        "commands.data.entity.query(entity.minecraft.zombie, 0b)"
+      ]
+    },
+    "husk_ridden": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "husk_riding": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "pig_alone": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1,
+        [
+          "glowing",
+          "speed"
+        ],
+        "{id: \"minecraft:golden_sword\", count: 1}})",
+        "arguments.nbtpath.nothing_found(drop_chances)",
+        "commands.data.entity.query(entity.minecraft.zombified_piglin, 0b)",
+        "arguments.nbtpath.nothing_found(Age)",
+        "commands.data.entity.query(entity.minecraft.zombified_piglin, 0b)"
+      ]
+    },
+    "pig_ridden": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "pig_riding": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "piglet_alone": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1,
+        [
+          "glowing",
+          "speed"
+        ],
+        "{id: \"minecraft:golden_sword\", count: 1}})",
+        "arguments.nbtpath.nothing_found(drop_chances)",
+        "commands.data.entity.query(entity.minecraft.zombified_piglin, 1b)",
+        "arguments.nbtpath.nothing_found(Age)",
+        "commands.data.entity.query(entity.minecraft.zombified_piglin, 0b)"
+      ]
+    },
+    "piglet_ridden": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "piglet_riding": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "small_husk_alone": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1,
+        [
+          "glowing",
+          "speed"
+        ],
+        "arguments.nbtpath.nothing_found(equipment)",
+        "arguments.nbtpath.nothing_found(drop_chances)",
+        "commands.data.entity.query(entity.minecraft.zombie, 1b)",
+        "arguments.nbtpath.nothing_found(Age)",
+        "commands.data.entity.query(entity.minecraft.zombie, 1b)"
+      ]
+    },
+    "small_husk_ridden": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "small_husk_riding": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "tadpole_alone": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1,
+        [
+          "glowing",
+          "speed"
+        ],
+        "arguments.nbtpath.nothing_found(equipment)",
+        "arguments.nbtpath.nothing_found(drop_chances)",
+        "arguments.nbtpath.nothing_found(IsBaby)",
+        "commands.data.entity.query(entity.minecraft.frog, 0)",
+        "commands.data.entity.query(entity.minecraft.frog, 0b)"
+      ]
+    },
+    "tadpole_ridden": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "tadpole_riding": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "villager_alone": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1,
+        [
+          "glowing",
+          "speed"
+        ],
+        "arguments.nbtpath.nothing_found(equipment)",
+        "arguments.nbtpath.nothing_found(drop_chances)",
+        "arguments.nbtpath.nothing_found(IsBaby)",
+        "arguments.nbtpath.nothing_found(Age)",
+        "commands.data.entity.query(entity.minecraft.witch, 0b)"
+      ]
+    },
+    "villager_ridden": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "villager_riding": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "zombie_alone": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1,
+        [
+          "glowing",
+          "speed"
+        ],
+        "{id: \"minecraft:stone\", count: 1}})",
+        "arguments.nbtpath.nothing_found(drop_chances)",
+        "commands.data.entity.query(entity.minecraft.drowned, 0b)",
+        "arguments.nbtpath.nothing_found(Age)",
+        "commands.data.entity.query(entity.minecraft.drowned, 0b)"
+      ]
+    },
+    "zombie_ridden": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1,
+        1
+      ]
+    },
+    "zombie_riding": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1,
+        1
+      ]
+    }
+  },
+  "content_sha256": "f3f77f47618580d11e213ba09f0d54863b4b0e0f933dab8c390ca5ecf1d19647",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-01T22:07:31.971381+00:00",
+  "scenario_id": "mishaps_turning",
+  "scenario_sha256": "60f7655522f5d4e4795032da17f8ecff9e8634e10deb01837df4caf78504e3d0",
+  "schema_version": 1
+}

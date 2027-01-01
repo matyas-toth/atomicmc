@@ -7,6 +7,7 @@ use super::drops::mob_who;
 use super::menus;
 use super::nbt::{Compound, Tag};
 use crate::mob_ai::{MobExtra, VehicleKind, WorldMob};
+use crate::mob::turning::Takes;
 use crate::tenant::{TenantInner, TenantRuntime};
 use atomic_protocol::items::{item_name, ItemStack};
 use atomic_protocol::packets::*;
@@ -1306,7 +1307,7 @@ impl TenantRuntime {
         match kind {
             "sheep" => g.mobs[i].extra = MobExtra::Sheep { sheared: true },
             "mooshroom" => {
-                self.convert_mob(g, i, "cow");
+                self.convert_mob(g, i, "cow", Takes::NOTHING);
                 self.send_particles(g, dim, "explosion", [at.0, at.1 + h * 0.5, at.2], 1, [0.0; 3], 0.0);
             }
             _ => g.mobs[i].keep_mut().sheared = true,
@@ -1328,26 +1329,6 @@ impl TenantRuntime {
             }
         }
         g.survival_dirty = true;
-    }
-
-    /// `Mob.convertTo`: another kind of mob in its place, with name, age and gear.
-    pub(crate) fn convert_mob(&self, g: &mut TenantInner, i: usize, into: &str) -> Option<i32> {
-        let kind = atomic_data::entity_id_by_name(into)?;
-        let m = g.mobs.remove(i);
-        let data = m.keep.as_ref().and_then(|k| k.nbt.as_ref()).and_then(|n| n.get("data")).cloned();
-        let mut n = WorldMob::new(self.alloc_entity_id(), uuid::Uuid::new_v4(), kind, m.dimension, m.x, m.y, m.z);
-        (n.yaw, n.age, n.is_baby, n.vx, n.vy, n.vz) = (m.yaw, m.age, m.is_baby, m.vx, m.vy, m.vz);
-        if let Some(e) = &m.ext {
-            let x = n.ext_mut();
-            (x.custom_name, x.custom_name_visible) = (e.custom_name.clone(), e.custom_name_visible);
-            (x.no_ai, x.persistence_required, x.silent) = (e.no_ai, e.persistence_required, e.silent);
-            (x.invulnerable, x.no_gravity, x.tags) = (e.invulnerable, e.no_gravity, e.tags.clone());
-        }
-        if let Some(data) = data {
-            n.keep_mut().nbt.get_or_insert_with(Default::default).put("data", data);
-        }
-        n.equipment = m.equipment.clone();
-        Some(self.add_mob(g, n))
     }
 
     /// `Armadillo.brushOffScute`
@@ -1401,10 +1382,10 @@ impl TenantRuntime {
             let who = k.converter.take();
             let kept = g.mobs[i].keep.clone();
             let baby = g.mobs[i].is_baby;
-            if let Some(n) = self.convert_mob(g, i, "villager") {
+            if let Some(n) = self.convert_mob(g, i, "villager", Takes::NOTHING) {
                 if let Some(m) = g.mobs.iter_mut().find(|m| m.entity_id == n) {
                     m.keep = kept;
-                    m.equipment = None;
+                    m.let_pick_up();
                     if baby {
                         m.age = -24000;
                     }

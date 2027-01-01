@@ -3,6 +3,7 @@
 use super::advancements::about;
 use super::gamerules::rule;
 use super::nbt::Compound;
+use crate::mob::turning::Takes;
 use crate::tenant::{TenantInner, TenantRuntime};
 use atomic_protocol::items::ItemStack;
 use atomic_protocol::packets::*;
@@ -480,11 +481,15 @@ impl TenantRuntime {
                 return;
             }
             "pig" if !peaceful => {
-                if let Some(n) = self.convert_mob(g, i, "zombified_piglin") {
+                let armed = !g.mobs[i].worn(0).is_empty();
+                if let Some(n) = self.convert_mob(g, i, "zombified_piglin", Takes { gear: false, loot: true }) {
                     if let Some(m) = g.mobs.iter_mut().find(|m| m.entity_id == n) {
-                        let gear = m.equipment.get_or_insert_with(|| Box::new([ItemStack::EMPTY; 8]));
-                        if gear[0].is_empty() {
-                            gear[0] = atomic_data::item_id_by_name("golden_sword").map_or(ItemStack::EMPTY, |i| ItemStack::new(i as i32, 1));
+                        if !armed {
+                            m.wear(
+                                0,
+                                atomic_data::item_id_by_name("golden_sword")
+                                    .map_or(ItemStack::EMPTY, |i| ItemStack::new(i as i32, 1)),
+                            );
                         }
                         m.ext_mut().persistence_required = true;
                     }
@@ -492,10 +497,9 @@ impl TenantRuntime {
                 return;
             }
             "villager" if !peaceful => {
-                if let Some(n) = self.convert_mob(g, i, "witch") {
+                if let Some(n) = self.convert_mob(g, i, "witch", Takes::NOTHING) {
                     if let Some(m) = g.mobs.iter_mut().find(|m| m.entity_id == n) {
                         m.ext_mut().persistence_required = true;
-                        m.equipment = None;
                     }
                 }
                 return;

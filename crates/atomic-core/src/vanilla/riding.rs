@@ -415,7 +415,7 @@ impl TenantInner {
     }
 
     /// Keep the shortcut to the first passenger current.
-    fn set_first(&mut self, vehicle: i32) {
+    pub(super) fn set_first(&mut self, vehicle: i32) {
         let first = self.riding.passengers(vehicle).first().copied();
         if let Some(v) = self.vehicles.iter_mut().find(|v| v.entity_id == vehicle) {
             v.passenger_eid = first;
@@ -597,6 +597,20 @@ impl TenantRuntime {
                 send_teleport(p, at, (0.0, 0.0), rel, comp);
             }
             None => set_pos(g, rider, at),
+        }
+    }
+
+    /// What `ConversionType.SINGLE` does with the first passenger of `old` and with what `old` rides:
+    /// both go on with `new`, which has taken its place.
+    pub(crate) fn hand_over_riding(&self, g: &mut TenantInner, old: i32, new: i32) {
+        if let Some(r) = g.riding.passengers(old).first().copied() {
+            self.stop_riding(g, r);
+            g.riding.wait.remove(&r);
+            self.start_riding(g, r, new, false);
+        }
+        if let Some(v) = g.vehicle_of(old) {
+            self.stop_riding(g, old);
+            self.start_riding(g, new, v, false);
         }
     }
 

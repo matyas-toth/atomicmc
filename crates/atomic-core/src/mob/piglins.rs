@@ -4,6 +4,7 @@
 use super::brain::{beh, bit, manhattan, move_sink, run_one, someone, Activity, Beh, Brain, Kind, Mem, Needs, Sensor, Spot, Val, Walk, B};
 use super::goals::{Tempt, COMBAT};
 use super::minds::{self, Own};
+use super::turning::Takes;
 use super::{index_of, Cx, Ent};
 use crate::mob_ai::WorldMob;
 use crate::tenant::{TenantInner, TenantRuntime};
@@ -308,7 +309,7 @@ fn zombify(c: &mut Cx) {
     }
     let i = c.i;
     let into = if name == "hoglin" { "zoglin" } else { "zombified_piglin" };
-    if let Some(id) = c.rt.convert_mob(c.g, i, into) {
+    if let Some(id) = c.rt.convert_mob(c.g, i, into, Takes { gear: true, loot: name != "hoglin" }) {
         let nausea = atomic_data::status_effect_by_name("nausea").map_or(9, |d| d.id);
         c.rt.add_effect(c.g, id, nausea, 0, 200);
     }
