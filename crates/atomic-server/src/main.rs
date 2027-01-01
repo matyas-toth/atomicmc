@@ -6,6 +6,7 @@ mod migrate;
 mod plugin;
 mod signals;
 mod test_host;
+mod typing;
 mod velocity;
 
 use atomic_core::conn::handle_connection;
@@ -364,15 +365,8 @@ fn run(args: Args) -> Result<(), Box<dyn std::error::Error>> {
         std::thread::Builder::new()
             .name("console".into())
             .spawn(move || {
-                use std::io::{BufRead, IsTerminal};
-                let stdin = std::io::stdin();
-                let interactive = stdin.is_terminal() && std::io::stdout().is_terminal();
-                if interactive {
-                    log::prompt();
-                }
-                for line in stdin.lock().lines() {
-                    log::no_prompt();
-                    let Ok(line) = line else { break };
+                use std::io::{BufRead, Read};
+                let run = |line: &str| {
                     let line = line.trim();
                     if !line.is_empty() {
                         log::only_in_file(tracing::Level::INFO, "console", &format!("> {line}"));
@@ -381,13 +375,33 @@ fn run(args: Args) -> Result<(), Box<dyn std::error::Error>> {
                     said.lines.iter().for_each(|line| log::answer(line));
                     if said.stop {
                         log::flush();
+                        typing::restore();
                         std::process::exit(0);
                     }
-                    if interactive {
-                        log::prompt();
+                };
+                let stdin = std::io::stdin();
+                if !log::started() || !typing::begin() {
+                    stdin.lock().lines().map_while(Result::ok).for_each(|line| run(&line));
+                    return;
+                }
+                let mut editor = typing::Editor::default();
+                let (mut stdin, mut bytes) = (stdin.lock(), [0; 1024]);
+                loop {
+                    log::typed(Some(editor.line.clone()));
+                    let n = match stdin.read(&mut bytes) {
+                        Ok(n) if n != 0 => n,
+                        Err(e) if e.kind() == std::io::ErrorKind::Interrupted => continue,
+                        // The terminal is gone.
+                        _ => break,
+                    };
+                    for byte in &bytes[..n] {
+                        if let Some(line) = editor.byte(*byte) {
+                            log::entered(&line);
+                            run(&line);
+                        }
                     }
                 }
-                log::no_prompt();
+                log::typed(None);
             })
             .expect("failed to spawn console thread");
 
@@ -436,11 +450,13 @@ fn run(args: Args) -> Result<(), Box<dyn std::error::Error>> {
         });
 
         let why = signals::stop().await;
-        log::no_prompt();
+        log::typed(None);
         info!("Shutting down AtomicMC ({why}), flushing active tenants...");
         accept_task.abort();
         hv.stop();
         info!("Shutdown complete.");
+        log::flush();
+        typing::restore();
     });
     Ok(())
 }
