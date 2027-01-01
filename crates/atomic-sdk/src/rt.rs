@@ -27,6 +27,7 @@ pub(crate) struct Handlers {
     pub exports: BTreeMap<String, Rc<dyn Fn(&Caller, Value) -> Result<Value>>>,
     pub topics: BTreeMap<String, Rc<dyn Fn(&str, Value) -> Result<Value>>>,
     pub routers: BTreeMap<String, Rc<dyn Fn(&crate::Route) -> Result<Option<String>>>>,
+    pub login: Option<Rc<dyn Fn(&crate::Login) -> Result<crate::Admission>>>,
     pub menus: BTreeMap<u64, MenuHandlers>,
     pub figures: BTreeMap<u64, Rc<dyn Fn(Player, atomic_plugin_api::Click, u32)>>,
     pub zones: BTreeMap<u64, ZoneHandlers>,
@@ -201,6 +202,10 @@ fn answer(call: Call, setup: fn(&mut App) -> Result<()>, version: &str) -> Resul
         Call::Route { name, ask } => match handlers(|h| h.routers.get(&name).cloned()) {
             Some(choose) => Ok(serde_json::to_value(choose(&ask)?)?),
             None => crate::fail(format!("There is no router {name}")),
+        },
+        Call::Login(login) => match handlers(|h| h.login.clone()) {
+            Some(decide) => Ok(serde_json::to_value(decide(&login)?)?),
+            None => crate::fail("This plugin does not decide about logins"),
         },
         Call::Message { topic, from, payload } => match handlers(|h| h.topics.get(&topic).cloned()) {
             Some(hear) => {

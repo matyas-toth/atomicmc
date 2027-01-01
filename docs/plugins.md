@@ -76,7 +76,7 @@ In the game, `load` and `unload` are about the Instance you are in. For another 
 
 ## The reference plugins
 
-Their source is in [`plugins/`](../plugins). Most of them come with the [example Network](example-network.md) in every release, and `thebridge` with [The Bridge](thebridge.md). [Build](../plugins/README.md#build-and-test) `anticheat`, `pregen`, `profiler`, `tpsbar` and `worldedit` yourself.
+Their source is in [`plugins/`](../plugins). Most of them come with the [example Network](example-network.md) in every release, and `thebridge` with [The Bridge](thebridge.md). [Build](../plugins/README.md#build-and-test) `antibot`, `anticheat`, `pregen`, `profiler`, `tpsbar` and `worldedit` yourself.
 
 ### economy
 
@@ -169,6 +169,10 @@ Permissions: `profiler.tps` for `/tps` and `/mspt`, `profiler.use` for `/profile
 | `fill` | `"mspt"` | What the length and color of the bar show: `"mspt"` or `"tps"`. |
 
 Permissions: `tpsbar.use`, and `tpsbar.others` for the bar of somebody else. The rank `admin` has both.
+
+### antibot
+
+Checks new players before they come onto the server, and lets known ones in first during an attack. It has a [guide of its own](antibot.md), and needs a Service for the check and a server with SDK 1.11. Install it on the Network. Command: `/antibot status|on|off|auto`. Permissions: `antibot.admin`, `antibot.alerts`.
 
 ### anticheat
 

@@ -98,7 +98,7 @@ fn work(queue: &Weak<Queue>) {
 }
 
 /// Copies that work together on one job: that of the plugin, and those of plugins it calls.
-struct Bench<'a> {
+pub(super) struct Bench<'a> {
     layout: &'a Arc<Layout>,
     set: &'a Set,
     place: &'a Place,
@@ -108,7 +108,7 @@ struct Bench<'a> {
     trial: Option<Map>,
     /// A setup runs. What it does to the game is done by the copy in the game, too, so here it only looks like it.
     setup: bool,
-    until: Instant,
+    pub(super) until: Instant,
 }
 
 struct AtBench<'a, 'b> {
@@ -117,7 +117,7 @@ struct AtBench<'a, 'b> {
 }
 
 impl<'a> Bench<'a> {
-    fn new(layout: &'a Arc<Layout>, set: &'a Set, place: &'a Place, frozen: Frozen) -> Self {
+    pub(super) fn new(layout: &'a Arc<Layout>, set: &'a Set, place: &'a Place, frozen: Frozen) -> Self {
         Self { layout, set, place, frozen, copies: Vec::new(), trial: None, setup: false, until: Instant::now() + JOB_LIMIT }
     }
 
@@ -125,7 +125,7 @@ impl<'a> Bench<'a> {
         self.until.saturating_duration_since(Instant::now())
     }
 
-    fn start(&mut self, index: usize) -> Result<Registration, Error> {
+    pub(super) fn start(&mut self, index: usize) -> Result<Registration, Error> {
         if let Some(c) = self.copies.iter().find(|c| c.0 == index) {
             return Ok(c.2.clone());
         }
@@ -143,7 +143,7 @@ impl<'a> Bench<'a> {
         Ok(registration)
     }
 
-    fn call(&mut self, index: usize, call: &Call) -> Result<Value, Error> {
+    pub(super) fn call(&mut self, index: usize, call: &Call) -> Result<Value, Error> {
         self.start(index)?;
         let at = self.copies.iter().position(|c| c.0 == index).expect("just started");
         let name = &self.set.plugins[index].config.name;
@@ -160,6 +160,11 @@ impl<'a> Bench<'a> {
             }
             Err(crash) => Err(Error::new(ErrorCode::Failed, crash.0)),
         }
+    }
+
+    /// Let those that crashed begin anew when they are needed next.
+    pub(super) fn sweep(&mut self) {
+        self.copies.retain(|c| c.1.is_some());
     }
 
     fn run(&mut self, index: usize, name: &str, input: Value) -> Result<Value, Error> {
@@ -239,6 +244,7 @@ impl Layout {
     /// goes together in this Network. Gives back the permissions they have, each with its plugin.
     pub(crate) fn check_plugins(self: &Arc<Self>, set: &Set, map: &Map) -> Result<Vec<(String, PermissionSpec)>, String> {
         let mut permissions = Vec::new();
+        let mut logins = std::collections::BTreeSet::new();
         let services = &map.structure.services;
         // What plugins made runs the same ones as the rest of its Service, so it is enough to look at that, unless
         // something is off there. A Service without Instances of its own stands for those it will get.
@@ -260,6 +266,9 @@ impl Layout {
                 bench.trial = Some(map.clone());
                 let registration = bench.start(index).map_err(|e| bad(e.message))?;
                 check(index, &registration, &mut commands).map_err(bad)?;
+                if registration.logins {
+                    logins.insert(index);
+                }
                 permissions.extend(registration.permissions.into_iter().map(|p| (plugin.config.name.clone(), p)));
             }
             for name in set.plugins.iter().filter(|p| p.config.reaches(place)).flat_map(|p| &p.config.transfers) {
@@ -283,6 +292,21 @@ impl Layout {
                 return Err(format!("Service {name}: the plugin {plugin} has no router {handler}. It has {:?}", registration.routers));
             }
         }
+        let door = super::door::place(self.network, map);
+        let mut deciding = Vec::new();
+        for index in logins {
+            let plugin = &set.plugins[index];
+            if !plugin.config.reaches(&door) {
+                let why = "it decides about logins, so it has to be enabled for the Service people join or the Network";
+                return Err(format!("{}: {why}", plugin.config.title()));
+            }
+            let mut bench = Bench::new(self, set, &door, Frozen::default());
+            bench.trial = Some(map.clone());
+            if bench.start(index).map_err(|e| format!("{}: {}", plugin.config.title(), e.message))?.logins {
+                deciding.push(index);
+            }
+        }
+        let _ = set.logins.set(deciding);
         Ok(permissions)
     }
 
@@ -297,7 +321,7 @@ impl Layout {
 }
 
 /// For what a plugin does for a whole Service, which may have no Instance.
-fn nowhere(service: &str) -> Place {
+pub(super) fn nowhere(service: &str) -> Place {
     Place { id: String::new(), service: service.into(), instance: String::new() }
 }
 
@@ -330,7 +354,7 @@ pub fn examine(wasm: &[u8], name: &str, config: &Value, setup: bool) -> Result<V
             transfers: Vec::new(),
         };
         let storage = Arc::new(Storage::open(&folder.join("storage.jsonl"), disk)?);
-        let set = Set { number: 1, plugins: vec![Arc::new(Plugin { config, module, storage, memory: Arc::new(Storage::in_memory()), print: 0, number: 1 })] };
+        let set = Set { number: 1, plugins: vec![Arc::new(Plugin { config, module, storage, memory: Arc::new(Storage::in_memory()), print: 0, number: 1 })], logins: std::sync::OnceLock::new() };
         let layout = Arc::new(layout);
         let mut bench = Bench::new(&layout, &set, &place, Frozen::default());
         bench.trial = Some(layout.map());

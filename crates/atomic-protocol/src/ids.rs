@@ -31,6 +31,7 @@ pub mod login_cb {
 
 pub mod config_sb {
     pub const CLIENT_INFORMATION: i32 = 0x00;
+    pub const COOKIE_RESPONSE: i32 = 0x01;
     pub const CUSTOM_PAYLOAD: i32 = 0x02;
     pub const FINISH_CONFIGURATION: i32 = 0x03;
     pub const KEEP_ALIVE: i32 = 0x04;
@@ -38,6 +39,7 @@ pub mod config_sb {
 }
 
 pub mod config_cb {
+    pub const COOKIE_REQUEST: i32 = 0x00;
     pub const CUSTOM_PAYLOAD: i32 = 0x01;
     pub const DISCONNECT: i32 = 0x02;
     pub const FINISH_CONFIGURATION: i32 = 0x03;

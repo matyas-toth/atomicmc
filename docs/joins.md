@@ -18,7 +18,7 @@ Changes apply with [`network reload`](reload.md).
 - Looking at the list of servers is no login. You can refresh it and join right after.
 - Going from one Instance to another is no login either.
 - Connections from the server's own machine (`127.0.0.1`) never wait because of `seconds_per_ip`.
-- An attack from many addresses gets past `seconds_per_ip`. `max_per_tick` still spreads it out, but real players then stand in the same queue.
+- An attack from many addresses gets past `seconds_per_ip`. `max_per_tick` still spreads it out, but real players then stand in the same queue. The plugin [`antibot`](antibot.md) lets those it knows go first, and checks or refuses the others.
 
 ## When to switch them off
 

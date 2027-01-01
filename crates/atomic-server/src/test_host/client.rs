@@ -72,6 +72,7 @@ struct Shared {
     seen: Mutex<Seen>,
     news: Condvar,
     out: Mutex<TcpStream>,
+    bare: bool,
 }
 
 pub struct Client {
@@ -170,7 +171,9 @@ fn information(w: &mut PacketWriter) {
 
 impl Client {
     /// Join, and return once the player is in the world.
-    pub fn join(server: SocketAddr, name: &str) -> Result<Self, String> {
+    ///
+    /// With `bare` it says nothing about itself, like the simplest bots.
+    pub fn join(server: SocketAddr, name: &str, bare: bool) -> Result<Self, String> {
         let mut stream = TcpStream::connect(server).map_err(|e| e.to_string())?;
         let _ = stream.set_nodelay(true);
         let hello = build_packet(handshake_sb::INTENTION, None, |w| {
@@ -185,7 +188,7 @@ impl Client {
         });
         stream.write_all(&hello).and_then(|()| stream.write_all(&login)).map_err(|e| e.to_string())?;
         let out = stream.try_clone().map_err(|e| e.to_string())?;
-        let shared = Arc::new(Shared { seen: Mutex::default(), news: Condvar::new(), out: Mutex::new(out) });
+        let shared = Arc::new(Shared { seen: Mutex::default(), news: Condvar::new(), out: Mutex::new(out), bare });
         let reader = Arc::clone(&shared);
         std::thread::spawn(move || {
             listen(&reader, stream);
@@ -423,7 +426,10 @@ fn login(shared: &Shared, id: i32, r: &mut PacketReader, stage: &mut Stage, comp
         login_cb::LOGIN_COMPRESSION => *compressed = true,
         login_cb::LOGIN_FINISHED => {
             shared.send(login_sb::LOGIN_ACKNOWLEDGED, |_| {});
-            shared.send(config_sb::CLIENT_INFORMATION, information);
+            if !shared.bare {
+                shared.send(config_sb::CUSTOM_PAYLOAD, |w| ["minecraft:brand", "vanilla"].iter().for_each(|s| w.write_str(s)));
+                shared.send(config_sb::CLIENT_INFORMATION, information);
+            }
             *stage = Stage::Configuration;
         }
         login_cb::LOGIN_DISCONNECT => {
@@ -437,6 +443,14 @@ fn login(shared: &Shared, id: i32, r: &mut PacketReader, stage: &mut Stage, comp
 
 fn configuration(shared: &Shared, id: i32, r: &mut PacketReader, stage: &mut Stage) -> Option<()> {
     match id {
+        config_cb::COOKIE_REQUEST if !shared.bare => {
+            let key = r.read_str(32767).ok()?;
+            shared.send(config_sb::COOKIE_RESPONSE, |w| {
+                w.write_str(&key);
+                w.write_bool(false);
+            });
+        }
+        config_cb::SELECT_KNOWN_PACKS if shared.bare => shared.send(config_sb::SELECT_KNOWN_PACKS, |w| w.write_varint(0)),
         config_cb::SELECT_KNOWN_PACKS => shared.send(config_sb::SELECT_KNOWN_PACKS, |w| {
             w.write_varint(1);
             ["minecraft", "core", MC_VERSION].iter().for_each(|s| w.write_str(s));

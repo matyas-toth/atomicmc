@@ -4,7 +4,8 @@ Every change to the plugin SDK is written down here, with what plugins have to d
 
 | Version | ABI | Servers | Reference at that version | Schema |
 | --- | --- | --- | --- | --- |
-| 1.10 | 1 | after 1.21.8-358 | [reference](reference.md) | [1.10.json](schema/1.10.json) |
+| 1.11 | 1 | after 1.21.8-370 | [reference](reference.md) | [1.11.json](schema/1.11.json) |
+| 1.10 | 1 | after 1.21.8-358 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-370/docs/sdk/reference.md) | [1.10.json](schema/1.10.json) |
 | 1.9 | 1 | after 1.21.8-305 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-358/docs/sdk/reference.md) | [1.9.json](schema/1.9.json) |
 | 1.8 | 1 | after 1.21.8-291 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-305/docs/sdk/reference.md) | [1.8.json](schema/1.8.json) |
 | 1.7 | 1 | after 1.21.8-284 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-291/docs/sdk/reference.md) | [1.7.json](schema/1.7.json) |
@@ -17,6 +18,15 @@ Every change to the plugin SDK is written down here, with what plugins have to d
 | 1.0 | 1 | since the first release with plugins | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-104/docs/sdk/reference.md) | [1.0.json](schema/1.0.json) |
 
 When a new version comes out, its row links to the reference at the tag of the last release that had it, so that the documentation of every version stays available.
+
+## 1.11
+
+Plugins built with an older version work as before.
+
+- **New:** `app.login(..)` decides about everybody who logs in, before an Instance wakes up for them: refuse them, let them go first, or send them to another Service. `Login` says where they come from and what their client tells of itself. [Who may come onto the server](reference.md#who-may-come-onto-the-server) explains it, and the plugin [antibot](../antibot.md) uses it.
+- **New for tests:** `server.try_join_bare(name)` joins like a simple bot.
+
+The prelude has the types `Login` and `Admission` now. If your plugin has something of its own with these names, yours is still the one that counts.
 
 ## 1.10
 

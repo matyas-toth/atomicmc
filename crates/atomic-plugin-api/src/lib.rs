@@ -27,7 +27,7 @@ pub const ABI: i32 = 1;
 
 /// Version of the plugin interface, as `docs/sdk/changelog.md` describes it. The first number is [`ABI`]; the second
 /// goes up when something is added after a release. `docs/sdk/schema` keeps the schema of each version.
-pub const VERSION: &str = "1.10";
+pub const VERSION: &str = "1.11";
 
 /// What the server asks of a plugin.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -53,6 +53,9 @@ pub enum Call {
     /// Somebody goes to a Service that is routed by this plugin. Answered with the name of one of its Instances, or null.
     /// Since 1.5.
     Route { name: String, ask: Route },
+    /// Somebody wants to come onto the server. Answered with an [`Admission`]. Only for a plugin whose registration says
+    /// `logins`, and always asked of the same background copy while the server has the same plugins. Since 1.11.
+    Login(Login),
     /// A copy of this plugin in another Instance sent something. Answered with the reply.
     Message { topic: String, from: String, payload: serde_json::Value },
     /// Somebody clicked in a menu of this plugin.
@@ -108,6 +111,9 @@ pub struct Registration {
     /// Nobody in this Instance has any commands but those of this plugin, nor any permission. Since 1.8.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub only_commands: bool,
+    /// This plugin decides who may come onto the server. Since 1.11.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub logins: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

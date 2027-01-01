@@ -14,6 +14,7 @@ Small, complete plugins that only use the public [SDK](../docs/sdk/README.md). R
 | [thebridge](thebridge/src/lib.rs) | A minigame in one plugin of the Network: a queue in memory, arenas out of Templates, zones, deaths that are none, levels and leaderboards |
 | [profiler](profiler/src/lib.rs) | Timings and usage of the server, a command that goes on over several ticks, boss bars |
 | [tpsbar](tpsbar/src/lib.rs) | A boss bar through vanilla commands, remembering what a player chose |
+| [antibot](antibot/src/lib.rs) | Deciding who may come onto the server at the login, a place to check people, a menu that is hard to read for programs |
 | [anticheat](anticheat/src/lib.rs) | Deciding what the server only measures, remembering things about players for a while |
 | [pregen](pregen/src/lib.rs) | Work that goes on for hours and after a restart, operations that overlap, terrain made ahead |
 | [worldedit](worldedit/src/lib.rs) | Large edits, tools in the hand, a table of a hundred commands that complete what is typed |
@@ -37,6 +38,7 @@ ATOMIC_SERVER=../target/release/atomic-server cargo test
 
 - `tests/tests/network.rs` plays through the example Network.
 - `tests/tests/auth.rs` tries to get past the login.
+- `tests/tests/antibot.rs` joins as players and as bots, with and without an attack.
 - `tests/tests/thebridge.rs` plays whole matches of The Bridge, from the lobby and back.
 - `tests/tests/permissions.rs` checks ranks and permissions the way players meet them.
 - `tests/tests/sdk.rs` tries every part of the SDK with the plugin in `tests/probe`.

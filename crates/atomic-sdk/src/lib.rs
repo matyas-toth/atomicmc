@@ -46,9 +46,9 @@ pub mod worlds;
 pub use app::{App, Export, Job};
 pub use atomic_plugin_api as api;
 pub use atomic_plugin_api::{
-    Access, Alignment, Arrived, Billboard, Block, BlockPos, Caller, Click, ClickAction, ClickDo, ClickOn, ClickOrder, CommandResult, Dimension, Entity,
+    Access, Admission, Alignment, Arrived, Billboard, Block, BlockPos, Caller, Click, ClickAction, ClickDo, ClickOn, ClickOrder, CommandResult, Dimension, Entity,
     EquipmentSlot, Error, ErrorCode, GameMode, Generated, Hand, Hologram, Line, LookAt, Npc, Origin, Page, Pose, SavedFigure,
-    InstanceInfo, InstanceName, Item, Level, Load, Moved, NewInstance, Player, PlayerId, PlayerInfo, Position, RankInfo, Registry, Route, Scope, Snapshot,
+    InstanceInfo, InstanceName, Item, Level, Load, Login, Moved, NewInstance, Player, PlayerId, PlayerInfo, Position, RankInfo, Registry, Route, Scope, Snapshot,
     Space, Stats, Target, Text, Timings, TransferError, Usage, World, WorldInfo, WorldSource,
 };
 pub use commands::{Command, CommandContext, Commands, Outcome};
@@ -75,9 +75,9 @@ pub mod prelude {
     pub use crate::arg::Arg as _;
     pub use crate::event::*;
     pub use crate::{
-        Access, App, Area, Before, Billboard, Block, BlockPos, Click, ClickDo, ClickOn, CommandContext, Dimension, DimensionExt, EquipmentSlot,
+        Access, Admission, App, Area, Before, Billboard, Block, BlockPos, Click, ClickDo, ClickOn, CommandContext, Dimension, DimensionExt, EquipmentSlot,
         Error, ErrorCode, FigureClick, FigureExt, Hologram, Line, Npc, Pose, Shown,
-        Export, GameMode, Hand, Item, Job, Load, Menu, MenuClick, NewInstance, OpenMenu, Player, PlayerExt, PlayerId, PlayerInfo, Position,
+        Export, GameMode, Hand, Item, Job, Load, Login, Menu, MenuClick, NewInstance, OpenMenu, Player, PlayerExt, PlayerId, PlayerInfo, Position,
         Result, Route, Scope, Snapshot, Space, Stats, Target, Text, Timings, TransferError, Usage, World, WorldInfo, WorldSource, Zone, arg, edit, holograms, instances, memory, network, npcs, server, spawn,
         storage, wait, worlds,
     };

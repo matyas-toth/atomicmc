@@ -9,7 +9,7 @@ use crate::hypervisor::Hypervisor;
 use crate::messages::{Message, Name, say, shown};
 use crate::tenant::{Control, TenantRuntime};
 use crate::transfers::{Arrival, TransferRequest};
-use atomic_plugin_api::{Moved, TransferError};
+use atomic_plugin_api::{Admission, Login, Moved, Player, PlayerId, TransferError};
 use atomic_protocol::crypto::{mojang_server_hash, Aes128Cfb8Pair};
 use atomic_protocol::ids::*;
 use atomic_protocol::packets::*;
@@ -100,6 +100,8 @@ impl Drop for Phase1Guard {
 
 /// `ReadTimeoutHandler`: how long a client may say nothing before it plays. Keep alives watch it after that.
 const PRE_PLAY_TIMEOUT: Duration = Duration::from_secs(30);
+/// Nobody has this cookie. The game says so, and many bots say nothing.
+const COOKIE: &str = "atomicmc:login";
 /// How long a replaced connection has to say goodbye before it is dropped where it stands.
 const REPLACED_GRACE: Duration = Duration::from_secs(1);
 
@@ -220,8 +222,8 @@ async fn accept_login(
 
 /// Say why somebody cannot come in, and wait until they have hung up. The client has just begun to tell of itself. If the
 /// connection were closed with something unread, it would be reset, and the reason lost with it.
-async fn turn_away(stream: &mut TcpStream, cipher: &mut Option<Aes128Cfb8Pair>, why: &str, comp: Option<usize>) {
-    let packet = build_packet(config_cb::DISCONNECT, comp, |w| w.write_nbt_text(why));
+async fn turn_away(stream: &mut TcpStream, cipher: &mut Option<Aes128Cfb8Pair>, why: &Text, comp: Option<usize>) {
+    let packet = build_packet(config_cb::DISCONNECT, comp, |w| why.write_nbt(w));
     if write_encrypted(stream, cipher, &packet).await.is_err() || stream.shutdown().await.is_err() {
         return;
     }
@@ -239,10 +241,11 @@ async fn wait_for_place(
     cipher: &mut Option<Aes128Cfb8Pair>,
     read_buf: &mut BytesMut,
     hv: &Hypervisor,
+    first: bool,
 ) -> Result<(), Option<&'static str>> {
     /// Far more than a client says before it is asked.
     const MOST_UNREAD: usize = 64 * 1024;
-    let mut place = std::pin::pin!(hv.joins.place(hv.join_limits()));
+    let mut place = std::pin::pin!(hv.joins.place(hv.join_limits(), first));
     loop {
         tokio::select! {
             biased;
@@ -256,23 +259,22 @@ async fn wait_for_place(
     }
 }
 
+/// Whether a client has the data of this version, so that it need not be sent.
+fn knows_packs(payload: &[u8]) -> bool {
+    let mut reader = PacketReader::new(payload);
+    let count = reader.read_varint().unwrap_or(0).clamp(0, 64);
+    let mut part = || reader.read_str(64).unwrap_or_default();
+    (0..count).map(|_| [part(), part(), part()]).any(|pack| pack == ["minecraft", "core", atomic_protocol::MC_VERSION])
+}
+
 async fn send_configuration_assets(
     stream: &mut TcpStream,
     cipher: &mut Option<Aes128Cfb8Pair>,
     hv: &Hypervisor,
     payload: &[u8],
 ) -> std::io::Result<()> {
-    let mut reader = PacketReader::new(payload);
-    let count = reader.read_varint().unwrap_or(0).clamp(0, 64);
-    let mut has_vanilla = false;
-    for _ in 0..count {
-        let ns = reader.read_str(64).unwrap_or_default();
-        let id = reader.read_str(64).unwrap_or_default();
-        let version = reader.read_str(64).unwrap_or_default();
-        has_vanilla |= ns == "minecraft" && id == "core" && version == atomic_protocol::MC_VERSION;
-    }
     let assets = &hv.protocol_assets;
-    let registries = if has_vanilla { &assets.registry_packets_compact } else { &assets.registry_packets_full };
+    let registries = if knows_packs(payload) { &assets.registry_packets_compact } else { &assets.registry_packets_full };
     write_encrypted(stream, cipher, &assets.update_enabled_features).await?;
     for packet in registries {
         write_encrypted(stream, cipher, packet).await?;
@@ -408,6 +410,9 @@ async fn serve_connection(mut stream: TcpStream, hv: Arc<Hypervisor>, session: &
     let mut phase1_guard: Option<Phase1Guard> = None;
     let mut join_hold = None;
     let mut login_complete = false;
+    // What the client says of itself, for plugins that decide who comes in.
+    let mut protocol = 0;
+    let (mut brand, mut language, mut answers_cookies) = (None, None, false);
     let mut configuration_sent = false;
     let mut _managed_session = None;
 
@@ -423,6 +428,7 @@ async fn serve_connection(mut stream: TcpStream, hv: Arc<Hypervisor>, session: &
                         return;
                     };
                     target_host = hs.virtual_host().to_string();
+                    protocol = hs.protocol_version;
                     match hs.next_state {
                         1 => state = ConnState::Status,
                         2 | 3 => state = ConnState::Login,
@@ -619,66 +625,98 @@ async fn serve_connection(mut stream: TcpStream, hv: Arc<Hypervisor>, session: &
                         if !login_complete {
                             return;
                         }
-                        if let Err(why) = wait_for_place(&mut stream, &mut cipher, &mut read_buf, &hv).await {
-                            if let Some(why) = why {
-                                let comp = if compression_enabled { comp_cfg } else { None };
-                                turn_away(&mut stream, &mut cipher, why, comp).await;
-                            }
-                            return;
-                        }
-                        if hv.layout.is_some() {
-                            _managed_session = ManagedSession::claim(&hv, player_uuid, session).await;
-                            if _managed_session.is_none() {
-                                let comp = if compression_enabled { comp_cfg } else { None };
-                                return turn_away(&mut stream, &mut cipher, "Somebody with this name is playing already", comp).await;
-                            }
-                        }
-                        if let Some(layout) = &hv.layout {
-                            layout.permissions.joined(player_uuid, &username);
-                        }
                         state = ConnState::Configuration;
-                        phase1_guard = Some(Phase1Guard::enter(&hv));
-                        let ready = match hv.entry_host(&target_host, player_uuid, &username).await {
-                            Ok(host) => prepare_instance(&hv, host, player_uuid, None).await.ok_or("The server is being changed right now. Try again in a moment"),
-                            Err(_) => Err("There is no place for you right now. Try again in a moment"),
-                        };
-                        let (tenant, hold) = match ready {
-                            Ok(ready) => ready,
-                            Err(why) => {
-                                let comp = if compression_enabled { comp_cfg } else { None };
-                                return turn_away(&mut stream, &mut cipher, why, comp).await;
+                        let comp = if compression_enabled { comp_cfg } else { None };
+                        // Answers come in the order of the questions, so the one about the cookie is there with the other.
+                        if hv.layout.as_ref().is_some_and(|layout| layout.asks_at_the_door()) {
+                            let request = build_packet(config_cb::COOKIE_REQUEST, comp, |w| w.write_str(COOKIE));
+                            if write_encrypted(&mut stream, &mut cipher, &request).await.is_err() {
+                                return;
                             }
-                        };
-                        tenant_opt = Some(tenant);
-                        join_hold = Some(hold);
-
-                        if write_encrypted(&mut stream, &mut cipher, &hv.protocol_assets.known_packs)
-                            .await
-                            .is_err()
-                        {
+                        }
+                        if write_encrypted(&mut stream, &mut cipher, &hv.protocol_assets.known_packs).await.is_err() {
                             return;
                         }
                     }
                     _ => return,
                 },
                 ConnState::Configuration => match pkt_id {
-                    config_sb::CLIENT_INFORMATION => {
-                        let mut r = PacketReader::new(&payload);
-                        if let Some((info, vd)) = read_client_info(&mut r) {
-                            client_info = crate::vanilla::player_sync::ClientInfo { address: client_info.address, ..info };
-                            client_vd = vd.clamp(2, hv.config.max_view_distance);
+                    // By now the client has said everything it says of itself. Until then it costs next to nothing: no
+                    // place in the queue, and no Instance wakes up.
+                    config_sb::SELECT_KNOWN_PACKS if tenant_opt.is_none() => {
+                        let comp = if compression_enabled { comp_cfg } else { None };
+                        let mut admission = Admission::welcome();
+                        if let Some(layout) = hv.layout.as_ref().filter(|layout| layout.asks_at_the_door()) {
+                            let login = Login {
+                                player: Player { id: PlayerId(player_uuid), name: username.clone() },
+                                address: client_info.address.map(|a| a.to_canonical().to_string()),
+                                host: target_host.clone(),
+                                protocol,
+                                proxied: hv.config.velocity.is_some(),
+                                // Ids of names nobody asked Mojang about are made of the name, which is version 3.
+                                verified: cipher.is_some() || (hv.config.velocity.is_some() && player_uuid.get_version_num() == 4),
+                                brand: brand.take(),
+                                language: language.take(),
+                                knows_packs: knows_packs(&payload),
+                                answers_cookies,
+                            };
+                            admission = layout.admit(login).await;
                         }
-                    }
-                    config_sb::SELECT_KNOWN_PACKS => {
+                        if let Some(why) = admission.refuse {
+                            debug!("{username:?} was refused by a plugin: {}", why.plain());
+                            return turn_away(&mut stream, &mut cipher, &crate::plugins::values::text(&why), comp).await;
+                        }
+                        if let Err(why) = wait_for_place(&mut stream, &mut cipher, &mut read_buf, &hv, admission.first).await {
+                            if let Some(why) = why {
+                                turn_away(&mut stream, &mut cipher, &why.into(), comp).await;
+                            }
+                            return;
+                        }
+                        if hv.layout.is_some() {
+                            _managed_session = ManagedSession::claim(&hv, player_uuid, session).await;
+                            if _managed_session.is_none() {
+                                return turn_away(&mut stream, &mut cipher, &"Somebody with this name is playing already".into(), comp).await;
+                            }
+                        }
+                        if let Some(layout) = &hv.layout {
+                            layout.permissions.joined(player_uuid, &username);
+                        }
+                        phase1_guard = Some(Phase1Guard::enter(&hv));
+                        let ready = match hv.entry_host(&target_host, player_uuid, &username, admission.to).await {
+                            Ok(host) => prepare_instance(&hv, host, player_uuid, None).await.ok_or("The server is being changed right now. Try again in a moment"),
+                            Err(_) => Err("There is no place for you right now. Try again in a moment"),
+                        };
+                        let (tenant, hold) = match ready {
+                            Ok(ready) => ready,
+                            Err(why) => return turn_away(&mut stream, &mut cipher, &why.into(), comp).await,
+                        };
+                        tenant_opt = Some(tenant);
+                        join_hold = Some(hold);
                         if send_configuration_assets(&mut stream, &mut cipher, &hv, &payload).await.is_err() {
                             return;
                         }
                         configuration_sent = true;
                     }
+                    config_sb::CLIENT_INFORMATION => {
+                        let mut r = PacketReader::new(&payload);
+                        language = PacketReader::new(&payload).read_str(16).ok();
+                        if let Some((info, vd)) = read_client_info(&mut r) {
+                            client_info = crate::vanilla::player_sync::ClientInfo { address: client_info.address, ..info };
+                            client_vd = vd.clamp(2, hv.config.max_view_distance);
+                        }
+                    }
                     config_sb::FINISH_CONFIGURATION if configuration_sent => {
                         break;
                     }
-                    config_sb::CUSTOM_PAYLOAD | config_sb::KEEP_ALIVE => {}
+                    config_sb::CUSTOM_PAYLOAD => {
+                        let mut r = PacketReader::new(&payload);
+                        if r.read_str(64).is_ok_and(|channel| channel == "minecraft:brand") {
+                            brand = r.read_str(128).ok();
+                        }
+                    }
+                    config_sb::COOKIE_RESPONSE => {
+                        answers_cookies |= PacketReader::new(&payload).read_str(64).is_ok_and(|key| key == COOKIE);
+                    }
                     _ => {}
                 },
             },

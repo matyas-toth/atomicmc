@@ -2,11 +2,11 @@
 
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{HashMap, VecDeque};
 use std::fmt;
 use std::net::IpAddr;
 use std::time::{Duration, Instant};
-use tokio::sync::Semaphore;
+use tokio::sync::oneshot;
 
 /// Clients hang up after 30 seconds without a packet. Who gets a place has to have time left for the way in.
 const LONGEST_QUEUE: Duration = Duration::from_secs(20);
@@ -42,16 +42,19 @@ struct Logins {
     tidied: Option<Instant>,
 }
 
-/// Who came in lately, and who waits to come in.
-pub struct Joins {
-    logins: Mutex<Logins>,
-    places: Semaphore,
+/// Who waits for a place. Nobody does while there are any left.
+#[derive(Default)]
+struct Queue {
+    places: usize,
+    /// Those a plugin let go first, and everybody else.
+    lanes: [VecDeque<oneshot::Sender<()>>; 2],
 }
 
-impl Default for Joins {
-    fn default() -> Self {
-        Self { logins: Mutex::default(), places: Semaphore::new(0) }
-    }
+/// Who came in lately, and who waits to come in.
+#[derive(Default)]
+pub struct Joins {
+    logins: Mutex<Logins>,
+    queue: Mutex<Queue>,
 }
 
 impl Joins {
@@ -77,28 +80,39 @@ impl Joins {
         Err(left.as_millis().div_ceil(1000) as u64)
     }
 
-    /// Waits for a place in one of the next ticks, first come, first served. False if there are too many before.
-    pub(crate) async fn place(&self, limits: Limits) -> bool {
+    /// Waits for a place in one of the next ticks, first come, first served, but behind all those who go `first`. False if
+    /// there are too many before.
+    pub(crate) async fn place(&self, limits: Limits, first: bool) -> bool {
         if limits.max_per_tick == 0 {
             return true;
         }
-        match tokio::time::timeout(LONGEST_QUEUE, self.places.acquire()).await {
-            Ok(Ok(place)) => {
-                place.forget();
-                true
+        let mut turn = {
+            let mut queue = self.queue.lock();
+            if let Some(left) = queue.places.checked_sub(1) {
+                queue.places = left;
+                return true;
             }
-            _ => false,
-        }
+            let (place, turn) = oneshot::channel();
+            queue.lanes[usize::from(!first)].push_back(place);
+            turn
+        };
+        // It may have come just when the time was over.
+        matches!(tokio::time::timeout(LONGEST_QUEUE, &mut turn).await, Ok(Ok(()))) || turn.try_recv().is_ok()
     }
 
     /// The places of the next tick. Those that nobody took do not add up.
     pub(crate) fn tick(&self, limits: Limits) {
         let places = if limits.max_per_tick == 0 { UNLIMITED } else { limits.max_per_tick.into() };
-        let free = self.places.available_permits();
-        if free > places {
-            self.places.forget_permits(free - places);
-        } else {
-            self.places.add_permits(places - free);
+        let mut queue = self.queue.lock();
+        queue.places = places;
+        for lane in 0..queue.lanes.len() {
+            while queue.places > 0 {
+                let Some(next) = queue.lanes[lane].pop_front() else { break };
+                // Whoever gave up takes no place.
+                if next.send(()).is_ok() {
+                    queue.places -= 1;
+                }
+            }
         }
     }
 }
@@ -143,7 +157,7 @@ mod tests {
             .map(|_| {
                 tokio::spawn({
                     let joins = joins.clone();
-                    async move { joins.place(LIMITS).await }
+                    async move { joins.place(LIMITS, false).await }
                 })
             })
             .collect();
@@ -156,19 +170,39 @@ mod tests {
         assert_eq!(came, [2, 4, 6, 7]);
         // Somebody who gave up takes no place.
         joins.tick(LIMITS);
-        assert!(joins.place(LIMITS).await && joins.place(LIMITS).await);
+        assert!(joins.place(LIMITS, false).await && joins.place(LIMITS, false).await);
         waiting.push(tokio::spawn({
             let joins = joins.clone();
-            async move { joins.place(LIMITS).await }
+            async move { joins.place(LIMITS, false).await }
         }));
         tokio::time::sleep(Duration::from_millis(1)).await;
         waiting.pop().unwrap().abort();
         tokio::time::sleep(Duration::from_millis(1)).await;
         joins.tick(LIMITS);
-        assert_eq!(joins.places.available_permits(), 2);
+        assert_eq!(joins.queue.lock().places, 2);
         // Without a limit nobody waits, and too long a queue ends.
-        assert!(joins.place(LIMITS).await && joins.place(LIMITS).await);
-        assert!(joins.place(Limits { max_per_tick: 0, ..LIMITS }).await);
-        assert!(!joins.place(LIMITS).await);
+        assert!(joins.place(LIMITS, false).await && joins.place(LIMITS, false).await);
+        assert!(joins.place(Limits { max_per_tick: 0, ..LIMITS }, false).await);
+        assert!(!joins.place(LIMITS, false).await);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn some_go_before_all_others() {
+        let joins = std::sync::Arc::new(Joins::default());
+        let order = std::sync::Arc::new(Mutex::new(Vec::new()));
+        for (name, first) in [("a", false), ("b", false), ("c", true), ("d", false), ("e", true)] {
+            let (joins, order) = (joins.clone(), order.clone());
+            tokio::spawn(async move {
+                if joins.place(Limits { max_per_tick: 1, ..LIMITS }, first).await {
+                    order.lock().push(name);
+                }
+            });
+            tokio::time::sleep(Duration::from_millis(1)).await;
+        }
+        for _ in 0..5 {
+            joins.tick(Limits { max_per_tick: 1, ..LIMITS });
+            tokio::time::sleep(Duration::from_millis(1)).await;
+        }
+        assert_eq!(*order.lock(), ["c", "e", "a", "b", "d"]);
     }
 }
