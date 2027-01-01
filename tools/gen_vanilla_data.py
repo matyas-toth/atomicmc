@@ -424,7 +424,6 @@ def main():
     # =========================================================================
     state_to_block = [0] * num_states
     state_flags = [0] * num_states
-    state_lum = [0] * num_states
     state_waterlog = [0x7FFF] * num_states
     state_next_age = [0xFFFF] * num_states
 
@@ -698,22 +697,6 @@ def main():
             if (raw_sf & (1 << 8)) != 0 and not (sf & (BF_AIR | BF_FLUID | BF_PORTAL)):
                 sf |= BF_REDSTONE_CONDUCTOR
             state_flags[sid] = sf
-            lum = int(st.get("luminance", 0)) & 0x0F
-            op = st.get("opacity", None)
-            if name == "tinted_glass":
-                op = 15
-            elif name == "bubble_column":
-                op = 1
-            elif op is None:
-                if name in ("water", "ice", "frosted_ice", "cobweb") or name.endswith("_leaves"):
-                    op = 1
-                elif (raw_sf & (1 << 8)) != 0:
-                    op = 15
-                else:
-                    op = 0
-            op = int(op) & 0x0F
-            # Pack (opacity << 4) | luminance into 1 byte -> 0 extra RAM!
-            state_lum[sid] = (op << 4) | lum
 
         block_defs.append((
             bid, name, def_st, min_st, max_st, iid, hardness, blast, slip,
@@ -724,8 +707,7 @@ def main():
         f.write(struct.pack(f"<{num_states}H", *state_to_block))
     with open(os.path.join(OUT_DIR, "state_flags.bin"), "wb") as f:
         f.write(struct.pack(f"<{num_states}H", *state_flags))
-    with open(os.path.join(OUT_DIR, "state_lum.bin"), "wb") as f:
-        f.write(bytes(state_lum))
+    # state_lum.bin comes from the game itself: tools/dumpers/DumpLight.java
     with open(os.path.join(OUT_DIR, "state_waterlog.bin"), "wb") as f:
         f.write(struct.pack(f"<{num_states}H", *state_waterlog))
     with open(os.path.join(OUT_DIR, "state_next_age.bin"), "wb") as f:
