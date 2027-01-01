@@ -163,10 +163,10 @@ class WorldsTest(layout.ServerTest):
 
         # Until the World rests: the save after the one that comes next leaves it out.
         admin.drain(21)
-        old = path.read_text(encoding="utf-8")
         change(9, 3)
         deadline = time.monotonic() + 25
-        while path.read_text(encoding="utf-8") == old and time.monotonic() < deadline:
+        # A save can fall between two of the changes, so this waits for the last one.
+        while "t9" not in path.read_text(encoding="utf-8") and time.monotonic() < deadline:
             admin.drain(0.5)
         admin.drain(0.5)
         # Nothing is saved any more when the process is just gone.
