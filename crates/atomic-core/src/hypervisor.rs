@@ -576,6 +576,12 @@ impl Hypervisor {
         Ok(total)
     }
 
+    /// Whether the name of a player is still taken. That is so until their connection has saved them, a moment after they
+    /// are out of the world.
+    pub fn has_session(&self, player: uuid::Uuid) -> bool {
+        self.managed_sessions.lock().contains_key(&player)
+    }
+
     /// Execute ONE global 20 TPS tick across ONLY currently active (Hot) tenants!
     /// Frozen tenants cost literally 0 CPU cycles.
     pub fn tick_all_active(&self) {
