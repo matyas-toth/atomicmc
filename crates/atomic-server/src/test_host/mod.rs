@@ -271,8 +271,19 @@ impl Server {
     fn tick(&self, count: u32) {
         for _ in 0..count {
             self.hv.tick_all_active();
+            self.wait_for_terrain();
         }
         self.clients.values().for_each(Client::sync);
+    }
+
+    /// A tick takes no time here, so land that is read or generated next to the game would come many ticks later than it
+    /// does for players, and is empty until then.
+    fn wait_for_terrain(&self) {
+        let until = Instant::now() + Duration::from_secs(20);
+        let waits = |t: &TenantRuntime| t.inner.lock().worlds.all().any(|w| w.source.asked_for() > 0);
+        while self.hv.active_tenants.iter().any(|t| waits(t.value())) && Instant::now() < until {
+            std::thread::sleep(Duration::from_micros(200));
+        }
     }
 
     /// Jobs under way, with their Instance.
