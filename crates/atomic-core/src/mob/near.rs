@@ -24,10 +24,12 @@ pub struct Near {
     dims: Vec<Dimension>,
     /// Mobs with higher ids came during this tick, and are looked at one by one.
     last: i32,
-    /// Half of the width of the widest mob.
+    /// Half of the width of the widest mob in `cells`.
     reach: f64,
     /// Which kinds there are.
     kinds: Vec<u16>,
+    /// The same by id, which is faster to ask with many mobs.
+    known: [bool; 256],
     /// Dimension and position of every player when the tick began.
     players: Vec<(Dimension, f64, f64)>,
 }
@@ -46,7 +48,7 @@ impl Near {
             }
         }
         let last = g.mobs.last().map_or(0, |m| m.entity_id);
-        let mut near = Near { cells: FxHashMap::default(), at: FxHashMap::default(), dims, last, reach: 0.0, kinds: Vec::new(), players };
+        let mut near = Near { cells: FxHashMap::default(), at: FxHashMap::default(), dims, last, reach: 0.0, kinds: Vec::new(), known: [false; 256], players };
         g.mobs.iter().for_each(|m| near.put(m));
         near
     }
@@ -56,13 +58,20 @@ impl Near {
         if m.entity_id > self.last {
             return;
         }
-        if !self.kinds.contains(&m.entity_type_id) {
-            self.kinds.push(m.entity_type_id);
+        match self.known.get_mut(m.entity_type_id as usize) {
+            Some(true) => {}
+            Some(known) => {
+                *known = true;
+                self.kinds.push(m.entity_type_id);
+            }
+            None if self.kinds.contains(&m.entity_type_id) => {}
+            None => self.kinds.push(m.entity_type_id),
         }
-        self.reach = self.reach.max(dims(m).0 / 2.0);
+        // Their size is only asked after this, which takes longer than all else.
         if !self.dims.contains(&m.dimension) && !self.at.contains_key(&m.entity_id) {
             return;
         }
+        self.reach = self.reach.max(dims(m).0 / 2.0);
         let (id, to) = (m.entity_id, (m.dimension, cell(m.x), cell(m.z)));
         let from = self.at.insert(id, to);
         if from == Some(to) {
@@ -75,13 +84,18 @@ impl Near {
     }
 
     /// Places in `g.mobs`, in order, of all that may touch `b`.
-    fn touching(&self, g: &TenantInner, dim: Dimension, b: &Aabb) -> Vec<usize> {
+    fn touching(&self, g: &TenantInner, dim: Dimension, b: &Aabb, small: bool) -> Vec<usize> {
         let by = self.reach + SLACK;
+        let (xs, zs) = (cell(b.min[0] - by)..=cell(b.max[0] + by), cell(b.min[2] - by)..=cell(b.max[2] + by));
         let mut ids = Vec::new();
-        for x in cell(b.min[0] - by)..=cell(b.max[0] + by) {
-            for z in cell(b.min[2] - by)..=cell(b.max[2] + by) {
-                ids.extend(self.cells.get(&(dim, x, z)).into_iter().flatten());
+        if small {
+            for x in xs {
+                for z in zs.clone() {
+                    ids.extend(self.cells.get(&(dim, x, z)).into_iter().flatten());
+                }
             }
+        } else {
+            ids.extend(self.at.iter().filter(|(_, c)| c.0 == dim && xs.contains(&c.1) && zs.contains(&c.2)).map(|(id, _)| *id));
         }
         ids.sort_unstable();
         let mut places: Vec<usize> = ids.into_iter().filter_map(|id| index_of(g, id)).collect();
@@ -91,11 +105,12 @@ impl Near {
 }
 
 /// Places in `g.mobs`, in order, of all that may touch `b`. All of them outside of
-/// [`crate::tenant::TenantRuntime::tick_mobs`], and for boxes that cover much of the world.
+/// [`crate::tenant::TenantRuntime::tick_mobs`], and for boxes that cover much of the world, unless most mobs are in
+/// dimensions nobody is in.
 pub fn touching(g: &TenantInner, dim: Dimension, b: &Aabb) -> Vec<usize> {
     let small = (b.max[0] - b.min[0]) * (b.max[2] - b.min[2]) <= 24.0 * 24.0;
     match &g.near {
-        Some(near) if small && near.dims.contains(&dim) => near.touching(g, dim, b),
+        Some(near) if (small || near.at.len() * 4 < g.mobs.len()) && near.dims.contains(&dim) => near.touching(g, dim, b, small),
         _ => (0..g.mobs.len()).collect(),
     }
 }

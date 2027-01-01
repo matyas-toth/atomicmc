@@ -3165,7 +3165,9 @@ impl TenantRuntime {
             // 5a. Boats and minecarts (AbstractBoat.tick / OldMinecartBehavior)
             if !guard.vehicles.is_empty() {
                 let mut veh_detectors: Vec<(Dimension, BlockPos)> = Vec::new();
-                let ids: Vec<i32> = guard.vehicles.iter().map(|v| v.entity_id).collect();
+                // Most are in Worlds nobody is in, or far away: those are not even looked up.
+                let awake = |v: &&VehicleEntity| guard.world_for(v.dimension).is_none_or(|w| w.awake(v.x, v.z));
+                let ids: Vec<i32> = guard.vehicles.iter().filter(awake).map(|v| v.entity_id).collect();
                 for id in ids {
                     let Some(vi) = guard.vehicles.iter().position(|v| v.entity_id == id) else { continue };
                     let vdim = guard.vehicles[vi].dimension;

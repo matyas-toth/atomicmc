@@ -184,9 +184,13 @@ impl TenantInner {
 
     /// Build transient views of every entity in this tenant (all dimensions).
     pub fn entity_views(&self) -> Vec<EntityView> {
-        let mut out = Vec::with_capacity(
-            self.players.len() + self.mobs.len() + self.dropped_items.len() + self.vehicles.len(),
-        );
+        self.entity_views_of(|_, _, _| true)
+    }
+
+    /// The same for all players, and what else is `wanted` by id, dimension and position. A view takes far longer to
+    /// make than to refuse, and other Worlds can have thousands of entities.
+    fn entity_views_of(&self, mut wanted: impl FnMut(i32, Dimension, [f64; 2]) -> bool) -> Vec<EntityView> {
+        let mut out = Vec::new();
         let mut pids: Vec<i32> = self.players.keys().copied().collect();
         pids.sort_unstable();
         for eid in pids {
@@ -212,6 +216,9 @@ impl TenantInner {
         }
         let fancy = |n: &str| n.starts_with(['{', '[']);
         for m in &self.mobs {
+            if !wanted(m.entity_id, m.dimension, [m.x, m.z]) {
+                continue;
+            }
             let def = m.def();
             out.push(EntityView {
                 kind: EntityKind::Mob,
@@ -233,6 +240,9 @@ impl TenantInner {
             });
         }
         for v in &self.vehicles {
+            if !wanted(v.entity_id, v.dimension, [v.x, v.z]) {
+                continue;
+            }
             let tn = atomic_data::entity_def(v.entity_type_id).map(|d| d.name).unwrap_or(match v.kind {
                 VehicleKind::Boat => "oak_boat",
                 VehicleKind::Minecart => "minecart",
@@ -261,6 +271,9 @@ impl TenantInner {
             });
         }
         for it in &self.dropped_items {
+            if !wanted(it.entity_id, it.dimension, [it.x, it.z]) {
+                continue;
+            }
             out.push(EntityView {
                 kind: EntityKind::Item,
                 eid: it.entity_id,
@@ -281,6 +294,9 @@ impl TenantInner {
             });
         }
         for t in &self.primed_tnts {
+            if !wanted(t.entity_id, t.dimension, [t.x, t.z]) {
+                continue;
+            }
             out.push(EntityView {
                 affix: None,
                 styled: None,
@@ -301,6 +317,9 @@ impl TenantInner {
             });
         }
         for f in &self.falling_blocks {
+            if !wanted(f.entity_id, f.dimension, [f.x, f.z]) {
+                continue;
+            }
             out.push(EntityView {
                 kind: EntityKind::FallingBlock,
                 eid: f.entity_id,
@@ -321,6 +340,9 @@ impl TenantInner {
             });
         }
         for o in &self.xp_orbs {
+            if !wanted(o.entity_id, o.dimension, [o.x, o.z]) {
+                continue;
+            }
             out.push(EntityView {
                 affix: None,
                 styled: None,
@@ -341,6 +363,9 @@ impl TenantInner {
             });
         }
         for a in &self.arrows {
+            if !wanted(a.entity_id, a.dimension, [a.x, a.z]) {
+                continue;
+            }
             let tn = a.type_name();
             let (w, h) = entity_dims(tn);
             out.push(EntityView {
@@ -363,6 +388,9 @@ impl TenantInner {
             });
         }
         for ge in &self.generic_entities {
+            if !wanted(ge.entity_id, ge.dimension, [ge.x, ge.z]) {
+                continue;
+            }
             let tn = atomic_data::entity_def(ge.entity_type_id).map(|d| d.name).unwrap_or("marker");
             let (w, h) = entity_dims(tn);
             out.push(EntityView {
@@ -810,24 +838,25 @@ impl Selector {
     }
 
     fn find(&self, g: &TenantInner, src: &Source, nbt_ok: &dyn Fn(&EntityView, &str) -> bool, rng_seed: u64) -> Vec<EntityView> {
-        let views = g.entity_views();
         if let Some(n) = &self.player_name {
-            return views
+            return g
+                .entity_views_of(|_, _, _| false)
                 .into_iter()
                 .filter(|e| e.kind == EntityKind::Player && e.name.as_deref() == Some(n.as_str()))
                 .collect();
         }
         // What is in land that is not loaded is not found, whatever its dimension.
         let mut known: FxHashMap<(Dimension, ChunkPos), bool> = FxHashMap::default();
-        let mut here = |e: &EntityView| {
-            e.kind == EntityKind::Player || Some(e.eid) == src.entity || {
-                let c = ChunkPos::from_block(e.pos.0.floor() as i32, e.pos.2.floor() as i32);
-                *known.entry((e.dim, c)).or_insert_with(|| g.entities_loaded(e.dim, c))
+        let mut here = |eid: i32, dim: Dimension, at: [f64; 2]| {
+            Some(eid) == src.entity || {
+                let c = ChunkPos::from_block(at[0].floor() as i32, at[1].floor() as i32);
+                *known.entry((dim, c)).or_insert_with(|| g.entities_loaded(dim, c))
             }
         };
         if let Some(u) = self.uuid {
-            return views.into_iter().filter(|e| e.uuid == u && here(e)).take(1).collect();
+            return g.entity_views_of(here).into_iter().filter(|e| e.uuid == u).take(1).collect();
         }
+        let views = g.entity_views_of(|eid, dim, at| !self.players_only && (!self.world_limited || dim == src.dim) && here(eid, dim, at));
         let pos = (self.x.unwrap_or(src.pos.0), self.y.unwrap_or(src.pos.1), self.z.unwrap_or(src.pos.2));
         let aabb = self.aabb(pos);
         let pred = |e: &EntityView| -> bool {
@@ -922,7 +951,7 @@ impl Selector {
                 .filter(|e| Some(e.eid) == src.entity && pred(e))
                 .collect();
         }
-        let mut list: Vec<EntityView> = views.into_iter().filter(|e| pred(e) && here(e)).collect();
+        let mut list: Vec<EntityView> = views.into_iter().filter(pred).collect();
         match self.order {
             Order::Arbitrary => {}
             Order::Nearest => list.sort_by(|a, b| a.dist_sqr(pos).total_cmp(&b.dist_sqr(pos))),

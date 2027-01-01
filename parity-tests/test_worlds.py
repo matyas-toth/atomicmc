@@ -403,6 +403,35 @@ class WorldsTest(layout.ServerTest):
             c.drain(.5)
             self.assertEqual({k: n for k, n in seen(c).items() if n and k != "minecraft:item"}, {})
 
+    def test_worlds_rest_while_nobody_is_in_them(self):
+        """Except for what is kept loaded. Whatever rested goes on once somebody comes."""
+        admin = self.begin()
+        furnace = 'setblock 4 -60 3 furnace{Items:[{Slot:0b,id:"minecraft:beef",count:64},{Slot:1b,id:"minecraft:coal",count:9}]}'
+        for name in ("rests", "works"):
+            self.make(f"world create {name} flat", name)
+        self.go(admin, "works")
+        self.command(admin, "forceload add 0 0", "commands.forceload.added.single")
+        for name in ("works", "rests"):
+            self.go(admin, name)
+            self.command(admin, furnace, "commands.setblock.success")
+            self.command(admin, "setblock 6 -60 3 chest", "commands.setblock.success")
+            self.command(admin, 'setblock 6 -59 3 hopper{Items:[{Slot:0b,id:"minecraft:apple",count:64}]}', "commands.setblock.success")
+        self.go(admin, "survival")
+        self.stop()
+        self.start()
+        admin = self.connect()
+        cooked = "if items block 4 -60 3 container.2 cooked_beef"
+        moved = "if items block 6 -60 3 container.0 apple[count=64]"
+        admin.drain(26)
+        self.command(admin, f"execute in atomicmc:works {moved}", "commands.execute.conditional.pass")
+        self.command(admin, f"execute in atomicmc:works {cooked}", "commands.execute.conditional.pass")
+        self.go(admin, "rests")
+        self.command(admin, f"execute {cooked}", "commands.execute.conditional.fail")
+        self.command(admin, f"execute {moved}", "commands.execute.conditional.fail")
+        admin.drain(26)
+        self.command(admin, f"execute {cooked}", "commands.execute.conditional.pass")
+        self.command(admin, f"execute {moved}", "commands.execute.conditional.pass")
+
     def test_damage_rules_are_those_of_the_world(self):
         admin = self.begin()
         self.make("world create farms flat", "farms")

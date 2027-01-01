@@ -983,6 +983,12 @@ impl TenantWorld {
         })
     }
 
+    /// Whether nothing ticks here: nobody is in this world, and nothing else keeps any of it loaded.
+    #[inline]
+    pub fn is_idle(&self) -> bool {
+        self.ticking.is_empty() && self.running.is_empty()
+    }
+
     /// Whether whatever is at this place can tick. Asks for the chunk if it is missing and somebody is near: a world
     /// has things in thousands of chunks, and the players would wait until all of them are there.
     #[inline]
