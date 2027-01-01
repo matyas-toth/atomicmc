@@ -15,7 +15,7 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, BufReader, Write as _};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, Sender, SyncSender, TrySendError, channel, sync_channel};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tracing::field::{Field, Visit};
@@ -150,6 +150,8 @@ enum Message {
 
 enum Shown {
     Line(String),
+    /// The console begins to wait for input.
+    Prompt,
     Flush(SyncSender<()>),
 }
 
@@ -160,6 +162,8 @@ struct Log {
 
 static LOG: OnceLock<Log> = OnceLock::new();
 static MISSED: AtomicU64 = AtomicU64::new(0);
+/// The console waits for input in a terminal.
+static WAITING: AtomicBool = AtomicBool::new(false);
 
 impl Log {
     fn write(&self, level: Level, target: &str, text: &dyn fmt::Display, instance: Option<String>) -> String {
@@ -233,7 +237,7 @@ pub fn start(dir: &Path, settings: Settings, instances: bool) -> io::Result<Guar
             }
         }),
     )?;
-    spawn("log-terminal", Box::new(move || show(&shown)))?;
+    spawn("log-terminal", Box::new(move || show(&shown, io::stdout(), &WAITING)))?;
     let _ = LOG.set(Log { files, terminal });
     let before = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |panic| {
@@ -252,22 +256,41 @@ pub fn start(dir: &Path, settings: Settings, instances: bool) -> io::Result<Guar
     Ok(Guard)
 }
 
-fn show(lines: &Receiver<Shown>) {
-    let mut out = io::stdout();
-    for line in lines {
-        match line {
-            Shown::Line(line) => {
-                let _ = out.write_all(line.as_bytes());
-                let missed = MISSED.swap(0, Ordering::Relaxed);
-                if missed != 0 {
-                    let _ =
-                        writeln!(out, "... {missed} lines are only in the log file, because the terminal was too slow");
+/// Shows the lines, and the `> ` after them while the console waits for input.
+fn show(lines: &Receiver<Shown>, mut out: impl io::Write, waiting: &AtomicBool) {
+    // The `> ` is the last thing in the terminal.
+    let mut prompted = false;
+    while let Ok(next) = lines.recv() {
+        let mut next = Some(next);
+        while let Some(shown) = next {
+            match shown {
+                Shown::Line(line) => {
+                    if std::mem::take(&mut prompted) {
+                        // The line goes over the `> `, which comes again below it.
+                        let _ = out.write_all(b"\r");
+                    }
+                    let _ = out.write_all(line.as_bytes());
+                    let missed = MISSED.swap(0, Ordering::Relaxed);
+                    if missed != 0 {
+                        let _ = writeln!(
+                            out,
+                            "... {missed} lines are only in the log file, because the terminal was too slow"
+                        );
+                    }
+                }
+                // Enter has ended the line with the former one.
+                Shown::Prompt => prompted = false,
+                Shown::Flush(done) => {
+                    let _ = out.flush();
+                    let _ = done.send(());
                 }
             }
-            Shown::Flush(done) => {
-                let _ = out.flush();
-                let _ = done.send(());
-            }
+            next = lines.try_recv().ok();
+        }
+        if !prompted && waiting.load(Ordering::Relaxed) {
+            let _ = out.write_all(b"> ");
+            let _ = out.flush();
+            prompted = true;
         }
     }
 }
@@ -290,6 +313,20 @@ pub fn only_in_file(level: Level, target: &str, text: &str) {
     if let Some(log) = LOG.get() {
         log.write(level, target, &text, None);
     }
+}
+
+/// The console waits for input, so the terminal shows `> ` below the last line. The log files never have it.
+pub fn prompt() {
+    WAITING.store(true, Ordering::Relaxed);
+    if let Some(log) = LOG.get() {
+        // When the terminal is too slow for this, the `> ` comes after the lines that wait already.
+        let _ = log.terminal.try_send(Shown::Prompt);
+    }
+}
+
+/// The console does not wait for input any more.
+pub fn no_prompt() {
+    WAITING.store(false, Ordering::Relaxed);
 }
 
 /// An answer of the console. The terminal shows it as it is.
@@ -601,6 +638,52 @@ mod tests {
     use std::io::Read;
 
     const TODAY: u64 = 20_816;
+
+    /// What the terminal shows for these, when all of them are there at once.
+    fn shown(waiting: bool, all: Vec<Shown>) -> String {
+        let (to, lines) = channel();
+        all.into_iter().for_each(|one| to.send(one).unwrap());
+        drop(to);
+        let mut out = Vec::new();
+        show(&lines, &mut out, &AtomicBool::new(waiting));
+        String::from_utf8(out).unwrap()
+    }
+
+    #[test]
+    fn the_prompt_comes_once_after_the_last_line() {
+        let line = |text: &str| Shown::Line(format!("{text}\n"));
+        assert_eq!(shown(true, vec![line("a"), Shown::Prompt, line("b")]), "a\nb\n> ");
+        assert_eq!(shown(false, vec![line("a"), line("b")]), "a\nb\n");
+    }
+
+    #[test]
+    fn a_line_goes_over_the_prompt_and_the_prompt_comes_again() {
+        /// Everything written, one message for each time the terminal is flushed.
+        struct Out(Vec<u8>, Sender<String>);
+        impl io::Write for Out {
+            fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+                self.0.extend(bytes);
+                Ok(bytes.len())
+            }
+            fn flush(&mut self) -> io::Result<()> {
+                let _ = self.1.send(String::from_utf8(std::mem::take(&mut self.0)).unwrap());
+                Ok(())
+            }
+        }
+        let (to, lines) = channel();
+        let (out, written) = channel();
+        let shows = std::thread::spawn(move || show(&lines, Out(Vec::new(), out), &AtomicBool::new(true)));
+        let next = || written.recv_timeout(Duration::from_secs(10)).unwrap();
+        to.send(Shown::Prompt).unwrap();
+        assert_eq!(next(), "> ");
+        to.send(Shown::Line("Bob joined the game\n".into())).unwrap();
+        assert_eq!(next(), "\rBob joined the game\n> ");
+        // Enter without a command.
+        to.send(Shown::Prompt).unwrap();
+        assert_eq!(next(), "> ");
+        drop(to);
+        shows.join().unwrap();
+    }
 
     struct Folder(PathBuf);
 
