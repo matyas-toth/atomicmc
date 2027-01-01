@@ -6,11 +6,40 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::time::{Duration, Instant};
 
 const PATIENCE: Duration = Duration::from_secs(60);
+const SIZE: PtySize = PtySize { rows: 50, cols: 200, pixel_width: 0, pixel_height: 0 };
+
+/// What somebody in front of the terminal sees. How it gets there is up to the terminal: Windows only sends what is
+/// different, and may move the cursor over a space instead of sending one.
+struct Screen(vt100::Parser);
+
+impl Screen {
+    fn new() -> Self {
+        let [rows, cols] = [SIZE.rows, SIZE.cols].map(|n| n.try_into().unwrap());
+        Self(vt100::Parser::new(rows, cols, 0))
+    }
+
+    fn lines(&self) -> Vec<String> {
+        let mut lines: Vec<String> = self.0.screen().rows(0, SIZE.cols).map(|l| l.trim_end().into()).collect();
+        lines.truncate(lines.iter().rposition(|l| !l.is_empty()).map_or(0, |last| last + 1));
+        lines
+    }
+
+    /// Whether this is what has been typed so far, below everything else.
+    fn typed(&self, line: &str) -> bool {
+        self.lines().last().is_some_and(|last| last == format!("> {line}").trim_end())
+    }
+
+    fn count(&self, text: &str) -> usize {
+        self.lines().iter().filter(|l| l.contains(text)).count()
+    }
+}
 
 struct Console {
     keys: Box<dyn Write + Send>,
     shown: Receiver<Vec<u8>>,
-    text: String,
+    screen: Screen,
+    /// The end of what came last, as a question of the terminal can arrive in two parts.
+    rest: Vec<u8>,
     server: Box<dyn portable_pty::Child + Send + Sync>,
     _terminal: Box<dyn portable_pty::MasterPty + Send>,
     root: std::path::PathBuf,
@@ -19,7 +48,7 @@ struct Console {
 impl Console {
     fn open() -> Self {
         let root = std::env::temp_dir().join(format!("atomic-console-{}", uuid::Uuid::new_v4()));
-        let pty = native_pty_system().openpty(PtySize { rows: 50, cols: 200, ..PtySize::default() }).unwrap();
+        let pty = native_pty_system().openpty(SIZE).unwrap();
         let mut command = CommandBuilder::new(env!("CARGO_BIN_EXE_atomic-server"));
         command.env("TERM", "xterm");
         command.arg("--root");
@@ -38,7 +67,7 @@ impl Console {
             }
         });
         let keys = pty.master.take_writer().unwrap();
-        Self { keys, shown, text: String::new(), server, _terminal: pty.master, root }
+        Self { keys, shown, screen: Screen::new(), rest: Vec::new(), server, _terminal: pty.master, root }
     }
 
     fn press(&mut self, keys: &str) {
@@ -46,26 +75,32 @@ impl Console {
         self.keys.flush().unwrap();
     }
 
-    /// Wait until the terminal shows this, and forget everything up to there.
-    fn until(&mut self, wanted: &str) {
+    /// Wait until the screen looks like this.
+    #[track_caller]
+    fn until(&mut self, what: &str, done: impl Fn(&Screen) -> bool) {
+        const WHERE: &[u8] = b"\x1b[6n";
         let end = Instant::now() + PATIENCE;
-        loop {
-            if let Some(at) = self.text.find(wanted) {
-                self.text.drain(..at + wanted.len());
-                return;
-            }
+        while !done(&self.screen) {
             match self.shown.recv_timeout(end.saturating_duration_since(Instant::now())) {
-                Ok(bytes) => self.text += &String::from_utf8_lossy(&bytes),
+                Ok(bytes) => {
+                    self.screen.0.process(&bytes);
+                    self.rest.extend(bytes);
+                }
                 Err(RecvTimeoutError::Timeout | RecvTimeoutError::Disconnected) => {
-                    panic!("the terminal never showed {wanted:?}, but {:?}", self.text)
+                    panic!("the terminal never showed {what}, but {:#?}", self.screen.lines())
                 }
             }
             // Windows asks the terminal where the cursor is, and waits for the answer.
-            if let Some(at) = self.text.find("\u{1b}[6n") {
-                self.text.drain(at..at + 4);
+            if self.rest.windows(WHERE.len()).any(|w| w == WHERE) {
+                self.rest.clear();
                 self.press("\u{1b}[1;1R");
             }
+            self.rest.drain(..self.rest.len().saturating_sub(WHERE.len() - 1));
         }
+    }
+
+    fn until_typed(&mut self, line: &str) {
+        self.until(&format!("{line:?} after the prompt"), |s| s.typed(line));
     }
 
     fn ended(&mut self) -> ExitStatus {
@@ -89,31 +124,39 @@ impl Drop for Console {
 }
 
 #[test]
+fn a_space_can_be_a_move_of_the_cursor() {
+    let mut screen = Screen::new();
+    // What Windows has sent for the prompt.
+    screen.0.process(b"Ready\r\n>\x1b[K\x1b[1C");
+    assert!(screen.typed("") && !screen.typed("list"));
+    screen.0.process(b"lit\x1b[1Dst");
+    assert!(screen.typed("list"));
+}
+
+#[test]
 fn keys_arrive_and_stop_stops() {
     let mut console = Console::open();
-    console.until("> ");
+    console.until_typed("");
     // Typed, mended with the arrows, and sent.
     console.press("lit\u{1b}[Ds");
-    console.until("list");
+    console.until_typed("list");
     console.press("\r");
-    console.until("Nobody is online");
-    console.until("> ");
+    console.until("the answer", |s| s.count("Nobody is online") == 1 && s.typed(""));
     // The same once more from the history.
     console.press("\u{1b}[A\r");
-    console.until("Nobody is online");
-    console.until("> ");
+    console.until("the second answer", |s| s.count("Nobody is online") == 2 && s.typed(""));
     console.press("stop\r");
-    console.until("Saved the game");
+    console.until("that it was saved", |s| s.count("Saved the game") != 0);
     assert!(console.ended().success());
 }
 
 #[test]
 fn ctrl_c_stops_while_something_is_typed() {
     let mut console = Console::open();
-    console.until("> ");
+    console.until_typed("");
     console.press("half");
-    console.until("half");
+    console.until_typed("half");
     console.press("\u{3}");
-    console.until("Shutdown complete");
+    console.until("that it stopped", |s| s.count("Shutdown complete") != 0);
     assert!(console.ended().success());
 }
