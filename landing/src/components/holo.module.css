@@ -1,0 +1,27 @@
+.line {
+  display: inline-block;
+  font-family: var(--pixel);
+  white-space: nowrap;
+  text-shadow: var(--drop, 0.07em 0.07em) 0 rgb(20 5 40 / 0.75);
+}
+
+.gradient > span {
+  color: color-mix(in oklch, #ff6d5a, #ffe08a calc(var(--p) * 100%));
+}
+
+.wave > span {
+  color: #ffffff;
+  animation: wave 2.4s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.09s);
+}
+
+@keyframes wave {
+  0%,
+  50%,
+  100% {
+    color: #ffffff;
+  }
+  25% {
+    color: #ffa83d;
+  }
+}
