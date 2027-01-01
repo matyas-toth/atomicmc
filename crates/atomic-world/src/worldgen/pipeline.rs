@@ -48,8 +48,6 @@ pub struct Generator {
     corner_biomes: Mutex<FxHashMap<(i32, i32), u8>>,
     terrain_cache: Shared<Arc<Carved>>,
     reference_cache: Shared<Arc<References>>,
-    /// Decorations that ignore every other chunk's.
-    first_cache: Shared<Arc<Decoration>>,
     decoration_cache: Shared<Arc<Decoration>>,
     /// Decorated chunks waiting for their neighbours to settle.
     raw_cache: Shared<Arc<Raw>>,
@@ -67,9 +65,8 @@ pub struct Generator {
 /// The chunks whose steps others need, see [`Generator::needs`].
 struct Needs {
     carved: Vec<(i32, i32)>,
-    first: Vec<(i32, i32)>,
     /// In the order they decorate.
-    full: Vec<(i32, i32)>,
+    decorated: Vec<(i32, i32)>,
     raws: Vec<(i32, i32)>,
     settled: Vec<(i32, i32)>,
 }
@@ -77,8 +74,7 @@ struct Needs {
 #[derive(Clone, Copy)]
 enum Kind {
     Carved,
-    First,
-    Full,
+    Decoration,
     Raw,
     Settled,
 }
@@ -87,7 +83,7 @@ enum Kind {
 /// neighbours: every step is made once.
 pub struct Plan {
     /// What is not known to be there, the steps that others need first.
-    left: [(Kind, Vec<(i32, i32)>); 5],
+    left: [(Kind, Vec<(i32, i32)>); 4],
 }
 
 /// What [`Generator::advance`] did.
@@ -108,8 +104,6 @@ struct Decorated {
     post_process: Vec<BlockPos>,
     fluid_ticks: Vec<(BlockPos, u16)>,
     block_ticks: Vec<(BlockPos, u16, u32)>,
-    /// `None` if every decoration here saw the others as they are.
-    loose_vines: Option<Vec<BlockPos>>,
 }
 
 /// Chunks up to `r` away, x major.
@@ -166,13 +160,20 @@ const DECORATION_CACHE: usize = 1024;
 /// (`[z][x]`): its search iteration for the inner nine, then as their neighbours get ready.
 const LOAD_ORDER: [[i32; 5]; 5] =
     [[21, 10, 16, 11, 22], [12, 8, 2, 9, 20], [17, 4, 0, 3, 19], [18, 6, 1, 5, 15], [23, 13, 7, 14, 24]];
-/// Chunks around the origin decorated exactly in order.
-const EXACT_RADIUS: i64 = 8;
+/// Chunks around the origin decorate from the inside out.
+const ORIGIN_RADIUS: i64 = 8;
+/// Farther out, the turn of a chunk in each 2x2 chunks (`[x & 1][z & 1]`). Chunks with the same turn are two apart and
+/// do not see each other, so nobody needs a chain of more than four, and all players get the same world.
+const TURNS: [[i64; 2]; 2] = [[1, 2], [0, 3]];
 
 /// Squared distance of a chunk from the origin. From 46,341 chunks on it does not fit into an i32.
 fn from_origin2(c: (i32, i32)) -> i64 {
     let (x, z) = (c.0 as i64, c.1 as i64);
     x * x + z * z
+}
+
+fn is_near_origin(c: (i32, i32)) -> bool {
+    from_origin2(c) <= ORIGIN_RADIUS * ORIGIN_RADIUS
 }
 
 /// How long the working data of land is kept once nothing asks for it, if there is room.
@@ -369,7 +370,6 @@ impl Generator {
             corner_biomes: Mutex::default(),
             terrain_cache: Shared::new(TERRAIN_CACHE, &TERRAIN),
             reference_cache: Shared::new(BIOME_CACHE, &REFERENCES),
-            first_cache: Shared::new(DECORATION_CACHE, &DECORATIONS),
             decoration_cache: Shared::new(DECORATION_CACHE, &DECORATIONS),
             raw_cache: Shared::new(TERRAIN_CACHE, &RAWS),
             settle_cache: Shared::new(DECORATION_CACHE, &SETTLED),
@@ -399,7 +399,6 @@ impl Generator {
         self.biome_cache.set_room(room);
         self.terrain_cache.set_room(room);
         self.reference_cache.set_room(room);
-        self.first_cache.set_room(room);
         self.decoration_cache.set_room(room);
         self.raw_cache.set_room(room);
         self.settle_cache.set_room(room);
@@ -416,7 +415,6 @@ impl Generator {
     pub fn trim_caches(&self) {
         self.biome_cache.clear();
         self.terrain_cache.clear();
-        self.first_cache.clear();
         self.decoration_cache.clear();
         self.raw_cache.clear();
         self.settle_cache.clear();
@@ -467,8 +465,9 @@ impl Generator {
 
     /// Order in which chunks decorate. Features read what earlier chunks wrote, so the order
     /// shows in the blocks. In vanilla it is the order of loading: first the chunks around the
-    /// world spawn, then rings around whoever explores. Here every chunk has a fixed place, as if
-    /// one player walked outwards from the origin, so a seed always gives the same world.
+    /// world spawn, then rings around whoever explores. Here every chunk has a fixed place, so a
+    /// seed always gives the same world: first as if one player walked outwards from the origin,
+    /// then in [`TURNS`], because the walk would need a chain of chunks back to the origin.
     pub fn order(&self, c: (i32, i32)) -> [i64; 5] {
         let near = |x: i32, z: i32| (x.abs().max(z.abs()) <= 2).then(|| LOAD_ORDER[(z + 2) as usize][(x + 2) as usize] as i64);
         if self.noise.dim == DimensionKind::Overworld {
@@ -479,6 +478,9 @@ impl Generator {
         }
         match near(c.0, c.1) {
             Some(i) => [1, i, 0, 0, 0],
+            None if !is_near_origin(c) => {
+                [3, TURNS[(c.0 & 1) as usize][(c.1 & 1) as usize], from_origin2(c), c.1 as i64, c.0 as i64]
+            }
             None => [2, from_origin2(c), c.0.abs() as i64, c.1 as i64, c.0 as i64],
         }
     }
@@ -494,45 +496,29 @@ impl Generator {
         })
     }
 
-    /// Whether a chunk's decoration sees all earlier chunks. Further out that would need a chain
-    /// of chunks back to the origin, so there it only sees what the earlier ones do on their own.
-    fn is_exact(&self, c: (i32, i32)) -> bool {
-        self.order(c)[0] == 0 || from_origin2(c) <= EXACT_RADIUS * EXACT_RADIUS
-    }
-
     /// `ChunkGenerator.applyBiomeDecoration` of one chunk on top of the chunks before it.
     pub fn decoration(&self, cx: i32, cz: i32) -> Arc<Decoration> {
         self.decoration_cache.get((cx, cz), || self.make_decoration(cx, cz))
     }
 
     fn make_decoration(&self, cx: i32, cz: i32) -> Arc<Decoration> {
-        let before: Vec<Arc<Decoration>> = self
-            .earlier((cx, cz))
-            .into_iter()
-            .map(|c| if self.is_exact(c) { self.decoration(c.0, c.1) } else { self.first_decoration(c.0, c.1) })
-            .collect();
-        Arc::new(self.decorate_on(cx, cz, &before))
-    }
-
-    /// Chunks that decorate before one and reach what it sees, in their order.
-    fn earlier(&self, c: (i32, i32)) -> Vec<(i32, i32)> {
-        let me = self.order(c);
-        let mut l: Vec<_> = around(c, 2).map(|c| (self.order(c), c)).filter(|c| c.0 < me).collect();
-        l.sort_unstable();
-        l.into_iter().map(|(_, c)| c).collect()
-    }
-
-    fn first_decoration(&self, cx: i32, cz: i32) -> Arc<Decoration> {
-        self.first_cache.get((cx, cz), || Arc::new(self.decorate_on(cx, cz, &[])))
-    }
-
-    fn decorate_on(&self, cx: i32, cz: i32, before: &[Arc<Decoration>]) -> Decoration {
         let mut region = Region::new(self, cx, cz, &self.carved_around(cx, cz));
-        for d in before {
-            region.preload(d);
+        for (x, z) in self.earlier((cx, cz)) {
+            region.preload(&self.decoration(x, z));
         }
         self.decorate(&mut region, cx, cz);
-        region.into_decoration()
+        Arc::new(region.into_decoration())
+    }
+
+    /// Chunks that decorate before one and that it sees, in their order. Those that take turns only see the chunks
+    /// next to them: hardly any decoration meets one of a chunk two away.
+    fn earlier(&self, c: (i32, i32)) -> Vec<(i32, i32)> {
+        let me = self.order(c);
+        let next_to = |e: (i32, i32)| (e.0 - c.0).abs() <= 1 && (e.1 - c.1).abs() <= 1;
+        let mut l: Vec<_> = around(c, 2).map(|e| (self.order(e), e)).collect();
+        l.retain(|(o, e)| *o < me && (o[0] < 3 || next_to(*e)));
+        l.sort_unstable();
+        l.into_iter().map(|(_, e)| e).collect()
     }
 
     fn carved_around(&self, cx: i32, cz: i32) -> Vec<Arc<Carved>> {
@@ -621,7 +607,6 @@ impl Generator {
             post_process: carved.post_process.clone(),
             fluid_ticks: carved.fluid_ticks.clone(),
             block_ticks: carved.block_ticks.clone(),
-            loose_vines: around((cx, cz), 1).any(|n| !self.is_exact(n)).then(Vec::new),
         };
         let min_y = self.noise.dim.min_y();
         let mine = |p: &BlockPos| p.x >> 4 == cx && p.z >> 4 == cz;
@@ -642,9 +627,6 @@ impl Generator {
             c.post_process.extend(d.post_process.iter().filter(|p| mine(p)));
             c.fluid_ticks.extend(d.fluid_ticks.iter().filter(|t| mine(&t.0)));
             c.block_ticks.extend(d.block_ticks.iter().filter(|t| mine(&t.0)));
-            if let Some(l) = &mut c.loose_vines {
-                l.extend(d.loose_vines.iter().filter(|p| mine(p)));
-            }
         }
         c
     }
@@ -675,7 +657,6 @@ impl Generator {
             post_process: d.post_process,
             block_ticks: d.block_ticks,
             fluid_ticks: d.fluid_ticks,
-            loose_vines: d.loose_vines,
         })
     }
 
@@ -696,39 +677,30 @@ impl Generator {
         let settled = grow(&targets.iter().copied().collect(), 2);
         let raws = grow(&settled, 1);
         // Decorations see earlier ones, and those see still earlier ones.
-        let mut full = grow(&raws, 1);
-        let mut first = Set::default();
-        let mut open: Vec<(i32, i32)> = full.iter().copied().collect();
+        let mut decorated = grow(&raws, 1);
+        let mut open: Vec<(i32, i32)> = decorated.iter().copied().collect();
         while let Some(c) = open.pop() {
-            let me = self.order(c);
-            for e in around(c, 2).filter(|e| self.order(*e) < me) {
-                if !self.is_exact(e) {
-                    first.insert(e);
-                } else if full.insert(e) {
-                    open.push(e);
-                }
-            }
+            open.extend(self.earlier(c).into_iter().filter(|e| decorated.insert(*e)));
         }
-        let carved: Set = grow(&full, 1).union(&grow(&first, 1)).copied().collect();
-        let mut full: Vec<_> = full.into_iter().collect();
-        full.sort_by_cached_key(|c| self.order(*c));
+        let carved = grow(&decorated, 1);
+        let mut decorated: Vec<_> = decorated.into_iter().collect();
+        decorated.sort_by_cached_key(|c| self.order(*c));
         let list = |s: Set| s.into_iter().collect();
-        Needs { carved: list(carved), first: list(first), full, raws: list(raws), settled: list(settled) }
+        Needs { carved: list(carved), decorated, raws: list(raws), settled: list(settled) }
     }
 
     /// Everything the finished chunks need, computed on all threads of the current pool: one
     /// chunk alone looks at so many others that waiting for them one by one takes long.
     pub fn prepare(&self, targets: &[(i32, i32)]) {
         use rayon::prelude::*;
-        let Needs { carved, first, full, raws, .. } = self.needs(targets);
+        let Needs { carved, decorated, raws, .. } = self.needs(targets);
         carved.par_iter().with_max_len(1).for_each(|c| drop(self.carved(c.0, c.1)));
-        first.par_iter().with_max_len(1).for_each(|c| drop(self.first_decoration(c.0, c.1)));
         // Each in turn takes the next in order, so nobody waits long for an earlier one.
         let next = std::sync::atomic::AtomicUsize::new(0);
         rayon::scope(|s| {
             for _ in 0..rayon::current_num_threads() {
                 s.spawn(|_| {
-                    while let Some(c) = full.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
+                    while let Some(c) = decorated.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
                         self.decoration(c.0, c.1);
                     }
                 });
@@ -741,8 +713,7 @@ impl Generator {
         let n = self.needs(&[c]);
         let left = [
             (Kind::Carved, n.carved),
-            (Kind::First, n.first),
-            (Kind::Full, n.full),
+            (Kind::Decoration, n.decorated),
             (Kind::Raw, n.raws),
             (Kind::Settled, n.settled),
         ];
@@ -781,8 +752,7 @@ impl Generator {
         let Some((kind, c)) = plan.left.iter().find_map(|(k, l)| l.first().map(|c| (*k, *c))) else { return };
         match kind {
             Kind::Carved => drop(self.carved(c.0, c.1)),
-            Kind::First => drop(self.first_decoration(c.0, c.1)),
-            Kind::Full => drop(self.decoration(c.0, c.1)),
+            Kind::Decoration => drop(self.decoration(c.0, c.1)),
             Kind::Raw => drop(self.raw(c.0, c.1)),
             Kind::Settled => drop(self.settled(c.0, c.1)),
         }
@@ -792,10 +762,9 @@ impl Generator {
         let (x, z) = c;
         match kind {
             Kind::Carved => self.terrain_cache.attempt(c, || self.make_carved(x, z)),
-            Kind::First => self.first_cache.attempt(c, || Arc::new(self.decorate_on(x, z, &[]))),
-            Kind::Full => {
+            Kind::Decoration => {
                 // Would wait for the ones before it.
-                let early = || self.earlier(c).into_iter().any(|e| self.is_exact(e) && !self.decoration_cache.has(e));
+                let early = || self.earlier(c).into_iter().any(|e| !self.decoration_cache.has(e));
                 if !self.decoration_cache.has(c) && early() {
                     return Attempt::Busy;
                 }
@@ -978,14 +947,46 @@ mod tests {
     }
 
     #[test]
-    fn far_land_is_not_exact() {
+    fn far_land_takes_turns() {
         let g = Generator::new(DimensionKind::TheEnd, 1);
-        assert!(g.is_exact((8, 0)) && !g.is_exact((9, 0)));
+        let takes_turns = |c| g.order(c)[0] == 3;
+        assert!(!takes_turns((8, 0)) && takes_turns((9, 0)));
         // The last is the corner of the world border.
         for c in [(46_340, 0), (46_341, 0), (62_500, 0), (0, -62_500), (625_000, 0), (-1_875_000, 1_875_000)] {
-            assert!(!g.is_exact(c), "{c:?}");
+            assert!(takes_turns(c), "{c:?}");
             assert!(g.order(c) > g.order((9, 0)), "{c:?}");
         }
+        for c in around((700, -900), 3) {
+            // The chunks next to it have other turns, and no chain is longer than the turns.
+            let turn = |c| g.order(c)[1];
+            assert!(around(c, 1).all(|e| e == c || turn(e) != turn(c)));
+            assert!(g.earlier(c).into_iter().all(|e| turn(e) < turn(c)));
+            let n = g.needs(&[c]);
+            assert!(n.decorated.len() <= 133 && n.carved.len() <= 195);
+        }
+    }
+
+    #[test]
+    fn decorations_fit_together() {
+        let mut differ = 0;
+        let jungle = (DimensionKind::Overworld, -6672208831541265207, (-14, -212));
+        let nether = (DimensionKind::TheNether, 42, (-3000, 500));
+        for (dim, seed, from) in [jungle, nether] {
+            let g = Generator::new(dim, seed);
+            for (x, z) in around(from, 2) {
+                // On top of all that was there before it, also from two chunks away.
+                let me = g.order((x, z));
+                let mut before: Vec<_> = around((x, z), 2).filter(|c| g.order(*c) < me).collect();
+                before.sort_unstable_by_key(|c| g.order(*c));
+                let mut region = Region::new(&g, x, z, &g.carved_around(x, z));
+                before.into_iter().for_each(|c| region.preload(&g.decoration(c.0, c.1)));
+                g.decorate(&mut region, x, z);
+                let (a, b) = (g.decoration(x, z), region.into_decoration());
+                differ += !a.blocks.iter().eq(b.blocks.iter()) as usize;
+            }
+        }
+        // Sculk may reach that far.
+        assert!(differ <= 1, "{differ} of 50 chunks differ");
     }
 
     #[test]

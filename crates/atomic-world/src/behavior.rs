@@ -534,16 +534,6 @@ fn vine_updated_state(w: &dyn BlockView, pos: BlockPos, st: u16) -> u16 {
     s
 }
 
-/// Whether anything holds a vine, be it only the vine above.
-pub fn vine_is_held(w: &dyn BlockView, pos: BlockPos, st: u16) -> bool {
-    vine_has_faces(vine_updated_state(w, pos, st))
-}
-
-/// Whether something other than the vine above holds a vine.
-pub fn vine_is_held_beside(w: &dyn BlockView, pos: BlockPos, st: u16) -> bool {
-    Dir::ALL.iter().any(|d| *d != Dir::Down && flag(st, d.name()) && multiface_can_attach(w, pos, *d))
-}
-
 fn moss_carpet_has_faces(st: u16) -> bool {
     flag(st, "bottom") || Dir::HORIZONTAL.iter().any(|d| prop(st, d.name()).unwrap_or("none") != "none")
 }
