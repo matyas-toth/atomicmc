@@ -74,6 +74,20 @@ fn grad(h: u8, x: f64, y: f64, z: f64) -> f64 {
     g[0] * x + g[1] * y + g[2] * z
 }
 
+/// `floor` as a whole number and as a float. Without SSE 4.1, which the compiler may not assume, [`f64::floor`] is a
+/// call. Coordinates of noises are wrapped, so they fit.
+#[inline(always)]
+fn floor_both(d: f64) -> (i32, f64) {
+    let i = d as i32;
+    let f = i as f64;
+    if f > d { (i - 1, f - 1.0) } else { (i, f) }
+}
+
+/// Values one batch of a column can have.
+pub const COLUMN: usize = 128;
+/// How many of them are computed at a time.
+const WIDTH: usize = 8;
+
 /// `PerlinNoise.wrap`.
 #[inline(always)]
 pub fn wrap(v: f64) -> f64 {
@@ -121,15 +135,15 @@ impl ImprovedNoise {
     #[inline]
     pub fn noise_smeared(&self, x: f64, y: f64, z: f64, y_scale: f64, y_max: f64) -> f64 {
         let (x, y, z) = (x + self.xo, y + self.yo, z + self.zo);
-        let (fx, fy, fz) = (x.floor(), y.floor(), z.floor());
+        let ((gx, fx), (gy, fy), (gz, fz)) = (floor_both(x), floor_both(y), floor_both(z));
         let (dx, dy, dz) = (x - fx, y - fy, z - fz);
         let shift = if y_scale != 0.0 {
             let d = if y_max >= 0.0 && y_max < dy { y_max } else { dy };
-            (d / y_scale + 1.0E-7f32 as f64).floor() * y_scale
+            floor_both(d / y_scale + 1.0E-7f32 as f64).1 * y_scale
         } else {
             0.0
         };
-        self.sample(fx as i32, fy as i32, fz as i32, dx, dy - shift, dz, dy)
+        self.sample(gx, gy, gz, dx, dy - shift, dz, dy)
     }
 
     #[inline(always)]
@@ -151,6 +165,76 @@ impl ImprovedNoise {
         let d6 = grad(h(i3 + gz + 1), dx, wy - 1.0, dz - 1.0);
         let d7 = grad(h(i5 + gz + 1), dx - 1.0, wy - 1.0, dz - 1.0);
         lerp3(smoothstep(dx), smoothstep(dy), smoothstep(dz), d0, d1, d2, d3, d4, d5, d6, d7)
+    }
+}
+
+/// Smearing of [`ImprovedNoise::noise_smeared`] for a column: the scale, and the limit per value.
+type Smear<'a> = Option<(f64, &'a [f64])>;
+
+impl ImprovedNoise {
+    /// [`Self::noise_smeared`] at several heights of one column: what depends on x and z is only computed once, and
+    /// the rest for [`WIDTH`] heights at a time.
+    ///
+    /// No gradient has more than two parts that are not zero, so their sum is the same in any order.
+    fn column(&self, x: f64, z: f64, ys: &[f64], smear: Smear, mut out: impl FnMut(usize, f64)) {
+        let (x, z) = (x + self.xo, z + self.zo);
+        let ((gx, fx), (gz, fz)) = (floor_both(x), floor_both(z));
+        let (dx, dz) = (x - fx, z - fz);
+        let (sx, sz) = (smoothstep(dx), smoothstep(dz));
+        let (i, i1) = (self.p(gx), self.p(gx + 1));
+        // Of each corner, the part of x and z, and the factor of y.
+        let corner = |h: i32, x: f64, z: f64| {
+            let g = &GRADIENT[(self.p(h) & 15) as usize];
+            (g[0] * x + g[2] * z, g[1])
+        };
+        let mut last = None;
+        let mut c = [(0.0, 0.0); 8];
+        for (n, ys) in ys.chunks(WIDTH).enumerate() {
+            let at = n * WIDTH;
+            let (mut wy, mut dy) = ([0.0; WIDTH], [0.0; WIDTH]);
+            let (mut flat, mut up) = ([[0.0; WIDTH]; 8], [[0.0; WIDTH]; 8]);
+            for (l, y) in ys.iter().enumerate() {
+                let y = y + self.yo;
+                let (gy, fy) = floor_both(y);
+                dy[l] = y - fy;
+                let shift = match smear {
+                    Some((scale, max)) if scale != 0.0 => {
+                        let m = max[at + l];
+                        let d = if m >= 0.0 && m < dy[l] { m } else { dy[l] };
+                        floor_both(d / scale + 1.0E-7f32 as f64).1 * scale
+                    }
+                    _ => 0.0,
+                };
+                wy[l] = dy[l] - shift;
+                if last != Some(gy) {
+                    last = Some(gy);
+                    let (a, b) = (self.p(i + gy) + gz, self.p(i1 + gy) + gz);
+                    let (d, e) = (self.p(i + gy + 1) + gz, self.p(i1 + gy + 1) + gz);
+                    c = [
+                        corner(a, dx, dz),
+                        corner(b, dx - 1.0, dz),
+                        corner(d, dx, dz),
+                        corner(e, dx - 1.0, dz),
+                        corner(a + 1, dx, dz - 1.0),
+                        corner(b + 1, dx - 1.0, dz - 1.0),
+                        corner(d + 1, dx, dz - 1.0),
+                        corner(e + 1, dx - 1.0, dz - 1.0),
+                    ];
+                }
+                for (k, c) in c.iter().enumerate() {
+                    (flat[k][l], up[k][l]) = *c;
+                }
+            }
+            let v: [f64; WIDTH] = std::array::from_fn(|l| {
+                let low = |k: usize| flat[k][l] + up[k][l] * wy[l];
+                let high = |k: usize| flat[k][l] + up[k][l] * (wy[l] - 1.0);
+                let sy = smoothstep(dy[l]);
+                lerp3(sx, sy, sz, low(0), low(1), high(2), high(3), low(4), low(5), high(6), high(7))
+            });
+            for (l, v) in v.iter().enumerate().take(ys.len()) {
+                out(at + l, *v);
+            }
+        }
     }
 }
 
@@ -221,6 +305,21 @@ impl PerlinNoise {
         d
     }
 
+    /// Add [`Self::get`] at several heights of one column to `out`, which starts out as zero.
+    fn column(&self, x: f64, z: f64, ys: &[f64], out: &mut [f64]) {
+        let mut at = [0.0; COLUMN];
+        let mut f = self.input_factor;
+        let mut v = self.value_factor;
+        for (l, a) in self.levels.iter().zip(&self.amplitudes) {
+            if let Some(n) = l {
+                at.iter_mut().zip(ys).for_each(|(at, y)| *at = wrap(y * f));
+                n.column(wrap(x * f), wrap(z * f), &at[..ys.len()], None, |i, d| out[i] += a * d * v);
+            }
+            f *= 2.0;
+            v /= 2.0;
+        }
+    }
+
     fn edge_value(&self, m: f64) -> f64 {
         let mut d = 0.0;
         let mut v = self.value_factor;
@@ -254,6 +353,9 @@ pub struct NormalNoise {
 }
 
 impl NormalNoise {
+    /// Scale of the second noise.
+    const SECOND: f64 = 1.018_126_888_217_522_7;
+
     pub fn new(r: &mut impl RandomSource, first_octave: i32, amplitudes: &[f64]) -> Self {
         let a = PerlinNoise::new(r, first_octave, amplitudes);
         let b = PerlinNoise::new(r, first_octave, amplitudes);
@@ -283,8 +385,18 @@ impl NormalNoise {
 
     #[inline]
     pub fn get(&self, x: f64, y: f64, z: f64) -> f64 {
-        const F: f64 = 1.018_126_888_217_522_7;
+        const F: f64 = NormalNoise::SECOND;
         (self.first.get(x, y, z) + self.second.get(x * F, y * F, z * F)) * self.factor
+    }
+
+    /// [`Self::get`] at up to [`COLUMN`] heights of one column.
+    pub fn column(&self, x: f64, z: f64, ys: &[f64], out: &mut [f64]) {
+        let (mut second, mut at) = ([0.0; COLUMN], [0.0; COLUMN]);
+        out.fill(0.0);
+        self.first.column(x, z, ys, out);
+        at.iter_mut().zip(ys).for_each(|(at, y)| *at = y * Self::SECOND);
+        self.second.column(x * Self::SECOND, z * Self::SECOND, &at[..ys.len()], &mut second);
+        out.iter_mut().zip(&second).for_each(|(a, b)| *a = (*a + b) * self.factor);
     }
 }
 
@@ -310,6 +422,56 @@ impl BlendedNoise {
         let y_mul = 684.412 * y_scale;
         let max_value = min_limit.edge_value(y_mul + 2.0);
         BlendedNoise { min_limit, max_limit, main, xz_mul: 684.412 * xz_scale, y_mul, xz_factor, y_factor, smear, max_value }
+    }
+
+    /// [`Self::get`] at up to [`COLUMN`] heights of one column.
+    pub fn column(&self, x: i32, z: i32, ys: &[i32], out: &mut [f64]) {
+        let n = ys.len();
+        let (d, d2) = (x as f64 * self.xz_mul, z as f64 * self.xz_mul);
+        let (d3, d5) = (d / self.xz_factor, d2 / self.xz_factor);
+        let d6 = self.y_mul * self.smear;
+        let d7 = d6 / self.y_factor;
+        let (mut t, mut at, mut max) = ([0.0; COLUMN], [0.0; COLUMN], [0.0; COLUMN]);
+        let mut f = 1.0;
+        for i in 0..8 {
+            if let Some(o) = self.main.octave(i) {
+                for (l, y) in ys.iter().enumerate() {
+                    max[l] = *y as f64 * self.y_mul / self.y_factor * f;
+                    at[l] = wrap(max[l]);
+                }
+                o.column(wrap(d3 * f), wrap(d5 * f), &at[..n], Some((d7 * f, &max)), |l, v| t[l] += v / f);
+            }
+            f /= 2.0;
+        }
+        t[..n].iter_mut().for_each(|t| *t = (*t / 10.0 + 1.0) / 2.0);
+        // Most heights need only one of the limits.
+        let mut limit = |p: &PerlinNoise, needed: &dyn Fn(f64) -> bool| {
+            let (mut lanes, mut count, mut sum) = ([0u8; COLUMN], 0, [0.0; COLUMN]);
+            for l in (0..n).filter(|l| needed(t[*l])) {
+                lanes[count] = l as u8;
+                count += 1;
+            }
+            let mut f = 1.0;
+            for i in 0..16 {
+                if count > 0
+                    && let Some(o) = p.octave(i)
+                {
+                    for (k, l) in lanes[..count].iter().enumerate() {
+                        max[k] = ys[*l as usize] as f64 * self.y_mul * f;
+                        at[k] = wrap(max[k]);
+                    }
+                    let smear = Some((d6 * f, &max[..]));
+                    o.column(wrap(d * f), wrap(d2 * f), &at[..count], smear, |k, v| sum[lanes[k] as usize] += v / f);
+                }
+                f /= 2.0;
+            }
+            sum
+        };
+        let a = limit(&self.min_limit, &|t| t < 1.0);
+        let b = limit(&self.max_limit, &|t| t > 0.0);
+        for (l, out) in out.iter_mut().enumerate() {
+            *out = clamped_lerp(a[l] / 512.0, b[l] / 512.0, t[l]) / 128.0;
+        }
     }
 
     pub fn get(&self, x: i32, y: i32, z: i32) -> f64 {
@@ -483,5 +645,38 @@ impl PerlinSimplexNoise {
             v *= 2.0;
         }
         d
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::random::Xoroshiro;
+    use super::*;
+
+    #[test]
+    fn columns_are_what_their_points_are() {
+        let mut r = Xoroshiro::new(7);
+        let normal = NormalNoise::new(&mut r, -9, &[1.5, 0.0, 1.0, 0.0, 0.0, 1.0]);
+        let blended = BlendedNoise::new(&mut r, 0.25, 0.125, 80.0, 160.0, 8.0);
+        // Also far away, where coordinates are wrapped, and right at a whole number.
+        for (x, z) in [(0, 0), (-17, 4), (300_004, -29_999_984)] {
+            for n in [1, 7, 49, COLUMN] {
+                let ys: Vec<i32> = (0..n as i32).map(|i| i * 8 - 64).collect();
+                let mut out = vec![1.0; n];
+                blended.column(x, z, &ys, &mut out);
+                assert!(ys.iter().zip(&out).all(|(y, v)| blended.get(x, *y, z) == *v));
+                let (x, z) = (x as f64 * 0.7, z as f64 * 0.7);
+                let ys: Vec<f64> = ys.iter().map(|y| *y as f64 * 1.3).collect();
+                normal.column(x, z, &ys, &mut out);
+                assert!(ys.iter().zip(&out).all(|(y, v)| normal.get(x, *y, z) == *v));
+            }
+        }
+    }
+
+    #[test]
+    fn floors_are_floors() {
+        for d in [0.0, -0.5, 0.5, -1.0, 1.0, -16_777_215.999, 16_777_472.25, -1e-300] {
+            assert_eq!(floor_both(d), (d.floor() as i32, d.floor()));
+        }
     }
 }
