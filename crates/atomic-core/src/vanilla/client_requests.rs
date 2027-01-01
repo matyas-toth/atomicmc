@@ -156,7 +156,7 @@ impl TenantRuntime {
         if g.players.get(&eid).is_none_or(|p| p.gamemode != 3) {
             return;
         }
-        let Some(v) = g.entity_views().into_iter().find(|v| v.uuid == who) else { return };
+        let Some(v) = g.entity_view_by_uuid(who) else { return };
         let rot = match g.players.get(&v.eid) {
             Some(p) => (p.yaw, p.pitch),
             None => g.rotation(v.eid),

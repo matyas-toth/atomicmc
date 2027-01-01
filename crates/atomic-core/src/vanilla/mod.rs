@@ -70,6 +70,7 @@ pub mod player_move;
 pub mod portals;
 pub mod player_sync;
 pub mod recipes;
+mod resolve;
 pub mod respawn;
 pub mod riding;
 pub mod scoreboard;

@@ -1538,35 +1538,26 @@ pub(super) fn children(t: &'static [Node], node: usize) -> impl Iterator<Item = 
 /// `Commands.validateParseResults`, and whether there is anything to run at the end. None when the
 /// line is fine, or when the tree does not know the command at all.
 pub fn check(line: &str, op: bool) -> Option<Error> {
-    let t = tree(op);
-    if t.is_empty() {
-        return None;
-    }
-    let from = if line.starts_with("minecraft:") { 10 } else { 0 };
-    let mut p = parse(t, 0, line, from, false, false, (0, 0), &[]);
-    if !p.some {
-        return None;
-    }
-    let unknown = |k: &str, at: usize| Some((tr(k, &[]), Some(at)));
-    if p.at < line.len() {
-        return match p.errors.len() {
-            1 => p.errors.pop(),
-            _ => unknown("command.unknown.argument", p.at),
-        };
-    }
-    if !p.runs { unknown("command.unknown.command", p.at) } else { None }
+    innermost(line, op).err()
 }
 
-/// What the line runs in the end: the command behind the last `run` of an `/execute` or `/return`.
-pub fn innermost(line: &str) -> &str {
+/// The same, and what the line runs in the end: the command behind the last `run` of an `/execute` or `/return`.
+pub fn innermost(line: &str, op: bool) -> Result<&str, Error> {
+    let t = tree(op);
     let from = if line.starts_with("minecraft:") { 10 } else { 0 };
-    let t = tree(true);
     if t.is_empty() {
-        return &line[from..];
+        return Ok(&line[from..]);
     }
-    match parse(t, 0, line, from, false, false, (0, from), &[]).root {
-        (0, at) => &line[at..],
-        _ => &line[from..],
+    let mut p = parse(t, 0, line, from, false, false, (0, from), &[]);
+    let unknown = |k: &str, at: usize| Err((tr(k, &[]), Some(at)));
+    match p.root {
+        _ if p.some && p.at < line.len() => match p.errors.pop() {
+            Some(e) if p.errors.is_empty() => Err(e),
+            _ => unknown("command.unknown.argument", p.at),
+        },
+        _ if p.some && !p.runs => unknown("command.unknown.command", p.at),
+        (0, at) => Ok(&line[at..]),
+        _ => Ok(&line[from..]),
     }
 }
 

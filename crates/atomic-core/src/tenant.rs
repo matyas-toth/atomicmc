@@ -1372,7 +1372,7 @@ impl TenantRuntime {
         use crate::vanilla::gamerules::rule;
         use crate::vanilla::player_sync::{list_players, spawn_info};
         let comp = self.compression;
-        let name = g.entity_views().into_iter().find(|e| e.eid == eid).map(|e| e.display_name());
+        let name = g.entity_view(eid).map(|e| e.display_name());
         let msg = Text::tr("multiplayer.player.joined", vec![name.unwrap_or(Text::lit(""))]).color("yellow");
         let msg = encode_system_chat_text(&msg, false, comp);
         let p = &g.players[&eid];
@@ -1473,7 +1473,7 @@ impl TenantRuntime {
         let mut guard = self.inner.lock();
         let interner = self.interner.clone();
         self.wake_up(&mut guard, entity_id, true, false, &interner);
-        let name = guard.entity_views().into_iter().find(|e| e.eid == entity_id).map(|e| e.display_name());
+        let name = guard.entity_view(entity_id).map(|e| e.display_name());
         let leave_msg = Text::tr("multiplayer.player.left", vec![name.unwrap_or(Text::lit(""))]).color("yellow");
         self.stop_riding(&mut guard, entity_id);
         self.close_menu(&mut guard, entity_id, false, true);

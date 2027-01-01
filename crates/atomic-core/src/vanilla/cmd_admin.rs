@@ -4,7 +4,8 @@
 use super::args::{parse_block_pos, parse_vec3, RangeI, Source};
 use super::cmd_entity::Want;
 use super::commands::syntax_error;
-use super::nbt::{parse_snbt, Tag};
+use super::nbt::{parse_snbt, to_snbt, Tag};
+use super::resolve;
 use super::respawn::RespawnConfig;
 use super::selector::{EntityKind, EntityView};
 use super::server_state::{component, fastutil_order, location_order, now_ms, BossBar, Comp, Team, BAR_COLORS, BAR_STYLES, COLLISION, FORMATS, MAX_BORDER, VISIBILITY};
@@ -59,6 +60,8 @@ struct Cmd<'a> {
     eid: i32,
     src: Source,
     line: &'a str,
+    /// Why it did not work, when the line itself was fine.
+    why: Option<Text>,
 }
 
 impl Cmd<'_> {
@@ -108,7 +111,7 @@ impl Cmd<'_> {
     fn me(&self) -> Text {
         self.src
             .entity
-            .and_then(|e| self.g.entity_views().into_iter().find(|v| v.eid == e))
+            .and_then(|e| self.g.entity_view(e))
             .map_or_else(|| super::command_blocks::speaker_name(self.g), |v| v.display_name())
     }
 
@@ -325,20 +328,48 @@ impl Cmd<'_> {
         Some(())
     }
 
-    /// Component argument made of the remaining input.
+    /// Component argument made of the remaining input, which is kept as it is now.
     fn text_arg(&mut self, a: &[&str]) -> Option<(Text, Comp)> {
-        let s = a.join(" ");
-        let t = parse_snbt(&s).ok()?;
-        matches!(t, Tag::String(_) | Tag::Compound(_) | Tag::List(_)).then(|| (component(&t), Comp(s)))
+        let t = Self::text_tag(a)?;
+        if !resolve::depends(&t) {
+            return Some((component(&t), Comp(a.join(" "))));
+        }
+        let t = self.rt.text_now(self.g, &self.src, t).map_err(|why| self.why = Some(why)).ok()?;
+        Some((component(&t), Comp(to_snbt(&t))))
+    }
+
+    fn text_tag(a: &[&str]) -> Option<Tag> {
+        parse_snbt(&a.join(" ")).ok().filter(|t| matches!(t, Tag::String(_) | Tag::Compound(_) | Tag::List(_)))
+    }
+
+    /// Show a text to players, to each as it is for them. `false` if something in it has no meaning, which was reported.
+    fn send_text(&mut self, l: &[EntityView], t: &Tag, packet: impl Fn(&Text) -> bytes::Bytes) -> bool {
+        if !resolve::depends(t) {
+            let p = packet(&component(t));
+            l.iter().for_each(|e| self.send(e.eid, &p));
+            return true;
+        }
+        for e in l {
+            let to = resolve::For { g: self.g, src: &self.src, reader: Some(e.eid) };
+            match self.rt.resolve_text(&to, t) {
+                Ok(t) => self.send(e.eid, &packet(&component(&t))),
+                Err(why) => {
+                    self.rt.cmd_failure(self.g, self.eid, why);
+                    return false;
+                }
+            }
+        }
+        true
     }
 
     fn tellraw(&mut self, a: &[&str]) -> Done {
         let [who, text @ ..] = a else { return None };
-        let (t, _) = self.text_arg(text)?;
+        let t = Self::text_tag(text)?;
         let Ok(l) = self.players(who) else { return Some(()) };
-        let p = encode_system_chat_text(&t, false, self.comp());
-        l.iter().for_each(|e| self.send(e.eid, &p));
-        self.g.outcome = (true, l.len() as i32);
+        let comp = self.comp();
+        if self.send_text(&l, &t, |t| encode_system_chat_text(t, false, comp)) {
+            self.g.outcome = (true, l.len() as i32);
+        }
         Some(())
     }
 
@@ -351,13 +382,17 @@ impl Cmd<'_> {
                 (build_packet(play_cb::CLEAR_TITLES, comp, |w| w.write_bool(reset)), if reset { "reset" } else { "cleared" }.to_string())
             }
             ("title" | "subtitle" | "actionbar", text) if !text.is_empty() => {
-                let (t, _) = self.text_arg(text)?;
+                let t = Self::text_tag(text)?;
                 let kind = match *what {
                     "title" => play_cb::SET_TITLE_TEXT,
                     "subtitle" => play_cb::SET_SUBTITLE_TEXT,
                     _ => play_cb::SET_ACTION_BAR_TEXT,
                 };
-                (build_packet(kind, comp, |w| t.write_nbt(w)), format!("show.{what}"))
+                let Ok(l) = self.players(who) else { return Some(()) };
+                if !self.send_text(&l, &t, |t| build_packet(kind, comp, |w| t.write_nbt(w))) {
+                    return Some(());
+                }
+                return self.counted(&format!("commands.title.show.{what}"), vec![], &l, true);
             }
             ("times", [i, s, o]) => {
                 let t = |s: &str| super::tick_rate::parse_time_argument(s, 0);
@@ -1335,7 +1370,7 @@ impl Cmd<'_> {
                 let Some(v) = self.g.vehicle_of(l[0].eid) else {
                     return self.fail("commands.ride.not_riding", vec![l[0].display_name()]);
                 };
-                let shown = self.g.entity_views().into_iter().find(|e| e.eid == v).map_or(Text::lit(""), |e| e.display_name());
+                let shown = self.g.entity_view(v).map_or(Text::lit(""), |e| e.display_name());
                 self.rt.stop_riding(self.g, l[0].eid);
                 self.ok("commands.ride.dismount.success", vec![l[0].display_name(), shown], true)
             }
@@ -1344,7 +1379,7 @@ impl Cmd<'_> {
                 let Some(v) = self.targets(vehicle, Want::SingleEntity) else { return Some(()) };
                 let names = vec![l[0].display_name(), v[0].display_name()];
                 if let Some(cur) = self.g.vehicle_of(l[0].eid) {
-                    let on = self.g.entity_views().into_iter().find(|e| e.eid == cur).map_or(Text::lit(""), |e| e.display_name());
+                    let on = self.g.entity_view(cur).map_or(Text::lit(""), |e| e.display_name());
                     return self.fail("commands.ride.already_riding", vec![names[0].clone(), on]);
                 }
                 if v[0].kind == EntityKind::Player {
@@ -1445,7 +1480,7 @@ impl TenantRuntime {
     /// False when `root` is not one of these commands.
     pub(crate) fn admin_command(&self, g: &mut TenantInner, eid: i32, line: &str, root: &str, a: &[&str], interner: &SectionInterner) -> bool {
         let src = self.player_source(g, eid);
-        let mut c = Cmd { rt: self, g, eid, src, line };
+        let mut c = Cmd { rt: self, g, eid, src, line, why: None };
         let done = match root {
             "random" => c.random(a),
             "tag" => c.tag(a),
@@ -1494,6 +1529,10 @@ impl TenantRuntime {
             _ => return false,
         };
         if done.is_none() {
+            if let Some(why) = c.why.take() {
+                self.cmd_failure(g, eid, why);
+                return true;
+            }
             // Block positions take whole numbers.
             let decimal = a.iter().find(|t| matches!(root, "spawnpoint" | "setworldspawn") && t.contains('.') && t.parse::<f64>().is_ok());
             let (msg, at) = match decimal {

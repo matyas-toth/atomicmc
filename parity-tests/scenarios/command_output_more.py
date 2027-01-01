@@ -867,6 +867,102 @@ particle flame{x:1}
 particle nonsense{x:1}
 particle dust{color:[1f,0f,0f],scale:1f} ~ ~1 ~ 0 0 0 0 1
 """,
+    "texts": r"""
+scoreboard objectives add tx dummy
+scoreboard objectives add ty dummy
+scoreboard players set @s tx 7
+scoreboard players set Bob tx -12
+scoreboard players set #fake tx 5
+data merge storage t:x {a:5,b:2.50d,c:"word",d:[1,2,3],e:{k:"v",n:1b},f:[{g:"one"},{g:"two"}],h:{text:"deep",color:"blue"},i:["x",{text:"y",bold:true}],l:[{text:"p",color:"red"},"q"],o:{selector:"@s"},z:100000000000L,y:0.1f,w:9s}
+summon pig ~2 ~ ~ {Tags:[tx],NoAI:1b,CustomName:"Babe"}
+summon cow ~4 ~ ~ {Tags:[tx],NoAI:1b,CustomName:{text:"Moo",color:"gold"}}
+summon marker ~6 ~ ~ {Tags:[ma],data:{v:3}}
+setblock ~1 ~3 ~ chest{Items:[{Slot:3b,id:"minecraft:stone",count:5}],CustomName:"Box"}
+tellraw @s {"selector":"@s"}
+tellraw @s {"selector":"OracleA","color":"red","bold":true}
+tellraw @s {"selector":"@e[tag=tx,limit=1,sort=nearest]","color":"aqua","click_event":{"action":"run_command","command":"/help"}}
+tellraw @s {"selector":"@e[tag=tx,sort=nearest]"}
+tellraw @s {"selector":"@e[tag=tx,sort=nearest]","color":"green","separator":" | "}
+tellraw @s {"selector":"@e[tag=tx,sort=nearest]","separator":{"text":"/","color":"red"},"extra":["!",{"selector":"@s"}]}
+tellraw @s {"selector":"@e[tag=nobody]"}
+tellraw @s {"selector":"Nobody"}
+tellraw @s {"score":{"name":"@s","objective":"tx"}}
+tellraw @s {"score":{"name":"*","objective":"tx"},"color":"yellow"}
+tellraw @s {"score":{"name":"Bob","objective":"tx"}}
+tellraw @s {"score":{"name":"#fake","objective":"tx"}}
+tellraw @s {"score":{"name":"Bob","objective":"ty"}}
+tellraw @s {"score":{"name":"Bob","objective":"nope"}}
+tellraw @s {"score":{"name":"@e[tag=tx]","objective":"tx"}}
+tellraw @s {"score":{"name":"@e[tag=nobody]","objective":"tx"}}
+scoreboard players display numberformat Bob tx fixed {"text":"many","color":"red"}
+scoreboard players display numberformat #fake tx styled {"color":"blue","bold":true}
+tellraw @s {"score":{"name":"Bob","objective":"tx"}}
+tellraw @s {"score":{"name":"Bob","objective":"tx"},"color":"green"}
+tellraw @s {"score":{"name":"#fake","objective":"tx"}}
+scoreboard objectives modify tx numberformat blank
+tellraw @s ["<",{"score":{"name":"@s","objective":"tx"}},">"]
+scoreboard objectives modify tx numberformat
+tellraw @s {"storage":"t:x","nbt":"a"}
+tellraw @s {"storage":"t:x","nbt":"b"}
+tellraw @s {"storage":"t:x","nbt":"c","color":"red"}
+tellraw @s {"storage":"t:x","nbt":"d"}
+tellraw @s {"storage":"t:x","nbt":"d[]"}
+tellraw @s {"storage":"t:x","nbt":"d[]","separator":"-"}
+tellraw @s {"storage":"t:x","nbt":"d[]","separator":{"text":"-","color":"red"},"color":"green"}
+tellraw @s {"storage":"t:x","nbt":"e"}
+tellraw @s {"storage":"t:x","nbt":"f[].g"}
+tellraw @s {"storage":"t:x","nbt":"h"}
+tellraw @s {"storage":"t:x","nbt":"h","interpret":true}
+tellraw @s {"storage":"t:x","nbt":"h","interpret":true,"color":"red"}
+tellraw @s {"storage":"t:x","nbt":"i","interpret":true}
+tellraw @s {"storage":"t:x","nbt":"i[]","interpret":true}
+tellraw @s {"storage":"t:x","nbt":"i[]","interpret":true,"separator":{"text":"+","color":"red"}}
+tellraw @s {"storage":"t:x","nbt":"l","interpret":true}
+tellraw @s {"storage":"t:x","nbt":"o","interpret":true}
+tellraw @s {"storage":"t:x","nbt":"a","interpret":true}
+tellraw @s {"storage":"t:x","nbt":"z"}
+tellraw @s {"storage":"t:x","nbt":"y"}
+tellraw @s {"storage":"t:x","nbt":"w"}
+tellraw @s {"storage":"t:x","nbt":"nope"}
+tellraw @s {"storage":"t:none","nbt":"a"}
+tellraw @s {"storage":"t:x","nbt":"a","source":"storage","type":"nbt"}
+tellraw @s {"entity":"@e[tag=tx,sort=nearest]","nbt":"Tags"}
+tellraw @s {"entity":"@e[tag=ma]","nbt":"data.v"}
+tellraw @s {"entity":"@s","nbt":"SelectedItem.id"}
+tellraw @s {"entity":"@e[tag=nobody]","nbt":"Tags"}
+tellraw @s {"block":"~1 ~3 ~","nbt":"Items[0].id"}
+tellraw @s {"block":"~1 ~4 ~","nbt":"Items[0].id"}
+tellraw @s ["a ",{"selector":"@s"}," b ",{"score":{"name":"Bob","objective":"tx"}}]
+tellraw @s [{"text":"red","color":"red"},{"selector":"@s"},"still"]
+tellraw @s [{"text":"red","color":"red"},"still"]
+tellraw @s {"translate":"commands.seed.success","with":[{"selector":"@s"},"x",{"storage":"t:x","nbt":"a"}]}
+tellraw @s {"text":"hover","hover_event":{"action":"show_text","value":{"selector":"@s"}}}
+tellraw @s {"text":"both","selector":"@s"}
+tellraw @s {"type":"selector","text":"both","selector":"@s"}
+execute as @e[tag=ma] run tellraw @a {"selector":"@s"}
+title @s actionbar {"selector":"@s"}
+title @s title {"score":{"name":"@e[tag=tx]","objective":"tx"}}
+bossbar add t:b {"selector":"@s"}
+bossbar list
+bossbar remove t:b
+team add tt {"score":{"name":"Bob","objective":"tx"}}
+team modify tt prefix ["p",{"selector":"@s"}]
+team modify tt suffix {"score":{"name":"*","objective":"tx"}}
+team modify tt displayName {"storage":"t:x","nbt":"c"}
+team join tt @s
+tellraw @s {"selector":"@s"}
+team list
+team remove tt
+team add tt {"score":{"name":"@e[tag=tx]","objective":"tx"}}
+scoreboard players display numberformat Bob tx fixed {"selector":"@s"}
+tellraw @s {"score":{"name":"Bob","objective":"tx"}}
+scoreboard objectives modify ty displayname {"selector":"@s"}
+scoreboard objectives list
+setblock ~1 ~3 ~ air
+scoreboard players reset *
+scoreboard objectives remove tx
+scoreboard objectives remove ty
+""",
 }
 
 

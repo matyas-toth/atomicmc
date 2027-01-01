@@ -270,7 +270,7 @@ impl TenantRuntime {
             "transfer" => self.cmd_transfer(g, eid, &src, a),
             "function" => self.cmd_function(g, eid, &src, a),
             "schedule" => self.cmd_schedule(g, eid, a),
-            "return" => self.cmd_return(g, eid, a, interner),
+            "return" => self.cmd_return(g, eid, line, a, interner),
             "datapack" => self.cmd_datapack(g, eid, a),
             "reload" => match a {
                 [] => {

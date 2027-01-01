@@ -294,7 +294,10 @@ fn the_limit_counts_what_vanilla_counts() {
             ),
             ("zero", "return 0"),
             ("returns", "scoreboard players add returns s 1\nreturn run function t:returns"),
-            ("boom", "scoreboard players add boom s 1\nexecute as @e[type=marker] as @e[type=marker] as @e[type=marker] run function t:boom"),
+            (
+                "boom",
+                "scoreboard players add boom s 1\nexecute as @e[type=marker] as @e[type=marker] as @e[type=marker] run function t:boom",
+            ),
         ],
         &[],
     );
@@ -302,8 +305,15 @@ fn the_limit_counts_what_vanilla_counts() {
         s.run("summon marker 0 100 0");
     }
     // All measured on Paper 1.21.8.
-    let times =
-        [("plain", 32768), ("calls", 21845), ("tests", 16384), ("parts", 16384), ("returns", 32768), ("failed", 13107), ("nobody", 10923)];
+    let times = [
+        ("plain", 32768),
+        ("calls", 21845),
+        ("tests", 16384),
+        ("parts", 16384),
+        ("returns", 32768),
+        ("failed", 13107),
+        ("nobody", 10923),
+    ];
     for (name, times) in times {
         s.run(&format!("function t:{name}"));
         assert_eq!(s.score(name), Some(times), "{name}");
@@ -317,10 +327,72 @@ fn the_limit_counts_what_vanilla_counts() {
 #[test]
 fn players_trigger_and_talk_in_functions() {
     let mut s = Server::start(&[("do", "trigger buy set 3\nteammsg hello")], &[]);
-    for line in ["scoreboard objectives add buy trigger", "scoreboard players enable Ann buy", "team add red", "team join red Ann"] {
+    for line in [
+        "scoreboard objectives add buy trigger",
+        "scoreboard players enable Ann buy",
+        "team add red",
+        "team join red Ann",
+    ] {
         s.run(line);
     }
     let told = s.told("execute as @a run function t:do");
     assert_eq!(s.run("scoreboard players get Ann buy"), (true, 3));
     assert!(told.iter().any(|m| m.contains("hello")), "{told:?}");
+}
+
+#[test]
+fn texts_say_what_they_stand_for() {
+    let mut s = Server::start(
+        &[
+            (
+                "tell",
+                "execute as @e[tag=b] run tellraw @a [\"<\",{selector:\"@s\"},\"> \",{score:{name:\"@s\",objective:\"s\"}},\" \",{storage:\"t:x\",nbt:\"l[]\",separator:\"/\"}]",
+            ),
+            ("each", "title @a title {score:{name:\"*\",objective:\"s\"}}"),
+            ("many", "tellraw @a {score:{name:\"@e[tag=a]\",objective:\"s\"}}\nscoreboard players set after s 1"),
+        ],
+        &[],
+    );
+    for line in [
+        "summon pig 0 100 0 {NoAI:1b,Tags:[a],CustomName:\"Babe\"}",
+        "summon marker 0 100 0 {Tags:[a,b],CustomName:\"Mark\"}",
+        "scoreboard players set @e[tag=b] s 4",
+        "scoreboard players set Ann s 9",
+        "data merge storage t:x {l:[1,\"b\",3b]}",
+    ] {
+        assert!(s.run(line).0, "{line}");
+    }
+    assert_eq!(s.told("function t:tell").last().unwrap(), "<Mark> 4 1/b/3b");
+    assert!(s.told("function t:each").contains(&"9".to_string()));
+    // Two at once have no score together. The function goes on.
+    s.told("function t:many");
+    assert_eq!(s.score("after"), Some(1));
+}
+
+/// `@s` is found wherever its entity is among the others, also after some of them are gone.
+#[test]
+fn scores_of_many_entities() {
+    let mut s = Server::start(
+        &[
+            ("all", "execute as @e[type=marker] at @s run function t:one"),
+            (
+                "one",
+                "scoreboard players add @s s 1\nexecute if entity @s[tag=odd] run scoreboard players add odd s 1\n\
+                 execute store result score @s copy run scoreboard players get @s s\n\
+                 scoreboard players operation sum s += @s copy",
+            ),
+        ],
+        &[],
+    );
+    s.run("scoreboard objectives add copy dummy");
+    for i in 0..60 {
+        let tag = if i % 2 == 1 { "odd" } else { "even" };
+        s.run(&format!("summon marker 0 100 0 {{Tags:[{tag}]}}"));
+    }
+    s.run("function t:all");
+    assert_eq!((s.score("odd"), s.score("sum")), (Some(30), Some(60)));
+    s.run("scoreboard players reset @e[type=marker,tag=even]");
+    s.run("kill @e[type=marker,tag=even]");
+    s.run("function t:all");
+    assert_eq!((s.score("odd"), s.score("sum")), (Some(60), Some(120)));
 }

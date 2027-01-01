@@ -43,7 +43,7 @@ pub fn name_tag(raw: &str) -> Tag {
 pub fn component(t: &Tag) -> Text {
     match t {
         Tag::String(s) => Text::lit(s.clone()),
-        Tag::List(l) => Text::Concat(l.iter().map(component).collect()),
+        Tag::List(_) => component(&Tag::Compound(super::resolve::whole(t.clone()))),
         Tag::Compound(c) => {
             let mut body = Vec::new();
             t.write_payload(&mut body);

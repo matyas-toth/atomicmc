@@ -428,6 +428,11 @@ impl TenantRuntime {
 }
 
 /// The name of whatever block is speaking.
+/// Whether nobody hears what the commands of `src` answer, as in functions. Then the answer need not be made.
+pub(super) fn unheard(g: &TenantInner, src: i32) -> bool {
+    src == BLOCK && g.speaker.as_ref().is_none_or(|s| s.silent && !s.listens)
+}
+
 pub fn speaker_name(g: &TenantInner) -> Text {
     g.speaker.as_ref().map_or_else(|| Text::lit("Server"), |s| s.name.clone())
 }

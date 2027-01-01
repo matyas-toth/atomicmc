@@ -18,6 +18,7 @@ use super::advancements::{holds, Scene};
 use super::args::{parse_block_pos, parse_vec3, RangeI, Source};
 use super::cmd_entity::Want;
 use super::cmd_world::BlockPredicate;
+use super::commands::from_word;
 use super::data_access::Place;
 use super::functions::Hear;
 use super::gamerules::rule;
@@ -164,12 +165,12 @@ pub fn item_predicate(spec: &str) -> Option<Box<dyn Fn(&ItemStack) -> bool>> {
 
 /// Whether a line is an `/execute` that counts what it runs one by one.
 pub fn counts_itself(line: &str) -> bool {
-    line.trim_start_matches("minecraft:").starts_with("execute ") && line.contains(" run ")
+    line.strip_prefix("minecraft:").unwrap_or(line).starts_with("execute ") && line.contains(" run ")
 }
 
 impl TenantRuntime {
     /// Entities a selector finds from a context; none is no error here.
-    fn entities_for(&self, g: &TenantInner, src: &Source, tok: &str) -> Result<Vec<EntityView>, Text> {
+    pub(super) fn entities_for(&self, g: &TenantInner, src: &Source, tok: &str) -> Result<Vec<EntityView>, Text> {
         match self.targets(g, src, tok, Want::Entities) {
             Ok(l) => Ok(l),
             Err(e) if e.to_plain().starts_with("argument.entity.notfound") => Ok(Vec::new()),
@@ -251,9 +252,8 @@ impl TenantRuntime {
         // The rest counts for the limit even if nobody is left for it.
         let some = !now.is_empty();
         g.quiet |= !some;
-        let toks = super::commands::tokenize(&p.line);
-        let a: Vec<&str> = toks.iter().skip(1).map(String::as_str).collect();
-        if let Err(e) = self.execute_from(g, src_eid, &p.line, &a, now, p.at, interner) {
+        let words = super::commands::tokenize(&p.line);
+        if let Err(e) = self.execute_from(g, src_eid, &p.line, words.get(1..).unwrap_or(&[]), now, p.at, interner) {
             self.cmd_failure(g, src_eid, e);
         }
         some
@@ -299,7 +299,8 @@ impl TenantRuntime {
             };
             match a[i] {
                 "run" => {
-                    let sub = a[i + 1..].join(" ");
+                    let words = &a[i + 1..];
+                    let sub = from_word(line, words);
                     let saved = (g.exec_source, g.quiet);
                     g.quiet |= forked;
                     let waiting = g.flow.hears.len();
@@ -309,7 +310,7 @@ impl TenantRuntime {
                         g.flow.later = false;
                         g.flow.hears.extend(c.stores.iter().cloned().map(Hear::Store));
                         (g.outcome, g.result) = ((false, 0), None);
-                        let known = self.vanilla_command(g, src_eid, &sub, interner);
+                        let known = self.vanilla_words(g, src_eid, sub, words, interner);
                         g.flow.hears.truncate(waiting);
                         if !known {
                             (g.exec_source, g.quiet) = saved;
@@ -318,7 +319,7 @@ impl TenantRuntime {
                             return Ok(());
                         }
                         let ok = g.outcome.0;
-                        if let Some(s) = g.speaker.as_mut().filter(|_| ok && !counts_itself(&sub)) {
+                        if let Some(s) = g.speaker.as_mut().filter(|_| ok && !counts_itself(sub)) {
                             s.runs += 1;
                         }
                         later |= g.flow.later;
@@ -547,7 +548,7 @@ impl TenantRuntime {
     /// Entities in some relation to one (`execute on`).
     fn related(&self, g: &TenantInner, e: i32, how: &str) -> Vec<i32> {
         let mob = g.mobs.iter().find(|m| m.entity_id == e);
-        let by_uuid = |u: uuid::Uuid| g.entity_views().into_iter().find(|v| v.uuid == u).map(|v| v.eid);
+        let by_uuid = |u: uuid::Uuid| g.entity_view_by_uuid(u).map(|v| v.eid);
         let one = match how {
             "vehicle" => g.vehicle_of(e),
             "passengers" => return g.riding.passengers(e).to_vec(),
@@ -635,8 +636,8 @@ impl TenantRuntime {
             }
             "score" => {
                 let one = |who: &str, o: &str| -> Result<Option<i32>, Text> {
-                    let who = self.score_holders(g, src, who)?.swap_remove(0).0;
-                    self.find_objective(g, o, false)?;
+                    let who = self.score_holder(g, src, who)?;
+                    super::scoreboard::objective(g, o, false)?;
                     Ok(g.scoreboard.score(&who, o).map(|s| s.value))
                 };
                 let v = one(word(1)?, word(2)?)?;

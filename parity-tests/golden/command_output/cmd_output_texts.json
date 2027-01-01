@@ -1,0 +1,1763 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "tx",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "tx"
+              }
+            }
+          ]
+        ]
+      ]
+    },
+    "00_scoreboard objectives add tx dummy": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.add.success(chat.square_brackets(tx))"
+      ]
+    },
+    "01_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "ty",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "ty"
+              }
+            }
+          ]
+        ]
+      ]
+    },
+    "01_scoreboard objectives add ty dummy": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.add.success(chat.square_brackets(ty))"
+      ]
+    },
+    "02_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "tx",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "tx"
+              }
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_text",
+                "value": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
+    "02_scoreboard players set @s tx 7": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.set.success.single(chat.square_brackets(tx), OracleA, 7)"
+      ]
+    },
+    "03_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "tx",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "tx"
+              }
+            }
+          ]
+        ]
+      ]
+    },
+    "03_scoreboard players set Bob tx -12": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.set.success.single(chat.square_brackets(tx), Bob, -12)"
+      ]
+    },
+    "04_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "tx",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "tx"
+              }
+            }
+          ]
+        ]
+      ]
+    },
+    "04_scoreboard players set #fake tx 5": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.set.success.single(chat.square_brackets(tx), #fake, 5)"
+      ]
+    },
+    "05_data merge storage t:x {a:5,b:2.50d,c:\"word\",d:[1,2,3],e:{k:": {
+      "kind": "exact",
+      "value": [
+        "commands.data.storage.modified(t:x)"
+      ]
+    },
+    "06_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Babe",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:pig",
+                "name": "Babe"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
+    "06_summon pig ~2 ~ ~ {Tags:[tx],NoAI:1b,CustomName:\"Babe\"}": {
+      "kind": "exact",
+      "value": [
+        "commands.summon.success(Babe)"
+      ]
+    },
+    "07_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Moo",
+            {
+              "color": "gold",
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:cow",
+                "name": "Moo"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
+    "07_summon cow ~4 ~ ~ {Tags:[tx],NoAI:1b,CustomName:{text:\"Moo\",": {
+      "kind": "exact",
+      "value": [
+        "commands.summon.success(Moo)"
+      ]
+    },
+    "08_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.marker",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:marker",
+                "name": "entity.minecraft.marker"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
+    "08_summon marker ~6 ~ ~ {Tags:[ma],data:{v:3}}": {
+      "kind": "exact",
+      "value": [
+        "commands.summon.success(entity.minecraft.marker)"
+      ]
+    },
+    "09_setblock ~1 ~3 ~ chest{Items:[{Slot:3b,id:\"minecraft:stone\",": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.success(161, 123, 0)"
+      ]
+    },
+    "10_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
+    "10_tellraw @s {\"selector\":\"@s\"}": {
+      "kind": "exact",
+      "value": [
+        "OracleA"
+      ]
+    },
+    "11_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "bold": 1,
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "color": "red",
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
+    "11_tellraw @s {\"selector\":\"OracleA\",\"color\":\"red\",\"bold\":true}": {
+      "kind": "exact",
+      "value": [
+        "OracleA"
+      ]
+    },
+    "12_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Babe",
+            {
+              "click_event": {
+                "action": "run_command",
+                "command": "/help"
+              },
+              "color": "aqua",
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:pig",
+                "name": "Babe"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
+    "12_tellraw @s {\"selector\":\"@e[tag=tx,limit=1,sort=nearest]\",\"co": {
+      "kind": "exact",
+      "value": [
+        "Babe"
+      ]
+    },
+    "13_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Babe",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:pig",
+                "name": "Babe"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            ",",
+            {
+              "color": "gray"
+            }
+          ],
+          [
+            "Moo",
+            {
+              "color": "gold",
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:cow",
+                "name": "Moo"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
+    "13_tellraw @s {\"selector\":\"@e[tag=tx,sort=nearest]\"}": {
+      "kind": "exact",
+      "value": [
+        "Babe, Moo"
+      ]
+    },
+    "14_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Babe | Moo",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "Babe",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:pig",
+                "name": "Babe"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            "Moo",
+            {
+              "color": "gold",
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:cow",
+                "name": "Moo"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
+    "14_tellraw @s {\"selector\":\"@e[tag=tx,sort=nearest]\",\"color\":\"gr": {
+      "kind": "exact",
+      "value": [
+        "Babe | Moo"
+      ]
+    },
+    "15_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Babe",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:pig",
+                "name": "Babe"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            "/",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "Moo",
+            {
+              "color": "gold",
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:cow",
+                "name": "Moo"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
+    "15_tellraw @s {\"selector\":\"@e[tag=tx,sort=nearest]\",\"separator\"": {
+      "kind": "exact",
+      "value": [
+        "Babe/Moo!OracleA"
+      ]
+    },
+    "16_tellraw @s {\"selector\":\"@e[tag=nobody]\"}": {
+      "kind": "exact",
+      "value": [
+        ""
+      ]
+    },
+    "17_tellraw @s {\"selector\":\"Nobody\"}": {
+      "kind": "exact",
+      "value": [
+        ""
+      ]
+    },
+    "18_tellraw @s {\"score\":{\"name\":\"@s\",\"objective\":\"tx\"}}": {
+      "kind": "exact",
+      "value": [
+        "7"
+      ]
+    },
+    "19_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "7",
+            {
+              "color": "yellow"
+            }
+          ]
+        ]
+      ]
+    },
+    "19_tellraw @s {\"score\":{\"name\":\"*\",\"objective\":\"tx\"},\"color\":\"y": {
+      "kind": "exact",
+      "value": [
+        "7"
+      ]
+    },
+    "20_tellraw @s {\"score\":{\"name\":\"Bob\",\"objective\":\"tx\"}}": {
+      "kind": "exact",
+      "value": [
+        "-12"
+      ]
+    },
+    "21_tellraw @s {\"score\":{\"name\":\"#fake\",\"objective\":\"tx\"}}": {
+      "kind": "exact",
+      "value": [
+        "5"
+      ]
+    },
+    "22_tellraw @s {\"score\":{\"name\":\"Bob\",\"objective\":\"ty\"}}": {
+      "kind": "exact",
+      "value": [
+        ""
+      ]
+    },
+    "23_tellraw @s {\"score\":{\"name\":\"Bob\",\"objective\":\"nope\"}}": {
+      "kind": "exact",
+      "value": [
+        ""
+      ]
+    },
+    "24_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.entity.toomany",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "24_tellraw @s {\"score\":{\"name\":\"@e[tag=tx]\",\"objective\":\"tx\"}}": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.toomany"
+      ]
+    },
+    "25_tellraw @s {\"score\":{\"name\":\"@e[tag=nobody]\",\"objective\":\"tx": {
+      "kind": "exact",
+      "value": [
+        ""
+      ]
+    },
+    "26_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "tx",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "tx"
+              }
+            }
+          ]
+        ]
+      ]
+    },
+    "26_scoreboard players display numberformat Bob tx fixed {\"text\"": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.display.numberFormat.set.success.single(Bob, chat.square_brackets(tx))"
+      ]
+    },
+    "27_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "tx",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "tx"
+              }
+            }
+          ]
+        ]
+      ]
+    },
+    "27_scoreboard players display numberformat #fake tx styled {\"co": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.display.numberFormat.set.success.single(#fake, chat.square_brackets(tx))"
+      ]
+    },
+    "28_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "many",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "28_tellraw @s {\"score\":{\"name\":\"Bob\",\"objective\":\"tx\"}}": {
+      "kind": "exact",
+      "value": [
+        "many"
+      ]
+    },
+    "29_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "many",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
+    "29_tellraw @s {\"score\":{\"name\":\"Bob\",\"objective\":\"tx\"},\"color\":": {
+      "kind": "exact",
+      "value": [
+        "many"
+      ]
+    },
+    "30_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "5",
+            {
+              "bold": 1,
+              "color": "blue"
+            }
+          ]
+        ]
+      ]
+    },
+    "30_tellraw @s {\"score\":{\"name\":\"#fake\",\"objective\":\"tx\"}}": {
+      "kind": "exact",
+      "value": [
+        "5"
+      ]
+    },
+    "31_scoreboard objectives modify tx numberformat blank": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.modify.objectiveFormat.set(tx)"
+      ]
+    },
+    "32_tellraw @s [\"<\",{\"score\":{\"name\":\"@s\",\"objective\":\"tx\"}},\">\"": {
+      "kind": "exact",
+      "value": [
+        "<>"
+      ]
+    },
+    "33_scoreboard objectives modify tx numberformat": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.modify.objectiveFormat.clear(tx)"
+      ]
+    },
+    "34_tellraw @s {\"storage\":\"t:x\",\"nbt\":\"a\"}": {
+      "kind": "exact",
+      "value": [
+        "5"
+      ]
+    },
+    "35_tellraw @s {\"storage\":\"t:x\",\"nbt\":\"b\"}": {
+      "kind": "exact",
+      "value": [
+        "2.5d"
+      ]
+    },
+    "36_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "word",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "36_tellraw @s {\"storage\":\"t:x\",\"nbt\":\"c\",\"color\":\"red\"}": {
+      "kind": "exact",
+      "value": [
+        "word"
+      ]
+    },
+    "37_tellraw @s {\"storage\":\"t:x\",\"nbt\":\"d\"}": {
+      "kind": "exact",
+      "value": [
+        "[1,2,3]"
+      ]
+    },
+    "38_tellraw @s {\"storage\":\"t:x\",\"nbt\":\"d[]\"}": {
+      "kind": "exact",
+      "value": [
+        "1, 2, 3"
+      ]
+    },
+    "39_tellraw @s {\"storage\":\"t:x\",\"nbt\":\"d[]\",\"separator\":\"-\"}": {
+      "kind": "exact",
+      "value": [
+        "1-2-3"
+      ]
+    },
+    "40_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "1-2-3",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "-",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "-",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "40_tellraw @s {\"storage\":\"t:x\",\"nbt\":\"d[]\",\"separator\":{\"text\":": {
+      "kind": "exact",
+      "value": [
+        "1-2-3"
+      ]
+    },
+    "41_tellraw @s {\"storage\":\"t:x\",\"nbt\":\"e\"}": {
+      "kind": "exact",
+      "value": [
+        "{k:\"v\",n:1b}"
+      ]
+    },
+    "42_tellraw @s {\"storage\":\"t:x\",\"nbt\":\"f[].g\"}": {
+      "kind": "exact",
+      "value": [
+        "one, two"
+      ]
+    },
+    "43_tellraw @s {\"storage\":\"t:x\",\"nbt\":\"h\"}": {
+      "kind": "exact",
+      "value": [
+        "{color:\"blue\",text:\"deep\"}"
+      ]
+    },
+    "44_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "deep",
+            {
+              "color": "blue"
+            }
+          ]
+        ]
+      ]
+    },
+    "44_tellraw @s {\"storage\":\"t:x\",\"nbt\":\"h\",\"interpret\":true}": {
+      "kind": "exact",
+      "value": [
+        "deep"
+      ]
+    },
+    "45_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "deep",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "45_tellraw @s {\"storage\":\"t:x\",\"nbt\":\"h\",\"interpret\":true,\"colo": {
+      "kind": "exact",
+      "value": [
+        "deep"
+      ]
+    },
+    "46_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "y",
+            {
+              "bold": 1
+            }
+          ]
+        ]
+      ]
+    },
+    "46_tellraw @s {\"storage\":\"t:x\",\"nbt\":\"i\",\"interpret\":true}": {
+      "kind": "exact",
+      "value": [
+        "xy"
+      ]
+    },
+    "47_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "y",
+            {
+              "bold": 1
+            }
+          ]
+        ]
+      ]
+    },
+    "47_tellraw @s {\"storage\":\"t:x\",\"nbt\":\"i[]\",\"interpret\":true}": {
+      "kind": "exact",
+      "value": [
+        "x, y"
+      ]
+    },
+    "48_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "+",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "y",
+            {
+              "bold": 1
+            }
+          ]
+        ]
+      ]
+    },
+    "48_tellraw @s {\"storage\":\"t:x\",\"nbt\":\"i[]\",\"interpret\":true,\"se": {
+      "kind": "exact",
+      "value": [
+        "x+y"
+      ]
+    },
+    "49_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "pq",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "49_tellraw @s {\"storage\":\"t:x\",\"nbt\":\"l\",\"interpret\":true}": {
+      "kind": "exact",
+      "value": [
+        "pq"
+      ]
+    },
+    "50_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
+    "50_tellraw @s {\"storage\":\"t:x\",\"nbt\":\"o\",\"interpret\":true}": {
+      "kind": "exact",
+      "value": [
+        "OracleA"
+      ]
+    },
+    "51_tellraw @s {\"storage\":\"t:x\",\"nbt\":\"a\",\"interpret\":true}": {
+      "kind": "exact",
+      "value": [
+        ""
+      ]
+    },
+    "52_tellraw @s {\"storage\":\"t:x\",\"nbt\":\"z\"}": {
+      "kind": "exact",
+      "value": [
+        "100000000000L"
+      ]
+    },
+    "53_tellraw @s {\"storage\":\"t:x\",\"nbt\":\"y\"}": {
+      "kind": "exact",
+      "value": [
+        "0.1f"
+      ]
+    },
+    "54_tellraw @s {\"storage\":\"t:x\",\"nbt\":\"w\"}": {
+      "kind": "exact",
+      "value": [
+        "9s"
+      ]
+    },
+    "55_tellraw @s {\"storage\":\"t:x\",\"nbt\":\"nope\"}": {
+      "kind": "exact",
+      "value": [
+        ""
+      ]
+    },
+    "56_tellraw @s {\"storage\":\"t:none\",\"nbt\":\"a\"}": {
+      "kind": "exact",
+      "value": [
+        ""
+      ]
+    },
+    "57_tellraw @s {\"storage\":\"t:x\",\"nbt\":\"a\",\"source\":\"storage\",\"ty": {
+      "kind": "exact",
+      "value": [
+        "5"
+      ]
+    },
+    "58_tellraw @s {\"entity\":\"@e[tag=tx,sort=nearest]\",\"nbt\":\"Tags\"}": {
+      "kind": "exact",
+      "value": [
+        "[\"tx\"], [\"tx\"]"
+      ]
+    },
+    "59_tellraw @s {\"entity\":\"@e[tag=ma]\",\"nbt\":\"data.v\"}": {
+      "kind": "exact",
+      "value": [
+        "3"
+      ]
+    },
+    "60_tellraw @s {\"entity\":\"@s\",\"nbt\":\"SelectedItem.id\"}": {
+      "kind": "exact",
+      "value": [
+        ""
+      ]
+    },
+    "61_tellraw @s {\"entity\":\"@e[tag=nobody]\",\"nbt\":\"Tags\"}": {
+      "kind": "exact",
+      "value": [
+        ""
+      ]
+    },
+    "62_tellraw @s {\"block\":\"~1 ~3 ~\",\"nbt\":\"Items[0].id\"}": {
+      "kind": "exact",
+      "value": [
+        "minecraft:stone"
+      ]
+    },
+    "63_tellraw @s {\"block\":\"~1 ~4 ~\",\"nbt\":\"Items[0].id\"}": {
+      "kind": "exact",
+      "value": [
+        ""
+      ]
+    },
+    "64_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "many",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "64_tellraw @s [\"a \",{\"selector\":\"@s\"},\" b \",{\"score\":{\"name\":\"B": {
+      "kind": "exact",
+      "value": [
+        "a OracleA b many"
+      ]
+    },
+    "65_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "redOracleAstill",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
+    "65_tellraw @s [{\"text\":\"red\",\"color\":\"red\"},{\"selector\":\"@s\"},\"": {
+      "kind": "exact",
+      "value": [
+        "redOracleAstill"
+      ]
+    },
+    "66_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "redstill",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "66_tellraw @s [{\"text\":\"red\",\"color\":\"red\"},\"still\"]": {
+      "kind": "exact",
+      "value": [
+        "redstill"
+      ]
+    },
+    "67_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
+    "67_tellraw @s {\"translate\":\"commands.seed.success\",\"with\":[{\"se": {
+      "kind": "exact",
+      "value": [
+        "commands.seed.success(OracleA, x, 5)"
+      ]
+    },
+    "68_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "hover",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "OracleA"
+              }
+            }
+          ]
+        ]
+      ]
+    },
+    "68_tellraw @s {\"text\":\"hover\",\"hover_event\":{\"action\":\"show_tex": {
+      "kind": "exact",
+      "value": [
+        "hover"
+      ]
+    },
+    "69_tellraw @s {\"text\":\"both\",\"selector\":\"@s\"}": {
+      "kind": "exact",
+      "value": [
+        "both"
+      ]
+    },
+    "70_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
+    "70_tellraw @s {\"type\":\"selector\",\"text\":\"both\",\"selector\":\"@s\"}": {
+      "kind": "exact",
+      "value": [
+        "OracleA"
+      ]
+    },
+    "71_execute as @e[tag=ma] run tellraw @a {\"selector\":\"@s\"}": {
+      "kind": "exact",
+      "value": [
+        "entity.minecraft.marker"
+      ]
+    },
+    "71_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.marker",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:marker",
+                "name": "entity.minecraft.marker"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
+    "72_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
+    "72_title @s actionbar {\"selector\":\"@s\"}": {
+      "kind": "exact",
+      "value": [
+        "commands.title.show.actionbar.single(OracleA)"
+      ]
+    },
+    "73_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.entity.toomany",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "73_title @s title {\"score\":{\"name\":\"@e[tag=tx]\",\"objective\":\"tx": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.toomany"
+      ]
+    },
+    "74_bossbar add t:b {\"selector\":\"@s\"}": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.create.success(chat.square_brackets(OracleA))"
+      ]
+    },
+    "74_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "chat.square_brackets(OracleA)",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_text",
+                "value": "t:b"
+              },
+              "insertion": "t:b"
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
+    "75_bossbar list": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.list.bars.some(1, chat.square_brackets(OracleA))"
+      ]
+    },
+    "75_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "chat.square_brackets(OracleA)",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_text",
+                "value": "t:b"
+              },
+              "insertion": "t:b"
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
+    "76_bossbar remove t:b": {
+      "kind": "exact",
+      "value": [
+        "commands.bossbar.remove.success(chat.square_brackets(OracleA))"
+      ]
+    },
+    "76_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "chat.square_brackets(OracleA)",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_text",
+                "value": "t:b"
+              },
+              "insertion": "t:b"
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
+    "77_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "many",
+            {
+              "color": "red",
+              "hover_event": {
+                "action": "show_text",
+                "value": "tt"
+              },
+              "insertion": "tt"
+            }
+          ]
+        ]
+      ]
+    },
+    "77_team add tt {\"score\":{\"name\":\"Bob\",\"objective\":\"tx\"}}": {
+      "kind": "exact",
+      "value": [
+        "commands.team.add.success(chat.square_brackets(many))"
+      ]
+    },
+    "78_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
+    "78_team modify tt prefix [\"p\",{\"selector\":\"@s\"}]": {
+      "kind": "exact",
+      "value": [
+        "commands.team.option.prefix.success(pOracleA)"
+      ]
+    },
+    "79_team modify tt suffix {\"score\":{\"name\":\"*\",\"objective\":\"tx\"}": {
+      "kind": "exact",
+      "value": [
+        "commands.team.option.suffix.success(7)"
+      ]
+    },
+    "80_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "word",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "tt"
+              },
+              "insertion": "tt"
+            }
+          ]
+        ]
+      ]
+    },
+    "80_team modify tt displayName {\"storage\":\"t:x\",\"nbt\":\"c\"}": {
+      "kind": "exact",
+      "value": [
+        "commands.team.option.name.success(chat.square_brackets(word))"
+      ]
+    },
+    "81_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "pOracleAOracleA7",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_text",
+                "value": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "word",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "tt"
+              },
+              "insertion": "tt"
+            }
+          ]
+        ]
+      ]
+    },
+    "81_team join tt @s": {
+      "kind": "exact",
+      "value": [
+        "commands.team.join.success.single(pOracleAOracleA7, chat.square_brackets(word))"
+      ]
+    },
+    "82_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "pOracleAOracleA7",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
+    "82_tellraw @s {\"selector\":\"@s\"}": {
+      "kind": "exact",
+      "value": [
+        "pOracleAOracleA7"
+      ]
+    },
+    "83_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "word",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "tt"
+              },
+              "insertion": "tt"
+            }
+          ]
+        ]
+      ]
+    },
+    "83_team list": {
+      "kind": "exact",
+      "value": [
+        "commands.team.list.teams.success(1, chat.square_brackets(word))"
+      ]
+    },
+    "84_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "word",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "tt"
+              },
+              "insertion": "tt"
+            }
+          ]
+        ]
+      ]
+    },
+    "84_team remove tt": {
+      "kind": "exact",
+      "value": [
+        "commands.team.remove.success(chat.square_brackets(word))"
+      ]
+    },
+    "85_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "argument.entity.toomany",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "85_team add tt {\"score\":{\"name\":\"@e[tag=tx]\",\"objective\":\"tx\"}}": {
+      "kind": "exact",
+      "value": [
+        "argument.entity.toomany"
+      ]
+    },
+    "86_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "tx",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "tx"
+              }
+            }
+          ]
+        ]
+      ]
+    },
+    "86_scoreboard players display numberformat Bob tx fixed {\"selec": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.display.numberFormat.set.success.single(Bob, chat.square_brackets(tx))"
+      ]
+    },
+    "87_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
+    "87_tellraw @s {\"score\":{\"name\":\"Bob\",\"objective\":\"tx\"}}": {
+      "kind": "exact",
+      "value": [
+        "OracleA"
+      ]
+    },
+    "88_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_text",
+                "value": "ty"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
+    "88_scoreboard objectives modify ty displayname {\"selector\":\"@s\"": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.modify.displayname(ty, chat.square_brackets(OracleA))"
+      ]
+    },
+    "89_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_text",
+                "value": "ty"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            ",",
+            {
+              "color": "gray"
+            }
+          ],
+          [
+            "tx",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "tx"
+              }
+            }
+          ]
+        ]
+      ]
+    },
+    "89_scoreboard objectives list": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.list.success(2, chat.square_brackets(OracleA), chat.square_brackets(tx))"
+      ]
+    },
+    "90_setblock ~1 ~3 ~ air": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.success(161, 123, 0)"
+      ]
+    },
+    "91_scoreboard players reset *": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.reset.all.multiple(n)"
+      ]
+    },
+    "92_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "tx",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "tx"
+              }
+            }
+          ]
+        ]
+      ]
+    },
+    "92_scoreboard objectives remove tx": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.remove.success(chat.square_brackets(tx))"
+      ]
+    },
+    "93_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_text",
+                "value": "ty"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
+    "93_scoreboard objectives remove ty": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.remove.success(chat.square_brackets(OracleA))"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "e4d448a83ad50846cc3415cb561c58002585515ede445dee64bc6534fad6bf25",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-01T23:21:32.544527+00:00",
+  "scenario_id": "cmd_output_texts",
+  "scenario_sha256": "0428fa8200c362e76cc76fe344a8ff5afda5a7e6bc950e80a0820600f0ccf664",
+  "schema_version": 1
+}

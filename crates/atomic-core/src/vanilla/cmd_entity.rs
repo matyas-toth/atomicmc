@@ -329,7 +329,7 @@ impl TenantRuntime {
 
     fn cmd_teleport(&self, g: &mut TenantInner, src_eid: i32, src: &Source, line: &str, a: &[&str]) {
         let self_view = || -> Option<EntityView> {
-            g.entity_views().into_iter().find(|e| Some(e.eid) == src.entity)
+            src.entity.and_then(|e| g.entity_view(e))
         };
         // Forms: <location> | <destination> | <targets> <location> [<yaw> <pitch>] | <targets> <destination>
         let (targets, rest): (Vec<EntityView>, &[&str]) = match a.len() {
@@ -454,7 +454,7 @@ impl TenantRuntime {
 
     fn cmd_kill(&self, g: &mut TenantInner, src_eid: i32, src: &Source, line: &str, a: &[&str]) {
         let targets = match a.first() {
-            None => match g.entity_views().into_iter().find(|e| Some(e.eid) == src.entity) {
+            None => match src.entity.and_then(|e| g.entity_view(e)) {
                 Some(me) => vec![me],
                 None => return,
             },
@@ -505,7 +505,7 @@ impl TenantRuntime {
             return;
         };
         let targets: Vec<EntityView> = match a.get(1) {
-            None => g.entity_views().into_iter().filter(|e| Some(e.eid) == src.entity).collect(),
+            None => src.entity.and_then(|e| g.entity_view(e)).into_iter().collect(),
             Some(tok) => match self.resolve_targets(g, src_eid, src, tok, Want::Players, line) {
                 Some(t) => t,
                 None => return,
@@ -541,7 +541,7 @@ impl TenantRuntime {
 
     fn cmd_clear(&self, g: &mut TenantInner, src_eid: i32, src: &Source, line: &str, a: &[&str]) {
         let targets: Vec<EntityView> = match a.first() {
-            None => g.entity_views().into_iter().filter(|e| Some(e.eid) == src.entity).collect(),
+            None => src.entity.and_then(|e| g.entity_view(e)).into_iter().collect(),
             Some(tok) => match self.resolve_targets(g, src_eid, src, tok, Want::Players, line) {
                 Some(t) => t,
                 None => return,
@@ -636,7 +636,7 @@ impl TenantRuntime {
         match a {
             ["clear"] | ["clear", _] | ["clear", _, _] => {
                 let targets: Vec<EntityView> = match a.get(1) {
-                    None => g.entity_views().into_iter().filter(|e| Some(e.eid) == src.entity).collect(),
+                    None => src.entity.and_then(|e| g.entity_view(e)).into_iter().collect(),
                     Some(tok) => match self.resolve_targets(g, src_eid, src, tok, Want::Entities, line) {
                         Some(t) => t,
                         None => return,

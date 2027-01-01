@@ -13,6 +13,7 @@ use atomic_protocol::types::{build_packet, PacketWriter};
 use bytes::Bytes;
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
+use std::borrow::Cow;
 
 /// `NumberFormat`
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -64,12 +65,18 @@ pub struct Score {
     pub format: Option<Format>,
 }
 
+/// As many holders as are no longer found by looking at each.
+const MANY: usize = 32;
+
 /// Empty worlds have an empty one, without any allocation.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Scoreboard {
     pub objectives: Vec<Objective>,
     /// Holders in the order they first appeared, with their scores by objective.
     pub holders: Vec<(String, Vec<(String, Score)>)>,
+    /// Where each holder is. Empty until there are [`MANY`].
+    #[serde(skip)]
+    places: FxHashMap<String, usize>,
     /// Slots of `DisplaySlot` and what they show.
     pub slots: Vec<(u8, String)>,
 }
@@ -141,8 +148,23 @@ impl Scoreboard {
         self.objectives.iter().find(|o| o.name == name)
     }
 
+    fn place(&self, who: &str) -> Option<usize> {
+        if self.places.is_empty() {
+            return self.holders.iter().position(|h| h.0 == who);
+        }
+        self.places.get(who).copied()
+    }
+
+    /// Forget a holder and all its scores.
+    fn remove(&mut self, i: usize) {
+        let (who, _) = self.holders.remove(i);
+        if self.places.remove(&who).is_some() {
+            self.places.values_mut().for_each(|p| *p -= (*p > i) as usize);
+        }
+    }
+
     pub fn score(&self, who: &str, objective: &str) -> Option<&Score> {
-        self.holders.iter().find(|h| h.0 == who)?.1.iter().find(|s| s.0 == objective).map(|s| &s.1)
+        self.holders[self.place(who)?].1.iter().find(|s| s.0 == objective).map(|s| &s.1)
     }
 
     /// Whether `/trigger` may not use a score; None when there is none.
@@ -151,12 +173,19 @@ impl Scoreboard {
     }
 
     pub fn score_mut(&mut self, who: &str, objective: &str) -> Option<&mut Score> {
-        self.holders.iter_mut().find(|h| h.0 == who)?.1.iter_mut().find(|s| s.0 == objective).map(|s| &mut s.1)
+        let i = self.place(who)?;
+        self.holders[i].1.iter_mut().find(|s| s.0 == objective).map(|s| &mut s.1)
     }
 
     /// `getOrCreatePlayerScore`; true when it is new.
     pub fn touch(&mut self, who: &str, objective: &str) -> (&mut Score, bool) {
-        let i = self.holders.iter().position(|h| h.0 == who).unwrap_or_else(|| {
+        if self.holders.len() >= MANY && self.places.is_empty() {
+            self.places = self.holders.iter().enumerate().map(|(i, h)| (h.0.clone(), i)).collect();
+        }
+        let i = self.place(who).unwrap_or_else(|| {
+            if !self.places.is_empty() {
+                self.places.insert(who.into(), self.holders.len());
+            }
             self.holders.push((who.into(), Vec::new()));
             self.holders.len() - 1
         });
@@ -259,6 +288,20 @@ pub fn holder_name(e: &EntityView) -> String {
     if e.kind == super::selector::EntityKind::Player { e.name.clone().unwrap_or_default() } else { e.uuid.to_string() }
 }
 
+/// A name as it is, or as the player writes it who is called that.
+fn named<'a>(g: &'a TenantInner, tok: &'a str) -> &'a str {
+    g.players.values().find(|p| p.username.eq_ignore_ascii_case(tok)).map_or(tok, |p| &p.username)
+}
+
+/// An objective that is there, and can be written to if it is to be.
+pub(super) fn objective<'a>(g: &'a TenantInner, name: &str, write: bool) -> Result<&'a Objective, Text> {
+    let o = g.scoreboard.objective(name).ok_or_else(|| err("arguments.objective.notFound", vec![Text::lit(name)]))?;
+    if write && o.read_only() {
+        return Err(err("arguments.objective.readonly", vec![Text::lit(name)]));
+    }
+    Ok(o)
+}
+
 /// Somebody or something with scores, and how messages call them.
 type Holder = (String, Text);
 
@@ -336,6 +379,12 @@ impl TenantRuntime {
 
     /// `ScoreHolderArgument`: names, `*` for everybody known, or a selector.
     pub(crate) fn score_holders(&self, g: &TenantInner, src: &Source, tok: &str) -> Result<Vec<Holder>, Text> {
+        self.holders(g, src, tok, true)
+    }
+
+    /// The same. How messages call them is left out unless they are `shown`.
+    fn holders(&self, g: &TenantInner, src: &Source, tok: &str, shown: bool) -> Result<Vec<Holder>, Text> {
+        let nothing = || Text::Concat(Vec::new());
         if tok == "*" {
             let keys: Vec<&str> = g.scoreboard.holders.iter().map(|h| h.0.as_str()).collect();
             if keys.is_empty() {
@@ -345,22 +394,28 @@ impl TenantRuntime {
         }
         if tok.starts_with('@') {
             let l = self.targets(g, src, tok, Want::Entities)?;
-            return Ok(l.iter().map(|e| (holder_name(e), e.holder_display())).collect());
+            return Ok(l.iter().map(|e| (holder_name(e), if shown { e.holder_display() } else { nothing() })).collect());
+        }
+        let name = named(g, tok);
+        if !shown {
+            return Ok(vec![(name.into(), nothing())]);
         }
         let known = |e: &EntityView| holder_name(e).eq_ignore_ascii_case(tok);
-        if let Some(p) = g.players.values().find(|p| p.username.eq_ignore_ascii_case(tok)) {
-            let shown = g.entity_view(p.entity_id).filter(known).map_or_else(|| Text::lit(tok), |e| e.holder_display());
-            return Ok(vec![(p.username.clone(), shown)]);
+        let player = g.players.values().find(|p| p.username == name);
+        let text = player.and_then(|p| g.entity_view(p.entity_id)).filter(known).map_or_else(|| Text::lit(tok), |e| e.holder_display());
+        Ok(vec![(name.into(), text)])
+    }
+
+    /// `ScoreHolderArgument.getName`: the first of them.
+    pub(super) fn score_holder<'a>(&self, g: &'a TenantInner, src: &Source, tok: &'a str) -> Result<Cow<'a, str>, Text> {
+        if tok == "*" || tok.starts_with('@') {
+            return Ok(Cow::Owned(self.holders(g, src, tok, false)?.swap_remove(0).0));
         }
-        Ok(vec![(tok.into(), Text::lit(tok))])
+        Ok(Cow::Borrowed(named(g, tok)))
     }
 
     pub(crate) fn find_objective(&self, g: &TenantInner, name: &str, write: bool) -> Result<Objective, Text> {
-        let o = g.scoreboard.objective(name).cloned().ok_or_else(|| err("arguments.objective.notFound", vec![Text::lit(name)]))?;
-        if write && o.read_only() {
-            return Err(err("arguments.objective.readonly", vec![Text::lit(name)]));
-        }
-        Ok(o)
+        objective(g, name, write).cloned()
     }
 
     pub(crate) fn cmd_scoreboard(&self, g: &mut TenantInner, src_eid: i32, src: &Source, line: &str, a: &[&str]) -> Result<(), Text> {
@@ -369,6 +424,9 @@ impl TenantRuntime {
             g.result = Some(n);
             self.cmd_success(g, src_eid, Text::tr(format!("commands.scoreboard.{key}"), args), tell);
         };
+        let heard = !super::command_blocks::unheard(g, src_eid);
+        // The same for when nobody hears it.
+        let quietly = |g: &mut TenantInner, n: i32| (g.outcome, g.result) = ((true, n), None);
         let unknown = || err("command.unknown.command", vec![]);
         // Texts and formats run to the end of the line.
         let tail = |n: usize| {
@@ -378,13 +436,20 @@ impl TenantRuntime {
             }
             rest
         };
-        let text = |s: &str| parse_snbt(s).map(|t| (component(&t), Comp(s.to_string()))).map_err(|_| unknown());
-        let format = |rest: &[&str], from: usize| -> Result<Option<Format>, Text> {
+        let text = |g: &TenantInner, s: &str| -> Result<(Text, Comp), Text> {
+            let t = parse_snbt(s).map_err(|_| unknown())?;
+            if !super::resolve::depends(&t) {
+                return Ok((component(&t), Comp(s.to_string())));
+            }
+            let t = self.text_now(g, src, t)?;
+            Ok((component(&t), Comp(super::nbt::to_snbt(&t))))
+        };
+        let format = |g: &TenantInner, rest: &[&str], from: usize| -> Result<Option<Format>, Text> {
             Ok(match rest.first() {
                 None => None,
                 Some(&"blank") => Some(Format::Blank),
                 Some(&"styled") => Some(Format::Styled(tail(from + 1).into())),
-                Some(&"fixed") => Some(Format::Fixed(text(tail(from + 1))?.1)),
+                Some(&"fixed") => Some(Format::Fixed(text(g, tail(from + 1))?.1)),
                 _ => return Err(unknown()),
             })
         };
@@ -404,7 +469,7 @@ impl TenantRuntime {
                 if g.scoreboard.objective(name).is_some() {
                     return Err(err("commands.scoreboard.objectives.add.duplicate", vec![]));
                 }
-                let display = if rest.is_empty() { Comp::lit(name) } else { text(tail(5))?.1 };
+                let display = if rest.is_empty() { Comp::lit(name) } else { text(g, tail(5))?.1 };
                 let o = Objective::new(name, criteria, display);
                 let shown = o.shown();
                 g.scoreboard.objectives.push(o);
@@ -463,7 +528,7 @@ impl TenantRuntime {
                 let mut o = old.clone();
                 let (key, args): (&str, Vec<Text>) = match (*what, rest) {
                     ("displayname", [_, ..]) => {
-                        o.display = text(tail(5))?.1;
+                        o.display = text(g, tail(5))?.1;
                         if o.display.text().to_plain() == old.display.text().to_plain() && o.display == old.display {
                             g.outcome = (true, 0);
                             return Ok(());
@@ -488,7 +553,7 @@ impl TenantRuntime {
                         (on, vec![Text::lit(*name), o.shown()])
                     }
                     ("numberformat", f) => {
-                        o.format = format(f, 5)?;
+                        o.format = format(g, f, 5)?;
                         (if o.format.is_some() { "objectiveFormat.set" } else { "objectiveFormat.clear" }, vec![Text::lit(*name)])
                     }
                     _ => return Err(unknown()),
@@ -513,7 +578,7 @@ impl TenantRuntime {
                 ok(g, "players.list.success", vec![num(n), super::cmd_admin::format_list(l)], n, false);
             }
             ["players", "list", who] => {
-                let (who, shown) = self.score_holders(g, src, who)?.swap_remove(0);
+                let (who, shown) = self.holders(g, src, who, heard)?.swap_remove(0);
                 let l: Vec<(Text, i32)> = g.scoreboard.holders.iter().filter(|h| h.0 == who).flat_map(|h| &h.1)
                     .filter_map(|(o, s)| Some((g.scoreboard.objective(o)?.shown(), s.value)))
                     .collect();
@@ -528,15 +593,20 @@ impl TenantRuntime {
                 }
             }
             ["players", "get", who, name] => {
-                let (who, shown) = self.score_holders(g, src, who)?.swap_remove(0);
-                let o = self.find_objective(g, name, false)?;
+                let (who, shown) = self.holders(g, src, who, heard)?.swap_remove(0);
+                let o = objective(g, name, false)?;
                 let v = g.scoreboard.score(&who, name).map(|s| s.value);
                 let v = v.ok_or_else(|| err("commands.scoreboard.players.get.null", vec![Text::lit(*name), shown.clone()]))?;
-                ok(g, "players.get.success", vec![shown, num(v), o.shown()], v, false);
+                if !heard {
+                    quietly(g, v);
+                    return Ok(());
+                }
+                let args = vec![shown, num(v), o.shown()];
+                ok(g, "players.get.success", args, v, false);
             }
             ["players", op @ ("set" | "add" | "remove"), who, name, v] => {
-                let who = self.score_holders(g, src, who)?;
-                let o = self.find_objective(g, name, true)?;
+                let who = self.holders(g, src, who, heard)?;
+                objective(g, name, true)?;
                 let v: i32 = v.parse().map_err(|_| unknown())?;
                 let mut sum = 0i32;
                 for (h, _) in &who {
@@ -547,6 +617,11 @@ impl TenantRuntime {
                     });
                     sum = sum.wrapping_add(now);
                 }
+                if !heard {
+                    quietly(g, sum);
+                    return Ok(());
+                }
+                let o = self.find_objective(g, name, true)?;
                 let one = who.len() == 1;
                 let target = if one { who[0].1.clone() } else { num(who.len()) };
                 let args = match (*op, one) {
@@ -558,7 +633,7 @@ impl TenantRuntime {
                 ok(g, &format!("players.{op}.success.{kind}"), args, sum, true);
             }
             ["players", "reset", who, rest @ ..] => {
-                let who = self.score_holders(g, src, who)?;
+                let who = self.holders(g, src, who, heard)?;
                 let one = who.len() == 1;
                 let target = if one { who[0].1.clone() } else { num(who.len()) };
                 let kind = if one { "single" } else { "multiple" };
@@ -566,8 +641,8 @@ impl TenantRuntime {
                 match rest.first() {
                     None => {
                         for (h, _) in &who {
-                            if let Some(i) = g.scoreboard.holders.iter().position(|x| x.0 == *h) {
-                                g.scoreboard.holders.remove(i);
+                            if let Some(i) = g.scoreboard.place(h) {
+                                g.scoreboard.remove(i);
                                 tell(g, Scoreboard::reset_packet(h, None, comp));
                             }
                         }
@@ -576,13 +651,13 @@ impl TenantRuntime {
                     Some(name) => {
                         let o = self.find_objective(g, name, false)?;
                         for (h, _) in &who {
-                            let Some(i) = g.scoreboard.holders.iter().position(|x| x.0 == *h) else { continue };
+                            let Some(i) = g.scoreboard.place(h) else { continue };
                             let l = &mut g.scoreboard.holders[i].1;
                             let had = l.len();
                             l.retain(|s| s.0 != *name);
                             let (gone, empty) = (l.len() < had, l.is_empty());
                             if empty {
-                                g.scoreboard.holders.remove(i);
+                                g.scoreboard.remove(i);
                                 tell(g, Scoreboard::reset_packet(h, None, comp));
                             } else if gone && g.scoreboard.on_display(name) {
                                 tell(g, Scoreboard::reset_packet(h, Some(name), comp));
@@ -594,7 +669,7 @@ impl TenantRuntime {
                 g.survival_dirty = true;
             }
             ["players", "enable", who, name] => {
-                let who = self.score_holders(g, src, who)?;
+                let who = self.holders(g, src, who, heard)?;
                 let o = self.find_objective(g, name, false)?;
                 if o.criteria != "trigger" {
                     return Err(err("commands.scoreboard.players.enable.invalid", vec![]));
@@ -615,10 +690,10 @@ impl TenantRuntime {
                 }
             }
             ["players", "operation", who, name, op, other, other_name] => {
-                let who = self.score_holders(g, src, who)?;
-                let o = self.find_objective(g, name, true)?;
-                let from = self.score_holders(g, src, other)?;
-                self.find_objective(g, other_name, false)?;
+                let who = self.holders(g, src, who, heard)?;
+                objective(g, name, true)?;
+                let from = self.holders(g, src, other, false)?;
+                objective(g, other_name, false)?;
                 let mut sum = 0i32;
                 for (h, _) in &who {
                     let mut v = g.scoreboard.touch(h, name).0.value;
@@ -647,6 +722,11 @@ impl TenantRuntime {
                     }
                     sum = sum.wrapping_add(v);
                 }
+                if !heard {
+                    quietly(g, sum);
+                    return Ok(());
+                }
+                let o = self.find_objective(g, name, true)?;
                 if who.len() == 1 {
                     ok(g, "players.operation.success.single", vec![o.shown(), who[0].1.clone(), num(sum)], sum, true);
                 } else {
@@ -654,10 +734,10 @@ impl TenantRuntime {
                 }
             }
             ["players", "display", what @ ("name" | "numberformat"), who, name, rest @ ..] => {
-                let who = self.score_holders(g, src, who)?;
+                let who = self.holders(g, src, who, heard)?;
                 let o = self.find_objective(g, name, false)?;
-                let shown = if *what == "name" && !rest.is_empty() { Some(text(tail(6))?) } else { None };
-                let f = if *what == "numberformat" { format(rest, 6)? } else { None };
+                let shown = if *what == "name" && !rest.is_empty() { Some(text(g, tail(6))?) } else { None };
+                let f = if *what == "numberformat" { format(g, rest, 6)? } else { None };
                 for (h, _) in &who {
                     let s = g.scoreboard.touch(h, name).0;
                     if *what == "name" {

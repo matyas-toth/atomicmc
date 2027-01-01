@@ -13,49 +13,48 @@ use super::tick_rate::parse_time_argument;
 use crate::tenant::{TenantInner, TenantRuntime};
 
 /// Split a command line into vanilla-ish tokens, keeping `[...]`, `{...}` and quoted strings whole.
-pub fn tokenize(line: &str) -> Vec<String> {
+pub fn tokenize(line: &str) -> Vec<&str> {
     let mut out = Vec::new();
-    let mut cur = String::new();
+    // Where the word began, if there is one.
+    let mut from = None;
     let mut depth: i32 = 0;
-    let mut quote: Option<char> = None;
+    let mut quote: Option<u8> = None;
     let mut escape = false;
-    for c in line.trim().chars() {
+    let line = line.trim();
+    // All that matters here is ASCII, which is never part of another character.
+    for (i, c) in line.bytes().enumerate() {
         if let Some(q) = quote {
-            cur.push(c);
             if escape {
                 escape = false;
-            } else if c == '\\' {
+            } else if c == b'\\' {
                 escape = true;
             } else if c == q {
                 quote = None;
             }
             continue;
         }
+        if c == b' ' && depth <= 0 {
+            out.extend(from.take().map(|from| &line[from..i]));
+            continue;
+        }
+        from = from.or(Some(i));
         match c {
-            '"' | '\'' => {
-                quote = Some(c);
-                cur.push(c);
-            }
-            '[' | '{' => {
-                depth += 1;
-                cur.push(c);
-            }
-            ']' | '}' => {
-                depth -= 1;
-                cur.push(c);
-            }
-            ' ' if depth <= 0 => {
-                if !cur.is_empty() {
-                    out.push(std::mem::take(&mut cur));
-                }
-            }
-            _ => cur.push(c),
+            b'"' | b'\'' => quote = Some(c),
+            b'[' | b'{' => depth += 1,
+            b']' | b'}' => depth -= 1,
+            _ => {}
         }
     }
-    if !cur.is_empty() {
-        out.push(cur);
-    }
+    out.extend(from.map(|from| &line[from..]));
     out
+}
+
+/// What of a line stands from one of its words on, when it runs on its own.
+pub(super) fn from_word<'a>(line: &'a str, words: &[&'a str]) -> &'a str {
+    let Some(first) = words.first() else { return "" };
+    // The words are parts of the line.
+    let at = (first.as_ptr() as usize).wrapping_sub(line.as_ptr() as usize);
+    line.get(at..).unwrap_or("").trim_end()
 }
 
 /// Difficulty helpers mirroring `net.minecraft.world.Difficulty`.
@@ -129,7 +128,7 @@ impl TenantRuntime {
             let _ = p.tx.try_send(encode_system_chat_text(&msg, false, comp));
         }
         if broadcast && g.players.len() > 1 {
-            let name = g.entity_views().into_iter().find(|e| e.eid == src).map_or(Text::lit(""), |e| e.display_name());
+            let name = g.entity_view(src).map_or(Text::lit(""), |e| e.display_name());
             let admin = Text::tr("chat.type.admin", vec![name, msg]).color("gray").flag("italic");
             let pkt = encode_system_chat_text(&admin, false, comp);
             for (eid, p) in g.players.iter() {
@@ -212,11 +211,22 @@ impl TenantRuntime {
         line: &str,
         interner: &atomic_world::section::SectionInterner,
     ) -> bool {
-        let toks = tokenize(line);
-        let Some(root) = toks.first().map(|r| r.strip_prefix("minecraft:").unwrap_or(r)) else {
+        self.vanilla_words(g, src, line, &tokenize(line), interner)
+    }
+
+    /// The same for a line that was split already, by [`tokenize`].
+    pub(super) fn vanilla_words(
+        &self,
+        g: &mut TenantInner,
+        src: i32,
+        line: &str,
+        words: &[&str],
+        interner: &atomic_world::section::SectionInterner,
+    ) -> bool {
+        let Some((root, args)) = words.split_first() else {
             return false;
         };
-        let args: Vec<&str> = toks.iter().skip(1).map(String::as_str).collect();
+        let root = root.strip_prefix("minecraft:").unwrap_or(root);
         // A command somebody may not use does not exist for them.
         let allowed = match src {
             super::command_blocks::BLOCK => super::brigadier::is_open(root) || Self::block_may(root),
@@ -237,21 +247,21 @@ impl TenantRuntime {
             g.flow.cost += 1;
         }
         match root {
-            "loot" => self.cmd_loot(g, src, line, &args, interner),
-            "tick" => self.cmd_tick(g, src, line, &args),
-            "time" => self.cmd_time(g, src, line, &args),
-            "gamerule" => self.cmd_gamerule(g, src, line, &args),
-            "difficulty" => self.cmd_difficulty(g, src, line, &args),
-            "weather" => self.cmd_weather(g, src, line, &args),
-            "data" | "summon" => return self.vanilla_data_command(g, src, line, root, &args, interner),
-            "setblock" | "fill" | "clone" => return self.vanilla_world_command(g, src, line, root, &args, interner),
-            "give" => return self.vanilla_item_command(g, src, line, root, &args, interner),
-            "execute" | "say" => return self.vanilla_execute_command(g, src, line, root, &args, interner),
-            "attribute" | "damage" | "scoreboard" => return self.vanilla_misc_command(g, src, line, root, &args),
-            _ if self.more_command(g, src, line, root, &args, interner) => {}
-            _ if self.admin_command(g, src, line, root, &args, interner) => {}
-            _ if self.place_command(g, src, line, root, &args, interner) => {}
-            _ => return self.vanilla_entity_command(g, src, line, root, &args),
+            "loot" => self.cmd_loot(g, src, line, args, interner),
+            "tick" => self.cmd_tick(g, src, line, args),
+            "time" => self.cmd_time(g, src, line, args),
+            "gamerule" => self.cmd_gamerule(g, src, line, args),
+            "difficulty" => self.cmd_difficulty(g, src, line, args),
+            "weather" => self.cmd_weather(g, src, line, args),
+            "data" | "summon" => return self.vanilla_data_command(g, src, line, root, args, interner),
+            "setblock" | "fill" | "clone" => return self.vanilla_world_command(g, src, line, root, args, interner),
+            "give" => return self.vanilla_item_command(g, src, line, root, args, interner),
+            "execute" | "say" => return self.vanilla_execute_command(g, src, line, root, args, interner),
+            "attribute" | "damage" | "scoreboard" => return self.vanilla_misc_command(g, src, line, root, args),
+            _ if self.more_command(g, src, line, root, args, interner) => {}
+            _ if self.admin_command(g, src, line, root, args, interner) => {}
+            _ if self.place_command(g, src, line, root, args, interner) => {}
+            _ => return self.vanilla_entity_command(g, src, line, root, args),
         }
         true
     }
@@ -502,6 +512,16 @@ mod tests {
     fn tokenizer_keeps_brackets() {
         let t = tokenize("kill @e[type=!player, distance=..28] {a:1, b:\"x y\"}");
         assert_eq!(t, vec!["kill", "@e[type=!player, distance=..28]", "{a:1, b:\"x y\"}"]);
+    }
+
+    #[test]
+    fn what_runs_is_part_of_the_line() {
+        let line = "execute as @a[tag=x y] run  say \"ü b\"  c ";
+        let words = tokenize(line);
+        assert_eq!(words, ["execute", "as", "@a[tag=x y]", "run", "say", "\"ü b\"", "c"]);
+        assert_eq!(from_word(line, &words[4..]), "say \"ü b\"  c");
+        assert_eq!(from_word(line, &[]), "");
+        assert!(tokenize("  ").is_empty());
     }
 
     #[test]
