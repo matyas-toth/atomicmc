@@ -266,7 +266,7 @@ impl TenantRuntime {
                 v.phys.fuel += 3600;
             }
             if v.phys.fuel > 0 {
-                v.phys.push = [v.x - p[0], v.z - p[1]];
+                (v.phys.push, v.phys.push_y) = ([v.x - p[0], v.z - p[1]], 0.0);
             }
             if fuel {
                 self.consume_hand(g, eid, hand);

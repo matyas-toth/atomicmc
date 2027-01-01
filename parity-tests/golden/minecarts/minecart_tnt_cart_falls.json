@@ -1,0 +1,27 @@
+{
+  "category": "minecarts",
+  "checks": {
+    "0_answers": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.execute.conditional.pass_count(1)"
+        ],
+        [
+          "commands.execute.conditional.pass_count(1)"
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "55ee8fc9e26c729fc29c5121ea4ed95b9438d77ad38a9639cbde67a677d2c74c",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-31T20:41:26.186301+00:00",
+  "scenario_id": "minecart_tnt_cart_falls",
+  "scenario_sha256": "f618380369508909fd39e295f372ed841f96eaf9cecca77305604fa5e511289b",
+  "schema_version": 1
+}

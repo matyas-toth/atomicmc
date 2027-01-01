@@ -67,7 +67,7 @@ class ServerTest(unittest.TestCase):
 
     def setUp(self):
         work = tempfile.TemporaryDirectory(prefix="atomic-layout-")
-        self.addCleanup(work.cleanup)
+        self.addCleanup(self.remove, work)
         self.root = Path(work.name)
         self.server = None
         self.clients = []
@@ -80,6 +80,18 @@ class ServerTest(unittest.TestCase):
         result = subprocess.run(self.cmd(*args), capture_output=True, text=True, timeout=15)
         self.assertEqual(result.returncode == 0, success, result.stdout + result.stderr)
         return result.stdout + result.stderr
+
+    @staticmethod
+    def remove(work):
+        # Windows still looks at a new program file for a moment after it has ended, and does not delete it meanwhile.
+        deadline = time.monotonic() + 10
+        while True:
+            try:
+                return work.cleanup()
+            except PermissionError:
+                if time.monotonic() > deadline:
+                    raise
+                time.sleep(0.2)
 
     def start(self, *args, bind=HOST):
         log = self.root / "test-console.log"

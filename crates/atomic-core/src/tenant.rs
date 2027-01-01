@@ -235,6 +235,8 @@ pub struct ConnectedPlayer {
     pub adv: Box<crate::vanilla::advancements::Progress>,
     /// Speed the server believes this body has from being pushed; the client moves it.
     pub pushed: [f64; 2],
+    /// The movement keys held, as the client last told (`lastClientInput`).
+    pub input: u8,
     /// Velocity from being hit that the client still has to hear about.
     pub shoved: Option<[f64; 3]>,
     /// A plugin keeps them where they are.
@@ -1290,6 +1292,7 @@ impl TenantRuntime {
                 last_main: 0,
                 adv: Box::new(adv),
                 pushed: [0.0; 2],
+                input: 0,
                 shoved: None,
                 rooted: false,
                 secure_chat: false,
@@ -1788,20 +1791,17 @@ impl TenantRuntime {
     fn block_entity_check_locked(&self, guard: &mut TenantInner, dim: Dimension, pos: BlockPos) {
         let st = guard.world_for(dim).map(|w| w.get_block(pos)).unwrap_or(blocks::AIR);
         let name = atomic_data::block_def_for_state(st).name;
-        let bb = |x: f64, y: f64, z: f64, w: f64, h: f64, b: [f64; 6]| {
-            let hw = w / 2.0;
-            x - hw < b[3] && x + hw > b[0] && y < b[4] && y + h > b[1] && z - hw < b[5] && z + hw > b[2]
-        };
-        let (px, py, pz) = (pos.x as f64, pos.y as f64, pos.z as f64);
         let ev = match name {
             n if n == "tripwire" || n.ends_with("_plate") || n.ends_with("_button") => return self.still_pressed(guard, dim, pos),
             "detector_rail" => {
-                let b = [px + 0.2, py, pz + 0.2, px + 0.8, py + 0.8, pz + 0.8];
-                let occupied = guard.vehicles.iter().any(|v| {
-                    v.dimension == dim && !matches!(v.kind, VehicleKind::Boat) && bb(v.x, v.y, v.z, 0.98, 0.7, b)
-                });
+                let (occupied, signal) = crate::vanilla::minecart::on_detector(guard, dim, pos);
                 let now = guard.meta.world_age.max(0) as u64;
                 guard.world_for_mut(dim).redstone_action(now, &self.interner, |w, cx| {
+                    if signal == 0 {
+                        w.container_signals.remove(&pos);
+                    } else {
+                        w.container_signals.insert(pos, signal);
+                    }
                     atomic_world::rails::detector_check(w, cx, pos, occupied)
                 })
             }
@@ -2568,6 +2568,7 @@ impl TenantRuntime {
         if let Some(p) = guard.players.get_mut(&entity_id) {
             let sneak = (flags & 0x20) != 0;
             p.vitals.is_sneaking = sneak;
+            p.input = flags;
         }
     }
 
@@ -3165,9 +3166,13 @@ impl TenantRuntime {
             // 5a. Boats and minecarts (AbstractBoat.tick / OldMinecartBehavior)
             if !guard.vehicles.is_empty() {
                 let mut veh_detectors: Vec<(Dimension, BlockPos)> = Vec::new();
+                if !guard.vehicles.is_sorted_by_key(|v| v.entity_id) {
+                    guard.vehicles.sort_by_key(|v| v.entity_id);
+                }
                 let ids: Vec<i32> = guard.vehicles.iter().map(|v| v.entity_id).collect();
+                guard.riding.crowd = crate::vanilla::minecart::Crowd::new(&guard, true);
                 for id in ids {
-                    let Some(vi) = guard.vehicles.iter().position(|v| v.entity_id == id) else { continue };
+                    let Some(vi) = crate::vanilla::minecart::place(&guard.vehicles, id) else { continue };
                     let vdim = guard.vehicles[vi].dimension;
                     let (x, z) = (guard.vehicles[vi].x, guard.vehicles[vi].z);
                     if guard.world_for(vdim).is_some_and(|w| !w.awake(x, z)) {
@@ -3177,23 +3182,17 @@ impl TenantRuntime {
                     let ph = &mut guard.vehicles[vi].phys;
                     ph.hurt_time = (ph.hurt_time - 1).max(0);
                     ph.damage = (ph.damage - 1.0).max(0.0);
-                    let mut eject = false;
-                    let mut prime = false;
-                    let mut commands = false;
+                    let mut step = crate::vanilla::vehicle::VehicleStep::default();
                     let from = [guard.vehicles[vi].x, guard.vehicles[vi].y, guard.vehicles[vi].z];
                     // A boat with a player at the oars is moved by that client (MOVE_VEHICLE).
                     if !boat || guard.driver(id).is_none() {
                         guard.world_for_mut(vdim);
                         let g = &mut *guard;
+                        let around = if boat { Default::default() } else { self.around_cart(g, id) };
                         let Some(w) = g.worlds.get(vdim) else { continue };
                         let v = &mut g.vehicles[vi];
-                        let step = if boat { crate::vanilla::vehicle::tick_boat(w, v) } else { crate::vanilla::vehicle::tick_minecart(w, v) };
-                        eject = step.eject;
-                        prime = step.prime;
-                        commands = step.commands;
-                        if let Some(dp) = step.detector {
-                            veh_detectors.push((vdim, dp));
-                        }
+                        step = if boat { crate::vanilla::vehicle::tick_boat(w, v) } else { crate::vanilla::vehicle::tick_minecart(w, v, &around) };
+                        veh_detectors.extend(step.detectors.iter().map(|p| (vdim, *p)));
                     }
                     self.vehicle_moved(&mut guard, id, from);
                     if boat && guard.vehicles.get(vi).is_some_and(|v| v.entity_id == id && (v.phys.paddles != [false; 2] || v.phys.strokes != [0.0; 2])) {
@@ -3208,19 +3207,13 @@ impl TenantRuntime {
                             guard.play_sound(vdim, (at[0] + d[0], at[1], at[2] + d[1]), sound, 6, 1.0, pitch, None, comp);
                         }
                     }
-                    if eject {
+                    if step.eject {
                         self.eject_passengers(&mut guard, id);
-                    }
-                    if prime {
-                        self.prime_minecart(&mut guard, id);
-                    }
-                    if commands {
-                        self.minecart_commands(&mut guard, id, interner);
                     }
                     if boat {
                         self.board_boat(&mut guard, id);
                     } else {
-                        self.board_minecart(&mut guard, id);
+                        self.cart_ticked(&mut guard, id, &step, interner);
                     }
                     self.tick_passengers(&mut guard, id, global_tick, interner);
                 }
@@ -3233,6 +3226,7 @@ impl TenantRuntime {
                 }
                 self.tick_hopper_minecarts(&mut guard);
             }
+            crate::vanilla::minecart::late_pushes(&mut guard);
             self.tidy_riding(&mut guard);
             timings.mob_ai_ns += t0.elapsed().as_nanos() as u64;
         }

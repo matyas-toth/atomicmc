@@ -1,0 +1,86 @@
+{
+  "category": "minecarts",
+  "checks": {
+    "0_answers": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.execute.conditional.fail"
+        ],
+        [
+          "commands.execute.conditional.pass_count(1)"
+        ],
+        [
+          "commands.execute.conditional.pass_count(1)"
+        ]
+      ]
+    },
+    "1_answers": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.execute.conditional.fail"
+        ],
+        [
+          "commands.execute.conditional.pass_count(1)"
+        ],
+        [
+          "commands.execute.conditional.pass_count(1)"
+        ]
+      ]
+    },
+    "2_answers": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.execute.conditional.fail"
+        ],
+        [
+          "commands.execute.conditional.pass_count(1)"
+        ],
+        [
+          "commands.execute.conditional.pass_count(1)"
+        ]
+      ]
+    },
+    "3_answers": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.execute.conditional.fail"
+        ],
+        [
+          "commands.execute.conditional.pass_count(1)"
+        ],
+        [
+          "commands.execute.conditional.pass_count(1)"
+        ]
+      ]
+    },
+    "4_answers": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.execute.conditional.fail"
+        ],
+        [
+          "commands.execute.conditional.pass_count(1)"
+        ],
+        [
+          "commands.execute.conditional.pass_count(1)"
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "921eb1b4d7bddf6443191daf123c969257d10b52d55bab653767f0317ab3676f",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2026-12-31T20:41:26.186187+00:00",
+  "scenario_id": "minecart_burns",
+  "scenario_sha256": "9d9efb9e6de92bc2d189e6542d5ce8c12446c05d0d0d7ea7d240fee13bda4c6c",
+  "schema_version": 1
+}

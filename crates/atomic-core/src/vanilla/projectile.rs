@@ -50,7 +50,9 @@ fn has_left(g: &TenantInner, a: &ArrowProjectile) -> bool {
     let b = Aabb::of_entity(a.x, a.y, a.z, w, h);
     let v = [a.vx, a.vy, a.vz];
     let b = Aabb { min: [0, 1, 2].map(|k| b.min[k] + v[k].min(0.0) - 1.0), max: [0, 1, 2].map(|k| b.max[k] + v[k].max(0.0) + 1.0) };
-    !b.intersects(&bb)
+    // Together with everything the owner rides
+    let root = g.root_vehicle(a.shooter_id);
+    !b.intersects(&bb) && (root == a.shooter_id || super::riding::body(g, root).is_none_or(|v| !b.intersects(&v.bb())))
 }
 
 /// Where the one a bullet follows is, how tall it is, its dimension, and whether it is worth it.
@@ -180,6 +182,19 @@ impl TenantRuntime {
             }
             out.push(HitBox { target: HitTarget::Mob(m.entity_id), bb: super::dispenser::mob_box(m) });
         }
+        for v in g.vehicles.iter() {
+            if v.dimension != a.dimension
+                || a.hit_ids.contains(&v.entity_id)
+                || !owner_ok && g.root_vehicle(a.shooter_id) == v.entity_id
+            {
+                continue;
+            }
+            let d = &super::entity_data::VANILLA_ENTITY_TYPES[v.entity_type_id as usize];
+            out.push(HitBox {
+                target: HitTarget::Vehicle(v.entity_id),
+                bb: Aabb::of_entity(v.x, v.y, v.z, d.width as f64, d.height as f64),
+            });
+        }
         // AbstractWindCharge.canHitEntity: they fly through crystals.
         if !matches!(a.kind, ProjectileKind::WindCharge | ProjectileKind::BreezeWindCharge) {
             for e in g.generic_entities.iter() {
@@ -291,6 +306,7 @@ impl TenantRuntime {
             HitTarget::Player(p) => (p, "player"),
             HitTarget::Crystal(c) => (c, "end_crystal"),
             HitTarget::Part(..) => return false,
+            HitTarget::Vehicle(v) => (v, ""),
             HitTarget::Mob(m) => match g.mobs.iter().find(|o| o.entity_id == m) {
                 Some(o) => (m, o.def().name),
                 None => return false,
@@ -1048,7 +1064,7 @@ impl TenantRuntime {
 
     fn ignite(&self, g: &mut TenantInner, t: HitTarget, ticks: u16) {
         let id = match t {
-            HitTarget::Player(id) | HitTarget::Mob(id) | HitTarget::Part(id, _) => id,
+            HitTarget::Player(id) | HitTarget::Mob(id) | HitTarget::Part(id, _) | HitTarget::Vehicle(id) => id,
             HitTarget::Crystal(_) => return,
         };
         self.set_alight(g, id, ticks as i32);
@@ -1077,6 +1093,23 @@ impl TenantRuntime {
     pub(crate) fn hurt_target(&self, g: &mut TenantInner, t: HitTarget, amount: f32, dtype: &str, from: &Blame) -> bool {
         match t {
             HitTarget::Player(p) => self.hurt_player_by(g, p, amount, damage_id(dtype), from),
+            HitTarget::Vehicle(v) => {
+                let interner = self.interner.clone();
+                // MinecartTNT.hurtServer
+                let burning = from
+                    .direct
+                    .and_then(|d| g.arrows.iter().find(|a| a.entity_id == d))
+                    .filter(|a| a.fire && a.kind.is_arrow_like());
+                let speed = burning.map(|a| a.vx * a.vx + a.vy * a.vy + a.vz * a.vz);
+                let tnt =
+                    g.vehicles.iter().any(|o| o.entity_id == v && o.kind == crate::mob_ai::VehicleKind::TntMinecart);
+                let tags = damage_tags(damage_id(dtype));
+                if let (true, Some(speed), false) = (tnt, speed, g.harmless_to_things(tags, from.by)) {
+                    self.explode_minecart(g, v, speed, from.by, &interner);
+                    return true;
+                }
+                self.hurt_vehicle(g, v, amount, tags, from.by, &interner)
+            }
             HitTarget::Mob(eid) | HitTarget::Part(eid, _) => {
                 let Some(i) = g.mobs.iter().position(|m| m.entity_id == eid) else { return false };
                 let r = self.hurt_mob_at(g, i, amount, damage_id(dtype), from);
