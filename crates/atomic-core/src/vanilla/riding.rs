@@ -26,6 +26,7 @@ pub struct Riding {
     wait: FxHashMap<i32, i64>,
     /// Who pushes minecarts once these have ticked, and how many at most
     pub(crate) pushes: Vec<(i32, usize)>,
+    pub(crate) crowd: super::minecart::Crowd,
 }
 
 impl Riding {
@@ -70,7 +71,7 @@ pub(crate) fn body(g: &TenantInner, id: i32) -> Option<Body> {
         let scale = if h > 0.0 { h / d.height as f64 } else { 1.0 };
         return Some(Body { dim: m.dimension, pos: [m.x, m.y, m.z], yaw: m.yaw, travel: m.yaw, w, h, kind: d.name, scale, player: false, living: true, lift: [true, false].map(|f| crate::mob::beasts::saddle_lift(m, g.meta.world_age, f, scale)) });
     }
-    if let Some(v) = g.vehicles.iter().find(|v| v.entity_id == id) {
+    if let Some(v) = g.vehicle(id) {
         let d = &super::entity_data::VANILLA_ENTITY_TYPES[v.entity_type_id as usize];
         let (w, h) = (d.width as f64, d.height as f64);
         // OldMinecartBehavior.getMotionDirection: a cart lies across its yaw

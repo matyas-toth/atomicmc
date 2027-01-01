@@ -3166,10 +3166,13 @@ impl TenantRuntime {
             // 5a. Boats and minecarts (AbstractBoat.tick / OldMinecartBehavior)
             if !guard.vehicles.is_empty() {
                 let mut veh_detectors: Vec<(Dimension, BlockPos)> = Vec::new();
+                if !guard.vehicles.is_sorted_by_key(|v| v.entity_id) {
+                    guard.vehicles.sort_by_key(|v| v.entity_id);
+                }
                 let ids: Vec<i32> = guard.vehicles.iter().map(|v| v.entity_id).collect();
-                let crowd = crate::vanilla::minecart::Crowd::new(&guard);
+                guard.riding.crowd = crate::vanilla::minecart::Crowd::new(&guard);
                 for id in ids {
-                    let Some(vi) = guard.vehicles.iter().position(|v| v.entity_id == id) else { continue };
+                    let Some(vi) = crate::vanilla::minecart::place(&guard.vehicles, id) else { continue };
                     let vdim = guard.vehicles[vi].dimension;
                     let (x, z) = (guard.vehicles[vi].x, guard.vehicles[vi].z);
                     if guard.world_for(vdim).is_some_and(|w| !w.awake(x, z)) {
@@ -3185,7 +3188,7 @@ impl TenantRuntime {
                     if !boat || guard.driver(id).is_none() {
                         guard.world_for_mut(vdim);
                         let g = &mut *guard;
-                        let around = if boat { Default::default() } else { self.around_cart(g, id, &crowd) };
+                        let around = if boat { Default::default() } else { self.around_cart(g, id) };
                         let Some(w) = g.worlds.get(vdim) else { continue };
                         let v = &mut g.vehicles[vi];
                         step = if boat { crate::vanilla::vehicle::tick_boat(w, v) } else { crate::vanilla::vehicle::tick_minecart(w, v, &around) };
@@ -3210,7 +3213,7 @@ impl TenantRuntime {
                     if boat {
                         self.board_boat(&mut guard, id);
                     } else {
-                        self.cart_ticked(&mut guard, id, &step, &crowd, interner);
+                        self.cart_ticked(&mut guard, id, &step, interner);
                     }
                     self.tick_passengers(&mut guard, id, global_tick, interner);
                 }

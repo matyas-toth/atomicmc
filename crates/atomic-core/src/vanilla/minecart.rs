@@ -7,6 +7,8 @@ use atomic_world::blocks::comparator_container_signal;
 use atomic_world::physics::Aabb;
 use atomic_world::section::SectionInterner;
 
+use rustc_hash::FxHashMap;
+
 use super::living::{damage_id, damage_tags, player_fall_damage};
 use super::nbt::Tag;
 use super::riding::body;
@@ -15,30 +17,97 @@ use crate::mob::living::push_apart;
 use crate::mob_ai::{VehicleEntity, VehicleKind, WorldMob};
 use crate::tenant::{TenantInner, TenantRuntime};
 
-/// Where everybody was when the vehicles began to tick: a cart only looks closer at those near it.
+/// Where everybody was when mobs or vehicles began to tick: a cart only looks closer at those near it.
+#[derive(Default)]
 pub(crate) struct Crowd {
-    mobs: Vec<(i32, Dimension, f64, f64)>,
-    vehicles: Vec<(i32, Dimension, f64, f64)>,
+    mobs: Cells,
+    vehicles: Cells,
+    /// How many vehicles there were
+    count: usize,
 }
 
-/// How far somebody may be from where they were, plus half of the widest.
-const NEAR: f64 = 10.0;
+/// Columns of the world with who is in them: place in the list, id, x and z.
+type Cells = FxHashMap<(Dimension, i32, i32), Vec<(usize, i32, f64, f64)>>;
+
+/// Side of a column in blocks.
+const CELL: f64 = 8.0;
+/// How far a mob may be from where it was, plus half of the widest.
+const MOBS_NEAR: f64 = 10.0;
+/// The same for vehicles, which are all small and slow.
+const VEHICLES_NEAR: f64 = 3.0;
+
+fn cells(l: impl Iterator<Item = (i32, Dimension, f64, f64)>) -> Cells {
+    let mut cells = Cells::default();
+    for (i, (id, dim, x, z)) in l.enumerate() {
+        let c = |v: f64| (v / CELL).floor() as i32;
+        cells.entry((dim, c(x), c(z))).or_default().push((i, id, x, z));
+    }
+    cells
+}
+
+/// Places and ids of those that may touch a box, in the order of the list.
+fn near(l: &Cells, dim: Dimension, b: &Aabb, by: f64) -> Vec<(usize, i32)> {
+    let mut found = Vec::new();
+    if l.is_empty() {
+        return found;
+    }
+    let (lo, hi) = (b.min.map(|v| v - by), b.max.map(|v| v + by));
+    let c = |v: f64| (v / CELL).floor() as i32;
+    for x in c(lo[0])..=c(hi[0]) {
+        for z in c(lo[2])..=c(hi[2]) {
+            let there = l.get(&(dim, x, z)).into_iter().flatten();
+            let within = there.filter(|e| e.2 > lo[0] && e.2 < hi[0] && e.3 > lo[2] && e.3 < hi[2]);
+            found.extend(within.map(|e| (e.0, e.1)));
+        }
+    }
+    found.sort();
+    found
+}
 
 impl Crowd {
     /// Nobody, if there are no minecarts.
     pub fn new(g: &TenantInner) -> Self {
-        if !g.vehicles.iter().any(|v| v.kind != VehicleKind::Boat) {
-            return Crowd { mobs: Vec::new(), vehicles: Vec::new() };
+        if !g.vehicles.iter().any(is_cart) {
+            return Crowd { count: g.vehicles.len(), ..Crowd::default() };
         }
         Crowd {
-            mobs: g.mobs.iter().map(|m| (m.entity_id, m.dimension, m.x, m.z)).collect(),
-            vehicles: g.vehicles.iter().map(|v| (v.entity_id, v.dimension, v.x, v.z)).collect(),
+            mobs: cells(g.mobs.iter().map(|m| (m.entity_id, m.dimension, m.x, m.z))),
+            vehicles: cells(g.vehicles.iter().map(|v| (v.entity_id, v.dimension, v.x, v.z))),
+            count: g.vehicles.len(),
         }
     }
 
-    fn near<'a>(l: &'a [(i32, Dimension, f64, f64)], dim: Dimension, b: &'a Aabb) -> impl Iterator<Item = i32> + 'a {
-        let within = |v: f64, k: usize| v > b.min[k] - NEAR && v < b.max[k] + NEAR;
-        l.iter().filter(move |e| within(e.2, 0) && within(e.3, 2) && e.1 == dim).map(|e| e.0)
+    fn vehicles<'a>(&self, g: &'a TenantInner, dim: Dimension, b: &Aabb) -> impl Iterator<Item = &'a VehicleEntity> {
+        near(&self.vehicles, dim, b, VEHICLES_NEAR)
+            .into_iter()
+            .filter_map(|e| place_from(&g.vehicles, e))
+            .map(|i| &g.vehicles[i])
+    }
+
+    fn mobs<'a>(&self, g: &'a TenantInner, dim: Dimension, b: &Aabb) -> impl Iterator<Item = &'a WorldMob> {
+        near(&self.mobs, dim, b, MOBS_NEAR).into_iter().filter_map(|(i, id)| {
+            g.mobs.get(i).filter(|m| m.entity_id == id).or_else(|| crate::mob::index_of(g, id).map(|i| &g.mobs[i]))
+        })
+    }
+}
+
+/// Place of a vehicle in `g.vehicles`, which is in the order of the ids.
+pub(crate) fn place(l: &[VehicleEntity], id: i32) -> Option<usize> {
+    l.binary_search_by_key(&id, |v| v.entity_id).ok()
+}
+
+/// Place of one that was at another before: those in front of it may be gone.
+fn place_from(l: &[VehicleEntity], (was, id): (usize, i32)) -> Option<usize> {
+    if l.get(was).is_some_and(|v| v.entity_id == id) { Some(was) } else { place(l, id) }
+}
+
+impl TenantInner {
+    pub(crate) fn vehicle(&self, id: i32) -> Option<&VehicleEntity> {
+        place(&self.vehicles, id).map(|i| &self.vehicles[i])
+    }
+
+    pub(crate) fn vehicle_mut(&mut self, id: i32) -> Option<&mut VehicleEntity> {
+        place(&self.vehicles, id).map(|i| &mut self.vehicles[i])
     }
 }
 
@@ -65,16 +134,21 @@ fn pushable(m: &WorldMob) -> bool {
 
 /// Carts that touch a box, other than the one somebody rides.
 pub(crate) fn carts_at(g: &TenantInner, dim: Dimension, b: &Aabb, rides: Option<i32>) -> Vec<i32> {
-    g.vehicles
-        .iter()
-        .filter(|v| v.x > b.min[0] - 1.0 && v.x < b.max[0] + 1.0 && v.z > b.min[2] - 1.0 && v.z < b.max[2] + 1.0)
-        .filter(|v| v.dimension == dim && is_cart(v) && Some(v.entity_id) != rides && vehicle_box(v).intersects(b))
-        .map(|v| v.entity_id)
-        .collect()
+    g.vehicles.iter().filter(|v| touches(v, dim, b, rides)).map(|v| v.entity_id).collect()
 }
 
-fn cart(g: &mut TenantInner, id: i32) -> Option<&mut VehicleEntity> {
-    g.vehicles.iter_mut().find(|v| v.entity_id == id)
+fn touches(v: &VehicleEntity, dim: Dimension, b: &Aabb, rides: Option<i32>) -> bool {
+    let close = v.x > b.min[0] - 1.0 && v.x < b.max[0] + 1.0 && v.z > b.min[2] - 1.0 && v.z < b.max[2] + 1.0;
+    close && v.dimension == dim && is_cart(v) && Some(v.entity_id) != rides && vehicle_box(v).intersects(b)
+}
+
+/// The same while a tick goes on, without a look at every cart.
+pub(crate) fn carts_near(g: &TenantInner, dim: Dimension, b: &Aabb, rides: Option<i32>) -> Vec<i32> {
+    let crowd = &g.riding.crowd;
+    if crowd.count != g.vehicles.len() {
+        return carts_at(g, dim, b, rides);
+    }
+    crowd.vehicles(g, dim, b).filter(|v| touches(v, dim, b, rides)).map(|v| v.entity_id).collect()
 }
 
 /// `Entity.push(x, 0, z)` of somebody alive.
@@ -96,10 +170,22 @@ pub(crate) fn late_pushes(g: &mut TenantInner) {
         let Some(b) = body(g, by) else { continue };
         let player = g.players.contains_key(&by);
         let rides = g.vehicle_of(by);
-        for id in carts_at(g, b.dim, &b.bb(), rides).into_iter().filter(|v| player || *v < by).take(left) {
+        for id in carts_near(g, b.dim, &b.bb(), rides).into_iter().filter(|v| player || *v < by).take(left) {
             push_cart(g, id, by);
         }
     }
+}
+
+/// How far something at `b` drives a cart at `a` away.
+fn drive(a: [f64; 2], b: [f64; 2]) -> Option<(f64, f64)> {
+    let (dx, dz) = (b[0] - a[0], b[1] - a[1]);
+    let far = dx * dx + dz * dz;
+    if far < 1.0e-4f32 as f64 {
+        return None;
+    }
+    let far = far.sqrt();
+    let k = (1.0 / far).min(1.0) * 0.1f32 as f64 * 0.5;
+    Some((dx / far * k, dz / far * k))
 }
 
 /// `AbstractMinecart.push(entity)`: what touches the cart drives it away.
@@ -108,32 +194,23 @@ pub(crate) fn push_cart(g: &mut TenantInner, id: i32, by: i32) {
         return;
     }
     let (Some(a), Some(b)) = (body(g, id), body(g, by)) else { return };
-    let (dx, dz) = (b.pos[0] - a.pos[0], b.pos[2] - a.pos[2]);
-    let far = dx * dx + dz * dz;
-    if far < 1.0e-4f32 as f64 {
+    let Some((x, z)) = drive([a.pos[0], a.pos[2]], [b.pos[0], b.pos[2]]) else { return };
+    if g.vehicle(by).is_some_and(is_cart) {
+        if let (Some(i), Some(o)) = (place(&g.vehicles, id), place(&g.vehicles, by)) {
+            push_other_cart(&mut g.vehicles, i, o, x, z);
+        }
         return;
     }
-    let far = far.sqrt();
-    let k = (1.0 / far).min(1.0) * 0.1f32 as f64 * 0.5;
-    let (x, z) = (dx / far * k, dz / far * k);
-    if g.vehicles.iter().any(|v| v.entity_id == by && is_cart(v)) {
-        return push_other_cart(g, id, by, x, z);
-    }
-    if let Some(v) = cart(g, id) {
+    if let Some(v) = g.vehicle_mut(id) {
         (v.vx, v.vz) = (v.vx - x, v.vz - z);
     }
     push_living(g, by, x / 4.0, z / 4.0);
 }
 
-/// `AbstractMinecart.pushOtherMinecart`
-fn push_other_cart(g: &mut TenantInner, id: i32, other: i32, x: f64, z: f64) {
-    let state = |g: &TenantInner, id: i32| {
-        g.vehicles
-            .iter()
-            .find(|v| v.entity_id == id)
-            .map(|v| ([v.x, v.z], [v.vx, v.vz], v.yaw, v.kind == VehicleKind::FurnaceMinecart))
-    };
-    let (Some(a), Some(b)) = (state(g, id), state(g, other)) else { return };
+/// `AbstractMinecart.pushOtherMinecart`, by their places in the list
+fn push_other_cart(l: &mut [VehicleEntity], i: usize, other: usize, x: f64, z: f64) {
+    let state = |v: &VehicleEntity| ([v.x, v.z], [v.vx, v.vz], v.yaw, v.kind == VehicleKind::FurnaceMinecart);
+    let (a, b) = (state(&l[i]), state(&l[other]));
     // Carts next to each other on two tracks leave each other alone.
     let d = [b.0[0] - a.0[0], b.0[1] - a.0[1]];
     let len = (d[0] * d[0] + d[1] * d[1]).sqrt();
@@ -151,11 +228,8 @@ fn push_other_cart(g: &mut TenantInner, id: i32, other: i32, x: f64, z: f64) {
             ([v[0] * 0.2 + mid[0] - x, v[1] * 0.2 + mid[1] - z], [w[0] * 0.2 + mid[0] + x, w[1] * 0.2 + mid[1] + z])
         }
     };
-    for (id, v) in [(id, v), (other, w)] {
-        if let Some(c) = cart(g, id) {
-            (c.vx, c.vz) = (v[0], v[1]);
-        }
-    }
+    (l[i].vx, l[i].vz) = (v[0], v[1]);
+    (l[other].vx, l[other].vz) = (w[0], w[1]);
 }
 
 /// `ServerPlayer.getLastClientMoveIntent`: the keys held, turned the way the player looks.
@@ -196,16 +270,17 @@ pub(crate) fn on_detector(g: &TenantInner, dim: Dimension, pos: BlockPos) -> (bo
 
 impl TenantRuntime {
     /// What the cart will meet on its way.
-    pub(crate) fn around_cart(&self, g: &TenantInner, id: i32, crowd: &Crowd) -> Around {
-        let Some(v) = g.vehicles.iter().find(|v| v.entity_id == id) else { return Around::default() };
-        // It may first be put onto a slope.
-        let b = vehicle_box(v).expand_towards([v.vx, v.vy, v.vz]);
+    pub(crate) fn around_cart(&self, g: &TenantInner, id: i32) -> Around {
+        let Some(v) = g.vehicle(id) else { return Around::default() };
+        // Pushes in a crowd add up to any speed, but no cart moves faster than this. It may first be put onto a slope.
+        let [x, z] = [v.vx, v.vz].map(|v| v.clamp(-0.4, 0.4));
+        let b = vehicle_box(v).expand_towards([x, v.vy, z]);
         let b = Aabb { min: b.min.map(|c| c - 1.1), max: b.max.map(|c| c + 1.1) };
         let dim = v.dimension;
         let riders = !g.riding.passengers(id).is_empty();
         let apart = |o: i32| !riders || g.root_vehicle(o) != g.root_vehicle(id);
         let mut bodies = Vec::new();
-        for m in Crowd::near(&crowd.mobs, dim, &b).filter_map(|o| crate::mob::index_of(g, o)).map(|i| &g.mobs[i]) {
+        for m in g.riding.crowd.mobs(g, dim, &b) {
             let bb = super::dispenser::mob_box(m);
             if m.dimension == dim && bb.intersects(&b) && pushable(m) && apart(m.entity_id) {
                 bodies.push(bb);
@@ -217,37 +292,24 @@ impl TenantRuntime {
                 bodies.push(bb);
             }
         }
-        for o in Crowd::near(&crowd.vehicles, dim, &b).filter(|o| *o != id) {
-            if let Some(o) = g.vehicles.iter().find(|v| v.entity_id == o) {
-                let bb = vehicle_box(o);
-                if bb.intersects(&b) {
-                    bodies.push(bb);
-                }
-            }
-        }
+        let others = g.riding.crowd.vehicles(g, dim, &b).filter(|o| o.entity_id != id);
+        bodies.extend(others.map(vehicle_box).filter(|bb| bb.intersects(&b)));
         let driver = v.passenger_eid.and_then(|p| g.players.get(&p));
         Around { bodies, intent: driver.map_or([0.0; 2], |p| intent(p.input, p.yaw)), load: load(g, v) }
     }
 
     /// What a tick of a cart leads to, apart from its own way.
-    pub(crate) fn cart_ticked(
-        &self,
-        g: &mut TenantInner,
-        id: i32,
-        step: &VehicleStep,
-        crowd: &Crowd,
-        interner: &SectionInterner,
-    ) {
+    pub(crate) fn cart_ticked(&self, g: &mut TenantInner, id: i32, step: &VehicleStep, interner: &SectionInterner) {
         if let Some((far, on)) = step.landed {
             self.cart_landed(g, id, far, on, interner);
         }
         if let Some(powered) = step.activator {
             self.activate_cart(g, id, powered, interner);
         }
-        let place = g.place_of(id);
+        let place = if step.pains.is_empty() { None } else { g.place_of(id) };
         let mut hiss = false;
         for (kind, amount) in &step.pains {
-            if !g.vehicles.iter().any(|v| v.entity_id == id) {
+            if g.vehicle(id).is_none() {
                 break;
             }
             hiss |= self.hurt_vehicle(g, id, *amount, damage_tags(damage_id(kind)), None, interner) && *kind == "lava";
@@ -256,12 +318,12 @@ impl TenantRuntime {
             let pitch = 2.0 + g.world_for_mut(dim).rand_f32() * 0.4;
             g.play_sound(dim, (at[0], at[1], at[2]), "entity.generic.burn", 6, 0.4, pitch, None, self.compression());
         }
-        self.cart_meets(g, id, crowd);
+        self.cart_meets(g, id);
     }
 
     /// `AbstractMinecart.activateMinecart`
     fn activate_cart(&self, g: &mut TenantInner, id: i32, powered: bool, interner: &SectionInterner) {
-        let Some(v) = cart(g, id) else { return };
+        let Some(v) = g.vehicle_mut(id) else { return };
         match v.kind {
             VehicleKind::HopperMinecart => v.enabled = !powered,
             VehicleKind::TntMinecart if powered => self.prime_minecart(g, id),
@@ -281,7 +343,7 @@ impl TenantRuntime {
     /// `Block.fallOn` and `Entity.causeFallDamage`: the cart is fine, those in it are not.
     fn cart_landed(&self, g: &mut TenantInner, id: i32, far: f64, on: BlockPos, interner: &SectionInterner) {
         self.hit_the_ground(g, id, far, on);
-        let Some(v) = g.vehicles.iter().find(|v| v.entity_id == id) else { return };
+        let Some(v) = g.vehicle(id) else { return };
         let (dim, tnt) = (v.dimension, v.kind == VehicleKind::TntMinecart);
         let st = g.world_for_mut(dim).get_block(on);
         let far = match atomic_data::block_def_for_state(st).name {
@@ -325,8 +387,8 @@ impl TenantRuntime {
     }
 
     /// `OldMinecartBehavior.pushAndPickupEntities`
-    fn cart_meets(&self, g: &mut TenantInner, id: i32, crowd: &Crowd) {
-        let Some(v) = g.vehicles.iter().find(|v| v.entity_id == id) else { return };
+    fn cart_meets(&self, g: &mut TenantInner, id: i32) {
+        let Some(v) = g.vehicle(id) else { return };
         let (dim, bb) = (v.dimension, vehicle_box(v));
         let by = 0.2f32 as f64;
         let area =
@@ -337,8 +399,7 @@ impl TenantRuntime {
         let mut stands = Vec::new();
         let mut living: Vec<(i32, bool)> = Vec::new();
         if takes || stands_push {
-            for m in Crowd::near(&crowd.mobs, dim, &area).filter_map(|o| crate::mob::index_of(g, o)).map(|i| &g.mobs[i])
-            {
+            for m in g.riding.crowd.mobs(g, dim, &area) {
                 if m.dimension != dim {
                     continue;
                 }
@@ -357,15 +418,11 @@ impl TenantRuntime {
             let near = g.players.values().filter(|p| p.dimension == dim && p.gamemode != 3 && !p.vitals.is_dead);
             living.extend(near.filter(|p| super::player_move::bb(p).intersects(&area)).map(|p| (p.entity_id, false)));
         }
-        let carts: Vec<i32> = Crowd::near(&crowd.vehicles, dim, &area)
-            .filter(|o| *o != id)
-            .filter(|o| {
-                g.vehicles
-                    .iter()
-                    .find(|v| v.entity_id == *o)
-                    .is_some_and(|v| is_cart(v) && vehicle_box(v).intersects(&area))
-            })
-            .collect();
+        let mut carts = near(&g.riding.crowd.vehicles, dim, &area, VEHICLES_NEAR);
+        carts.retain(|e| {
+            let v = place_from(&g.vehicles, *e).map(|i| &g.vehicles[i]).filter(|v| v.entity_id != id);
+            v.is_some_and(|v| is_cart(v) && vehicle_box(v).intersects(&area))
+        });
         for s in stands {
             push_cart(g, id, s);
         }
@@ -379,13 +436,22 @@ impl TenantRuntime {
                 if g.riding.passengers(o).is_empty() {
                     push_living(g, o, -x, -z);
                 }
-                if let Some(v) = cart(g, id).filter(|v| v.passenger_eid.is_none()) {
+                if let Some(v) = g.vehicle_mut(id).filter(|v| v.passenger_eid.is_none()) {
                     (v.vx, v.vz) = (v.vx + x, v.vz + z);
                 }
             }
         }
+        // There can be hundreds of them in one place, so this does without the detours of `push_cart`.
+        let Some(me) = place(&g.vehicles, id) else { return };
         for o in carts {
-            push_cart(g, o, id);
+            let Some(i) = place_from(&g.vehicles, o) else { continue };
+            let (a, b) = (&g.vehicles[i], &g.vehicles[me]);
+            if a.passenger_eid.is_some() && g.riding.passengers(o.1).contains(&id) {
+                continue;
+            }
+            if let Some((x, z)) = drive([a.x, a.z], [b.x, b.z]) {
+                push_other_cart(&mut g.vehicles, i, me, x, z);
+            }
         }
     }
 }
@@ -393,6 +459,18 @@ impl TenantRuntime {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_crowd_knows_who_is_near() {
+        let dim = Dimension::OVERWORLD;
+        let at = [(3, 9.0), (5, 0.5), (8, 500.0), (9, -7.0), (12, -2.0)];
+        let l = cells(at.into_iter().map(|(id, x)| (id, dim, x, 0.5)));
+        let b = Aabb { min: [0.0; 3], max: [1.0; 3] };
+        assert_eq!(near(&l, dim, &b, 3.0), [(1, 5), (4, 12)]);
+        // In the order of the list, whichever columns they are in
+        assert_eq!(near(&l, dim, &b, 10.0), [(0, 3), (1, 5), (3, 9), (4, 12)]);
+        assert!(near(&l, Dimension::THE_NETHER, &b, 10.0).is_empty());
+    }
 
     #[test]
     fn keys_push_the_way_the_player_looks() {

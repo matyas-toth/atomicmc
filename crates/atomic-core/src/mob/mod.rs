@@ -840,6 +840,7 @@ impl TenantRuntime {
         let players: Vec<(Dimension, f64, f64, f64)> =
             g.players.values().filter(|p| p.gamemode != 3 && !p.vitals.is_dead).map(|p| (p.dimension, p.x, p.y, p.z)).collect();
         g.near = Some(near::Near::new(g));
+        g.riding.crowd = crate::vanilla::minecart::Crowd::new(g);
         for l in g.naps.values_mut() {
             for (n, max) in l.iter_mut().zip([4, 4, 8, 8]) {
                 *n = (*n + 1).min(max);

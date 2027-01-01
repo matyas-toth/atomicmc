@@ -729,7 +729,7 @@ impl crate::tenant::TenantRuntime {
     /// `applyMovementEmissionAndPlaySound` and `applyEffectsFromBlocks` of boats and minecarts.
     pub(crate) fn vehicle_moved(&self, g: &mut crate::tenant::TenantInner, id: i32, from: [f64; 3]) {
         use atomic_world::sculk::Event;
-        let Some(v) = g.vehicles.iter_mut().find(|v| v.entity_id == id) else { return };
+        let Some(v) = g.vehicle_mut(id) else { return };
         let (dim, at) = (v.dimension, [v.x, v.y, v.z]);
         let d = [at[0] - from[0], at[2] - from[2]];
         let size = if v.kind == crate::mob_ai::VehicleKind::Boat { (1.375, 0.5625) } else { CART };
@@ -747,7 +747,7 @@ impl crate::tenant::TenantRuntime {
             let on_rail = atomic_world::rails::is_rail(here).then_some((Event::Step, here));
             if let Some((e, st)) = event.or(on_rail) {
                 g.game_event(dim, e, at, id, st);
-                if let Some(v) = g.vehicles.iter_mut().find(|v| v.entity_id == id) {
+                if let Some(v) = g.vehicle_mut(id) {
                     v.phys.next_step = v.phys.dist.trunc() + 1.0;
                 }
             }

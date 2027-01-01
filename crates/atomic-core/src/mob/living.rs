@@ -1259,10 +1259,10 @@ fn push_entities(c: &mut Cx) {
     let mut carts = Vec::new();
     if !c.g.vehicles.is_empty() {
         let near_by = Aabb { min: bb.min.map(|v| v - 0.5), max: bb.max.map(|v| v + 0.5) };
-        if crate::vanilla::minecart::carts_at(c.g, c.dim, &near_by, rides).iter().any(|v| *v < c.id) {
+        if crate::vanilla::minecart::carts_near(c.g, c.dim, &near_by, rides).iter().any(|v| *v < c.id) {
             c.g.riding.pushes.push((c.id, 8usize.saturating_sub(near.len())));
         }
-        carts = crate::vanilla::minecart::carts_at(c.g, c.dim, &bb, rides);
+        carts = crate::vanilla::minecart::carts_near(c.g, c.dim, &bb, rides);
     }
     if near.is_empty() && carts.is_empty() {
         return;
