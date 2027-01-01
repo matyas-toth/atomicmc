@@ -22,6 +22,12 @@ On Windows, a program that has `latest.log` open can keep the server from renami
 
 The combined log has the lines of all Instances, so that you can follow a player from one to the next. Lines about an Instance have its address in brackets, and only those are in its own log. What you type into the console and what belongs to the whole server is only in the combined one.
 
+## Typing into the console
+
+What you have typed so far stays below the log, also while new lines arrive. The arrows up and down bring back earlier commands until the server stops, and left, right, Home and End move within the line. Ctrl+U, Ctrl+K and Ctrl+W delete what is before the cursor, after it, or the word before it.
+
+When input or output is not a terminal, for example in a pipe, the console reads plain lines and shows no `> `.
+
 ## How much stays
 
 `[logs]` in `server.toml` or `network.toml` has the limits. `0` is no limit. Changes need a restart.

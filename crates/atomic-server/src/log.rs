@@ -7,7 +7,9 @@
 //! Whoever logs only hands over a line. One thread writes the files, another one the terminal, and a third one
 //! compresses old files and deletes the oldest. A terminal that stands still therefore holds up nobody.
 
+use crate::typing::{self, Line, PROMPT};
 use flate2::{Compression, write::GzEncoder};
+use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fmt::{self, Write as _};
@@ -15,7 +17,7 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, BufReader, Write as _};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, Sender, SyncSender, TrySendError, channel, sync_channel};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tracing::field::{Field, Visit};
@@ -150,8 +152,8 @@ enum Message {
 
 enum Shown {
     Line(String),
-    /// The console begins to wait for input.
-    Prompt,
+    /// What has been typed is another now.
+    Typed,
     Flush(SyncSender<()>),
 }
 
@@ -162,8 +164,8 @@ struct Log {
 
 static LOG: OnceLock<Log> = OnceLock::new();
 static MISSED: AtomicU64 = AtomicU64::new(0);
-/// The console waits for input in a terminal.
-static WAITING: AtomicBool = AtomicBool::new(false);
+/// What has been typed into the console, if it shows that itself.
+static TYPED: Mutex<Option<Line>> = Mutex::new(None);
 
 impl Log {
     fn write(&self, level: Level, target: &str, text: &dyn fmt::Display, instance: Option<String>) -> String {
@@ -237,7 +239,7 @@ pub fn start(dir: &Path, settings: Settings, instances: bool) -> io::Result<Guar
             }
         }),
     )?;
-    spawn("log-terminal", Box::new(move || show(&shown, io::stdout(), &WAITING)))?;
+    spawn("log-terminal", Box::new(move || show(&shown, io::stdout(), &TYPED)))?;
     let _ = LOG.set(Log { files, terminal });
     let before = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |panic| {
@@ -256,19 +258,19 @@ pub fn start(dir: &Path, settings: Settings, instances: bool) -> io::Result<Guar
     Ok(Guard)
 }
 
-/// Shows the lines, and the `> ` after them while the console waits for input.
-fn show(lines: &Receiver<Shown>, mut out: impl io::Write, waiting: &AtomicBool) {
-    // The `> ` is the last thing in the terminal.
-    let mut prompted = false;
+/// Shows the lines, and below them what has been typed into the console.
+fn show(lines: &Receiver<Shown>, mut out: impl io::Write, typed: &Mutex<Option<Line>>) {
+    const CLEAR: &[u8] = b"\r\x1b[K";
+    // What has been typed is the last thing in the terminal.
+    let mut below = false;
     while let Ok(next) = lines.recv() {
         let mut next = Some(next);
         while let Some(shown) = next {
+            if std::mem::take(&mut below) {
+                let _ = out.write_all(CLEAR);
+            }
             match shown {
                 Shown::Line(line) => {
-                    if std::mem::take(&mut prompted) {
-                        // The line goes over the `> `, which comes again below it.
-                        let _ = out.write_all(b"\r");
-                    }
                     let _ = out.write_all(line.as_bytes());
                     let missed = MISSED.swap(0, Ordering::Relaxed);
                     if missed != 0 {
@@ -278,8 +280,7 @@ fn show(lines: &Receiver<Shown>, mut out: impl io::Write, waiting: &AtomicBool) 
                         );
                     }
                 }
-                // Enter has ended the line with the former one.
-                Shown::Prompt => prompted = false,
+                Shown::Typed => {}
                 Shown::Flush(done) => {
                     let _ = out.flush();
                     let _ = done.send(());
@@ -287,11 +288,12 @@ fn show(lines: &Receiver<Shown>, mut out: impl io::Write, waiting: &AtomicBool) 
             }
             next = lines.try_recv().ok();
         }
-        if !prompted && waiting.load(Ordering::Relaxed) {
-            let _ = out.write_all(b"> ");
-            let _ = out.flush();
-            prompted = true;
+        let line = typed.lock().as_ref().map(|line| line.show(typing::columns()));
+        if let Some(line) = line {
+            let _ = out.write_all(line.as_bytes());
+            below = true;
         }
+        let _ = out.flush();
     }
 }
 
@@ -315,18 +317,26 @@ pub fn only_in_file(level: Level, target: &str, text: &str) {
     }
 }
 
-/// The console waits for input, so the terminal shows `> ` below the last line. The log files never have it.
-pub fn prompt() {
-    WAITING.store(true, Ordering::Relaxed);
+/// Show this below the log, as what has been typed into the console so far. The log files never have it.
+pub fn typed(line: Option<Line>) {
+    *TYPED.lock() = line;
     if let Some(log) = LOG.get() {
-        // When the terminal is too slow for this, the `> ` comes after the lines that wait already.
-        let _ = log.terminal.try_send(Shown::Prompt);
+        // When the terminal is too slow for this, it shows the line after those that wait already.
+        let _ = log.terminal.try_send(Shown::Typed);
     }
 }
 
-/// The console does not wait for input any more.
-pub fn no_prompt() {
-    WAITING.store(false, Ordering::Relaxed);
+/// Somebody has pressed Enter, so this line goes up like all others.
+pub fn entered(line: &str) {
+    *TYPED.lock() = None;
+    if let Some(log) = LOG.get() {
+        log.show(format!("{PROMPT}{line}\n"));
+    }
+}
+
+/// Whether the log goes through here, and not directly to the terminal.
+pub fn started() -> bool {
+    LOG.get().is_some()
 }
 
 /// An answer of the console. The terminal shows it as it is.
@@ -639,25 +649,8 @@ mod tests {
 
     const TODAY: u64 = 20_816;
 
-    /// What the terminal shows for these, when all of them are there at once.
-    fn shown(waiting: bool, all: Vec<Shown>) -> String {
-        let (to, lines) = channel();
-        all.into_iter().for_each(|one| to.send(one).unwrap());
-        drop(to);
-        let mut out = Vec::new();
-        show(&lines, &mut out, &AtomicBool::new(waiting));
-        String::from_utf8(out).unwrap()
-    }
-
     #[test]
-    fn the_prompt_comes_once_after_the_last_line() {
-        let line = |text: &str| Shown::Line(format!("{text}\n"));
-        assert_eq!(shown(true, vec![line("a"), Shown::Prompt, line("b")]), "a\nb\n> ");
-        assert_eq!(shown(false, vec![line("a"), line("b")]), "a\nb\n");
-    }
-
-    #[test]
-    fn a_line_goes_over_the_prompt_and_the_prompt_comes_again() {
+    fn what_is_typed_stays_below_the_lines() {
         /// Everything written, one message for each time the terminal is flushed.
         struct Out(Vec<u8>, Sender<String>);
         impl io::Write for Out {
@@ -670,17 +663,23 @@ mod tests {
                 Ok(())
             }
         }
+        let typed = std::sync::Arc::new(Mutex::new(Some(Line::from("li"))));
         let (to, lines) = channel();
         let (out, written) = channel();
-        let shows = std::thread::spawn(move || show(&lines, Out(Vec::new(), out), &AtomicBool::new(true)));
-        let next = || written.recv_timeout(Duration::from_secs(10)).unwrap();
-        to.send(Shown::Prompt).unwrap();
-        assert_eq!(next(), "> ");
-        to.send(Shown::Line("Bob joined the game\n".into())).unwrap();
-        assert_eq!(next(), "\rBob joined the game\n> ");
-        // Enter without a command.
-        to.send(Shown::Prompt).unwrap();
-        assert_eq!(next(), "> ");
+        let shows = std::thread::spawn({
+            let typed = typed.clone();
+            move || show(&lines, Out(Vec::new(), out), &typed)
+        });
+        let shown = |one: Shown| {
+            to.send(one).unwrap();
+            written.recv_timeout(Duration::from_secs(10)).unwrap()
+        };
+        let line = |text: &str| Shown::Line(format!("{text}\n"));
+        assert_eq!(shown(Shown::Typed), "> li");
+        assert_eq!(shown(line("Bob joined the game")), "\r\x1b[KBob joined the game\n> li");
+        *typed.lock() = None;
+        assert_eq!(shown(line("> list")), "\r\x1b[K> list\n");
+        assert_eq!(shown(line("Nobody is online")), "Nobody is online\n");
         drop(to);
         shows.join().unwrap();
     }
