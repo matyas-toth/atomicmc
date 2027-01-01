@@ -388,6 +388,25 @@ pub fn sheep_color(biome: u8, r: &mut Rng) -> u8 {
     }
 }
 
+/// `Zombie.handleAttributes`
+pub(super) fn handle_attributes(m: &mut WorldMob, special: f32, r: &mut Rng) {
+    let n = m.def().name;
+    let base = if n == "zombified_piglin" { 0.0 } else { r.f64() * 0.1f32 as f64 };
+    get_mut(&mut m.ext_mut().attributes, attr::SPAWN_REINFORCEMENTS).base = Some(base);
+    bonus(m, attr::KNOCKBACK_RESISTANCE, "random_spawn_bonus", r.f64() * 0.05f32 as f64, Op::AddValue);
+    let d = r.f64() * 1.5 * special as f64;
+    if d > 1.0 {
+        bonus(m, attr::FOLLOW_RANGE, "zombie_random_spawn_bonus", d, Op::AddMultipliedTotal);
+    }
+    if r.f32() < special * 0.05 {
+        bonus(m, attr::SPAWN_REINFORCEMENTS, "leader_zombie_bonus", r.f64() * 0.25 + 0.5, Op::AddValue);
+        bonus(m, attr::MAX_HEALTH, "leader_zombie_bonus", r.f64() * 3.0 + 1.0, Op::AddMultipliedTotal);
+        if n != "drowned" {
+            note(m, "CanBreakDoors", Tag::Byte(1));
+        }
+    }
+}
+
 /// `finalizeSpawn`; whoever comes along is for the caller to bring.
 pub fn be_born(m: &mut WorldMob, b: &Birth, g: &mut Group, r: &mut Rng) -> Option<Jockey> {
     let n = m.def().name;
@@ -707,7 +726,7 @@ pub fn be_born(m: &mut WorldMob, b: &Birth, g: &mut Group, r: &mut Rng) -> Optio
                     }
                 }
             }
-            let mut breaks = r.f32() < b.special * 0.1;
+            let breaks = r.f32() < b.special * 0.1;
             match n {
                 "zombified_piglin" => wear(m, 0, stack("golden_sword")),
                 "drowned" => {
@@ -724,19 +743,7 @@ pub fn be_born(m: &mut WorldMob, b: &Birth, g: &mut Group, r: &mut Rng) -> Optio
             }
             enchant(m, b, r);
             pumpkin(m, r);
-            // handleAttributes
-            let base = if n == "zombified_piglin" { 0.0 } else { r.f64() * 0.1f32 as f64 };
-            get_mut(&mut m.ext_mut().attributes, attr::SPAWN_REINFORCEMENTS).base = Some(base);
-            bonus(m, attr::KNOCKBACK_RESISTANCE, "random_spawn_bonus", r.f64() * 0.05f32 as f64, Op::AddValue);
-            let d = r.f64() * 1.5 * b.special as f64;
-            if d > 1.0 {
-                bonus(m, attr::FOLLOW_RANGE, "zombie_random_spawn_bonus", d, Op::AddMultipliedTotal);
-            }
-            if r.f32() < b.special * 0.05 {
-                bonus(m, attr::SPAWN_REINFORCEMENTS, "leader_zombie_bonus", r.f64() * 0.25 + 0.5, Op::AddValue);
-                bonus(m, attr::MAX_HEALTH, "leader_zombie_bonus", r.f64() * 3.0 + 1.0, Op::AddMultipliedTotal);
-                breaks = true;
-            }
+            handle_attributes(m, b.special, r);
             if breaks && n != "drowned" {
                 note(m, "CanBreakDoors", Tag::Byte(1));
             }

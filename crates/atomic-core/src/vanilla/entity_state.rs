@@ -521,8 +521,6 @@ impl TenantInner {
                         c.put("PierceLevel", Tag::Byte(pierce_left as i8));
                     } else {
                         c.put("DealtDamage", Tag::Byte(a.dealt as i8));
-                        // The damage of a trident is that of its item.
-                        c.put("damage", Tag::Double(2.0));
                     }
                 }
                 let key = if a.kind.is_arrow_like() { "item" } else { "Item" };
@@ -539,6 +537,7 @@ impl TenantInner {
                     c.put("acceleration_power", Tag::Double(a.power));
                 }
                 let owner = self.players.get(&a.shooter_id).map(|p| p.uuid).or_else(|| self.mobs.iter().find(|m| m.entity_id == a.shooter_id).map(|m| m.uuid));
+                let owner = owner.or(a.owner);
                 if let Some(u) = owner {
                     c.put("Owner", uuid_tag(u));
                 }
@@ -930,6 +929,9 @@ fn save_mob(m: &WorldMob, c: &mut Compound, now: i64) {
     }
     put("EggLayTime", Tag::Int(m.egg_time));
     put("PlayerCreated", b(m.player_created));
+    if let Some(a) = ai {
+        put("InWaterTime", Tag::Int(if a.in_water { a.soaked } else { -1 }));
+    }
     put("powered", b(m.charged));
     put("ignited", b(matches!(ai.map(|a| a.special), Some(Special::Creeper { ignited: true, .. })) || keep.is_some_and(|k| k.ignited)));
     put("Tame", b(m.tame() || kind == "camel"));
@@ -1307,6 +1309,9 @@ pub fn load_mob(mob: &mut WorldMob, nbt: &Compound) {
         }
     }
     super::villager::load(mob, nbt);
+    if let (Some(v), Some(a)) = (num("InWaterTime"), mob.ai.as_mut()) {
+        a.soaked = v as i32;
+    }
     if kind == "goat" && mob.is_baby {
         // setAge crosses the line
         at::get_mut(&mut mob.ext_mut().attributes, at::attr::ATTACK_DAMAGE).base = Some(1.0);
@@ -1553,7 +1558,9 @@ impl TenantRuntime {
                     }
                     _ => {}
                 }
-                let mut a = ArrowProjectile::new(dimension, k, [x, y, z], [vx, vy, vz], num("damage", damage as f64) as f32);
+                // AbstractArrow.readAdditionalSaveData: a trident that does not say is a weak one, too.
+                let damage = if k.is_arrow_like() { 2.0 } else { damage as f64 };
+                let mut a = ArrowProjectile::new(dimension, k, [x, y, z], [vx, vy, vz], num("damage", damage) as f32);
                 (a.entity_id, a.uuid) = (entity_id, uuid);
                 a.no_gravity = flag(nbt, "NoGravity");
                 a.in_ground = flag(nbt, "inGround");
@@ -1569,7 +1576,8 @@ impl TenantRuntime {
                     let p = g.players.values().find(|p| p.uuid == u).map(|p| p.entity_id);
                     p.or_else(|| g.mobs.iter().find(|m| m.uuid == u).map(|m| m.entity_id))
                 };
-                a.shooter_id = uuid_from(nbt.get("Owner")).and_then(|u| known(g, u)).unwrap_or(-1);
+                a.owner = uuid_from(nbt.get("Owner"));
+                a.shooter_id = a.owner.and_then(|u| known(g, u)).unwrap_or(-1);
                 a.left_owner = flag(nbt, "LeftOwner");
                 if let ProjectileKind::ShulkerBullet { target, dir, steps, d } = &mut a.kind {
                     (*dir, *steps) = (num("Dir", -1.0) as i8, num("Steps", 0.0) as i16);

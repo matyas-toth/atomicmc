@@ -1,0 +1,299 @@
+{
+  "category": "mishaps",
+  "checks": {
+    "at_100": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.zombie, 98)",
+        "commands.data.entity.query(entity.minecraft.husk, 98)",
+        "commands.data.entity.query(entity.minecraft.zombie, -1)",
+        "commands.data.entity.query(entity.minecraft.husk, -1)",
+        "commands.data.entity.query(entity.minecraft.skeleton, -1)",
+        0
+      ]
+    },
+    "at_138": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.zombie, 136)",
+        "commands.data.entity.query(entity.minecraft.husk, 136)",
+        "commands.data.entity.query(entity.minecraft.zombie, -1)",
+        "commands.data.entity.query(entity.minecraft.husk, -1)",
+        "commands.data.entity.query(entity.minecraft.skeleton, -1)",
+        0
+      ]
+    },
+    "at_139": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.zombie, 137)",
+        "commands.data.entity.query(entity.minecraft.husk, 137)",
+        "commands.data.entity.query(entity.minecraft.zombie, -1)",
+        "commands.data.entity.query(entity.minecraft.husk, -1)",
+        "commands.data.entity.query(entity.minecraft.skeleton, -1)",
+        0
+      ]
+    },
+    "at_140": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.zombie, 138)",
+        "commands.data.entity.query(entity.minecraft.husk, 138)",
+        "commands.data.entity.query(entity.minecraft.zombie, -1)",
+        "commands.data.entity.query(entity.minecraft.husk, -1)",
+        "commands.data.entity.query(entity.minecraft.skeleton, -1)",
+        0
+      ]
+    },
+    "at_141": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.zombie, 139)",
+        "commands.data.entity.query(entity.minecraft.husk, 139)",
+        "commands.data.entity.query(entity.minecraft.zombie, -1)",
+        "commands.data.entity.query(entity.minecraft.husk, -1)",
+        "commands.data.entity.query(entity.minecraft.skeleton, -1)",
+        0
+      ]
+    },
+    "at_142": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.zombie, 140)",
+        "commands.data.entity.query(entity.minecraft.husk, 140)",
+        "commands.data.entity.query(entity.minecraft.zombie, -1)",
+        "commands.data.entity.query(entity.minecraft.husk, -1)",
+        "commands.data.entity.query(entity.minecraft.skeleton, 300)",
+        0
+      ]
+    },
+    "at_143": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.zombie, 141)",
+        "commands.data.entity.query(entity.minecraft.husk, 141)",
+        "commands.data.entity.query(entity.minecraft.zombie, -1)",
+        "commands.data.entity.query(entity.minecraft.husk, -1)",
+        "commands.data.entity.query(entity.minecraft.skeleton, 299)",
+        0
+      ]
+    },
+    "at_439": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.zombie, 437)",
+        "commands.data.entity.query(entity.minecraft.husk, 437)",
+        "commands.data.entity.query(entity.minecraft.zombie, -1)",
+        "commands.data.entity.query(entity.minecraft.husk, -1)",
+        "commands.data.entity.query(entity.minecraft.skeleton, 3)",
+        0
+      ]
+    },
+    "at_440": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.zombie, 438)",
+        "commands.data.entity.query(entity.minecraft.husk, 438)",
+        "commands.data.entity.query(entity.minecraft.zombie, -1)",
+        "commands.data.entity.query(entity.minecraft.husk, -1)",
+        "commands.data.entity.query(entity.minecraft.skeleton, 2)",
+        0
+      ]
+    },
+    "at_441": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.zombie, 439)",
+        "commands.data.entity.query(entity.minecraft.husk, 439)",
+        "commands.data.entity.query(entity.minecraft.zombie, -1)",
+        "commands.data.entity.query(entity.minecraft.husk, -1)",
+        "commands.data.entity.query(entity.minecraft.skeleton, 1)",
+        0
+      ]
+    },
+    "at_442": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.zombie, 440)",
+        "commands.data.entity.query(entity.minecraft.husk, 440)",
+        "commands.data.entity.query(entity.minecraft.zombie, -1)",
+        "commands.data.entity.query(entity.minecraft.husk, -1)",
+        "commands.data.entity.query(entity.minecraft.skeleton, 0)",
+        0
+      ]
+    },
+    "at_443": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.zombie, 441)",
+        "commands.data.entity.query(entity.minecraft.husk, 441)",
+        "commands.data.entity.query(entity.minecraft.zombie, -1)",
+        "commands.data.entity.query(entity.minecraft.husk, -1)",
+        "argument.entity.notfound.entity",
+        1
+      ]
+    },
+    "at_444": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.zombie, 442)",
+        "commands.data.entity.query(entity.minecraft.husk, 442)",
+        "commands.data.entity.query(entity.minecraft.zombie, -1)",
+        "commands.data.entity.query(entity.minecraft.husk, -1)",
+        "argument.entity.notfound.entity",
+        1
+      ]
+    },
+    "at_598": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.zombie, 596)",
+        "commands.data.entity.query(entity.minecraft.husk, 596)",
+        "commands.data.entity.query(entity.minecraft.zombie, -1)",
+        "commands.data.entity.query(entity.minecraft.husk, -1)",
+        "argument.entity.notfound.entity",
+        1
+      ]
+    },
+    "at_599": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.zombie, 597)",
+        "commands.data.entity.query(entity.minecraft.husk, 597)",
+        "commands.data.entity.query(entity.minecraft.zombie, -1)",
+        "commands.data.entity.query(entity.minecraft.husk, -1)",
+        "argument.entity.notfound.entity",
+        1
+      ]
+    },
+    "at_600": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.zombie, 598)",
+        "commands.data.entity.query(entity.minecraft.husk, 598)",
+        "commands.data.entity.query(entity.minecraft.zombie, -1)",
+        "commands.data.entity.query(entity.minecraft.husk, -1)",
+        "argument.entity.notfound.entity",
+        1
+      ]
+    },
+    "at_601": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.zombie, 599)",
+        "commands.data.entity.query(entity.minecraft.husk, 599)",
+        "commands.data.entity.query(entity.minecraft.zombie, -1)",
+        "commands.data.entity.query(entity.minecraft.husk, -1)",
+        "argument.entity.notfound.entity",
+        1
+      ]
+    },
+    "at_602": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.zombie, 600)",
+        "commands.data.entity.query(entity.minecraft.husk, 600)",
+        "commands.data.entity.query(entity.minecraft.zombie, 300)",
+        "commands.data.entity.query(entity.minecraft.husk, 300)",
+        "argument.entity.notfound.entity",
+        1
+      ]
+    },
+    "at_603": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.zombie, 600)",
+        "commands.data.entity.query(entity.minecraft.husk, 600)",
+        "commands.data.entity.query(entity.minecraft.zombie, 299)",
+        "commands.data.entity.query(entity.minecraft.husk, 299)",
+        "argument.entity.notfound.entity",
+        1
+      ]
+    },
+    "at_898": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1
+      ]
+    },
+    "at_899": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1
+      ]
+    },
+    "at_900": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1
+      ]
+    },
+    "at_901": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1
+      ]
+    },
+    "at_902": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1
+      ]
+    },
+    "at_903": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        0
+      ]
+    },
+    "at_904": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        0
+      ]
+    },
+    "dried": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.husk, 48)",
+        "commands.data.entity.query(entity.minecraft.husk, -1)"
+      ]
+    },
+    "still": {
+      "kind": "exact",
+      "value": [
+        1,
+        "commands.data.entity.query(entity.minecraft.zombie, 0)"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "wet_again": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(entity.minecraft.husk, 18)"
+    }
+  },
+  "content_sha256": "0771d4bb709fd096a4d292e660d0c77949f5d3fd73ffd46232e9a4025bcf1f44",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-01T22:02:23.315390+00:00",
+  "scenario_id": "mishaps_soaked",
+  "scenario_sha256": "d1b6bb7cab0d6d7701aa904d7448eed5cc132b4fd707bac747281dc177c2d1c8",
+  "schema_version": 1
+}

@@ -332,6 +332,43 @@ def _sc_scaffolding_climb(ctx: ScenarioContext) -> None:
     bot.send_player_input(0)
 
 
+def _sc_walk_between_stalks(ctx: ScenarioContext) -> None:
+    """Every stalk stands a bit off the middle of its block, to a side that depends on where it is in the world."""
+    bot, tap = ctx.bot, ctx.bot.packet_tap
+    # The same place in every run, wherever the arena is
+    x0, y0, z0 = 600, 150, 600
+    ctx.ask(f"tp OracleA {x0} {y0 + 5} {z0}")
+    ctx.ticks(20)
+    for n, (block, apart) in enumerate((("bamboo", 1), ("pointed_dripstone", 2))):
+        z = z0 + 8 * n
+        ctx.ask(f"fill {x0 - 2} {y0 - 1} {z - 3} {x0 + 9} {y0 - 1} {z + 3} dirt")
+        for x in range(x0, x0 + 8, apart):
+            ctx.ask(f"fill {x} {y0} {z} {x} {y0 + 2} {z} {block}")
+        ctx.ticks(4)
+        ways = ""
+        for i in range(29):
+            x = x0 + 1.0 + i * 0.2
+            ctx.ask(f"tp OracleA {x:.1f} {y0} {z - 0.9:.1f} 0 0")
+            ctx.ticks(3)
+            px, py, pz = bot.pos
+            # The first movement after a teleport is one to get over.
+            for _ in range(2):
+                bot.send_move(px, py, pz, 0.0, 0.0, True)
+                bot.send_tick_end()
+                bot.drain(0.05)
+            bot.packet_tap = pulls = _Pulls()
+            for step in range(1, 13):
+                bot.send_move(px, py, pz + 0.2 * step, 0.0, 0.0, True)
+                bot.send_tick_end()
+                bot.drain(0.05)
+                if pulls.n:
+                    break
+            bot.drain(0.1)
+            bot.packet_tap = tap
+            ways += "#" if pulls.n else "."
+        ctx.record_check(f"{block}_ways_through", ways)
+
+
 def _sc_scaffolding_lands(ctx: ScenarioContext) -> None:
     ctx.setblock(2, 8, 0, "scaffolding")
     ctx.step_ticks(40)
@@ -406,6 +443,7 @@ def get_scenarios() -> list[Scenario]:
         Scenario(id="block_drops_fortune3_dist", category="blocks", description="Fortune III diamond_ore drop count distribution (24 trials)", run_fn=_sc_fortune3_distribution),
         Scenario(id="block_gravity_sand_torch", category="blocks", description="Sand fall landing & Gravel breaking onto Torch", run_fn=_sc_gravity_sand_and_torch_break),
         Scenario(id="block_scaffolding_climb", category="blocks", description="Up and down through scaffolding, sneaking, jumping or neither", run_fn=_sc_scaffolding_climb, use_tick_freeze=False),
+        Scenario(id="block_walk_between_stalks", category="blocks", description="Where one gets through rows of bamboo and pointed dripstone", run_fn=_sc_walk_between_stalks, use_tick_freeze=False),
         Scenario(id="block_scaffolding_lands", category="blocks", description="Distance of scaffolding that fell and of what is put on it", run_fn=_sc_scaffolding_lands),
         Scenario(id="block_break_heard", category="blocks", description="Who is told of the sound and particles of a broken block", run_fn=_sc_break_heard, use_tick_freeze=False, needs_second_bot=True),
         Scenario(id="block_support_attachment_break", category="blocks", description="Torch and Rail pop off when support block breaks", run_fn=_sc_support_attachment_breaking),

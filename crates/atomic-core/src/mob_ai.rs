@@ -750,6 +750,8 @@ pub struct ArrowProjectile {
     pub entity_id: i32,
     pub uuid: Uuid,
     pub shooter_id: i32,
+    /// `Projectile.owner`: who shot it, also while that one is away.
+    pub owner: Option<Uuid>,
     pub dimension: Dimension,
     pub kind: ProjectileKind,
     pub x: f64,
@@ -808,6 +810,12 @@ impl ArrowProjectile {
         self.kind.type_name()
     }
 
+    /// `ThrownTrident.tickDespawn`: one with Loyalty stays until its owner is back.
+    pub fn waits_for_owner(&self) -> bool {
+        matches!(self.kind, ProjectileKind::Trident { loyalty, .. } if loyalty > 0)
+            && self.pickup == crate::vanilla::projectile::PICKUP_ALLOWED
+    }
+
     pub fn new(dimension: Dimension, kind: ProjectileKind, pos: [f64; 3], vel: [f64; 3], damage: f32) -> Self {
         let (yaw, pitch) = Self::angles(vel);
         ArrowProjectile {
@@ -815,6 +823,7 @@ impl ArrowProjectile {
             entity_id: 0,
             uuid: Uuid::nil(),
             shooter_id: -1,
+            owner: None,
             dimension,
             kind,
             x: pos[0],

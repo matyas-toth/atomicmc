@@ -3,7 +3,7 @@
 use atomic_protocol::types::BlockPos;
 use atomic_world::blocks;
 use atomic_world::overlay::TenantWorld;
-use atomic_world::physics::{block_collisions, block_collisions_for, clip_blocks, collide, fluid_push, friction_below, Aabb, Stance};
+use atomic_world::physics::{block_collisions, block_collisions_for, clip_blocks, collide, collision_boxes_at, fluid_push, friction_below, Aabb, Stance};
 use atomic_world::Dimension;
 
 use crate::mob_ai::{ArrowProjectile, DroppedItemEntity, ExperienceOrbEntity, FallingBlockEntity, PrimedTntEntity, ProjectileKind};
@@ -239,6 +239,10 @@ fn fall(distance: &mut f64, dy: f64, on_ground: bool, wet: bool) {
     }
 }
 
+/// How far the clock of a trident in the ground runs that will not despawn: `inGroundTime` above 4 is all
+/// that matters for it.
+const WAITS: u16 = 5;
+
 /// A potential projectile target (player entity id or mob index) with its bounding box.
 #[derive(Debug, Clone, Copy)]
 pub struct HitBox {
@@ -255,8 +259,12 @@ pub enum HitTarget {
     Part(i32, u8),
     /// A boat or a minecart
     Vehicle(i32),
-    /// An end crystal
-    Crystal(i32),
+    /// An end crystal, a painting, a frame or a knot
+    Thing(i32),
+    /// Another projectile
+    Shot(i32),
+    /// Primed TNT or a falling block, which nothing hurts
+    Solid(i32),
 }
 
 /// What happened to a projectile during one tick.
@@ -367,16 +375,9 @@ pub fn tick_projectile(world: &TenantWorld, a: &mut ArrowProjectile, targets: &[
         let bp = BlockPos::new(pos[0].floor() as i32, pos[1].floor() as i32, pos[2].floor() as i32);
         let st = world.get_block(bp);
         if !blocks::is_air(st) {
-            for b in atomic_data::collision_boxes(st) {
-                let wb = Aabb {
-                    min: [bp.x as f64 + b[0], bp.y as f64 + b[1], bp.z as f64 + b[2]],
-                    max: [bp.x as f64 + b[3], bp.y as f64 + b[4], bp.z as f64 + b[5]],
-                };
-                if wb.contains(pos) {
-                    v = [0.0; 3];
-                    a.in_ground = true;
-                    break;
-                }
+            if collision_boxes_at(st, bp).at(bp).any(|b| b.contains(pos)) {
+                v = [0.0; 3];
+                a.in_ground = true;
             }
         }
         if a.in_ground {
@@ -388,6 +389,9 @@ pub fn tick_projectile(world: &TenantWorld, a: &mut ArrowProjectile, targets: &[
                 v = [v[0] * 0.1, v[1] * 0.1, v[2] * 0.1];
             } else {
                 a.life = a.life.saturating_add(1);
+                if a.waits_for_owner() {
+                    a.life = a.life.min(WAITS);
+                }
                 step.despawn = a.life >= 1200;
             }
             a.vx = v[0];
@@ -395,7 +399,7 @@ pub fn tick_projectile(world: &TenantWorld, a: &mut ArrowProjectile, targets: &[
             a.vz = v[2];
             return step;
         }
-        if tick_count > 200.0 {
+        if tick_count > 200.0 && !a.waits_for_owner() {
             a.life = a.life.saturating_add(1);
             if a.life >= 1200 {
                 step.despawn = true;

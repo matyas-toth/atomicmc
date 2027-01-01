@@ -6,6 +6,7 @@ mod migrate;
 mod plugin;
 mod signals;
 mod test_host;
+mod tick_clock;
 mod typing;
 mod velocity;
 
@@ -331,6 +332,8 @@ fn run(args: Args) -> Result<(), Box<dyn std::error::Error>> {
             .await
             .expect("failed to bind metrics TCP listener");
 
+        // Before it says that it is ready and shows a prompt: whoever sees that may stop it right away.
+        let stopped = signals::stop();
         let boot_ms = boot_t0.elapsed().as_secs_f64() * 1000.0;
         info!(
             "AtomicMC {} (proto {}) ready in {:.2} ms | MC={} | Metrics=http://{}/metrics | KnownTenants={} | SharedAssets={} B",
@@ -346,13 +349,16 @@ fn run(args: Args) -> Result<(), Box<dyn std::error::Error>> {
         // Unified 20 TPS Epoch Tick Loop
         let hv_tick = Arc::clone(&hv);
         tokio::spawn(async move {
-            let mut interval = tokio::time::interval(Duration::from_millis(50));
-            interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+            let mut clock = tick_clock::TickClock::new(tokio::time::Instant::now());
+            let mut due = tokio::time::Instant::now();
             loop {
-                interval.tick().await;
+                tokio::time::sleep_until(due).await;
                 // It writes files as well, which can take seconds on a busy disk. What else this thread has to do,
                 // such as answering `/metrics`, goes on in another one.
-                tokio::task::block_in_place(|| hv_tick.tick_all_active());
+                due = tokio::task::block_in_place(|| {
+                    hv_tick.tick_all_active();
+                    clock.next(tokio::time::Instant::now(), || hv_tick.sprints())
+                });
             }
         });
 
@@ -452,7 +458,7 @@ fn run(args: Args) -> Result<(), Box<dyn std::error::Error>> {
             }
         });
 
-        let why = signals::stop().await;
+        let why = stopped.await;
         log::typed(None);
         info!("Shutting down AtomicMC ({why}), flushing active tenants...");
         accept_task.abort();

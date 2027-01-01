@@ -1,7 +1,9 @@
 //! Face queries over collision boxes (`VoxelShape.getFaceShape`, `Shapes.mergedFaceOccludes`,
 //! `Block.isFaceFull`), computed directly from the per-state box lists.
 
+use crate::physics::collision_boxes_at;
 use crate::vredstone::Dir;
+use atomic_protocol::types::BlockPos;
 
 /// A rectangle on a block face: `[u0, v0, u1, v1]`.
 pub type Rect = [f64; 4];
@@ -84,8 +86,8 @@ pub fn merged_face_occludes(from: u16, to: u16, d: Dir) -> bool {
 }
 
 /// The collision shape intersects the column `[lo, hi]²` over the full height (used for drips).
-pub fn column_blocked(state: u16, lo: f64, hi: f64) -> bool {
-    atomic_data::collision_boxes(state)
+pub fn column_blocked(state: u16, pos: BlockPos, lo: f64, hi: f64) -> bool {
+    collision_boxes_at(state, pos)
         .iter()
         .any(|b| b[0] < hi - EPS && b[3] > lo + EPS && b[2] < hi - EPS && b[5] > lo + EPS && b[4] > b[1])
 }

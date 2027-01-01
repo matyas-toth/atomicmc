@@ -17,6 +17,7 @@ use atomic_world::Dimension;
 
 use super::drops::Drop;
 use super::gamerules::rule;
+use crate::mob_ai::ProjectileKind;
 use crate::tenant::{TenantInner, TenantRuntime};
 
 /// `Level.ExplosionInteraction`.
@@ -333,6 +334,30 @@ impl TenantRuntime {
             t.vx += kb[0];
             t.vy += kb[1];
             t.vz += kb[2];
+        }
+        for i in (0..g.arrows.len()).rev() {
+            let a = &g.arrows[i];
+            let (eid, x, y, z) = (a.entity_id, a.x, a.y, a.z);
+            let d = reach(x, y, z);
+            if a.dimension != dim || d > 1.0 || Some(eid) == b.source {
+                continue;
+            }
+            let (w, h) = super::entity_tick::projectile_size(&a.kind);
+            let bullet = matches!(a.kind, ProjectileKind::ShulkerBullet { .. });
+            // AbstractArrow.push, AbstractWindCharge.push
+            let still = a.in_ground && a.kind.is_arrow_like()
+                || matches!(a.kind, ProjectileKind::WindCharge | ProjectileKind::BreezeWindCharge);
+            if !wind && bullet && !g.harmless_to_things(tags, b.attacker) {
+                self.pop_bullet(g, eid);
+                continue;
+            }
+            if still {
+                continue;
+            }
+            let seen = sight.seen(g.world_for_mut(dim), &Aabb::of_entity(x, y, z, w, h));
+            let kb = push(x, y + h * 0.85, z, (1.0 - d) * seen as f64 * mult);
+            let a = &mut g.arrows[i];
+            (a.vx, a.vy, a.vz) = (a.vx + kb[0], a.vy + kb[1], a.vz + kb[2]);
         }
         knock
     }

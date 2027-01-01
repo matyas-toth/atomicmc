@@ -55,12 +55,32 @@ fn has_left(g: &TenantInner, a: &ArrowProjectile) -> bool {
     !b.intersects(&bb) && (root == a.shooter_id || super::riding::body(g, root).is_none_or(|v| !b.intersects(&v.bb())))
 }
 
+/// `Projectile.getOwner`: one who left and came back has another id.
+fn find_owner(g: &mut TenantInner, i: usize) {
+    let a = &g.arrows[i];
+    let here = g
+        .players
+        .get(&a.shooter_id)
+        .map(|p| p.uuid)
+        .or_else(|| crate::mob::index_of(g, a.shooter_id).map(|k| g.mobs[k].uuid));
+    if here.is_some() {
+        g.arrows[i].owner = here;
+    } else if let Some(p) = a.owner.and_then(|u| g.players.values().find(|p| p.uuid == u)) {
+        g.arrows[i].shooter_id = p.entity_id;
+    }
+}
+
 /// Where the one a bullet follows is, how tall it is, its dimension, and whether it is worth it.
 fn bullet_target(g: &TenantInner, id: i32) -> Option<([f64; 3], f64, Dimension, bool)> {
     if let Some(p) = g.players.get(&id) {
         return Some(([p.x, p.y, p.z], crate::mob::player_ent(p).h, p.dimension, !p.vitals.is_dead && p.gamemode != 3));
     }
     g.mobs.iter().find(|m| m.entity_id == id).map(|m| ([m.x, m.y, m.z], crate::mob::dims(m).1, m.dimension, m.health > 0.0))
+}
+
+/// The entity type tag `redirectable_projectile`
+fn redirectable(k: &ProjectileKind) -> bool {
+    matches!(k, ProjectileKind::Fireball { .. } | ProjectileKind::WindCharge | ProjectileKind::BreezeWindCharge)
 }
 
 /// `AbstractArrow.soundEvent`
@@ -95,6 +115,7 @@ impl TenantRuntime {
                 g.arrows.remove(i);
                 continue;
             }
+            find_owner(g, i);
             self.trident_return(g, i);
             if let ProjectileKind::ShulkerBullet { .. } = g.arrows[i].kind {
                 if g.difficulty(dim) == 0 {
@@ -158,6 +179,9 @@ impl TenantRuntime {
     fn projectile_targets(&self, g: &TenantInner, i: usize) -> Vec<HitBox> {
         let a = &g.arrows[i];
         let mut out = Vec::new();
+        if a.dealt || a.in_ground && a.kind.is_arrow_like() {
+            return out;
+        }
         // Projectile.canHitEntity: the owner only after the projectile left it
         let owner_ok = a.left_owner;
         for p in g.players.values() {
@@ -195,17 +219,54 @@ impl TenantRuntime {
                 bb: Aabb::of_entity(v.x, v.y, v.z, d.width as f64, d.height as f64),
             });
         }
-        // AbstractWindCharge.canHitEntity: they fly through crystals.
-        if !matches!(a.kind, ProjectileKind::WindCharge | ProjectileKind::BreezeWindCharge) {
-            for e in g.generic_entities.iter() {
-                if e.dimension != a.dimension || e.kind() != "end_crystal" || a.hit_ids.contains(&e.entity_id) {
-                    continue;
-                }
-                out.push(HitBox { target: HitTarget::Crystal(e.entity_id), bb: Aabb::of_entity(e.x, e.y, e.z, 2.0, 2.0) });
+        // What does not live: only what is near its way, as there can be a lot of it.
+        let (w, h) = super::entity_tick::projectile_size(&a.kind);
+        let way = Aabb::of_entity(a.x, a.y, a.z, w, h).expand_towards([a.vx, a.vy, a.vz]).inflate(1.0);
+        let mut add = |target: HitTarget, id: i32, bb: Aabb| {
+            if bb.intersects(&way) && !a.hit_ids.contains(&id) {
+                out.push(HitBox { target, bb });
+            }
+        };
+        let is_wind = |k: &ProjectileKind| matches!(k, ProjectileKind::WindCharge | ProjectileKind::BreezeWindCharge);
+        // AbstractWindCharge.canHitEntity: they fly through crystals and each other.
+        let wind = is_wind(&a.kind);
+        // AbstractHurtingProjectile.canHitEntity: not what flies through blocks, either.
+        let hurting = wind
+            || matches!(
+                a.kind,
+                ProjectileKind::Fireball { .. }
+                    | ProjectileKind::SmallFireball
+                    | ProjectileKind::DragonFireball
+                    | ProjectileKind::WitherSkull { .. }
+            );
+        for e in
+            g.generic_entities.iter().filter(|e| e.dimension == a.dimension && !(wind && e.kind() == "end_crystal"))
+        {
+            if let Some(bb) = super::attack::target_box(e) {
+                add(HitTarget::Thing(e.entity_id), e.entity_id, bb);
             }
         }
-        if a.dealt {
-            out.clear();
+        for t in g.primed_tnts.iter().filter(|t| t.dimension == a.dimension) {
+            add(
+                HitTarget::Solid(t.entity_id),
+                t.entity_id,
+                Aabb::of_entity(t.x, t.y, t.z, 0.98f32 as f64, 0.98f32 as f64),
+            );
+        }
+        for b in g.falling_blocks.iter().filter(|b| b.dimension == a.dimension) {
+            add(
+                HitTarget::Solid(b.entity_id),
+                b.entity_id,
+                Aabb::of_entity(b.x, b.y, b.z, 0.98f32 as f64, 0.98f32 as f64),
+            );
+        }
+        for o in g.arrows.iter().filter(|o| o.dimension == a.dimension && o.entity_id != a.entity_id) {
+            if !hurting && matches!(o.kind, ProjectileKind::ShulkerBullet { .. })
+                || redirectable(&o.kind) && !(wind && is_wind(&o.kind))
+            {
+                let (w, h) = super::entity_tick::projectile_size(&o.kind);
+                add(HitTarget::Shot(o.entity_id), o.entity_id, Aabb::of_entity(o.x, o.y, o.z, w, h));
+            }
         }
         out
     }
@@ -304,7 +365,7 @@ impl TenantRuntime {
         };
         let (target_id, mob_name) = match t {
             HitTarget::Player(p) => (p, "player"),
-            HitTarget::Crystal(c) => (c, "end_crystal"),
+            HitTarget::Thing(c) | HitTarget::Shot(c) | HitTarget::Solid(c) => (c, ""),
             HitTarget::Part(..) => return false,
             HitTarget::Vehicle(v) => (v, ""),
             HitTarget::Mob(m) => match g.mobs.iter().find(|o| o.entity_id == m) {
@@ -323,6 +384,9 @@ impl TenantRuntime {
             }
             return false;
         }
+        if let HitTarget::Shot(o) = t {
+            self.redirect(g, o, owner);
+        }
         match kind {
             ProjectileKind::Arrow { pierce_left, .. } => {
                 let speed = (vel[0] * vel[0] + vel[1] * vel[1] + vel[2] * vel[2]).sqrt() as f32;
@@ -339,7 +403,9 @@ impl TenantRuntime {
                 if fire && mob_name != "enderman" {
                     self.ignite(g, t, 100);
                 }
-                let victim = g.subject(target_id).filter(|_| !matches!(t, HitTarget::Crystal(_)));
+                let victim = g
+                    .subject(target_id)
+                    .filter(|_| matches!(t, HitTarget::Player(_) | HitTarget::Mob(_) | HitTarget::Vehicle(_)));
                 let hurt = self.hurt_target(g, t, dmg as f32, "arrow", &from);
                 if hurt {
                     let alive = g.players.get(&target_id).map_or_else(|| g.mobs.iter().any(|m| m.entity_id == target_id && m.health > 0.0), |p| !p.vitals.is_dead);
@@ -494,6 +560,24 @@ impl TenantRuntime {
                 g.game_event(dim, Event::EntityDamage, [pos.0, pos.1, pos.2], id, 0);
                 true
             }
+        }
+    }
+
+    /// `Projectile.onHit`: a fireball or wind charge that was hit flies where the shooter `by` looks.
+    fn redirect(&self, g: &mut TenantInner, id: i32, by: i32) {
+        let look = match g.players.get(&by) {
+            Some(p) => Some((p.yaw, p.pitch)),
+            None => crate::mob::index_of(g, by).map(|i| (g.mobs[i].yaw, g.mobs[i].pitch())),
+        };
+        let Some(a) = g.arrows.iter_mut().find(|a| a.entity_id == id && redirectable(&a.kind)) else { return };
+        a.power = 0.1;
+        // Without a shooter it belongs to nobody from now on.
+        (a.shooter_id, a.owner) = (if look.is_some() { by } else { -1 }, None);
+        if let Some((yaw, pitch)) = look {
+            let (y, x) = ((yaw as f64).to_radians(), (pitch as f64).to_radians());
+            let v = [-y.sin() * x.cos(), -x.sin(), y.cos() * x.cos()];
+            (a.vx, a.vy, a.vz) = (v[0], v[1], v[2]);
+            g.to_watchers(id, encode_set_entity_motion(id, v[0], v[1], v[2], self.compression));
         }
     }
 
@@ -1065,7 +1149,7 @@ impl TenantRuntime {
     fn ignite(&self, g: &mut TenantInner, t: HitTarget, ticks: u16) {
         let id = match t {
             HitTarget::Player(id) | HitTarget::Mob(id) | HitTarget::Part(id, _) | HitTarget::Vehicle(id) => id,
-            HitTarget::Crystal(_) => return,
+            HitTarget::Thing(_) | HitTarget::Shot(_) | HitTarget::Solid(_) => return,
         };
         self.set_alight(g, id, ticks as i32);
     }
@@ -1121,10 +1205,20 @@ impl TenantRuntime {
                 }
                 r.hurt
             }
-            HitTarget::Crystal(c) => {
+            HitTarget::Thing(c) => {
                 let interner = self.interner.clone();
                 self.hurt_thing(g, c, damage_tags(damage_id(dtype)), from.by, &interner)
             }
+            HitTarget::Shot(o) => {
+                let bullet =
+                    g.arrows.iter().any(|a| a.entity_id == o && matches!(a.kind, ProjectileKind::ShulkerBullet { .. }));
+                let hurt = bullet && !g.harmless_to_things(damage_tags(damage_id(dtype)), from.by);
+                if hurt {
+                    self.pop_bullet(g, o);
+                }
+                hurt
+            }
+            HitTarget::Solid(_) => false,
         }
     }
 }

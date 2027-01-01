@@ -1,0 +1,103 @@
+{
+  "category": "mishaps",
+  "checks": {
+    "minecart": {
+      "kind": "exact",
+      "value": [
+        [
+          1,
+          0,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          1,
+          1
+        ]
+      ]
+    },
+    "oak_boat": {
+      "kind": "exact",
+      "value": [
+        [
+          1,
+          0,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          1,
+          1
+        ]
+      ]
+    },
+    "pig": {
+      "kind": "exact",
+      "value": [
+        [
+          1,
+          0,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          1,
+          1
+        ],
+        [
+          1,
+          0,
+          1,
+          1
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "c90f4d44006b6038a1d1fdcfa5618d0cff50a97d62713f99cb1ed450002cede7",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-01T22:02:23.314639+00:00",
+  "scenario_id": "mishaps_merged",
+  "scenario_sha256": "0757a02a8230f568e6908941ca2e188844e5384ba635e7796999e67982989052",
+  "schema_version": 1
+}

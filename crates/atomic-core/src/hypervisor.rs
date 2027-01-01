@@ -583,6 +583,11 @@ impl Hypervisor {
         self.managed_sessions.lock().contains_key(&player)
     }
 
+    /// Whether `/tick sprint` runs somewhere.
+    pub fn sprints(&self) -> bool {
+        self.active_tenants.iter().any(|t| t.inner.lock().tick_rate.is_sprinting())
+    }
+
     /// Execute ONE global 20 TPS tick across ONLY currently active (Hot) tenants!
     /// Frozen tenants cost literally 0 CPU cycles.
     pub fn tick_all_active(&self) {

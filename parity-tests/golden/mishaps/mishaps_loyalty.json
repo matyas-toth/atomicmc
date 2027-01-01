@@ -1,0 +1,39 @@
+{
+  "category": "mishaps",
+  "checks": {
+    "gift": {
+      "kind": "exact",
+      "value": 0
+    },
+    "has_it": {
+      "kind": "exact",
+      "value": true
+    },
+    "old": {
+      "kind": "exact",
+      "value": 1
+    },
+    "plain": {
+      "kind": "exact",
+      "value": 0
+    },
+    "returned": {
+      "kind": "exact",
+      "value": [
+        0,
+        1
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "694acd0af66c2308885a7d7d77e315d4c8eb390c63d7857ab80e1fdca1087795",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-01T22:02:23.315831+00:00",
+  "scenario_id": "mishaps_loyalty",
+  "scenario_sha256": "05062216becf7b96e4c7a22f642e95965110fd6422b0f5d3b705e714e3d546b0",
+  "schema_version": 1
+}

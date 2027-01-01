@@ -5,6 +5,7 @@ use crate::vanilla::contact;
 use crate::vanilla::player_hurt::Blame;
 use super::control::MoveKind;
 use super::special::Special;
+use super::turning::Takes;
 use super::{cos, sin, Cx, Ent, RAD};
 use crate::combat::effect_id;
 use crate::mob_ai::{MobExtra, WorldMob};
@@ -77,7 +78,7 @@ fn never_falls(name: &str) -> bool {
 }
 
 pub fn tick(c: &mut Cx, no_ai: bool) {
-    if !super::creaking::lives(c) {
+    if !super::creaking::lives(c) || !no_ai && super::turning::tick(c) {
         return;
     }
     let p = c.pos();
@@ -356,7 +357,7 @@ fn timers(c: &mut Cx) {
             if c.m().age >= 24000 {
                 let (i, id) = (c.i, c.id);
                 let at = c.pos();
-                if let Some(f) = c.rt.convert_mob(c.g, i, "frog") {
+                if let Some(f) = c.rt.convert_mob(c.g, i, "frog", Takes::NOTHING) {
                     let b = c.g.birth_at(c.dim, at, super::birth::Reason::Event);
                     let mut r = super::Rng(f as u64 ^ c.now << 20);
                     if let Some(m) = c.g.mobs.iter_mut().find(|m| m.entity_id == f) {
@@ -640,13 +641,7 @@ fn on_pos(c: &Cx, off: f64) -> BlockPos {
     for x in feet.min[0].floor() as i32..=feet.max[0].floor() as i32 {
         for z in feet.min[2].floor() as i32..=feet.max[2].floor() as i32 {
             let q = BlockPos::new(x, (p[1] - 1.0e-6).floor() as i32, z);
-            let hit = collision_boxes_for(c.state(q), q.y, Stance::at(p[1])).iter().any(|s| {
-                Aabb {
-                    min: [x as f64 + s[0], q.y as f64 + s[1], z as f64 + s[2]],
-                    max: [x as f64 + s[3], q.y as f64 + s[4], z as f64 + s[5]],
-                }
-                .intersects(&feet)
-            });
+            let hit = collision_boxes_for(c.state(q), q, Stance::at(p[1])).at(q).any(|s| s.intersects(&feet));
             if hit {
                 let d = (x as f64 + 0.5 - p[0]).powi(2) + (q.y as f64 + 0.5 - p[1]).powi(2) + (z as f64 + 0.5 - p[2]).powi(2);
                 if best.is_none_or(|b| d < b.0) {

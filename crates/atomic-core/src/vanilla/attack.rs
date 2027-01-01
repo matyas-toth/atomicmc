@@ -118,6 +118,23 @@ fn hanging_box(mid: [f64; 3], d: Dir, size: Option<(i32, i32)>) -> Aabb {
     Aabb { min: [0, 1, 2].map(|k| mid[k] - h[k] + 1.0e-7), max: [0, 1, 2].map(|k| mid[k] + h[k] - 1.0e-7) }
 }
 
+/// `getBoundingBox` of something not alive, if projectiles can hit it (`canBeHitByProjectile`).
+pub(super) fn target_box(e: &crate::mob_ai::GenericEntity) -> Option<Aabb> {
+    let (kind, n) = (e.kind(), e.nbt.as_deref());
+    match kind {
+        "item_frame" | "glow_item_frame" | "painting" => {
+            let d = Dir::ALL[super::things::hang_data(kind, n) as usize % 6];
+            Some(hanging_box([e.x, e.y, e.z], d, hanging_size(kind, n)))
+        }
+        "end_crystal" | "leash_knot" => {
+            let t = &super::entity_data::VANILLA_ENTITY_TYPES[e.entity_type_id as usize];
+            Some(Aabb::of_entity(e.x, e.y, e.z, t.width as f64, t.height as f64))
+        }
+        // Interactions are in the way of players only.
+        _ => None,
+    }
+}
+
 impl TenantRuntime {
     /// `ServerboundInteractPacket.Action.ATTACK`
     pub(crate) fn attack(&self, g: &mut TenantInner, eid: i32, target: i32, interner: &SectionInterner) {
@@ -325,7 +342,7 @@ impl TenantRuntime {
     }
 
     /// `ShulkerBullet.hurtServer`
-    fn pop_bullet(&self, g: &mut TenantInner, id: i32) {
+    pub(super) fn pop_bullet(&self, g: &mut TenantInner, id: i32) {
         let Some(i) = g.arrows.iter().position(|a| a.entity_id == id) else { return };
         let a = g.arrows.remove(i);
         let (dim, at) = (a.dimension, [a.x, a.y, a.z]);
