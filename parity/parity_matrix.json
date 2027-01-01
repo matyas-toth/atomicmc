@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2026-12-30T07:09:26.097140+00:00",
+  "generated_at": "2027-01-01T18:29:26.707356+00:00",
   "source_results": "parity/results.json",
   "oracle_reference": "PaperMC 1.21.8",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
@@ -8,18 +8,18 @@
   "legacy_diff_verified_retired": true,
   "paper_selftest": null,
   "overall": {
-    "exact_match_pct": 99.79,
-    "checks_passed": 13137,
-    "checks_failed": 27,
-    "checks_total": 13164,
-    "hand_written_match_pct": 99.7,
-    "hand_written_checks_passed": 8846,
-    "hand_written_checks_total": 8873,
+    "exact_match_pct": 99.84,
+    "checks_passed": 13515,
+    "checks_failed": 22,
+    "checks_total": 13537,
+    "hand_written_match_pct": 99.76,
+    "hand_written_checks_passed": 9224,
+    "hand_written_checks_total": 9246,
     "generated_match_pct": 100.0,
     "generated_checks_passed": 4291,
     "generated_checks_total": 4291,
-    "scenarios_passed": 1146,
-    "scenarios_total": 1160
+    "scenarios_passed": 1197,
+    "scenarios_total": 1211
   },
   "categories": [
     {
@@ -33,23 +33,33 @@
       "scenarios_total": 24
     },
     {
-      "category": "beasts",
+      "category": "alone",
       "status": "exact_parity",
       "exact_match_pct": 100.0,
-      "checks_passed": 178,
+      "checks_passed": 59,
       "checks_failed": 0,
+      "checks_total": 59,
+      "scenarios_passed": 8,
+      "scenarios_total": 8
+    },
+    {
+      "category": "beasts",
+      "status": "high_parity",
+      "exact_match_pct": 99.44,
+      "checks_passed": 177,
+      "checks_failed": 1,
       "checks_total": 178,
-      "scenarios_passed": 42,
+      "scenarios_passed": 41,
       "scenarios_total": 42
     },
     {
       "category": "bees",
-      "status": "high_parity",
-      "exact_match_pct": 91.07,
-      "checks_passed": 51,
-      "checks_failed": 5,
+      "status": "exact_parity",
+      "exact_match_pct": 100.0,
+      "checks_passed": 56,
+      "checks_failed": 0,
       "checks_total": 56,
-      "scenarios_passed": 8,
+      "scenarios_passed": 9,
       "scenarios_total": 9
     },
     {
@@ -83,6 +93,16 @@
       "scenarios_total": 9
     },
     {
+      "category": "cheats",
+      "status": "exact_parity",
+      "exact_match_pct": 100.0,
+      "checks_passed": 27,
+      "checks_failed": 0,
+      "checks_total": 27,
+      "scenarios_passed": 2,
+      "scenarios_total": 2
+    },
+    {
       "category": "client_view",
       "status": "exact_parity",
       "exact_match_pct": 100.0,
@@ -114,12 +134,12 @@
     },
     {
       "category": "command_output",
-      "status": "exact_parity",
-      "exact_match_pct": 100.0,
-      "checks_passed": 1796,
-      "checks_failed": 0,
+      "status": "high_parity",
+      "exact_match_pct": 99.89,
+      "checks_passed": 1794,
+      "checks_failed": 2,
       "checks_total": 1796,
-      "scenarios_passed": 38,
+      "scenarios_passed": 37,
       "scenarios_total": 38
     },
     {
@@ -175,9 +195,9 @@
     {
       "category": "enchants",
       "status": "high_parity",
-      "exact_match_pct": 98.63,
-      "checks_passed": 144,
-      "checks_failed": 2,
+      "exact_match_pct": 99.32,
+      "checks_passed": 145,
+      "checks_failed": 1,
       "checks_total": 146,
       "scenarios_passed": 21,
       "scenarios_total": 22
@@ -325,11 +345,11 @@
     {
       "category": "habits",
       "status": "high_parity",
-      "exact_match_pct": 99.2,
-      "checks_passed": 124,
-      "checks_failed": 1,
+      "exact_match_pct": 98.4,
+      "checks_passed": 123,
+      "checks_failed": 2,
       "checks_total": 125,
-      "scenarios_passed": 26,
+      "scenarios_passed": 25,
       "scenarios_total": 27
     },
     {
@@ -361,6 +381,16 @@
       "checks_total": 43,
       "scenarios_passed": 18,
       "scenarios_total": 18
+    },
+    {
+      "category": "item_uses",
+      "status": "exact_parity",
+      "exact_match_pct": 100.0,
+      "checks_passed": 69,
+      "checks_failed": 0,
+      "checks_total": 69,
+      "scenarios_passed": 7,
+      "scenarios_total": 7
     },
     {
       "category": "light",
@@ -404,13 +434,33 @@
     },
     {
       "category": "maps",
-      "status": "high_parity",
-      "exact_match_pct": 92.31,
-      "checks_passed": 36,
-      "checks_failed": 3,
+      "status": "partial_parity",
+      "exact_match_pct": 89.74,
+      "checks_passed": 35,
+      "checks_failed": 4,
       "checks_total": 39,
-      "scenarios_passed": 5,
+      "scenarios_passed": 4,
       "scenarios_total": 6
+    },
+    {
+      "category": "minecarts",
+      "status": "exact_parity",
+      "exact_match_pct": 100.0,
+      "checks_passed": 91,
+      "checks_failed": 0,
+      "checks_total": 91,
+      "scenarios_passed": 20,
+      "scenarios_total": 20
+    },
+    {
+      "category": "mishaps",
+      "status": "exact_parity",
+      "exact_match_pct": 100.0,
+      "checks_passed": 51,
+      "checks_failed": 0,
+      "checks_total": 51,
+      "scenarios_passed": 5,
+      "scenarios_total": 5
     },
     {
       "category": "mob_behavior",
@@ -434,23 +484,23 @@
     },
     {
       "category": "nether",
-      "status": "high_parity",
-      "exact_match_pct": 98.52,
-      "checks_passed": 133,
-      "checks_failed": 2,
+      "status": "exact_parity",
+      "exact_match_pct": 100.0,
+      "checks_passed": 135,
+      "checks_failed": 0,
       "checks_total": 135,
-      "scenarios_passed": 25,
+      "scenarios_passed": 26,
       "scenarios_total": 26
     },
     {
       "category": "persistence",
       "status": "exact_parity",
       "exact_match_pct": 100.0,
-      "checks_passed": 26,
+      "checks_passed": 29,
       "checks_failed": 0,
-      "checks_total": 26,
-      "scenarios_passed": 9,
-      "scenarios_total": 9
+      "checks_total": 29,
+      "scenarios_passed": 10,
+      "scenarios_total": 10
     },
     {
       "category": "pistons",
@@ -513,13 +563,23 @@
       "scenarios_total": 9
     },
     {
+      "category": "rules",
+      "status": "exact_parity",
+      "exact_match_pct": 100.0,
+      "checks_passed": 73,
+      "checks_failed": 0,
+      "checks_total": 73,
+      "scenarios_passed": 8,
+      "scenarios_total": 8
+    },
+    {
       "category": "sculk",
-      "status": "high_parity",
-      "exact_match_pct": 99.31,
-      "checks_passed": 289,
-      "checks_failed": 2,
+      "status": "exact_parity",
+      "exact_match_pct": 100.0,
+      "checks_passed": 291,
+      "checks_failed": 0,
       "checks_total": 291,
-      "scenarios_passed": 41,
+      "scenarios_passed": 43,
       "scenarios_total": 43
     },
     {
@@ -545,11 +605,11 @@
     {
       "category": "villagers",
       "status": "high_parity",
-      "exact_match_pct": 98.73,
-      "checks_passed": 155,
-      "checks_failed": 2,
+      "exact_match_pct": 98.09,
+      "checks_passed": 154,
+      "checks_failed": 3,
       "checks_total": 157,
-      "scenarios_passed": 37,
+      "scenarios_passed": 36,
       "scenarios_total": 38
     },
     {
@@ -584,12 +644,12 @@
     },
     {
       "category": "winds",
-      "status": "high_parity",
-      "exact_match_pct": 98.36,
-      "checks_passed": 60,
-      "checks_failed": 1,
+      "status": "exact_parity",
+      "exact_match_pct": 100.0,
+      "checks_passed": 61,
+      "checks_failed": 0,
       "checks_total": 61,
-      "scenarios_passed": 10,
+      "scenarios_passed": 11,
       "scenarios_total": 11
     },
     {
