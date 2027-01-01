@@ -1,0 +1,716 @@
+{
+  "category": "mishaps",
+  "checks": {
+    "boat_arrow": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        0
+      ]
+    },
+    "boat_piercing": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        0
+      ]
+    },
+    "boat_small_fireball": {
+      "kind": "exact",
+      "value": [
+        0,
+        0,
+        1
+      ]
+    },
+    "boat_snowball": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        0
+      ]
+    },
+    "boat_trident": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        0
+      ]
+    },
+    "boat_wind": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        0
+      ]
+    },
+    "bullet_arrow": {
+      "kind": "exact",
+      "value": [
+        0,
+        0,
+        0
+      ]
+    },
+    "bullet_piercing": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        0
+      ]
+    },
+    "bullet_small_fireball": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        0
+      ]
+    },
+    "bullet_snowball": {
+      "kind": "exact",
+      "value": [
+        0,
+        0,
+        0
+      ]
+    },
+    "bullet_trident": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        0
+      ]
+    },
+    "bullet_wind": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        0
+      ]
+    },
+    "display_arrow": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        0
+      ]
+    },
+    "display_piercing": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        0
+      ]
+    },
+    "display_small_fireball": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        0
+      ]
+    },
+    "display_snowball": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        0
+      ]
+    },
+    "display_trident": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        0
+      ]
+    },
+    "display_wind": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        0
+      ]
+    },
+    "falling_block_arrow": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        0
+      ]
+    },
+    "falling_block_piercing": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        0
+      ]
+    },
+    "falling_block_small_fireball": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        0
+      ]
+    },
+    "falling_block_snowball": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        0
+      ]
+    },
+    "falling_block_trident": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        0
+      ]
+    },
+    "falling_block_wind": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        0
+      ]
+    },
+    "fireball_arrow": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        0
+      ]
+    },
+    "fireball_piercing": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        0
+      ]
+    },
+    "fireball_small_fireball": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        0
+      ]
+    },
+    "fireball_snowball": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        0
+      ]
+    },
+    "fireball_trident": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        0
+      ]
+    },
+    "fireball_wind": {
+      "kind": "exact",
+      "value": [
+        0,
+        0,
+        0
+      ]
+    },
+    "fixed_frame_arrow": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        0
+      ]
+    },
+    "fixed_frame_piercing": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        0
+      ]
+    },
+    "fixed_frame_small_fireball": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        0
+      ]
+    },
+    "fixed_frame_snowball": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        0
+      ]
+    },
+    "fixed_frame_trident": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        0
+      ]
+    },
+    "fixed_frame_wind": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        0
+      ]
+    },
+    "frame_arrow": {
+      "kind": "exact",
+      "value": [
+        0,
+        0,
+        1
+      ]
+    },
+    "frame_piercing": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1
+      ]
+    },
+    "frame_small_fireball": {
+      "kind": "exact",
+      "value": [
+        0,
+        0,
+        1
+      ]
+    },
+    "frame_snowball": {
+      "kind": "exact",
+      "value": [
+        0,
+        0,
+        1
+      ]
+    },
+    "frame_trident": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1
+      ]
+    },
+    "frame_wind": {
+      "kind": "exact",
+      "value": [
+        0,
+        0,
+        1
+      ]
+    },
+    "full_frame_arrow": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        1
+      ]
+    },
+    "full_frame_piercing": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    "full_frame_small_fireball": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        1
+      ]
+    },
+    "full_frame_snowball": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        1
+      ]
+    },
+    "full_frame_trident": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        1
+      ]
+    },
+    "full_frame_wind": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        1
+      ]
+    },
+    "interaction_arrow": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        0
+      ]
+    },
+    "interaction_piercing": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        0
+      ]
+    },
+    "interaction_small_fireball": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        0
+      ]
+    },
+    "interaction_snowball": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        0
+      ]
+    },
+    "interaction_trident": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        0
+      ]
+    },
+    "interaction_wind": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        0
+      ]
+    },
+    "marker_arrow": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        0
+      ]
+    },
+    "marker_piercing": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        0
+      ]
+    },
+    "marker_small_fireball": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        0
+      ]
+    },
+    "marker_snowball": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        0
+      ]
+    },
+    "marker_trident": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        0
+      ]
+    },
+    "marker_wind": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        0
+      ]
+    },
+    "nudged": {
+      "kind": "exact",
+      "value": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.1
+        ],
+        false
+      ]
+    },
+    "painting_arrow": {
+      "kind": "exact",
+      "value": [
+        0,
+        0,
+        1
+      ]
+    },
+    "painting_piercing": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1
+      ]
+    },
+    "painting_small_fireball": {
+      "kind": "exact",
+      "value": [
+        0,
+        0,
+        1
+      ]
+    },
+    "painting_snowball": {
+      "kind": "exact",
+      "value": [
+        0,
+        0,
+        1
+      ]
+    },
+    "painting_trident": {
+      "kind": "exact",
+      "value": [
+        0,
+        1,
+        1
+      ]
+    },
+    "painting_wind": {
+      "kind": "exact",
+      "value": [
+        0,
+        0,
+        1
+      ]
+    },
+    "redirected": {
+      "kind": "exact",
+      "value": [
+        [
+          1.0,
+          0.0,
+          0.0
+        ],
+        [
+          0.1
+        ],
+        false
+      ]
+    },
+    "safe_painting_arrow": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        0
+      ]
+    },
+    "safe_painting_piercing": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        0
+      ]
+    },
+    "safe_painting_small_fireball": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        0
+      ]
+    },
+    "safe_painting_snowball": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        0
+      ]
+    },
+    "safe_painting_trident": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        0
+      ]
+    },
+    "safe_painting_wind": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        0
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "tnt_arrow": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        0
+      ]
+    },
+    "tnt_piercing": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        0
+      ]
+    },
+    "tnt_small_fireball": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        0
+      ]
+    },
+    "tnt_snowball": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        0
+      ]
+    },
+    "tnt_trident": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        0
+      ]
+    },
+    "tnt_wind": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        0
+      ]
+    },
+    "wind_charge_arrow": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        0
+      ]
+    },
+    "wind_charge_piercing": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        0
+      ]
+    },
+    "wind_charge_small_fireball": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        0
+      ]
+    },
+    "wind_charge_snowball": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        0
+      ]
+    },
+    "wind_charge_trident": {
+      "kind": "exact",
+      "value": [
+        1,
+        1,
+        0
+      ]
+    },
+    "wind_charge_wind": {
+      "kind": "exact",
+      "value": [
+        1,
+        0,
+        0
+      ]
+    }
+  },
+  "content_sha256": "ffebafb11ca98882ed9d3459ab6e336c617995dc14c0ff71988f42ff7477b032",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-01T22:07:39.195444+00:00",
+  "scenario_id": "mishaps_targets",
+  "scenario_sha256": "2b5b3c4c37a7a9d094fc5f4faeae96fc5d457eaaaddd8ce0eff066c5ef7f4265",
+  "schema_version": 1
+}

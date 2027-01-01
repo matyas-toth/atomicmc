@@ -126,7 +126,10 @@ impl TenantRuntime {
             _ => None,
         };
         let at = list("Pos").unwrap_or([e.pos.0, e.pos.1, e.pos.2]);
-        let Some(new) = self.load_entity_quietly(g, e.type_name, uuid::Uuid::new_v4(), e.dim, at, nbt) else { return };
+        // Entity.load does not read passengers: those it has stay where they are.
+        let mut nbt = nbt.clone();
+        nbt.remove("Passengers");
+        let Some(new) = self.load_entity_quietly(g, e.type_name, uuid::Uuid::new_v4(), e.dim, at, &nbt) else { return };
         let x = g.extras.remove(&new);
         g.extras.remove(&e.eid);
         if let Some(x) = x {
@@ -144,6 +147,7 @@ impl TenantRuntime {
             )*};
         }
         swap!(dropped_items, xp_orbs, falling_blocks, primed_tnts, arrows, vehicles, generic_entities);
+        g.set_first(e.eid);
     }
 
     /// The values after `value`, `from ...` or `string ...`.

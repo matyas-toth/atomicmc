@@ -5,6 +5,7 @@ use crate::vanilla::contact;
 use crate::vanilla::player_hurt::Blame;
 use super::control::MoveKind;
 use super::special::Special;
+use super::turning::Takes;
 use super::{cos, sin, Cx, Ent, RAD};
 use crate::combat::effect_id;
 use crate::mob_ai::{MobExtra, WorldMob};
@@ -77,7 +78,7 @@ fn never_falls(name: &str) -> bool {
 }
 
 pub fn tick(c: &mut Cx, no_ai: bool) {
-    if !super::creaking::lives(c) {
+    if !super::creaking::lives(c) || !no_ai && super::turning::tick(c) {
         return;
     }
     let p = c.pos();
@@ -356,7 +357,7 @@ fn timers(c: &mut Cx) {
             if c.m().age >= 24000 {
                 let (i, id) = (c.i, c.id);
                 let at = c.pos();
-                if let Some(f) = c.rt.convert_mob(c.g, i, "frog") {
+                if let Some(f) = c.rt.convert_mob(c.g, i, "frog", Takes::NOTHING) {
                     let b = c.g.birth_at(c.dim, at, super::birth::Reason::Event);
                     let mut r = super::Rng(f as u64 ^ c.now << 20);
                     if let Some(m) = c.g.mobs.iter_mut().find(|m| m.entity_id == f) {

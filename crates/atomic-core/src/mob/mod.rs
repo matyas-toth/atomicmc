@@ -40,6 +40,7 @@ pub mod sounds;
 pub mod spawner;
 pub mod special;
 pub mod steered;
+pub mod turning;
 pub mod villagers;
 pub mod warden;
 pub mod wander;
@@ -200,6 +201,8 @@ pub struct MobAi {
     pub in_powder_snow: bool,
     pub was_in_powder_snow: bool,
     pub frozen_ticks: i32,
+    /// `Zombie.inWaterTime`, `Skeleton.inPowderSnowTime`
+    pub soaked: i32,
     pub air: i16,
     pub xxa: f32,
     pub yya: f32,

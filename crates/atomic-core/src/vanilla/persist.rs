@@ -44,6 +44,16 @@ pub fn restore_entities(rt: &TenantRuntime, g: &mut TenantInner, saved: &[String
         // Nobody is there to see them yet, and looking who does takes longer with each of them.
         rt.load_entity_quietly(g, id.trim_start_matches("minecraft:"), uuid, dim, pos, &c);
     }
+    // Mobs that came after what they shot. Players find theirs when they are back.
+    let lost = |a: &crate::mob_ai::ArrowProjectile| if a.shooter_id < 0 { a.owner } else { None };
+    if g.arrows.iter().any(|a| lost(a).is_some()) {
+        let ids: rustc_hash::FxHashMap<Uuid, i32> = g.mobs.iter().map(|m| (m.uuid, m.entity_id)).collect();
+        for a in g.arrows.iter_mut() {
+            if let Some(id) = lost(a).and_then(|u| ids.get(&u)) {
+                a.shooter_id = *id;
+            }
+        }
+    }
 }
 
 /// Restore the data of block entities that has no place of its own.
