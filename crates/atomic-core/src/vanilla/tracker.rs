@@ -434,6 +434,11 @@ impl TenantInner {
             self.broadcast_near(dim, at, 64.0, -1, pkt);
         }
     }
+
+    /// `Level.levelEvent(player, ...)`: for everybody near but the player whose client did it by itself.
+    pub fn level_event_except(&self, dim: Dimension, id: i32, at: BlockPos, data: i32, except: i32, comp: Option<usize>) {
+        self.broadcast_near(dim, at, 64.0, except, encode_level_event(id, at, data, false, comp));
+    }
 }
 
 impl TenantInner {
