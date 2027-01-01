@@ -5,7 +5,7 @@ use atomic_protocol::types::BlockPos;
 use atomic_world::blocks;
 use atomic_world::fluids::{self, Fluid};
 use atomic_world::overlay::TenantWorld;
-use atomic_world::physics::{block_collisions, block_collisions_for, collide_with_shapes, fluid_push, Aabb, Stance};
+use atomic_world::physics::{block_collisions, block_collisions_for, collide_with_shapes, collision_boxes_at, fluid_push, Aabb, Stance};
 use atomic_world::rails::is_rail;
 
 use super::entity_tick::{after_landing, apply_block_effects, block_speed_factor, entity_move, lava_push};
@@ -178,19 +178,13 @@ fn ground_friction(w: &TenantWorld, b: &Aabb) -> f32 {
                 if edge > 0 && (y == y0 || y == y1 - 1) {
                     continue;
                 }
-                let st = w.get_block(BlockPos::new(x, y, z));
+                let p = BlockPos::new(x, y, z);
+                let st = w.get_block(p);
                 let def = atomic_data::block_def_for_state(st);
                 if def.name == "lily_pad" {
                     continue;
                 }
-                let hit = atomic_data::collision_boxes(st).iter().any(|c| {
-                    let cb = Aabb {
-                        min: [x as f64 + c[0], y as f64 + c[1], z as f64 + c[2]],
-                        max: [x as f64 + c[3], y as f64 + c[4], z as f64 + c[5]],
-                    };
-                    cb.intersects(&q)
-                });
-                if hit {
+                if collision_boxes_at(st, p).at(p).any(|b| b.intersects(&q)) {
                     sum += def.slipperiness;
                     n += 1;
                 }

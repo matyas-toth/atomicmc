@@ -3,7 +3,7 @@
 use atomic_protocol::types::BlockPos;
 use atomic_world::blocks;
 use atomic_world::overlay::TenantWorld;
-use atomic_world::physics::{block_collisions, block_collisions_for, clip_blocks, collide, fluid_push, friction_below, Aabb, Stance};
+use atomic_world::physics::{block_collisions, block_collisions_for, clip_blocks, collide, collision_boxes_at, fluid_push, friction_below, Aabb, Stance};
 use atomic_world::Dimension;
 
 use crate::mob_ai::{ArrowProjectile, DroppedItemEntity, ExperienceOrbEntity, FallingBlockEntity, PrimedTntEntity, ProjectileKind};
@@ -367,16 +367,9 @@ pub fn tick_projectile(world: &TenantWorld, a: &mut ArrowProjectile, targets: &[
         let bp = BlockPos::new(pos[0].floor() as i32, pos[1].floor() as i32, pos[2].floor() as i32);
         let st = world.get_block(bp);
         if !blocks::is_air(st) {
-            for b in atomic_data::collision_boxes(st) {
-                let wb = Aabb {
-                    min: [bp.x as f64 + b[0], bp.y as f64 + b[1], bp.z as f64 + b[2]],
-                    max: [bp.x as f64 + b[3], bp.y as f64 + b[4], bp.z as f64 + b[5]],
-                };
-                if wb.contains(pos) {
-                    v = [0.0; 3];
-                    a.in_ground = true;
-                    break;
-                }
+            if collision_boxes_at(st, bp).at(bp).any(|b| b.contains(pos)) {
+                v = [0.0; 3];
+                a.in_ground = true;
             }
         }
         if a.in_ground {

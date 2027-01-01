@@ -1669,13 +1669,7 @@ impl TenantRuntime {
         // Entity checks need the tenant while the world is borrowed: evaluate per candidate.
         let blockers: Vec<Aabb> = self.blocking_boxes(g, dim);
         let free = move |p: BlockPos, st: u16| {
-            atomic_data::collision_boxes(st).iter().all(|b| {
-                let bb = Aabb {
-                    min: [p.x as f64 + b[0], p.y as f64 + b[1], p.z as f64 + b[2]],
-                    max: [p.x as f64 + b[3], p.y as f64 + b[4], p.z as f64 + b[5]],
-                };
-                !blockers.iter().any(|e| e.intersects(&bb))
-            })
+            physics::collision_boxes_at(st, p).at(p).all(|b| !blockers.iter().any(|e| e.intersects(&b)))
         };
         if crate::plugins::listens(g, atomic_plugin_api::EventKind::BlockPlace, atomic_plugin_api::Phase::Before) {
             // Go as far as the last check before the block is there, and ask about what would be.

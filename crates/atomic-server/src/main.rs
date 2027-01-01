@@ -331,6 +331,8 @@ fn run(args: Args) -> Result<(), Box<dyn std::error::Error>> {
             .await
             .expect("failed to bind metrics TCP listener");
 
+        // Before it says that it is ready and shows a prompt: whoever sees that may stop it right away.
+        let stopped = signals::stop();
         let boot_ms = boot_t0.elapsed().as_secs_f64() * 1000.0;
         info!(
             "AtomicMC {} (proto {}) ready in {:.2} ms | MC={} | Metrics=http://{}/metrics | KnownTenants={} | SharedAssets={} B",
@@ -452,7 +454,7 @@ fn run(args: Args) -> Result<(), Box<dyn std::error::Error>> {
             }
         });
 
-        let why = signals::stop().await;
+        let why = stopped.await;
         log::typed(None);
         info!("Shutting down AtomicMC ({why}), flushing active tenants...");
         accept_task.abort();

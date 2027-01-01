@@ -119,21 +119,91 @@ pub enum ClipFluid {
     Any,
 }
 
-/// `VoxelShape.clip` of `boxes` (block-local) at `pos`.
-fn clip_shape(boxes: &[[f64; 6]], pos: BlockPos, from: [f64; 3], to: [f64; 3]) -> Option<BlockHit> {
+/// Boxes of a block where it stands, in block-local coordinates.
+///
+/// Bamboo, pointed dripstone and flowers stand up to a quarter of a block away from the middle, to a side
+/// that depends on where they are (`BlockBehaviour.OffsetType.XZ`). The tables hold them as they are at
+/// 0, 0, 0, which is as far to the north-west as they go.
+#[derive(Debug, Clone, Copy)]
+pub struct Boxes {
+    table: &'static [[f64; 6]],
+    /// `getMaxHorizontalOffset`: how far the table is from the middle
+    most: f64,
+    offset: [f64; 2],
+}
+
+impl Boxes {
+    const NONE: Boxes = Boxes::fixed(&[]);
+
+    const fn fixed(table: &'static [[f64; 6]]) -> Self {
+        Boxes { table, most: 0.0, offset: [0.0; 2] }
+    }
+
+    /// `VoxelShape.move(state.getOffset(pos))`
+    fn offset(table: &'static [[f64; 6]], most: f64, pos: BlockPos) -> Self {
+        // Mth.getSeed(x, 0, z)
+        let s = pos.x.wrapping_mul(3_129_871) as i64 ^ (pos.z as i64).wrapping_mul(116_129_781);
+        let s = s.wrapping_mul(s).wrapping_mul(42_317_861).wrapping_add(s.wrapping_mul(11)) >> 16;
+        let side = |bits: i64| (((bits & 15) as f32 / 15.0) as f64 - 0.5) * 0.5;
+        Boxes { table, most, offset: [side(s), side(s >> 8)].map(|d| d.clamp(-most, most)) }
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.table.is_empty()
+    }
+
+    #[inline]
+    pub fn iter(&self) -> impl Iterator<Item = [f64; 6]> + Clone {
+        let Boxes { table, most, offset: [x, z] } = *self;
+        table.iter().map(move |b| [b[0] + most + x, b[1], b[2] + most + z, b[3] + most + x, b[4], b[5] + most + z])
+    }
+
+    /// The boxes in the world, for the block at `pos`.
+    #[inline]
+    pub fn at(&self, pos: BlockPos) -> impl Iterator<Item = Aabb> + Clone {
+        let p = [pos.x as f64, pos.y as f64, pos.z as f64];
+        self.iter().map(move |b| Aabb { min: [p[0] + b[0], p[1] + b[1], p[2] + b[2]], max: [p[0] + b[3], p[1] + b[4], p[2] + b[5]] })
+    }
+}
+
+/// `getCollisionShape` of a block at `pos`, whoever asks.
+#[inline]
+pub fn collision_boxes_at(st: u16, pos: BlockPos) -> Boxes {
+    let boxes = atomic_data::collision_boxes(st);
     if boxes.is_empty() {
+        return Boxes::NONE;
+    }
+    match atomic_data::block_class(st) {
+        BlockClass::BambooStalkBlock => Boxes::offset(boxes, 0.25, pos),
+        BlockClass::PointedDripstoneBlock => Boxes::offset(boxes, 0.125, pos),
+        _ => Boxes::fixed(boxes),
+    }
+}
+
+/// `getShape` of a block at `pos`.
+pub fn outline_boxes_at(st: u16, pos: BlockPos) -> Boxes {
+    use BlockClass as C;
+    let boxes = atomic_data::outline_boxes(st);
+    match atomic_data::block_class(st) {
+        C::BambooStalkBlock | C::BambooSaplingBlock | C::FlowerBlock | C::EyeblossomBlock | C::WitherRoseBlock | C::MangrovePropaguleBlock => {
+            Boxes::offset(boxes, 0.25, pos)
+        }
+        C::PointedDripstoneBlock => Boxes::offset(boxes, 0.125, pos),
+        _ => Boxes::fixed(boxes),
+    }
+}
+
+/// `VoxelShape.clip` of `boxes` (in the world), the shape of the block at `pos`.
+fn clip_shape(boxes: impl Iterator<Item = Aabb> + Clone, pos: BlockPos, from: [f64; 3], to: [f64; 3]) -> Option<BlockHit> {
+    if boxes.clone().next().is_none() {
         return None;
     }
     let d = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
     if d[0] * d[0] + d[1] * d[1] + d[2] * d[2] < EPS {
         return None;
     }
-    let world_box = |b: &[f64; 6]| Aabb {
-        min: [pos.x as f64 + b[0], pos.y as f64 + b[1], pos.z as f64 + b[2]],
-        max: [pos.x as f64 + b[3], pos.y as f64 + b[4], pos.z as f64 + b[5]],
-    };
     let probe = [from[0] + d[0] * 0.001, from[1] + d[1] * 0.001, from[2] + d[2] * 0.001];
-    if boxes.iter().any(|b| world_box(b).contains(probe)) {
+    if boxes.clone().any(|b| b.contains(probe)) {
         // Direction.getApproximateNearest(d).getOpposite()
         let (mut best, mut face) = (f64::NEG_INFINITY, 0u8);
         for (f, n) in [(0u8, [0.0, -1.0, 0.0]), (1, [0.0, 1.0, 0.0]), (2, [0.0, 0.0, -1.0]), (3, [0.0, 0.0, 1.0]), (4, [-1.0, 0.0, 0.0]), (5, [1.0, 0.0, 0.0])] {
@@ -148,7 +218,7 @@ fn clip_shape(boxes: &[[f64; 6]], pos: BlockPos, from: [f64; 3], to: [f64; 3]) -
     let mut t = 1.0;
     let mut face = None;
     for b in boxes {
-        if let Some(f) = aabb_clip_face(&world_box(b), from, d, &mut t) {
+        if let Some(f) = aabb_clip_face(&b, from, d, &mut t) {
             face = Some(f);
         }
     }
@@ -167,7 +237,7 @@ pub fn clip_states(mut state: impl FnMut(BlockPos) -> u16, from: [f64; 3], to: [
         if blocks::is_air(st) {
             return None;
         }
-        clip_shape(atomic_data::collision_boxes(st), p, from, to)
+        clip_shape(collision_boxes_at(st, p).at(p), p, from, to)
     })
 }
 
@@ -178,7 +248,7 @@ pub fn clip_outline(world: &TenantWorld, from: [f64; 3], to: [f64; 3], fluid: Cl
         if blocks::is_air(st) {
             return None;
         }
-        let block = clip_shape(atomic_data::outline_boxes(st), p, from, to);
+        let block = clip_shape(outline_boxes_at(st, p).at(p), p, from, to);
         let f = crate::fluids::Fluid::of(st);
         let pick = match fluid {
             ClipFluid::None => false,
@@ -190,7 +260,7 @@ pub fn clip_outline(world: &TenantWorld, from: [f64; 3], to: [f64; 3], fluid: Cl
         }
         let above = crate::fluids::Fluid::of(world.get_block(BlockPos::new(p.x, p.y + 1, p.z)));
         let h = if above.kind == f.kind { 1.0 } else { f.own_height() as f64 };
-        let liquid = clip_shape(&[[0.0, 0.0, 0.0, 1.0, h, 1.0]], p, from, to);
+        let liquid = clip_shape(Boxes::fixed(&[[0.0, 0.0, 0.0, 1.0, 1.0, 1.0]]).at(p).map(|mut b| { b.max[1] = p.y as f64 + h; b }), p, from, to);
         let d2 = |h: &Option<BlockHit>| h.map_or(f64::MAX, |h| (0..3).map(|i| (h.loc[i] - from[i]).powi(2)).sum::<f64>());
         if d2(&block) <= d2(&liquid) {
             block
@@ -279,21 +349,21 @@ impl Stance {
     }
 }
 
-/// `getCollisionShape` of a block at height `y` for `who`, in block-local coordinates.
+/// `getCollisionShape` of a block at `pos` for `who`.
 #[inline]
-pub fn collision_boxes_for(st: u16, y: i32, who: Stance) -> &'static [[f64; 6]] {
-    let boxes = atomic_data::collision_boxes(st);
+pub fn collision_boxes_for(st: u16, pos: BlockPos, who: Stance) -> Boxes {
+    let boxes = collision_boxes_at(st, pos);
     if boxes.is_empty() || atomic_data::block_class(st) != BlockClass::ScaffoldingBlock {
         return boxes;
     }
     // ScaffoldingBlock: one stands on top of it, and goes through it otherwise
-    let above = |top: f64| who.feet > y as f64 + top - 1.0e-5f32 as f64;
+    let above = |top: f64| who.feet > pos.y as f64 + top - 1.0e-5f32 as f64;
     if above(1.0) && !who.descending {
         boxes
     } else if crate::vredstone::int(st, "distance") != 0 && crate::vredstone::flag(st, "bottom") && above(0.0) {
-        &[[0.0, 0.0, 0.0, 1.0, 0.125, 1.0]]
+        Boxes::fixed(&[[0.0, 0.0, 0.0, 1.0, 0.125, 1.0]])
     } else {
-        &[]
+        Boxes::NONE
     }
 }
 
@@ -326,21 +396,16 @@ pub fn block_collisions_while(world: &TenantWorld, query: &Aabb, who: Stance, pu
     for x in lo[0]..=hi[0] {
         for y in lo[1]..=hi[1] {
             for z in lo[2]..=hi[2] {
-                let st = world.get_block(BlockPos::new(x, y, z));
-                let mut add = |b: &[f64; 6]| {
-                    let w = Aabb {
-                        min: [x as f64 + b[0], y as f64 + b[1], z as f64 + b[2]],
-                        max: [x as f64 + b[3], y as f64 + b[4], z as f64 + b[5]],
-                    };
-                    if w.intersects(query) {
-                        out.push(w);
-                    }
-                };
-                collision_boxes_for(st, y, who).iter().for_each(&mut add);
+                let p = BlockPos::new(x, y, z);
+                let st = world.get_block(p);
+                out.extend(collision_boxes_for(st, p, who).at(p).filter(|b| b.intersects(query)));
                 if !moving.is_empty() && atomic_data::block_class(st) == BlockClass::MovingPistonBlock {
-                    let p = BlockPos::new(x, y, z);
                     if let Some((_, m)) = push.behind.iter().chain(moving).find(|m| m.0 == p) {
-                        m.collision(push.to).iter().for_each(add);
+                        let world = |b: &[f64; 6]| Aabb {
+                            min: [x as f64 + b[0], y as f64 + b[1], z as f64 + b[2]],
+                            max: [x as f64 + b[3], y as f64 + b[4], z as f64 + b[5]],
+                        };
+                        out.extend(m.collision(push.to).iter().map(world).filter(|b| b.intersects(query)));
                     }
                 }
             }
@@ -627,6 +692,63 @@ mod tests {
         let bb = Aabb::of_entity(0.5, 1.5, 0.5, 0.25, 0.25);
         let r = collide_with_shapes([0.0, -1.0, 0.0], &bb, &shapes);
         assert!((r[1] + 0.5).abs() < 1e-9);
+    }
+
+    /// Numbers of Paper 1.21.8, from tools/dumpers/DumpOffsets.java
+    #[test]
+    fn bamboo_and_dripstone_stand_where_the_client_sees_them() {
+        let st = |n| atomic_data::default_state_by_name(n).unwrap();
+        let only = |b: Boxes| {
+            let all: Vec<_> = b.iter().collect();
+            assert_eq!(all.len(), 1);
+            all[0]
+        };
+        let (zero, here, far) = (BlockPos::new(0, 0, 0), BlockPos::new(-1238, 132, 3328), BlockPos::new(1_000_003, 5, -2_000_001));
+        let bamboo = st("bamboo");
+        assert_eq!(only(collision_boxes_at(bamboo, zero)), [0.15625, 0.0, 0.15625, 0.34375, 1.0, 0.34375]);
+        assert_eq!(
+            only(collision_boxes_at(bamboo, here)),
+            [0.5895833373069763, 0.0, 0.3229166716337204, 0.7770833373069763, 1.0, 0.5104166716337204]
+        );
+        assert_eq!(
+            only(collision_boxes_at(bamboo, far)),
+            [0.4895833432674408, 0.0, 0.6229166686534882, 0.6770833432674408, 1.0, 0.8104166686534882]
+        );
+        assert_eq!(only(collision_boxes_at(st("pointed_dripstone"), here)), [0.4375, 0.0, 0.2291666716337204, 0.8125, 0.6875, 0.6041666716337204]);
+        assert_eq!(
+            only(outline_boxes_at(st("poppy"), here)),
+            [0.4958333373069763, 0.0, 0.2291666716337204, 0.8708333373069763, 0.625, 0.6041666716337204]
+        );
+    }
+
+    #[test]
+    fn one_walks_between_bamboo_that_stands_apart() {
+        let interner = crate::section::SectionInterner::new();
+        let mut w = TenantWorld::flat(1);
+        let bamboo = atomic_data::default_state_by_name("bamboo").unwrap();
+        // Two stalks in neighbouring blocks: the pair of this row that is widest apart, and the closest one.
+        let gap = |x: i32| {
+            let edge = |x: i32, i: usize| x as f64 + collision_boxes_at(bamboo, BlockPos::new(x, 80, 4)).iter().next().unwrap()[i];
+            (edge(x, 3), edge(x + 1, 0))
+        };
+        let wide = (0..15).max_by(|a, b| (gap(*a).1 - gap(*a).0).total_cmp(&(gap(*b).1 - gap(*b).0))).unwrap();
+        let tight = (0..15).min_by(|a, b| (gap(*a).1 - gap(*a).0).total_cmp(&(gap(*b).1 - gap(*b).0))).unwrap();
+        for (x, through) in [(wide, true), (tight, false)] {
+            for x in [x, x + 1] {
+                for y in 80..83 {
+                    w.set_block_raw(BlockPos::new(x, y, 4), bamboo, &interner);
+                }
+            }
+            let (a, b) = gap(x);
+            assert_eq!(b - a > 0.6, through);
+            let went = collide_with_step(&w, &Aabb::of_entity((a + b) / 2.0, 80.0, 3.0, 0.6, 1.8), [0.0, 0.0, 3.0], false, 0.6, false)[2];
+            assert_eq!(went == 3.0, through, "{went}");
+            for x in [x, x + 1] {
+                for y in 80..83 {
+                    w.set_block_raw(BlockPos::new(x, y, 4), blocks::AIR, &interner);
+                }
+            }
+        }
     }
 
     #[test]

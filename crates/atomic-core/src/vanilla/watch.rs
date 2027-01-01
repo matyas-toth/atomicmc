@@ -191,12 +191,11 @@ fn name(st: u16) -> &'static str {
     atomic_data::block_def_for_state(st).name
 }
 
-/// What carries a player although its shape does not tell: some only do from above, others are not in the
-/// middle of their block.
+/// What carries a player although its shape does not tell, because it only does from above.
 fn bears(w: &TenantWorld, b: &Aabb, boots: bool) -> bool {
     let under = Aabb { min: [b.min[0], b.min[1] - 0.01, b.min[2]], max: [b.max[0], b.min[1], b.max[2]] };
     within(w, &under, 0.0).any(|(_, st)| match name(st) {
-        "scaffolding" | "bamboo" | "pointed_dripstone" => true,
+        "scaffolding" => true,
         "powder_snow" => boots,
         _ => false,
     })

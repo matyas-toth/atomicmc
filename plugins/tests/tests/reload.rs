@@ -278,7 +278,9 @@ fn instances_come_and_go() {
     reload(&server);
     server.tick(40);
     assert_eq!(alice.instance(), "lobby/main");
-    assert!(folder.has("services/games/instances/arena/worlds/survival/tenants/games.arena") && !folder.has("state/removed"));
+    // `games.arena.2` may have been saved while its folder was being replaced. That save is kept in `state/removed`.
+    assert!(folder.has("services/games/instances/arena/worlds/survival/tenants/games.arena"));
+    assert!(!folder.has("state/removed/tenants/games.arena"));
 }
 
 #[test]
