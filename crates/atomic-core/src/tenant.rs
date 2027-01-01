@@ -492,6 +492,14 @@ pub struct TenantInner {
     pub quiet: bool,
     /// What the command that just ran came to: whether it succeeded, and its number.
     pub outcome: (bool, i32),
+    /// The functions that the command which is running has called.
+    pub(crate) flow: crate::vanilla::functions::Flow,
+    /// Functions of the data packs that are on.
+    pub packs: crate::vanilla::datapacks::Packs,
+    /// They are new: `#minecraft:load` runs with the next tick.
+    pub packs_new: bool,
+    /// Which of those that were read are in use.
+    pub(crate) packs_taken: u64,
     /// Id of the entity that came into the world last.
     pub last_entity: i32,
     /// `ServerLevel.noSave`, until the world sleeps.
@@ -786,6 +794,8 @@ pub struct TenantRuntime {
     pub(crate) home: Option<Arc<Home>>,
     /// Where the survival state goes. An Instance of a Network has its folder in its configuration.
     pub(crate) saver: (Arc<Saver>, PathBuf),
+    /// Data packs that were read while the game went on.
+    pub(crate) packs_ready: Arc<crate::vanilla::datapacks::Ready>,
     pub inner: Mutex<TenantInner>,
 }
 
@@ -963,6 +973,7 @@ impl TenantRuntime {
             assets,
             home: home.clone(),
             saver,
+            packs_ready: Default::default(),
             inner: Mutex::new(TenantInner {
                 meta,
                 settings,
@@ -1001,6 +1012,10 @@ impl TenantRuntime {
                 speaker: None,
                 quiet: false,
                 outcome: (false, 0),
+                flow: Default::default(),
+                packs: Default::default(),
+                packs_new: false,
+                packs_taken: 0,
                 last_entity: -1,
                 no_save: false,
                 arrivals: Vec::new(),
@@ -2667,17 +2682,21 @@ impl TenantRuntime {
             return self.cmd_failure(guard, src, msg);
         }
         guard.outcome = (false, 0);
-        if self.vanilla_command(guard, src, line, interner) {
+        // This may run in the middle of a function that made a plugin do something.
+        let before = std::mem::replace(&mut guard.flow, crate::vanilla::functions::Flow::of_line());
+        let known = self.vanilla_command(guard, src, line, interner);
+        if known {
             let ok = guard.outcome.0;
             if let Some(s) = guard.speaker.as_mut().filter(|_| ok && !crate::vanilla::cmd_execute::counts_itself(line)) {
                 s.runs += 1;
             }
-            for (eid, dim, pos, rot) in std::mem::take(&mut guard.pending_dim_teleports) {
-                self.change_dimension(guard, eid, dim, [pos.0, pos.1, pos.2], rot, 0);
+            self.moves_on(guard);
+            if guard.flow.waits() {
+                self.run_queue(guard, src, interner);
             }
-            for (eid, eyes, to, at) in std::mem::take(&mut guard.pending_dim_looks) {
-                self.look_at(guard, eid, eyes, to, at);
-            }
+        }
+        guard.flow = before;
+        if known {
             return;
         }
         // Vanilla `CommandSyntaxException` for an unknown root literal; Brigadier leaves the cursor at 0
@@ -2781,6 +2800,10 @@ impl TenantRuntime {
         for _run in 0..n_runs {
         let runs_normally = guard.tick_rate.begin_run();
         let server_tick = guard.tick_rate.server_ticks;
+        self.new_datapacks(&mut guard);
+        if runs_normally {
+            self.tick_functions(&mut guard, interner);
+        }
         crate::vanilla::block_entities::find_ticking(&mut guard);
         // ServerGamePacketListenerImpl.tick -> PlayerChunkSender.sendNextChunks (every server tick)
         let chunk_prepare = profile.then(Instant::now);
@@ -2826,6 +2849,7 @@ impl TenantRuntime {
         if runs_normally {
             guard.meta.world_age += 1;
             self.game_time.store(guard.meta.world_age.max(0) as u64, Ordering::Relaxed);
+            self.tick_timers(&mut guard, interner);
         }
         for world in worlds {
             if !features.time_cycle {

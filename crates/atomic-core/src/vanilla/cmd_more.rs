@@ -268,26 +268,14 @@ impl TenantRuntime {
             "fillbiome" => self.cmd_fillbiome(g, eid, &src, a),
             "spectate" => self.cmd_spectate(g, eid, &src, a),
             "transfer" => self.cmd_transfer(g, eid, &src, a),
-            "function" | "schedule" => self.cmd_function(root, a),
-            "return" => match a {
-                ["run", rest @ ..] => {
-                    self.vanilla_command(g, eid, &rest.join(" "), interner);
-                    Ok(())
-                }
-                ["fail"] => {
-                    g.outcome = (false, 0);
-                    Ok(())
-                }
-                [v] => {
-                    g.outcome = (true, v.parse().unwrap_or(0));
-                    Ok(())
-                }
-                _ => Err(unknown()),
-            },
+            "function" => self.cmd_function(g, eid, &src, a),
+            "schedule" => self.cmd_schedule(g, eid, a),
+            "return" => self.cmd_return(g, eid, a, interner),
             "datapack" => self.cmd_datapack(g, eid, a),
             "reload" => match a {
                 [] => {
                     self.cmd_success(g, eid, tr("reload.success", vec![]), true);
+                    self.reload_datapacks(g.state.packs.clone());
                     Ok(())
                 }
                 _ => Err(syntax_error(Text::tr("command.unknown.argument", vec![]), line, line.len() - a.join(" ").len())),
@@ -763,68 +751,6 @@ impl TenantRuntime {
         let (kind, last) = if l.len() == 1 { ("single", l[0].display_name()) } else { ("multiple", n(l.len())) };
         self.cmd_success(g, eid, tr(&format!("dialog.{key}.{kind}"), vec![last]), true);
         Ok(())
-    }
-
-    // ---- data packs ----
-
-    /// Worlds have the functions of the vanilla data pack: none.
-    fn cmd_function(&self, root: &str, a: &[&str]) -> R {
-        let (name, scheduled) = match (root, a) {
-            ("schedule", ["function", f, _, ..]) => (f, true),
-            ("schedule", ["clear", f]) => return Err(tr("schedule.cleared.failure", vec![Text::lit(super::brigadier::shown_id(f))])),
-            ("function", [f, ..]) => (f, false),
-            _ => return Err(unknown()),
-        };
-        let id = Text::lit(super::brigadier::shown_id(name.trim_start_matches('#')));
-        if name.starts_with('#') && !scheduled {
-            return Err(tr("function.scheduled.no_functions", vec![id]));
-        }
-        let kind = if name.starts_with('#') { "tag" } else { "unknown" };
-        Err(Text::tr(format!("arguments.function.{}", if kind == "tag" { "tag.unknown" } else { kind }), vec![id]))
-    }
-
-    fn cmd_datapack(&self, g: &mut TenantInner, eid: i32, a: &[&str]) -> R {
-        const PACKS: [(&str, &str); 3] = [("vanilla", "builtin"), ("file/bukkit", "world"), ("paper", "builtin")];
-        // `PackLocationInfo.createChatLink`
-        let link = |p: &(&str, &str)| {
-            let source = Text::tr(format!("pack.source.{}", p.1), vec![]);
-            let (title, about) = match p.0 {
-                "vanilla" => (Text::tr("dataPack.vanilla.name", vec![]), Text::tr("dataPack.vanilla.description", vec![])),
-                "paper" => (Text::lit("paper"), Text::lit("Built-in Paper Datapack")),
-                _ => (Text::lit("bukkit"), Text::lit("Data pack for resources provided by Bukkit plugins")),
-            };
-            let id = if p.0.contains('/') { format!("\"{}\"", p.0) } else { p.0.to_string() };
-            Text::tr("chat.square_brackets", vec![Text::tr("pack.nameAndSource", vec![Text::lit(p.0), source]).color("gray")])
-                .color("green")
-                .insertion(&id)
-                .hover_text(&Text::Concat(vec![title, Text::lit("\n"), about]))
-        };
-        match a {
-            ["list", rest @ ..] => {
-                if rest.first() != Some(&"available") {
-                    g.result = Some(3);
-                    let l = format_list(PACKS.iter().map(link).collect());
-                    self.cmd_success(g, eid, tr("datapack.list.enabled.success", vec![n(3), l]), false);
-                }
-                if rest.first() != Some(&"enabled") {
-                    g.result = Some(3 * rest.is_empty() as i32);
-                    self.cmd_success(g, eid, tr("datapack.list.available.none", vec![]), false);
-                }
-                Ok(())
-            }
-            [op @ ("enable" | "disable"), name, ..] => {
-                let name = name.trim_matches('"');
-                let known = PACKS.iter().any(|p| p.0 == name);
-                let why = match (known, *op) {
-                    (false, _) => "datapack.unknown",
-                    (_, "enable") => "datapack.enable.failed",
-                    // A server cannot go without what it is made of.
-                    _ => "datapack.disable.failed.feature",
-                };
-                Err(tr(why, vec![Text::lit(name)]))
-            }
-            _ => Err(unknown()),
-        }
     }
 
     // ---- addresses ----

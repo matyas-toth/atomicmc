@@ -10,13 +10,16 @@ use atomic_protocol::text::Text;
 use atomic_protocol::types::BlockPos;
 use atomic_world::section::SectionInterner;
 use atomic_world::{ChunkPos, Dimension};
+use parking_lot::Mutex;
 use serde_json::Value;
+use std::sync::Arc;
 
 use super::advancements::{holds, Scene};
 use super::args::{parse_block_pos, parse_vec3, RangeI, Source};
 use super::cmd_entity::Want;
 use super::cmd_world::BlockPredicate;
 use super::data_access::Place;
+use super::functions::Hear;
 use super::gamerules::rule;
 use super::nbt::{parse_snbt, Compound, Tag};
 use super::nbt_path::NbtPath;
@@ -27,7 +30,7 @@ use crate::tenant::{TenantInner, TenantRuntime};
 const CHAT_TYPE_SAY: i32 = 4;
 
 /// Where `store` puts the outcome of a command.
-enum Store {
+pub(super) enum Store {
     Scores(Vec<String>, String),
     /// Boss bar and whether it is its maximum
     Bar(String, bool),
@@ -36,9 +39,20 @@ enum Store {
 
 /// A source, and the stores that hear about what it does.
 #[derive(Clone)]
-struct Context {
-    src: Source,
-    stores: Vec<usize>,
+pub(super) struct Context {
+    pub src: Source,
+    stores: Vec<Arc<(Store, bool)>>,
+}
+
+/// An `/execute` that waits for the functions of an `if function`.
+pub(super) struct Paused {
+    line: String,
+    /// The word it goes on with.
+    at: usize,
+    pub now: Vec<Context>,
+    /// Those of `now` that go on.
+    pub passed: Arc<Mutex<Vec<usize>>>,
+    pub quiet: bool,
 }
 
 fn err(key: &str, args: &[&str]) -> Text {
@@ -190,44 +204,74 @@ impl TenantRuntime {
     }
 
     /// The outcome of what ran last goes to whoever waits for it.
-    fn stored(&self, g: &mut TenantInner, all: &[Store], c: &Context, success: &[bool]) {
+    fn stored(&self, g: &mut TenantInner, c: &Context) {
         let (ok, n) = g.outcome;
-        for i in &c.stores {
-            let v = if success[*i] { ok as i32 } else { n };
-            match &all[*i] {
-                Store::Scores(who, o) => who.iter().for_each(|h| {
-                    self.set_score(g, h, o, |_| v);
-                }),
-                Store::Bar(id, max) => {
-                    self.set_bar(g, id, v, *max);
-                }
-                Store::Data(at, path, kind, scale) => {
-                    let x = v as f64 * scale;
-                    let t = match kind.as_str() {
-                        "int" => Tag::Int(x as i32),
-                        "float" => Tag::Float(x as f32),
-                        "short" => Tag::Short(x as i32 as i16),
-                        "long" => Tag::Long(x as i64),
-                        "byte" => Tag::Byte(x as i32 as i8),
-                        _ => Tag::Double(x),
-                    };
-                    let mut root = at.load(g);
-                    path.set(&mut root, &t);
-                    if let Tag::Compound(c) = root {
-                        let _ = self.store_data(g, at, c);
-                    }
-                }
-            }
+        for s in &c.stores {
+            self.store_outcome(g, &s.0, if s.1 { ok as i32 } else { n });
         }
         g.outcome = (ok, n);
     }
 
+    pub(super) fn store_outcome(&self, g: &mut TenantInner, to: &Store, v: i32) {
+        match to {
+            Store::Scores(who, o) => who.iter().for_each(|h| {
+                self.set_score(g, h, o, |_| v);
+            }),
+            Store::Bar(id, max) => {
+                self.set_bar(g, id, v, *max);
+            }
+            Store::Data(at, path, kind, scale) => {
+                let x = v as f64 * scale;
+                let t = match kind.as_str() {
+                    "int" => Tag::Int(x as i32),
+                    "float" => Tag::Float(x as f32),
+                    "short" => Tag::Short(x as i32 as i16),
+                    "long" => Tag::Long(x as i64),
+                    "byte" => Tag::Byte(x as i32 as i8),
+                    _ => Tag::Double(x),
+                };
+                let mut root = at.load(g);
+                path.set(&mut root, &t);
+                if let Tag::Compound(c) = root {
+                    let _ = self.store_data(g, at, c);
+                }
+            }
+        }
+    }
+
     fn cmd_execute(&self, g: &mut TenantInner, src_eid: i32, line: &str, a: &[&str], interner: &SectionInterner) -> Result<(), Text> {
-        let mut now = vec![Context { src: self.player_source(g, src_eid), stores: Vec::new() }];
-        let (mut stores, mut success): (Vec<Store>, Vec<bool>) = (Vec::new(), Vec::new());
-        let mut i = 0usize;
+        let now = vec![Context { src: self.player_source(g, src_eid), stores: Vec::new() }];
+        self.execute_from(g, src_eid, line, a, now, 0, interner)
+    }
+
+    /// Go on after an `if function`; whether there is anybody who does.
+    pub(super) fn resume_execute(&self, g: &mut TenantInner, src_eid: i32, p: Paused, interner: &SectionInterner) -> bool {
+        let passed = std::mem::take(&mut *p.passed.lock());
+        let now: Vec<Context> = passed.into_iter().map(|i| p.now[i].clone()).collect();
+        if now.is_empty() {
+            return false;
+        }
+        let toks = super::commands::tokenize(&p.line);
+        let a: Vec<&str> = toks.iter().skip(1).map(String::as_str).collect();
+        if let Err(e) = self.execute_from(g, src_eid, &p.line, &a, now, p.at, interner) {
+            self.cmd_failure(g, src_eid, e);
+        }
+        true
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn execute_from(
+        &self,
+        g: &mut TenantInner,
+        src_eid: i32,
+        line: &str,
+        a: &[&str],
+        mut now: Vec<Context>,
+        mut i: usize,
+        interner: &SectionInterner,
+    ) -> Result<(), Text> {
         // Sources that came out of a fork keep their failures to themselves.
-        let mut forked = false;
+        let mut forked = i > 0;
         let most = g.gamerules.get_int(rule::MAX_COMMAND_FORK_COUNT);
         let mut came = false;
         while i < a.len() {
@@ -256,10 +300,16 @@ impl TenantRuntime {
                     let sub = a[i + 1..].join(" ");
                     let saved = (g.exec_source, g.quiet);
                     g.quiet |= forked;
+                    let waiting = g.flow.hears.len();
+                    let mut later = false;
                     for c in &now {
                         g.exec_source = Some(c.src);
+                        g.flow.later = false;
+                        g.flow.hears.extend(c.stores.iter().cloned().map(Hear::Store));
                         (g.outcome, g.result) = ((false, 0), None);
-                        if !self.vanilla_command(g, src_eid, &sub, interner) {
+                        let known = self.vanilla_command(g, src_eid, &sub, interner);
+                        g.flow.hears.truncate(waiting);
+                        if !known {
                             (g.exec_source, g.quiet) = saved;
                             let cursor = line.len().saturating_sub(sub.len());
                             self.cmd_failure(g, src_eid, super::commands::syntax_error(unknown(), line, cursor));
@@ -269,8 +319,16 @@ impl TenantRuntime {
                         if let Some(s) = g.speaker.as_mut().filter(|_| ok && !counts_itself(&sub)) {
                             s.runs += 1;
                         }
-                        self.stored(g, &stores, c, &success);
+                        later |= g.flow.later;
+                        if !g.flow.later {
+                            self.stored(g, c);
+                        }
+                        // Only the first one counts for `return run`, and `run return` ends it all.
+                        if g.flow.over || g.flow.returning {
+                            break;
+                        }
                     }
+                    g.flow.later = later;
                     (g.exec_source, g.quiet) = saved;
                     return Ok(());
                 }
@@ -419,10 +477,13 @@ impl TenantRuntime {
                             (Store::Data(at, NbtPath::parse(word(k)?).ok_or_else(unknown)?, word(k + 1)?.into(), scale), k + 3)
                         }
                     };
-                    now.iter_mut().for_each(|c| c.stores.push(stores.len()));
-                    stores.push(s);
-                    success.push(wants_success);
+                    let s = Arc::new((s, wants_success));
+                    now.iter_mut().for_each(|c| c.stores.push(s.clone()));
                     i += n;
+                }
+                cond @ ("if" | "unless") if word(1)? == "function" => {
+                    let paused = Paused { line: line.to_string(), at: i + 3, now, passed: Default::default(), quiet: g.quiet || forked };
+                    return self.queue_function_test(g, word(2)?, cond == "if", paused);
                 }
                 cond @ ("if" | "unless") => {
                     let want = cond == "if";
@@ -442,7 +503,7 @@ impl TenantRuntime {
                         for (c, r) in now.iter().zip(&found) {
                             (g.outcome, g.result) = ((false, 0), None);
                             self.answer(g, src_eid, want, r);
-                            self.stored(g, &stores, c, &success);
+                            self.stored(g, c);
                         }
                         return Ok(());
                     }
@@ -539,7 +600,6 @@ impl TenantRuntime {
                 yes(2, d == src.dim)
             }
             "entity" => Ok((2, Answer::Count(Some(self.entities_for(g, src, word(1)?)?.len() as i32)))),
-            "function" => Err(err("arguments.function.unknown", &[&super::brigadier::shown_id(word(1)?)])),
             "items" => {
                 let test = item_predicate(word(if word(1)? == "entity" { 4 } else { 6 })?).ok_or_else(unknown)?;
                 let count = |l: &[ItemStack]| l.iter().filter(|s| !s.is_empty() && test(s)).map(|s| s.count as i32).sum::<i32>();

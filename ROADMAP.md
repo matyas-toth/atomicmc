@@ -20,7 +20,7 @@ AtomicMC aims to deliver a faithful Minecraft Java 1.21.8 Survival server that c
 - [ ] Verify a fresh Survival playthrough through the End fight and dragon respawn. Make the automated fight scenario repeat reliably on the reference server and AtomicMC.
 - [ ] Resolve outstanding client movement differences, starting with swimming, Elytra, and Riptide.
 - [ ] Reproduce and address remaining stable differences in world generation, portals, mob behavior, and machinery across representative seeds and saves.
-- [ ] Expand coverage for unmeasured mechanics and document compatibility limits, including world import and datapack support.
+- [ ] Expand coverage for unmeasured mechanics and document compatibility limits, including world import and the parts of data packs that are not read yet.
 - [ ] Publish parity snapshots with the build, game version, scenario totals, and Paper self-test outcome.
 
 ## Validate hosting at scale

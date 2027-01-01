@@ -46,7 +46,7 @@ Copy the folder of a world, the one with `level.dat` in it, into the folder `imp
 /world import museum old-server
 ```
 
-Worlds of single player, vanilla servers, Spigot and Paper work. For Paper, copy `world`, `world_nether` and `world_the_end`, and import `world`: the other two come along. Seed, spawn, time, weather, border, changed game rules and how far the fight with the dragon has come are taken over, and new chunks continue the old terrain. Inventories, advancements, scoreboards, maps, datapacks and `/forceload` are not. The command tells you what this world had of the last four, and its difficulty.
+Worlds of single player, vanilla servers, Spigot and Paper work. For Paper, copy `world`, `world_nether` and `world_the_end`, and import `world`: the other two come along. Seed, spawn, time, weather, border, changed game rules and how far the fight with the dragon has come are taken over, and new chunks continue the old terrain. Inventories, advancements, scoreboards, maps, [data packs](datapacks.md#from-another-server) and `/forceload` are not. The command tells you what this world had of the last four, and its difficulty.
 
 - The world has to be from Minecraft 1.18 or newer in all of its chunks. If it is older, open it once in Minecraft 1.21.8: **Edit World → Optimize World**.
 - Regions packed with LZ4, which a server only does when it is told to, cannot be read. Let the server pack them anew, and copy the world again:

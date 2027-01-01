@@ -344,6 +344,11 @@ pub struct ServerState {
     /// `CommandStorage`
     #[serde(default, skip_serializing_if = "Vec::is_empty", with = "snbt_list")]
     pub storage: Vec<(String, super::nbt::Compound)>,
+    #[serde(default, skip_serializing_if = "super::datapacks::Choice::is_empty")]
+    pub packs: super::datapacks::Choice,
+    /// `TimerQueue`: when which function or tag runs, in this order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub timers: Vec<(i64, String)>,
 }
 
 /// Compounds as text.
@@ -382,6 +387,8 @@ impl ServerState {
             && self.raids.is_empty()
             && self.fight.is_none()
             && self.map_ids == 0
+            && self.packs.is_empty()
+            && self.timers.is_empty()
     }
 }
 

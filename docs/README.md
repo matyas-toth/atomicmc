@@ -8,6 +8,7 @@
 - [The Bridge](thebridge.md): a minigame for two that is ready to play, with a lobby, a queue, arenas and levels.
 - [Ranks and permissions](permissions.md)
 - [Worlds](worlds.md): more than one in an Instance, from terrain, schematics or vanilla worlds. Also the spawn
+- [Data packs](datapacks.md): functions, and what of a pack is not used yet
 - [NPCs](npcs.md): players and mobs that stand somewhere, with skins, names and things to do
 - [Holograms](holograms.md): text, items and pages in the air
 - [Switching off what you do not need](features.md): terrain, combat, weather, the sun and the minds of mobs

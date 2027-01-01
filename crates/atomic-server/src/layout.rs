@@ -754,7 +754,7 @@ fn load_standalone(root: &Path, server: &Path, files: &Edited) -> Result<Loaded>
         .gameplay
         .instance(STANDALONE_ID.into(), root.join("worlds/survival"), server.clone(), false)
         .map_err(|error| format!("{}: {error}", server.display()))?;
-    let folders = ["plugins", "scripts", "worlds/survival", "schematics", "imports", "holograms", "state", "logs"].map(|f| root.join(f)).to_vec();
+    let folders = ["plugins", "scripts", "datapacks", "worlds/survival", "schematics", "imports", "holograms", "state", "logs"].map(|f| root.join(f)).to_vec();
     let instances = BTreeMap::from([("main".into(), Arc::new(instance))]);
     let service = Service { routing: Routing::Fixed("main".into()), private: false, instances };
     Ok(Loaded {
@@ -892,7 +892,7 @@ fn load_network(root: &Path, config: Network, files: &Edited) -> Result<Loaded> 
                 .gameplay
                 .instance(id, worlds, instance_file.clone(), private || file.private)
                 .map_err(|error| format!("{}: {error}", instance_file.display()))?;
-            missing.folders.extend(["plugins", "scripts", "worlds/survival"].map(|f| instance_path.join(f)));
+            missing.folders.extend(["plugins", "scripts", "datapacks", "worlds/survival"].map(|f| instance_path.join(f)));
             instances.insert(instance_name, Arc::new(instance));
         }
         // Plugins fill one that has none.
@@ -1101,7 +1101,7 @@ pub fn upgrade(root: &Path, preview: bool) -> Result<()> {
             },
         )?;
     }
-    for name in ["worlds", "plugins", "scripts"] {
+    for name in ["worlds", "plugins", "scripts", "datapacks"] {
         let source = root.join(name);
         let target = instance.join(name);
         if source.try_exists()? {
