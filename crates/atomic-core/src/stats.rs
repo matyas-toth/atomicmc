@@ -139,7 +139,7 @@ impl Pulse {
         // The next tick begins within 50 ms, unless one hangs right now.
         let until = if now.saturating_sub(last) > 150 { now } else { last };
         let ms = until.saturating_sub(first) as f64;
-        // By the clock on the wall: the server leaves out ticks it is too late for.
+        // By the clock on the wall: the server catches up on late ticks, but leaves out those it is much too late for.
         let tps = if n > 1 && ms > 0.0 { ((n - 1) as f64 * 1000.0 / ms).min(20.0) } else { 20.0 };
         let average = took.iter().map(|us| f64::from(*us)).sum::<f64>() / 1000.0 / n.max(1) as f64;
         Whole { tps, average, late: at((n * 95 / 100).min(n.saturating_sub(1))), slowest: at(n.saturating_sub(1)) }
