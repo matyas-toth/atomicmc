@@ -26,6 +26,8 @@ class Client(worlds.Client):
         super().__init__(*args, **kwargs)
         self.profiles, self.taken_back, self.teams, self.member_of = {}, [], {}, {}
         self.seen, self.packets, self.titles, self.bundles = {}, 0, [], 0
+        self.looks, self.known, self.born, self.respawns = {}, set(), 0, 0
+        self.level = "minecraft:overworld"
 
     def _handle_play_packet(self, packet, payload):
         if not self.configuring:
@@ -46,8 +48,26 @@ class Client(worlds.Client):
                         own[key] = (value, r.read_str() if r.read_bool() else None)
                     self.profiles[uuid] = (name, own)
                 assert not r.remaining()
+            elif mask == 0xFF:  # Real players
+                for _ in range(r.read_varint()):
+                    uuid, name = r.read_uuid(), r.read_str()
+                    assert uuid not in self.known, "Minecraft keeps the profile it has"
+                    self.known.add(uuid)
+                    own = {}
+                    for _ in range(r.read_varint()):
+                        key, value = r.read_str(), r.read_str()
+                        own[key] = (value, r.read_str() if r.read_bool() else None)
+                    self.looks[name] = own.get("textures")
+                    assert not r.read_bool()
+                    r.read_varint(), r.read_bool(), r.read_varint()
+                    if r.read_bool():
+                        r.read_nbt()
+                    r.read_varint(), r.read_bool()
+                assert not r.remaining()
         elif packet == 0x3E:  # Player Info Remove
-            self.taken_back += [r.read_uuid() for _ in range(r.read_varint())]
+            gone = [r.read_uuid() for _ in range(r.read_varint())]
+            self.taken_back += gone
+            self.known.difference_update(gone)
         elif packet == 0x66:  # Set Player Team
             name, method = r.read_str(), r.read_u8()
             if name.startswith("atomicmc."):
@@ -65,6 +85,7 @@ class Client(worlds.Client):
             eid, uuid, kind = r.read_varint(), r.read_uuid(), r.read_varint()
             kind = mc.get_catalog().entity_name(kind)
             assert kind != "player" or uuid in self.profiles or not self.is_ours(uuid), "Minecraft makes no player without a profile"
+            self.born += kind == "player" and uuid not in self.profiles
             at = [r.read_f64() for _ in range(3)]
             pitch, yaw, head = r.read_i8(), r.read_i8(), r.read_i8()
             self.seen[eid] = {"kind": kind, "uuid": uuid, "at": at, "yaw": yaw, "pitch": pitch, "head": head, "data": {}, "riders": [], "gear": {}, "scale": 1.0}
@@ -91,7 +112,11 @@ class Client(worlds.Client):
         elif packet in (0x6B, 0x69):  # Set Title Text, Set Subtitle Text
             self.titles.append(mc.nbt_text_to_plain(r.read_nbt()))
         elif packet == mc.CB_RESPAWN:
-            self.seen.clear()
+            self.respawns += 1
+            r.read_varint()
+            level, self.level = self.level, r.read_str()
+            if level != self.level:  # Minecraft keeps the others in the same dimension.
+                self.seen.clear()
 
     def is_ours(self, uuid):
         return uuid in self.profiles
@@ -432,7 +457,8 @@ class SceneTest(worlds.WorldsTest):
             self.see(admin, lambda c: c.all(kind), kind)
         self.command(admin, "npc info", "type minecart")
 
-    def test_skins_are_found_once(self):
+    def skin_service(self):
+        """Stands in for Mojang and mineskin.org. Gives back what it was asked, and a way to end it."""
         asked = []
 
         class Skins(http.server.BaseHTTPRequestHandler):
@@ -445,8 +471,11 @@ class SceneTest(worlds.WorldsTest):
 
             def do_GET(self):
                 asked.append(self.path)
-                if self.path.lower() == "/names/notch":
-                    return self.answer(200, {"id": "069a79f444e94726a5befca90e38aaf5", "name": "Notch"})
+                if self.path.lower() in ("/names/notch", "/names/alice"):
+                    notch = self.path.lower().endswith("notch")
+                    return self.answer(200, {"id": "069a79f444e94726a5befca90e38aaf5" if notch else "a11ce", "name": "x"})
+                if self.path == "/sessions/a11ce?unsigned=false":
+                    return self.answer(200, {"id": "x", "name": "Alice", "properties": [{"name": "textures", "value": "ALICE", "signature": "SIGNED3"}]})
                 if self.path == "/sessions/069a79f444e94726a5befca90e38aaf5?unsigned=false":
                     return self.answer(200, {"id": "x", "name": "Notch", "properties": [{"name": "textures", "value": "VALUE", "signature": "SIGNED"}]})
                 self.answer(404, {})
@@ -455,8 +484,8 @@ class SceneTest(worlds.WorldsTest):
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
                 asked.append((self.path, body["url"], body.get("variant")))
                 if len([a for a in asked if a[0] == self.path]) == 1:
-                    return self.answer(429, {"error": "Too many requests", "delayInfo": {"millis": 500}})
-                self.answer(200, {"data": {"texture": {"value": "PICTURE", "signature": "SIGNED2"}}})
+                    return self.answer(429, {"errors": [{"code": "rate_limit", "message": "Too many requests"}], "rateLimit": {"next": {"relative": 500}}})
+                self.answer(200, {"success": True, "skin": {"texture": {"data": {"value": "PICTURE", "signature": "SIGNED2"}}}})
 
             def log_message(self, *args):
                 pass
@@ -468,6 +497,77 @@ class SceneTest(worlds.WorldsTest):
         for name, path in [("PROFILES", "/names"), ("SESSIONS", "/sessions"), ("MINESKIN", "")]:
             os.environ[f"ATOMICMC_{name}_URL"] = address + path
             self.addCleanup(os.environ.pop, f"ATOMICMC_{name}_URL")
+        return asked, service.shutdown
+
+    def test_players_wear_skins(self):
+        asked, _ = self.skin_service()
+        notch, alice, picture = ("VALUE", "SIGNED"), ("ALICE", "SIGNED3"), ("PICTURE", "SIGNED2")
+        admin = self.begin()
+        self.walk(admin, 0.5, -60, 0.5)
+        self.command(admin, "npc create mirror", "is there")
+        self.command(admin, "npc skin viewer", "sees their own skin")
+        # Nobody has the name of the admin.
+        self.assertEqual(admin.looks[ADMIN], None)
+        other = self.connect("Alice")
+        self.see(admin, lambda c: c.looks.get("Alice") == alice, "The skin of the account with this name")
+        self.assertEqual(other.looks["Alice"], alice)
+        self.see(other, lambda c: self.mirror(c) == [alice], "Alice in the mirror")
+        body = lambda c: [i for i, e in c.seen.items() if e["kind"] == "player" and e["uuid"] not in c.profiles]
+        self.see(other, body, "The admin")
+        before = other.born
+        self.command(admin, "give @s stone 5", "give.success")
+        admin.drain(0.3)
+        at, respawns = (admin.x, admin.y, admin.z), admin.respawns
+        self.command(admin, "skin Notch", "You wear it now")
+        self.see(other, lambda c: c.looks.get(ADMIN) == notch and c.born == before + 1 and body(c), "The admin as Notch")
+        self.see(admin, lambda c: c.looks.get(ADMIN) == notch and self.mirror(c) == [notch], "The admin as Notch to himself")
+        self.assertEqual((admin.respawns, other.respawns), (respawns + 1, 0))
+        self.assertEqual((admin.x, admin.y, admin.z), at)
+        self.assertTrue(admin.has_item("stone"))
+        # The client goes on as before.
+        self.walk(admin, 3.5, -60, 0.5)
+        self.command(admin, "skin Alice", "Try again in")
+        for wrong, why in [("url", "is missing"), ("two words", "A skin is the name of a player"), ("clear", "not chosen")]:
+            self.command(other, f"skin {wrong}", why)
+        self.command(admin, "summon pig 3.5 -60 3.5 {NoAI:1b}", "summon.success")
+        self.command(admin, "ride Alice mount @e[type=pig,limit=1]", "ride.mount.success")
+        rides = lambda c: [len(e["riders"]) for e in c.all("pig")] == [1]
+        self.see(admin, rides, "Alice on a pig")
+        self.see(other, rides, "Herself on a pig")
+        other.all("pig")[0]["riders"] = []
+        self.command(other, "skin url https://example.org/skin.png slim", "You wear it now")
+        self.see(admin, lambda c: c.looks.get("Alice") == picture, "Alice with a picture")
+        self.see(other, lambda c: c.respawns == 1 and rides(c), "Still on the pig")
+        self.assertTrue(rides(admin))
+        # What somebody chose stays.
+        self.stop()
+        asked.clear()
+        self.start()
+        admin, other = self.connect(), self.connect("Alice")
+        self.see(other, lambda c: (c.looks.get(ADMIN), c.looks.get("Alice")) == (notch, picture), "After a restart")
+        self.assertEqual(asked, [])
+        self.command(other, "skin clear", "your usual skin again")
+        self.see(admin, lambda c: c.looks.get("Alice") == alice, "Alice as herself")
+        self.command(admin, "skin clear", "your usual skin again")
+        self.see(other, lambda c: c.looks.get(ADMIN, "?") is None, "The admin without a skin")
+
+    def test_skins_can_be_switched_off(self):
+        asked, _ = self.skin_service()
+        self.begin("[skins]\non_join = false")
+        other = self.connect("Alice")
+        self.assertEqual(other.looks["Alice"], None)
+        self.assertEqual(asked, [])
+        self.console("perm why Alice atomicmc.skin.use", "everybody")
+        self.command(other, "skin nobody", "there is no player nobody")
+        self.console("perm rank deny default atomicmc.skin.use", "default")
+        self.command(other, "skin Notch", "command.unknown.command")
+
+    @staticmethod
+    def mirror(c):
+        return [c.profiles[e["uuid"]][1].get("textures") for e in c.all("player") if e["uuid"] in c.profiles]
+
+    def test_skins_are_found_once(self):
+        asked, end = self.skin_service()
         admin = self.begin()
         self.walk(admin, 0.5, -60, 0.5)
         self.command(admin, "npc create guide", "is there")
@@ -477,13 +577,13 @@ class SceneTest(worlds.WorldsTest):
         self.command(admin, "npc skin Nobody", "there is no player Nobody")
         self.command(admin, "npc skin https://example.org/skin.png slim", "The skin is there")
         self.see(admin, lambda c: own(c) == [("PICTURE", "SIGNED2")], "The skin of the picture")
-        self.assertIn(("/generate/url", "https://example.org/skin.png", "slim"), asked)
+        self.assertIn(("/v2/generate", "https://example.org/skin.png", "slim"), asked)
         self.command(admin, "npc skin not/a/skin", "A skin is the name of a player")
         self.command(admin, "npc create second", "is there")
         self.command(admin, "npc skin notch", "The skin is there")
         # Without the internet everything stays as it is.
         self.stop()
-        service.shutdown()
+        end()
         asked.clear()
         self.start()
         admin = self.connect()

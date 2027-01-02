@@ -30,6 +30,8 @@ Plugins built with an older version work as before.
 
 A `match` on `EventKind` or `Event` of `atomic_sdk::api` without `_` needs a line for the new event when you build a plugin anew.
 
+`/skin` belongs to the server, so a plugin cannot have a command with this name any more.
+
 The prelude has the types `Login`, `Admission` and `LeftClick` now. If your plugin has something of its own with these names, yours is still the one that counts.
 
 ## 1.10

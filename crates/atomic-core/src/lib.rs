@@ -28,6 +28,7 @@ pub mod tenant;
 pub mod transfers;
 pub mod usage;
 pub mod vanilla;
+pub mod wardrobe;
 mod whitelist;
 pub mod worlds;
 

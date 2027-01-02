@@ -1,13 +1,14 @@
-//! Skins for NPCs. Clients only show those that Mojang has signed: the ones of players as they are, and images after
-//! mineskin.org has put them on an account. What was found once stays in `state/skins`.
+//! Skins for NPCs and players. Clients only show those that Mojang has signed: the ones of players as they are, and
+//! images after mineskin.org has put them on an account. What was found once stays in `state/skins`.
 
 use parking_lot::Mutex;
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, LazyLock};
 use std::time::{Duration, Instant};
+use tokio::sync::Semaphore;
+use tokio::sync::mpsc::{UnboundedSender, unbounded_channel};
 
 /// Everybody sees their own skin.
 pub const VIEWER: &str = "viewer";
@@ -18,6 +19,21 @@ pub struct Skin {
     pub from: String,
     pub value: String,
     pub signature: String,
+    /// When it was found, in seconds since 1970. Older files do not say.
+    #[serde(default)]
+    pub at: u64,
+}
+
+/// Which skin is good enough.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Want {
+    /// Any that was found before.
+    Known,
+    /// Not older than this, for players who come in. An older one is better than none, and nobody is asked while those
+    /// who know do not answer.
+    Within(Duration),
+    /// The one there is now.
+    Anew,
 }
 
 type Done = Box<dyn FnOnce(Result<Arc<Skin>, String>) + Send>;
@@ -26,16 +42,19 @@ struct Job {
     file: PathBuf,
     source: String,
     slim: bool,
-    /// Even if it is known already.
-    anew: bool,
-    done: Done,
+    want: Want,
 }
 
 static KNOWN: LazyLock<Mutex<FxHashMap<PathBuf, Arc<Skin>>>> = LazyLock::new(Mutex::default);
-static JOBS: LazyLock<Mutex<Option<Sender<Job>>>> = LazyLock::new(Mutex::default);
+static JOBS: LazyLock<Mutex<Option<UnboundedSender<(Job, Done)>>>> = LazyLock::new(Mutex::default);
 
 /// What is wrong is not asked for again so soon.
 const PATIENCE: Duration = Duration::from_secs(300);
+/// So long nobody is asked for those who come in, after there was no good answer.
+const PAUSE: Duration = Duration::from_secs(60);
+/// How many names are asked for at the same time. Images come one after the other, because mineskin.org does not like
+/// haste.
+const NAMES_AT_ONCE: usize = 8;
 
 /// Whether this can be a skin.
 pub fn check(v: &str) -> Result<String, String> {
@@ -74,52 +93,137 @@ pub fn known(root: &Path, source: &str, slim: bool) -> Option<Arc<Skin>> {
     look_up(&file(root, source, slim))
 }
 
-/// Find a skin beside the game. One after the other, because those who are asked do not like haste.
-pub fn find(root: &Path, source: &str, slim: bool, anew: bool, done: Done) {
+/// What those who look for skins share.
+struct Finder {
+    client: reqwest::Client,
+    names: Semaphore,
+    images: Semaphore,
+    failed: Mutex<FxHashMap<PathBuf, (Instant, String)>>,
+    /// Until when those who know names are left alone.
+    paused: Mutex<Option<Instant>>,
+}
+
+impl Finder {
+    fn new() -> reqwest::Result<Self> {
+        let client = reqwest::Client::builder()
+            .timeout(Duration::from_secs(90))
+            .user_agent(concat!("AtomicMC/", env!("CARGO_PKG_VERSION")))
+            .build()?;
+        let (names, images) = (Semaphore::new(NAMES_AT_ONCE), Semaphore::new(1));
+        Ok(Self { client, names, images, failed: Mutex::default(), paused: Mutex::default() })
+    }
+
+    /// What is known already, if that is enough.
+    fn at_hand(&self, job: &Job) -> Option<Result<Arc<Skin>, String>> {
+        let known = look_up(&job.file);
+        let enough = match job.want {
+            Want::Known => true,
+            Want::Within(age) => {
+                known.as_ref().is_some_and(|k| crate::panel::now_epoch().saturating_sub(k.at) <= age.as_secs())
+            }
+            Want::Anew => return None,
+        };
+        if let Some(skin) = known.clone().filter(|_| enough) {
+            return Some(Ok(skin));
+        }
+        let failed = self.failed.lock().get(&job.file).filter(|f| f.0.elapsed() < PATIENCE).map(|f| f.1.clone());
+        let paused = || {
+            let paused = matches!(job.want, Want::Within(_)) && self.paused.lock().is_some_and(|p| p > Instant::now());
+            paused.then(|| "nobody is asked right now, because there was no good answer a moment ago".into())
+        };
+        let why = failed.or_else(paused)?;
+        Some(known.ok_or(why))
+    }
+
+    async fn find(&self, job: &Job) -> Result<Arc<Skin>, String> {
+        let image = is_address(&job.source);
+        let _turn = if image { &self.images } else { &self.names }.acquire().await;
+        if let Some(found) = self.at_hand(job) {
+            return found;
+        }
+        let asked = if image {
+            ask_mineskin(&self.client, &job.source, job.slim).await.map_err(Trouble::Here)
+        } else {
+            ask_mojang(&self.client, &job.source).await
+        };
+        match asked {
+            Ok((value, signature)) => {
+                let skin =
+                    Arc::new(Skin { from: job.source.clone(), value, signature, at: crate::panel::now_epoch() });
+                if let Err(why) = write(&job.file, &skin) {
+                    tracing::error!("Could not keep a skin in {}: {why}", job.file.display());
+                }
+                KNOWN.lock().insert(job.file.clone(), skin.clone());
+                self.failed.lock().remove(&job.file);
+                Ok(skin)
+            }
+            Err(trouble) => {
+                let why = match trouble {
+                    Trouble::Here(why) => why,
+                    Trouble::Everywhere(why) => {
+                        *self.paused.lock() = Some(Instant::now() + PAUSE);
+                        why
+                    }
+                };
+                let mut failed = self.failed.lock();
+                failed.retain(|_, f| f.0.elapsed() < PATIENCE);
+                failed.insert(job.file.clone(), (Instant::now(), why.clone()));
+                // Somebody who comes in rather wears what they wore last time.
+                let old = look_up(&job.file).filter(|_| matches!(job.want, Want::Within(_)));
+                old.ok_or(why)
+            }
+        }
+    }
+}
+
+/// What went wrong: only with this one, or with all of them.
+enum Trouble {
+    Here(String),
+    Everywhere(String),
+}
+
+pub(crate) fn write(file: &Path, skin: &Skin) -> Result<(), String> {
+    let text = serde_json::to_vec_pretty(skin).map_err(|e| e.to_string())?;
+    crate::disk::replace(file, &text).map_err(|e| e.to_string())
+}
+
+/// Find a skin beside the game.
+pub fn find(root: &Path, source: &str, slim: bool, want: Want, done: Done) {
+    let job = Job { file: file(root, source, slim), source: source.into(), slim, want };
     let mut jobs = JOBS.lock();
     let sender = jobs.get_or_insert_with(|| {
-        let (sender, work) = channel::<Job>();
+        let (sender, mut work) = unbounded_channel::<(Job, Done)>();
         let run = move || {
-            let mut failed: FxHashMap<PathBuf, (Instant, String)> = FxHashMap::default();
             let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build();
-            let client = reqwest::Client::builder()
-                .timeout(Duration::from_secs(60))
-                .user_agent(concat!("AtomicMC/", env!("CARGO_PKG_VERSION")))
-                .build();
-            for job in work {
-                let known = look_up(&job.file).filter(|_| !job.anew);
-                let recent =
-                    failed.get(&job.file).filter(|f| !job.anew && f.0.elapsed() < PATIENCE).map(|f| f.1.clone());
-                let found = match (known, recent, &runtime, &client) {
-                    (Some(skin), ..) => Ok(skin),
-                    (_, Some(why), ..) => Err(why),
-                    (_, _, Ok(runtime), Ok(client)) => {
-                        runtime.block_on(ask(client, &job.source, job.slim)).map(|(value, signature)| {
-                            let skin = Arc::new(Skin { from: job.source.clone(), value, signature });
-                            let kept = serde_json::to_vec_pretty(&*skin).map_err(|e| e.to_string());
-                            if let Err(why) =
-                                kept.and_then(|text| crate::disk::replace(&job.file, &text).map_err(|e| e.to_string()))
-                            {
-                                tracing::error!("Could not keep a skin in {}: {why}", job.file.display());
-                            }
-                            KNOWN.lock().insert(job.file.clone(), skin.clone());
-                            skin
-                        })
+            let (runtime, finder) = match (runtime, Finder::new()) {
+                (Ok(runtime), Ok(finder)) => (runtime, Arc::new(finder)),
+                _ => {
+                    while let Some((job, done)) = work.blocking_recv() {
+                        done(look_up(&job.file).ok_or_else(|| "there is no way into the internet".into()));
                     }
-                    _ => Err("there is no way into the internet".into()),
-                };
-                if let Err(why) = &found {
-                    failed.insert(job.file.clone(), (Instant::now(), why.clone()));
+                    return;
                 }
-                (job.done)(found);
-            }
+            };
+            runtime.block_on(async move {
+                while let Some((job, done)) = work.recv().await {
+                    if let Some(found) = finder.at_hand(&job) {
+                        done(found);
+                        continue;
+                    }
+                    let finder = finder.clone();
+                    tokio::spawn(async move {
+                        let found = finder.find(&job).await;
+                        done(found);
+                    });
+                }
+            });
         };
         if let Err(e) = std::thread::Builder::new().name("atomic-skins".into()).spawn(run) {
             tracing::error!("Could not start a thread to find skins: {e}");
         }
         sender
     });
-    let _ = sender.send(Job { file: file(root, source, slim), source: source.into(), slim, anew, done });
+    let _ = sender.send((job, done));
 }
 
 /// Where to ask; another address is for tests and for those who have such a service of their own.
@@ -160,48 +264,48 @@ fn trouble(who: &str) -> impl Fn(reqwest::Error) -> String + '_ {
     }
 }
 
-async fn ask(client: &reqwest::Client, source: &str, slim: bool) -> Result<(String, String), String> {
-    if is_address(source) { ask_mineskin(client, source, slim).await } else { ask_mojang(client, source).await }
-}
-
-async fn ask_mojang(client: &reqwest::Client, name: &str) -> Result<(String, String), String> {
-    let mojang = trouble("Mojang");
+async fn ask_mojang(client: &reqwest::Client, name: &str) -> Result<(String, String), Trouble> {
+    let mojang = |e| Trouble::Everywhere(trouble("Mojang")(e));
+    let refused = |code: u16| {
+        Trouble::Everywhere(match code {
+            429 => "Mojang was asked too often. Try again in some minutes".into(),
+            code => format!("Mojang answers with {code}"),
+        })
+    };
+    let get = |address: String| client.get(address).timeout(Duration::from_secs(10)).send();
     let first = service("ATOMICMC_PROFILES_URL", "https://api.mojang.com/users/profiles/minecraft");
-    let mut answer = client.get(format!("{first}/{name}")).send().await.map_err(&mojang)?;
+    let mut answer = get(format!("{first}/{name}")).await.map_err(mojang)?;
     if answer.status() == 403 {
         // It does that now and then, and the other address does not.
-        answer = client
-            .get(format!("https://api.minecraftservices.com/minecraft/profile/lookup/name/{name}"))
-            .send()
+        answer = get(format!("https://api.minecraftservices.com/minecraft/profile/lookup/name/{name}"))
             .await
-            .map_err(&mojang)?;
+            .map_err(mojang)?;
     }
     let profile: Profile = match answer.status().as_u16() {
-        200 => answer.json().await.map_err(&mojang)?,
-        204 | 404 => return Err(format!("there is no player {name}")),
-        429 => return Err("Mojang was asked too often. Try again in some minutes".into()),
-        code => return Err(format!("Mojang answers with {code}")),
+        200 => answer.json().await.map_err(mojang)?,
+        204 | 404 => return Err(Trouble::Here(format!("there is no player {name}"))),
+        code => return Err(refused(code)),
     };
     let second = service("ATOMICMC_SESSIONS_URL", "https://sessionserver.mojang.com/session/minecraft/profile");
-    let answer = client.get(format!("{second}/{}?unsigned=false", profile.id)).send().await.map_err(&mojang)?;
+    let answer = get(format!("{second}/{}?unsigned=false", profile.id)).await.map_err(mojang)?;
     let profile: Profile = match answer.status().as_u16() {
-        200 => answer.json().await.map_err(&mojang)?,
-        429 => return Err("Mojang was asked too often. Try again in some minutes".into()),
-        code => return Err(format!("Mojang answers with {code}")),
+        200 => answer.json().await.map_err(mojang)?,
+        code => return Err(refused(code)),
     };
     let textures = profile.properties.into_iter().find(|p| p.name == "textures");
-    textures.and_then(|p| Some((p.value, p.signature?))).ok_or_else(|| format!("{name} has no skin"))
+    textures
+        .and_then(|p| Some((p.value, p.signature?)))
+        .ok_or_else(|| Trouble::Here(format!("{name} has no skin")))
 }
 
 async fn ask_mineskin(client: &reqwest::Client, url: &str, slim: bool) -> Result<(String, String), String> {
     let mineskin = trouble("mineskin.org");
     let address = service("ATOMICMC_MINESKIN_URL", "https://api.mineskin.org");
-    let mut body = serde_json::json!({ "url": url, "visibility": 1, "name": "" });
-    if slim {
-        body["variant"] = "slim".into();
-    }
+    // It looks at the image itself if nobody says what arms it has.
+    let variant = if slim { "slim" } else { "unknown" };
+    let body = serde_json::json!({ "url": url, "visibility": "unlisted", "variant": variant });
     for last in [false, false, true] {
-        let mut question = client.post(format!("{address}/generate/url")).json(&body);
+        let mut question = client.post(format!("{address}/v2/generate")).json(&body);
         if let Some(key) = std::env::var("ATOMICMC_MINESKIN_KEY").ok().filter(|k| !k.is_empty()) {
             question = question.bearer_auth(key);
         }
@@ -209,16 +313,15 @@ async fn ask_mineskin(client: &reqwest::Client, url: &str, slim: bool) -> Result
         let code = answer.status().as_u16();
         let answer: serde_json::Value = answer.json().await.map_err(&mineskin)?;
         if code == 429 && !last {
-            let wait = answer.pointer("/delayInfo/millis").and_then(serde_json::Value::as_u64).unwrap_or(10_000);
-            tokio::time::sleep(Duration::from_millis(wait.clamp(500, 60_000))).await;
+            let wait = answer.pointer("/rateLimit/next/relative").and_then(serde_json::Value::as_u64);
+            tokio::time::sleep(Duration::from_millis(wait.unwrap_or(10_000).clamp(500, 60_000))).await;
             continue;
         }
         let text = |path: &str| answer.pointer(path).and_then(serde_json::Value::as_str).map(String::from);
-        return match (text("/data/texture/value"), text("/data/texture/signature")) {
+        return match (text("/skin/texture/data/value"), text("/skin/texture/data/signature")) {
             (Some(value), Some(signature)) => Ok((value, signature)),
             _ => {
-                let why =
-                    text("/error").or_else(|| text("/message")).unwrap_or_else(|| format!("it answers with {code}"));
+                let why = text("/errors/0/message").unwrap_or_else(|| format!("it answers with {code}"));
                 Err(format!(
                     "mineskin.org cannot make a skin of this image: {}",
                     why.chars().take(200).collect::<String>()
@@ -251,10 +354,10 @@ mod tests {
     #[test]
     fn a_kept_skin_needs_no_internet() {
         let root = std::env::temp_dir().join(format!("atomic-skins-{}", uuid::Uuid::new_v4()));
-        let skin = Skin { from: "Notch".into(), value: "v".into(), signature: "s".into() };
+        let skin = Skin { from: "Notch".into(), value: "v".into(), signature: "s".into(), at: 0 };
         crate::disk::replace(&file(&root, "Notch", false), &serde_json::to_vec(&skin).unwrap()).unwrap();
-        let (say, hear) = channel();
-        find(&root, "notch", false, false, Box::new(move |found| say.send(found).unwrap()));
+        let (say, hear) = std::sync::mpsc::channel();
+        find(&root, "notch", false, Want::Known, Box::new(move |found| say.send(found).unwrap()));
         assert_eq!(*hear.recv().unwrap().unwrap(), skin);
         std::fs::remove_dir_all(&root).unwrap();
         assert!(known(&root, "NOTCH", false).is_some());

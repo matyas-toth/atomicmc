@@ -24,6 +24,7 @@ These numbers come from the suite at [checkpoint `bd5936c`](https://github.com/m
 ## Features
 
 - **[NPCs](docs/npcs.md) and [holograms](docs/holograms.md).** Built in, and only packets: skins from players or images, heads that follow who is near, actions on a click, text with gradients and animations, pages, items and pictures. [Plugins](docs/sdk/figures.md) can use both.
+- **[Skins](docs/skins.md).** Players have their skins without online mode as well, and change them with `/skin`.
 - **[Worlds](docs/worlds.md).** Any number in an Instance: normal, flat or empty, from a schematic (`.schem`, `.litematic`, `.schematic`, `.nbt`) or an imported vanilla world, each with its own rules, difficulty, time and weather.
 - **Standalone and Network layouts.** Run one server from `server.toml`, or configure multiple isolated Instances behind one listener with `network.toml`. `network reload` applies changes to settings, Services and Instances [while everybody plays](docs/reload.md).
 - **Instance transfers.** Players use `/instance` or `/server` to switch Instances on the same connection. Each Instance has its own worlds, inventory, and saved player positions.

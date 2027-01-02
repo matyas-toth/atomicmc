@@ -666,11 +666,16 @@ async fn serve_connection(mut stream: TcpStream, hv: Arc<Hypervisor>, session: &
                             debug!("{username:?} was refused by a plugin: {}", why.plain());
                             return turn_away(&mut stream, &mut cipher, &crate::plugins::values::text(&why), comp).await;
                         }
+                        // Those who were refused are not worth a question. The others need not wait for the answer yet.
+                        let skin = hv.layout.as_ref().and_then(|layout| crate::wardrobe::look_for(layout, player_uuid, &username, &profile_props));
                         if let Err(why) = wait_for_place(&mut stream, &mut cipher, &mut read_buf, &hv, admission.first).await {
                             if let Some(why) = why {
                                 turn_away(&mut stream, &mut cipher, &why.into(), comp).await;
                             }
                             return;
+                        }
+                        if let Some(skin) = skin {
+                            skin.wait().await;
                         }
                         if hv.layout.is_some() {
                             _managed_session = ManagedSession::claim(&hv, player_uuid, session).await;

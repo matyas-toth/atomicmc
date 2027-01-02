@@ -587,7 +587,8 @@ impl TenantRuntime {
             let own: Vec<u64> = own.map(|o| *o.0).collect();
             own.into_iter().for_each(|id| t.rebuild_own(g, id));
         };
-        skins::find(&home.layout.root, source, slim, anew, Box::new(done));
+        let want = if anew { skins::Want::Anew } else { skins::Want::Known };
+        skins::find(&home.layout.root, source, slim, want, Box::new(done));
     }
 
     /// Show everybody what is near, turn heads, and bring texts up to date.

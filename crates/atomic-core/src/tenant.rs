@@ -205,7 +205,10 @@ pub struct ConnectedPlayer {
     pub prev_gamemode: i8,
     pub flying: bool,
     pub client: crate::vanilla::player_sync::ClientInfo,
+    /// What others see, such as the skin.
     pub properties: ProfileProperties,
+    /// What came with the login, whatever the player wears now.
+    pub profile: ProfileProperties,
     pub sent: crate::vanilla::player_sync::PlayerSent,
     /// Entities the client knows, sorted by id.
     pub tracked: Vec<i32>,
@@ -1120,7 +1123,7 @@ impl TenantRuntime {
         uuid: Uuid,
         username: String,
         client: crate::vanilla::player_sync::ClientInfo,
-        properties: ProfileProperties,
+        profile: ProfileProperties,
         requested_vd: i32,
         max_vd: i32,
         tx: crate::net::PacketTx,
@@ -1128,6 +1131,10 @@ impl TenantRuntime {
         from: Option<String>,
         at: Option<&Arrival>,
     ) -> Result<PlayerJoinPlan, (TransferError, &'static str)> {
+        let properties = match &self.home {
+            Some(home) => crate::wardrobe::worn(&home.layout, uuid, &username, &profile),
+            None => profile.clone(),
+        };
         // Somebody who is still here from another connection leaves first (duplicate_login).
         let old: Vec<i32> = self.inner.lock().players.values().filter(|p| p.uuid == uuid).map(|p| p.entity_id).collect();
         for eid in old {
@@ -1286,6 +1293,7 @@ impl TenantRuntime {
                 flying: gamemode == 3 || gamemode == 1 && flew,
                 client,
                 properties,
+                profile,
                 sent: Default::default(),
                 tracked: Vec::new(),
                 ping: Default::default(),

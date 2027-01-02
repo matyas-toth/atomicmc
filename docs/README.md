@@ -7,6 +7,7 @@
 - [Keeping bots out](antibot.md): the plugin `antibot`, a check for new players, and what it does during an attack
 - [Behind a Velocity proxy](velocity.md): together with Paper servers, or on several machines
 - [The Bridge](thebridge.md): a minigame for two that is ready to play, with a lobby, a queue, arenas and levels.
+- [Skins of players](skins.md): `/skin`, and skins without online mode
 - [Ranks and permissions](permissions.md)
 - [Worlds](worlds.md): more than one in an Instance, from terrain, schematics or vanilla worlds. Also the spawn
 - [Data packs](datapacks.md): functions, and what of a pack is not used yet

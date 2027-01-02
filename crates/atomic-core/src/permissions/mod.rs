@@ -24,6 +24,8 @@ use uuid::Uuid;
 pub const MANAGE: &str = "atomicmc.permissions.manage";
 /// `/instance` and `/server`
 pub const SWITCH: &str = "atomicmc.instance.use";
+/// `/skin`. Everybody has it unless a rule says otherwise.
+pub const SKIN: &str = "atomicmc.skin.use";
 /// `/plugins` with `load`, `unload` and `reload`
 pub const PLUGINS: &str = "atomicmc.plugins.manage";
 /// `/network reload`
@@ -106,6 +108,8 @@ pub enum Source {
     Restriction,
     /// No rule: a plugin or the server says who has it from the start.
     Declared(String),
+    /// No rule: the server gives it to everybody.
+    Open,
     /// No rule, and nobody knows this permission.
     Nothing,
 }
@@ -323,7 +327,7 @@ impl Permissions {
 
     /// Permissions somebody knows about, for completion.
     pub fn known_names(&self) -> Vec<String> {
-        let mut names: Vec<String> = [MANAGE, SWITCH, SKIP_WHITELIST, GAME_MASTER, HEARS_COMMANDS, PLUGINS, NETWORK, WORLDS, SPAWN, NPCS, HOLOGRAMS, CONSOLE_ACTIONS].map(String::from).to_vec();
+        let mut names: Vec<String> = [MANAGE, SWITCH, SKIN, SKIP_WHITELIST, GAME_MASTER, HEARS_COMMANDS, PLUGINS, NETWORK, WORLDS, SPAWN, NPCS, HOLOGRAMS, CONSOLE_ACTIONS].map(String::from).to_vec();
         names.extend(crate::vanilla::brigadier::roots(true).map(of_command));
         names.extend(self.declared.read().keys().cloned());
         names.extend(self.places().map(|p| of_destination(&p.service, &p.instance)));
@@ -392,6 +396,7 @@ impl Permissions {
             let declared = self.declared.read();
             let (allow, source) = match declared.get(permission) {
                 Some((spec, plugin)) => (spec.default == Access::Everyone, Source::Declared(plugin.clone())),
+                None if permission == SKIN => (true, Source::Open),
                 None => (false, Source::Nothing),
             };
             found.push(Found { allow, permission: permission.into(), at: At::Network, source });
