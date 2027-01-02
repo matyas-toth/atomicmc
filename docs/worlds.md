@@ -98,6 +98,8 @@ doDaylightCycle = false
 
 The first World has no such file. Its settings are those in `server.toml` or `instance.toml`.
 
+Its seed is a random one. To choose it, set `seed` under `[gameplay]` there before the server creates the World. Later changes do not count: a World keeps the seed it began with, and `/world info` shows it.
+
 ## Commands
 
 | Command | |
