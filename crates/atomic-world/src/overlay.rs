@@ -184,6 +184,7 @@ pub struct LevelEnv {
     pub fire_far_away: bool,
     pub do_vines_spread: bool,
     pub do_mob_spawning: bool,
+    pub tnt_explodes: bool,
     pub raining: bool,
     pub thundering: bool,
     /// 0 peaceful .. 3 hard
@@ -207,6 +208,7 @@ impl Default for LevelEnv {
             fire_far_away: true,
             do_vines_spread: true,
             do_mob_spawning: true,
+            tnt_explodes: true,
             raining: false,
             thundering: false,
             difficulty: 2,

@@ -1,0 +1,38 @@
+{
+  "category": "gamerules",
+  "checks": {
+    "advancement_false": {
+      "kind": "exact",
+      "value": false
+    },
+    "advancement_true": {
+      "kind": "exact",
+      "value": true
+    },
+    "death_false": {
+      "kind": "exact",
+      "value": false
+    },
+    "death_true": {
+      "kind": "exact",
+      "value": true
+    },
+    "feedback_false": {
+      "kind": "exact",
+      "value": []
+    },
+    "feedback_true": {
+      "kind": "exact",
+      "value": [
+        "commands.time.set(6000)"
+      ]
+    }
+  },
+  "content_sha256": "e198503606b5708732d22423893f3d423e9c987d8d0909b615471e0a6edbdbc6",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-02T16:30:00.880979+00:00",
+  "scenario_id": "gamerules_chat",
+  "scenario_sha256": "83c67db5b2585c2269ad4887a388c6f3d2b40ebace7c114b194ebd2b016f8e6f",
+  "schema_version": 1
+}

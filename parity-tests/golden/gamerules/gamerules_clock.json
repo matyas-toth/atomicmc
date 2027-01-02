@@ -1,0 +1,28 @@
+{
+  "category": "gamerules",
+  "checks": {
+    "rain_stops_false": {
+      "kind": "exact",
+      "value": false
+    },
+    "rain_stops_true": {
+      "kind": "exact",
+      "value": true
+    },
+    "sun_false": {
+      "kind": "exact",
+      "value": false
+    },
+    "sun_true": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "11f6b036f7adb6edd5b93f2ae1634785f71bfffa4e6bc922ed227aff802b8676",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-02T16:30:00.880750+00:00",
+  "scenario_id": "gamerules_clock",
+  "scenario_sha256": "8f9e5a741375f74b74ff6b60048409052f0733dd55b4ed15d55586f4431e7ba4",
+  "schema_version": 1
+}

@@ -1,0 +1,36 @@
+{
+  "category": "gamerules",
+  "checks": {
+    "lava_false": {
+      "kind": "exact",
+      "value": false
+    },
+    "lava_true": {
+      "kind": "exact",
+      "value": true
+    },
+    "powder_snow_false": {
+      "kind": "exact",
+      "value": false
+    },
+    "powder_snow_true": {
+      "kind": "exact",
+      "value": true
+    },
+    "water_false": {
+      "kind": "exact",
+      "value": false
+    },
+    "water_true": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "f1001c6a52f876c394a3c0f905c8413b1df72907b2fe6c19b597112c9da85332",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-02T16:30:00.878000+00:00",
+  "scenario_id": "gamerules_for_real",
+  "scenario_sha256": "db35683046e044d1a454edaf89557f854b5e31a8016ebe5523926f22ec92347d",
+  "schema_version": 1
+}

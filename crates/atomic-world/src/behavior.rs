@@ -842,7 +842,9 @@ pub(crate) fn burn(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, old: u16, ne
     }
     if tnt {
         remove_block(w, cx, pos);
-        cx.out.ignited_tnt.push(pos);
+        if w.env.tnt_explodes {
+            cx.out.ignited_tnt.push(pos);
+        }
     }
 }
 

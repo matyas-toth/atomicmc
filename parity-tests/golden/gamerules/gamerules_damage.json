@@ -1,0 +1,60 @@
+{
+  "category": "gamerules",
+  "checks": {
+    "drown_false": {
+      "kind": "exact",
+      "value": false
+    },
+    "drown_true": {
+      "kind": "exact",
+      "value": true
+    },
+    "ender_pearl_false": {
+      "kind": "exact",
+      "value": false
+    },
+    "ender_pearl_true": {
+      "kind": "exact",
+      "value": true
+    },
+    "fall_false": {
+      "kind": "exact",
+      "value": false
+    },
+    "fall_true": {
+      "kind": "exact",
+      "value": true
+    },
+    "freeze_false": {
+      "kind": "exact",
+      "value": false
+    },
+    "freeze_true": {
+      "kind": "exact",
+      "value": true
+    },
+    "hot_floor_false": {
+      "kind": "exact",
+      "value": false
+    },
+    "hot_floor_true": {
+      "kind": "exact",
+      "value": true
+    },
+    "lava_false": {
+      "kind": "exact",
+      "value": false
+    },
+    "lava_true": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "3624951030acbac92b8a7590ae361f0daf10fe5f2661c923e7931b9c14e9fd45",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-02T16:30:00.877419+00:00",
+  "scenario_id": "gamerules_damage",
+  "scenario_sha256": "29ff0dfa78b2eed24761aef06ece126f04166f1f1c42469f1f6d0e8007b18f81",
+  "schema_version": 1
+}

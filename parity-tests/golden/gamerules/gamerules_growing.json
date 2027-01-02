@@ -1,0 +1,28 @@
+{
+  "category": "gamerules",
+  "checks": {
+    "vines_false": {
+      "kind": "exact",
+      "value": false
+    },
+    "vines_true": {
+      "kind": "exact",
+      "value": true
+    },
+    "wheat_0": {
+      "kind": "exact",
+      "value": true
+    },
+    "wheat_300": {
+      "kind": "exact",
+      "value": false
+    }
+  },
+  "content_sha256": "820cf6c01de5eadbd208564643be9fdc43274f1653ace303f18117534f6520c5",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-02T16:43:05.186993+00:00",
+  "scenario_id": "gamerules_growing",
+  "scenario_sha256": "2df0c229620dc61f00779aaa62d32a23d7ac81dab0ab11dcb4742b174bca9a59",
+  "schema_version": 1
+}

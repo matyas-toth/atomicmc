@@ -1,0 +1,102 @@
+{
+  "category": "gamerules",
+  "checks": {
+    "keepInventory 1": {
+      "kind": "exact",
+      "value": [
+        "parsing.bool.invalid(1)\n...Inventory 1command.context.here"
+      ]
+    },
+    "keepInventory TRUE": {
+      "kind": "exact",
+      "value": [
+        "parsing.bool.invalid(TRUE)\n...Inventory TRUEcommand.context.here"
+      ]
+    },
+    "keepinventory true": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.argument\ngamerule keepinventory truecommand.context.here"
+      ]
+    },
+    "maxEntityCramming -5": {
+      "kind": "exact",
+      "value": [
+        "commands.gamerule.set(maxEntityCramming, -5)"
+      ]
+    },
+    "maxEntityCramming 24": {
+      "kind": "exact",
+      "value": [
+        "commands.gamerule.set(maxEntityCramming, 24)"
+      ]
+    },
+    "minecartMaxSpeed": {
+      "kind": "exact",
+      "value": [
+        "command.unknown.argument\ngamerule minecartMaxSpeedcommand.context.here"
+      ]
+    },
+    "playersSleepingPercentage 100": {
+      "kind": "exact",
+      "value": [
+        "commands.gamerule.set(playersSleepingPercentage, 100)"
+      ]
+    },
+    "playersSleepingPercentage 101": {
+      "kind": "exact",
+      "value": [
+        "commands.gamerule.set(playersSleepingPercentage, 101)"
+      ]
+    },
+    "randomTickSpeed -1": {
+      "kind": "exact",
+      "value": [
+        "commands.gamerule.set(randomTickSpeed, -1)"
+      ]
+    },
+    "randomTickSpeed 0": {
+      "kind": "exact",
+      "value": [
+        "commands.gamerule.set(randomTickSpeed, 0)"
+      ]
+    },
+    "spawnChunkRadius -1": {
+      "kind": "exact",
+      "value": [
+        "argument.integer.low(0, -1)\n...unkRadius -1command.context.here"
+      ]
+    },
+    "spawnChunkRadius 2": {
+      "kind": "exact",
+      "value": [
+        "commands.gamerule.set(spawnChunkRadius, 2)"
+      ]
+    },
+    "spawnChunkRadius 32": {
+      "kind": "exact",
+      "value": [
+        "commands.gamerule.set(spawnChunkRadius, 32)"
+      ]
+    },
+    "spawnChunkRadius 33": {
+      "kind": "exact",
+      "value": [
+        "argument.integer.big(32, 33)\n...unkRadius 33command.context.here"
+      ]
+    },
+    "spawnRadius 1.5": {
+      "kind": "exact",
+      "value": [
+        "parsing.int.invalid(1.5)\n...awnRadius 1.5command.context.here"
+      ]
+    }
+  },
+  "content_sha256": "668a10e18c2c4f80f3b36dfdf586f1dc6cbee8626db9e38fd5af9169648504a1",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-02T16:30:00.876507+00:00",
+  "scenario_id": "gamerules_values",
+  "scenario_sha256": "5d352945a3a3f69887c0fad3f2a16c54b0a73e09e0b9dd83e4ac759d7e49666e",
+  "schema_version": 1
+}

@@ -1648,6 +1648,9 @@ impl TenantRuntime {
                 continue;
             }
             let t = primed_tnts.remove(i);
+            if !g.rules(t.dimension).get_bool(crate::vanilla::gamerules::rule::TNT_EXPLODES) {
+                continue;
+            }
             // PrimedTnt.explode(): center at getY(0.0625)
             let at = (t.x, t.y + 0.0625 * 0.98, t.z);
             let power = g.extras.get(&t.entity_id).and_then(|x| x.get("explosion_power")).and_then(crate::vanilla::nbt::Tag::as_f64);
@@ -1788,7 +1791,7 @@ impl TenantRuntime {
     }
 
     /// Copy game rules, weather and time of day into the per-dimension block engine state.
-    fn refresh_level_env_locked(&self, guard: &mut TenantInner) {
+    pub(crate) fn refresh_level_env_locked(&self, guard: &mut TenantInner) {
         use crate::vanilla::gamerules::rule;
         use atomic_plugin_api::EventKind;
         let asked = |kind| crate::plugins::listens(guard, kind, atomic_plugin_api::Phase::Before);
@@ -1809,6 +1812,7 @@ impl TenantRuntime {
                 fire_far_away: r.get_bool(rule::ALLOW_FIRE_TICKS_AWAY_FROM_PLAYER),
                 do_vines_spread: r.get_bool(rule::DO_VINES_SPREAD),
                 do_mob_spawning: r.get_bool(rule::DO_MOB_SPAWNING),
+                tnt_explodes: r.get_bool(rule::TNT_EXPLODES),
                 raining: guard.raining(dim),
                 thundering: guard.thundering(dim),
                 difficulty: guard.difficulty(dim),
@@ -2827,15 +2831,20 @@ impl TenantRuntime {
         {
             let mut fresh = crate::vanilla::block_entities::bring_running(&mut guard);
             fresh.retain(|(dim, c)| !guard.populated.has(*dim, *c));
-            let spectators_generate = guard.gamerules.get_bool(crate::vanilla::gamerules::rule::SPECTATORS_GENERATE_CHUNKS);
+            // Spectators may have to do with what others have seen, and with what comes from a file.
+            let bound: Vec<i32> = guard
+                .players
+                .values()
+                .filter(|p| p.gamemode == 3 && !guard.rules(p.dimension).get_bool(crate::vanilla::gamerules::rule::SPECTATORS_GENERATE_CHUNKS))
+                .map(|p| p.entity_id)
+                .collect();
             let TenantInner { players, worlds, populated, .. } = &mut *guard;
             for p in players.values_mut() {
                 if p.chunk_sender.pending.is_empty() && p.chunk_sender.waiting.is_empty() {
                     continue;
                 }
                 let Some(w) = worlds.existing_mut(p.dimension) else { continue };
-                // Spectators may have to do with what others have seen, and with what comes from a file.
-                let (dim, all, source) = (p.dimension, p.gamemode != 3 || spectators_generate, w.source.clone());
+                let (dim, all, source) = (p.dimension, !bound.contains(&p.entity_id), w.source.clone());
                 p.chunk_sender.poll_generation(p.center_chunk, p.view_distance, w, |c| all || populated.has(dim, c) || source.in_map(c));
                 let Some(batch) = p.chunk_sender.next_batch(p.center_chunk) else { continue };
                 fresh.extend(batch.iter().filter(|c| !populated.has(p.dimension, **c)).map(|c| (p.dimension, *c)));

@@ -165,11 +165,11 @@ impl TenantRuntime {
                 }
                 let known = place.get(&(r.entity_id, s.entity_id)).and_then(|i| old[*i].take());
                 let idle = !moved.contains(&r.entity_id) && !moved.contains(&s.entity_id);
-                if !on || idle {
+                if on && idle {
                     now.extend(known);
                     continue;
                 }
-                if !visible(s, r, range[&s.entity_id][0].min(range[&r.entity_id][1])) {
+                if !on || !visible(s, r, range[&s.entity_id][0].min(range[&r.entity_id][1])) {
                     if known.is_some() {
                         send(r, UNTRACK, s.uuid, None, None, None);
                     }

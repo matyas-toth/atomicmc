@@ -1,0 +1,88 @@
+{
+  "category": "gamerules",
+  "checks": {
+    "doImmediateRespawn_false": {
+      "kind": "exact",
+      "value": [
+        {
+          "11": 0.0
+        },
+        []
+      ]
+    },
+    "doImmediateRespawn_true": {
+      "kind": "exact",
+      "value": [
+        {
+          "11": 1.0
+        },
+        []
+      ]
+    },
+    "doLimitedCrafting_false": {
+      "kind": "exact",
+      "value": [
+        {
+          "12": 0.0
+        },
+        []
+      ]
+    },
+    "doLimitedCrafting_true": {
+      "kind": "exact",
+      "value": [
+        {
+          "12": 1.0
+        },
+        []
+      ]
+    },
+    "keeps_false": {
+      "kind": "exact",
+      "value": [
+        [
+          "clear.failed.single(OracleA)"
+        ],
+        [
+          "commands.experience.query.levels(OracleA, 0)"
+        ]
+      ]
+    },
+    "keeps_true": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.clear.test.single(5, OracleA)"
+        ],
+        [
+          "commands.experience.query.levels(OracleA, 7)"
+        ]
+      ]
+    },
+    "reducedDebugInfo_false": {
+      "kind": "exact",
+      "value": [
+        {},
+        [
+          23
+        ]
+      ]
+    },
+    "reducedDebugInfo_true": {
+      "kind": "exact",
+      "value": [
+        {},
+        [
+          22
+        ]
+      ]
+    }
+  },
+  "content_sha256": "07efdfb56ac427a1d560ffb3d75746087b9ffbdec39471c1d47462ef756811cd",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-02T16:30:00.882269+00:00",
+  "scenario_id": "gamerules_respawn",
+  "scenario_sha256": "ece8429676e8535c3af1e2a688cd216b0883a0d855d8cdc0575e8493b2ba080e",
+  "schema_version": 1
+}

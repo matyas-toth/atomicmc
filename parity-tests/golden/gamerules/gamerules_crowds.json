@@ -1,0 +1,20 @@
+{
+  "category": "gamerules",
+  "checks": {
+    "0": {
+      "kind": "exact",
+      "value": true
+    },
+    "5": {
+      "kind": "exact",
+      "value": false
+    }
+  },
+  "content_sha256": "71f0a530c449d8e6952135564c1e26d085c3c460f860878fc5ac214dc4154d18",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-02T16:30:00.881357+00:00",
+  "scenario_id": "gamerules_crowds",
+  "scenario_sha256": "b7d13ef96abea69f71c68f1c64b7571b61ef95a73138a4a0b8dc51ab7d82a1be",
+  "schema_version": 1
+}
