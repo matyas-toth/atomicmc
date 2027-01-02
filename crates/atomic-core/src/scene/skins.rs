@@ -148,8 +148,7 @@ impl Finder {
         };
         match asked {
             Ok((value, signature)) => {
-                let skin =
-                    Arc::new(Skin { from: job.source.clone(), value, signature, at: crate::panel::now_epoch() });
+                let skin = Arc::new(Skin { from: job.source.clone(), value, signature, at: crate::panel::now_epoch() });
                 if let Err(why) = write(&job.file, &skin) {
                     tracing::error!("Could not keep a skin in {}: {why}", job.file.display());
                 }
@@ -293,9 +292,7 @@ async fn ask_mojang(client: &reqwest::Client, name: &str) -> Result<(String, Str
         code => return Err(refused(code)),
     };
     let textures = profile.properties.into_iter().find(|p| p.name == "textures");
-    textures
-        .and_then(|p| Some((p.value, p.signature?)))
-        .ok_or_else(|| Trouble::Here(format!("{name} has no skin")))
+    textures.and_then(|p| Some((p.value, p.signature?))).ok_or_else(|| Trouble::Here(format!("{name} has no skin")))
 }
 
 async fn ask_mineskin(client: &reqwest::Client, url: &str, slim: bool) -> Result<(String, String), String> {
