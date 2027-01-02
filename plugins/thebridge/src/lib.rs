@@ -93,12 +93,16 @@ fn commands(app: &mut App, here: &Rc<Here>) {
         let own = h.clone();
         g.command("leave").about("Out of the queue, or back to the lobby").run(move |cx, ()| leave(&own, &cx.player));
         let own = h.clone();
-        g.command("stats").about("How somebody is doing").arg(arg::known_player("player").optional()).run(move |cx, (who,)| {
+        g.command("stats").about("How somebody is doing").console().arg(arg::known_player("player").optional()).run(move |cx, (who,)| {
+            if who.is_none() && cx.player.is_console() {
+                return fail("Say who: bridge stats <player>");
+            }
             let who = who.unwrap_or(cx.player.clone());
             lobby::statistics(&own, &who).into_iter().for_each(|line| cx.reply(line));
+            Ok(())
         });
         let own = h.clone();
-        g.command("top").about("The best players").run(move |cx, ()| {
+        g.command("top").about("The best players").console().run(move |cx, ()| {
             let best = profile::best();
             cx.reply(Text::new("The best players of The Bridge").yellow().bold());
             for (i, p) in best.exp.iter().enumerate() {

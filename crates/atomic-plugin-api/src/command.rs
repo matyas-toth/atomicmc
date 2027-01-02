@@ -24,6 +24,10 @@ pub struct CommandSpec {
     /// its arguments. Counts for the subcommands as well. Since 1.8.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub secret: bool,
+    /// The console may run it, too. Then the player is [`PlayerId::CONSOLE`](crate::PlayerId::CONSOLE). Counts for the
+    /// subcommands as well. Since 1.12.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub console: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

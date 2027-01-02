@@ -258,7 +258,7 @@ fn setup(app: &mut App) -> Result<()> {
         move || r.borrow_mut().second(server::now_ms())
     });
 
-    app.command("tps").about("Ticks per second; 20 is full speed").permission("profiler.tps").run({
+    app.command("tps").about("Ticks per second; 20 is full speed").permission("profiler.tps").console().run({
         let r = recorder.clone();
         move |cx, ()| {
             let r = r.borrow();
@@ -269,7 +269,7 @@ fn setup(app: &mut App) -> Result<()> {
             );
         }
     });
-    app.command("mspt").about("Milliseconds per tick; 50 is the limit").permission("profiler.tps").run({
+    app.command("mspt").about("Milliseconds per tick; 50 is the limit").permission("profiler.tps").console().run({
         let r = recorder.clone();
         move |cx, ()| {
             let r = r.borrow();
@@ -277,7 +277,8 @@ fn setup(app: &mut App) -> Result<()> {
             cx.reply(joined(
                 [5, 10, 60].map(|seconds| {
                     let all: Vec<f64> = r.latest(seconds).map(|t| t.total).collect();
-                    let average = all.iter().sum::<f64>() / all.len().max(1) as f64;
+                    // The sum of nothing is -0.
+                    let average = all.iter().sum::<f64>().abs() / all.len().max(1) as f64;
                     let (min, max) = (all.iter().copied().reduce(f64::min), all.iter().copied().reduce(f64::max));
                     joined([average, min.unwrap_or(0.0), max.unwrap_or(0.0)].map(ms), "/")
                 }),
@@ -288,6 +289,7 @@ fn setup(app: &mut App) -> Result<()> {
     app.command("profiler")
         .about("What the time of the server goes into")
         .permission("profiler.use")
+        .console()
         .arg(arg::integer("seconds").min(1).max(300).optional())
         .run_async({
             let recorder = recorder.clone();

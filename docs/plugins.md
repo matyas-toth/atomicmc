@@ -74,6 +74,19 @@ In the game, `load` and `unload` are about the Instance you are in. For another 
 
 `plugins` lists what is installed. `/plugins` in the game shows how the plugins of that Instance are doing.
 
+### Commands of plugins in the console
+
+Type them without the slash. In a Network, say in which Instance:
+
+```text
+antibot status --instance lobby/main
+eco give Alice 100 --instance survival/main
+```
+
+The console has all permissions. An Instance that is asleep wakes up for the command and stays awake for at least ten seconds. Answers that take longer than the command itself are in the log, with the name of the plugin in front.
+
+Of the plugins below, these commands work there: `/antibot`, `/auth`, `/balance` with a player, `/eco`, `/bridge stats` with a player, `/bridge top`, `/tps`, `/mspt`, `/profiler`, `/usagebar` and `/tpsbar` with a player, and `/pregen`. The others need somebody in the game, such as `/shop`, `/pay` and everything of `worldedit`. A plugin [chooses itself](sdk/reference.md#commands-in-the-console) which ones it offers, so those built for an older server have to be updated for it.
+
 ## The reference plugins
 
 Their source is in [`plugins/`](../plugins). Most of them come with the [example Network](example-network.md) in every release, and `thebridge` with [The Bridge](thebridge.md). [Build](../plugins/README.md#build-and-test) `antibot`, `anticheat`, `pregen`, `profiler`, `tpsbar` and `worldedit` yourself.
@@ -247,10 +260,10 @@ This makes everything up to 2000 blocks from the middle of the world you are in.
 | `rest_at_players` | `0` | Rest while so many players are in the Instance. 0 never rests. |
 
 - The server uses all processors but one for it, at a low priority, and begins no new chunks while players wait for theirs. Expect 20 to 27 chunks a second for each processor: a radius of 2000 blocks has 63,001 chunks, which take 10 to 14 minutes with four of them, and 350 MB.
-- It goes on when everybody leaves, and the Instance stays awake until it is done. **After a restart it goes on once the Instance wakes up, which is when the first player joins.**
+- It goes on when everybody leaves, and the Instance stays awake until it is done. **After a restart it goes on once the Instance wakes up, which is when the first player joins or you type `pregen progress` into the console.**
 - The terrain is in `state/pregenerated`, apart from the cache in `state/chunks`. It has no limit and survives updates of the server, so what was generated stays the way it was even when the generator changes. Where it meets land that a server with a newer generator made, a tree or a vein of ore may be cut off. It stops when less than 1 GiB is free on the disk.
 - Worlds with the same seed share it, and it stays when one of them is deleted. With the server stopped, you can delete the folder: the server then generates the terrain anew when somebody gets there. If the generator changed in the meantime, that may not fit what players built.
-- Commands of plugins only work in the game, not in the console. The log tells the progress.
+- From the console, `pregen` begins with the overworld of the first World instead of where you are. The log tells the progress.
 
 Permission: `pregen.use`. The rank `admin` has it.
 

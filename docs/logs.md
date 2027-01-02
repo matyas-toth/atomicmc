@@ -26,6 +26,8 @@ The combined log has the lines of all Instances, so that you can follow a player
 
 What you have typed so far stays below the log, also while new lines arrive. The arrows up and down bring back earlier commands until the server stops, and left, right, Home and End move within the line. Ctrl+U, Ctrl+K and Ctrl+W delete what is before the cursor, after it, or the word before it.
 
+[Commands of plugins](plugins.md#commands-of-plugins-in-the-console) work here, too.
+
 When input or output is not a terminal, for example in a pipe, the console reads plain lines and shows no `> `.
 
 ## How much stays
