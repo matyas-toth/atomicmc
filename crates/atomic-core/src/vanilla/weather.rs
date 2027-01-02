@@ -63,6 +63,14 @@ fn effective_difficulty(g: &TenantInner, dim: Dimension) -> f32 {
     d as f32 * (0.75 + grown + if d == 1 { moon * 0.5 } else { moon })
 }
 
+/// `ChunkMap.isChunkNearPlayer`: whether the middle of a chunk is near enough to somebody at `x`, `z` for lightning.
+fn lightning_reaches(view_distance: i32, x: f64, z: f64, c: ChunkPos) -> bool {
+    // Paper's mob-spawn-range, which is 8 chunks unless somebody changes it.
+    let range = (view_distance.min(8) * 16) as f64;
+    let (dx, dz) = ((c.x * 16 + 8) as f64 - x, (c.z * 16 + 8) as f64 - z);
+    dx * dx + dz * dz < range * range
+}
+
 impl Weather {
     pub fn raining(&self) -> bool {
         self.rain_level > 0.2
@@ -154,13 +162,19 @@ impl TenantRuntime {
             chunks.sort_unstable_by_key(|c| (c.x, c.z));
             chunks.dedup();
         }
-        // Lightning only strikes near players.
+        // Lightning only strikes near players who are not spectators.
         let seen = chunks.len();
+        let view_distance = g.view_distance(dim);
+        let near = |g: &TenantInner, c: ChunkPos| {
+            g.players
+                .values()
+                .any(|p| p.dimension == dim && p.gamemode != 3 && lightning_reaches(view_distance, p.x, p.z, c))
+        };
         let alone = |c: &ChunkPos| !g.players.values().any(|p| p.dimension == dim && p.loaded_chunks.contains(c));
         chunks.extend(g.world_for(dim).into_iter().flat_map(|w| w.running.iter()).filter(|r| *r.1).map(|r| *r.0).filter(alone));
         for (i, c) in chunks.into_iter().enumerate() {
             let ready = g.world_for_mut(dim).is_ready(c);
-            if i < seen && g.thundering(dim) && g.world_for_mut(dim).rand_int(100_000) == 0 {
+            if i < seen && g.thundering(dim) && g.world_for_mut(dim).rand_int(100_000) == 0 && near(g, c) {
                 self.strike_somewhere(g, dim, c, interner);
             }
             // One in 48 tries: how many miss before the next one that does not.
@@ -532,5 +546,23 @@ impl TenantRuntime {
         let lasts = |s: &ItemStack| atomic_protocol::items::item_name(s.item_id).starts_with("netherite") || atomic_protocol::items::item_name(s.item_id) == "ancient_debris";
         g.dropped_items.retain(|i| i.entity_id != id || lasts(&i.item));
         g.xp_orbs.retain(|i| i.entity_id != id);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lightning_strikes_where_it_does_on_paper() {
+        let chunks = |view_distance: i32, x: f64, z: f64| {
+            let all = (-12..=12).flat_map(|cx| (-12..=12).map(move |cz| ChunkPos::new(cx, cz)));
+            all.filter(|c| lightning_reaches(view_distance, x, z, *c)).count()
+        };
+        // As many as `collectSpawningChunks` of Paper 1.21.8 finds around a player there.
+        assert_eq!(chunks(4, 4.5, 9.5), 50);
+        assert_eq!(chunks(10, 10.5, 5.5), 199);
+        // It reaches no further when people see more.
+        assert_eq!(chunks(32, 10.5, 5.5), 199);
     }
 }
