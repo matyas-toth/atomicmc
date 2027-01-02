@@ -27,6 +27,8 @@ fn it_tells_where_the_time_goes() {
     alice.expect("Server tick times");
 
     alice.command("profiler");
+    // When counting the entities takes long, it goes on in the next ticks.
+    server.tick(80);
     let lines: Vec<String> = alice.messages().into_iter().map(|m| m.text).collect();
     let has = |text: &str| assert!(lines.iter().any(|l| l.contains(text)), "no {text} in {lines:#?}");
     has("Profile of the last 5 s");
