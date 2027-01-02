@@ -24,13 +24,13 @@ When a new version comes out, its row links to the reference at the tag of the l
 
 ## 1.14
 
-Plugins can protect a place from mobs, and what stands and hangs there from everybody. Plugins built with an older version work as before.
+Plugins can protect a place from mobs, and what stands and hangs there from everybody, and they find safe places to send players to. Plugins built with an older version work as before.
 
 - **New:** the event `EntityDamage`, before something other than a player gets hurt: a mob, an armor stand, a boat, an item frame. `EntityAttack` only knows about hits with the hand, and this one also about arrows and explosions.
 - **New:** the event `EntityChangeBlock`, before an enderman takes a block, a zombie breaks a door or somebody tramples farmland.
-- **New:** the event `MobSpawn`, before a mob appears by itself or out of a spawner, and `SpawnCause`.
-
-The plugin [regions](../plugins.md#regions) uses all three.
+- **New:** the event `MobSpawn`, before a mob appears by itself or out of a spawner, and `SpawnCause`. The plugin [regions](../plugins.md#regions) uses all three events.
+- **New:** `server::spawn_place()` is where those come in who join an Instance for the first time. Unlike `server::spawn_point()`, it follows `/setspawn`, also into another World, and says which way they look.
+- **New:** `server::landing(place)` finds where somebody can stand who goes to a place, so that nobody falls or ends up in lava or inside blocks. The plugin [essentials](../plugins.md#essentials) uses both.
 
 A `match` on `EventKind` or `Event` of `atomic_sdk::api` without `_` needs lines for the new events when you build a plugin anew.
 

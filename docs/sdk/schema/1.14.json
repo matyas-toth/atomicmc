@@ -5391,6 +5391,36 @@
         ]
       },
       {
+        "description": "Where those come in who join this Instance for the first time: the place of `/setspawn`, otherwise the spawn of the\nfirst World → [`Position`]. Since 1.14.",
+        "type": "object",
+        "properties": {
+          "op": {
+            "type": "string",
+            "const": "spawn_place"
+          }
+        },
+        "required": [
+          "op"
+        ]
+      },
+      {
+        "description": "Where somebody can stand who goes to this place: there, on the ground below it, or nearby → [`Position`] or null.\nSince 1.14.",
+        "type": "object",
+        "properties": {
+          "op": {
+            "type": "string",
+            "const": "landing"
+          },
+          "to": {
+            "$ref": "#/$defs/Position"
+          }
+        },
+        "required": [
+          "op",
+          "to"
+        ]
+      },
+      {
         "description": "Everybody in this Instance → list of [`Player`](crate::Player).",
         "type": "object",
         "properties": {
@@ -7344,6 +7374,59 @@
           "debug"
         ]
       },
+      "Position": {
+        "type": "object",
+        "properties": {
+          "world": {
+            "description": "Not written for the first World. Since 1.1.",
+            "$ref": "#/$defs/World"
+          },
+          "dimension": {
+            "$ref": "#/$defs/Dimension",
+            "default": "overworld"
+          },
+          "x": {
+            "type": "number",
+            "format": "double"
+          },
+          "y": {
+            "type": "number",
+            "format": "double"
+          },
+          "z": {
+            "type": "number",
+            "format": "double"
+          },
+          "yaw": {
+            "type": "number",
+            "format": "float",
+            "default": 0.0
+          },
+          "pitch": {
+            "type": "number",
+            "format": "float",
+            "default": 0.0
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "z"
+        ]
+      },
+      "World": {
+        "description": "A World of an Instance by its name, such as `farms`. The first one, `survival`, is always there. Since 1.1.",
+        "type": "string",
+        "pattern": "^[a-z0-9_-]{1,32}$"
+      },
+      "Dimension": {
+        "type": "string",
+        "enum": [
+          "overworld",
+          "the_nether",
+          "the_end"
+        ]
+      },
       "PlayerId": {
         "description": "Stays the same across transfers, reconnects and renames.",
         "type": "string",
@@ -7537,59 +7620,6 @@
               "value"
             ]
           }
-        ]
-      },
-      "Position": {
-        "type": "object",
-        "properties": {
-          "world": {
-            "description": "Not written for the first World. Since 1.1.",
-            "$ref": "#/$defs/World"
-          },
-          "dimension": {
-            "$ref": "#/$defs/Dimension",
-            "default": "overworld"
-          },
-          "x": {
-            "type": "number",
-            "format": "double"
-          },
-          "y": {
-            "type": "number",
-            "format": "double"
-          },
-          "z": {
-            "type": "number",
-            "format": "double"
-          },
-          "yaw": {
-            "type": "number",
-            "format": "float",
-            "default": 0.0
-          },
-          "pitch": {
-            "type": "number",
-            "format": "float",
-            "default": 0.0
-          }
-        },
-        "required": [
-          "x",
-          "y",
-          "z"
-        ]
-      },
-      "World": {
-        "description": "A World of an Instance by its name, such as `farms`. The first one, `survival`, is always there. Since 1.1.",
-        "type": "string",
-        "pattern": "^[a-z0-9_-]{1,32}$"
-      },
-      "Dimension": {
-        "type": "string",
-        "enum": [
-          "overworld",
-          "the_nether",
-          "the_end"
         ]
       },
       "GameMode": {

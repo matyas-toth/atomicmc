@@ -12,6 +12,7 @@ Small, complete plugins that only use the public [SDK](../docs/sdk/README.md). R
 | [scoreboard](scoreboard/src/lib.rs) | Background jobs, the sidebar, a configuration for each Instance |
 | [auth](auth/src/lib.rs) | `/register` and `/login` for servers with `online_mode = false`: a place where nobody can do anything, passwords hashed in a job, and who is logged in in memory |
 | [thebridge](thebridge/src/lib.rs) | A minigame in one plugin of the Network: a queue in memory, arenas out of Templates, zones, deaths that are none, levels and leaderboards |
+| [essentials](essentials/src/lib.rs) | Homes, teleport requests, `/back` and warps: a countdown that moving ends, safe places, and questions to players in other Instances |
 | [profiler](profiler/src/lib.rs) | Timings and usage of the server, a command that goes on over several ticks, boss bars |
 | [tpsbar](tpsbar/src/lib.rs) | A boss bar through vanilla commands, remembering what a player chose |
 | [antibot](antibot/src/lib.rs) | Deciding who may come onto the server at the login, a place to check people, a menu that is hard to read for programs |
@@ -43,6 +44,6 @@ ATOMIC_SERVER=../target/release/atomic-server cargo test
 - `tests/tests/thebridge.rs` plays whole matches of The Bridge, from the lobby and back.
 - `tests/tests/permissions.rs` checks ranks and permissions the way players meet them.
 - `tests/tests/sdk.rs` tries every part of the SDK with the plugin in `tests/probe`.
-- `tests/tests/profiler.rs`, `tests/tests/tpsbar.rs`, `tests/tests/pregen.rs`, `tests/tests/regions.rs` and `tests/tests/worldedit.rs` try these five plugins.
+- `tests/tests/essentials.rs`, `tests/tests/profiler.rs`, `tests/tests/tpsbar.rs`, `tests/tests/pregen.rs`, `tests/tests/regions.rs` and `tests/tests/worldedit.rs` try these six plugins.
 - `tests/tests/worldedit_speed.rs` measures large edits. It is ignored unless asked for: `cargo test --release -p reference-tests --test worldedit_speed -- --ignored --nocapture`, with `ATOMIC_SERVER` naming a release build.
 - `tests/tests/docs.rs` compiles every example of the documentation, and looks whether the reference has everything.

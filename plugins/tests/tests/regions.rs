@@ -459,3 +459,34 @@ fn feet_do_not_trample() {
     flag(&server, "base", "build", "allow");
     assert!(fall());
 }
+
+#[test]
+fn essentials_respects_borders() {
+    let server = TestServer::new()
+        .instance(HERE)
+        .plugin(plugin("regions"))
+        .plugin(plugin("essentials").config(json!({ "countdown": 0, "cooldown": 0 })).on(HERE))
+        .start();
+    let alice = with_region(&server);
+    server.run(HERE, "gamemode survival Alice");
+    go(&server, "Alice", 5, 5);
+    alice.command("sethome");
+    alice.expect("Your home home is here now");
+    go(&server, "Alice", -5, 5);
+
+    // Who does not belong to a region still comes in, as long as it is open.
+    alice.command("home");
+    server.tick(3);
+    assert!(alice.state().position.x > 0.0, "{:#?}", alice.messages());
+    go(&server, "Alice", -5, 5);
+
+    flag(&server, "base", "entry", "deny");
+    alice.command("home");
+    server.tick(3);
+    assert!(alice.state().position.x < 0.0, "{:#?}", alice.messages());
+
+    run(&server, "region addmember base Alice", "Alice");
+    alice.command("home");
+    server.tick(3);
+    assert!(alice.state().position.x > 0.0, "{:#?}", alice.messages());
+}
