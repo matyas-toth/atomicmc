@@ -137,6 +137,8 @@ pub struct Structure {
     /// Shown in the list of servers instead of the message of an Instance.
     pub motd: Option<String>,
     pub joins: crate::joins::Limits,
+    /// The resource pack, if there is one.
+    pub pack: Option<Arc<crate::packs::Pack>>,
     pub skins: crate::wardrobe::Settings,
     pub services: BTreeMap<String, Service>,
 }

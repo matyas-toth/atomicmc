@@ -35,6 +35,7 @@ pub mod config_sb {
     pub const CUSTOM_PAYLOAD: i32 = 0x02;
     pub const FINISH_CONFIGURATION: i32 = 0x03;
     pub const KEEP_ALIVE: i32 = 0x04;
+    pub const RESOURCE_PACK: i32 = 0x06;
     pub const SELECT_KNOWN_PACKS: i32 = 0x07;
 }
 
@@ -46,6 +47,7 @@ pub mod config_cb {
     pub const KEEP_ALIVE: i32 = 0x04;
     pub const RESET_CHAT: i32 = 0x06;
     pub const REGISTRY_DATA: i32 = 0x07;
+    pub const RESOURCE_PACK_PUSH: i32 = 0x09;
     pub const UPDATE_ENABLED_FEATURES: i32 = 0x0C;
     pub const UPDATE_TAGS: i32 = 0x0D;
     pub const SELECT_KNOWN_PACKS: i32 = 0x0E;
@@ -91,6 +93,8 @@ pub mod play_sb {
     pub const PLAYER_INPUT: i32 = 0x2A;
     pub const PLAYER_LOADED: i32 = 0x2B;
     pub const RENAME_ITEM: i32 = 0x2F;
+    pub const RESOURCE_PACK: i32 = 0x30;
+    pub const CUSTOM_CLICK_ACTION: i32 = 0x41;
     pub const SELECT_TRADE: i32 = 0x32;
     pub const SET_BEACON: i32 = 0x33;
     pub const SET_CARRIED_ITEM: i32 = 0x34;
@@ -172,6 +176,7 @@ pub mod play_cb {
     pub const PLAYER_POSITION: i32 = 0x41;
     pub const REMOVE_ENTITIES: i32 = 0x46;
     pub const REMOVE_MOB_EFFECT: i32 = 0x47;
+    pub const RESOURCE_PACK_PUSH: i32 = 0x4A;
     pub const RESPAWN: i32 = 0x4B;
     pub const ROTATE_HEAD: i32 = 0x4C;
     pub const SECTION_BLOCKS_UPDATE: i32 = 0x4D;

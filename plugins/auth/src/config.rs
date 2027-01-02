@@ -2,6 +2,7 @@
 
 use atomic_sdk::fail;
 use atomic_sdk::prelude::*;
+use std::collections::BTreeMap;
 
 #[derive(Clone, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -20,6 +21,10 @@ pub struct Config {
     pub register: bool,
     /// Where the sun stands in the World people wait in, from 0 to 23999. 18000 is midnight.
     pub time: Option<u32>,
+    /// Ask for the password in a window of the game. The commands work all the same.
+    pub window: bool,
+    /// What players get to read instead of the English texts, see [`words`](crate::words).
+    pub texts: BTreeMap<String, String>,
 }
 
 impl Default for Config {
@@ -33,6 +38,8 @@ impl Default for Config {
             max_length: 64,
             register: true,
             time: None,
+            window: false,
+            texts: BTreeMap::new(),
         }
     }
 }

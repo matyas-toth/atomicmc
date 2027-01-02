@@ -10,6 +10,8 @@ mod edit;
 mod event;
 mod figure;
 mod host;
+mod rig;
+mod screen;
 mod types;
 
 pub use command::*;
@@ -17,6 +19,8 @@ pub use edit::*;
 pub use event::*;
 pub use figure::*;
 pub use host::*;
+pub use rig::*;
+pub use screen::*;
 pub use types::*;
 
 use serde::{Deserialize, Serialize};
@@ -27,7 +31,7 @@ pub const ABI: i32 = 1;
 
 /// Version of the plugin interface, as `docs/sdk/changelog.md` describes it. The first number is [`ABI`]; the second
 /// goes up when something is added after a release. `docs/sdk/schema` keeps the schema of each version.
-pub const VERSION: &str = "1.12";
+pub const VERSION: &str = "1.13";
 
 /// What the server asks of a plugin.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -68,6 +72,12 @@ pub enum Call {
     FigureGone { figure: u64 },
     /// Somebody went into a zone this plugin watches, or out of it, after [`Request::WatchZone`]. Since 1.8.
     ZoneCrossed { zone: u64, player: Player, inside: bool },
+    /// Somebody pressed a button of a dialog of this plugin. `values` has an answer for each question, by its name: text,
+    /// true or false, or a number. Since 1.13.
+    DialogAnswer { dialog: u64, player: Player, button: u32, values: BTreeMap<String, serde_json::Value> },
+    /// Nobody can answer a dialog of this plugin any more: the player left the Instance, or has something else open.
+    /// Clients do not tell when somebody closes one with Escape. Since 1.13.
+    DialogGone { dialog: u64 },
     /// The Instance falls asleep, the server stops, or a new version of the plugin takes over.
     Stop,
 }

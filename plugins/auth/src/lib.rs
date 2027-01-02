@@ -12,6 +12,7 @@ mod account;
 mod config;
 mod gate;
 mod inside;
+mod words;
 
 use account::Vault;
 use atomic_sdk::fail;
@@ -30,6 +31,7 @@ pub const ADMIN: &str = "auth.admin";
 fn setup(app: &mut App) -> Result<()> {
     let config: Config = app.config()?;
     config.check()?;
+    words::learn(&config.texts)?;
     if app.scope() != Scope::Network {
         return fail("Nobody may get around the login, so this plugin has to be enabled in network.toml");
     }

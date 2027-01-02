@@ -54,6 +54,20 @@ It has to be in `network.toml`, because it also looks after all other Instances.
 | `min_length`, `max_length` | `6`, `64` | How long a password may be |
 | `register` | `true` | With `false`, only those who have an account can join |
 | `time` | | Where the sun stands meanwhile, from 0 to 23999 |
+| `window` | `false` | Ask for the password in a window of the game, with fields to type into. Who closes it still has the commands |
+| `texts` | | Other texts than the English ones, see below |
+
+### In your language
+
+`[plugin.auth.config.texts]` has another text for an English one. What is not there stays English, and a text that does not exist is a mistake the server tells you about. `{}` stands for a name or a number, and has to be there as often as in the English text.
+
+```toml
+[plugin.auth.config.texts]
+"Welcome back, {}!" = "Szia újra, {}!"
+"/login <password>" = "/login <jelszó>"
+```
+
+All of them are in [`words.rs`](../plugins/auth/src/words.rs).
 
 **Turn off the log in the Service `auth`**, as the example does: `log_commands = false` and `log_chat = false` in its `instance.toml`. What stands behind `/login` and the others never gets into the log. But somebody will type `/logn secret` one day, and the server cannot know what that was.
 

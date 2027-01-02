@@ -24,16 +24,33 @@ struct Entry<'a> {
     remove: Vec<Cow<'a, str>>,
 }
 
+/// How much may be added to a file before it is looked at whether most of it is of no use any more.
+const TIDY: usize = 32 << 20;
+
 #[derive(Default)]
 struct Values {
     all: BTreeMap<String, (Value, u64)>,
     /// Version of the last change.
     version: u64,
+    /// Bytes in the file, and how many of them there were when it was written anew.
+    size: usize,
+    fresh: usize,
 }
 
 pub struct Storage {
     file: Option<(PathBuf, Arc<Disk>)>,
     values: Mutex<Values>,
+}
+
+/// A line for every value.
+fn whole_file(all: &BTreeMap<String, (Value, u64)>) -> String {
+    let mut out = String::new();
+    for (key, (value, _)) in all {
+        let entry = Entry { set: [(Cow::from(key), Cow::Borrowed(value))].into(), remove: Vec::new() };
+        out += &serde_json::to_string(&entry).expect("plain data");
+        out.push('\n');
+    }
+    out
 }
 
 impl Storage {
@@ -58,14 +75,11 @@ impl Storage {
         if whole.len() < text.len() {
             tracing::warn!("{}: dropped an unfinished change at the end", path.display());
         }
-        let mut fresh = String::new();
-        for (key, (value, _)) in &values.all {
-            let entry = Entry { set: [(Cow::from(key), Cow::Borrowed(value))].into(), remove: Vec::new() };
-            fresh += &serde_json::to_string(&entry).expect("plain data");
-            fresh.push('\n');
-        }
+        let fresh = whole_file(&values.all);
+        (values.size, values.fresh) = (text.len(), fresh.len());
         if whole.len() < text.len() || text.len() > 2 * fresh.len() + 4096 {
             replace(path, fresh.as_bytes()).map_err(|e| format!("{}: {e}", path.display()))?;
+            values.size = fresh.len();
         }
         Ok(Self { file: Some((path.into(), disk)), values: Mutex::new(values) })
     }
@@ -128,7 +142,14 @@ impl Storage {
         }
         // While the lock is held, so that the file has the changes in the same order.
         if let (Some((path, disk)), Some(line)) = (&self.file, line) {
+            values.size += line.len();
             disk.append(path, line);
+            // Most of it is of no use any more, which only a server that runs for weeks gets to see.
+            if values.size > TIDY + 4 * values.fresh {
+                let fresh = whole_file(&values.all);
+                (values.size, values.fresh) = (fresh.len(), fresh.len());
+                disk.replace(path, fresh.into_bytes());
+            }
         }
         Ok(())
     }
