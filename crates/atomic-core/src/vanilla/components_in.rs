@@ -1,15 +1,23 @@
 //! Item components as clients send them (creative inventory): the way back of `components`.
 
 use super::components::{ANIMATIONS, DYES, FISH, SHAPES, SLOTS, SLOT_GROUPS};
-use super::nbt::{read_payload, Compound, Tag};
+use super::nbt::{read_payload_in, Compound, Tag, MAX_DEPTH};
 use atomic_protocol::items::ItemStack;
 use atomic_protocol::shared::registry_names;
 use atomic_protocol::types::PacketReader;
 
 type Got = Option<Tag>;
 
+/// How many of the [`MAX_DEPTH`] levels a stack takes up. That is more than its NBT has, as it is more work to read; some 20 can
+/// stand in one another, and bundles hold no more than 16.
+const ITEM_LEVELS: usize = 24;
+/// The same for what is left of a stack, and for components in a predicate: there is no use in more than one or two.
+const RARE_LEVELS: usize = 96;
+
 struct In<'a, 'b> {
     r: &'a mut PacketReader<'b>,
+    /// Levels taken up by what stands around what is read next.
+    outer: usize,
 }
 
 fn full(s: &str) -> Tag {
@@ -54,7 +62,18 @@ impl In<'_, '_> {
 
     fn nbt(&mut self) -> Got {
         let kind = self.r.read_u8().ok()?;
-        read_payload(kind, self.r)
+        read_payload_in(kind, self.r, self.outer)
+    }
+
+    /// Reads with `f` what stands `levels` further in, unless that is too deep.
+    fn nested<T>(&mut self, levels: usize, f: impl FnOnce(&mut Self) -> Option<T>) -> Option<T> {
+        if self.outer + levels > MAX_DEPTH {
+            return None;
+        }
+        self.outer += levels;
+        let v = f(self);
+        self.outer -= levels;
+        v
     }
 
     /// Nothing or something; the outer option is whether it could be read.
@@ -119,7 +138,7 @@ impl In<'_, '_> {
     }
 
     fn stack(&mut self) -> Got {
-        read(self.r, false).map(|s| if s.is_empty() { Tag::Compound(Compound::new()) } else { Tag::Compound(super::entity_nbt::item_nbt(&s)) })
+        read(self.r, false, self.outer).map(|s| if s.is_empty() { Tag::Compound(Compound::new()) } else { Tag::Compound(super::entity_nbt::item_nbt(&s)) })
     }
 
     fn details(&mut self) -> Option<Compound> {
@@ -132,7 +151,7 @@ impl In<'_, '_> {
         ]) else {
             return None;
         };
-        if let Some(h) = self.opt(|r| r.details().map(Tag::Compound))? {
+        if let Some(h) = self.opt(|r| r.nested(1, Self::details).map(Tag::Compound))? {
             c.put("hidden_effect", h);
         }
         Some(c)
@@ -195,7 +214,7 @@ impl In<'_, '_> {
         let mut exact = Compound::new();
         for _ in 0..self.n()?.clamp(0, 256) {
             let k = *atomic_data::DATA_COMPONENTS.get(self.n()? as usize)?;
-            let v = self.value(k)?;
+            let v = self.nested(RARE_LEVELS, |r| r.value(k))?;
             exact.put(format!("minecraft:{k}"), v);
         }
         // Predicates of components are not read.
@@ -267,7 +286,7 @@ impl In<'_, '_> {
                 ("has_consume_particles", Some(self.bool()?)),
                 ("on_consume_effects", Some(self.many(Self::consume_effect)?)),
             ]),
-            "use_remainder" => self.stack()?,
+            "use_remainder" => self.nested(RARE_LEVELS - ITEM_LEVELS, Self::stack)?,
             "use_cooldown" => fields([("seconds", Some(self.float()?)), ("cooldown_group", self.opt(Self::string)?)]),
             "damage_resistant" => fields([("types", Some(Tag::String(format!("#{}", self.string()?.as_str()?))))]),
             "tool" => fields([
@@ -432,22 +451,27 @@ impl In<'_, '_> {
 }
 
 /// `ItemStack.OPTIONAL_STREAM_CODEC`, or its untrusted form with the length before each value.
-fn read(r: &mut PacketReader, delimited: bool) -> Option<ItemStack> {
+/// `outer` is how many levels what it stands in takes up.
+fn read(r: &mut PacketReader, delimited: bool, outer: usize) -> Option<ItemStack> {
     let count = r.read_varint().ok()?;
     if count <= 0 {
         return Some(ItemStack::EMPTY);
     }
     let mut s = ItemStack::new(r.read_varint().ok()?, count.min(99) as u8);
     let (more, gone) = (r.read_varint().ok()?, r.read_varint().ok()?);
+    let outer = outer + ITEM_LEVELS;
+    if more > 0 && outer > MAX_DEPTH {
+        return None;
+    }
     for _ in 0..more {
         let name = *atomic_data::DATA_COMPONENTS.get(usize::try_from(r.read_varint().ok()?).ok()?)?;
         let v = if delimited {
             let n = usize::try_from(r.read_varint().ok()?).ok()?;
             let mut inner = PacketReader::new(r.read_bytes(n).ok()?);
-            let v = In { r: &mut inner }.value(name)?;
+            let v = In { r: &mut inner, outer }.value(name)?;
             (inner.remaining() == 0).then_some(v)?
         } else {
-            In { r }.value(name)?
+            In { r, outer }.value(name)?
         };
         let mut c = Compound::new();
         c.put(name, super::components::canonical(name, v));
@@ -510,6 +534,13 @@ fn neat_explosion(c: &mut Compound) {
 /// The value as the codec of a component writes it: names in full, numbers of the right kind,
 /// what goes without saying left out.
 pub fn neat(name: &str, t: &Tag) -> Option<Tag> {
+    if matches!(name, "use_remainder" | "can_place_on" | "can_break") {
+        return super::components::inside(|| neat_one(name, t))?;
+    }
+    neat_one(name, t)
+}
+
+fn neat_one(name: &str, t: &Tag) -> Option<Tag> {
     const AS_IT_IS: &[&str] = &[
         "custom_data", "entity_data", "block_entity_data", "bucket_entity_data", "container_loot", "recipes", "debug_stick_state",
         "map_decorations", "container", "bundle_contents", "charged_projectiles", "potion_contents", "bees", "custom_name", "item_name", "lore",
@@ -535,7 +566,7 @@ pub fn neat(name: &str, t: &Tag) -> Option<Tag> {
     let b = super::components::bytes(name, t)?;
     let mut r = PacketReader::new(&b);
     r.read_varint().ok()?;
-    let mut v = In { r: &mut r }.value(name)?;
+    let mut v = In { r: &mut r, outer: 0 }.value(name)?;
     if r.remaining() != 0 {
         return None;
     }
@@ -625,7 +656,7 @@ pub fn neat(name: &str, t: &Tag) -> Option<Tag> {
 
 /// A stack out of a client's creative inventory.
 pub fn untrusted(r: &mut PacketReader) -> Option<ItemStack> {
-    read(r, true)
+    read(r, true, 0)
 }
 
 #[cfg(test)]
@@ -651,10 +682,85 @@ mod tests {
             let mut w = PacketWriter::new();
             atomic_protocol::packets::write_slot(&mut w, a);
             let bytes = w.into_bytes();
-            let b = read(&mut PacketReader::new(&bytes), false).unwrap_or_else(|| panic!("{s}"));
+            let b = read(&mut PacketReader::new(&bytes), false, 0).unwrap_or_else(|| panic!("{s}"));
             let mut w = PacketWriter::new();
             atomic_protocol::packets::write_slot(&mut w, b);
             assert_eq!(bytes, w.into_bytes(), "{s}");
         }
+    }
+
+    /// Items and components in other components are made neat as well.
+    #[test]
+    fn inner_ones_are_neat() {
+        super::super::components::install();
+        for (s, want) in [
+            ("stone[use_remainder={id:bowl}]", "{\"minecraft:use_remainder\": {id: \"minecraft:bowl\", count: 1}}"),
+            ("stone[use_remainder={id:bowl,count:2,components:{food:{nutrition:2,saturation:1,can_always_eat:0b},use_remainder:{id:stick}}}]", "{\"minecraft:use_remainder\": {id: \"minecraft:bowl\", count: 2, components: {\"minecraft:food\": {nutrition: 2, saturation: 1.0f}, \"minecraft:use_remainder\": {id: \"minecraft:stick\", count: 1}}}}"),
+            ("stone[can_place_on={blocks:stone,components:{damage:3}}]", "{\"minecraft:can_place_on\": {components: {\"minecraft:damage\": 3}, blocks: \"minecraft:stone\"}}"),
+            ("stone[can_break=[{blocks:[stone,dirt]},{blocks:[dirt],components:{\"minecraft:rarity\":rare}}]]", "{\"minecraft:can_break\": [{blocks: [\"minecraft:stone\", \"minecraft:dirt\"]}, {components: {\"minecraft:rarity\": \"rare\"}, blocks: \"minecraft:dirt\"}]}"),
+            ("stone[can_break={predicates:[{blocks:dirt,state:{a:b}}]}]", "{\"minecraft:can_break\": {state: {a: \"b\"}, blocks: \"minecraft:dirt\"}}"),
+        ] {
+            let nbt = super::super::entity_nbt::item_nbt(&parse_item_arg(s).unwrap());
+            assert_eq!(super::super::nbt::to_snbt(nbt.get("components").unwrap()), want, "{s}");
+        }
+    }
+
+    /// As many items as the limit has room for can stand in one another, and no more.
+    #[test]
+    fn items_nest_up_to_the_limit() {
+        super::super::components::install();
+        let id = |n: &str| atomic_data::DATA_COMPONENTS.iter().position(|c| *c == n).unwrap() as u8;
+        let (items, rare) = (MAX_DEPTH / ITEM_LEVELS, (MAX_DEPTH - ITEM_LEVELS) / RARE_LEVELS);
+        for (name, most) in [("bundle_contents", items), ("charged_projectiles", items), ("container", items), ("use_remainder", rare)] {
+            let nested = |n: usize| {
+                let mut b = vec![1, 1, 0, 0];
+                for _ in 0..n {
+                    let mut o = vec![1, 1, 1, 0, id(name)];
+                    o.extend((name != "use_remainder").then_some(1));
+                    o.append(&mut b);
+                    b = o;
+                }
+                read(&mut PacketReader::new(&b), false, 0)
+            };
+            assert!(nested(most).is_some(), "{name}");
+            assert!(nested(most + 1).is_none(), "{name}");
+        }
+        // Predicates of blocks with components that hold such predicates.
+        let nested = |n: usize| {
+            let mut b = vec![id("damage"), 0];
+            for _ in 0..n {
+                let mut o = vec![id("can_place_on"), 1, 0, 0, 0, 1];
+                o.append(&mut b);
+                o.push(0);
+                b = o;
+            }
+            b.splice(0..0, [1, 1, 1, 0]);
+            read(&mut PacketReader::new(&b), false, 0)
+        };
+        assert!(nested(rare).is_some());
+        assert!(nested(rare + 1).is_none());
+    }
+
+    /// Values count from where they stand.
+    #[test]
+    fn values_nest_up_to_the_limit() {
+        super::super::components::install();
+        let id = |n: &str| atomic_data::DATA_COMPONENTS.iter().position(|c| *c == n).unwrap() as u8;
+        let text = |n: usize| {
+            let mut b = vec![1, 1, 1, 0, id("custom_name"), 9];
+            b.extend([9, 0, 0, 0, 1].repeat(n - 1));
+            b.extend([8, 0, 0, 0, 1, 0, 1, b'a']);
+            read(&mut PacketReader::new(&b), false, 0)
+        };
+        assert!(text(MAX_DEPTH - ITEM_LEVELS).is_some());
+        assert!(text(MAX_DEPTH - ITEM_LEVELS + 1).is_none());
+        let effects = |n: usize| {
+            let mut b = vec![1, 1, 1, 0, id("potion_contents"), 0, 0, 1, 1];
+            (0..=n).for_each(|i| b.extend([0, 1, 0, 1, 1, (i < n) as u8]));
+            b.push(0);
+            read(&mut PacketReader::new(&b), false, 0)
+        };
+        assert!(effects(MAX_DEPTH - ITEM_LEVELS).is_some());
+        assert!(effects(MAX_DEPTH - ITEM_LEVELS + 1).is_none());
     }
 }
