@@ -107,6 +107,7 @@ def _pick_entities(ctx: ScenarioContext) -> None:
         else:
             ctx.setblock(0, 1, 1, "air")
             e = ctx.summon(kind, 0, 0, 2, nbt)
+        ctx.ticks(2)
         ctx.bot.send_pick_entity(e)
         ctx.record_check(kind + ("_full" if "apple" in nbt else ""), _pocket(ctx))
         ctx.ask("kill @e[type=!player]")

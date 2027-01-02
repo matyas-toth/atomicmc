@@ -31,6 +31,8 @@ pub(crate) struct Handlers {
     pub menus: BTreeMap<u64, MenuHandlers>,
     pub figures: BTreeMap<u64, Rc<dyn Fn(Player, atomic_plugin_api::Click, u32)>>,
     pub zones: BTreeMap<u64, ZoneHandlers>,
+    /// Each player has one dialog at most: its number, and what its buttons do.
+    pub dialogs: BTreeMap<crate::PlayerId, (u64, Vec<crate::dialog::Pressed>)>,
     pub stop: Vec<Rc<dyn Fn()>>,
 }
 
@@ -246,6 +248,19 @@ fn answer(call: Call, setup: fn(&mut App) -> Result<()>, version: &str) -> Resul
                 run(&player);
                 tasks::run();
             }
+            nothing
+        }
+        Call::DialogAnswer { dialog, player, button, values } => {
+            let pressed = handlers(|h| h.dialogs.get(&player.id).filter(|d| d.0 == dialog).and_then(|d| d.1.get(button as usize).cloned()));
+            if let Some(pressed) = pressed {
+                handlers(|h| h.dialogs.remove(&player.id));
+                pressed(&crate::Answer { player, values });
+                tasks::run();
+            }
+            nothing
+        }
+        Call::DialogGone { dialog } => {
+            handlers(|h| h.dialogs.retain(|_, d| d.0 != dialog));
             nothing
         }
         Call::Stop => {

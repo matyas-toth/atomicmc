@@ -39,7 +39,7 @@ pub struct Hook {
     life: i32,
     luck: i32,
     lure: i32,
-    on_ground: bool,
+    pub on_ground: bool,
 }
 
 /// `BlockPos.containing`
@@ -125,6 +125,10 @@ impl TenantRuntime {
             return;
         };
         let snd = 0.4 / (g.world_for_mut(dim).rand_f32() * 0.4 + 0.8);
+        // `Player.fishing` is cleared when the bobber goes, whatever took it.
+        if let Some(h) = g.hook_of(eid).filter(|h| !g.generic_entities.iter().any(|e| e.entity_id == h.id)).map(|h| h.id) {
+            self.drop_hook(g, h);
+        }
         if g.hook_of(eid).is_some() {
             let worn = self.retrieve_hook(g, eid, rod);
             if worn > 0 {

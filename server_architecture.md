@@ -118,6 +118,7 @@ my-network/
 ├── schematics/                      # Buildings to make Worlds of
 ├── imports/                         # Vanilla worlds to import
 ├── holograms/                       # Texts and pictures for holograms
+├── packs/                           # Resource packs, handed out as one
 ├── templates/
 │   └── lighthouse/                  # Reusable map and Instance defaults
 ├── state/

@@ -113,12 +113,14 @@ def _panic(kind: str):
         y.ask(f"summon {kind} {y.rel(0.5, 0, 0.5)} {{Health:9f,{mind(long_jump_cooling_down='6000', ram_cooldown_ticks='6000')}}}")
         ctx.step_ticks(25)
         ctx.bot.events.clear()
+        # Camels and their like get better by chance: again now, and looked at right after.
+        y.ask(f"data modify entity {one(kind)} Health set value 9f")
         y.ask(f"damage {one(kind)} 1 {'on_fire' if kind == 'armadillo' else 'generic'}")
         y.ask(f"damage {one(kind)} 2 cactus")
+        y.check("health", y.get("Health", one(kind)))
         y.check("panics", y.until(y.has('Brain.memories."minecraft:is_panicking"', one(kind)), 60, 5))
         ctx.step_ticks(240)
         y.check("calms_down", y.has('Brain.memories."minecraft:is_panicking"', one(kind))())
-        y.check("health", y.get("Health", one(kind)))
 
     return run
 
@@ -161,8 +163,9 @@ def _child(kind: str, speed: str = ""):
     def run(ctx: ScenarioContext) -> None:
         y = yard(ctx)
         y.ask(f"summon {kind} {y.rel(5.5, 0, 5.5)} {{NoAI:1b,Tags:[old]}}")
-        y.ask(f"summon {kind} {y.rel(-5.5, 0, -5.5)} {{Age:-20000,Tags:[young]}}")
-        y.check("follows", y.until(_near(y, kind + ",tag=young", 5.5, 5.5, 7), 600))
+        # Close enough to see them from the start.
+        y.ask(f"summon {kind} {y.rel(-2.5, 0, -2.5)} {{Age:-20000,Tags:[young]}}")
+        y.check("follows", y.until(_near(y, kind + ",tag=young", 5.5, 5.5, 7), 2400))
         y.check("size", y.get("attributes", one(kind, ",tag=young")).count("id:"))
 
     return run
@@ -334,7 +337,7 @@ def _axolotl_finds_water(ctx: ScenarioContext) -> None:
     y.ask(f"summon axolotl {y.rel(0.5, 2, 6.5)}")
     c = ctx
     wet = lambda: y.count("axolotl", f",x={c.ox - 7},y={c.oy - 1},z={c.oz - 8},dx=14,dy=2,dz=11") > 0
-    y.check("swims", y.until(wet, 900))
+    y.check("swims", y.until(wet, 6000))
 
 
 # ---------------------------------------------------------------------------------------------

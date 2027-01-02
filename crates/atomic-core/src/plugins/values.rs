@@ -84,7 +84,7 @@ pub fn gamemode(mode: u8) -> api::GameMode {
 
 /// JSON is SNBT, too, so a component of a plugin goes the way of those in commands.
 pub fn text(t: &api::Text) -> Text {
-    let styled = t.color.is_some() || t.bold.is_some() || t.italic.is_some() || t.click_event.is_some() || t.hover_event.is_some();
+    let styled = t.color.is_some() || t.bold.is_some() || t.italic.is_some() || t.click_event.is_some() || t.hover_event.is_some() || t.font.is_some() || t.shadow_color.is_some();
     match &t.text {
         Some(plain) if !styled && t.extra.is_empty() && t.underlined.is_none() && t.strikethrough.is_none() && t.obfuscated.is_none() => {
             Text::lit(plain.clone())

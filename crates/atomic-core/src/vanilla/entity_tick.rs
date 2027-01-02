@@ -207,9 +207,12 @@ pub fn tick_item(world: &TenantWorld, it: &mut DroppedItemEntity) -> bool {
         apply_block_effects(world, &pos, &mut vel, (0.25, 0.25));
         it.on_ground = r.on_ground;
         let dy = pos[1] - it.y;
-        let fell = if r.on_ground { it.fall_distance + if it.in_water { 0.0 } else { (-dy).max(0.0) } } else { 0.0 };
-        it.step = Some(crate::mob_ai::ItemStep { from: [it.x, it.y, it.z], fell });
-        fall(&mut it.fall_distance, dy, r.on_ground, it.in_water);
+        // Without physics nothing is touched, stepped on or fallen on (`isAffectedByBlocks`).
+        if !stuck {
+            let fell = if r.on_ground { it.fall_distance + if it.in_water { 0.0 } else { (-dy).max(0.0) } } else { 0.0 };
+            it.step = Some(crate::mob_ai::ItemStep { from: [it.x, it.y, it.z], fell });
+            fall(&mut it.fall_distance, dy, r.on_ground, it.in_water);
+        }
         // `float f = 0.98F` / `getFriction() * 0.98F`, widened to double; Y drag is the double 0.98.
         let f: f32 = if it.on_ground { friction_below(world, pos[0], pos[1], pos[2]) * 0.98f32 } else { 0.98f32 };
         vel[0] *= f as f64;

@@ -54,6 +54,12 @@ pub struct Seen {
     pub glides: BTreeMap<i32, i32>,
     objectives: BTreeMap<String, Objective>,
     shown: String,
+    /// Boss bars: their name, and how full they are.
+    pub bars: BTreeMap<uuid::Uuid, (String, f32)>,
+    /// The open dialog.
+    pub dialog: Option<Tag>,
+    /// Where the resource pack of the server is.
+    pub pack: Option<String>,
     pong: i64,
     playing: bool,
 }
@@ -219,6 +225,48 @@ impl Client {
 
     pub fn seen(&self) -> std::sync::MutexGuard<'_, Seen> {
         self.shared.seen.lock().expect("no panics")
+    }
+
+    /// What an open dialog says, and what its buttons are.
+    pub fn dialog(&self) -> Option<(String, Vec<String>, Vec<String>)> {
+        let seen = self.seen();
+        let Some(Tag::Compound(d)) = &seen.dialog else { return None };
+        let list = |k: &str, part: &str| -> Vec<String> {
+            let Some(Tag::List(l)) = d.get(k) else { return Vec::new() };
+            l.iter().filter_map(|t| t.as_compound()?.get(part).map(plain)).collect()
+        };
+        Some((d.get("title").map(plain).unwrap_or_default(), list("body", "contents"), list("actions", "label")))
+    }
+
+    /// Press a button of the open dialog, with answers in the form of SNBT.
+    pub fn press(&self, button: &str, answers: &BTreeMap<String, serde_json::Value>) -> Result<(), String> {
+        let d = self.seen().dialog.take();
+        let Some(Tag::Compound(d)) = d else { return Err("No dialog is open".into()) };
+        let Some(Tag::List(l)) = d.get("actions") else { return Err("The dialog has no buttons".into()) };
+        let named = |t: &&Tag| t.as_compound().and_then(|c| c.get("label")).is_some_and(|l| plain(l).contains(button));
+        let action = l.iter().find(named).and_then(|t| t.as_compound()?.get("action")?.as_compound().cloned());
+        let action = action.ok_or_else(|| format!("There is no button {button:?}"))?;
+        let Some(Tag::Compound(mut all)) = action.get("additions").cloned() else { return Err("It has no payload".into()) };
+        for (name, value) in answers {
+            all.put(name.clone(), match value {
+                serde_json::Value::Bool(b) => Tag::Byte(i8::from(*b)),
+                serde_json::Value::Number(n) => Tag::Float(n.as_f64().unwrap_or_default() as f32),
+                other => Tag::String(other.as_str().unwrap_or_default().into()),
+            });
+        }
+        let mut body = vec![10];
+        Tag::Compound(all).write_payload(&mut body);
+        self.act(play_sb::CUSTOM_CLICK_ACTION, |w| {
+            w.write_str(action.get("id").and_then(Tag::as_str).unwrap_or_default());
+            w.write_varint(body.len() as i32);
+            w.write_bytes(&body);
+        });
+        Ok(())
+    }
+
+    /// Press and let go of the keys that move a player, a bit for each.
+    pub fn keys(&self, keys: u8) {
+        self.act(play_sb::PLAYER_INPUT, |w| w.write_u8(keys));
     }
 
     /// Returns whether it came true in time.
@@ -463,6 +511,16 @@ fn configuration(shared: &Shared, id: i32, r: &mut PacketReader, stage: &mut Sta
             let id = r.read_i64().ok()?;
             shared.send(config_sb::KEEP_ALIVE, |w| w.write_i64(id));
         }
+        config_cb::RESOURCE_PACK_PUSH => {
+            let id = r.read_uuid().ok()?;
+            shared.seen.lock().expect("no panics").pack = Some(r.read_str(32767).ok()?);
+            for action in [3, 4, 0] {
+                shared.send(config_sb::RESOURCE_PACK, |w| {
+                    w.write_uuid(id);
+                    w.write_varint(action);
+                });
+            }
+        }
         config_cb::FINISH_CONFIGURATION => {
             shared.send(config_sb::FINISH_CONFIGURATION, |_| {});
             *stage = Stage::Play;
@@ -485,6 +543,9 @@ fn play(shared: &Shared, id: i32, r: &mut PacketReader, stage: &mut Stage) -> Op
             seen.logins += 1;
             seen.playing = true;
             seen.window = None;
+            // As `Gui.onDisconnected` does, which also runs on the way to another Instance.
+            seen.bars.clear();
+            seen.dialog = None;
             seen.objectives.clear();
             seen.shown.clear();
         }
@@ -591,10 +652,24 @@ fn play(shared: &Shared, id: i32, r: &mut PacketReader, stage: &mut Stage) -> Op
             text(shared, r)?;
         }
         play_cb::BOSS_EVENT => {
-            r.read_uuid().ok()?;
+            let id = r.read_uuid().ok()?;
+            let what = r.read_varint().ok()?;
             // Only a new bar and a new name have a text.
-            if matches!(r.read_varint().ok()?, 0 | 3) {
-                text(shared, r)?;
+            let title = if matches!(what, 0 | 3) { Some(text(shared, r)?) } else { None };
+            let mut seen = seen();
+            match (what, title) {
+                (1, _) => drop(seen.bars.remove(&id)),
+                (2, _) => seen.bars.entry(id).or_default().1 = r.read_f32().ok()?,
+                (0, Some(title)) => drop(seen.bars.insert(id, (title, r.read_f32().ok()?))),
+                (3, Some(title)) => seen.bars.entry(id).or_default().0 = title,
+                _ => {}
+            }
+        }
+        play_cb::CLEAR_DIALOG => seen().dialog = None,
+        play_cb::SHOW_DIALOG => {
+            if r.read_varint().ok()? == 0 {
+                let kind = r.read_u8().ok()?;
+                seen().dialog = read_payload(kind, r);
             }
         }
         play_cb::SET_TITLE_TEXT => say(shared, "title", text(shared, r)),

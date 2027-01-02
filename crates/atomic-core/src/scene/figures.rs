@@ -6,6 +6,7 @@
 use super::config::{self, Action, CLICKS, Entry, LINES, Line, SLOTS};
 use super::show::{self, Ids};
 use super::words::Values;
+use super::rig::{self, Placed};
 use super::{Kept, Scene, Sort, Thing};
 use crate::plugins::values;
 use crate::tenant::{ConnectedPlayer, TenantInner, TenantRuntime};
@@ -32,6 +33,7 @@ const LONGEST_GLIDE: u8 = 59;
 pub enum What {
     Npc(Box<config::Npc>),
     Hologram(Box<config::Hologram>),
+    Rig(Box<Placed>),
 }
 
 /// Who sees something: everybody but some, or only some.
@@ -71,6 +73,7 @@ impl Own {
         match &self.what {
             What::Npc(n) => n.at,
             What::Hologram(h) => h.at,
+            What::Rig(r) => r.at,
         }
     }
 
@@ -257,6 +260,10 @@ fn read(figure: api::Figure, at: Spot, dim: Dimension) -> Result<(What, Values),
             (h.at, h.dim) = (at, dim.kind);
             Ok((What::Hologram(Box::new(h)), read_values(&api.values)?))
         }
+        api::Figure::Rig(api) => {
+            rig::check(&api)?;
+            Ok((What::Rig(Box::new(Placed { rig: *api, at, dim: dim.kind })), Values::default()))
+        }
     }
 }
 
@@ -284,6 +291,10 @@ fn spot(at: &api::Position) -> Result<Spot, Error> {
     if spot.is_possible() { Ok(spot) } else { Err(invalid("That place is outside of the world")) }
 }
 
+fn unsaved() -> Error {
+    invalid("Rigs cannot be saved in a World. Show them in the setup")
+}
+
 /// Whether a request is about figures.
 pub fn is_one(request: &Request) -> bool {
     use Request::*;
@@ -297,6 +308,7 @@ pub fn is_one(request: &Request) -> bool {
             | SetFigureValues { .. }
             | TurnFigurePage { .. }
             | WatchFigure { .. }
+            | PlayMotion { .. }
             | SavedFigures { .. }
             | SavedFigure { .. }
             | SaveFigure { .. }
@@ -400,12 +412,14 @@ impl TenantRuntime {
                 let (at, kind) = match &own.what {
                     What::Npc(n) => (n.at, n.dim),
                     What::Hologram(h) => (h.at, h.dim),
+                    What::Rig(r) => (r.at, r.dim),
                 };
                 let (mut what, new) = read(figure, at, own.world.dimension(kind)).map_err(invalid)?;
                 match (&own.what, &mut what) {
                     (What::Npc(_), What::Npc(n)) => n.common.clickable |= own.watched,
                     (What::Hologram(_), What::Hologram(h)) => h.common.clickable |= own.watched,
-                    _ => return Err(invalid("An NPC cannot become a hologram, nor the other way round")),
+                    (What::Rig(_), What::Rig(_)) => {}
+                    _ => return Err(invalid("It can only become another one of its kind")),
                 }
                 few(own.values.count_with(new.names())).map_err(invalid)?;
                 // What was set meanwhile stays.
@@ -472,17 +486,30 @@ impl TenantRuntime {
                 let common = match &mut own.what {
                     What::Npc(n) => &mut n.common,
                     What::Hologram(h) => &mut h.common,
+                    // It says itself how large it is for clicks.
+                    What::Rig(_) => return ok(()),
                 };
                 if !std::mem::replace(&mut common.clickable, true) {
                     self.rebuild_own(g, id);
                 }
                 ok(())
             }
+            Request::PlayMotion { id, motion } => {
+                let key = g.scene.own_of(plugin, id)?.key;
+                let tick = g.tick_rate.server_ticks;
+                // Nothing is there to move while its World is closed.
+                let Some(t) = key.and_then(|k| g.scene.things.get_mut(&k)) else { return ok(()) };
+                if t.moves.as_mut().is_some_and(|m| m.play(motion.clone(), tick)) {
+                    return ok(());
+                }
+                Err(invalid(format!("There is no motion {:?}", motion.unwrap_or_default())))
+            }
             Request::SavedFigures { kind, world } => {
                 let dim = values::dimension(g, world, api::Dimension::Overworld)?;
                 match kind {
                     FigureKind::Npc => ok(saved::<config::Npc>(g, dim.world)),
                     FigureKind::Hologram => ok(saved::<config::Hologram>(g, dim.world)),
+                    FigureKind::Rig => Err(unsaved()),
                 }
             }
             Request::SavedFigure { kind, world, name } => {
@@ -493,6 +520,7 @@ impl TenantRuntime {
                     FigureKind::Hologram => {
                         ok(write_hologram(g.scene.get::<config::Hologram>(world, &name).ok_or_else(none)?)?)
                     }
+                    FigureKind::Rig => Err(unsaved()),
                 }
             }
             Request::SaveFigure { name: figure_name, figure, at } => {
@@ -507,6 +535,7 @@ impl TenantRuntime {
                 match what {
                     What::Npc(n) => self.save_figure(g, dim.world, &figure_name, name, Some(*n)),
                     What::Hologram(h) => self.save_figure(g, dim.world, &figure_name, name, Some(*h)),
+                    What::Rig(_) => Err(unsaved()),
                 }
             }
             Request::DeleteFigure { kind, world, name: figure_name } => {
@@ -514,6 +543,7 @@ impl TenantRuntime {
                 match kind {
                     FigureKind::Npc => self.save_figure::<config::Npc>(g, world, &figure_name, name, None),
                     FigureKind::Hologram => self.save_figure::<config::Hologram>(g, world, &figure_name, name, None),
+                    FigureKind::Rig => Err(unsaved()),
                 }
             }
             _ => Err(Error::new(ErrorCode::Unsupported, "This is about something else")),
@@ -582,7 +612,7 @@ impl TenantRuntime {
         }
         let missing = match &own.what {
             What::Npc(n) => n.skin.clone().map(|s| (s, n.slim)),
-            What::Hologram(_) => None,
+            What::Hologram(_) | What::Rig(_) => None,
         };
         let old = own.key;
         let (thing, unknown) = self.make_own(own, id, old.and_then(|k| g.scene.things.get(&k)), key);
@@ -620,6 +650,7 @@ impl TenantRuntime {
         let (mut thing, missing) = match &own.what {
             What::Npc(n) => show::npc(ids, n, key, own.world, ""),
             What::Hologram(h) => (show::hologram(ids, h, key, own.world, ""), false),
+            What::Rig(r) => (rig::thing(ids, r, key, own.world, old.and_then(|t| t.moves.as_ref())), false),
         };
         thing.own = Some(id);
         (thing, missing)
@@ -634,6 +665,7 @@ impl TenantRuntime {
         let (at, kind) = match &mut own.what {
             What::Npc(n) => (&mut n.at, &mut n.dim),
             What::Hologram(h) => (&mut h.at, &mut h.dim),
+            What::Rig(r) => (&mut r.at, &mut r.dim),
         };
         let stays = own.world == dim.world && *kind == dim.kind;
         if !stays {
@@ -709,8 +741,10 @@ impl TenantRuntime {
         let one = |s: &super::Shown| {
             let t = g.scene.things.get(&s.key)?;
             let at = Spot { x: t.at[0], y: t.at[1], z: t.at[2], yaw: 0.0, pitch: 0.0 };
+            let rig = t.own.and_then(|id| g.scene.own.get(&id)).is_some_and(|o| matches!(o.what, What::Rig(_)));
+            let kind = if rig { FigureKind::Rig } else if t.sort == Sort::Npc { FigureKind::Npc } else { FigureKind::Hologram };
             Some(json!({
-                "kind": if t.sort == Sort::Npc { FigureKind::Npc } else { FigureKind::Hologram },
+                "kind": kind,
                 "name": Some(&t.name).filter(|n| !n.is_empty()),
                 "entity": t.target(s.page),
                 "anchor": t.anchor(s.page),
@@ -762,6 +796,7 @@ mod tests {
         match read(figure, Spot::default(), Dimension::OVERWORLD).unwrap().0 {
             What::Npc(n) => write_npc(&n).unwrap(),
             What::Hologram(h) => write_hologram(&h).unwrap(),
+            What::Rig(r) => api::Figure::Rig(Box::new(r.rig)),
         }
     }
 
