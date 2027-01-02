@@ -16,7 +16,7 @@ That gives you the rank `admin` for the whole Network, which may do everything. 
 
 ## Who can do what
 
-Everybody has the rank `default`. It allows the commands everybody has in vanilla (`/msg`, `/list`, `/me` and so on) and `/instance` with its other name `/server`. All other commands need a permission:
+Everybody has the rank `default`. It allows the commands everybody has in vanilla (`/msg`, `/list`, `/me` and so on), `/instance` with its other name `/server`, and [`/skin`](skins.md). All other commands need a permission:
 
 | Permission | Allows |
 | --- | --- |
@@ -24,6 +24,7 @@ Everybody has the rank `default`. It allows the commands everybody has in vanill
 | `minecraft.gamemaster` | Editing command blocks in creative mode, the game mode switcher, placing items with block data, changing blocks within `spawn_protection` |
 | `minecraft.admin.command_feedback` | Seeing in chat what others do with their commands |
 | `atomicmc.instance.use` | `/instance` and `/server` |
+| `atomicmc.skin.use` | [`/skin`](skins.md) |
 | `atomicmc.join.<service>.<instance>` | Going to a [private destination](#private-destinations) |
 | `atomicmc.whitelist.bypass` | Joining without being on the whitelist |
 | `atomicmc.permissions.manage` | Changing ranks and permissions, if it is granted for the whole Network |

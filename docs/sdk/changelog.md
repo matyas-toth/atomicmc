@@ -29,6 +29,12 @@ Plugins built with an older version work as before, and their commands only work
 
 A `CommandSpec { .. }` with all of its fields needs `console`.
 
+### Servers with 1.12
+
+What changed on servers without a change to the SDK. Plugins built with 1.12 work on all of them.
+
+- **After 1.21.8-426:** `/skin` belongs to the server, so a plugin cannot have a command with that name any more.
+
 ## 1.11
 
 Plugins built with an older version work as before.

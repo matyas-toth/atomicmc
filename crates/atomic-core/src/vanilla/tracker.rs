@@ -652,6 +652,16 @@ impl TenantRuntime {
         }
     }
 
+    /// Whoever sees a player gets their body anew.
+    pub(crate) fn pair_again(&self, g: &mut TenantInner, eid: i32) -> Vec<i32> {
+        let watchers: Vec<i32> = g.players.values().filter(|p| p.tracks(eid)).map(|p| p.entity_id).collect();
+        for who in &watchers {
+            let _ = g.players[who].tx.try_send(encode_remove_entities(&[eid], self.compression()));
+            self.pair(g, *who, eid, None);
+        }
+        watchers
+    }
+
     /// The client has dropped every entity (new level, body gone).
     pub(crate) fn forget_entities(&self, g: &mut TenantInner, eid: i32, tell: bool) {
         let Some(p) = g.players.get_mut(&eid) else { return };
