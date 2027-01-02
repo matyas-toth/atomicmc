@@ -28,6 +28,8 @@ pub enum Special {
     None,
     Creeper { swell: i32, dir: i32, ignited: bool },
     Spider,
+    /// `isWet`, and `shakeAnim` while it shakes
+    Wolf { wet: bool, shaking: Option<f32> },
     Enderman { changed: u32, stared: bool, flee: bool },
     Slime { on_ground: bool },
     Blaze { offset: f32, next: i32 },

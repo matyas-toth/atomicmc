@@ -2079,16 +2079,12 @@ impl TenantRuntime {
         super::near::moved(g, id);
     }
 
-    /// `BellBlockEntity.updateEntities`: everything with a mind in earshot knows of the bell.
-    pub(crate) fn bell_heard(&self, g: &mut TenantInner, dim: Dimension, p: BlockPos) {
+    /// Everything with a mind among those who hear a bell knows of it.
+    pub(crate) fn bell_heard(&self, g: &mut TenantInner, who: &[i32]) {
         let now = g.meta.world_age;
-        let c = center(p);
-        for m in g.mobs.iter_mut().filter(|m| m.dimension == dim && m.health > 0.0) {
-            let d2 = (m.x - c[0]).powi(2) + (m.y - c[1]).powi(2) + (m.z - c[2]).powi(2);
-            if d2 < 1024.0 {
-                if let Some(b) = brain_mut(m) {
-                    b.set(Mem::HeardBell, Val::Time(now));
-                }
+        for m in g.mobs.iter_mut().filter(|m| who.contains(&m.entity_id)) {
+            if let Some(b) = brain_mut(m) {
+                b.set(Mem::HeardBell, Val::Time(now));
             }
         }
     }

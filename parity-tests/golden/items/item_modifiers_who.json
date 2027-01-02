@@ -1,0 +1,38 @@
+{
+  "category": "items",
+  "checks": {
+    "copied_name": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(OracleA, {id: \"minecraft:stone\", count: 1, components: {\"minecraft:custom_name\": \"Joe\"}})"
+    },
+    "id": {
+      "kind": "exact",
+      "value": true
+    },
+    "merged": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass_count(1)"
+      ]
+    },
+    "name": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(OracleA, \"OracleA\")"
+    },
+    "only_heads": {
+      "kind": "exact",
+      "value": "commands.data.entity.query(OracleA, {id: \"minecraft:stone\", count: 1})"
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "21c1d48d73791bb97e313a70981e6a71b9d1cf57b0b28db2f69f210087df0ae3",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-02T11:01:29.159126+00:00",
+  "scenario_id": "item_modifiers_who",
+  "scenario_sha256": "85052c5dee904ff67aa1ea7f0871b3ef113ca05549b2164dd889673879064c39",
+  "schema_version": 1
+}

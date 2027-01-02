@@ -794,6 +794,9 @@ impl TenantRuntime {
         }
         if let Some(p) = g.players.get_mut(&eid) {
             p.moves.mount = Some(mount);
+            if delta.iter().map(|d| d * d).sum::<f64>() > 1.0e-5f32 as f64 {
+                p.last_action = std::time::Instant::now();
+            }
         }
         if let Some(b) = g.vehicles.iter_mut().find(|b| b.entity_id == root) {
             (b.x, b.y, b.z, b.yaw, b.pitch) = (x, y, z, yaw, pitch);

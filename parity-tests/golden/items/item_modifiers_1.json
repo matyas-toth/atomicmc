@@ -1,0 +1,142 @@
+{
+  "category": "items",
+  "checks": {
+    "attributes_kept": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.item.entity.set.success.single(OracleA, chat.square_brackets(item.minecraft.diamond_sword))"
+        ],
+        "commands.data.entity.query(OracleA, {id: \"minecraft:diamond_sword\", count: 1, components: {\"minecraft:attribute_modifiers\": [{type: \"minecraft:attack_speed\", amount: -2.4000000953674316d, operation: \"add_value\", id: \"minecraft:base_attack_speed\", slot: \"mainhand\"}, {type: \"minecraft:attack_damage\", amount: 3.0d, operation: \"add_value\", id: \"minecraft:base_attack_damage\", slot: \"head\"}]}})"
+      ]
+    },
+    "components": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.stone))"
+        ],
+        "commands.data.entity.query(OracleA, {id: \"minecraft:stone\", count: 1, components: {\"minecraft:max_stack_size\": 16, \"minecraft:custom_data\": {a: 5b}, \"minecraft:damage_resistant\": {types: \"#minecraft:is_fire\"}}})"
+      ]
+    },
+    "condition": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.stone))"
+        ],
+        "commands.data.entity.query(OracleA, {id: \"minecraft:stone\", count: 5})"
+      ]
+    },
+    "contents": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.shulker_box))"
+        ],
+        "commands.data.entity.query(OracleA, {id: \"minecraft:shulker_box\", count: 1, components: {\"minecraft:container\": [{slot: 0, item: {id: \"minecraft:dirt\", count: 64}}, {slot: 1, item: {id: \"minecraft:dirt\", count: 6}}, {slot: 2, item: {id: \"minecraft:stone\", count: 1}}, {slot: 3, item: {id: \"minecraft:egg\", count: 1}}, {slot: 4, item: {id: \"minecraft:apple\", count: 1}}]}})"
+      ]
+    },
+    "copied": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.stone))"
+        ],
+        "commands.data.entity.query(OracleA, {id: \"minecraft:stone\", count: 1, components: {\"minecraft:custom_data\": {c: {x: 1s}, l: [1, 2, 3], n: 5b}}})"
+      ]
+    },
+    "cover": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.item.entity.set.success.single(OracleA, chat.square_brackets(hi))"
+        ],
+        "commands.data.entity.query(OracleA, {id: \"minecraft:written_book\", count: 1, components: {\"minecraft:written_book_content\": {resolved: 1b, author: \"me\", title: {raw: \"hi\"}}}})"
+      ]
+    },
+    "custom_data": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.stone))"
+        ],
+        "commands.data.entity.query(OracleA, {id: \"minecraft:stone\", count: 1, components: {\"minecraft:custom_data\": {e: \"minecraft:x\", a: 7s, l: [1.5f]}}})"
+      ]
+    },
+    "explosion_again": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.item.entity.set.success.single(OracleA, chat.square_brackets(item.minecraft.firework_star))"
+        ],
+        "commands.data.entity.query(OracleA, {id: \"minecraft:firework_star\", count: 1, components: {\"minecraft:firework_explosion\": {fade_colors: [7], has_twinkle: 1b, shape: \"burst\", colors: [1]}}})"
+      ]
+    },
+    "filtered_not": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.stone))"
+        ],
+        "commands.data.entity.query(OracleA, {id: \"minecraft:stone\", count: 1})"
+      ]
+    },
+    "inside": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.shulker_box))"
+        ],
+        "commands.data.entity.query(OracleA, {id: \"minecraft:shulker_box\", count: 1, components: {\"minecraft:container\": [{slot: 3, item: {id: \"minecraft:dirt\", count: 6}}, {slot: 5, item: {id: \"minecraft:egg\", count: 3}}]}})"
+      ]
+    },
+    "model": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.stone))"
+        ],
+        "commands.data.entity.query(OracleA, {id: \"minecraft:stone\", count: 1, components: {\"minecraft:custom_model_data\": {flags: [1b, 0b], strings: [\"a\"], floats: [1.0f, 2.5f], colors: [255, -33024]}}})"
+      ]
+    },
+    "pages_more": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.item.entity.set.success.single(OracleA, chat.square_brackets(a))"
+        ],
+        "commands.data.entity.query(OracleA, {id: \"minecraft:written_book\", count: 1, components: {\"minecraft:written_book_content\": {pages: [{raw: \"y\"}, {raw: \"x\"}], author: \"b\", title: {raw: \"a\"}}}})"
+      ]
+    },
+    "table": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.chest))"
+        ],
+        "commands.data.entity.query(OracleA, {id: \"minecraft:chest\", count: 1, components: {\"minecraft:container_loot\": {loot_table: \"minecraft:chests/igloo_chest\"}}})"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "tooltips_back": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.stone))"
+        ],
+        "commands.data.entity.query(OracleA, {id: \"minecraft:stone\", count: 1, components: {\"minecraft:tooltip_display\": {hidden_components: [\"minecraft:damage\"]}}})"
+      ]
+    }
+  },
+  "content_sha256": "3aa05bcad6980d53f5a425b77b8da4cef9a119ecd3d8756c22c31021063eb2f7",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-02T11:01:29.157563+00:00",
+  "scenario_id": "item_modifiers_1",
+  "scenario_sha256": "4224520a3b1a662e653b9d9ea79513852bbd1f327a1fd306edf281cb647e7bab",
+  "schema_version": 1
+}

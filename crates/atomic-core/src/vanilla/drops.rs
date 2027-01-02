@@ -388,6 +388,12 @@ impl TenantRuntime {
     /// `Block.playerWillDestroy`
     #[allow(clippy::too_many_arguments)]
     fn will_destroy(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos, st: u16, creative: bool, eid: i32, interner: &SectionInterner) {
+        // Whoever cuts a tripwire with shears does not set it off.
+        let hand = g.players.get(&eid).map_or(ItemStack::EMPTY, |p| p.inventory.hotbar_slot(p.held_slot));
+        if is_instance(st, C::TripWireBlock) && !hand.is_empty() && items::item_name(hand.item_id) == "shears" {
+            self.set_state(g, dim, interner, pos, atomic_data::block_state::with_property(st, "disarmed", "true").unwrap_or(st), 260);
+            g.block_event(dim, Event::Shear, pos, eid);
+        }
         // In creative the other half of beds, doors and tall plants goes without drops.
         if creative && is_instance(st, C::BedBlock) && prop(st, "part") == Some("foot") {
             let d = prop(st, "facing").and_then(Dir::from_name).unwrap_or(Dir::North);
@@ -496,6 +502,16 @@ impl TenantRuntime {
         t.items(&p, &w.loot, 0)
     }
 
+    /// Whether a container still has to be filled from its loot table.
+    pub(crate) fn is_sealed(&self, g: &TenantInner, dim: Dimension, pos: BlockPos) -> bool {
+        if let Some(e) = g.block_entity_extra.get(&(dim, pos)) {
+            if e.get("LootTable").is_some() {
+                return true;
+            }
+        }
+        !g.block_entities.contains_key(&(dim, pos)) && g.world_for(dim).is_some_and(|w| generated_loot(w, dim, pos).is_some())
+    }
+
     /// `RandomizableContainer.unpackLootTable`: generated containers fill up when first needed.
     pub(crate) fn unpack_loot(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos, by: Option<i32>) {
         let st = g.world_for_mut(dim).get_block(pos);
@@ -520,18 +536,10 @@ impl TenantRuntime {
                 if g.block_entities.contains_key(&(dim, pos)) {
                     return;
                 }
-                let w = g.world_for_mut(dim);
-                let base = w.base(atomic_world::ChunkPos::from_block(pos.x, pos.z));
-                let Some(b) = base.block_entity(pos) else { return };
-                // Someone may have replaced the generated block since.
-                let y = (pos.y - dim.min_y()) as usize;
-                let made = base.get((pos.x & 15) as usize, y, (pos.z & 15) as usize);
-                if atomic_data::state_to_block_id(w.get_block(pos)) != atomic_data::state_to_block_id(made) {
-                    return;
+                match generated_loot(g.world_for_mut(dim), dim, pos) {
+                    Some(l) => l,
+                    None => return,
                 }
-                let Ok(c) = super::nbt::parse_snbt_compound(&b.nbt) else { return };
-                let Some(t) = c.get("LootTable").and_then(Tag::as_str) else { return };
-                (t.to_string(), seed_of(&c))
             }
         };
         let mut be = match g.block_entities.remove(&(dim, pos)).or_else(|| super::cmd_world::default_block_entity(st)) {
@@ -561,6 +569,20 @@ impl TenantRuntime {
         g.block_entities.insert((dim, pos), be);
         g.survival_dirty = true;
     }
+}
+
+/// Loot table and seed of a container as the generator left it.
+fn generated_loot(w: &atomic_world::overlay::TenantWorld, dim: Dimension, pos: BlockPos) -> Option<(String, i64)> {
+    let base = w.base(atomic_world::ChunkPos::from_block(pos.x, pos.z));
+    let b = base.block_entity(pos)?;
+    // Someone may have replaced the generated block since.
+    let y = (pos.y - dim.min_y()) as usize;
+    let made = base.get((pos.x & 15) as usize, y, (pos.z & 15) as usize);
+    if atomic_data::state_to_block_id(w.get_block(pos)) != atomic_data::state_to_block_id(made) {
+        return None;
+    }
+    let c = super::nbt::parse_snbt_compound(&b.nbt).ok()?;
+    Some((c.get("LootTable").and_then(Tag::as_str)?.to_string(), seed_of(&c)))
 }
 
 pub fn seed_of(c: &Compound) -> i64 {

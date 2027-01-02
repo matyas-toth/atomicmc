@@ -117,7 +117,7 @@ fn stored(t: Tag) -> Tag {
 }
 
 /// `ListOperation.apply`: `new` put into `old` the way a loot function says.
-fn lines_with(old: Vec<Tag>, new: Vec<Tag>, f: &Value) -> Vec<Tag> {
+pub(super) fn lines_with(old: Vec<Tag>, new: Vec<Tag>, f: &Value, most: usize) -> Vec<Tag> {
     let n = |k: &str| f[k].as_u64().map(|v| v as usize);
     let (from, gone) = match f["mode"].as_str() {
         Some("append") => (old.len(), 0),
@@ -126,7 +126,7 @@ fn lines_with(old: Vec<Tag>, new: Vec<Tag>, f: &Value) -> Vec<Tag> {
         _ => return new,
     };
     let kept = old.len().saturating_sub(gone.min(old.len().saturating_sub(from)));
-    if from > old.len() || kept + new.len() > MOST_LINES {
+    if from > old.len() || kept + new.len() > most {
         return old;
     }
     let mut out = old;
@@ -234,7 +234,7 @@ impl TenantRuntime {
             _ => Vec::new(),
         };
         let new = f["lore"].as_array().into_iter().flatten().map(now).collect();
-        s.set_component("lore", &to_snbt(&Tag::List(lines_with(old, new, f))));
+        s.set_component("lore", &to_snbt(&Tag::List(lines_with(old, new, f, MOST_LINES))));
     }
 
     /// `Entity.createCommandSourceStackForNameResolution`
@@ -415,7 +415,7 @@ mod tests {
     #[test]
     fn lines_go_where_the_function_says() {
         let words = |s: &str| s.chars().map(|c| lit(c.to_string())).collect::<Vec<_>>();
-        let with = |f: &str| lines_with(words("abc"), words("xy"), &serde_json::from_str(f).unwrap());
+        let with = |f: &str| lines_with(words("abc"), words("xy"), &serde_json::from_str(f).unwrap(), MOST_LINES);
         assert_eq!(with(r#"{"mode":"replace_all"}"#), words("xy"));
         assert_eq!(with(r#"{"mode":"append"}"#), words("abcxy"));
         assert_eq!(with(r#"{"mode":"insert"}"#), words("xyabc"));

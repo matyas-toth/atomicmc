@@ -199,6 +199,8 @@ pub struct ConnectedPlayer {
     pub portal_cooldown: u16,
     /// `nextChatIndex`
     pub chat_index: i32,
+    /// `lastActionTime`
+    pub last_action: Instant,
     /// `wonGame`: watching the end credits.
     pub won: bool,
     /// -1 until the game mode first changes.
@@ -463,6 +465,8 @@ pub struct TenantInner {
     pub primed_tnts: Vec<PrimedTntEntity>,
     pub xp_orbs: Vec<crate::mob_ai::ExperienceOrbEntity>,
     pub falling_blocks: Vec<crate::mob_ai::FallingBlockEntity>,
+    /// Bells that rang not long ago.
+    pub bells: Vec<crate::vanilla::bells::Bell>,
     /// Weather (`rainLevel`/`thunderLevel` targets set by `/weather`).
     pub first_raining: bool,
     pub first_thundering: bool,
@@ -994,6 +998,7 @@ impl TenantRuntime {
                 primed_tnts: Vec::new(),
                 xp_orbs: Vec::new(),
                 falling_blocks: Vec::new(),
+                bells: Vec::new(),
                 first_raining: state.weather.raining(),
                 first_thundering: state.weather.thundering(),
                 world_spawn,
@@ -1279,6 +1284,7 @@ impl TenantRuntime {
                 own: Box::new(crate::vanilla::menus::Menu::inventory()),
                 next_window_id: 0,
                 portal_cooldown: 0,
+                last_action: Instant::now(),
                 won: false,
                 chat_index: 0,
                 prev_gamemode: -1,
@@ -1743,7 +1749,7 @@ impl TenantRuntime {
         }
         for (pos, id, param, block) in ev.block_events {
             if id == 1 && atomic_data::block_def(block).name == "bell" {
-                self.bell_heard(guard, dim, pos);
+                self.bell_rings(guard, dim, pos);
             }
             guard.broadcast_near(dim, pos, 64.0, -1, encode_block_event(pos, id, param, block as i32, comp));
         }
@@ -1848,8 +1854,16 @@ impl TenantRuntime {
         _interner: &SectionInterner,
     ) {
         let mut guard = self.inner.lock();
+        let at = |g: &TenantInner| g.players.get(&entity_id).map_or([0.0; 3], |p| [p.x, p.y, p.z]);
+        let from = at(&guard);
         if !self.move_player(&mut guard, entity_id, [x, y, z], yaw.zip(pitch), on_ground) {
                 return;
+        }
+        let to = at(&guard);
+        if (0..3).map(|i| (to[i] - from[i]).powi(2)).sum::<f64>() > 1.0e-5f32 as f64 {
+            if let Some(p) = guard.players.get_mut(&entity_id) {
+                p.last_action = Instant::now();
+            }
         }
 
         self.follow_player(&mut guard, entity_id);
@@ -2780,6 +2794,9 @@ impl TenantRuntime {
         if global_tick % 200 == (self.tenant_hash % 200) {
             self.keep_alive(&mut guard, global_tick as i64);
         }
+        if guard.state.idle_timeout > 0 {
+            self.kick_idle(&mut guard);
+        }
         if global_tick % 600 == (self.tenant_hash % 600) {
             self.send_latencies(&guard);
         }
@@ -3118,6 +3135,10 @@ impl TenantRuntime {
         // 3b. Falling blocks
         if runs_normally && !guard.falling_blocks.is_empty() {
             self.tick_falling_blocks_locked(&mut guard, global_tick, interner);
+        }
+
+        if runs_normally && !guard.bells.is_empty() {
+            self.tick_bells(&mut guard);
         }
 
         // 3c. Experience orbs: movement (world tick) and player absorption (player tick)

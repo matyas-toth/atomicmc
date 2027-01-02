@@ -63,6 +63,15 @@ fn put(s: &mut ItemStack, l: &[ItemStack]) {
     let _ = super::cmd_items::apply_components(s, &c);
 }
 
+/// `BUNDLE_CONTENTS.setContents`: what does not fit is lost.
+pub(super) fn fill(s: &mut ItemStack, new: impl Iterator<Item = ItemStack>) {
+    let mut l = Vec::new();
+    for mut s in new {
+        insert(&mut l, &mut s);
+    }
+    put(s, &l);
+}
+
 /// `canItemBeInBundle`
 fn fits(s: &ItemStack) -> bool {
     !s.is_empty() && !item_name(s.item_id).ends_with("shulker_box")

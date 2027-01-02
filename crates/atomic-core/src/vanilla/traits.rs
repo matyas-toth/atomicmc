@@ -61,7 +61,7 @@ pub fn has_default(item_id: i32, name: &str) -> bool {
 }
 
 /// Whether two values say the same, whatever numbers and names they are written with.
-fn same(a: &Tag, b: &Tag) -> bool {
+pub(super) fn same(a: &Tag, b: &Tag) -> bool {
     match (a, b) {
         (Tag::Compound(a), Tag::Compound(b)) => a.0.len() == b.0.len() && a.0.iter().all(|(k, v)| b.get(k).is_some_and(|o| same(v, o))),
         (Tag::List(a), Tag::List(b)) => a.len() == b.len() && a.iter().zip(b).all(|(a, b)| same(a, b)),
@@ -96,6 +96,16 @@ pub fn get(s: &ItemStack, name: &str) -> Option<Arc<Tag>> {
         return None;
     }
     changed(s, name).unwrap_or_else(|| default_of(s.item_id, name))
+}
+
+/// The title of a written book, which is its name.
+pub fn book_title(s: &ItemStack) -> Option<String> {
+    let c = get(s, "written_book_content")?;
+    let t = match c.as_compound()?.get("title")? {
+        Tag::Compound(t) => t.get("raw")?.as_str()?.to_string(),
+        t => t.as_str()?.to_string(),
+    };
+    (!t.trim().is_empty()).then_some(t)
 }
 
 /// `ItemStack.has`

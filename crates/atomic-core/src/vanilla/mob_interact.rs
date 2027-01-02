@@ -275,6 +275,11 @@ impl TenantRuntime {
             return R::Success;
         }
         if storage {
+            let sealed = g.extras.get(&id).is_some_and(|n| n.get("LootTable").is_some());
+            if sealed && g.players.get(&eid).is_some_and(|p| p.gamemode == 3) {
+                self.cannot_look(g, eid);
+                return R::Success;
+            }
             let title = g.entity_view(id).map_or(Text::lit(""), |v| v.display_name());
             self.open_menu(g, eid, menus::Kind::Storage(vec![menus::Store::Vehicle(id)]), &title);
             if kind != "hopper_minecart" {

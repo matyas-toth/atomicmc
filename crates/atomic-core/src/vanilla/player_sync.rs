@@ -617,6 +617,22 @@ impl TenantRuntime {
         }
     }
 
+    /// Those who have done nothing for longer than `/setidletimeout` says have to go.
+    pub(crate) fn kick_idle(&self, g: &mut TenantInner) {
+        let most = Duration::from_secs(g.state.idle_timeout as u64 * 60);
+        for p in g.players.values_mut().filter(|p| !p.won && p.last_action.elapsed() > most) {
+            p.last_action = Instant::now();
+            self.disconnect_player(p, &atomic_protocol::text::Text::tr("multiplayer.disconnect.idling", vec![]));
+        }
+    }
+
+    /// `ServerPlayer.resetLastActionTime`
+    pub fn did_something(&self, eid: i32) {
+        if let Some(p) = self.inner.lock().players.get_mut(&eid) {
+            p.last_action = Instant::now();
+        }
+    }
+
     pub fn handle_keep_alive(&self, eid: i32, id: i64) {
         if let Some(p) = self.inner.lock().players.get_mut(&eid) {
             if let Some((_, at)) = p.ping.pending.filter(|(i, _)| *i == id) {

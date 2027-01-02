@@ -254,13 +254,13 @@ impl In<'_, '_> {
                 let attr = super::attributes::ATTRIBUTES.get(attr as usize).map(|a| full(a.0))?;
                 let (id, amount) = (r.string()?, Tag::Double(r.r.read_f64().ok()?));
                 let op = r.one_of(&["add_value", "add_multiplied_base", "add_multiplied_total"])?;
-                let slot = r.one_of(&SLOT_GROUPS)?;
+                let slot = Some(r.one_of(&SLOT_GROUPS)?).filter(|s| s.as_str() != Some("any"));
                 let shown = match r.n()? {
                     0 => None,
                     1 => Some(fields([("type", Some(Tag::String("hidden".into())))])),
                     _ => Some(fields([("type", Some(Tag::String("override".into()))), ("value", Some(r.nbt()?))])),
                 };
-                Some(fields([("type", Some(attr)), ("id", Some(id)), ("amount", Some(amount)), ("operation", Some(op)), ("slot", Some(slot)), ("display", shown)]))
+                Some(fields([("type", Some(attr)), ("id", Some(id)), ("operation", Some(op)), ("amount", Some(amount)), ("slot", slot), ("display", shown)]))
             })?,
             "custom_model_data" => fields([
                 ("floats", Some(self.many(Self::float)?)),

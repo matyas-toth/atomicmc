@@ -1019,6 +1019,28 @@ fn dispatch_play_packet(
     if acts && !tenant.can_act(entity_id) {
         return;
     }
+    // What counts as doing something, for `/setidletimeout`; moving does too, when it leads anywhere.
+    if matches!(
+        pkt_id,
+        play_sb::PLAYER_ACTION
+            | play_sb::USE_ITEM
+            | play_sb::USE_ITEM_ON
+            | play_sb::INTERACT
+            | play_sb::SWING
+            | play_sb::SET_CARRIED_ITEM
+            | play_sb::CHAT
+            | play_sb::CHAT_COMMAND
+            | play_sb::CHAT_COMMAND_SIGNED
+            | play_sb::PLAYER_INPUT
+            | play_sb::PLAYER_COMMAND
+            | play_sb::CLIENT_COMMAND
+            | play_sb::CONTAINER_CLICK
+            | play_sb::CONTAINER_BUTTON_CLICK
+            | play_sb::PLACE_RECIPE
+            | play_sb::SIGN_UPDATE
+    ) {
+        tenant.did_something(entity_id);
+    }
     match pkt_id {
         play_sb::MOVE_PLAYER_POS => {
             let mut r = PacketReader::new(payload);
