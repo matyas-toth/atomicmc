@@ -5,7 +5,7 @@ use super::typed::{self, Needs, Next, Owner, Value, World, Wrong};
 use crate::layout::Layout;
 use crate::messages::{Message, Name, joined, mistake, say, shown};
 use crate::permissions::{Actor, At, PLUGINS, Permissions, WORLDS, of_command, of_world};
-use crate::worlds::commands::Who;
+use crate::worlds::commands::{ConsoleAt, Who};
 use crate::plugins::Change;
 use crate::tenant::{ConnectedPlayer, Home, TenantInner, TenantRuntime};
 use crate::transfers::TransferRequest;
@@ -190,6 +190,11 @@ pub fn console_network(server: &Hypervisor, layout: &Arc<Layout>, line: &str) ->
     }
 }
 
+/// The arguments as plugins get them.
+fn api_values(values: Vec<Option<Value>>) -> Vec<Option<ArgValue>> {
+    values.into_iter().map(|v| v.and_then(|v| if let Value::Api(v) = v { Some(v) } else { None })).collect()
+}
+
 impl TenantInner {
     fn here(&self, eid: i32) -> Option<Here<'_>> {
         Some(Here { home: self.home.as_deref()?, g: self, p: self.players.get(&eid)? })
@@ -270,11 +275,8 @@ impl TenantRuntime {
                 return true;
             }
         };
-        let api = |values: Vec<Option<Value>>| {
-            values.into_iter().map(|v| v.and_then(|v| if let Value::Api(v) = v { Some(v) } else { None })).collect()
-        };
         match parsed {
-            (Some(Owner::Plugin(plugin, handler)), values) => self.plugin_command(g, eid, plugin, handler, api(values)),
+            (Some(Owner::Plugin(plugin, handler)), values) => self.plugin_command(g, eid, plugin, handler, api_values(values)),
             (Some(Owner::Server(Do::Switch)), values) => self.switch_command(g, eid, &values, &path),
             (Some(Owner::Server(Do::Skin)), values) => {
                 let say = self.say_later(here.p, &path);
@@ -346,6 +348,36 @@ impl TenantRuntime {
             (None, _) => {}
         }
         true
+    }
+
+    /// Run a line of the console as a command of a plugin. `None` when it is none of them.
+    pub fn console_plugin(&self, line: &str) -> Option<Vec<Message>> {
+        // The search for the spawn of a new world takes longer than a plugin may, and nobody has to wait for it. Before
+        // a player joins, `prepare_join` does it.
+        let source = self.inner.lock().source_for(atomic_world::Dimension::OVERWORLD);
+        source.spawn();
+        self.plugin_line(&mut self.inner.lock(), line)
+    }
+
+    pub(crate) fn plugin_line(&self, g: &mut TenantInner, line: &str) -> Option<Vec<Message>> {
+        let home = self.home.clone()?;
+        // While nobody has been here, they have not started yet.
+        self.ensure_plugins(g);
+        let parsed = {
+            let (c, world) = (g.plugins.as_ref()?, ConsoleAt { home: &home, g });
+            if !typed::is_of_plugin(&c.commands, &world, line) {
+                return None;
+            }
+            typed::parse(&c.commands, &world, line).map(|p| (p.spec.run, p.spec.console, p.values))
+        };
+        Some(match parsed {
+            Ok((Some(Owner::Plugin(plugin, handler)), true, values)) => {
+                let said = self.plugin_command_of_console(g, plugin, handler, api_values(values));
+                said.into_iter().map(Message::from).collect()
+            }
+            Ok(_) => vec!["This command only works in the game".into()],
+            Err(wrong) => vec![wrong.message],
+        })
     }
 
     fn switch_command(&self, g: &mut TenantInner, eid: i32, values: &[Option<Value>], path: &str) {

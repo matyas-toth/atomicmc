@@ -202,7 +202,9 @@ fn write_network(
             let address = format!("{service}/{name}");
             let folder = folder.join("instances").join(name);
             fs::create_dir_all(&folder).map_err(io)?;
-            let mut play = json!({ "level_type": "flat", "difficulty": "peaceful", "view_distance": 2 });
+            // Terrain is the same in every run.
+            let seed = atomic_storage::AtomicStore::tenant_hash(&format!("{service}.{name}")) as i64;
+            let mut play = json!({ "level_type": "flat", "difficulty": "peaceful", "view_distance": 2, "seed": seed });
             for (key, value) in gameplay.get(&address).into_iter().flatten() {
                 play[key] = value.clone();
             }

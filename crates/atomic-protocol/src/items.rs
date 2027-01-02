@@ -209,6 +209,7 @@ pub struct ItemExtra {
     pub container_items: Vec<Inside>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub firework_flight: Option<u8>,
+    /// Only in old saves: pages are in the components now.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub book_pages: Vec<String>,
     /// `minecraft:suspicious_stew_effects` as `(mob_effect registry id, duration ticks)`.

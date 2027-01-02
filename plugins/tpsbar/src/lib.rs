@@ -229,8 +229,12 @@ fn setup(app: &mut App) -> Result<()> {
     app.command("tpsbar")
         .about("Show or hide the TPS bar")
         .permission("tpsbar.use")
+        .console()
         .arg(arg::player("player").optional())
         .run(move |cx, (player,)| {
+            if player.is_none() && cx.player.is_console() {
+                return atomic_sdk::fail("Say for whom: tpsbar <player>");
+            }
             let player = player.unwrap_or(cx.player.clone());
             if player.id != cx.player.id && !cx.player.has("tpsbar.others") {
                 return atomic_sdk::fail("You may only do that for yourself");
@@ -244,8 +248,13 @@ fn setup(app: &mut App) -> Result<()> {
                 close(player.id);
                 storage::remove(&key(player.id))?;
             }
-            let state =
-                if on { Text::translate("options.on", []).green() } else { Text::translate("options.off", []).red() };
+            let word = if on { "on" } else { "off" };
+            // The client knows it in every language, the console in none.
+            let state = match cx.player.is_console() {
+                true => Text::new(word),
+                false => Text::translate(format!("options.{word}"), []),
+            };
+            let state = if on { state.green() } else { state.red() };
             cx.reply(Text::new("Tpsbar toggled ").green().append(state).append(format!(" for {}", player.name)));
             Ok(())
         });

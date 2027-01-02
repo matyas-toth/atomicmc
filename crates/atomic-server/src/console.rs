@@ -14,7 +14,7 @@ pub struct Said {
 
 const NO_PLUGINS: &str = "Plugins need server.toml or network.toml";
 
-const HELP: [&str; 16] = [
+const HELP: [&str; 17] = [
     "op <player>, deop <player> – make somebody an admin of the whole Network, or not any more",
     "rank ... – ranks: list, info, create, delete, grant, revoke, parent, prefix, suffix, weight",
     "perm ... – permissions: rank, user, why, restrict, delegate, history",
@@ -27,6 +27,7 @@ const HELP: [&str; 16] = [
     "world ... – Worlds: list, info, create, schematic, import, clone, tp, set, gamerule, reset, delete. In a Network, end with --instance survival/main",
     "whitelist ... – who may join an Instance: on, off, list, add <player>, remove <player>, reload. In a Network, end with --instance survival/main",
     "npc ..., holo ... – NPCs and holograms. End with --id <npc>, --world farms and --instance survival/main to say which",
+    "commands of plugins, such as tps. In a Network, end with --instance survival/main",
     "list – who is online, and where",
     "save-all – save everything now, and write region files for other programs",
     "stop – save everything and stop",
@@ -101,6 +102,23 @@ fn worlds(hv: &Hypervisor, line: &str) -> Vec<String> {
     plain(if atomic_core::scene::commands::is_one(line) { tenant.console_scene(line, say) } else { tenant.console_world(line, say) })
 }
 
+/// A command of a plugin, or nothing anybody knows.
+fn of_plugin(hv: &Hypervisor, line: &str) -> Vec<String> {
+    let unknown = || format!("Unknown console command: {line}. Try help");
+    let Some(layout) = hv.layout.as_ref().filter(|l| !l.plugins.set().plugins.is_empty()) else { return vec![unknown()] };
+    let (line, place) = match placed(layout, line) {
+        Ok(found) => found,
+        // Which commands plugins have is only known where they run.
+        Err(why) => return vec![unknown(), format!("Is it a command of a plugin? {why}")],
+    };
+    if layout.plugins.running(&place).is_empty() {
+        return vec![unknown()];
+    }
+    // It may have to wake up for this, and falls asleep again by itself.
+    let Some((tenant, _awake)) = hv.wake_for_join(&place.id) else { return vec![format!("{} cannot be opened", place.address())] };
+    tenant.console_plugin(line).map_or_else(|| vec![unknown()], plain)
+}
+
 /// Answers start with the Instance where there are several.
 fn whitelist(hv: &Hypervisor, line: &str) -> Vec<String> {
     let Some(layout) = &hv.layout else { return vec!["This needs server.toml or network.toml".into()] };
@@ -162,7 +180,7 @@ pub fn run(hv: &Hypervisor, line: &str) -> Said {
             stop = true;
             vec!["Saved the game".into()]
         }
-        _ => vec![format!("Unknown console command: {line}. Try help")],
+        _ => of_plugin(hv, line),
     };
     Said { lines, stop }
 }

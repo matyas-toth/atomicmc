@@ -1,0 +1,40 @@
+{
+  "category": "entities",
+  "checks": {
+    "dry": {
+      "kind": "exact",
+      "value": [
+        [],
+        []
+      ]
+    },
+    "shakes": {
+      "kind": "exact",
+      "value": [
+        [
+          8
+        ],
+        [
+          "entity.wolf.shake"
+        ]
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "wet_again": {
+      "kind": "exact",
+      "value": [
+        56
+      ]
+    }
+  },
+  "content_sha256": "d0d6b52336142f570deaddc8fa15d2f41103c6b59792c06c2ac5154f8dec7549",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-02T10:55:15.427629+00:00",
+  "scenario_id": "small_things_wolf",
+  "scenario_sha256": "9964612d4c314878b4fa1f0f0d7990fb76d5d67cbe5c1e7e40ad6b3eeb90ee32",
+  "schema_version": 1
+}

@@ -87,6 +87,8 @@ struct Gameplay {
     seed: Option<i64>,
     whitelist: bool,
     pvp: bool,
+    /// Whether the food bar goes down.
+    hunger: bool,
     hardcore: bool,
     /// Who hovers in survival for a few seconds is not kicked.
     allow_flight: bool,
@@ -134,6 +136,7 @@ impl Default for Gameplay {
             seed: None,
             whitelist: false,
             pvp: true,
+            hunger: true,
             hardcore: false,
             allow_flight: false,
             spawn_monsters: true,
@@ -199,6 +202,7 @@ impl Gameplay {
             settings: TenantSettings {
                 view_distance: self.view_distance,
                 pvp: self.pvp,
+                hunger: self.hunger,
                 hardcore: self.hardcore,
                 allow_flight: self.allow_flight,
                 spawn_monsters: self.spawn_monsters,

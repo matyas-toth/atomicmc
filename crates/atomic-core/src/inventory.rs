@@ -72,6 +72,7 @@ impl From<SerItem> for ItemStack {
         };
         if let Some(ex) = s.extra {
             st.set_extra(ex);
+            crate::vanilla::books::recover(&mut st);
         }
         st
     }

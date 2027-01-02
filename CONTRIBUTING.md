@@ -2,6 +2,8 @@
 
 Bug reports, vanilla behavior comparisons, documentation, and focused patches are welcome. Use the [roadmap](ROADMAP.md) to find current priorities. For a cross-crate design change, open an issue to discuss the behavior and scope before submitting a large patch.
 
+For questions and quick feedback, join us on [Discord](https://dc.atomicmc.org). Bugs and feature requests belong in [issues](https://github.com/matyas-toth/atomicmc/issues/new/choose), so they do not get lost in chat.
+
 ## Development
 
 1. Fork the repo and branch from `master`.

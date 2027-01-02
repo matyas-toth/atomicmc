@@ -415,6 +415,12 @@ impl AtomicStore {
             .contains_key(&tenant_hash)
     }
 
+    /// Whether anything is kept of a tenant, even if its metadata is missing.
+    pub fn has_records(&self, tenant_hash: u64) -> bool {
+        let shard = self.shard_for(tenant_hash).lock();
+        shard.meta_offsets.contains_key(&tenant_hash) || shard.history.contains_key(&tenant_hash)
+    }
+
     pub fn delete_tenant(&self, tenant_hash: u64) -> StorageResult<bool> {
         let mut shard = self.shard_for(tenant_hash).lock();
         let existed = shard.meta_offsets.contains_key(&tenant_hash)

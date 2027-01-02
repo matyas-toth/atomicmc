@@ -430,6 +430,8 @@ impl TenantRuntime {
                 let last = g.block_entity_extra.get(&(dim, pos)).and_then(|e| e.get("last_interacted_slot")).and_then(Tag::as_f64);
                 last.map_or(0, |l| (l + 1.0) as u8)
             }
+            "lectern" if prop(w.get_block(pos), "has_book") == Some("true") => self.lectern_signal(g, dim, pos),
+            "lectern" => 0,
             "jukebox" => {
                 let disc = self.be_item(g, dim, pos, "RecordItem");
                 let song = super::traits::name(&disc, "jukebox_playable").unwrap_or_default();

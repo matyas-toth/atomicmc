@@ -2,11 +2,13 @@
 
 # AtomicMC
 
+[![Join our Discord](https://img.shields.io/badge/Discord-Join%20the%20chat-5865F2?logo=discord&logoColor=white)](https://dc.atomicmc.org)
+
 **Minecraft, rewritten to run thousands of worlds on one server.**
 
 AtomicMC is a from-scratch Rust server for **Minecraft Java Edition 1.21.8**. One process and one port serve isolated, persistent worlds. Worlds wake when players join and hibernate when empty.
 
-[Quick start](#quick-start) · [Documentation](docs/README.md) · [Plugins](docs/sdk/README.md) · [Roadmap](ROADMAP.md) · [Architecture](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md)
+[Discord](https://dc.atomicmc.org) · [Quick start](#quick-start) · [Documentation](docs/README.md) · [Plugins](docs/sdk/README.md) · [Roadmap](ROADMAP.md) · [Architecture](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md)
 
 ## Project status
 
@@ -14,12 +16,12 @@ AtomicMC is in active development. You can try it with a vanilla Java client tod
 
 | Snapshot | Result |
 | --- | ---: |
-| Paper 1.21.8 behavioral checks | **13,515 / 13,537 (99.84%)** |
-| Scenarios passing every check | **1,197 / 1,211** |
+| Paper 1.21.8 behavioral checks | **14,153 / 14,181 (99.80%)** |
+| Scenarios passing every check | **1,218 / 1,236** |
 | Registry checks | **4,291 / 4,291** |
-| Paper self-test against the same goldens | **13,514 / 13,537 (99.83%)** |
+| Paper self-test against the same goldens | **14,150 / 14,181 (99.78%)** |
 
-These numbers come from the suite at [checkpoint `bd5936c`](https://github.com/matyas-toth/atomicmc/commit/bd5936c), without `bundles_wills`, which has no golden. The suite samples gameplay and protocol behavior. The Paper self-test reproduced 9 of AtomicMC’s 22 check mismatches. The client movement and End fight scenarios pass in this run, but a fresh playthrough still needs verification. World generation still has small differences. See the [parity harness](parity-tests/README.md) to reproduce the run.
+These numbers come from the suite at [checkpoint `c4fa9e2`](https://github.com/matyas-toth/atomicmc/commit/c4fa9e2), without `bundles_wills`, which has no golden. The suite samples gameplay and protocol behavior. The Paper self-test reproduced 12 of AtomicMC’s 28 check mismatches. Another 10 mismatches are in scenarios that passed when run again alone. One of them is the boss bar of the End fight. The client movement scenarios pass in this run, but a fresh playthrough still needs verification. World generation still has small differences. See the [parity harness](parity-tests/README.md) to reproduce the run.
 
 ## Features
 

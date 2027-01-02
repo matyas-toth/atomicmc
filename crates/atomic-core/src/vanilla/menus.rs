@@ -963,8 +963,7 @@ impl TenantRuntime {
                 (0..9).map(|i| (d >> i & 1) as i32).chain([on as i32]).collect()
             }
             Kind::Lectern(pos) => {
-                let page = g.block_entity_extra.get(&(p.dimension, *pos)).and_then(|e| e.get("Page")).and_then(Tag::as_f64);
-                vec![page.unwrap_or(0.0) as i32]
+                vec![self.lectern_at(g, p.dimension, *pos).1]
             }
             Kind::Smithing(_) => {
                 let l = &m.local;
@@ -1836,7 +1835,7 @@ impl TenantRuntime {
                             return false;
                         }
                         let book = self.be_item(g, dim, pos, "Book");
-                        self.be_set_item(g, dim, pos, "Book", ItemStack::EMPTY);
+                        self.set_lectern_book(g, dim, pos, ItemStack::EMPTY);
                         let st = g.world_for_mut(dim).get_block(pos);
                         let ns = ["has_book", "powered"].iter().fold(st, |s, k| {
                             atomic_data::block_state::with_property(s, k, "false").unwrap_or(s)
@@ -1861,18 +1860,16 @@ impl TenantRuntime {
 
     /// `LecternBlockEntity.setPage` with its redstone pulse.
     fn lectern_page(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos, page: i32) {
-        let pages = self.be_item(g, dim, pos, "Book").extra().map_or(0, |e| e.book_pages.len()) as i32;
-        let e = g.block_entity_extra.entry((dim, pos)).or_default();
-        let old = e.get("Page").and_then(Tag::as_f64).unwrap_or(0.0) as i32;
-        let new = page.clamp(0, (pages - 1).max(0));
+        let (pages, old) = self.lectern_at(g, dim, pos);
+        let new = super::books::clamp_page(page, pages);
         if new == old {
             return;
         }
-        e.put("Page", Tag::Int(new));
+        g.block_entity_extra.entry((dim, pos)).or_default().put("Page", Tag::Int(new));
         g.survival_dirty = true;
         // LecternBlock.signalPageChange
         let st = g.world_for_mut(dim).get_block(pos);
-        let signal = if pages > 1 { (new as f32 / (pages as f32 - 1.0) * 14.0).floor() as u8 + 1 } else { 1 };
+        let signal = self.lectern_signal(g, dim, pos);
         let now = g.meta.world_age.max(0) as u64;
         let interner = self.interner.clone();
         let ev = g.world_for_mut(dim).lectern_page(pos, st, signal, now, &interner);
@@ -2019,8 +2016,12 @@ impl TenantRuntime {
 
     /// Open the screen of a block; false when it has none.
     pub(crate) fn open_block_menu(&self, g: &mut TenantInner, eid: i32, pos: BlockPos) -> bool {
-        let Some(dim) = g.players.get(&eid).map(|p| p.dimension) else { return false };
-        self.unpack_loot(g, dim, pos, Some(eid));
+        let Some((dim, watches)) = g.players.get(&eid).map(|p| (p.dimension, p.gamemode == 3)) else { return false };
+        // Who only looks on does not decide what is in there.
+        let mut sealed = watches && self.is_sealed(g, dim, pos);
+        if !sealed {
+            self.unpack_loot(g, dim, pos, Some(eid));
+        }
         let st = g.world_for_mut(dim).get_block(pos);
         let n = block_name(st);
         let covered = |g: &TenantInner, q: BlockPos| {
@@ -2085,6 +2086,11 @@ impl TenantRuntime {
                         if covered(g, q) {
                             return true;
                         }
+                        sealed |= watches && self.is_sealed(g, dim, q);
+                        if sealed {
+                            self.cannot_look(g, eid);
+                            return true;
+                        }
                         self.unpack_loot(g, dim, q, Some(eid));
                         self.ensure_block_entity(g, dim, q);
                         // The right half holds the upper rows.
@@ -2101,6 +2107,10 @@ impl TenantRuntime {
             n if n.ends_with("shulker_box") => (Kind::Storage(vec![Store::Block(pos)]), tr("shulkerBox")),
             _ => return false,
         };
+        if sealed {
+            self.cannot_look(g, eid);
+            return true;
+        }
         self.ensure_block_entity(g, dim, pos);
         let halves: Vec<BlockPos> = match &kind {
             Kind::Storage(l) => l.iter().filter_map(|s| if let Store::Block(p) = s { Some(*p) } else { None }).collect(),
@@ -2112,6 +2122,14 @@ impl TenantRuntime {
         self.open_menu(g, eid, kind, &custom.unwrap_or(title));
         self.opened(g, eid, n);
         true
+    }
+
+    /// Tell a spectator why a container without its loot stays closed.
+    pub(crate) fn cannot_look(&self, g: &TenantInner, eid: i32) {
+        if let Some(p) = g.players.get(&eid) {
+            let t = Text::tr("container.spectatorCantOpen", vec![]).color("red");
+            let _ = p.tx.try_send(encode_system_chat_text(&t, true, self.compression()));
+        }
     }
 
     /// `BaseContainerBlockEntity.canUnlock`: whether a block stays closed to what a player holds.

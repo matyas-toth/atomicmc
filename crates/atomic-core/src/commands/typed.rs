@@ -87,6 +87,8 @@ pub struct Spec {
     pub subs: Vec<Spec>,
     /// What is typed behind it stays between the player and the plugin.
     pub secret: bool,
+    /// Whether a plugin lets the console run it. Those of the server have their own way there.
+    pub console: bool,
 }
 
 /// A slash in front is part of the name, as in `//set`.
@@ -98,8 +100,9 @@ pub fn valid_name(name: &str) -> bool {
 impl Spec {
     /// The commands of a plugin with their other names, checked.
     pub fn of_plugin(plugin: usize, spec: &CommandSpec) -> Result<Vec<Spec>, String> {
-        fn one(plugin: usize, spec: &CommandSpec, path: &str) -> Result<Vec<Spec>, String> {
+        fn one(plugin: usize, spec: &CommandSpec, path: &str, console: bool) -> Result<Vec<Spec>, String> {
             let path = format!("{path}{}", spec.name);
+            let console = console || spec.console;
             let bad = |why: &str| Err(format!("command {path}: {why}"));
             if let Some(name) = [&spec.name].into_iter().chain(&spec.aliases).find(|n| !valid_name(n)) {
                 return bad(&format!("{name:?} is no command name. Use lower case letters, digits, - and _"));
@@ -127,7 +130,7 @@ impl Spec {
             }
             let mut subs = Vec::new();
             for sub in &spec.subcommands {
-                subs.extend(one(plugin, sub, &format!("{path} "))?);
+                subs.extend(one(plugin, sub, &format!("{path} "), console)?);
             }
             for (i, sub) in subs.iter().enumerate() {
                 if subs[..i].iter().any(|s| s.name == sub.name) {
@@ -143,11 +146,12 @@ impl Spec {
                 run: spec.handler.map(|h| Owner::Plugin(plugin, h)),
                 subs,
                 secret: spec.secret,
+                console,
             };
             let others = spec.aliases.iter().map(|name| Spec { name: name.clone(), ..main.clone() }).collect::<Vec<_>>();
             Ok([main].into_iter().chain(others).collect())
         }
-        one(plugin, spec, "/")
+        one(plugin, spec, "/", false)
     }
 
     /// `<player> [<amount>]`

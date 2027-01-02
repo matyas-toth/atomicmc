@@ -38,6 +38,25 @@ const CACHED: &str = " custom_name item_name item_model lore enchantments can_pl
     writable_book_content written_book_content trim debug_stick_state instrument provides_trim_material provides_banner_patterns recipes \
     lodestone_tracker firework_explosion fireworks profile banner_patterns pot_decorations container block_state bees break_sound ";
 
+/// Runs `f`, which makes a value with items or components in it neat, unless that is going on for some around it already: what
+/// stands further in stays as it is.
+pub(super) fn inside<T>(f: impl FnOnce() -> T) -> Option<T> {
+    const MOST: u8 = 2;
+    thread_local!(static AROUND: std::cell::Cell<u8> = const { std::cell::Cell::new(0) });
+    struct Leave;
+    impl Drop for Leave {
+        fn drop(&mut self) {
+            AROUND.set(AROUND.get() - 1);
+        }
+    }
+    if AROUND.get() >= MOST {
+        return None;
+    }
+    AROUND.set(AROUND.get() + 1);
+    let _leave = Leave;
+    Some(f())
+}
+
 /// The value as its codec writes it: defaults left out, ids in full, fields in their order.
 pub fn canonical(name: &str, t: Tag) -> Tag {
     let ns = |t: Option<&Tag>| t.and_then(Tag::as_str).map(|s| Tag::String(full(s)));
@@ -94,9 +113,9 @@ pub fn canonical(name: &str, t: Tag) -> Tag {
             ("custom_effects", Some(super::clouds::own_effects(c)).filter(|l| !l.is_empty()).map(|l| super::entity_state::effects_list(&l))),
             ("custom_name", c.get("custom_name").cloned()),
         ]),
-        "use_remainder" => c.get("id").map_or_else(|| t.clone(), |_| match super::cmd_data::item_from_nbt(c) {
-            Some(s) => Tag::Compound(super::entity_nbt::item_nbt(&s)),
-            None => t.clone(),
+        "use_remainder" => c.get("id").map_or_else(|| t.clone(), |_| {
+            let s = inside(|| super::cmd_data::item_from_nbt(c).map(|s| super::entity_nbt::item_nbt(&s)));
+            s.flatten().map_or_else(|| t.clone(), Tag::Compound)
         }),
         "trim" => fields(vec![("material", ns(c.get("material"))), ("pattern", ns(c.get("pattern")))]),
         _ => t.clone(),

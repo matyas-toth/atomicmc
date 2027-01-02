@@ -50,6 +50,15 @@ impl<'a, A: Args> Command<'a, A> {
         self
     }
 
+    /// Let the console run it and its subcommands, too. `cx.player` is then the console: it has all permissions, gets the
+    /// answers, and [`is_console`](Player::is_console) tells it apart. Whatever needs somebody in the game, such as
+    /// [`info`](PlayerExt::info), fails with a message that says so. Without this the console is told that the command
+    /// only works in the game. Since 1.12.
+    pub fn console(mut self) -> Self {
+        self.spec.console = true;
+        self
+    }
+
     /// Add an argument, see [`arg`](crate::arg). The handler gets them as a tuple, in this order.
     pub fn arg<X: Arg>(mut self, arg: X) -> Command<'a, A::With<X>> {
         self.spec.args.push(arg.spec());
@@ -129,6 +138,7 @@ fn register(handler: impl Fn(Player, Vec<Option<ArgValue>>) -> Result<()> + 'sta
 /// Who ran a command, and how to answer.
 #[derive(Clone)]
 pub struct CommandContext {
+    /// The console, too, for commands with [`Command::console`].
     pub player: Player,
 }
 

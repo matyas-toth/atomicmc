@@ -144,7 +144,7 @@ Plugins can have NPCs and holograms of their own, and hear of clicks on yours. [
 
 `atomicmc.npcs.manage` is for everything with `/npc` but one thing. Clicking an NPC needs none.
 
-`atomicmc.actions.console` is for actions with `console`. The console can do everything, also `rank grant` and `op`, so whoever has this can make themselves an admin. That is why it only counts if it is granted for the whole Network. Without it, somebody can neither add such an action nor change an NPC that has one, only remove it. Files and the console need no permission. For an NPC that belongs to a [plugin](#plugins), `console` only runs vanilla commands, with the rights of a command block.
+`atomicmc.actions.console` is for actions with `console`. The console can do everything, also `rank grant`, `op` and [commands of plugins](plugins.md#commands-of-plugins-in-the-console), so whoever has this can make themselves an admin. That is why it only counts if it is granted for the whole Network. Without it, somebody can neither add such an action nor change an NPC that has one, only remove it. Files and the console need no permission. For an NPC that belongs to a [plugin](#plugins), `console` only runs vanilla commands, with the rights of a command block.
 
 An action with `command` runs with the permissions of whoever clicks. If an admin does, it can do what an admin can. So `atomicmc.npcs.manage`, too, is only for people you trust.
 
