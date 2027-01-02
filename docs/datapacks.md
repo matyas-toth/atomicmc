@@ -31,6 +31,24 @@ The folder is next to `server.toml`. In a Network, every Instance has its own, n
 
 `#minecraft:load` runs after the packs were loaded, and `#minecraft:tick` in every tick. `/tick freeze` stops both.
 
+## Texts that fill themselves in
+
+`selector`, `score` and `nbt` in a text stand for something in the game, as in `{"score":{"name":"@p","objective":"kills"}}`. When they are filled in depends on where the text is:
+
+| Text | When |
+| --- | --- |
+| `/tellraw`, `/title`, names of teams, boss bars and objectives | When the command runs |
+| Signs and `text_display` | When `/setblock`, `/summon` or `/data` puts the text there. It does not change after that |
+| Names and lore of items | Only by `/item modify` with `set_name` or `set_lore` and `entity:"this"`. In `/give` they stay empty, as in vanilla |
+| Written books | When somebody opens the book for the first time or puts it on a lectern, **if you allow it** |
+
+As on Paper, books do not do that on their own, because players in creative mode could make books that slow the server down. To allow it, write this into the `server.toml` or the `instance.toml`, and type `network reload` into the console:
+
+```toml
+[gameplay]
+resolve_selectors_in_books = true
+```
+
 ## When something does not work
 
 The log of the Instance names every function that did not load, with the line and the reason. One wrong line is enough for the function not to exist, as in vanilla.

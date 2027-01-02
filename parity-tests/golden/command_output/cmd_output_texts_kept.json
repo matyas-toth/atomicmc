@@ -1,0 +1,4157 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "tx",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "tx"
+              }
+            }
+          ]
+        ]
+      ]
+    },
+    "00_scoreboard objectives add tx dummy": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.add.success(chat.square_brackets(tx))"
+      ]
+    },
+    "01_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "tx",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "tx"
+              }
+            }
+          ]
+        ]
+      ]
+    },
+    "01_scoreboard players set Bob tx -12": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.set.success.single(chat.square_brackets(tx), Bob, -12)"
+      ]
+    },
+    "02_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "tx",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "tx"
+              }
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_text",
+                "value": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
+    "02_scoreboard players set OracleA tx 7": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.set.success.single(chat.square_brackets(tx), OracleA, 7)"
+      ]
+    },
+    "03_data merge storage t:x {a:5,c:\"word\",h:{text:\"deep\",color:\"b": {
+      "kind": "exact",
+      "value": [
+        "commands.data.storage.modified(t:x)"
+      ]
+    },
+    "04_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Babe",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:pig",
+                "name": "Babe"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
+    "04_summon pig ~2 ~ ~ {UUID:[I;0,0,0,71],Tags:[tx],NoAI:1b,Custo": {
+      "kind": "exact",
+      "value": [
+        "commands.summon.success(Babe)"
+      ]
+    },
+    "05_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Moo",
+            {
+              "color": "gold",
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:cow",
+                "name": "Moo"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
+    "05_summon cow ~4 ~ ~ {UUID:[I;0,0,0,72],Tags:[tx],NoAI:1b,Custo": {
+      "kind": "exact",
+      "value": [
+        "commands.summon.success(Moo)"
+      ]
+    },
+    "06_setblock ~1 ~3 ~ oak_sign{front_text:{messages:[{selector:\"@": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.success(161, 123, 0)"
+      ]
+    },
+    "07_data get block ~1 ~3 ~ front_text.messages": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(161, 123, 0, [{extra: [{insertion: \"<uuid>\", hover_event: {name: \"Babe\", id: \"minecraft:pig\", action: \"show_entity\", uuid: [I; 0, 0, 0, 71]}, text: \"Babe\"}, {color: \"gray\", text: \", \"}, {color: \"gold\", insertion: \"<uuid>\", hover_event: {name: {color: \"gold\", text: \"Moo\"}, id: \"minecraft:cow\", action: \"show_entity\", uuid: [I; 0, 0, 0, 72]}, text: \"Moo\"}], text: \"\"}, {color: \"red\", text: \"-12\"}, \"word\", \"plain\"])"
+      ]
+    },
+    "07_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "extra",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "insertion",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "<uuid>",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "hover_event",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "name",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "Babe",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "id",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:pig",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "action",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "show_entity",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "uuid",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "I",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "71",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "text",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "Babe",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "color",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "gray",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "text",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            ",",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "color",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "gold",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "insertion",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "<uuid>",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "hover_event",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "name",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "color",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "gold",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "text",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "Moo",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "id",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:cow",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "action",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "show_entity",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "uuid",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "I",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "72",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "text",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "Moo",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "text",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "color",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "red",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "text",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "-12",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "word",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "plain",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
+    "08_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Babe",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:pig",
+                "name": "Babe"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            ",",
+            {
+              "color": "gray"
+            }
+          ],
+          [
+            "Moo",
+            {
+              "color": "gold",
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:cow",
+                "name": "Moo"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            "-12",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "08_tellraw @s {block:\"~1 ~3 ~\",nbt:\"front_text.messages[]\",inte": {
+      "kind": "exact",
+      "value": [
+        "Babe, Moo|-12|word|plain"
+      ]
+    },
+    "09_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "deep",
+            {
+              "color": "blue"
+            }
+          ],
+          [
+            "y",
+            {
+              "bold": 1
+            }
+          ]
+        ]
+      ]
+    },
+    "09_tellraw @s {block:\"~1 ~3 ~\",nbt:\"back_text.messages[]\",inter": {
+      "kind": "exact",
+      "value": [
+        "a OracleA||deep|x/y"
+      ]
+    },
+    "10_data merge block ~1 ~3 ~ {front_text:{messages:[{score:{name": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.modified(161, 123, 0)"
+      ]
+    },
+    "11_data get block ~1 ~3 ~ front_text.messages[0]": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(161, 123, 0, {score: {name: \"@e[tag=tx]\", objective: \"tx\"}})"
+      ]
+    },
+    "11_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "score",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "name",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "@e[tag=tx]",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "objective",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "tx",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
+    "12_data get block ~1 ~3 ~ front_text.messages[2].with[0].text": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(161, 123, 0, \"OracleA\")"
+      ]
+    },
+    "12_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
+    "13_data get block ~1 ~3 ~ front_text.messages[3].hover_event.va": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(161, 123, 0, \"OracleA\")"
+      ]
+    },
+    "13_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
+    "14_data modify block ~1 ~3 ~ front_text.messages[0] set value {": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.modified(161, 123, 0)"
+      ]
+    },
+    "15_data get block ~1 ~3 ~ front_text.messages[0]": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(161, 123, 0, \"\")"
+      ]
+    },
+    "15_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
+    "16_data modify block ~1 ~3 ~ back_text.messages[1] set value {s": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.modified(161, 123, 0)"
+      ]
+    },
+    "17_data get block ~1 ~3 ~ back_text.messages[1]": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(161, 123, 0, {click_event: {command: \"/help\", action: \"run_command\"}, color: \"gold\", insertion: \"<uuid>\", hover_event: {name: {color: \"gold\", text: \"Moo\"}, id: \"minecraft:cow\", action: \"show_entity\", uuid: [I; 0, 0, 0, 72]}, text: \"Moo\"})"
+      ]
+    },
+    "17_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "click_event",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "command",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "/help",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "action",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "run_command",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "color",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "gold",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "insertion",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "<uuid>",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "hover_event",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "name",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "color",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "gold",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "text",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "Moo",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "id",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:cow",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "action",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "show_entity",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "uuid",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "I",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "72",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "text",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "Moo",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
+    "18_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "tx",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "tx"
+              }
+            }
+          ]
+        ]
+      ]
+    },
+    "18_scoreboard players set Bob tx 3": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.set.success.single(chat.square_brackets(tx), Bob, 3)"
+      ]
+    },
+    "19_data get block ~1 ~3 ~ front_text.messages[1]": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(161, 123, 0, \"\")"
+      ]
+    },
+    "19_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
+    "20_setblock ~1 ~3 ~ oak_hanging_sign{front_text:{messages:[{sel": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.success(161, 123, 0)"
+      ]
+    },
+    "21_data get block ~1 ~3 ~ front_text.messages": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(161, 123, 0, [{click_event: {command: \"/tell OracleA \", action: \"suggest_command\"}, insertion: \"OracleA\", hover_event: {name: \"OracleA\", id: \"minecraft:player\", action: \"show_entity\", uuid: [I; 258842179, 957691830, -1091354580, -1311974361]}, text: \"OracleA\"}, \"\", \"\", \"\"])"
+      ]
+    },
+    "21_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "click_event",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "command",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "/tell OracleA",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "action",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "suggest_command",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "insertion",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "hover_event",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "name",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "id",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:player",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "action",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "show_entity",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "uuid",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "I",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "258842179",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "957691830",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "-1091354580",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "-1311974361",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "text",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
+    "22_data get block ~1 ~3 ~ front_text.filtered_messages": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(161, 123, 0, [\"3\", \"\", \"\", \"\"])"
+      ]
+    },
+    "22_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "3",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
+    "23_clone ~1 ~3 ~ ~1 ~3 ~ ~1 ~4 ~": {
+      "kind": "exact",
+      "value": [
+        "commands.clone.success(1)"
+      ]
+    },
+    "24_data get block ~1 ~4 ~ front_text.messages[0]": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(161, 124, 0, {click_event: {command: \"/tell OracleA \", action: \"suggest_command\"}, insertion: \"OracleA\", hover_event: {name: \"OracleA\", id: \"minecraft:player\", action: \"show_entity\", uuid: [I; 258842179, 957691830, -1091354580, -1311974361]}, text: \"OracleA\"})"
+      ]
+    },
+    "24_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "click_event",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "command",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "/tell OracleA",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "action",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "suggest_command",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "insertion",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "hover_event",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "name",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "id",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:player",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "action",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "show_entity",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "uuid",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "I",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "258842179",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "957691830",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "-1091354580",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "-1311974361",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "text",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
+    "25_setblock ~1 ~4 ~ air": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.success(161, 124, 0)"
+      ]
+    },
+    "26_setblock ~1 ~3 ~ lectern[has_book=true]{Book:{id:\"minecraft:": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.success(161, 123, 0)"
+      ]
+    },
+    "27_data get block ~1 ~3 ~ Book": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(161, 123, 0, {id: \"minecraft:written_book\", count: 1, components: {\"minecraft:written_book_content\": {pages: [{raw: {selector: \"@p\"}}], author: \"A\", title: {raw: \"T\"}}}})"
+      ]
+    },
+    "27_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "id",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:written_book",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "count",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "1",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "components",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:written_book_content",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "pages",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "raw",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "selector",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "@p",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "author",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "A",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "title",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "raw",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "T",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
+    "28_setblock ~1 ~3 ~ air": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.success(161, 123, 0)"
+      ]
+    },
+    "29_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Shown",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:text_display",
+                "name": "Shown"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
+    "29_summon text_display ~ ~3 ~ {UUID:[I;0,0,0,73],Tags:[td],Cust": {
+      "kind": "exact",
+      "value": [
+        "commands.summon.success(Shown)"
+      ]
+    },
+    "30_data get entity @e[tag=td,limit=1] text": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(Shown, {color: \"red\", insertion: \"<uuid>\", hover_event: {name: \"Shown\", id: \"minecraft:text_display\", action: \"show_entity\", uuid: [I; 0, 0, 0, 73]}, text: \"Shown\"})"
+      ]
+    },
+    "30_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Shown",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:text_display",
+                "name": "Shown"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            "color",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "red",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "insertion",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "<uuid>",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "hover_event",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "name",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "Shown",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "id",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:text_display",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "action",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "show_entity",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "uuid",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "I",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "73",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "text",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "Shown",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
+    "31_data merge entity @e[tag=td,limit=1] {text:[\"Top: \",{score:{": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.modified(Shown)"
+      ]
+    },
+    "31_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Shown",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:text_display",
+                "name": "Shown"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
+    "32_data get entity @e[tag=td,limit=1] text": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(Shown, {extra: [\"3\"], text: \"Top: \"})"
+      ]
+    },
+    "32_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Shown",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:text_display",
+                "name": "Shown"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            "extra",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "3",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "text",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "Top:",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
+    "33_data modify entity @e[tag=td,limit=1] text set value {select": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.modified(Shown)"
+      ]
+    },
+    "33_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Shown",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:text_display",
+                "name": "Shown"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
+    "34_data get entity @e[tag=td,limit=1] text": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(Shown, {extra: [{insertion: \"<uuid>\", hover_event: {name: \"Babe\", id: \"minecraft:pig\", action: \"show_entity\", uuid: [I; 0, 0, 0, 71]}, text: \"Babe\"}, {color: \"gray\", text: \", \"}, {color: \"gold\", insertion: \"<uuid>\", hover_event: {name: {color: \"gold\", text: \"Moo\"}, id: \"minecraft:cow\", action: \"show_entity\", uuid: [I; 0, 0, 0, 72]}, text: \"Moo\"}], text: \"\"})"
+      ]
+    },
+    "34_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Shown",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:text_display",
+                "name": "Shown"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            "extra",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "insertion",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "<uuid>",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "hover_event",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "name",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "Babe",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "id",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:pig",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "action",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "show_entity",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "uuid",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "I",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "71",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "text",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "Babe",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "color",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "gray",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "text",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            ",",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "color",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "gold",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "insertion",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "<uuid>",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "hover_event",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "name",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "color",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "gold",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "text",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "Moo",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "id",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:cow",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "action",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "show_entity",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "uuid",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "I",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "72",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "text",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "Moo",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "text",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
+    "35_data modify entity @e[tag=td,limit=1] text set value {select": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.modified(Shown)"
+      ]
+    },
+    "35_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Shown",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:text_display",
+                "name": "Shown"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
+    "36_data get entity @e[tag=td,limit=1] text": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(Shown, {insertion: \"<uuid>\", hover_event: {name: \"Shown\", id: \"minecraft:text_display\", action: \"show_entity\", uuid: [I; 0, 0, 0, 73]}, text: \"Shown\"})"
+      ]
+    },
+    "36_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Shown",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:text_display",
+                "name": "Shown"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            "insertion",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "<uuid>",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "hover_event",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "name",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "Shown",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "id",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:text_display",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "action",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "show_entity",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "uuid",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "I",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "73",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "text",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "Shown",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
+    "37_data modify entity @e[tag=td,limit=1] text set value {score:": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.modified(Shown)"
+      ]
+    },
+    "37_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Shown",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:text_display",
+                "name": "Shown"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
+    "38_data get entity @e[tag=td,limit=1] text": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(Shown, {insertion: \"<uuid>\", hover_event: {name: \"Shown\", id: \"minecraft:text_display\", action: \"show_entity\", uuid: [I; 0, 0, 0, 73]}, text: \"Shown\"})"
+      ]
+    },
+    "38_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Shown",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:text_display",
+                "name": "Shown"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            "insertion",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "<uuid>",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "hover_event",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "name",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "Shown",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "id",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:text_display",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "action",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "show_entity",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "uuid",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "I",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "73",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "text",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "Shown",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
+    "39_kill @e[tag=td]": {
+      "kind": "exact",
+      "value": [
+        "commands.kill.success.single(Shown)"
+      ]
+    },
+    "39_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Shown",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:text_display",
+                "name": "Shown"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
+    "40_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.text_display",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:text_display",
+                "name": "entity.minecraft.text_display"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
+    "40_summon text_display ~ ~3 ~ {Tags:[td],text:{score:{name:\"@e[": {
+      "kind": "exact",
+      "value": [
+        "commands.summon.success(entity.minecraft.text_display)"
+      ]
+    },
+    "41_data get entity @e[tag=td,limit=1] text": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.text_display, \"\")"
+      ]
+    },
+    "41_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.text_display",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:text_display",
+                "name": "entity.minecraft.text_display"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            "",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
+    "42_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:cow",
+                "name": {
+                  "score": {
+                    "name": "Bob",
+                    "objective": "tx"
+                  }
+                }
+              },
+              "insertion": "<uuid>",
+              "score": {
+                "name": "Bob",
+                "objective": "tx"
+              }
+            }
+          ]
+        ]
+      ]
+    },
+    "42_summon cow ~4 ~ ~ {Tags:[own],NoAI:1b,UUID:[I;0,0,0,74],Cust": {
+      "kind": "exact",
+      "value": [
+        "commands.summon.success()"
+      ]
+    },
+    "43_data get entity @e[tag=own,limit=1] CustomName": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(, {score: {name: \"Bob\", objective: \"tx\"}})"
+      ]
+    },
+    "43_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:cow",
+                "name": {
+                  "score": {
+                    "name": "Bob",
+                    "objective": "tx"
+                  }
+                }
+              },
+              "insertion": "<uuid>",
+              "score": {
+                "name": "Bob",
+                "objective": "tx"
+              }
+            }
+          ],
+          [
+            "score",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "name",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "Bob",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "objective",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "tx",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
+    "44_item replace entity @s weapon with stone[custom_name={select": {
+      "kind": "exact",
+      "value": [
+        "commands.item.entity.set.success.single(OracleA, chat.square_brackets())"
+      ]
+    },
+    "44_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "chat.square_brackets()",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "components": {
+                  "minecraft:custom_name": {
+                    "selector": "@s"
+                  },
+                  "minecraft:lore": [
+                    {
+                      "selector": "@s"
+                    }
+                  ]
+                },
+                "count": 1,
+                "id": "minecraft:stone"
+              }
+            }
+          ],
+          [
+            "",
+            {
+              "italic": 1
+            }
+          ],
+          [
+            "",
+            {
+              "selector": "@s"
+            }
+          ]
+        ]
+      ]
+    },
+    "45_data get entity @s SelectedItem": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, {id: \"minecraft:stone\", count: 1, components: {\"minecraft:lore\": [{selector: \"@s\"}], \"minecraft:custom_name\": {selector: \"@s\"}}})"
+      ]
+    },
+    "45_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "id",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:stone",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "count",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "1",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "components",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:lore",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "selector",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "@s",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "minecraft:custom_name",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "selector",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "@s",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
+    "46_item modify entity @s weapon {function:\"set_name\",name:{sele": {
+      "kind": "exact",
+      "value": [
+        "commands.item.entity.set.success.single(OracleA, chat.square_brackets())"
+      ]
+    },
+    "46_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "chat.square_brackets()",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "components": {
+                  "minecraft:custom_name": {
+                    "selector": "@s"
+                  },
+                  "minecraft:lore": [
+                    {
+                      "selector": "@s"
+                    }
+                  ]
+                },
+                "count": 1,
+                "id": "minecraft:stone"
+              }
+            }
+          ],
+          [
+            "",
+            {
+              "italic": 1
+            }
+          ],
+          [
+            "",
+            {
+              "selector": "@s"
+            }
+          ]
+        ]
+      ]
+    },
+    "47_data get entity @s SelectedItem.components.\"minecraft:custom": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, {selector: \"@s\"})"
+      ]
+    },
+    "47_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "selector",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "@s",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
+    "48_item modify entity @s weapon {function:\"set_name\",entity:\"th": {
+      "kind": "exact",
+      "value": [
+        "commands.item.entity.set.success.single(OracleA, chat.square_brackets(OracleA))"
+      ]
+    },
+    "48_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "chat.square_brackets(OracleA)",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "components": {
+                  "minecraft:custom_name": "OracleA",
+                  "minecraft:lore": [
+                    {
+                      "selector": "@s"
+                    }
+                  ]
+                },
+                "count": 1,
+                "id": "minecraft:stone"
+              }
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "italic": 1
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
+    "49_data get entity @s SelectedItem.components.\"minecraft:custom": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, {insertion: \"OracleA\", click_event: {command: \"/tell OracleA \", action: \"suggest_command\"}, hover_event: {name: \"OracleA\", uuid: [I; 258842179, 957691830, -1091354580, -1311974361], action: \"show_entity\", id: \"minecraft:player\"}, text: \"OracleA\"})"
+      ]
+    },
+    "49_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "insertion",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "click_event",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "command",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "/tell OracleA",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "action",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "suggest_command",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "hover_event",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "name",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "uuid",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "I",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "258842179",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "957691830",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "-1091354580",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "-1311974361",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "action",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "show_entity",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "id",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:player",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "text",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
+    "50_item modify entity @s weapon {function:\"set_name\",entity:\"th": {
+      "kind": "exact",
+      "value": [
+        "commands.item.entity.set.success.single(OracleA, chat.square_brackets(OracleA))"
+      ]
+    },
+    "50_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "chat.square_brackets(OracleA)",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "components": {
+                  "minecraft:custom_name": "OracleA",
+                  "minecraft:item_name": "n 7",
+                  "minecraft:lore": [
+                    {
+                      "selector": "@s"
+                    }
+                  ]
+                },
+                "count": 1,
+                "id": "minecraft:stone"
+              }
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "italic": 1
+            }
+          ],
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
+    "51_data get entity @s SelectedItem.components.\"minecraft:item_n": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, {extra: [\"7\"], text: \"n \"})"
+      ]
+    },
+    "51_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "extra",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "7",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "text",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "n",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
+    "52_item modify entity @s weapon {function:\"set_name\",entity:\"th": {
+      "kind": "exact",
+      "value": [
+        "commands.item.entity.set.success.single(OracleA, chat.square_brackets())"
+      ]
+    },
+    "52_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "chat.square_brackets()",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "components": {
+                  "minecraft:custom_name": {
+                    "score": {
+                      "name": "@e[tag=tx]",
+                      "objective": "tx"
+                    }
+                  },
+                  "minecraft:item_name": "n 7",
+                  "minecraft:lore": [
+                    {
+                      "selector": "@s"
+                    }
+                  ]
+                },
+                "count": 1,
+                "id": "minecraft:stone"
+              }
+            }
+          ],
+          [
+            "",
+            {
+              "italic": 1
+            }
+          ],
+          [
+            "",
+            {
+              "score": {
+                "name": "@e[tag=tx]",
+                "objective": "tx"
+              }
+            }
+          ]
+        ]
+      ]
+    },
+    "53_data get entity @s SelectedItem.components.\"minecraft:custom": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, {score: {name: \"@e[tag=tx]\", objective: \"tx\"}})"
+      ]
+    },
+    "53_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "score",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "name",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "@e[tag=tx]",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "objective",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "tx",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
+    "54_item modify entity @s weapon {function:\"set_lore\",entity:\"th": {
+      "kind": "exact",
+      "value": [
+        "commands.item.entity.set.success.single(OracleA, chat.square_brackets())"
+      ]
+    },
+    "54_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "chat.square_brackets()",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "components": {
+                  "minecraft:custom_name": {
+                    "score": {
+                      "name": "@e[tag=tx]",
+                      "objective": "tx"
+                    }
+                  },
+                  "minecraft:item_name": "n 7",
+                  "minecraft:lore": [
+                    {
+                      "": "5"
+                    },
+                    "deep",
+                    {
+                      "": "z"
+                    }
+                  ]
+                },
+                "count": 1,
+                "id": "minecraft:stone"
+              }
+            }
+          ],
+          [
+            "",
+            {
+              "italic": 1
+            }
+          ],
+          [
+            "",
+            {
+              "score": {
+                "name": "@e[tag=tx]",
+                "objective": "tx"
+              }
+            }
+          ]
+        ]
+      ]
+    },
+    "55_data get entity @s SelectedItem.components.\"minecraft:lore\"": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, [\"5\", {color: \"blue\", text: \"deep\"}, \"z\"])"
+      ]
+    },
+    "55_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "5",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "color",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "blue",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "text",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "deep",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "z",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
+    "56_item modify entity @s weapon {function:\"set_lore\",mode:\"appe": {
+      "kind": "exact",
+      "value": [
+        "commands.item.entity.set.success.single(OracleA, chat.square_brackets())"
+      ]
+    },
+    "56_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "chat.square_brackets()",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "components": {
+                  "minecraft:custom_name": {
+                    "score": {
+                      "name": "@e[tag=tx]",
+                      "objective": "tx"
+                    }
+                  },
+                  "minecraft:item_name": "n 7",
+                  "minecraft:lore": [
+                    {
+                      "": "5"
+                    },
+                    "deep",
+                    {
+                      "": "z"
+                    },
+                    {
+                      "nbt": "a",
+                      "storage": "t:x"
+                    }
+                  ]
+                },
+                "count": 1,
+                "id": "minecraft:stone"
+              }
+            }
+          ],
+          [
+            "",
+            {
+              "italic": 1
+            }
+          ],
+          [
+            "",
+            {
+              "score": {
+                "name": "@e[tag=tx]",
+                "objective": "tx"
+              }
+            }
+          ]
+        ]
+      ]
+    },
+    "57_data get entity @s SelectedItem.components.\"minecraft:lore\"": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, [\"5\", {color: \"blue\", text: \"deep\"}, \"z\", {nbt: \"a\", storage: \"t:x\"}])"
+      ]
+    },
+    "57_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "5",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "color",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "blue",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "text",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "deep",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "z",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "nbt",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "a",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "storage",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "t:x",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
+    "58_item modify entity @s weapon {function:\"set_lore\",entity:\"th": {
+      "kind": "exact",
+      "value": [
+        "commands.item.entity.set.success.single(OracleA, chat.square_brackets())"
+      ]
+    },
+    "58_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "chat.square_brackets()",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "components": {
+                  "minecraft:custom_name": {
+                    "score": {
+                      "name": "@e[tag=tx]",
+                      "objective": "tx"
+                    }
+                  },
+                  "minecraft:item_name": "n 7",
+                  "minecraft:lore": [
+                    {
+                      "": "5"
+                    },
+                    "Babe, Moo",
+                    "deep",
+                    {
+                      "": "z"
+                    },
+                    {
+                      "nbt": "a",
+                      "storage": "t:x"
+                    }
+                  ]
+                },
+                "count": 1,
+                "id": "minecraft:stone"
+              }
+            }
+          ],
+          [
+            "",
+            {
+              "italic": 1
+            }
+          ],
+          [
+            "",
+            {
+              "score": {
+                "name": "@e[tag=tx]",
+                "objective": "tx"
+              }
+            }
+          ]
+        ]
+      ]
+    },
+    "59_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "Babe",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:pig",
+                "name": "Babe"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            ",",
+            {
+              "color": "gray"
+            }
+          ],
+          [
+            "Moo",
+            {
+              "color": "gold",
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:cow",
+                "name": "Moo"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            "deep",
+            {
+              "color": "blue"
+            }
+          ]
+        ]
+      ]
+    },
+    "59_tellraw @s {entity:\"@s\",nbt:\"SelectedItem.components.\\\"minec": {
+      "kind": "exact",
+      "value": [
+        "5|Babe, Moo|deep|z|5"
+      ]
+    },
+    "60_item modify entity @s weapon {function:\"set_lore\",entity:\"th": {
+      "kind": "exact",
+      "value": [
+        "commands.item.entity.set.success.single(OracleA, chat.square_brackets())"
+      ]
+    },
+    "60_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "chat.square_brackets()",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "components": {
+                  "minecraft:custom_name": {
+                    "score": {
+                      "name": "@e[tag=tx]",
+                      "objective": "tx"
+                    }
+                  },
+                  "minecraft:item_name": "n 7",
+                  "minecraft:lore": [
+                    {
+                      "": "s"
+                    },
+                    "deep",
+                    {
+                      "": "z"
+                    },
+                    {
+                      "nbt": "a",
+                      "storage": "t:x"
+                    }
+                  ]
+                },
+                "count": 1,
+                "id": "minecraft:stone"
+              }
+            }
+          ],
+          [
+            "",
+            {
+              "italic": 1
+            }
+          ],
+          [
+            "",
+            {
+              "score": {
+                "name": "@e[tag=tx]",
+                "objective": "tx"
+              }
+            }
+          ]
+        ]
+      ]
+    },
+    "61_data get entity @s SelectedItem.components.\"minecraft:lore\"": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, [\"s\", {color: \"blue\", text: \"deep\"}, \"z\", {nbt: \"a\", storage: \"t:x\"}])"
+      ]
+    },
+    "61_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "s",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "color",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "blue",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "text",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "deep",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "z",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "nbt",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "a",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "storage",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "t:x",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
+    "62_item modify entity @s weapon {function:\"set_lore\",mode:\"inse": {
+      "kind": "exact",
+      "value": [
+        "commands.item.entity.set.success.single(OracleA, chat.square_brackets())"
+      ]
+    },
+    "62_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "chat.square_brackets()",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "components": {
+                  "minecraft:custom_name": {
+                    "score": {
+                      "name": "@e[tag=tx]",
+                      "objective": "tx"
+                    }
+                  },
+                  "minecraft:item_name": "n 7",
+                  "minecraft:lore": [
+                    {
+                      "": "s"
+                    },
+                    "deep",
+                    {
+                      "": "z"
+                    },
+                    {
+                      "nbt": "a",
+                      "storage": "t:x"
+                    }
+                  ]
+                },
+                "count": 1,
+                "id": "minecraft:stone"
+              }
+            }
+          ],
+          [
+            "",
+            {
+              "italic": 1
+            }
+          ],
+          [
+            "",
+            {
+              "score": {
+                "name": "@e[tag=tx]",
+                "objective": "tx"
+              }
+            }
+          ]
+        ]
+      ]
+    },
+    "63_data get entity @s SelectedItem.components.\"minecraft:lore\"": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, [\"s\", {color: \"blue\", text: \"deep\"}, \"z\", {nbt: \"a\", storage: \"t:x\"}])"
+      ]
+    },
+    "63_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "s",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "color",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "blue",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "text",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "deep",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "z",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "nbt",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "a",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "storage",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "t:x",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
+    "64_execute as @e[type=pig,tag=tx] run item modify entity Oracle": {
+      "kind": "exact",
+      "value": [
+        "commands.item.entity.set.success.single(OracleA, chat.square_brackets(Babe))"
+      ]
+    },
+    "64_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "chat.square_brackets(Babe)",
+            {
+              "color": "white",
+              "hover_event": {
+                "action": "show_item",
+                "components": {
+                  "minecraft:custom_name": "Babe",
+                  "minecraft:item_name": "n 7",
+                  "minecraft:lore": [
+                    {
+                      "": "s"
+                    },
+                    "deep",
+                    {
+                      "": "z"
+                    },
+                    {
+                      "nbt": "a",
+                      "storage": "t:x"
+                    }
+                  ]
+                },
+                "count": 1,
+                "id": "minecraft:stone"
+              }
+            }
+          ],
+          [
+            "Babe",
+            {
+              "italic": 1
+            }
+          ],
+          [
+            "Babe",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:pig",
+                "name": "Babe"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
+    "65_data get entity @s SelectedItem.components.\"minecraft:custom": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, {insertion: \"<uuid>\", hover_event: {name: \"Babe\", uuid: [I; 0, 0, 0, 71], action: \"show_entity\", id: \"minecraft:pig\"}, text: \"Babe\"})"
+      ]
+    },
+    "65_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ],
+          [
+            "insertion",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "<uuid>",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "hover_event",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "name",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "Babe",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "uuid",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "I",
+            {
+              "color": "red"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "71",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "action",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "show_entity",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "id",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "minecraft:pig",
+            {
+              "color": "green"
+            }
+          ],
+          [
+            "text",
+            {
+              "color": "aqua"
+            }
+          ],
+          [
+            "Babe",
+            {
+              "color": "green"
+            }
+          ]
+        ]
+      ]
+    },
+    "66_clear @s": {
+      "kind": "exact",
+      "value": [
+        "commands.clear.success.single(1, OracleA)"
+      ]
+    },
+    "66_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "OracleA",
+            {
+              "click_event": {
+                "action": "suggest_command",
+                "command": "/tell OracleA"
+              },
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:player",
+                "name": "OracleA"
+              },
+              "insertion": "OracleA"
+            }
+          ]
+        ]
+      ]
+    },
+    "67_scoreboard players reset *": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.reset.all.multiple(n)"
+      ]
+    },
+    "68_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "tx",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "tx"
+              }
+            }
+          ]
+        ]
+      ]
+    },
+    "68_scoreboard objectives remove tx": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.remove.success(chat.square_brackets(tx))"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "c3298064886d87fa8a03555edcfeb945fd33a3a3044b31b4990574efa3536e60",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-02T01:26:36.475482+00:00",
+  "scenario_id": "cmd_output_texts_kept",
+  "scenario_sha256": "5caf491853433befa34acbd7efd9c897ee46da5cf6b4b2da6a68c6e03a4c3206",
+  "schema_version": 1
+}

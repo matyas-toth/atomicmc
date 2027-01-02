@@ -1455,6 +1455,14 @@ impl TenantRuntime {
         if let Some(t) = nbt.get("leash") {
             g.load_leash(eid, t);
         }
+        if kind == "text_display" && nbt.get("text").is_some_and(super::resolve::depends) {
+            // The entity is not at its place yet when it reads its text.
+            let at = <[f64; 3]>::try_from(list("Pos")).unwrap_or_default();
+            let now = g.entity_view(eid).and_then(|e| self.display_now(g, &e, at, nbt.get("text")));
+            if let (Some(now), Some(e)) = (now, g.generic_entities.iter_mut().rfind(|e| e.entity_id == eid)) {
+                e.nbt_mut().put("text", now.unwrap_or_else(|_| Tag::String(String::new())));
+            }
+        }
         if let Some(Tag::List(l)) = nbt.get("Passengers") {
             for p in l.iter().filter_map(Tag::as_compound) {
                 let Some(k) = p.get("id").and_then(Tag::as_str) else { continue };

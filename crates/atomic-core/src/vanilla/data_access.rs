@@ -129,6 +129,10 @@ impl TenantRuntime {
         // Entity.load does not read passengers: those it has stay where they are.
         let mut nbt = nbt.clone();
         nbt.remove("Passengers");
+        if let Some(now) = self.display_now(g, e, at, nbt.get("text")).filter(|_| e.type_name == "text_display") {
+            let old = || g.extra_nbt(e.eid).and_then(|x| x.get("text")).cloned();
+            nbt.put("text", now.ok().or_else(old).unwrap_or_else(|| Tag::String(String::new())));
+        }
         let Some(new) = self.load_entity_quietly(g, e.type_name, uuid::Uuid::new_v4(), e.dim, at, &nbt) else { return };
         let x = g.extras.remove(&new);
         g.extras.remove(&e.eid);

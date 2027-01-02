@@ -2,14 +2,24 @@
 //! Clients show nothing for them, so what they stand for is put in their place before a text is sent.
 
 use super::args::Source;
-use super::nbt::{Compound, Tag, compact, parse_snbt, text_tag};
+use super::nbt::{Compound, Tag, compact, parse_snbt, text_tag, to_snbt};
 use super::nbt_path::NbtPath;
 use super::scoreboard::{Format, holder_name};
+use super::selector::EntityView;
 use crate::tenant::{TenantInner, TenantRuntime};
+use atomic_protocol::items::ItemStack;
 use atomic_protocol::text::Text;
+use atomic_protocol::types::BlockPos;
+use atomic_world::Dimension;
+use serde_json::Value;
 
 /// `ComponentUtils.MAX_COMPONENT_DEPTH` or so: deeper ones stay as they are.
 const DEEPEST: u32 = 100;
+
+/// `ItemLore.MAX_LINES`
+const MOST_LINES: usize = 256;
+/// `WrittenBookContent.PAGE_LENGTH`
+const LONGEST_PAGE: usize = 32767;
 
 /// Kinds of contents, in the order they are looked for.
 const KINDS: [&str; 6] = ["text", "translate", "keybind", "score", "selector", "nbt"];
@@ -87,6 +97,44 @@ fn joined(l: Vec<Tag>, between: &Tag) -> Tag {
     Tag::Compound(first)
 }
 
+/// A text the way it is stored: what is nothing but words is a string.
+fn stored(t: Tag) -> Tag {
+    match t {
+        Tag::List(l) => stored(Tag::Compound(whole(Tag::List(l)))),
+        Tag::Compound(mut c) => {
+            if let (1, Some(Tag::String(s))) = (c.0.len(), c.get("text")) {
+                return lit(s.clone());
+            }
+            for k in ["extra", "with"] {
+                if let Some(Tag::List(l)) = c.get_mut(k) {
+                    *l = std::mem::take(l).into_iter().map(stored).collect();
+                }
+            }
+            Tag::Compound(c)
+        }
+        t => t,
+    }
+}
+
+/// `ListOperation.apply`: `new` put into `old` the way a loot function says.
+fn lines_with(old: Vec<Tag>, new: Vec<Tag>, f: &Value) -> Vec<Tag> {
+    let n = |k: &str| f[k].as_u64().map(|v| v as usize);
+    let (from, gone) = match f["mode"].as_str() {
+        Some("append") => (old.len(), 0),
+        Some("insert") => (n("offset").unwrap_or(0), 0),
+        Some("replace_section") => (n("offset").unwrap_or(0), n("size").unwrap_or(new.len())),
+        _ => return new,
+    };
+    let kept = old.len().saturating_sub(gone.min(old.len().saturating_sub(from)));
+    if from > old.len() || kept + new.len() > MOST_LINES {
+        return old;
+    }
+    let mut out = old;
+    let to = (from + gone).min(out.len());
+    out.splice(from..to, new);
+    out
+}
+
 /// What a text is resolved for.
 pub(super) struct For<'a> {
     pub g: &'a TenantInner,
@@ -99,6 +147,106 @@ impl TenantRuntime {
     /// A text that is kept, such as the name of a team, as it is at this moment.
     pub(super) fn text_now(&self, g: &TenantInner, src: &Source, t: Tag) -> Result<Tag, Text> {
         if depends(&t) { self.resolve_text(&For { g, src, reader: src.entity }, &t) } else { Ok(t) }
+    }
+
+    /// A text that is stored with what it stands for at this moment. It stays as it is when that is not possible.
+    fn stored_text(&self, to: &For, t: &Tag) -> Tag {
+        if depends(t) { self.resolve_text(to, t).map_or_else(|_| t.clone(), stored) } else { t.clone() }
+    }
+
+    /// What blocks resolve their texts as.
+    fn block_source(dim: Dimension, pos: BlockPos, entity: Option<i32>) -> Source {
+        let pos = (pos.x as f64 + 0.5, pos.y as f64 + 0.5, pos.z as f64 + 0.5);
+        Source { entity, dim, pos, rot: (0.0, 0.0), eye_height: 0.0, eyes: false }
+    }
+
+    /// `SignBlockEntity.loadLines`, for both sides
+    pub(super) fn sign_now(&self, g: &TenantInner, dim: Dimension, pos: BlockPos, sign: &mut Compound) {
+        let src = Self::block_source(dim, pos, None);
+        for side in ["front_text", "back_text"] {
+            let Some(Tag::Compound(side)) = sign.get_mut(side) else { continue };
+            for k in ["messages", "filtered_messages"] {
+                if let Some(Tag::List(l)) = side.get_mut(k) {
+                    l.iter_mut().for_each(|t| *t = self.stored_text(&For { g, src: &src, reader: None }, t));
+                }
+            }
+        }
+    }
+
+    /// `LecternBlockEntity.resolveBook`
+    pub(super) fn book_on_lectern(&self, g: &TenantInner, dim: Dimension, pos: BlockPos, by: Option<i32>, book: &mut ItemStack) {
+        self.book_now(g, &Self::block_source(dim, pos, by), book);
+    }
+
+    /// `WrittenBookContent.resolveForItem`: whether the book changed. Like on Paper, this has to be allowed first.
+    pub(super) fn book_now(&self, g: &TenantInner, src: &Source, book: &mut ItemStack) -> bool {
+        const BOOK: &str = "written_book_content";
+        if !g.home.as_ref().is_some_and(|home| home.instance().resolve_selectors_in_books) {
+            return false;
+        }
+        let Some(Ok(Tag::Compound(mut c))) = book.component(BOOK).map(|c| parse_snbt(&c)) else { return false };
+        if c.get("resolved").and_then(Tag::as_f64).is_some_and(|v| v != 0.0) {
+            return false;
+        }
+        let to = For { g, src, reader: src.entity };
+        let page = |t: &Tag| {
+            let t = self.stored_text(&to, t);
+            (super::cmd_execute::json(&t).to_string().chars().count() <= LONGEST_PAGE).then_some(t)
+        };
+        if let Some(Tag::List(l)) = c.get("pages") {
+            let pages = l.iter().map(|p| match p {
+                Tag::Compound(p) if p.get("raw").is_some() => {
+                    let mut p = p.clone();
+                    for (_, t) in &mut p.0 {
+                        *t = page(t)?;
+                    }
+                    Some(Tag::Compound(p))
+                }
+                p => page(p),
+            });
+            // One page that gets too long leaves the book as it is.
+            if let Some(pages) = pages.collect::<Option<Vec<_>>>() {
+                c.put("pages", Tag::List(pages));
+            }
+        }
+        c.put("resolved", Tag::Byte(1));
+        book.set_component(BOOK, &to_snbt(&Tag::Compound(c)));
+        true
+    }
+
+    /// `SetNameFunction` and `SetLoreFunction`, whose texts are resolved for an entity when they name one
+    pub(super) fn set_texts(&self, g: &TenantInner, this: Option<i32>, s: &mut ItemStack, f: &Value) {
+        let e = this.filter(|_| f["entity"] == "this").and_then(|e| g.entity_view(e));
+        let src = e.as_ref().map(Self::entity_source);
+        let now = |v: &Value| {
+            let t = parse_snbt(&v.to_string()).unwrap_or_else(|_| lit(""));
+            match &src {
+                Some(src) => self.stored_text(&For { g, src, reader: src.entity }, &t),
+                None => t,
+            }
+        };
+        if f["function"] == "set_name" {
+            let key = if f["target"] == "item_name" { "item_name" } else { "custom_name" };
+            return s.set_component(key, &to_snbt(&now(&f["name"])));
+        }
+        let old = match s.component("lore").map(|l| parse_snbt(&l)) {
+            Some(Ok(Tag::List(l))) => l,
+            _ => Vec::new(),
+        };
+        let new = f["lore"].as_array().into_iter().flatten().map(now).collect();
+        s.set_component("lore", &to_snbt(&Tag::List(lines_with(old, new, f))));
+    }
+
+    /// `Entity.createCommandSourceStackForNameResolution`
+    fn entity_source(e: &EntityView) -> Source {
+        Source { entity: Some(e.eid), dim: e.dim, pos: e.pos, rot: (0.0, 0.0), eye_height: 0.0, eyes: false }
+    }
+
+    /// `Display.TextDisplay.readAdditionalSaveData`: none when there is nothing to fill in, and an error when that fails.
+    pub(super) fn display_now(&self, g: &TenantInner, e: &EntityView, pos: [f64; 3], t: Option<&Tag>) -> Option<Result<Tag, Text>> {
+        let t = t.filter(|t| depends(t))?;
+        let src = Source { pos: pos.into(), ..Self::entity_source(e) };
+        Some(self.resolve_text(&For { g, src: &src, reader: src.entity }, t).map(stored))
     }
 
     /// `ComponentUtils.updateForEntity`
@@ -256,5 +404,24 @@ mod tests {
         assert_eq!(list("[]"), tag("{text:\"\"}"));
         assert_eq!(joined(vec![lit("a"), lit("b")], &lit("-")), tag("{text:\"a\",extra:[\"-\",\"b\"]}"));
         assert_eq!(joined(vec![lit("a")], &lit("-")), lit("a"));
+    }
+
+    #[test]
+    fn only_words_are_stored_as_a_string() {
+        assert_eq!(stored(tag("[{text:\"a\"},{text:\"b\"},{text:\"c\",bold:1b}]")), tag("{text:\"a\",extra:[\"b\",{text:\"c\",bold:1b}]}"));
+        assert_eq!(stored(tag("{text:\"a\"}")), lit("a"));
+    }
+
+    #[test]
+    fn lines_go_where_the_function_says() {
+        let words = |s: &str| s.chars().map(|c| lit(c.to_string())).collect::<Vec<_>>();
+        let with = |f: &str| lines_with(words("abc"), words("xy"), &serde_json::from_str(f).unwrap());
+        assert_eq!(with(r#"{"mode":"replace_all"}"#), words("xy"));
+        assert_eq!(with(r#"{"mode":"append"}"#), words("abcxy"));
+        assert_eq!(with(r#"{"mode":"insert"}"#), words("xyabc"));
+        assert_eq!(with(r#"{"mode":"insert","offset":4}"#), words("abc"));
+        assert_eq!(with(r#"{"mode":"replace_section","offset":1}"#), words("axy"));
+        assert_eq!(with(r#"{"mode":"replace_section","offset":1,"size":1}"#), words("axyc"));
+        assert_eq!(with(r#"{"mode":"replace_section","offset":2,"size":9}"#), words("abxy"));
     }
 }
