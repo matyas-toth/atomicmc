@@ -240,6 +240,30 @@ impl TenantRuntime {
         }
     }
 
+    /// Where `store result|success ...` puts the outcome for this source, and how many words that takes.
+    fn store_target(&self, g: &TenantInner, src: &Source, a: &[&str]) -> Result<(Store, usize), Text> {
+        let word = |k: usize| a.get(k).copied().ok_or_else(unknown);
+        Ok(match word(2)? {
+            "score" => {
+                let who = self.score_holders(g, src, word(3)?)?.into_iter().map(|h| h.0).collect();
+                (Store::Scores(who, self.find_objective(g, word(4)?, false)?.name), 5)
+            }
+            "bossbar" => {
+                let id = super::brigadier::shown_id(word(3)?);
+                if !g.state.bars.iter().any(|b| b.id == id) {
+                    return Err(err("commands.bossbar.unknown", &[&id]));
+                }
+                (Store::Bar(id, word(4)? == "max"), 5)
+            }
+            _ => {
+                let (at, n) = self.data_place(g, src, &a[2..])?;
+                let k = 2 + n;
+                let scale = word(k + 2)?.parse().map_err(|_| unknown())?;
+                (Store::Data(at, NbtPath::parse(word(k)?).ok_or_else(unknown)?, word(k + 1)?.into(), scale), k + 3)
+            }
+        })
+    }
+
     fn cmd_execute(&self, g: &mut TenantInner, src_eid: i32, line: &str, a: &[&str], interner: &SectionInterner) -> Result<(), Text> {
         let now = vec![Context { src: self.player_source(g, src_eid), stores: Vec::new() }];
         self.execute_from(g, src_eid, line, a, now, 0, interner)
@@ -459,29 +483,26 @@ impl TenantRuntime {
                 }
                 "store" => {
                     let wants_success = word(1)? == "success";
-                    let first = now.first().map(|c| c.src).unwrap_or_else(|| self.player_source(g, src_eid));
-                    let (s, n) = match word(2)? {
-                        "score" => {
-                            let who = self.score_holders(g, &first, word(3)?)?.into_iter().map(|h| h.0).collect();
-                            let o = self.find_objective(g, word(4)?, false)?;
-                            (Store::Scores(who, o.name), 5)
+                    if now.is_empty() {
+                        i += self.store_target(g, &self.player_source(g, src_eid), &a[i..])?.1;
+                        continue;
+                    }
+                    // `@s` and `~` mean something else for each source. One without a target drops out.
+                    let (mut n, mut wrong) = (0, None);
+                    now.retain_mut(|c| match self.store_target(g, &c.src, &a[i..]) {
+                        Ok((s, len)) => {
+                            c.stores.push(Arc::new((s, wants_success)));
+                            n = len;
+                            true
                         }
-                        "bossbar" => {
-                            let id = super::brigadier::shown_id(word(3)?);
-                            if !g.state.bars.iter().any(|b| b.id == id) {
-                                return Err(err("commands.bossbar.unknown", &[&id]));
-                            }
-                            (Store::Bar(id, word(4)? == "max"), 5)
+                        Err(e) => {
+                            wrong.get_or_insert(e);
+                            false
                         }
-                        _ => {
-                            let (at, n) = self.data_place(g, &first, &a[i + 2..])?;
-                            let k = 2 + n;
-                            let scale = word(k + 2)?.parse().map_err(|_| unknown())?;
-                            (Store::Data(at, NbtPath::parse(word(k)?).ok_or_else(unknown)?, word(k + 1)?.into(), scale), k + 3)
-                        }
-                    };
-                    let s = Arc::new((s, wants_success));
-                    now.iter_mut().for_each(|c| c.stores.push(s.clone()));
+                    });
+                    if let (true, Some(e)) = (now.is_empty(), wrong) {
+                        return Err(e);
+                    }
                     i += n;
                 }
                 "if" | "unless" if calls && now.is_empty() => {

@@ -1,0 +1,514 @@
+{
+  "category": "command_output",
+  "checks": {
+    "00_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "r",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "r"
+              }
+            }
+          ]
+        ]
+      ]
+    },
+    "00_scoreboard objectives add r dummy": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.add.success(chat.square_brackets(r))"
+      ]
+    },
+    "01_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.armor_stand",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:armor_stand",
+                "name": "entity.minecraft.armor_stand"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
+    "01_summon armor_stand 163 120 3 {Tags:[t,a],NoGravity:1b,Rotati": {
+      "kind": "exact",
+      "value": [
+        "commands.summon.success(entity.minecraft.armor_stand)"
+      ]
+    },
+    "02_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.armor_stand",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:armor_stand",
+                "name": "entity.minecraft.armor_stand"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
+    "02_summon armor_stand 164 120 3 {Tags:[t,b],NoGravity:1b,Rotati": {
+      "kind": "exact",
+      "value": [
+        "commands.summon.success(entity.minecraft.armor_stand)"
+      ]
+    },
+    "03_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.armor_stand",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:armor_stand",
+                "name": "entity.minecraft.armor_stand"
+              },
+              "insertion": "<uuid>"
+            }
+          ]
+        ]
+      ]
+    },
+    "03_summon armor_stand 165 120 3 {Tags:[t,c],NoGravity:1b,Rotati": {
+      "kind": "exact",
+      "value": [
+        "commands.summon.success(entity.minecraft.armor_stand)"
+      ]
+    },
+    "04_gamerule sendCommandFeedback false": {
+      "kind": "exact",
+      "value": []
+    },
+    "05_execute as @e[tag=t] store result score @s r run data get en": {
+      "kind": "exact",
+      "value": []
+    },
+    "06_gamerule sendCommandFeedback true": {
+      "kind": "exact",
+      "value": [
+        "commands.gamerule.set(sendCommandFeedback, true)"
+      ]
+    },
+    "07_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.armor_stand",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "<uuid>"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            "r",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "r"
+              }
+            }
+          ]
+        ]
+      ]
+    },
+    "07_scoreboard players get @e[tag=a,limit=1] r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(entity.minecraft.armor_stand, 10, chat.square_brackets(r))"
+      ]
+    },
+    "08_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.armor_stand",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "<uuid>"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            "r",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "r"
+              }
+            }
+          ]
+        ]
+      ]
+    },
+    "08_scoreboard players get @e[tag=b,limit=1] r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(entity.minecraft.armor_stand, 20, chat.square_brackets(r))"
+      ]
+    },
+    "09_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.armor_stand",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "<uuid>"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            "r",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "r"
+              }
+            }
+          ]
+        ]
+      ]
+    },
+    "09_scoreboard players get @e[tag=c,limit=1] r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(entity.minecraft.armor_stand, 30, chat.square_brackets(r))"
+      ]
+    },
+    "10_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "r",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "r"
+              }
+            }
+          ]
+        ]
+      ]
+    },
+    "10_scoreboard players set sum r 0": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.set.success.single(chat.square_brackets(r), sum, 0)"
+      ]
+    },
+    "11_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "r",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "r"
+              }
+            }
+          ]
+        ]
+      ]
+    },
+    "11_scoreboard players operation sum r += @e[tag=t] r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.operation.success.single(chat.square_brackets(r), sum, 60)"
+      ]
+    },
+    "12_gamerule sendCommandFeedback false": {
+      "kind": "exact",
+      "value": []
+    },
+    "13_execute as @e[tag=t] store success score @s r run tag @s[tag": {
+      "kind": "exact",
+      "value": []
+    },
+    "14_gamerule sendCommandFeedback true": {
+      "kind": "exact",
+      "value": [
+        "commands.gamerule.set(sendCommandFeedback, true)"
+      ]
+    },
+    "15_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.armor_stand",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "<uuid>"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            "r",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "r"
+              }
+            }
+          ]
+        ]
+      ]
+    },
+    "15_scoreboard players get @e[tag=a,limit=1] r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(entity.minecraft.armor_stand, 0, chat.square_brackets(r))"
+      ]
+    },
+    "16_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.armor_stand",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "<uuid>"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            "r",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "r"
+              }
+            }
+          ]
+        ]
+      ]
+    },
+    "16_scoreboard players get @e[tag=b,limit=1] r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(entity.minecraft.armor_stand, 1, chat.square_brackets(r))"
+      ]
+    },
+    "17_gamerule sendCommandFeedback false": {
+      "kind": "exact",
+      "value": []
+    },
+    "18_execute as @e[tag=t] store result entity @s Rotation[0] floa": {
+      "kind": "exact",
+      "value": []
+    },
+    "19_gamerule sendCommandFeedback true": {
+      "kind": "exact",
+      "value": [
+        "commands.gamerule.set(sendCommandFeedback, true)"
+      ]
+    },
+    "20_data get entity @e[tag=a,limit=1] Rotation[0]": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.armor_stand, 20.0f)"
+      ]
+    },
+    "20_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.armor_stand",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:armor_stand",
+                "name": "entity.minecraft.armor_stand"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            "20.0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "f",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "21_data get entity @e[tag=b,limit=1] Rotation[0]": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.armor_stand, 40.0f)"
+      ]
+    },
+    "21_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.armor_stand",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:armor_stand",
+                "name": "entity.minecraft.armor_stand"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            "40.0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "f",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "22_data get entity @e[tag=c,limit=1] Rotation[0]": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.armor_stand, 60.0f)"
+      ]
+    },
+    "22_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "entity.minecraft.armor_stand",
+            {
+              "hover_event": {
+                "action": "show_entity",
+                "id": "minecraft:armor_stand",
+                "name": "entity.minecraft.armor_stand"
+              },
+              "insertion": "<uuid>"
+            }
+          ],
+          [
+            "60.0",
+            {
+              "color": "gold"
+            }
+          ],
+          [
+            "f",
+            {
+              "color": "red"
+            }
+          ]
+        ]
+      ]
+    },
+    "23_setblock 164 120 3 chest": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.success(164, 120, 3)"
+      ]
+    },
+    "24_execute as @e[tag=t] at @s store result block ~ ~ ~ Lock int": {
+      "kind": "exact",
+      "value": [
+        "commands.time.query(0)"
+      ]
+    },
+    "25_execute as @e[tag=none] store result score @s r run time que": {
+      "kind": "exact",
+      "value": []
+    },
+    "26_kill @e[tag=t]": {
+      "kind": "exact",
+      "value": [
+        "commands.kill.success.multiple(3)"
+      ]
+    },
+    "27_setblock 164 120 3 air": {
+      "kind": "exact",
+      "value": [
+        "commands.setblock.success(164, 120, 3)"
+      ]
+    },
+    "28_look": {
+      "kind": "exact",
+      "value": [
+        [
+          [
+            "r",
+            {
+              "hover_event": {
+                "action": "show_text",
+                "value": "r"
+              }
+            }
+          ]
+        ]
+      ]
+    },
+    "28_scoreboard objectives remove r": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.objectives.remove.success(chat.square_brackets(r))"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "35eeffd3e239728b60243d7d8c8c977d53e6f0178e829b66d1c0a7051e501c31",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-02T17:13:48.244915+00:00",
+  "scenario_id": "cmd_output_execute_store_each",
+  "scenario_sha256": "f334f5bfc87df691aea9b06caad53e893fec826ba1061523c4685067f395679e",
+  "schema_version": 1
+}
