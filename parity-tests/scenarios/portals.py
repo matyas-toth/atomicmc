@@ -145,12 +145,13 @@ def _others(ctx: ScenarioContext) -> None:
         "experience_orb": "{Value:7}",
     }
     for kind, nbt in kinds.items():
-        ask(f"summon {kind} {x + 1} {y + 0.2} {z + 0.5} {nbt}")
+        # Not to be taken for what those before it drop.
+        ask(f"summon {kind} {x + 1} {y + 0.2} {z + 0.5} {nbt[:-1]}{',' if nbt != '{}' else ''}Tags:[through]}}")
         for _ in range(60):
             ctx.bot.drain(0.25)
-            if any("pass" in s for s in ask(f"execute in the_nether positioned 750 64 750 if entity @e[type={kind},distance=..200]")):
+            if any("pass" in s for s in ask(f"execute in the_nether positioned 750 64 750 if entity @e[type={kind},tag=through,distance=..200]")):
                 break
-        who = f"@e[type={kind},distance=..200,limit=1]"
+        who = f"@e[type={kind},tag=through,distance=..200,limit=1]"
         there = f"execute in the_nether positioned 750 64 750 run data get entity {who}"
         ctx.record_check(f"{kind}_there", _numbers(ask(f"{there} Pos")), kind="tolerance", eps=0.3)
         ctx.record_check(f"{kind}_waits", _cooldown(ask(f"{there} PortalCooldown")))

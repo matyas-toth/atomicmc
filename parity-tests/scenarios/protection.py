@@ -161,6 +161,8 @@ def _spawn(ctx: ScenarioContext) -> None:
 
 
 def _border(ctx: ScenarioContext) -> None:
+    # Or what is dug may end up in the hand.
+    ctx.ask("gamerule doTileDrops false")
     # The command puts it in the middle of the block.
     ctx.record_check("center", ctx.ask(f"worldborder center {ctx.ox} {ctx.oz}"))
     ctx.record_check("size", ctx.ask("worldborder set 10"))

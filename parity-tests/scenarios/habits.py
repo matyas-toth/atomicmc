@@ -97,15 +97,17 @@ def _fox_cubs(ctx: ScenarioContext) -> None:
 def _panda_eats(ctx: ScenarioContext) -> None:
     y = yard(ctx)
     held = lambda: "bamboo" in y.get("equipment.mainhand", one("panda"))
-    y.ask(f"summon panda {y.rel(0.5, 0, 0.5)} {{{KEPT},CanPickUpLoot:1b,MainGene:normal,HiddenGene:normal}}")
+    # A lazy one sits long enough to finish; others keep dropping it and taking it up again.
+    y.ask(f"summon panda {y.rel(0.5, 0, 0.5)} {{{KEPT},CanPickUpLoot:1b,MainGene:lazy,HiddenGene:lazy}}")
     ctx.step_ticks(5)
     y.ask(f"summon item {y.rel(3.5, 0, 0.5)} {{Item:{{id:bamboo}},PickupDelay:0}}")
     y.check("takes", y.until(held, 1500))
-    y.check("eats", y.until(lambda: not held(), 3000))
+    y.check("eats", y.until(lambda: not held() and y.count("item", ',nbt={Item:{id:"minecraft:bamboo"}}') == 0, 12000, 40))
     y.ask(f"summon item {y.rel(0.5, 0, 0.5)} {{Item:{{id:stick}},PickupDelay:0}}")
     y.ask(f"tp @e[type=panda] {y.rel(0.5, 0, 0.5)}")
     ctx.step_ticks(40)
-    y.check("no_sticks", y.count("item"))
+    # Pandas sneeze slime balls.
+    y.check("no_sticks", y.count("item", ',nbt={Item:{id:"minecraft:stick"}}'))
 
 
 def _panda_love(ctx: ScenarioContext) -> None:
@@ -385,6 +387,7 @@ def _cart_robbed(ctx: ScenarioContext) -> None:
 def _flaps(ctx: ScenarioContext) -> None:
     """Sculk hears wings."""
     y = yard(ctx, "stone")
+    ctx.ask("gamerule doMobLoot false")
     for name, line in (
         ("chicken", "summon chicken {} {{PersistenceRequired:1b}}"),
         ("parrot", "summon parrot {} {{PersistenceRequired:1b}}"),

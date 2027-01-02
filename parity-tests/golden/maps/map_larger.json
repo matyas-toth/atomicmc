@@ -8,8 +8,8 @@
         "marks": [
           [
             0,
-            97,
-            193,
+            1,
+            1,
             0,
             null
           ]
@@ -24,8 +24,8 @@
         "marks": [
           [
             0,
-            241,
-            161,
+            64,
+            64,
             0,
             null
           ]
@@ -40,8 +40,8 @@
         "marks": [
           [
             0,
-            185,
-            145,
+            96,
+            96,
             0,
             null
           ]
@@ -56,8 +56,8 @@
         "marks": [
           [
             0,
-            157,
-            137,
+            112,
+            112,
             0,
             null
           ]
@@ -72,8 +72,8 @@
         "marks": [
           [
             0,
-            157,
-            137,
+            112,
+            112,
             0,
             null
           ]
@@ -191,11 +191,11 @@
       "value": true
     }
   },
-  "content_sha256": "88cff7e672cd346adfcf45a3e6bc3739ac3eac83ade687cccf138bfa0aa619c3",
+  "content_sha256": "13a1d462962294f6e0fabb77bbf18d031c30ea5c1d78af66d4cf4734fd2a34c9",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-26T04:46:46.574570+00:00",
+  "recorded_at": "2027-01-02T16:00:08.257977+00:00",
   "scenario_id": "map_larger",
-  "scenario_sha256": "843a55b225ef91cd3f4330898c8cb3db0bfe1c48c79d4a39c1818036f87141fb",
+  "scenario_sha256": "3398d0472c90bcdf3ce40434579fac1c366dfae639014c30775212e8c1fcd3a1",
   "schema_version": 1
 }

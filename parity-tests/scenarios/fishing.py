@@ -8,6 +8,8 @@ from harness.dsl import Scenario, ScenarioContext
 
 ME = "OracleA"
 HOOK = "@e[type=fishing_bobber,limit=1]"
+# Does not walk off, but can be pulled
+STAYS = "{attributes:[{id:movement_speed,base:0d}]}"
 
 
 def _numbers(lines: list[str]) -> list[float]:
@@ -40,18 +42,25 @@ def _there(ctx: ScenarioContext) -> list[str]:
 
 
 def _on_land(ctx: ScenarioContext) -> None:
-    _rod(ctx)
-    ctx.bot.events.clear()
-    _cast(ctx, 0, 10)
-    ctx.record_check("cast", _there(ctx))
-    ctx.bot.drain(2.5)
-    p = _numbers(ctx.ask(f"data get entity {HOOK} Pos"))
-    ctx.record_check("lands_on_the_floor", [round(v, 1) for v in p[1:2]])
-    ctx.record_check("not_far", bool(p) and -4 < p[2] - ctx.oz < 8)
-    ctx.bot.send_use_item(0, 0, 10)
-    ctx.bot.drain(0.5)
-    ctx.record_check("back", _there(ctx))
-    ctx.record_check("wear", _wear(ctx))
+    """A bobber that lies on the floor touches it only now and then, and only then does the rod wear."""
+    for name, state in (("touching", "1b"), ("not_touching", "0b")):
+        ctx.ask("kill @e[type=fishing_bobber]")
+        _rod(ctx)
+        _cast(ctx, 0, 10)
+        ctx.step_ticks(50)
+        ctx.record_check(f"{name}_cast", _there(ctx))
+        p = _numbers(ctx.ask(f"data get entity {HOOK} Pos"))
+        ctx.record_check(f"{name}_lands_on_the_floor", [round(v, 1) for v in p[1:2]])
+        ctx.record_check(f"{name}_not_far", bool(p) and -4 < p[2] - ctx.oz < 8)
+        for _ in range(60):
+            if state in " ".join(ctx.ask(f"data get entity {HOOK} OnGround")):
+                break
+            ctx.step_ticks(1)
+        ctx.record_check(name, ctx.ask(f"data get entity {HOOK} OnGround"))
+        ctx.bot.send_use_item(0, 0, 10)
+        ctx.step_ticks(1)
+        ctx.record_check(f"{name}_back", _there(ctx))
+        ctx.record_check(f"{name}_wear", _wear(ctx))
 
 
 def _in_the_air(ctx: ScenarioContext) -> None:
@@ -90,6 +99,16 @@ def _put_away(ctx: ScenarioContext) -> None:
     ctx.ask(f"item replace entity {ME} weapon.mainhand with stick")
     ctx.bot.drain(0.3)
     ctx.record_check("gone", _there(ctx))
+
+
+def _taken_away(ctx: ScenarioContext) -> None:
+    """Without its bobber, a rod is ready to be cast again."""
+    _rod(ctx)
+    for name in ("first", "second"):
+        _cast(ctx, 0, -20)
+        ctx.record_check(name, _there(ctx))
+        ctx.ask("kill @e[type=fishing_bobber]")
+        ctx.ticks(2)
 
 
 def _too_far(ctx: ScenarioContext) -> None:
@@ -140,16 +159,17 @@ def _count(ctx: ScenarioContext) -> int:
 
 def get_scenarios() -> list[Scenario]:
     def make(name: str, run, **kw) -> Scenario:
-        return Scenario(id=f"fishing_{name}", category="fishing", description=f"Fishing: {name.replace('_', ' ')}", run_fn=run, use_tick_freeze=False, **kw)
+        return Scenario(id=f"fishing_{name}", category="fishing", description=f"Fishing: {name.replace('_', ' ')}", run_fn=run, **{"use_tick_freeze": False, **kw})
 
     return [
-        make("on_land", _on_land),
+        make("on_land", _on_land, use_tick_freeze=True),
         make("in_the_air", _in_the_air),
-        make("hooks_pig", _hooks("pig", "{}"), meta={"kind": "pig"}),
-        make("hooks_cow", _hooks("cow", "{}"), meta={"kind": "cow"}),
+        make("hooks_pig", _hooks("pig", STAYS), meta={"kind": "pig"}),
+        make("hooks_cow", _hooks("cow", STAYS), meta={"kind": "cow"}),
         make("hooks_minecart", _hooks("minecart", "{}"), meta={"kind": "minecart"}),
         make("hooks_item", _hooks("item", "{Item:{id:stone,count:1},PickupDelay:32767}"), meta={"kind": "item"}),
         make("put_away", _put_away),
+        make("taken_away", _taken_away),
         make("too_far", _too_far),
         make("catch", _catch),
     ]

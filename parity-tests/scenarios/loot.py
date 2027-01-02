@@ -7,6 +7,7 @@ import re
 from typing import Any
 
 from harness.dsl import Scenario, ScenarioContext
+from scenarios.beasts import swept
 
 TABLES = """
 entities/zombie entities/skeleton entities/creeper entities/cow entities/sheep entities/sheep/white entities/witch
@@ -65,6 +66,8 @@ def _items(ctx: ScenarioContext) -> list[Any]:
 
 
 def _setup(ctx: ScenarioContext) -> None:
+    # What others have left behind, or what fell off a wall of theirs in the meantime
+    swept(ctx)
     ctx.cmd("random reset * 4711 true true")
     ctx.ask("time set 18000")  # undead mobs would catch fire
     ctx.cmd(f"gamemode creative {ctx.bot.username}")

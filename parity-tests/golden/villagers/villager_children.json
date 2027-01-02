@@ -3,7 +3,10 @@
   "checks": {
     "bread_left": {
       "kind": "exact",
-      "value": "commands.data.entity.query(entity.minecraft.villager.none, [{id: \"minecraft:bread\", count: 3}])"
+      "value": [
+        "commands.data.entity.query(entity.minecraft.villager.none, [{id: \"minecraft:bread\", count: 3}])",
+        "commands.data.entity.query(entity.minecraft.villager.none, [{id: \"minecraft:bread\", count: 3}])"
+      ]
     },
     "has_kids": {
       "kind": "exact",
@@ -22,11 +25,11 @@
       "value": 3
     }
   },
-  "content_sha256": "39c4dcbe5c0cfbf55aceb948ec4ecc70f65248f27ec8c16c05c78af963d110e8",
+  "content_sha256": "e8ce693b60d1065d57cd2fa3af0cdca2affbcce7173dcb934df1d7013e35958b",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T19:58:04.179619+00:00",
+  "recorded_at": "2027-01-02T15:12:13.699350+00:00",
   "scenario_id": "villager_children",
-  "scenario_sha256": "7645de97ba1a665bccf0f114cc37eb4239b112571116c57094b782d5e58f9726",
+  "scenario_sha256": "3f74927c0664af3b73f4a497f1cdfa3b11778db66b13b73b92e53a5e98c8b716",
   "schema_version": 1
 }

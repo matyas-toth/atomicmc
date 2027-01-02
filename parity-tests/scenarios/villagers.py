@@ -248,13 +248,13 @@ def _children(ctx: ScenarioContext) -> None:
         y.put(x, 0, 5, "red_bed[part=foot,facing=south]")
         y.put(x, 0, 6, "red_bed[part=head,facing=south]")
         if i < 2:
-            y.villager(-0.5 + i * 2, 1.5, "Inventory:[{id:bread,count:6}]")
+            y.villager(-0.5 + i * 2, 1.5, f"Tags:[parent{i}],Inventory:[{{id:bread,count:6}}]")
     kids = lambda: y.count("villager", ",distance=..30,nbt={Age:-24000}") + y.count("villager", ",distance=..30,nbt=!{Age:0}") > 0
     y.until(lambda: y.count("villager") > 2, 8000, 40)
     y.check("villagers", y.count("villager"))
     y.check("has_kids", kids())
-    parent = "@e[type=villager,nbt={FoodLevel:0b},limit=1,sort=nearest]"
-    y.check("bread_left", y.get("Inventory", parent))
+    # Not the child, which is as hungry as they are.
+    y.check("bread_left", [y.get("Inventory", f"@e[tag=parent{i},limit=1]") for i in range(2)])
     ctx.step_ticks(1500)
     y.check("not_more", y.count("villager"))
 
@@ -271,7 +271,9 @@ def _restock(ctx: ScenarioContext) -> None:
     y = Yard(ctx, 3000)
     y.put(3, 0, 3, "lectern")
     offer = "{buy:{id:paper,count:24},sell:{id:emerald,count:1},uses:7,maxUses:16,demand:0,priceMultiplier:0.05f}"
-    y.villager(1.5, 3.5, "Xp:10,VillagerData:{type:plains,profession:librarian,level:2},Offers:{Recipes:[" + offer + "]}")
+    # Who has not restocked for half a day makes up for it first, which depends on the age of the world.
+    now = int(re.findall(r"\d+", y.ask("time query gametime")[-1])[-1])
+    y.villager(1.5, 3.5, f"LastRestock:{now}L,Xp:10,VillagerData:{{type:plains,profession:librarian,level:2}},Offers:{{Recipes:[{offer}]}}")
     y.until(lambda: "uses: 7" not in y.get("Offers.Recipes[0]"), 4000)
     y.check("offer", y.get("Offers.Recipes[0]"))
     y.check("restocks", y.get("RestocksToday"))
@@ -303,7 +305,8 @@ def _shares_food(ctx: ScenarioContext) -> None:
 def _gossip(ctx: ScenarioContext) -> None:
     y = Yard(ctx, 6000)
     y.villager(1.5, 1.5, "Tags:[victim]")
-    y.villager(3.5, 1.5, "Tags:[witness]")
+    # Seen by one who does not listen to the gossip of the other.
+    y.villager(3.5, 1.5, "Tags:[witness],NoAI:1b")
     ctx.step_ticks(40)
     who = ctx.bot.username
     victim = "@e[tag=victim,limit=1]"
@@ -370,7 +373,8 @@ def _hears(ctx: ScenarioContext) -> None:
     y.villager(2.5, 3.5, "Tags:[knows],Gossips:[{Type:major_negative,Target:[I;1,2,3,4],Value:100},{Type:trading,Target:[I;1,2,3,4],Value:20}]")
     y.villager(4.5, 3.5, "Tags:[told]")
     told = "@e[tag=told,limit=1]"
-    y.until(y.has("Gossips[0]", told), 8000, 40)
+    # Once a day gossip loses some of its weight.
+    y.until(y.has("Gossips[0]", told), 23000, 40)
     y.check("told", y.get("Gossips", told))
 
 
