@@ -1,0 +1,133 @@
+{
+  "category": "items",
+  "checks": {
+    "attributes": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.stone))"
+        ],
+        "commands.data.entity.query(OracleA, {id: \"minecraft:stone\", count: 1, components: {\"minecraft:attribute_modifiers\": [{type: \"minecraft:armor\", amount: 0.10000000149011612d, operation: \"add_value\", id: \"minecraft:a\", slot: \"mainhand\"}, {type: \"minecraft:max_health\", amount: 2.0d, operation: \"add_multiplied_base\", id: \"x:b\"}]}})"
+      ]
+    },
+    "banner_more": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.white_banner))"
+        ],
+        "commands.data.entity.query(OracleA, {id: \"minecraft:white_banner\", count: 1, components: {\"minecraft:banner_patterns\": [{color: \"blue\", pattern: \"minecraft:stripe_top\"}, {color: \"red\", pattern: \"minecraft:cross\"}]}})"
+      ]
+    },
+    "contents_bow": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.item.entity.set.success.single(OracleA, chat.square_brackets(item.minecraft.crossbow))"
+        ],
+        "commands.data.entity.query(OracleA, {id: \"minecraft:crossbow\", count: 1, components: {\"minecraft:charged_projectiles\": [{id: \"minecraft:arrow\", count: 1}]}})"
+      ]
+    },
+    "custom_data_empty": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.stone))"
+        ],
+        "commands.data.entity.query(OracleA, {id: \"minecraft:stone\", count: 1})"
+      ]
+    },
+    "explosion": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.item.entity.set.success.single(OracleA, chat.square_brackets(item.minecraft.firework_star))"
+        ],
+        "commands.data.entity.query(OracleA, {id: \"minecraft:firework_star\", count: 1, components: {\"minecraft:firework_explosion\": {has_trail: 1b, shape: \"small_ball\", colors: [255, 1]}}})"
+      ]
+    },
+    "filtered": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.stone))"
+        ],
+        "commands.data.entity.query(OracleA, {id: \"minecraft:stone\", count: 5})"
+      ]
+    },
+    "filtered_exact": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.stone))"
+        ],
+        "commands.data.entity.query(OracleA, {id: \"minecraft:stone\", count: 1, components: {\"minecraft:custom_data\": {b: 2, a: 1}}})"
+      ]
+    },
+    "fireworks_more": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.item.entity.set.success.single(OracleA, chat.square_brackets(item.minecraft.firework_rocket))"
+        ],
+        "commands.data.entity.query(OracleA, {id: \"minecraft:firework_rocket\", count: 1, components: {\"minecraft:fireworks\": {explosions: [{shape: \"star\"}, {shape: \"creeper\", colors: [1]}], flight_duration: 3b}}})"
+      ]
+    },
+    "inside_none": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.stone))"
+        ],
+        "commands.data.entity.query(OracleA, {id: \"minecraft:stone\", count: 1})"
+      ]
+    },
+    "named": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.stone))"
+        ],
+        "commands.data.entity.query(OracleA, {id: \"minecraft:stone\", count: 1})"
+      ]
+    },
+    "pages": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.item.entity.set.success.single(OracleA, chat.square_brackets(item.minecraft.written_book))"
+        ],
+        "commands.data.entity.query(OracleA, {id: \"minecraft:written_book\", count: 1, components: {\"minecraft:written_book_content\": {pages: [{raw: \"x\"}, {raw: {color: \"red\", text: \"y\"}}], author: \"\", title: {raw: \"\"}}}})"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "tooltips": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.item.entity.set.success.single(OracleA, chat.square_brackets(block.minecraft.stone))"
+        ],
+        "commands.data.entity.query(OracleA, {id: \"minecraft:stone\", count: 1, components: {\"minecraft:tooltip_display\": {hidden_components: [\"minecraft:enchantments\", \"minecraft:damage\"]}}})"
+      ]
+    },
+    "writable_new": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.item.entity.set.success.single(OracleA, chat.square_brackets(item.minecraft.writable_book))"
+        ],
+        "commands.data.entity.query(OracleA, {id: \"minecraft:writable_book\", count: 1, components: {\"minecraft:writable_book_content\": {pages: [{raw: \"x\"}]}}})"
+      ]
+    }
+  },
+  "content_sha256": "0d15e1985f1088c1548c6d894839b4ea8bd235c1f5a96721c2527d29d333d766",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-02T11:01:29.158743+00:00",
+  "scenario_id": "item_modifiers_3",
+  "scenario_sha256": "12e952b18c620aa4eb01aab0a33d71b3736c0cf214620fdc72fc703be735320a",
+  "schema_version": 1
+}

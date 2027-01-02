@@ -1,0 +1,52 @@
+{
+  "category": "blocks",
+  "checks": {
+    "shears_gone": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass"
+      ]
+    },
+    "shears_lamp": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "shears_sets_off": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "stick_gone": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass"
+      ]
+    },
+    "stick_lamp": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass"
+      ]
+    },
+    "stick_sets_off": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "ccba591ac9701d57bcdeff23566e3f3dccf3454d6e848befe27b3b6e547ac380",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-02T10:55:15.427463+00:00",
+  "scenario_id": "small_things_tripwire",
+  "scenario_sha256": "384c6702701f7e26076ad17be1278001a028f552faa8ec5a3697bfc36db96d48",
+  "schema_version": 1
+}

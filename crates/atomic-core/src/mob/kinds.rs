@@ -346,6 +346,7 @@ pub fn create_ai(m: &WorldMob, now: u64) -> MobAi {
             }
         }
         "wolf" => {
+            special = Special::Wolf { wet: false, shaking: None };
             cost(PathType::PowderSnow, -1.0);
             cost(PathType::DangerPowderSnow, -1.0);
             b.g(1, Goal::Float)

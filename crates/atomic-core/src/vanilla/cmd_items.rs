@@ -217,6 +217,7 @@ pub fn ominous_banner() -> ItemStack {
 pub fn item_display(stack: &ItemStack) -> Text {
     let name = match stack.custom_name() {
         Some(n) => Text::Concat(vec![super::cmd_more::shown_name(&n)]).flag("italic"),
+        None if let Some(t) = super::traits::book_title(stack) => Text::Concat(vec![Text::lit(t)]),
         None => Text::Concat(vec![Text::tr(super::selector::item_name_key(stack), vec![])]),
     };
     let shown = Text::tr("chat.square_brackets", vec![name]);
