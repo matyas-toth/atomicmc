@@ -2985,6 +2985,7 @@ impl TenantRuntime {
                     continue;
                 };
                 let diff = guard.difficulty(dim);
+                let hunger = guard.hunger(dim);
                 let natural_regen = guard.rules(dim).get_bool(crate::vanilla::gamerules::rule::NATURAL_REGENERATION);
                 let at_eyes = |g: &TenantInner| {
                     let p = &g.players[&eid];
@@ -3025,6 +3026,7 @@ impl TenantRuntime {
                         holds_breath,
                         max_absorption,
                         difficulty: diff,
+                        hunger,
                         natural_regen,
                         max_health,
                         eye_in_water,

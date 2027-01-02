@@ -35,6 +35,7 @@ interface PropertiesTabProps {
 const DEFAULT_SETTINGS: TenantSettings = {
   difficulty: 2,
   pvp: true,
+  hunger: true,
   hardcore: false,
   allow_flight: false,
   whitelist_enabled: false,
@@ -109,6 +110,7 @@ export function PropertiesTab({ host, node, onRefresh }: PropertiesTabProps) {
 
   const toggleRows: { key: keyof TenantSettings; label: string }[] = [
     { key: "pvp", label: "PvP" },
+    { key: "hunger", label: "Hunger" },
     { key: "hardcore", label: "Hardcore" },
     { key: "allow_flight", label: "Allow Flight" },
     { key: "whitelist_enabled", label: "Whitelist" },

@@ -26,7 +26,7 @@ If you only work on a plugin, `plugins reload <plugin>` is enough, and leaves th
 
 | Change | While the server runs? |
 | --- | --- |
-| `motd`, `max_players`, `difficulty`, `whitelist`, `pvp`, `allow_flight`, `spawn_monsters`, `spawn_animals`, `allow_nether`, `spawn_protection`, `view_distance`, `gamemode` | Yes, at once. `gamemode` is for players who join for the first time |
+| `motd`, `max_players`, `difficulty`, `whitelist`, `pvp`, `hunger`, `allow_flight`, `spawn_monsters`, `spawn_animals`, `allow_nether`, `spawn_protection`, `view_distance`, `gamemode` | Yes, at once. `gamemode` is for players who join for the first time |
 | `chat_format`, `tab_format_top`, `tab_format_bottom`, `spawn`, `always_spawn_on_join`, `resolve_selectors_in_books`, `log_commands`, `log_chat` | Yes, at once |
 | [`feature_combat`, `feature_weather`, `feature_time_cycle`, `feature_mob_ai`, `feature_advancements`](features.md) | Yes, at once |
 | [`feature_world_generation`](features.md#feature_world_generation) | From the next time the Instance wakes up |

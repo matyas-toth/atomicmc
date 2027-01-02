@@ -424,6 +424,7 @@ impl TenantRuntime {
         let shown = |name: &str| match name {
             "difficulty" => super::config::DIFFICULTIES[usize::from(g.difficulty(dim).min(3))].to_string(),
             "pvp" => g.pvp(dim).to_string(),
+            "hunger" => g.hunger(dim).to_string(),
             "spawn_monsters" => g.monsters_spawn(dim).to_string(),
             "spawn_animals" => g.animals_spawn(dim).to_string(),
             "allow_nether" => g.nether_allowed(dim).to_string(),

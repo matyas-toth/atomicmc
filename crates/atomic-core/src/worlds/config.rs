@@ -77,6 +77,7 @@ impl std::fmt::Display for Spot {
 pub struct Overrides {
     pub difficulty: Option<u8>,
     pub pvp: Option<bool>,
+    pub hunger: Option<bool>,
     pub spawn_monsters: Option<bool>,
     pub spawn_animals: Option<bool>,
     pub allow_nether: Option<bool>,
@@ -86,7 +87,7 @@ pub struct Overrides {
 }
 
 /// Names of the settings in [`Overrides`] apart from game rules.
-pub const SETTINGS: [&str; 6] = ["difficulty", "pvp", "spawn_monsters", "spawn_animals", "allow_nether", "view_distance"];
+pub const SETTINGS: [&str; 7] = ["difficulty", "pvp", "hunger", "spawn_monsters", "spawn_animals", "allow_nether", "view_distance"];
 
 impl Overrides {
     /// Change a setting by its name; `None` gives it back to the Instance.
@@ -106,6 +107,7 @@ impl Overrides {
                 self.view_distance = value.map(find).transpose()?;
             }
             "pvp" => self.pvp = value.map(yes_or_no).transpose()?,
+            "hunger" => self.hunger = value.map(yes_or_no).transpose()?,
             "spawn_monsters" => self.spawn_monsters = value.map(yes_or_no).transpose()?,
             "spawn_animals" => self.spawn_animals = value.map(yes_or_no).transpose()?,
             "allow_nether" => self.allow_nether = value.map(yes_or_no).transpose()?,
@@ -120,6 +122,7 @@ impl Overrides {
             "difficulty" => self.difficulty.map(|d| DIFFICULTIES[usize::from(d.min(3))].to_string()),
             "view_distance" => self.view_distance.map(|v| v.to_string()),
             "pvp" => self.pvp.map(|v| v.to_string()),
+            "hunger" => self.hunger.map(|v| v.to_string()),
             "spawn_monsters" => self.spawn_monsters.map(|v| v.to_string()),
             "spawn_animals" => self.spawn_animals.map(|v| v.to_string()),
             "allow_nether" => self.allow_nether.map(|v| v.to_string()),
@@ -281,6 +284,7 @@ impl WorldConfig {
         let settings = vec![
             ("difficulty", o.get("difficulty").map(Into::into)),
             ("pvp", o.pvp.map(Into::into)),
+            ("hunger", o.hunger.map(Into::into)),
             ("spawn_monsters", o.spawn_monsters.map(Into::into)),
             ("spawn_animals", o.spawn_animals.map(Into::into)),
             ("allow_nether", o.allow_nether.map(Into::into)),
@@ -355,11 +359,12 @@ mod tests {
         let mut c = WorldConfig::parse(mine).unwrap();
         c.own.set("view_distance", None).unwrap();
         c.own.set("difficulty", Some("hard")).unwrap();
+        c.own.set("hunger", Some("off")).unwrap();
         c.own.set_rule(GameRules::index_of("doDaylightCycle").unwrap(), Some(0));
         c.own.set_rule(GameRules::index_of("randomTickSpeed").unwrap(), Some(9));
         let after = c.edit(mine).unwrap();
         assert!(after.starts_with("type = \"empty\" # nothing here\nseed = -5\nspawn = { x = 0.5, y = 64, z = 0.5, yaw = 90.1 }\n"), "{after}");
-        assert!(after.contains("pvp = false # no fights") && after.contains("doDaylightCycle = false") && !after.contains("view_distance"), "{after}");
+        assert!(after.contains("pvp = false # no fights") && after.contains("hunger = false") && after.contains("doDaylightCycle = false") && !after.contains("view_distance"), "{after}");
         assert_eq!(WorldConfig::parse(&after).unwrap(), c);
         c.own = Overrides::default();
         assert!(!c.edit(&after).unwrap().contains("[gamerules]"));
