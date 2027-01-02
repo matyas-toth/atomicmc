@@ -21,8 +21,8 @@
   "content_sha256": "b03d05e6f04af1ab5f22484ece22841babcb5ed84cdd4a898d8546b577d41c58",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-26T08:27:31.422177+00:00",
+  "recorded_at": "2027-01-02T16:00:08.260072+00:00",
   "scenario_id": "beast_armadillo_panics",
-  "scenario_sha256": "1c14ce55fce9e90a7170ee226832b333f29fcd8ea33b4b491934ec2b8bc53ce0",
+  "scenario_sha256": "03eac8576a68bb8cf2e987e1437f3df5ae678aa3066fc0de5c3fd4108a299da9",
   "schema_version": 1
 }

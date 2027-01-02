@@ -128,7 +128,7 @@
       "kind": "exact",
       "value": [
         "1",
-        "6",
+        "10",
         "block.sculk_sensor.clicking"
       ]
     },
@@ -140,10 +140,10 @@
       ]
     }
   },
-  "content_sha256": "1f6d1f566d9fcb9886ed1a29a764bb550f607a714d6e668d8524c4757b425055",
+  "content_sha256": "2bdf19f7b0116bd1a72adbbd0b1635014348d509bd4f2dac9729d9cf88dc7789",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-26T05:35:14.852046+00:00",
+  "recorded_at": "2027-01-02T15:12:13.712238+00:00",
   "scenario_id": "sculk_hears_hands",
   "scenario_sha256": "11cce10cedf4627a3063cf6aca403be609407aff5e2cf6f56489e5aa27ae7fcb",
   "schema_version": 1

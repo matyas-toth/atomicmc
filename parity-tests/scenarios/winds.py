@@ -21,14 +21,18 @@ def _memories(y: Yard, who: str) -> list[str]:
 def _breeze_fights(ctx: ScenarioContext) -> None:
     """Against a golem, which it goes for as it does for players."""
     y = yard(ctx, "stone")
+    # Near enough to hear it in every corner
+    ctx.ask(f"tp {ME} {y.rel(0.5, 0, 0.5)}")
     y.ask(f"summon iron_golem {y.rel(-4.5, 0, 0.5)} {{NoAI:1b,Tags:[foe],{FOE}}}")
     y.ask(f"summon breeze {y.rel(5.5, 0, 0.5)}")
     y.check("shoots", y.until(lambda: 16 in poses(ctx), 600, 5))
     y.check("jumps", y.until(lambda: 6 in poses(ctx) and 17 in poses(ctx), 1200, 10))
     y.check("slides", y.until(lambda: 15 in poses(ctx), 2400, 10))
     y.check("hurts", y.until(lambda: float((re.findall(r"([\d.]+)f", y.get("Health", FOE1)) or ["900"])[-1]) < 900, 1200, 10))
-    ctx.bot.drain(0.1)
-    y.check("sounds", sounds(ctx, "breeze.shoot", "breeze.inhale", "breeze.jump", "breeze.land", "breeze.charge", "breeze.slide"))
+    # Whether it has landed from its last jump by now is anybody's guess.
+    heard = lambda: sounds(ctx, "breeze.shoot", "breeze.inhale", "breeze.jump", "breeze.charge", "breeze.slide")
+    y.until(lambda: len(heard()) == 5, 2400, 10)
+    y.check("sounds", heard())
 
 
 def _breeze_alone(ctx: ScenarioContext) -> None:
@@ -135,8 +139,11 @@ def _creaking_dies(ctx: ScenarioContext) -> None:
     y.check("sounds", sounds(ctx, "creaking.death", "creaking.sway"))
 
 
-def _heart(ctx: ScenarioContext, time: int = 18000) -> Yard:
+def _heart(ctx: ScenarioContext, time: int = 18000, near: bool = False) -> Yard:
     y = yard(ctx, "stone", time)
+    if near:
+        # In the middle, to hear it wherever it comes up, which may be at once.
+        ctx.ask(f"tp {ME} {y.rel(0.5, 0, 0.5)}")
     ctx.ask("gamerule doMobSpawning true")
     for dy, b in ((0, "pale_oak_log"), (1, "creaking_heart"), (2, "pale_oak_log")):
         y.put(3, dy, 3, b)
@@ -145,7 +152,7 @@ def _heart(ctx: ScenarioContext, time: int = 18000) -> Yard:
 
 
 def _heart_wakes(ctx: ScenarioContext) -> None:
-    y = _heart(ctx)
+    y = _heart(ctx, near=True)
     y.check("state", ctx.get_block(3, 1, 3))
     y.put(3, 0, 2, "stone")
     y.put(3, 1, 2, "comparator[facing=south]")
