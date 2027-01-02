@@ -93,6 +93,8 @@ pub(super) fn anywhere(
         Request::Random { bytes } if *bytes > 1024 => Err(invalid("That is more than 1024 bytes")),
         Request::Random { bytes } => ok((0..*bytes).map(|_| rand::random::<u8>()).collect::<Vec<_>>()),
         Request::Usage => crate::usage::now().map_or_else(|| Err(unavailable("The server cannot measure this on its system")), ok),
+        Request::File { path, table } => plugin.files.get(path, *table),
+        Request::Files { prefix } => ok(plugin.files.list(prefix)),
         Request::StorageGet { keys, memory } => ok(plugin.store(*memory).get(keys)),
         Request::StorageList { prefix, after, limit, memory } => {
             ok(plugin.store(*memory).list(prefix, after.as_deref(), (*limit as usize).min(10_000)))
@@ -333,8 +335,13 @@ impl InWorld<'_> {
         ok(op)
     }
 
-    fn run_command(&mut self, line: &str) -> Answer {
+    fn run_command(&mut self, line: &str, at: Option<atomic_plugin_api::Position>) -> Answer {
         let name = self.plugin().config.name.clone();
+        if let Some(at) = at {
+            let dim = values::dimension(self.g, at.world, at.dimension)?;
+            let source = Source { entity: None, dim, pos: (at.x, at.y, at.z), rot: (at.yaw, at.pitch), eye_height: 0.0, eyes: false };
+            return ok(self.rt.run_command_at(self.g, &name, line.trim().trim_start_matches('/'), source));
+        }
         ok(self.rt.run_command_as(self.g, &name, line))
     }
 
@@ -422,10 +429,20 @@ impl InWorld<'_> {
             }
             Request::Sound { player, sound, volume, pitch } => {
                 let name = sound.trim_start_matches("minecraft:");
-                let id = atomic_data::sound_event_id(name).ok_or_else(|| invalid(format!("There is no sound {sound}")))?;
+                let id = atomic_data::sound_event_id(name);
+                // One of the resource pack has a name of its own in front.
+                let in_a_name = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || "_.-/".contains(c);
+                let of_a_pack = name.split_once(':').is_some_and(|(pack, rest)| !pack.is_empty() && !rest.is_empty() && pack.chars().chain(rest.chars()).all(in_a_name));
+                if id.is_none() && !of_a_pack {
+                    return Err(invalid(format!("There is no sound {sound}")));
+                }
                 let seed = self.g.meta.world_age;
                 let p = self.player(player)?;
-                let packet = atomic_protocol::packets::encode_sound(id, 0, (p.x, p.y, p.z), volume, pitch, seed, comp);
+                let at = (p.x, p.y, p.z);
+                let packet = match id {
+                    Some(id) => atomic_protocol::packets::encode_sound(id, 0, at, volume, pitch, seed, comp),
+                    None => atomic_protocol::packets::encode_sound_by_name(name, 0, at, volume, pitch, seed, comp),
+                };
                 self.send(player, packet)
             }
             Request::Teleport { player, to } => {
@@ -596,6 +613,20 @@ impl InWorld<'_> {
                 self.rt.show_sidebar(self.g, eid, new);
                 ok(())
             }
+            Request::BossBar { player, name, bar } => {
+                let eid = self.eid(player)?;
+                let plugin = self.plugin();
+                self.rt.show_bar_of(self.g, &plugin.config.name, eid, name, bar).and_then(ok)
+            }
+            Request::OpenDialog { player, dialog } => {
+                let eid = self.eid(player)?;
+                self.rt.open_dialog(self.g, self.plugin, eid, &dialog).and_then(ok)
+            }
+            Request::CloseDialog { player } => {
+                let eid = self.eid(player)?;
+                self.rt.close_dialog_of(self.g, eid);
+                ok(())
+            }
             Request::Block { world, dimension, pos } => {
                 let (dim, pos) = (values::dimension(self.g, world, dimension)?, values::pos(pos));
                 ok(values::block(self.g.world_for_mut(dim).get_block(pos)))
@@ -666,7 +697,7 @@ impl InWorld<'_> {
                 self.g.unwatch_zone(self.plugin, id);
                 ok(())
             }
-            Request::RunCommand { line } => self.run_command(&line),
+            Request::RunCommand { line, at } => self.run_command(&line, at),
             Request::Worlds => ok(self.g.world_list().map(|w| values::world_info(self.g, w)).collect::<Vec<_>>()),
             // These wait until what was there is saved and out of the way.
             Request::MakeWorld { world, from } => waiting(|| self.make_world(world, from)),
@@ -711,12 +742,12 @@ impl InWorld<'_> {
                 ok(op)
             }
             Request::ShowFigure { .. } | Request::ChangeFigure { .. } | Request::MoveFigure { .. } | Request::RemoveFigure { .. }
-            | Request::LetSeeFigure { .. } | Request::SetFigureValues { .. } | Request::TurnFigurePage { .. } | Request::WatchFigure { .. }
+            | Request::LetSeeFigure { .. } | Request::SetFigureValues { .. } | Request::TurnFigurePage { .. } | Request::WatchFigure { .. } | Request::PlayMotion { .. }
             | Request::SavedFigures { .. } | Request::SavedFigure { .. } | Request::SaveFigure { .. } | Request::DeleteFigure { .. } => {
                 unreachable!("answered above")
             }
             Request::Snapshot | Request::Sleep { .. } => Err(unavailable("Only a background job can do that")),
-            Request::Log { .. } | Request::Now | Request::Random { .. } | Request::Names { .. } | Request::Usage | Request::StorageGet { .. } | Request::StorageList { .. } | Request::Instances | Request::NetworkPlayers => {
+            Request::Log { .. } | Request::Now | Request::Random { .. } | Request::Names { .. } | Request::Usage | Request::File { .. } | Request::Files { .. } | Request::StorageGet { .. } | Request::StorageList { .. } | Request::Instances | Request::NetworkPlayers => {
                 unreachable!("answered by anywhere")
             }
         }
@@ -766,7 +797,7 @@ fn changes_the_game(request: &Request) -> bool {
     use Request::*;
     matches!(
         request,
-        Teleport { .. } | TeleportTo { .. } | SetGameMode { .. } | SetHealth { .. } | Restore { .. } | Freeze { .. } | Fly { .. } | SetSlot { .. } | SetInventory { .. } | Give { .. } | Take { .. } | OpenMenu { .. }
+        Teleport { .. } | TeleportTo { .. } | SetGameMode { .. } | SetHealth { .. } | Restore { .. } | Freeze { .. } | Fly { .. } | SetSlot { .. } | SetInventory { .. } | Give { .. } | Take { .. } | OpenMenu { .. } | OpenDialog { .. }
             | CloseMenu { .. } | SetBlocks { .. } | Edit { .. } | Fill { .. } | RunCommand { .. } | MakeWorld { .. } | ResetWorld { .. } | DeleteWorld { .. }
     )
 }
@@ -900,6 +931,7 @@ impl TenantRuntime {
             held_slot: p.held_slot,
             rank: home.layout.permissions.shown_rank(p.uuid, Some(&home.place())),
             connection: p.control.as_ref().map_or(0, |c| c.session.number),
+            resource_pack: p.control.as_ref().is_some_and(|c| c.session.pack.lock().state == crate::packs::State::Loaded),
         })
     }
 

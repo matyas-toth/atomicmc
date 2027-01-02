@@ -29,8 +29,10 @@ mod app;
 pub mod arg;
 mod commands;
 pub mod edit;
+mod dialog;
 mod events;
 mod figures;
+pub mod files;
 pub mod instances;
 pub mod memory;
 mod menu;
@@ -46,12 +48,13 @@ pub mod worlds;
 pub use app::{App, Export, Job};
 pub use atomic_plugin_api as api;
 pub use atomic_plugin_api::{
-    Access, Admission, Alignment, Arrived, Billboard, Block, BlockPos, Caller, Click, ClickAction, ClickDo, ClickOn, ClickOrder, CommandResult, Dimension, Entity,
-    EquipmentSlot, Error, ErrorCode, GameMode, Generated, Hand, Hologram, Line, LookAt, Npc, Origin, Page, Pose, SavedFigure,
-    InstanceInfo, InstanceName, Item, Level, Load, Login, Moved, NewInstance, Player, PlayerId, PlayerInfo, Position, RankInfo, Registry, Route, Scope, Snapshot,
+    Access, Admission, Alignment, Arrived, BarColor, Billboard, BossBar, Block, BlockPos, Caller, Click, ClickAction, ClickDo, ClickOn, ClickOrder, CommandResult, Dimension, Entity,
+    EquipmentSlot, Error, ErrorCode, Frame, GameMode, Generated, Hand, Hologram, Line, LookAt, Motion, Npc, Origin, Page, Pose, SavedFigure,
+    InstanceInfo, InstanceName, Item, Level, Load, Login, Moved, NewInstance, Player, PlayerId, PlayerInfo, Position, RankInfo, Registry, Rig, RigPart, RigPose, RigShows, Route, Scope, Snapshot,
     Space, Stats, Target, Text, Timings, TransferError, Usage, World, WorldInfo, WorldSource,
 };
 pub use commands::{Command, CommandContext, Commands, Outcome};
+pub use dialog::{Answer, Dialog};
 pub use events::{Before, CanBefore, HasAfter};
 pub use figures::{FigureClick, FigureExt, Shown, holograms, npcs};
 pub use menu::{Menu, MenuClick, OpenMenu};
@@ -63,7 +66,7 @@ pub use world::{Area, DimensionExt, Zone};
 pub mod event {
     pub use atomic_plugin_api::{
         BlockBreak, BlockFire, BlockPlace, BlockUse, Chat, EntityAttack, EntityChangeBlock, EntityDamage, EntityDeath, EntityUse, Explosion, FireCause, HologramClick, Impossible, ImpossibleMove, ItemConsume,
-        ItemDrop, ItemShoot, ItemUse, LeftClick, LiquidFlow, MobSpawn, NpcClick, PistonMove, PlayerCommand, PlayerDamage, PlayerDeath, PlayerJoin, PlayerLeave, PlayerMove, PlayerRespawn,
+        HandSwap, ItemDrop, ItemShoot, ItemUse, LeftClick, LiquidFlow, MobSpawn, NpcClick, PistonMove, PlayerCommand, PlayerDamage, PlayerDeath, PlayerInput, PlayerJoin, PlayerLeave, PlayerMove, PlayerRespawn,
         PlayerTeleport, SpawnCause, TeleportCause,
     };
 }
@@ -75,10 +78,10 @@ pub mod prelude {
     pub use crate::arg::Arg as _;
     pub use crate::event::*;
     pub use crate::{
-        Access, Admission, App, Area, Before, Billboard, Block, BlockPos, Click, ClickDo, ClickOn, CommandContext, Dimension, DimensionExt, EquipmentSlot,
-        Error, ErrorCode, FigureClick, FigureExt, Hologram, Line, Npc, Pose, Shown,
+        Access, Admission, Answer, App, Area, BarColor, Before, Billboard, BossBar, Block, BlockPos, Click, ClickDo, ClickOn, CommandContext, Dialog, Dimension, DimensionExt, EquipmentSlot,
+        Error, ErrorCode, FigureClick, FigureExt, Hologram, Line, Motion, Npc, Pose, Rig, RigPart, RigPose, Shown,
         Export, GameMode, Hand, Item, Job, Load, Login, Menu, MenuClick, NewInstance, OpenMenu, Player, PlayerExt, PlayerId, PlayerInfo, Position,
-        Result, Route, Scope, Snapshot, Space, Stats, Target, Text, Timings, TransferError, Usage, World, WorldInfo, WorldSource, Zone, arg, edit, holograms, instances, memory, network, npcs, server, spawn,
+        Result, Route, Scope, Snapshot, Space, Stats, Target, Text, Timings, TransferError, Usage, World, WorldInfo, WorldSource, Zone, arg, edit, files, holograms, instances, memory, network, npcs, server, spawn,
         storage, wait, worlds,
     };
     pub use crate::{debug, error, info, warn};

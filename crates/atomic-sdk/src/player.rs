@@ -1,5 +1,5 @@
 use crate::rt::{ask, tell};
-use crate::{GameMode, Item, Moved, Operation, Player, PlayerInfo, Position, Result, Target, Text, TransferError};
+use crate::{BossBar, GameMode, Item, Moved, Operation, Player, PlayerInfo, Position, Result, Target, Text, TransferError};
 use atomic_plugin_api::Request;
 
 /// What can be done with a [`Player`] who is in this Instance.
@@ -121,6 +121,15 @@ pub trait PlayerExt {
     fn sidebar<T: Into<Text>>(&self, title: impl Into<Text>, lines: impl IntoIterator<Item = T>);
 
     fn clear_sidebar(&self);
+
+    /// Show a bar at the top of the screen, or change the one of this name. Only what is different is sent. It stays until
+    /// it is taken away, the player leaves the Instance, or the plugin stops. Since 1.13.
+    fn boss_bar(&self, name: &str, bar: BossBar);
+
+    fn clear_boss_bar(&self, name: &str);
+
+    /// Close the [`Dialog`](crate::Dialog) the player has open. Since 1.13.
+    fn close_dialog(&self);
 }
 
 impl PlayerExt for Player {
@@ -253,6 +262,18 @@ impl PlayerExt for Player {
     fn sidebar<T: Into<Text>>(&self, title: impl Into<Text>, lines: impl IntoIterator<Item = T>) {
         let lines = lines.into_iter().map(Into::into).collect();
         tell(&Request::Sidebar { player: self.id, title: title.into(), lines });
+    }
+
+    fn boss_bar(&self, name: &str, bar: BossBar) {
+        tell(&Request::BossBar { player: self.id, name: name.into(), bar: Some(bar) });
+    }
+
+    fn clear_boss_bar(&self, name: &str) {
+        tell(&Request::BossBar { player: self.id, name: name.into(), bar: None });
+    }
+
+    fn close_dialog(&self) {
+        tell(&Request::CloseDialog { player: self.id });
     }
 
     fn clear_sidebar(&self) {

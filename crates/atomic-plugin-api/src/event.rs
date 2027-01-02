@@ -497,8 +497,26 @@ events! {
         total: f64,
     }
 
+    /// A player presses or lets go of a key that moves them, also while they sit or are frozen. After. Since 1.13.
+    PlayerInput {
+        player: Player,
+        forward: bool,
+        back: bool,
+        left: bool,
+        right: bool,
+        jump: bool,
+        sneak: bool,
+        sprint: bool,
+    }
+
+    /// A player presses the key that swaps both hands, which is F for most. Before: denied, nothing is swapped, so the key
+    /// can do something else. Since 1.13.
+    HandSwap {
+        player: Player,
+    }
+
     /// A mob is about to appear without anybody making it. Before only. Not for spawn eggs, commands, breeding, raids, mobs
-    /// of structures, nor what a mob turns or splits into. Since 1.13.
+    /// of structures, nor what a mob turns or splits into. Since 1.14.
     MobSpawn {
         /// Such as `minecraft:zombie`.
         kind: String,
@@ -508,7 +526,7 @@ events! {
     }
 
     /// Something other than a player gets hurt: a mob, an armor stand, a boat or minecart, an item frame, a painting or an
-    /// end crystal. Before only. Denied, nothing happens to it. Not for `/kill` and the void. Since 1.13.
+    /// end crystal. Before only. Denied, nothing happens to it. Not for `/kill` and the void. Since 1.14.
     EntityDamage {
         entity: Entity,
         /// Half hearts, before armor and effects.
@@ -520,7 +538,7 @@ events! {
     }
 
     /// An entity changes a block without placing, digging or blowing it up: an enderman takes one, a zombie breaks a door, a
-    /// sheep eats grass, a villager harvests, or somebody tramples farmland, a player among them. Before only. Since 1.13.
+    /// sheep eats grass, a villager harvests, or somebody tramples farmland, a player among them. Before only. Since 1.14.
     EntityChangeBlock {
         /// Who shot, when a projectile does it. `None` when nobody did, such as with an arrow of a dispenser.
         entity: Option<Entity>,
@@ -560,6 +578,8 @@ impl Event {
             Event::PlayerMove(e) => e.player.id,
             Event::ImpossibleMove(e) => e.player.id,
             Event::PlayerTeleport(e) => e.player.id,
+            Event::PlayerInput(e) => e.player.id,
+            Event::HandSwap(e) => e.player.id,
             Event::BlockFire(e) => e.player.as_ref()?.id,
             Event::EntityChangeBlock(e) => e.entity.as_ref()?.player.as_ref()?.id,
             Event::EntityDeath(_)
@@ -579,9 +599,9 @@ impl EventKind {
         match self {
             BlockBreak | BlockPlace | BlockUse | ItemUse | ItemConsume | ItemShoot | ItemDrop | PlayerDamage | PlayerDeath | Chat | NpcClick
             | HologramClick | PlayerMove | PlayerTeleport => (true, true),
-            LeftClick | EntityUse | EntityAttack | PlayerCommand | Explosion | PistonMove | LiquidFlow | BlockFire | ImpossibleMove | MobSpawn
+            LeftClick | EntityUse | EntityAttack | PlayerCommand | Explosion | PistonMove | LiquidFlow | BlockFire | ImpossibleMove | HandSwap | MobSpawn
             | EntityDamage | EntityChangeBlock => (true, false),
-            EntityDeath | PlayerRespawn | PlayerJoin | PlayerLeave => (false, true),
+            EntityDeath | PlayerRespawn | PlayerJoin | PlayerLeave | PlayerInput => (false, true),
         }
     }
 

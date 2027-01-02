@@ -217,6 +217,8 @@ fn describe(call: &Call) -> String {
         Call::MenuClosed { .. } => "menu closed".into(),
         Call::FigureClick { .. } => "figure click".into(),
         Call::FigureGone { .. } => "figure gone".into(),
+        Call::DialogGone { .. } => "dialog gone".into(),
+        Call::DialogAnswer { .. } => "dialog answer".into(),
         Call::ZoneCrossed { inside, .. } => (if *inside { "zone entered" } else { "zone left" }).into(),
         Call::Stop => "stop".into(),
     }
@@ -282,6 +284,7 @@ impl TenantRuntime {
     /// Say what happened and start the copy again, unless that has been in vain.
     fn crashed(&self, g: &mut TenantInner, index: usize, what: &str, crash: &Crash) {
         self.close_menus_of(g, index);
+        self.end_screens_of(g, index);
         self.remove_figures_of(g, index);
         g.end_zones_of(index);
         // Before the new copy starts, which may wait for something in its setup already.
@@ -376,6 +379,7 @@ impl TenantRuntime {
         c.installed = all.collect();
         c.follow(&moves);
         g.scene.follow(&moves);
+        g.players.values_mut().for_each(|p| p.asked = p.asked.take().and_then(|a| a.follow(&moves)));
         g.plugins = Some(c);
         for (index, fresh) in fresh.into_iter().enumerate() {
             let mut problem = if fresh { self.start_copy(g, index).err() } else { None };
@@ -430,12 +434,18 @@ impl TenantRuntime {
         for index in (0..count).filter(|index| which(*index)) {
             self.close_menus_of(g, index);
             self.call(g, index, &Call::Stop, GAME_LIMIT);
+            self.end_screens_of(g, index);
             self.remove_figures_of(g, index);
             names.extend(g.plugins.as_ref().map(|c| c.installed[index].plugin.config.name.clone()));
         }
         let theirs = |p: &crate::tenant::ConnectedPlayer| p.sidebar.as_ref().is_some_and(|s| names.contains(&s.plugin));
         let ids: Vec<i32> = g.players.iter().filter(|(_, p)| theirs(p)).map(|(eid, _)| *eid).collect();
         ids.into_iter().for_each(|eid| self.show_sidebar(g, eid, None));
+    }
+
+    fn end_screens_of(&self, g: &mut TenantInner, index: usize) {
+        let name = g.plugins.as_ref().and_then(|c| c.installed.get(index)).map(|p| p.plugin.config.name.clone());
+        self.clear_screens_of(g, index, &name.unwrap_or_default());
     }
 
     /// Plugins start with the first player, not with the Instance.
@@ -471,6 +481,9 @@ impl TenantRuntime {
             self.refresh_permissions(g);
         }
         self.tick_zones(g);
+        if clock % 20 == 0 {
+            self.offer_pack(g);
+        }
         let Some(c) = &mut g.plugins else { return };
         for later in std::mem::take(&mut c.later) {
             match later {
@@ -506,6 +519,17 @@ impl TenantRuntime {
         }
         for (index, call) in due {
             self.tell_plugin(g, index, &call);
+        }
+    }
+
+    /// Tell everybody of a resource pack that is another one since the last `network reload`.
+    fn offer_pack(&self, g: &TenantInner) {
+        let Some(pack) = self.home.as_ref().and_then(|home| home.layout.now().pack.clone()) else { return };
+        for p in g.players.values() {
+            let Some(c) = &p.control else { continue };
+            if c.session.pack.lock().sent.as_ref() != Some(&pack.sha1) {
+                let _ = p.tx.try_send(pack.offer(&c.session, true, self.compression));
+            }
         }
     }
 

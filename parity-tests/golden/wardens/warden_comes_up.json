@@ -43,8 +43,8 @@
   "content_sha256": "d0ac976fb85ffb62582de1e3826f0b703dae7a468ffda4c64069cc4467b7bbf8",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-26T08:27:31.412664+00:00",
+  "recorded_at": "2027-01-02T15:12:13.708021+00:00",
   "scenario_id": "warden_comes_up",
-  "scenario_sha256": "e47aa4b9174a603654657306545b70a8a5bab092dfaf5558e837272515cb07c2",
+  "scenario_sha256": "1a01d5c5c8db1f2fad477223ad07f7bbf2b225cd8eafbfa852c424712d73cc21",
   "schema_version": 1
 }

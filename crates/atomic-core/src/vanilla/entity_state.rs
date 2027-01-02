@@ -581,6 +581,9 @@ impl TenantInner {
                 let Some(g) = by_id(&self.generic_entities, e.eid, |x| x.entity_id) else { return };
                 turn(c, g.yaw, g.pitch);
                 c.put("Motion", doubles(g.vel));
+                if let Some(h) = self.hooks.iter().find(|h| h.id == e.eid) {
+                    c.put("OnGround", Tag::Byte(h.on_ground as i8));
+                }
                 c.remove("Attached");
                 if c.get("block_pos").is_some() {
                     // The block it hangs at

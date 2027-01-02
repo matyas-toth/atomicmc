@@ -7,6 +7,7 @@ import hashlib
 import re
 
 from harness.dsl import Scenario, ScenarioContext
+from scenarios.portals import _go_far
 
 ME = "OracleA"
 
@@ -59,6 +60,16 @@ def _center(v: int, scale: int) -> int:
     return (v + 64) // i * i + i // 2 - 64
 
 
+def _apart(ctx: ScenarioContext, k: int) -> None:
+    """Somewhere nobody else has built anything, with the land around it there to be drawn."""
+    # What the client knows of it from before says nothing of whether it is loaded now.
+    for c in [c for c in ctx.bot.chunks if max(abs(c[0] * 16 - 1000 * k), abs(c[1] * 16 - 1000 * k)) < 200]:
+        del ctx.bot.chunks[c]
+    _go_far(ctx, k)
+    x, z = ctx.ox // 16, ctx.oz // 16
+    ctx.bot.drain_until(lambda c: all((x + i, z + j) in c.chunks for i in range(-3, 4) for j in range(-3, 4)), timeout=30.0)
+
+
 def _new_map(ctx: ScenarioContext, item: str = "map") -> None:
     ctx.ask(f"item replace entity {ME} weapon.mainhand with {item}")
     ctx.step_ticks(2)
@@ -72,7 +83,11 @@ def _held(ctx: ScenarioContext) -> list[str]:
 
 
 def _drawing(ctx: ScenarioContext) -> None:
-    for i, block in enumerate(["water", "lava", "grass_block", "oak_leaves", "red_wool", "glass", "snow_block", "oak_slab[waterlogged=true]", "gold_block"]):
+    _apart(ctx, 7)
+    ctx.fill(-8, 0, -8, 8, 4, 8, "air")
+    # Nothing flows: barriers, which are not drawn, are all around, and water and lava do not touch.
+    ctx.fill(-7, 0, 4, 3, 2, 7, "barrier")
+    for i, block in enumerate(["water", "grass_block", "lava", "oak_leaves", "red_wool", "glass", "snow_block", "oak_slab[waterlogged=true]", "gold_block"]):
         ctx.setblock(-6 + i, 0, 5, block)
         ctx.setblock(-6 + i, i % 3, 6, block)
     _new_map(ctx)
@@ -141,6 +156,7 @@ def _frames(ctx: ScenarioContext) -> None:
 
 
 def _larger(ctx: ScenarioContext) -> None:
+    _apart(ctx, 8)
     _new_map(ctx)
     ctx.step_ticks(20)
     for scale in range(1, 6):

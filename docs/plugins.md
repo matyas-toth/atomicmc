@@ -269,7 +269,7 @@ Permission: `pregen.use`. The rank `admin` has it.
 
 ### regions
 
-Protects places the way people know it from WorldGuard: named boxes in which only their owners and members build, with flags for everything else. It is a plugin of its own and cannot read WorldGuard's files. It needs a server with SDK 1.13.
+Protects places the way people know it from WorldGuard: named boxes in which only their owners and members build, with flags for everything else. It is a plugin of its own and cannot read WorldGuard's files. It needs a server with SDK 1.14.
 
 ```text
 //wand

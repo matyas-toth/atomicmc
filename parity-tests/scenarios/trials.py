@@ -51,7 +51,10 @@ def _spawner(more: str = "") -> str:
 
 def _empty(ctx: ScenarioContext) -> None:
     y = _start(ctx)
+    # Whom it takes no notice of, as it looks for players but once in 20 ticks.
+    ctx.ask(f"gamemode creative {ME}")
     y.put(3, 0, 0, "trial_spawner")
+    ctx.bot.drain(0.2)
     y.check("placed", [_state(ctx), _data(y)])
     ctx.step_ticks(3)
     y.check("nobody", [_state(ctx), _data(y)])

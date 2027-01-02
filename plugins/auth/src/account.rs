@@ -7,6 +7,7 @@
 //! - `wrong/<name in lower case>` in the memory: attempts that failed lately.
 
 use crate::config::Config;
+use crate::words::{tr, tr_with};
 use argon2::{Algorithm, Argon2, Params, Version};
 use atomic_sdk::fail;
 use atomic_sdk::prelude::*;
@@ -172,13 +173,13 @@ pub fn weakness(config: &Config, name: &str, password: &str) -> Option<String> {
     let length = password.chars().count();
     let lower = password.to_lowercase();
     if length < config.min_length {
-        Some(format!("Too short: at least {} characters", config.min_length))
+        Some(tr_with("Too short: at least {} characters", config.min_length))
     } else if length > config.max_length {
-        Some(format!("Too long: at most {} characters", config.max_length))
+        Some(tr_with("Too long: at most {} characters", config.max_length))
     } else if lower == name.to_lowercase() {
-        Some("Your name is no good password".into())
+        Some(tr("Your name is no good password"))
     } else if COMMON.contains(&lower.as_str()) || lower.chars().all(|c| lower.starts_with(c)) {
-        Some("Too easy to guess. Take another one".into())
+        Some(tr("Too easy to guess. Take another one"))
     } else {
         None
     }

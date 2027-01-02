@@ -167,7 +167,7 @@ fn the_reference_is_complete() {
     check("Shown", names(&figures[figures.find("impl<T: FigureType> Shown<T>").unwrap()..figures.find("pub struct FigureClick").unwrap()], "pub fn "), &[], &|n| vec![format!("shown.{n}(")]);
     check("npcs", names(part(&figures, "macro_rules! saved", "\nsaved!"), "pub fn "), &[], &|n| vec![format!("npcs::{n}(")]);
     check("Zone", names(part(&sdk("world"), "impl Zone {", "\n}\n"), "pub fn "), &[], &|n| vec![format!("zone.{n}("), format!(".{n}(")]);
-    for module in ["server", "network", "storage", "memory"] {
+    for module in ["server", "network", "storage", "memory", "files"] {
         let text = sdk(module);
         let end = text.find("/// See [`transaction`].").unwrap_or(text.len());
         check(module, names(&text[..end], "\npub fn "), &["log"], &|n| vec![format!("{module}::{n}(")  , format!("{module}::{n}::<")]);
@@ -178,6 +178,7 @@ fn the_reference_is_complete() {
     check("Command", names(part(&sdk("commands"), "impl<'a, A: Args> Command", "/// Who ran a command"), "pub fn "), &[], &method);
     check("CommandContext", names(part(&sdk("commands"), "impl CommandContext", "\n}\n"), "pub fn "), &[], &|n| vec![format!("cx.{n}(")]);
     check("Menu", names(&sdk("menu"), "pub fn "), &["new"], &method);
+    check("Dialog and Answer", names(&sdk("dialog"), "pub fn "), &["new"], &method);
     check("Before", names(part(&sdk("events"), "impl<E: EventType> Before<E>", "\n}\n"), "pub fn "), &[], &|n| vec![format!("e.{n}(")]);
     let types = read("crates/atomic-plugin-api/src/types.rs");
     let text = part(&types, "impl Text {", "\n}\n");
@@ -196,7 +197,7 @@ fn the_reference_is_complete() {
     let list = part(&events, "\nevents! {", "\nimpl Event {");
     let kinds: BTreeSet<String> =
         list.lines().filter_map(|l| l.strip_prefix("    ")?.strip_suffix(" {")).filter(|l| !l.starts_with(' ')).map(String::from).collect();
-    assert_eq!(kinds.len(), 30);
+    assert_eq!(kinds.len(), 32);
     check("event", kinds.clone(), &[], &|n| vec![format!("| `{n}` |")]);
     for kind in &kinds {
         let row = reference.lines().find(|l| l.starts_with(&format!("| `{kind}` |"))).unwrap_or_default();

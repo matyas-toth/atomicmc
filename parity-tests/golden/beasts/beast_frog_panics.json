@@ -21,8 +21,8 @@
   "content_sha256": "ad9082e755f86c8082cc18615cc83e2da9e225b9e0bd076c9c74122e44a26d32",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-26T08:27:31.429180+00:00",
+  "recorded_at": "2027-01-02T16:00:08.260585+00:00",
   "scenario_id": "beast_frog_panics",
-  "scenario_sha256": "705ecec8731f8657b1e332b692011aec6d5e24740f803010cbc388e4b80515ce",
+  "scenario_sha256": "ebc3a2ccd211dfa0b0ac2077c2eff6a5ba1ed01861ef097a2076268541156589",
   "schema_version": 1
 }

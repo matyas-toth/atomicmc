@@ -36,7 +36,7 @@ def _told(ctx: ScenarioContext, wait: float = 0.35, bot: Any = None, whom: int |
             out.append(["health", round(e["health"], 3), e["food"]])
         elif t == "sound":
             name = get_catalog().sound_name(e["sound"])
-            if ".ambient" in name or name == "entity.witch.drink":
+            if "ambient" in name or name == "entity.witch.drink":
                 continue
             if whom is not None and name.startswith("entity.") and not name.startswith("entity.player") or re.search(r"player|shield|totem|item\.armor|entity\.item\.break|thorns", name):
                 out.append(["sound", name])
@@ -48,7 +48,7 @@ def _told(ctx: ScenarioContext, wait: float = 0.35, bot: Any = None, whom: int |
             out.append(["animation", round(e["yaw"], 1)])
         elif t == "entity_motion":
             out.append(["motion", round(e["vx"], 3), round(e["vy"], 3), round(e["vz"], 3)])
-        elif t == "entity_event":
+        elif t == "entity_event" and e["status"] != 15:  # sparks of witches, now and then
             out.append(["event", e["status"]])
     return out
 
@@ -100,13 +100,24 @@ def _from_somewhere(ctx: ScenarioContext) -> None:
         _hit(ctx, name, line, random_push=name == "from_oneself")
 
 
+def _at_once(ctx: ScenarioContext, *lines: str) -> None:
+    """All in one tick: right after one of them has begun, with the next a while away."""
+    now = lambda: ctx.ask("time query gametime")
+    ctx.ask("tick rate 2")
+    t = now()
+    while now() == t:
+        ctx.bot.drain(0.01)
+    for line in lines:
+        ctx.ask(line)
+    ctx.ask("tick rate 20")
+
+
 def _again_and_again(ctx: ScenarioContext) -> None:
     ctx.summon("husk", 3, 0, 0, "{NoAI:1b,Tags:[a]}")
     for name, first, second in (("weaker", 5, 3), ("equal", 4, 4), ("stronger", 3, 7), ("deadly", 3, 100)):
         _well(ctx)
         ctx.bot.events.clear()
-        ctx.ask(f"damage {ME} {first} mob_attack by @e[tag=a,limit=1]")
-        ctx.ask(f"damage {ME} {second} mob_attack by @e[tag=a,limit=1]")
+        _at_once(ctx, *(f"damage {ME} {n} mob_attack by @e[tag=a,limit=1]" for n in (first, second)))
         ctx.record_check(name, _told(ctx))
 
 

@@ -25,10 +25,10 @@
         "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
         "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
         "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
-        "3032323276061e722d66327a2d2d2d2d2d2d",
-        "3032321212061d722d20327a2d2d2d2d2d2d",
-        "042c2c32112c2c2c2d2c32322d2d2d2d2d2d",
-        "052d2d322c2d2d2d2d2d32322d2d2d2d2d2d"
+        "052d2d3206121e722d66327a2d2d2d2d2d2d",
+        "052d2d3206121d722d20327a2d2d2d2d2d2d",
+        "052d2d2c2c2c2c2c2d2c2c2c2d2d2d2d2d2d",
+        "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d"
       ]
     },
     "held": {
@@ -42,8 +42,8 @@
       "value": [
         [
           0,
-          65,
-          1,
+          178,
+          178,
           0,
           null
         ]
@@ -66,10 +66,10 @@
         "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
         "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
         "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d",
-        "3132323276061e722d22327a2d2d2d2d2d2d",
-        "3132323212061d722d21327a2d2d2d2d2d2d",
-        "042c2c322c2c2c2c2d2c32322d2d2d2d2d2d",
-        "052d2d322d2d2d2d2d2d32322d2d2d2d2d2d"
+        "052d2d3206121e722d22327a2d2d2d2d2d2d",
+        "052d2d3206121d722d21327a2d2d2d2d2d2d",
+        "052d2d2c2c2c2c2c2d2c2c2c2d2d2d2d2d2d",
+        "052d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d"
       ]
     },
     "tick_freeze_supported": {
@@ -78,14 +78,14 @@
     },
     "wide": {
       "kind": "exact",
-      "value": "11d311324a90f027c828a1c289b965555f97ccd1"
+      "value": "b33ddc5a0e96a11a7f9374ace85b6e3442246295"
     }
   },
-  "content_sha256": "9aab71e6bf8e332f1222de6d4fb98293a3d6804df2d4dd9a959e674df3e0d97d",
+  "content_sha256": "7ee227c3940ed48b2ab40e45d1ae08803daeb9f8b607fb910e93de0240d2f4e0",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-26T04:46:46.570567+00:00",
+  "recorded_at": "2027-01-02T16:00:08.257241+00:00",
   "scenario_id": "map_drawing",
-  "scenario_sha256": "f2922f41897cbfb49dd214652ec845360c23d583040904c7226deba975e157c5",
+  "scenario_sha256": "713df8c167373b4a8e4d4b3601471380ffca390b40260d00a9b580fe28bbba32",
   "schema_version": 1
 }

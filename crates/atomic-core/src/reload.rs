@@ -401,6 +401,10 @@ impl Layout {
         if old.joins != new.joins {
             lines.push(say!("joins {}", became(old.joins, new.joins)));
         }
+        let pack = |s: &Structure| s.pack.as_ref().map_or("none".into(), |p| p.to_string());
+        if pack(&old) != pack(&new) {
+            lines.push(say!("Resource pack {}", became(pack(&old), pack(&new))));
+        }
         if old.skins != new.skins {
             lines.push(say!("skins {}", became(old.skins, new.skins)));
         }

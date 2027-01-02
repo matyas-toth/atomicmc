@@ -232,8 +232,9 @@ def _steps(sneak: bool, floor: str) -> tuple[Act, Act]:
 
     def act(ctx: ScenarioContext) -> None:
         ctx.bot.send_player_input(0x20 if sneak else 0)
-        for i in range(1, 11):
-            ctx.bot.send_move(ctx.ox + 0.5, ctx.oy, ctx.oz + 0.5 + i * 0.2, 0.0, 0.0, True)
+        # To and fro, as far from the ear as before: nobody knows after how much of the way a step falls.
+        for i in range(1, 13):
+            ctx.bot.send_move(ctx.ox + 0.5 + i % 2 * 0.2, ctx.oy, ctx.oz + 0.5, 0.0, 0.0, True)
         ctx.bot.send_player_input(0)
 
     return before, act
@@ -371,7 +372,24 @@ def _resonance(ctx: ScenarioContext) -> None:
     ctx.record_check("sounds", [[get_catalog().sound_name(e["sound"]), e["pitch"]] for e in ctx.bot.events if e["type"] == "sound" and "resonate" in get_catalog().sound_name(e["sound"])])
 
 
+def _stuck(ctx: ScenarioContext) -> None:
+    """An item a block was put on gets out of it unheard, and one that falls does not."""
+    for name, at, more in (("stuck", (0.3, 0, -2.65), 8), ("falls", (1.5, 3, -2.5), 20)):
+        ctx.ask("kill @e[type=!player]")
+        ctx.setblock(*EAR, "air")
+        ctx.step_ticks(22)
+        if name == "falls":
+            ctx.setblock(*EAR, "sculk_sensor")
+        ctx.ask(f"summon item {_rel(ctx, *at)} {{Item:{{id:chicken}},PickupDelay:999}}")
+        if name == "stuck":
+            ctx.step_ticks(12)
+            ctx.setblock(*EAR, "sculk_sensor")
+        ctx.step_ticks(more)
+        ctx.record_check(name, _heard(ctx))
+
+
 def _stepped_on(ctx: ScenarioContext) -> None:
+    ctx.ask("gamerule doMobLoot false")
     ctx.setblock(2, 0, 2, "sculk_sensor")
     ctx.ask(f"summon cow {_rel(ctx, 2.5, 0.5, 2.5)} {{NoAI:0b,Silent:1b,active_effects:[{{id:slowness,amplifier:9b,duration:-1}}]}}")
     ctx.step_ticks(12)
@@ -589,6 +607,7 @@ def get_scenarios() -> list[Scenario]:
         make("sculk_calibrated_to", _calibrated),
         make("sculk_comparator", _comparator),
         make("sculk_resonance", _resonance),
+        make("sculk_stuck_item", _stuck),
         make("sculk_stepped_on", _stepped_on),
         make("sculk_avoided", _avoided),
         make("sculk_shriek", _shriek(True, "normal")),
