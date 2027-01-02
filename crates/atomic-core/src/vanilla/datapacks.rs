@@ -48,10 +48,37 @@ impl Choice {
     }
 }
 
+/// A command that was split into its words, so that it only takes that once however often it runs.
+#[derive(Debug, PartialEq)]
+pub struct Split {
+    line: Box<str>,
+    /// Where each word begins and ends.
+    words: Box<[(u32, u32)]>,
+}
+
+impl Split {
+    fn new(line: &str) -> Self {
+        let line = line.trim();
+        let place = |w: &str| {
+            let at = w.as_ptr() as usize - line.as_ptr() as usize;
+            (at as u32, (at + w.len()) as u32)
+        };
+        Split { words: super::commands::tokenize(line).into_iter().map(place).collect(), line: line.into() }
+    }
+
+    pub fn line(&self) -> &str {
+        &self.line
+    }
+
+    pub fn words(&self) -> Vec<&str> {
+        self.words.iter().map(|(from, to)| &self.line[*from as usize..*to as usize]).collect()
+    }
+}
+
 /// A line of a function.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Line {
-    Plain(Box<str>),
+    Plain(Arc<Split>),
     /// `StringTemplate`: the text around its variables, and which parameter of the function each of them is.
     Macro {
         parts: Vec<String>,
@@ -59,13 +86,20 @@ pub enum Line {
     },
 }
 
-#[derive(Debug, PartialEq)]
+/// `MacroFunction.MAX_CACHE_ENTRIES`
+const REMEMBERED: usize = 8;
+
+#[derive(Debug)]
 pub struct Function {
     pub id: String,
     pub lines: Arc<[Line]>,
     /// What its macros ask for; empty when it has none.
     pub params: Vec<String>,
+    /// What it was filled in with lately and what came out, the latest last.
+    filled: Mutex<Vec<Filled>>,
 }
+
+type Filled = (Vec<String>, Arc<[Line]>);
 
 /// What all packs that are on have together.
 #[derive(Debug, Default)]
@@ -140,11 +174,13 @@ fn template(line: &str, params: &mut Vec<String>) -> Result<Line, String> {
 
 /// Why a line is no command that functions may run.
 pub fn problem(line: &str) -> Option<String> {
-    if let Some((what, at)) = super::brigadier::check(line, true) {
-        let at = at.map_or(String::new(), |at| format!(" at position {at}"));
-        return Some(format!("{}{at}", super::english::english(&what).replace('\n', ": ")));
-    }
-    let root = super::brigadier::innermost(line).split(' ').next().unwrap_or("");
+    let root = match super::brigadier::innermost(line, true) {
+        Ok(command) => command.split(' ').next().unwrap_or(""),
+        Err((what, at)) => {
+            let at = at.map_or(String::new(), |at| format!(" at position {at}"));
+            return Some(format!("{}{at}", super::english::english(&what).replace('\n', ": ")));
+        }
+    };
     let known = super::brigadier::roots(true).any(|r| r == root) && TenantRuntime::block_may(root);
     (!known).then(|| format!("Unknown command, or one that functions may not run: {root}"))
 }
@@ -194,11 +230,11 @@ impl Function {
                     .map_err(|e| format!("Can't parse function line {first}: '{rest}': {e}"))?,
                 None => match problem(&line) {
                     Some(why) => return Err(format!("Whilst parsing command on line {first}: {why}")),
-                    None => Line::Plain(line.into()),
+                    None => Line::Plain(Split::new(&line).into()),
                 },
             });
         }
-        Ok(Function { id: id.to_string(), lines: lines.into(), params })
+        Ok(Function { id: id.to_string(), lines: lines.into(), params, filled: Mutex::default() })
     }
 
     /// `MacroFunction.instantiate`; a function without macros does not care what it is given.
@@ -215,6 +251,11 @@ impl Function {
                 .ok_or_else(|| Text::tr("commands.function.error.missing_argument", vec![id(), Text::lit(p)]))?;
             given.push(written(t));
         }
+        let mut filled = self.filled.lock();
+        if let Some(i) = filled.iter().position(|f| f.0 == given) {
+            filled[i..].rotate_left(1);
+            return Ok(filled[filled.len() - 1].1.clone());
+        }
         let fill = |l: &Line| match l {
             Line::Plain(_) => Ok(l.clone()),
             Line::Macro { parts, vars } => {
@@ -228,11 +269,16 @@ impl Function {
                     Some(why) => {
                         Err(Text::tr("commands.function.error.parse", vec![id(), Text::lit(line), Text::lit(why)]))
                     }
-                    None => Ok(Line::Plain(line.into())),
+                    None => Ok(Line::Plain(Split::new(&line).into())),
                 }
             }
         };
-        self.lines.iter().map(fill).collect()
+        let lines: Arc<[Line]> = self.lines.iter().map(fill).collect::<Result<_, _>>()?;
+        if filled.len() == REMEMBERED {
+            filled.remove(0);
+        }
+        filled.push((given, lines.clone()));
+        Ok(lines)
     }
 }
 
@@ -727,7 +773,7 @@ mod tests {
     }
 
     fn lines(f: &Function) -> Vec<&str> {
-        f.lines.iter().map(|l| if let Line::Plain(l) = l { &**l } else { "$" }).collect()
+        f.lines.iter().map(|l| if let Line::Plain(l) = l { l.line() } else { "$" }).collect()
     }
 
     fn names(l: &[Arc<Function>]) -> Vec<&str> {
@@ -758,12 +804,24 @@ mod tests {
         let with = |args: &str| {
             let l = f.with(Some(&parse_snbt_compound(args).unwrap()))?;
             Ok::<_, Text>(
-                l.iter().map(|l| if let Line::Plain(l) = l { l.to_string() } else { "$".into() }).collect::<Vec<_>>(),
+                l.iter()
+                    .map(|l| if let Line::Plain(l) = l { l.line().to_string() } else { "$".into() })
+                    .collect::<Vec<_>>(),
             )
         };
         assert_eq!(with("{x:1.50d,y:\"a b\"}").unwrap(), ["say 1.5 and a b, 1.5$", "say plain"]);
         assert_eq!(with("{x:5b,y:[1,2]}").unwrap()[0], "say 5 and [1,2], 5$");
         assert_eq!(with("{x:-0.0d,y:-0.0f}").unwrap()[0], "say 0 and 0, 0$");
+        // What was filled in lately is not made again, and neither is what has no macros in it.
+        let fill = |n: usize| f.with(Some(&parse_snbt_compound(&format!("{{x:{n},y:0}}")).unwrap())).unwrap();
+        let first = fill(0);
+        (1..REMEMBERED).for_each(|n| drop(fill(n)));
+        assert!(Arc::ptr_eq(&first, &fill(0)));
+        fill(REMEMBERED);
+        assert!(Arc::ptr_eq(&first, &fill(0)), "the one that was not used for longest goes first");
+        (20..20 + REMEMBERED).for_each(|n| drop(fill(n)));
+        assert!(!Arc::ptr_eq(&first, &fill(0)));
+        assert_eq!(f.filled.lock().len(), REMEMBERED);
         assert_eq!(with("{x:1}").unwrap_err().to_plain(), "commands.function.error.missing_argument(a:b, y)");
         assert_eq!(f.with(None).unwrap_err().to_plain(), "commands.function.error.missing_arguments(a:b)");
     }

@@ -185,8 +185,8 @@ impl TenantRuntime {
                 );
                 break;
             }
-            let fresh = std::mem::take(&mut g.flow.fresh);
-            g.flow.tasks.extend(fresh.into_iter().rev());
+            let Flow { tasks, fresh, .. } = &mut g.flow;
+            tasks.extend(fresh.drain(..).rev());
             let Some(task) = g.flow.tasks.pop() else { break };
             if g.flow.cost >= most {
                 tracing::info!(
@@ -202,15 +202,14 @@ impl TenantRuntime {
                     g.flow.tasks.push(Task::Run { lines, at: 0, src, frame });
                 }
                 Task::Run { lines, at, src, frame } => {
-                    let line = lines.get(at).cloned();
+                    let Some(Line::Plain(line)) = lines.get(at).cloned() else { continue };
                     if at + 1 < lines.len() {
                         g.flow.tasks.push(Task::Run { lines, at: at + 1, src, frame: frame.clone() });
                     }
-                    let Some(Line::Plain(line)) = line else { continue };
                     std::mem::swap(&mut g.speaker, &mut other);
                     (g.exec_source, g.quiet) = (Some(src), true);
                     self.begins(g, frame, Vec::new(), false);
-                    self.vanilla_command(g, BLOCK, &line, interner);
+                    self.vanilla_words(g, BLOCK, line.line(), &line.words(), interner);
                     self.moves_on(g);
                     std::mem::swap(&mut g.speaker, &mut other);
                 }
@@ -323,11 +322,13 @@ impl TenantRuntime {
                 f.with(args.as_ref()).map_err(|e| tr("function.instantiationFailure", vec![Text::lit(&f.id), e]))?;
             calls.push((lines, &f.id));
         }
-        let msg = match &list[..] {
-            [f] => tr("function.scheduled.single", vec![Text::lit(&f.id)]),
-            l => tr("function.scheduled.multiple", vec![format_list(l.iter().map(|f| Text::lit(&f.id)).collect())]),
-        };
-        self.cmd_success(g, eid, msg, true);
+        if !super::command_blocks::unheard(g, eid) {
+            let msg = match &list[..] {
+                [f] => tr("function.scheduled.single", vec![Text::lit(&f.id)]),
+                l => tr("function.scheduled.multiple", vec![format_list(l.iter().map(|f| Text::lit(&f.id)).collect())]),
+            };
+            self.cmd_success(g, eid, msg, true);
+        }
         // That it was called is no outcome yet.
         (g.outcome, g.result) = ((false, 0), None);
 
@@ -417,7 +418,14 @@ impl TenantRuntime {
 
     // ---- /return ----
 
-    pub(super) fn cmd_return(&self, g: &mut TenantInner, eid: i32, a: &[&str], interner: &SectionInterner) -> R {
+    pub(super) fn cmd_return(
+        &self,
+        g: &mut TenantInner,
+        eid: i32,
+        line: &str,
+        a: &[&str],
+        interner: &SectionInterner,
+    ) -> R {
         let frame = g.flow.frame.clone();
         match a {
             // `ReturnFromCommandCustomModifier`
@@ -425,7 +433,7 @@ impl TenantRuntime {
                 g.flow.discard(frame.stop);
                 let was = std::mem::replace(&mut g.flow.returning, true);
                 g.flow.later = false;
-                self.vanilla_command(g, eid, &rest.join(" "), interner);
+                self.vanilla_words(g, eid, super::commands::from_word(line, rest), rest, interner);
                 g.flow.returning = was;
                 if !g.flow.later && !g.flow.over {
                     let (ok, n) = g.outcome;

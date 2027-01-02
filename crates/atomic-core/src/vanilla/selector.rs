@@ -10,6 +10,7 @@ use rustc_hash::FxHashMap;
 use uuid::Uuid;
 
 use super::args::{RangeF, RangeI, Source};
+use super::entity_state::{anywhere, in_order};
 use crate::mob_ai::VehicleKind;
 use crate::tenant::TenantInner;
 
@@ -153,13 +154,221 @@ fn static_name(name: &str) -> &'static str {
         .unwrap_or("unknown")
 }
 
+fn player_view(p: &crate::tenant::ConnectedPlayer) -> EntityView {
+    EntityView {
+        affix: None,
+        styled: None,
+        kind: EntityKind::Player,
+        eid: p.entity_id,
+        uuid: p.uuid,
+        type_name: "player",
+        dim: p.dimension,
+        pos: (p.x, p.y, p.z),
+        width: 0.6,
+        height: 1.8,
+        name: Some(p.username.clone()),
+        gamemode: Some(p.gamemode),
+        xp_level: Some(p.vitals.xp_level),
+        alive: p.vitals.health > 0.0,
+        tags: p.tags.clone(),
+        display_key: None,
+    }
+}
+
+fn mob_view(m: &crate::mob_ai::WorldMob) -> EntityView {
+    let fancy = |n: &str| n.starts_with(['{', '[']);
+    let def = m.def();
+    EntityView {
+        kind: EntityKind::Mob,
+        eid: m.entity_id,
+        uuid: m.uuid,
+        type_name: def.name,
+        dim: m.dimension,
+        pos: (m.x, m.y, m.z),
+        width: def.width as f64 * if m.is_baby { 0.5 } else { 1.0 },
+        height: def.height as f64 * if m.is_baby { 0.5 } else { 1.0 },
+        name: m.custom_name().map(|n| if fancy(n) { super::cmd_more::shown_name(n).to_plain() } else { n.to_string() }),
+        gamemode: None,
+        xp_level: None,
+        alive: m.health > 0.0 && !crate::mob::dragon::state(m).is_some_and(|d| d.beaten()),
+        tags: m.tags().to_vec(),
+        display_key: super::villager::villager(m).filter(|_| def.name == "villager").map(|v| v.name_key()),
+        affix: None,
+        styled: m.custom_name().filter(|n| fancy(n)).map(Into::into),
+    }
+}
+
+fn vehicle_view(v: &crate::mob_ai::VehicleEntity) -> EntityView {
+    let tn = atomic_data::entity_def(v.entity_type_id).map(|d| d.name).unwrap_or(match v.kind {
+        VehicleKind::Boat => "oak_boat",
+        VehicleKind::Minecart => "minecart",
+        VehicleKind::ChestMinecart => "chest_minecart",
+        VehicleKind::HopperMinecart => "hopper_minecart",
+        _ => "minecart",
+    });
+    let (w, h) = entity_dims(tn);
+    EntityView {
+        affix: None,
+        styled: None,
+        kind: EntityKind::Vehicle,
+        eid: v.entity_id,
+        uuid: v.uuid,
+        type_name: tn,
+        dim: v.dimension,
+        pos: (v.x, v.y, v.z),
+        width: w,
+        height: h,
+        name: None,
+        gamemode: None,
+        xp_level: None,
+        alive: true,
+        tags: Vec::new(),
+        display_key: None,
+    }
+}
+
+fn item_view(it: &crate::mob_ai::DroppedItemEntity) -> EntityView {
+    EntityView {
+        kind: EntityKind::Item,
+        eid: it.entity_id,
+        uuid: it.uuid,
+        type_name: "item",
+        dim: it.dimension,
+        pos: (it.x, it.y, it.z),
+        width: 0.25,
+        height: 0.25,
+        name: None,
+        gamemode: None,
+        xp_level: None,
+        alive: true,
+        tags: Vec::new(),
+        display_key: Some(item_name_key(&it.item)),
+        affix: None,
+        styled: None,
+    }
+}
+
+fn tnt_view(t: &crate::mob_ai::PrimedTntEntity) -> EntityView {
+    EntityView {
+        affix: None,
+        styled: None,
+        kind: EntityKind::Tnt,
+        eid: t.entity_id,
+        uuid: t.uuid,
+        type_name: "tnt",
+        dim: t.dimension,
+        pos: (t.x, t.y, t.z),
+        width: 0.98,
+        height: 0.98,
+        name: None,
+        gamemode: None,
+        xp_level: None,
+        alive: true,
+        tags: Vec::new(),
+        display_key: None,
+    }
+}
+
+fn falling_view(f: &crate::mob_ai::FallingBlockEntity) -> EntityView {
+    EntityView {
+        kind: EntityKind::FallingBlock,
+        eid: f.entity_id,
+        uuid: f.uuid,
+        type_name: "falling_block",
+        dim: f.dimension,
+        pos: (f.x, f.y, f.z),
+        width: 0.98,
+        height: 0.98,
+        name: None,
+        gamemode: None,
+        xp_level: None,
+        alive: true,
+        tags: Vec::new(),
+        display_key: None,
+        affix: None,
+        styled: None,
+    }
+}
+
+fn orb_view(o: &crate::mob_ai::ExperienceOrbEntity) -> EntityView {
+    EntityView {
+        affix: None,
+        styled: None,
+        kind: EntityKind::XpOrb,
+        eid: o.entity_id,
+        uuid: o.uuid,
+        type_name: "experience_orb",
+        dim: o.dimension,
+        pos: (o.x, o.y, o.z),
+        width: 0.5,
+        height: 0.5,
+        name: None,
+        gamemode: None,
+        xp_level: None,
+        alive: true,
+        tags: Vec::new(),
+        display_key: None,
+    }
+}
+
+fn projectile_view(a: &crate::mob_ai::ArrowProjectile) -> EntityView {
+    let tn = a.type_name();
+    let (w, h) = entity_dims(tn);
+    EntityView {
+        kind: EntityKind::Projectile,
+        eid: a.entity_id,
+        uuid: a.uuid,
+        type_name: static_name(tn),
+        dim: a.dimension,
+        pos: (a.x, a.y, a.z),
+        width: w,
+        height: h,
+        name: None,
+        gamemode: None,
+        xp_level: None,
+        alive: true,
+        tags: Vec::new(),
+        display_key: None,
+        affix: None,
+        styled: None,
+    }
+}
+
+fn generic_view(ge: &crate::mob_ai::GenericEntity) -> EntityView {
+    let tn = atomic_data::entity_def(ge.entity_type_id).map(|d| d.name).unwrap_or("marker");
+    let (w, h) = entity_dims(tn);
+    EntityView {
+        affix: None,
+        styled: None,
+        kind: EntityKind::Generic,
+        eid: ge.entity_id,
+        uuid: ge.uuid,
+        type_name: tn,
+        dim: ge.dimension,
+        pos: (ge.x, ge.y, ge.z),
+        width: w,
+        height: h,
+        name: ge
+            .nbt
+            .as_ref()
+            .and_then(|c| c.get("CustomName"))
+            .and_then(|t| t.as_str())
+            .map(str::to_string),
+        gamemode: None,
+        xp_level: None,
+        alive: true,
+        tags: Vec::new(),
+        display_key: None,
+    }
+}
+
 impl TenantInner {
     /// The view of one entity.
     /// `Entity.getEyeHeight`
     pub fn eye_height(&self, e: &EntityView) -> f64 {
         match e.kind {
             EntityKind::Player => self.players.get(&e.eid).map_or(1.62f32 as f64, |p| super::player_move::dims(p).2),
-            EntityKind::Mob => self.mobs.iter().find(|m| m.entity_id == e.eid).map_or(0.0, |m| crate::mob::dims(m).2),
+            EntityKind::Mob => self.mob(e.eid).map_or(0.0, |m| crate::mob::dims(m).2),
             _ => super::entity_data::VANILLA_ENTITY_TYPES.iter().find(|t| t.name == e.type_name).map_or(0.0, |t| t.eye_height as f64),
         }
     }
@@ -169,17 +378,54 @@ impl TenantInner {
         if let Some(p) = self.players.get(&eid) {
             return (p.yaw, p.pitch);
         }
-        if let Some(m) = self.mobs.iter().find(|m| m.entity_id == eid) {
+        if let Some(m) = self.mob(eid) {
             return (m.yaw, m.pitch());
         }
         if let Some(v) = self.vehicles.iter().find(|v| v.entity_id == eid) {
             return (v.yaw, v.pitch);
         }
-        self.generic_entities.iter().find(|e| e.entity_id == eid).map_or((0.0, 0.0), |e| (e.yaw, e.pitch))
+        super::entity_state::by_id(&self.generic_entities, eid, |e| e.entity_id).map_or((0.0, 0.0), |e| (e.yaw, e.pitch))
     }
 
     pub fn entity_view(&self, eid: i32) -> Option<EntityView> {
-        self.entity_views().into_iter().find(|e| e.eid == eid)
+        if let Some(p) = self.players.get(&eid) {
+            return Some(self.dressed(player_view(p), None));
+        }
+        macro_rules! look {
+            ($how:ident: $($list:ident => $view:ident),*) => {$(
+                if let Some(x) = $how(&self.$list, eid, |x| x.entity_id) {
+                    return Some(self.dressed($view(x), None));
+                }
+            )*};
+        }
+        macro_rules! every_list {
+            ($how:ident) => {
+                look!($how: mobs => mob_view, vehicles => vehicle_view, dropped_items => item_view, primed_tnts => tnt_view,
+                    falling_blocks => falling_view, xp_orbs => orb_view, arrows => projectile_view);
+                if let Some(x) = $how(&self.generic_entities, eid, |x| x.entity_id) {
+                    return Some(self.dressed(generic_view(x), x.nbt.as_deref()));
+                }
+            };
+        }
+        // Only when it is in none of the lists where its id says, they are gone through one by one.
+        every_list!(in_order);
+        every_list!(anywhere);
+        None
+    }
+
+    pub fn entity_view_by_uuid(&self, uuid: Uuid) -> Option<EntityView> {
+        if let Some(p) = self.players.values().find(|p| p.uuid == uuid) {
+            return Some(self.dressed(player_view(p), None));
+        }
+        macro_rules! look {
+            ($($list:ident),*) => {
+                None$(.or_else(|| self.$list.iter().find(|x| x.uuid == uuid).map(|x| x.entity_id)))*
+            };
+        }
+        let id = look!(
+            mobs, vehicles, dropped_items, primed_tnts, falling_blocks, xp_orbs, arrows, generic_entities
+        );
+        id.and_then(|id| self.entity_view(id))
     }
 
     /// Build transient views of every entity in this tenant (all dimensions).
@@ -190,253 +436,49 @@ impl TenantInner {
     /// The same for all players, and what else is `wanted` by id, dimension and position. A view takes far longer to
     /// make than to refuse, and other Worlds can have thousands of entities.
     fn entity_views_of(&self, mut wanted: impl FnMut(i32, Dimension, [f64; 2]) -> bool) -> Vec<EntityView> {
-        let mut out = Vec::new();
-        let mut pids: Vec<i32> = self.players.keys().copied().collect();
-        pids.sort_unstable();
-        for eid in pids {
-            let p = &self.players[&eid];
-            out.push(EntityView {
-                affix: None,
-                styled: None,
-                kind: EntityKind::Player,
-                eid,
-                uuid: p.uuid,
-                type_name: "player",
-                dim: p.dimension,
-                pos: (p.x, p.y, p.z),
-                width: 0.6,
-                height: 1.8,
-                name: Some(p.username.clone()),
-                gamemode: Some(p.gamemode),
-                xp_level: Some(p.vitals.xp_level),
-                alive: p.vitals.health > 0.0,
-                tags: p.tags.clone(),
-                display_key: None,
-            });
-        }
-        let fancy = |n: &str| n.starts_with(['{', '[']);
-        for m in &self.mobs {
-            if !wanted(m.entity_id, m.dimension, [m.x, m.z]) {
-                continue;
-            }
-            let def = m.def();
-            out.push(EntityView {
-                kind: EntityKind::Mob,
-                eid: m.entity_id,
-                uuid: m.uuid,
-                type_name: def.name,
-                dim: m.dimension,
-                pos: (m.x, m.y, m.z),
-                width: def.width as f64 * if m.is_baby { 0.5 } else { 1.0 },
-                height: def.height as f64 * if m.is_baby { 0.5 } else { 1.0 },
-                name: m.custom_name().map(|n| if fancy(n) { super::cmd_more::shown_name(n).to_plain() } else { n.to_string() }),
-                gamemode: None,
-                xp_level: None,
-                alive: m.health > 0.0 && !crate::mob::dragon::state(m).is_some_and(|d| d.beaten()),
-                tags: m.tags().to_vec(),
-                display_key: super::villager::villager(m).filter(|_| def.name == "villager").map(|v| v.name_key()),
-                affix: None,
-                styled: m.custom_name().filter(|n| fancy(n)).map(Into::into),
-            });
-        }
-        for v in &self.vehicles {
-            if !wanted(v.entity_id, v.dimension, [v.x, v.z]) {
-                continue;
-            }
-            let tn = atomic_data::entity_def(v.entity_type_id).map(|d| d.name).unwrap_or(match v.kind {
-                VehicleKind::Boat => "oak_boat",
-                VehicleKind::Minecart => "minecart",
-                VehicleKind::ChestMinecart => "chest_minecart",
-                VehicleKind::HopperMinecart => "hopper_minecart",
-                _ => "minecart",
-            });
-            let (w, h) = entity_dims(tn);
-            out.push(EntityView {
-                affix: None,
-                styled: None,
-                kind: EntityKind::Vehicle,
-                eid: v.entity_id,
-                uuid: v.uuid,
-                type_name: tn,
-                dim: v.dimension,
-                pos: (v.x, v.y, v.z),
-                width: w,
-                height: h,
-                name: None,
-                gamemode: None,
-                xp_level: None,
-                alive: true,
-                tags: Vec::new(),
-                display_key: None,
-            });
-        }
-        for it in &self.dropped_items {
-            if !wanted(it.entity_id, it.dimension, [it.x, it.z]) {
-                continue;
-            }
-            out.push(EntityView {
-                kind: EntityKind::Item,
-                eid: it.entity_id,
-                uuid: it.uuid,
-                type_name: "item",
-                dim: it.dimension,
-                pos: (it.x, it.y, it.z),
-                width: 0.25,
-                height: 0.25,
-                name: None,
-                gamemode: None,
-                xp_level: None,
-                alive: true,
-                tags: Vec::new(),
-                display_key: Some(item_name_key(&it.item)),
-                affix: None,
-                styled: None,
-            });
-        }
-        for t in &self.primed_tnts {
-            if !wanted(t.entity_id, t.dimension, [t.x, t.z]) {
-                continue;
-            }
-            out.push(EntityView {
-                affix: None,
-                styled: None,
-                kind: EntityKind::Tnt,
-                eid: t.entity_id,
-                uuid: t.uuid,
-                type_name: "tnt",
-                dim: t.dimension,
-                pos: (t.x, t.y, t.z),
-                width: 0.98,
-                height: 0.98,
-                name: None,
-                gamemode: None,
-                xp_level: None,
-                alive: true,
-                tags: Vec::new(),
-                display_key: None,
-            });
-        }
-        for f in &self.falling_blocks {
-            if !wanted(f.entity_id, f.dimension, [f.x, f.z]) {
-                continue;
-            }
-            out.push(EntityView {
-                kind: EntityKind::FallingBlock,
-                eid: f.entity_id,
-                uuid: f.uuid,
-                type_name: "falling_block",
-                dim: f.dimension,
-                pos: (f.x, f.y, f.z),
-                width: 0.98,
-                height: 0.98,
-                name: None,
-                gamemode: None,
-                xp_level: None,
-                alive: true,
-                tags: Vec::new(),
-                display_key: None,
-                affix: None,
-                styled: None,
-            });
-        }
-        for o in &self.xp_orbs {
-            if !wanted(o.entity_id, o.dimension, [o.x, o.z]) {
-                continue;
-            }
-            out.push(EntityView {
-                affix: None,
-                styled: None,
-                kind: EntityKind::XpOrb,
-                eid: o.entity_id,
-                uuid: o.uuid,
-                type_name: "experience_orb",
-                dim: o.dimension,
-                pos: (o.x, o.y, o.z),
-                width: 0.5,
-                height: 0.5,
-                name: None,
-                gamemode: None,
-                xp_level: None,
-                alive: true,
-                tags: Vec::new(),
-                display_key: None,
-            });
-        }
-        for a in &self.arrows {
-            if !wanted(a.entity_id, a.dimension, [a.x, a.z]) {
-                continue;
-            }
-            let tn = a.type_name();
-            let (w, h) = entity_dims(tn);
-            out.push(EntityView {
-                kind: EntityKind::Projectile,
-                eid: a.entity_id,
-                uuid: a.uuid,
-                type_name: static_name(tn),
-                dim: a.dimension,
-                pos: (a.x, a.y, a.z),
-                width: w,
-                height: h,
-                name: None,
-                gamemode: None,
-                xp_level: None,
-                alive: true,
-                tags: Vec::new(),
-                display_key: None,
-                affix: None,
-                styled: None,
-            });
-        }
-        for ge in &self.generic_entities {
-            if !wanted(ge.entity_id, ge.dimension, [ge.x, ge.z]) {
-                continue;
-            }
-            let tn = atomic_data::entity_def(ge.entity_type_id).map(|d| d.name).unwrap_or("marker");
-            let (w, h) = entity_dims(tn);
-            out.push(EntityView {
-                affix: None,
-                styled: None,
-                kind: EntityKind::Generic,
-                eid: ge.entity_id,
-                uuid: ge.uuid,
-                type_name: tn,
-                dim: ge.dimension,
-                pos: (ge.x, ge.y, ge.z),
-                width: w,
-                height: h,
-                name: ge
-                    .nbt
-                    .as_ref()
-                    .and_then(|c| c.get("CustomName"))
-                    .and_then(|t| t.as_str())
-                    .map(str::to_string),
-                gamemode: None,
-                xp_level: None,
-                alive: true,
-                tags: Vec::new(),
-                display_key: None,
-            });
-        }
-        if !self.extras.is_empty() || !self.generic_entities.is_empty() {
-            for e in out.iter_mut().filter(|e| !matches!(e.kind, EntityKind::Player | EntityKind::Mob)) {
-                if let Some(c) = self.extra_nbt_of(e.kind, e.eid) {
-                    e.tags = self.tags_of(e.eid);
-                    if let Some(n) = c.get("CustomName") {
-                        e.name = Some(super::server_state::component(n).to_plain());
-                        e.styled = (!matches!(n, super::nbt::Tag::String(_))).then(|| super::server_state::raw_name(n).into());
+        let mut players: Vec<_> = self.players.values().collect();
+        players.sort_unstable_by_key(|p| p.entity_id);
+        let mut out: Vec<EntityView> = players.into_iter().map(|p| self.dressed(player_view(p), None)).collect();
+        macro_rules! take {
+            ($($list:ident => $view:ident),*) => {$(
+                for x in &self.$list {
+                    if wanted(x.entity_id, x.dimension, [x.x, x.z]) {
+                        out.push(self.dressed($view(x), None));
                     }
+                }
+            )*};
+        }
+        take!(
+            mobs => mob_view, vehicles => vehicle_view, dropped_items => item_view, primed_tnts => tnt_view,
+            falling_blocks => falling_view, xp_orbs => orb_view, arrows => projectile_view
+        );
+        for x in &self.generic_entities {
+            if wanted(x.entity_id, x.dimension, [x.x, x.z]) {
+                out.push(self.dressed(generic_view(x), x.nbt.as_deref()));
+            }
+        }
+        out
+    }
+
+    /// A view with what is kept beside the entity itself: its name and tags, where they are not its own, and its team.
+    /// `own` is the NBT it carries.
+    fn dressed(&self, mut e: EntityView, own: Option<&super::nbt::Compound>) -> EntityView {
+        if !matches!(e.kind, EntityKind::Player | EntityKind::Mob) {
+            if let Some(c) = self.extras.get(&e.eid).map(|c| &**c).or(own) {
+                e.tags = super::entity_state::tags_in(c);
+                if let Some(n) = c.get("CustomName") {
+                    e.name = Some(super::server_state::component(n).to_plain());
+                    e.styled = (!matches!(n, super::nbt::Tag::String(_))).then(|| super::server_state::raw_name(n).into());
                 }
             }
         }
         if !self.state.teams.is_empty() {
-            for e in &mut out {
-                let id = if e.kind == EntityKind::Player { e.name.clone().unwrap_or_default() } else { e.uuid.to_string() };
-                e.affix = self.state.team_of(&id).map(|t| {
-                    Box::new((t.prefix.text(), t.suffix.text(), super::server_state::FORMATS.get(t.color as usize).copied().filter(|c| *c != "reset")))
-                });
-            }
+            let id = if e.kind == EntityKind::Player { e.name.clone().unwrap_or_default() } else { e.uuid.to_string() };
+            e.affix = self.state.team_of(&id).map(|t| {
+                Box::new((t.prefix.text(), t.suffix.text(), super::server_state::FORMATS.get(t.color as usize).copied().filter(|c| *c != "reset")))
+            });
         }
-        out
+        e
     }
 }
 
@@ -854,9 +896,15 @@ impl Selector {
             }
         };
         if let Some(u) = self.uuid {
-            return g.entity_views_of(here).into_iter().filter(|e| e.uuid == u).take(1).collect();
+            let found = g.entity_view_by_uuid(u);
+            return found.filter(|e| e.kind == EntityKind::Player || here(e.eid, e.dim, [e.pos.0, e.pos.2])).into_iter().collect();
         }
-        let views = g.entity_views_of(|eid, dim, at| !self.players_only && (!self.world_limited || dim == src.dim) && here(eid, dim, at));
+        let views = match src.entity {
+            _ if !self.current_entity => g.entity_views_of(|eid, dim, at| !self.players_only && (!self.world_limited || dim == src.dim) && here(eid, dim, at)),
+            // `@s` is there wherever it is, and there is no need to look at anybody else.
+            Some(eid) => g.entity_view(eid).into_iter().collect(),
+            None => return Vec::new(),
+        };
         let pos = (self.x.unwrap_or(src.pos.0), self.y.unwrap_or(src.pos.1), self.z.unwrap_or(src.pos.2));
         let aabb = self.aabb(pos);
         let pred = |e: &EntityView| -> bool {

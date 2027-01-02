@@ -113,7 +113,7 @@ pub(crate) struct Named {
 }
 
 pub(crate) fn named(g: &TenantInner, eid: i32) -> Option<Named> {
-    let name = g.entity_views().into_iter().find(|e| e.eid == eid)?.display_name();
+    let name = g.entity_view(eid)?.display_name();
     let held = super::drops::who(g, eid).weapon;
     let weapon = (!held.is_empty() && held.custom_name().is_some()).then(|| super::cmd_items::item_display(&held));
     Some(Named { name, weapon })

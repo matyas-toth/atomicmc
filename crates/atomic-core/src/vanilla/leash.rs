@@ -372,7 +372,7 @@ impl TenantRuntime {
         match l.holder {
             Holder::Entity(_) => {}
             Holder::Saved(u) => {
-                let found = g.players.values().find(|p| p.uuid == u).map(|p| p.entity_id).or_else(|| g.entity_views().iter().find(|v| v.uuid == u).map(|v| v.eid));
+                let found = g.players.values().find(|p| p.uuid == u).map(|p| p.entity_id).or_else(|| g.entity_view_by_uuid(u).map(|v| v.eid));
                 match found {
                     Some(h) => self.leash(g, id, h),
                     None if ticks > 100 => {

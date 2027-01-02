@@ -334,9 +334,25 @@ pub(crate) fn uuid_from(t: Option<&Tag>) -> Option<Uuid> {
 
 /// The lists of entities are nearly always in the order of their ids. There can be hundreds of thousands in one, and
 /// saving asks for each of them.
-fn by_id<T>(l: &[T], id: i32, of: impl Fn(&T) -> i32) -> Option<&T> {
-    let at = l.binary_search_by_key(&id, &of).ok().or_else(|| l.iter().position(|e| of(e) == id));
-    at.map(|i| &l[i])
+pub(super) fn by_id<T>(l: &[T], id: i32, of: impl Fn(&T) -> i32) -> Option<&T> {
+    in_order(l, id, &of).or_else(|| anywhere(l, id, &of))
+}
+
+/// The one with an id, if it is where it would be in order.
+pub(super) fn in_order<T>(l: &[T], id: i32, of: impl Fn(&T) -> i32) -> Option<&T> {
+    l.binary_search_by_key(&id, of).ok().map(|i| &l[i])
+}
+
+pub(super) fn anywhere<T>(l: &[T], id: i32, of: impl Fn(&T) -> i32) -> Option<&T> {
+    l.iter().find(|e| of(e) == id)
+}
+
+/// The tags in the NBT of an entity.
+pub(super) fn tags_in(c: &Compound) -> Vec<String> {
+    match c.get("Tags") {
+        Some(Tag::List(l)) => l.iter().filter_map(Tag::as_str).map(str::to_string).collect(),
+        _ => Vec::new(),
+    }
 }
 
 impl TenantInner {
@@ -380,10 +396,7 @@ impl TenantInner {
     }
 
     pub fn tags_of(&self, id: i32) -> Vec<String> {
-        match self.extra_nbt(id).and_then(|c| c.get("Tags")) {
-            Some(Tag::List(l)) => l.iter().filter_map(Tag::as_str).map(str::to_string).collect(),
-            _ => Vec::new(),
-        }
+        self.extra_nbt(id).map_or_else(Vec::new, tags_in)
     }
 
     /// `Entity.saveWithoutId`; in short form (for saving) without defaults.
