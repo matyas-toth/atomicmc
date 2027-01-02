@@ -89,7 +89,7 @@ Of the plugins below, these commands work there: `/antibot`, `/auth`, `/balance`
 
 ## The reference plugins
 
-Their source is in [`plugins/`](../plugins). Most of them come with the [example Network](example-network.md) in every release, and `thebridge` with [The Bridge](thebridge.md). [Build](../plugins/README.md#build-and-test) `antibot`, `anticheat`, `pregen`, `profiler`, `tpsbar` and `worldedit` yourself.
+Their source is in [`plugins/`](../plugins). Most of them come with the [example Network](example-network.md) in every release, and `thebridge` with [The Bridge](thebridge.md). [Build](../plugins/README.md#build-and-test) `antibot`, `anticheat`, `essentials`, `pregen`, `profiler`, `tpsbar` and `worldedit` yourself.
 
 ### economy
 
@@ -116,6 +116,46 @@ A whole minigame, with a [guide of its own](thebridge.md). Install it on the Net
 | `offers` | three examples | A list of up to 53 with `item`, `price`, `count` (1) and `name`. |
 
 Permission: `shop.use` (everybody).
+
+### essentials
+
+What players of a survival server ask for first: homes, teleport requests, `/back`, warps and `/spawn`.
+
+| Command | |
+| --- | --- |
+| `/home [name]`, `/homes` | Goes to a home. Without a name, to the only one, or it shows which there are |
+| `/sethome [name]`, `/delhome <name>` | Makes this place a home, which is called `home` without a name, or deletes one |
+| `/tpa <player>`, `/tpahere <player>` | Asks somebody whether you may come, or whether they want to come to you |
+| `/tpaccept [player]`, `/tpdeny [player]` | Answers, without a name the newest request. A click on **Accept** or **Deny** does the same |
+| `/back` | To where you died, or were before the last teleport |
+| `/warp [name]`, `/warps` | Goes to a warp, or shows which there are |
+| `/setwarp <name>`, `/delwarp <name>` | Makes this place a warp, or deletes one |
+| `/spawn` | To the place of [`/setspawn`](worlds.md#the-spawn-of-an-instance), otherwise to the spawn of the first World |
+
+Its messages look like those of [AtomicMC itself](dev/messages.md). Every teleport has a countdown, which ends when the player moves or gets hurt, and nobody lands in lava, inside blocks or above a drop: they come in on the ground below or somewhere safe nearby, or hear that there is no such place.
+
+| Setting | Default | |
+| --- | --- | --- |
+| `countdown` | `3` | Seconds to stand still. 0 teleports at once. |
+| `cooldown` | `5` | Seconds between two teleports. |
+| `homes`, `requests`, `back`, `warps`, `spawn` | `true` | `false` leaves out the commands of that part. |
+| `max_homes` | `3` | How many homes everybody can have. |
+| `home_limits` | | More for some, such as `{ vip = 10 }` for those with the permission `essentials.homes.vip`. |
+| `request_seconds` | `120` | How long a request can be answered. |
+| `warp_permissions` | `false` | With `true`, the warp `market` needs the permission `essentials.warp.to.market`. |
+
+Install it on the Network or a Service, and homes, warps, `/back` and requests also lead to other Instances there. On one Instance, it stays inside of it. In some places you may want less: `/perm rank deny default essentials.home.set --service arena`.
+
+| Permission | Who has it | Allows |
+| --- | --- | --- |
+| `essentials.home`, `essentials.home.set` | everybody | `/home`, and `/sethome` with `/delhome` |
+| `essentials.tpa` | everybody | Asking and answering |
+| `essentials.back`, `essentials.back.death` | everybody | `/back`, and going back to where one died |
+| `essentials.warp`, `essentials.spawn` | everybody | `/warp` and `/spawn` |
+| `essentials.warp.manage` | `admin` | `/setwarp` and `/delwarp` |
+| `essentials.instant` | `admin` | No countdown and no cooldown |
+
+`/back` does not know about `/instance` and other ways to another Instance that are not of this plugin.
 
 ### spawn-protection
 

@@ -381,6 +381,20 @@ impl InWorld<'_> {
                 ok(latest.ok_or_else(|| Error::new(ErrorCode::Unavailable, "Nothing was measured yet. Ask again in the next tick"))?)
             }
             Request::Spawn => ok(values::api_pos(self.g.spawn_point(atomic_world::Dimension::OVERWORLD))),
+            Request::SpawnPlace => {
+                let spawn = self.g.instance_spawn().unwrap_or_else(|| self.g.arrival(atomic_world::World::FIRST));
+                ok(values::api_position(spawn.dim, spawn.at))
+            }
+            Request::Landing { to } => {
+                if ![to.x, to.y, to.z].iter().all(|v| v.is_finite() && v.abs() < 3.0e7) {
+                    return Err(invalid("That place is outside the world"));
+                }
+                let dim = values::dimension(self.g, to.world, to.dimension)?;
+                let spot = crate::worlds::config::Spot::of([to.x, to.y, to.z], (to.yaw, to.pitch));
+                // The land may have to come from the disk first.
+                let found = waiting(|| crate::worlds::places::landing(self.g.world_for_mut(dim), spot));
+                ok(found.map(|at| values::api_position(dim, at)))
+            }
             Request::Players => ok(self.g.players.values().map(values::player).collect::<Vec<_>>()),
             Request::Player { player } => {
                 let eid = self.eid(player)?;

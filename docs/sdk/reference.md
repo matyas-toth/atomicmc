@@ -1,6 +1,6 @@
 # Plugin SDK reference
 
-Everything the SDK can do, in one file. It describes **SDK version 1.12** (see the [changelog](changelog.md)) for Minecraft Java 1.21.8.
+Everything the SDK can do, in one file. It describes **SDK version 1.13** (see the [changelog](changelog.md)) for Minecraft Java 1.21.8.
 
 People may prefer to start with the [tutorial](tutorial.md). Coding agents can work from this file alone.
 
@@ -851,7 +851,9 @@ app.command("round").run(move |_, ()| board.set("rounds", "1"));
 | `server::stats() -> Stats` | `tick` (age of the Instance), `mspt`, `tps`, `players`, `max_players`, `network_players`. |
 | `server::timings() -> Result<Timings>` | Where the time of the latest tick went, in milliseconds: `tick` (counts up with every tick), `total`, and `parts` by name: `plugins`, `players`, `mobs`, `tracking`, `items`, `tnt`, `block_entities`, `fluids`, `redstone`, `block_updates`, `random_ticks`, `spawning`, `environment`, `chunks`, `saving` and `other`. Only measured while a plugin asks, so the first call fails with `Unavailable`; ask in every tick. Not in jobs. |
 | `server::usage() -> Result<Usage>` | What the server uses of its machine, with all of its Instances. See [below](#what-the-server-uses). |
-| `server::spawn_point() -> Result<BlockPos>` | Where players appear for the first time. |
+| `server::spawn_point() -> Result<BlockPos>` | The spawn of the first World, which `/setworldspawn` moves. |
+| `server::spawn_place() -> Result<Position>` | Where those come in who join this Instance for the first time: the place of [`/setspawn`](../worlds.md#the-spawn-of-an-instance), in any World, or the spawn of the first one. Since 1.13. |
+| `server::landing(place) -> Result<Option<Position>>` | Where somebody can stand who goes to this place: there, on the ground below, above the blocks that fill it, or nearby if that would hurt. `None` if there is no such place. Ask it before you `teleport` somebody to a place that was stored some time ago. Since 1.13. |
 | `server::names(Registry::Block) -> Vec<String>` | All there are, without `minecraft:`. Also `Item`, `Biome`, `Entity` and `Feature`. Since 1.3. |
 | `server::random(bytes) -> Result<Vec<u8>>` | Up to 1024 bytes nobody can guess, for codes and the salt of passwords. Also in jobs. Since 1.8. |
 | `server::now_ms() -> u64` | Milliseconds since 1970. `std::time` does not work in plugins. |

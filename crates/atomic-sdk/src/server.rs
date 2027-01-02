@@ -1,7 +1,7 @@
 //! The Instance this copy of the plugin runs in.
 
 use crate::rt::{ask, tell};
-use crate::{BlockPos, CommandResult, Level, Player, Registry, Result, Snapshot, Stats, Text, Timings, Usage};
+use crate::{BlockPos, CommandResult, Level, Player, Position, Registry, Result, Snapshot, Stats, Text, Timings, Usage};
 use atomic_plugin_api::Request;
 
 /// Everybody in this Instance.
@@ -51,6 +51,18 @@ pub fn usage() -> Result<Usage> {
 /// [`job`](crate::App::job).
 pub fn spawn_point() -> Result<BlockPos> {
     ask(&Request::Spawn)
+}
+
+/// Where those come in who join this Instance for the first time: where `/setspawn` was typed, in any World, or otherwise
+/// the spawn of the first World. Not known in a [`job`](crate::App::job). Since 1.13.
+pub fn spawn_place() -> Result<Position> {
+    ask(&Request::SpawnPlace)
+}
+
+/// Where somebody can stand who goes to this place: there, on the ground below it, above the blocks that fill it, or
+/// nearby if that would hurt. `None` when there is no such place. Since 1.13.
+pub fn landing(place: Position) -> Result<Option<Position>> {
+    ask(&Request::Landing { to: place })
 }
 
 /// Milliseconds since 1970. Plugins have no other clock.
