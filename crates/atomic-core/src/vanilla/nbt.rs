@@ -356,7 +356,9 @@ fn coloured(tag: &Tag, out: &mut Vec<atomic_protocol::text::Text>, depth: usize)
         plain(out, &q[..1]);
     };
     let array = |out: &mut Vec<Text>, kind: &str, suffix: &str, l: Vec<String>| {
-        plain(out, &format!("[{kind};"));
+        plain(out, "[");
+        out.push(Text::lit(kind).color("red"));
+        plain(out, ";");
         for (i, v) in l.iter().take(128).enumerate() {
             plain(out, " ");
             out.push(Text::lit(v).color("gold"));

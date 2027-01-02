@@ -123,6 +123,8 @@ pub struct Params<'a> {
     pub block_entity: Option<&'a dyn Fn(&mut ItemStack, &[&str])>,
     /// `dynamic` entries (sherds of a pot).
     pub dynamic: &'a [ItemStack],
+    /// Does `set_lore`, and `set_name` for an entity: their texts can depend on the game.
+    pub texts: Option<&'a dyn Fn(&mut ItemStack, &Value)>,
 }
 
 #[derive(Debug)]
@@ -194,6 +196,7 @@ enum Func {
     Enchants(Vec<(u8, Num)>, bool),
     Limit(Option<i32>, Option<i32>),
     Components(Vec<(String, String)>),
+    Texts(&'static Value),
     Stew(Vec<(u8, Num, bool)>),
     Ominous(Num),
     Instrument(Vec<&'static str>),
@@ -444,6 +447,8 @@ fn func(v: &'static Value) -> Apply {
         "set_components" => {
             Func::Components(v["components"].as_object().into_iter().flatten().map(|(k, v)| (k.clone(), v.to_string())).collect())
         }
+        "set_lore" => Func::Texts(v),
+        "set_name" if !v["entity"].is_null() => Func::Texts(v),
         "set_name" => {
             let key = if s(&v["target"]) == "item_name" { "item_name" } else { "custom_name" };
             Func::Components(vec![(key.into(), v["name"].to_string())])
@@ -776,6 +781,11 @@ impl Func {
             Func::Components(l) => {
                 for (k, v) in l {
                     d.item.set_component(k, v);
+                }
+            }
+            Func::Texts(v) => {
+                if let Some(f) = c.p.texts {
+                    f(&mut d.item, v);
                 }
             }
             Func::Stew(l) => {
