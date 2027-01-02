@@ -1,0 +1,30 @@
+{
+  "category": "sculk",
+  "checks": {
+    "falls": {
+      "kind": "exact",
+      "value": [
+        "2",
+        "14"
+      ]
+    },
+    "stuck": {
+      "kind": "exact",
+      "value": [
+        "0",
+        "0"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "06f92911928afcd2e640188e8aef79f1b0e46fa37f0e31f128bb7c8ec95a0aed",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-02T15:12:13.712905+00:00",
+  "scenario_id": "sculk_stuck_item",
+  "scenario_sha256": "85e15a2fa61b8aff52de3654e564f7a2c22ea6ec39c05df72a85b33dcf5f1d50",
+  "schema_version": 1
+}

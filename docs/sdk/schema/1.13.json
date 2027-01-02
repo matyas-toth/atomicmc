@@ -397,6 +397,59 @@
         ]
       },
       {
+        "description": "Somebody pressed a button of a dialog of this plugin. `values` has an answer for each question, by its name: text,\ntrue or false, or a number. Since 1.13.",
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "dialog_answer"
+          },
+          "dialog": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "player": {
+            "$ref": "#/$defs/Player"
+          },
+          "button": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "type",
+          "dialog",
+          "player",
+          "button",
+          "values"
+        ]
+      },
+      {
+        "description": "Nobody can answer a dialog of this plugin any more: the player left the Instance, or has something else open.\nClients do not tell when somebody closes one with Escape. Since 1.13.",
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "const": "dialog_gone"
+          },
+          "dialog": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "type",
+          "dialog"
+        ]
+      },
+      {
         "description": "The Instance falls asleep, the server stops, or a new version of the plugin takes over.",
         "type": "object",
         "properties": {
@@ -857,6 +910,34 @@
               }
             },
             "$ref": "#/$defs/ImpossibleMove",
+            "required": [
+              "event"
+            ]
+          },
+          {
+            "description": "A player presses or lets go of a key that moves them, also while they sit or are frozen. After. Since 1.13.",
+            "type": "object",
+            "properties": {
+              "event": {
+                "type": "string",
+                "const": "player_input"
+              }
+            },
+            "$ref": "#/$defs/PlayerInput",
+            "required": [
+              "event"
+            ]
+          },
+          {
+            "description": "A player presses the key that swaps both hands, which is F for most. Before: denied, nothing is swapped, so the key\ncan do something else. Since 1.13.",
+            "type": "object",
+            "properties": {
+              "event": {
+                "type": "string",
+                "const": "hand_swap"
+              }
+            },
+            "$ref": "#/$defs/HandSwap",
             "required": [
               "event"
             ]
@@ -2050,6 +2131,58 @@
           "what",
           "beyond",
           "total"
+        ]
+      },
+      "PlayerInput": {
+        "description": "A player presses or lets go of a key that moves them, also while they sit or are frozen. After. Since 1.13.",
+        "type": "object",
+        "properties": {
+          "player": {
+            "$ref": "#/$defs/Player"
+          },
+          "forward": {
+            "type": "boolean"
+          },
+          "back": {
+            "type": "boolean"
+          },
+          "left": {
+            "type": "boolean"
+          },
+          "right": {
+            "type": "boolean"
+          },
+          "jump": {
+            "type": "boolean"
+          },
+          "sneak": {
+            "type": "boolean"
+          },
+          "sprint": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "player",
+          "forward",
+          "back",
+          "left",
+          "right",
+          "jump",
+          "sneak",
+          "sprint"
+        ]
+      },
+      "HandSwap": {
+        "description": "A player presses the key that swaps both hands, which is F for most. Before: denied, nothing is swapped, so the key\ncan do something else. Since 1.13.",
+        "type": "object",
+        "properties": {
+          "player": {
+            "$ref": "#/$defs/Player"
+          }
+        },
+        "required": [
+          "player"
         ]
       },
       "ArgValue": {
@@ -2854,7 +2987,9 @@
           "piston_move",
           "liquid_flow",
           "block_fire",
-          "impossible_move"
+          "impossible_move",
+          "player_input",
+          "hand_swap"
         ]
       },
       "Phase": {
@@ -3020,6 +3155,21 @@
               "boolean",
               "null"
             ]
+          },
+          "font": {
+            "description": "A font of the resource pack, such as `mypack:icons`. Since 1.13.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shadow_color": {
+            "description": "Of the shadow, as `0xaarrggbb`. 0 is none. Since 1.13.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
           },
           "click_event": {
             "anyOf": [
@@ -3514,6 +3664,34 @@
               }
             },
             "$ref": "#/$defs/ImpossibleMove",
+            "required": [
+              "event"
+            ]
+          },
+          {
+            "description": "A player presses or lets go of a key that moves them, also while they sit or are frozen. After. Since 1.13.",
+            "type": "object",
+            "properties": {
+              "event": {
+                "type": "string",
+                "const": "player_input"
+              }
+            },
+            "$ref": "#/$defs/PlayerInput",
+            "required": [
+              "event"
+            ]
+          },
+          {
+            "description": "A player presses the key that swaps both hands, which is F for most. Before: denied, nothing is swapped, so the key\ncan do something else. Since 1.13.",
+            "type": "object",
+            "properties": {
+              "event": {
+                "type": "string",
+                "const": "hand_swap"
+              }
+            },
+            "$ref": "#/$defs/HandSwap",
             "required": [
               "event"
             ]
@@ -4708,6 +4886,58 @@
           "beyond",
           "total"
         ]
+      },
+      "PlayerInput": {
+        "description": "A player presses or lets go of a key that moves them, also while they sit or are frozen. After. Since 1.13.",
+        "type": "object",
+        "properties": {
+          "player": {
+            "$ref": "#/$defs/Player"
+          },
+          "forward": {
+            "type": "boolean"
+          },
+          "back": {
+            "type": "boolean"
+          },
+          "left": {
+            "type": "boolean"
+          },
+          "right": {
+            "type": "boolean"
+          },
+          "jump": {
+            "type": "boolean"
+          },
+          "sneak": {
+            "type": "boolean"
+          },
+          "sprint": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "player",
+          "forward",
+          "back",
+          "left",
+          "right",
+          "jump",
+          "sneak",
+          "sprint"
+        ]
+      },
+      "HandSwap": {
+        "description": "A player presses the key that swaps both hands, which is F for most. Before: denied, nothing is swapped, so the key\ncan do something else. Since 1.13.",
+        "type": "object",
+        "properties": {
+          "player": {
+            "$ref": "#/$defs/Player"
+          }
+        },
+        "required": [
+          "player"
+        ]
       }
     }
   },
@@ -4847,36 +5077,6 @@
         },
         "required": [
           "op"
-        ]
-      },
-      {
-        "description": "Where those come in who join this Instance for the first time: the place of `/setspawn`, otherwise the spawn of the\nfirst World → [`Position`]. Since 1.13.",
-        "type": "object",
-        "properties": {
-          "op": {
-            "type": "string",
-            "const": "spawn_place"
-          }
-        },
-        "required": [
-          "op"
-        ]
-      },
-      {
-        "description": "Where somebody can stand who goes to this place: there, on the ground below it, or nearby → [`Position`] or null.\nSince 1.13.",
-        "type": "object",
-        "properties": {
-          "op": {
-            "type": "string",
-            "const": "landing"
-          },
-          "to": {
-            "$ref": "#/$defs/Position"
-          }
-        },
-        "required": [
-          "op",
-          "to"
         ]
       },
       {
@@ -5636,6 +5836,75 @@
         ]
       },
       {
+        "description": "A bar at the top of the screen. `name` tells the bars of this plugin apart. Without a bar, it goes away. Since 1.13.",
+        "type": "object",
+        "properties": {
+          "op": {
+            "type": "string",
+            "const": "boss_bar"
+          },
+          "player": {
+            "$ref": "#/$defs/PlayerId"
+          },
+          "name": {
+            "type": "string"
+          },
+          "bar": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/BossBar"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "op",
+          "player",
+          "name"
+        ]
+      },
+      {
+        "description": "Show a window, in place of whatever the player has open → its number, for\n[`Call::DialogAnswer`](crate::Call::DialogAnswer). Since 1.13.",
+        "type": "object",
+        "properties": {
+          "op": {
+            "type": "string",
+            "const": "open_dialog"
+          },
+          "player": {
+            "$ref": "#/$defs/PlayerId"
+          },
+          "dialog": {
+            "$ref": "#/$defs/Dialog"
+          }
+        },
+        "required": [
+          "op",
+          "player",
+          "dialog"
+        ]
+      },
+      {
+        "description": "Close the window a player has open. Since 1.13.",
+        "type": "object",
+        "properties": {
+          "op": {
+            "type": "string",
+            "const": "close_dialog"
+          },
+          "player": {
+            "$ref": "#/$defs/PlayerId"
+          }
+        },
+        "required": [
+          "op",
+          "player"
+        ]
+      },
+      {
         "description": "The list at the right edge of the screen, at most 15 lines. No lines take it away.",
         "type": "object",
         "properties": {
@@ -6354,7 +6623,32 @@
         ]
       },
       {
-        "description": "Run a vanilla command as a command block at the spawn would → [`CommandResult`]",
+        "description": "Let a rig go through one of its motions. Without one, it goes back to its usual one. Since 1.13.",
+        "type": "object",
+        "properties": {
+          "op": {
+            "type": "string",
+            "const": "play_motion"
+          },
+          "id": {
+            "type": "integer",
+            "format": "uint64",
+            "minimum": 0
+          },
+          "motion": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "op",
+          "id"
+        ]
+      },
+      {
+        "description": "Run a vanilla command as a command block at the spawn would → [`CommandResult`]. With `at`, which is there since\n1.13, as one that stands there.",
         "type": "object",
         "properties": {
           "op": {
@@ -6363,11 +6657,59 @@
           },
           "line": {
             "type": "string"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Position"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "op",
           "line"
+        ]
+      },
+      {
+        "description": "A file in the folder of this plugin, which is next to its `.wasm` and has the same name → its text, or with\n`table` what a `.toml` or `.json` says. They are read when the plugin is loaded. Since 1.13.",
+        "type": "object",
+        "properties": {
+          "op": {
+            "type": "string",
+            "const": "file"
+          },
+          "path": {
+            "type": "string"
+          },
+          "table": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "op",
+          "path"
+        ]
+      },
+      {
+        "description": "All files in that folder whose path begins like this → list of paths. Since 1.13.",
+        "type": "object",
+        "properties": {
+          "op": {
+            "type": "string",
+            "const": "files"
+          },
+          "prefix": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "prefix"
         ]
       },
       {
@@ -6691,59 +7033,6 @@
           "debug"
         ]
       },
-      "Position": {
-        "type": "object",
-        "properties": {
-          "world": {
-            "description": "Not written for the first World. Since 1.1.",
-            "$ref": "#/$defs/World"
-          },
-          "dimension": {
-            "$ref": "#/$defs/Dimension",
-            "default": "overworld"
-          },
-          "x": {
-            "type": "number",
-            "format": "double"
-          },
-          "y": {
-            "type": "number",
-            "format": "double"
-          },
-          "z": {
-            "type": "number",
-            "format": "double"
-          },
-          "yaw": {
-            "type": "number",
-            "format": "float",
-            "default": 0.0
-          },
-          "pitch": {
-            "type": "number",
-            "format": "float",
-            "default": 0.0
-          }
-        },
-        "required": [
-          "x",
-          "y",
-          "z"
-        ]
-      },
-      "World": {
-        "description": "A World of an Instance by its name, such as `farms`. The first one, `survival`, is always there. Since 1.1.",
-        "type": "string",
-        "pattern": "^[a-z0-9_-]{1,32}$"
-      },
-      "Dimension": {
-        "type": "string",
-        "enum": [
-          "overworld",
-          "the_nether",
-          "the_end"
-        ]
-      },
       "PlayerId": {
         "description": "Stays the same across transfers, reconnects and renames.",
         "type": "string",
@@ -6807,6 +7096,21 @@
               "boolean",
               "null"
             ]
+          },
+          "font": {
+            "description": "A font of the resource pack, such as `mypack:icons`. Since 1.13.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shadow_color": {
+            "description": "Of the shadow, as `0xaarrggbb`. 0 is none. Since 1.13.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
           },
           "click_event": {
             "anyOf": [
@@ -6924,6 +7228,59 @@
           }
         ]
       },
+      "Position": {
+        "type": "object",
+        "properties": {
+          "world": {
+            "description": "Not written for the first World. Since 1.1.",
+            "$ref": "#/$defs/World"
+          },
+          "dimension": {
+            "$ref": "#/$defs/Dimension",
+            "default": "overworld"
+          },
+          "x": {
+            "type": "number",
+            "format": "double"
+          },
+          "y": {
+            "type": "number",
+            "format": "double"
+          },
+          "z": {
+            "type": "number",
+            "format": "double"
+          },
+          "yaw": {
+            "type": "number",
+            "format": "float",
+            "default": 0.0
+          },
+          "pitch": {
+            "type": "number",
+            "format": "float",
+            "default": 0.0
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "z"
+        ]
+      },
+      "World": {
+        "description": "A World of an Instance by its name, such as `farms`. The first one, `survival`, is always there. Since 1.1.",
+        "type": "string",
+        "pattern": "^[a-z0-9_-]{1,32}$"
+      },
+      "Dimension": {
+        "type": "string",
+        "enum": [
+          "overworld",
+          "the_nether",
+          "the_end"
+        ]
+      },
       "GameMode": {
         "type": "string",
         "enum": [
@@ -6964,6 +7321,339 @@
         },
         "required": [
           "id"
+        ]
+      },
+      "BossBar": {
+        "description": "A bar at the top of the screen. Since 1.13.",
+        "type": "object",
+        "properties": {
+          "title": {
+            "$ref": "#/$defs/Text"
+          },
+          "progress": {
+            "description": "How full it is, from 0 to 1.",
+            "type": "number",
+            "format": "float"
+          },
+          "color": {
+            "$ref": "#/$defs/BarColor",
+            "default": "white"
+          },
+          "notches": {
+            "description": "Into how many pieces it is divided: 0, 6, 10, 12 or 20.",
+            "type": "integer",
+            "format": "uint8",
+            "minimum": 0,
+            "maximum": 255,
+            "default": 0
+          }
+        },
+        "required": [
+          "title",
+          "progress"
+        ]
+      },
+      "BarColor": {
+        "type": "string",
+        "enum": [
+          "pink",
+          "blue",
+          "red",
+          "green",
+          "yellow",
+          "purple",
+          "white"
+        ]
+      },
+      "Dialog": {
+        "description": "A window with text, questions and buttons. Since 1.13.",
+        "type": "object",
+        "properties": {
+          "title": {
+            "$ref": "#/$defs/Text"
+          },
+          "body": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/DialogBody"
+            },
+            "default": []
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Question"
+            },
+            "default": []
+          },
+          "buttons": {
+            "description": "At least one.",
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/DialogButton"
+            }
+          },
+          "columns": {
+            "description": "Buttons next to each other.",
+            "type": "integer",
+            "format": "uint8",
+            "minimum": 0,
+            "maximum": 255,
+            "default": 2
+          },
+          "can_close": {
+            "description": "Whether Escape closes it.",
+            "type": "boolean",
+            "default": true
+          }
+        },
+        "required": [
+          "title",
+          "buttons"
+        ]
+      },
+      "DialogBody": {
+        "oneOf": [
+          {
+            "description": "`width` is in pixels, from 1 to 1024.",
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "$ref": "#/$defs/Text"
+                  },
+                  "width": {
+                    "type": "integer",
+                    "format": "uint16",
+                    "minimum": 0,
+                    "maximum": 65535
+                  }
+                },
+                "required": [
+                  "text",
+                  "width"
+                ]
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "description": "An item, with its tooltip under the mouse.",
+            "type": "object",
+            "properties": {
+              "item": {
+                "type": "object",
+                "properties": {
+                  "item": {
+                    "$ref": "#/$defs/Item"
+                  },
+                  "text": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/$defs/Text"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "item"
+                ]
+              }
+            },
+            "required": [
+              "item"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "Question": {
+        "description": "Something a player fills in. The answer has its name.",
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "text"
+              },
+              "name": {
+                "type": "string"
+              },
+              "label": {
+                "$ref": "#/$defs/Text"
+              },
+              "initial": {
+                "type": "string"
+              },
+              "max_length": {
+                "type": "integer",
+                "format": "uint16",
+                "minimum": 0,
+                "maximum": 65535
+              },
+              "lines": {
+                "type": "integer",
+                "format": "uint8",
+                "minimum": 0,
+                "maximum": 255
+              }
+            },
+            "required": [
+              "kind",
+              "name",
+              "label",
+              "initial",
+              "max_length",
+              "lines"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "toggle"
+              },
+              "name": {
+                "type": "string"
+              },
+              "label": {
+                "$ref": "#/$defs/Text"
+              },
+              "initial": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "kind",
+              "name",
+              "label",
+              "initial"
+            ]
+          },
+          {
+            "description": "One of several: what the answer is, and what stands there.",
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "choice"
+              },
+              "name": {
+                "type": "string"
+              },
+              "label": {
+                "$ref": "#/$defs/Text"
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "$ref": "#/$defs/Text"
+                    }
+                  ],
+                  "minItems": 2,
+                  "maxItems": 2
+                }
+              },
+              "initial": {
+                "type": "integer",
+                "format": "uint",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "kind",
+              "name",
+              "label",
+              "options",
+              "initial"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "const": "slider"
+              },
+              "name": {
+                "type": "string"
+              },
+              "label": {
+                "$ref": "#/$defs/Text"
+              },
+              "from": {
+                "type": "number",
+                "format": "float"
+              },
+              "to": {
+                "type": "number",
+                "format": "float"
+              },
+              "step": {
+                "type": "number",
+                "format": "float"
+              },
+              "initial": {
+                "type": "number",
+                "format": "float"
+              }
+            },
+            "required": [
+              "kind",
+              "name",
+              "label",
+              "from",
+              "to",
+              "step",
+              "initial"
+            ]
+          }
+        ]
+      },
+      "DialogButton": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "$ref": "#/$defs/Text"
+          },
+          "hint": {
+            "description": "Shown under the mouse.",
+            "anyOf": [
+              {
+                "$ref": "#/$defs/Text"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "width": {
+            "description": "In pixels, from 1 to 1024.",
+            "type": "integer",
+            "format": "uint16",
+            "minimum": 0,
+            "maximum": 65535
+          }
+        },
+        "required": [
+          "label",
+          "width"
         ]
       },
       "BlockPos": {
@@ -8957,6 +9647,19 @@
               "hologram"
             ],
             "additionalProperties": false
+          },
+          {
+            "description": "Since 1.13.",
+            "type": "object",
+            "properties": {
+              "rig": {
+                "$ref": "#/$defs/Rig"
+              }
+            },
+            "required": [
+              "rig"
+            ],
+            "additionalProperties": false
           }
         ]
       },
@@ -9533,12 +10236,283 @@
           "bottom"
         ]
       },
+      "Rig": {
+        "description": "A model of items, blocks and texts that the server moves by itself. With a resource pack, an item can look like\nanything.\n\nPlaces are in blocks: x to its left, y up, z to where it looks. Turns are in degrees around x, y and z, and around the\nmiddle of the part.",
+        "type": "object",
+        "properties": {
+          "parts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/RigPart"
+            },
+            "default": []
+          },
+          "motions": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/$defs/Motion"
+            },
+            "default": {}
+          },
+          "idle": {
+            "description": "The motion that goes on while no other one does.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          },
+          "scale": {
+            "type": "number",
+            "format": "float",
+            "default": 1.0
+          },
+          "view_distance": {
+            "description": "Who is farther away gets nothing.",
+            "type": "number",
+            "format": "double",
+            "default": 48.0
+          },
+          "click": {
+            "description": "Width and height of what can be clicked, from its place upwards.",
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "number",
+              "format": "float"
+            },
+            "minItems": 2,
+            "maxItems": 2,
+            "default": null
+          },
+          "brightness": {
+            "description": "From 0 to 15, whatever light there is. `None` is that of the place.",
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "uint8",
+            "minimum": 0,
+            "maximum": 255,
+            "default": null
+          },
+          "glowing": {
+            "description": "Shines through walls in this color, such as `gold` or `#ff8800`.",
+            "type": [
+              "string",
+              "null"
+            ],
+            "default": null
+          }
+        }
+      },
+      "RigPart": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "parent": {
+            "description": "Goes along with this part, which has to come before it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "shows": {
+            "$ref": "#/$defs/RigShows"
+          },
+          "pose": {
+            "$ref": "#/$defs/RigPose",
+            "default": {
+              "at": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "turn": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "scale": [
+                1.0,
+                1.0,
+                1.0
+              ]
+            }
+          },
+          "billboard": {
+            "description": "How it turns to who looks.",
+            "$ref": "#/$defs/Billboard",
+            "default": "fixed"
+          }
+        },
+        "required": [
+          "name",
+          "shows"
+        ]
+      },
+      "RigShows": {
+        "oneOf": [
+          {
+            "description": "One block in size. What looks north in a model of a resource pack looks ahead here.",
+            "type": "object",
+            "properties": {
+              "item": {
+                "$ref": "#/$defs/Item"
+              }
+            },
+            "required": [
+              "item"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "block": {
+                "$ref": "#/$defs/Block"
+              }
+            },
+            "required": [
+              "block"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "text": {
+                "$ref": "#/$defs/Text"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "description": "Nothing, but other parts can go along with it.",
+            "type": "string",
+            "const": "nothing"
+          }
+        ]
+      },
+      "RigPose": {
+        "description": "Where a part is, compared to its parent.",
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "float"
+            },
+            "minItems": 3,
+            "maxItems": 3,
+            "default": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "turn": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "float"
+            },
+            "minItems": 3,
+            "maxItems": 3,
+            "default": [
+              0.0,
+              0.0,
+              0.0
+            ]
+          },
+          "scale": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "format": "float"
+            },
+            "minItems": 3,
+            "maxItems": 3,
+            "default": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          }
+        }
+      },
+      "Motion": {
+        "description": "Poses over time. Clients go smoothly from one to the next.",
+        "type": "object",
+        "properties": {
+          "ticks": {
+            "description": "How long it takes. 20 are a second.",
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          },
+          "repeat": {
+            "description": "Whether it begins anew when it is over.",
+            "type": "boolean"
+          },
+          "frames": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/Frame"
+            }
+          }
+        },
+        "required": [
+          "ticks",
+          "repeat",
+          "frames"
+        ]
+      },
+      "Frame": {
+        "description": "How a part is at one moment, on top of its usual pose: places and turns are added, scales multiplied.",
+        "type": "object",
+        "properties": {
+          "tick": {
+            "type": "integer",
+            "format": "uint32",
+            "minimum": 0
+          },
+          "part": {
+            "type": "string"
+          },
+          "pose": {
+            "$ref": "#/$defs/RigPose"
+          }
+        },
+        "required": [
+          "tick",
+          "part",
+          "pose"
+        ]
+      },
       "FigureKind": {
         "description": "Since 1.4.",
-        "type": "string",
-        "enum": [
-          "npc",
-          "hologram"
+        "oneOf": [
+          {
+            "type": "string",
+            "enum": [
+              "npc",
+              "hologram"
+            ]
+          },
+          {
+            "description": "Since 1.13.",
+            "type": "string",
+            "const": "rig"
+          }
         ]
       },
       "NewInstance": {

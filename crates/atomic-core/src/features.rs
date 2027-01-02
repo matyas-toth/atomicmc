@@ -22,6 +22,8 @@ pub struct Features {
     pub mob_ai: bool,
     pub advancements: bool,
     pub player_visibility: bool,
+    /// Lines in the chat about who comes and goes.
+    pub join_messages: bool,
 }
 
 impl Default for Features {
@@ -34,13 +36,14 @@ impl Default for Features {
             mob_ai: true,
             advancements: true,
             player_visibility: true,
+            join_messages: true,
         }
     }
 }
 
 impl Features {
     /// Every feature with its name in the configuration.
-    pub fn all(self) -> [(&'static str, bool); 7] {
+    pub fn all(self) -> [(&'static str, bool); 8] {
         [
             ("feature_world_generation", self.world_generation),
             ("feature_combat", self.combat),
@@ -49,6 +52,7 @@ impl Features {
             ("feature_mob_ai", self.mob_ai),
             ("feature_advancements", self.advancements),
             ("feature_player_visibility", self.player_visibility),
+            ("feature_join_messages", self.join_messages),
         ]
     }
 }

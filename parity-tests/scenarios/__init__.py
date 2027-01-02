@@ -58,6 +58,8 @@ from .portals import get_scenarios as get_portals
 from .progress import get_scenarios as get_progress
 from .redstone import get_scenarios as get_redstone
 from .villagers import get_scenarios as get_villagers
+from .item_modifiers import get_scenarios as get_item_modifiers
+from .small_things import get_scenarios as get_small_things
 from .vitals import get_scenarios as get_vitals
 from .weather import get_scenarios as get_weather
 from .protection import get_scenarios as get_protection
@@ -85,6 +87,8 @@ def get_handwritten_scenarios() -> list[Scenario]:
     out.extend(get_light())
     out.extend(get_weather())
     out.extend(get_villagers())
+    out.extend(get_item_modifiers())
+    out.extend(get_small_things())
     out.extend(get_mob_physics())
     out.extend(get_machines())
     out.extend(get_minecarts())

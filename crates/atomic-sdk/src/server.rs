@@ -54,13 +54,13 @@ pub fn spawn_point() -> Result<BlockPos> {
 }
 
 /// Where those come in who join this Instance for the first time: where `/setspawn` was typed, in any World, or otherwise
-/// the spawn of the first World. Not known in a [`job`](crate::App::job). Since 1.13.
+/// the spawn of the first World. Not known in a [`job`](crate::App::job). Since 1.14.
 pub fn spawn_place() -> Result<Position> {
     ask(&Request::SpawnPlace)
 }
 
 /// Where somebody can stand who goes to this place: there, on the ground below it, above the blocks that fill it, or
-/// nearby if that would hurt. `None` when there is no such place. Since 1.13.
+/// nearby if that would hurt. `None` when there is no such place. Since 1.14.
 pub fn landing(place: Position) -> Result<Option<Position>> {
     ask(&Request::Landing { to: place })
 }
@@ -95,7 +95,13 @@ pub fn random(bytes: u32) -> Result<Vec<u8>> {
 /// # }
 /// ```
 pub fn run_command(line: &str) -> Result<CommandResult> {
-    ask(&Request::RunCommand { line: line.into() })
+    ask(&Request::RunCommand { line: line.into(), at: None })
+}
+
+/// The same as if the command block stood at `at`, also in another World: `particle`, `playsound` and `summon` are about
+/// that World then, and so are `time` and `weather`. Since 1.13.
+pub fn run_command_at(at: &Position, line: &str) -> Result<CommandResult> {
+    ask(&Request::RunCommand { line: line.into(), at: Some(*at) })
 }
 
 /// Only in a [`job`](crate::App::job): how the Instance was when the job was handed over.

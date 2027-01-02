@@ -145,7 +145,7 @@ def _smells(ctx: ScenarioContext) -> None:
     y.ask(f"summon cow {y.rel(0.5, 0, 1.5)} {{NoAI:1b,Silent:1b}}")
     y.check("sniffs", y.until(lambda: "entity.warden.sniff" in _sounds(ctx), 300, 10))
     y.check("cooldown", "sniff_cooldown" in _memories(y))
-    ctx.step_ticks(100)
+    y.until(lambda: len(_anger(y)) > 0, 300, 10)
     y.check("suspects", len(_anger(y)))
 
 
@@ -161,6 +161,7 @@ def _scares(ctx: ScenarioContext) -> None:
 
 def _comes_up(ctx: ScenarioContext) -> None:
     ctx.ask("difficulty normal")
+    swept(ctx)
     ctx.ask(f"gamemode creative {ME}")
     ctx.fill(-7, -1, -7, 7, -1, 7, "stone")
     ctx.setblock(3, 0, 0, "sculk_shrieker[can_summon=true]{warning_level:4}")

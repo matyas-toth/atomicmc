@@ -1,6 +1,6 @@
 {
   "schema_version": 2,
-  "generated_at": "2027-01-01T18:29:26.707356+00:00",
+  "generated_at": "2027-01-02T12:39:55.082274+00:00",
   "source_results": "parity/results.json",
   "oracle_reference": "PaperMC 1.21.8",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
@@ -8,18 +8,18 @@
   "legacy_diff_verified_retired": true,
   "paper_selftest": null,
   "overall": {
-    "exact_match_pct": 99.84,
-    "checks_passed": 13515,
-    "checks_failed": 22,
-    "checks_total": 13537,
-    "hand_written_match_pct": 99.76,
-    "hand_written_checks_passed": 9224,
-    "hand_written_checks_total": 9246,
+    "exact_match_pct": 99.8,
+    "checks_passed": 14153,
+    "checks_failed": 28,
+    "checks_total": 14181,
+    "hand_written_match_pct": 99.72,
+    "hand_written_checks_passed": 9862,
+    "hand_written_checks_total": 9890,
     "generated_match_pct": 100.0,
     "generated_checks_passed": 4291,
     "generated_checks_total": 4291,
-    "scenarios_passed": 1197,
-    "scenarios_total": 1211
+    "scenarios_passed": 1218,
+    "scenarios_total": 1236
   },
   "categories": [
     {
@@ -45,12 +45,12 @@
     {
       "category": "beasts",
       "status": "high_parity",
-      "exact_match_pct": 99.44,
-      "checks_passed": 177,
+      "exact_match_pct": 99.46,
+      "checks_passed": 184,
       "checks_failed": 1,
-      "checks_total": 178,
-      "scenarios_passed": 41,
-      "scenarios_total": 42
+      "checks_total": 185,
+      "scenarios_passed": 42,
+      "scenarios_total": 43
     },
     {
       "category": "bees",
@@ -76,11 +76,21 @@
       "category": "blocks",
       "status": "exact_parity",
       "exact_match_pct": 100.0,
+      "checks_passed": 126,
+      "checks_failed": 0,
+      "checks_total": 126,
+      "scenarios_passed": 27,
+      "scenarios_total": 27
+    },
+    {
+      "category": "books",
+      "status": "exact_parity",
+      "exact_match_pct": 100.0,
       "checks_passed": 63,
       "checks_failed": 0,
       "checks_total": 63,
-      "scenarios_passed": 19,
-      "scenarios_total": 19
+      "scenarios_passed": 2,
+      "scenarios_total": 2
     },
     {
       "category": "bundles",
@@ -124,23 +134,23 @@
     },
     {
       "category": "command_blocks",
-      "status": "high_parity",
-      "exact_match_pct": 99.18,
-      "checks_passed": 121,
-      "checks_failed": 1,
+      "status": "exact_parity",
+      "exact_match_pct": 100.0,
+      "checks_passed": 122,
+      "checks_failed": 0,
       "checks_total": 122,
-      "scenarios_passed": 6,
+      "scenarios_passed": 7,
       "scenarios_total": 7
     },
     {
       "category": "command_output",
       "status": "high_parity",
-      "exact_match_pct": 99.89,
-      "checks_passed": 1794,
+      "exact_match_pct": 99.9,
+      "checks_passed": 2073,
       "checks_failed": 2,
-      "checks_total": 1796,
-      "scenarios_passed": 37,
-      "scenarios_total": 38
+      "checks_total": 2075,
+      "scenarios_passed": 39,
+      "scenarios_total": 40
     },
     {
       "category": "commands",
@@ -184,20 +194,20 @@
     },
     {
       "category": "dragons",
-      "status": "exact_parity",
-      "exact_match_pct": 100.0,
-      "checks_passed": 76,
-      "checks_failed": 0,
+      "status": "high_parity",
+      "exact_match_pct": 98.68,
+      "checks_passed": 75,
+      "checks_failed": 1,
       "checks_total": 76,
-      "scenarios_passed": 6,
+      "scenarios_passed": 5,
       "scenarios_total": 6
     },
     {
       "category": "enchants",
       "status": "high_parity",
-      "exact_match_pct": 99.32,
-      "checks_passed": 145,
-      "checks_failed": 1,
+      "exact_match_pct": 98.63,
+      "checks_passed": 144,
+      "checks_failed": 2,
       "checks_total": 146,
       "scenarios_passed": 21,
       "scenarios_total": 22
@@ -206,11 +216,11 @@
       "category": "entities",
       "status": "exact_parity",
       "exact_match_pct": 100.0,
-      "checks_passed": 1015,
+      "checks_passed": 1019,
       "checks_failed": 0,
-      "checks_total": 1015,
-      "scenarios_passed": 148,
-      "scenarios_total": 148
+      "checks_total": 1019,
+      "scenarios_passed": 149,
+      "scenarios_total": 149
     },
     {
       "category": "entities_physics",
@@ -234,12 +244,12 @@
     },
     {
       "category": "fishing",
-      "status": "exact_parity",
-      "exact_match_pct": 100.0,
-      "checks_passed": 28,
-      "checks_failed": 0,
+      "status": "high_parity",
+      "exact_match_pct": 96.43,
+      "checks_passed": 27,
+      "checks_failed": 1,
       "checks_total": 28,
-      "scenarios_passed": 9,
+      "scenarios_passed": 8,
       "scenarios_total": 9
     },
     {
@@ -393,14 +403,24 @@
       "scenarios_total": 7
     },
     {
+      "category": "items",
+      "status": "exact_parity",
+      "exact_match_pct": 100.0,
+      "checks_passed": 50,
+      "checks_failed": 0,
+      "checks_total": 50,
+      "scenarios_passed": 4,
+      "scenarios_total": 4
+    },
+    {
       "category": "light",
       "status": "exact_parity",
       "exact_match_pct": 100.0,
-      "checks_passed": 190,
+      "checks_passed": 210,
       "checks_failed": 0,
-      "checks_total": 190,
-      "scenarios_passed": 19,
-      "scenarios_total": 19
+      "checks_total": 210,
+      "scenarios_passed": 21,
+      "scenarios_total": 21
     },
     {
       "category": "loot",
@@ -424,12 +444,12 @@
     },
     {
       "category": "machines",
-      "status": "high_parity",
-      "exact_match_pct": 99.43,
-      "checks_passed": 351,
-      "checks_failed": 2,
+      "status": "exact_parity",
+      "exact_match_pct": 100.0,
+      "checks_passed": 353,
+      "checks_failed": 0,
       "checks_total": 353,
-      "scenarios_passed": 78,
+      "scenarios_passed": 79,
       "scenarios_total": 79
     },
     {
@@ -456,11 +476,11 @@
       "category": "mishaps",
       "status": "exact_parity",
       "exact_match_pct": 100.0,
-      "checks_passed": 51,
+      "checks_passed": 209,
       "checks_failed": 0,
-      "checks_total": 51,
-      "scenarios_passed": 5,
-      "scenarios_total": 5
+      "checks_total": 209,
+      "scenarios_passed": 10,
+      "scenarios_total": 10
     },
     {
       "category": "mob_behavior",
@@ -574,12 +594,12 @@
     },
     {
       "category": "sculk",
-      "status": "exact_parity",
-      "exact_match_pct": 100.0,
-      "checks_passed": 291,
-      "checks_failed": 0,
+      "status": "high_parity",
+      "exact_match_pct": 99.66,
+      "checks_passed": 290,
+      "checks_failed": 1,
       "checks_total": 291,
-      "scenarios_passed": 43,
+      "scenarios_passed": 42,
       "scenarios_total": 43
     },
     {
@@ -605,11 +625,11 @@
     {
       "category": "villagers",
       "status": "high_parity",
-      "exact_match_pct": 98.09,
-      "checks_passed": 154,
-      "checks_failed": 3,
+      "exact_match_pct": 96.82,
+      "checks_passed": 152,
+      "checks_failed": 5,
       "checks_total": 157,
-      "scenarios_passed": 36,
+      "scenarios_passed": 34,
       "scenarios_total": 38
     },
     {
@@ -644,12 +664,12 @@
     },
     {
       "category": "winds",
-      "status": "exact_parity",
-      "exact_match_pct": 100.0,
-      "checks_passed": 61,
-      "checks_failed": 0,
+      "status": "high_parity",
+      "exact_match_pct": 95.08,
+      "checks_passed": 58,
+      "checks_failed": 3,
       "checks_total": 61,
-      "scenarios_passed": 11,
+      "scenarios_passed": 10,
       "scenarios_total": 11
     },
     {

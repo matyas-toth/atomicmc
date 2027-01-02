@@ -530,6 +530,7 @@ impl Permissions {
                 let who = if f.allow { "everybody" } else { "nobody" };
                 say!("no rule, and the plugin {} gives it to {} by default", Name(plugin), who)
             }
+            Source::Open => "no rule, and the server gives it to everybody by default".into(),
             Source::Nothing => "no rule allows it".into(),
         }
     }

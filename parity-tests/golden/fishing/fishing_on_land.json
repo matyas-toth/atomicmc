@@ -1,40 +1,84 @@
 {
   "category": "fishing",
   "checks": {
-    "back": {
+    "not_touching": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.fishing_bobber, 0b)"
+      ]
+    },
+    "not_touching_back": {
       "kind": "exact",
       "value": [
         "commands.execute.conditional.fail"
       ]
     },
-    "cast": {
+    "not_touching_cast": {
       "kind": "exact",
       "value": [
         "commands.execute.conditional.pass_count(1)"
       ]
     },
-    "lands_on_the_floor": {
+    "not_touching_lands_on_the_floor": {
       "kind": "exact",
       "value": [
         120.0
       ]
     },
-    "not_far": {
+    "not_touching_not_far": {
       "kind": "exact",
       "value": true
     },
-    "wear": {
+    "not_touching_wear": {
       "kind": "exact",
       "value": [
         "arguments.nbtpath.nothing_found(SelectedItem.components)"
       ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    },
+    "touching": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(entity.minecraft.fishing_bobber, 1b)"
+      ]
+    },
+    "touching_back": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "touching_cast": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass_count(1)"
+      ]
+    },
+    "touching_lands_on_the_floor": {
+      "kind": "exact",
+      "value": [
+        120.0
+      ]
+    },
+    "touching_not_far": {
+      "kind": "exact",
+      "value": true
+    },
+    "touching_wear": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, {\"minecraft:damage\": 2})"
+      ]
     }
   },
-  "content_sha256": "74c0ebc9a054808ea25a4153531ba21c442489846cbabd36bf42ebf9b7cecc05",
+  "content_sha256": "86e774d88be9b7cb3110690e71cbef022ffba9d8ca846b0a906089fd535abeef",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-25T21:10:34.723666+00:00",
+  "recorded_at": "2027-01-02T15:12:13.702790+00:00",
   "scenario_id": "fishing_on_land",
-  "scenario_sha256": "da5de79e40687484198d6ad0fbd2d712825caca7c0f894c026fb72486a48590d",
+  "scenario_sha256": "0c4e90418fc1e4485dd28a4de4e0cffcd85ed6977f3d03779d18e77d38a8a5ff",
   "schema_version": 1
 }

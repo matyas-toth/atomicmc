@@ -1,0 +1,24 @@
+{
+  "category": "fishing",
+  "checks": {
+    "first": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass_count(1)"
+      ]
+    },
+    "second": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass_count(1)"
+      ]
+    }
+  },
+  "content_sha256": "19b23c39103f86d42f002375642c032e742be134b0d36e34f779de1ee9938b15",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-02T15:12:13.704151+00:00",
+  "scenario_id": "fishing_taken_away",
+  "scenario_sha256": "78ab902c73b5cbe0532ef2050b2b8e162d2ca126b02c7047d9468c562512949a",
+  "schema_version": 1
+}

@@ -9,6 +9,7 @@ pub mod commands;
 pub mod config;
 pub mod figures;
 pub mod image;
+pub mod rig;
 pub mod show;
 pub mod skins;
 pub mod words;
@@ -587,7 +588,8 @@ impl TenantRuntime {
             let own: Vec<u64> = own.map(|o| *o.0).collect();
             own.into_iter().for_each(|id| t.rebuild_own(g, id));
         };
-        skins::find(&home.layout.root, source, slim, anew, Box::new(done));
+        let want = if anew { skins::Want::Anew } else { skins::Want::Known };
+        skins::find(&home.layout.root, source, slim, want, Box::new(done));
     }
 
     /// Show everybody what is near, turn heads, and bring texts up to date.
@@ -616,6 +618,16 @@ impl TenantRuntime {
         for key in &busy {
             let Some(t) = scene.things.get_mut(key).filter(|t| !t.seen_by.is_empty()) else { continue };
             t.seen_by.retain(|e| g.players.contains_key(e));
+            if let Some(moves) = &mut t.moves {
+                let mut due = Vec::new();
+                moves.due(tick, &mut due);
+                // Everybody who looks gets the same bytes in one piece.
+                let piece: Bytes = due.concat().into();
+                if !piece.is_empty() {
+                    t.seen_by.iter().filter_map(|e| g.players.get(e)).for_each(|p| p.hand(piece.clone()));
+                }
+                continue;
+            }
             if (tick + u64::from(*key)) % 2 == 0 {
                 self.turn_heads(g, t);
             }

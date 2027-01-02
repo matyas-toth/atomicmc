@@ -177,14 +177,16 @@ def _fire(ctx: ScenarioContext) -> None:
 
 def _nectar(ctx: ScenarioContext) -> None:
     y = Yard(ctx, 3000)
+    # Or it may fly away over the walls.
+    y.ask(f"fill {y.rel(-7, 4, -7)} {y.rel(7, 4, 7)} glass")
     start = len(ctx.bot.events)
     y.put(3, 0, 0, "poppy")
     y.ask(f"summon bee {y.rel(2, 1, 0)} {{PersistenceRequired:1b}}")
-    y.check("nectar", y.until(y.reads("HasNectar", "1b", BEE), 2400))
+    y.check("nectar", y.until(y.reads("HasNectar", "1b", BEE), 8000))
     y.check("flower", y.get("flower_pos", BEE))
     y.check("sings", _sounds(ctx, start, "pollinate"))
     at = _hive(y, "", at=(-3, 1, 0))
-    y.check("home", y.until(lambda: y.count("bee") == 0, 2400))
+    y.check("home", y.until(lambda: y.count("bee") == 0, 8000))
     y.check("inside", _inside(y, at))
     y.check("enters", _sounds(ctx, start, "beehive.enter"))
     y.check("flower_kept", y.ask(f"data get block {y.rel(*at)} flower_pos"))

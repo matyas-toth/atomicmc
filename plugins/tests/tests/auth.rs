@@ -96,6 +96,29 @@ fn a_new_player_registers_and_logs_in_the_next_time() {
 }
 
 #[test]
+fn a_window_asks_for_the_password() {
+    let server = network(json!({ "window": true, "texts": { "Register": "Regisztrálok", "The two passwords are not the same": "Nem egyezik" } })).start();
+    let alice = server.join("Alice");
+    server.tick(25);
+    let window = alice.state().dialog.expect("a window");
+    assert_eq!((window.title.as_str(), window.buttons[0].as_str()), ("REGISTER", "Regisztrálok"));
+    alice.press("Regisztrálok", json!({ "password": "s3cret!", "again": "s3cret" }));
+    server.tick(2);
+    let window = alice.state().dialog.expect("once more");
+    assert!(window.text.iter().any(|t| t == "Nem egyezik"), "{window:?}");
+    alice.press("Regisztrálok", json!({ "password": "s3cret!", "again": "s3cret!" }));
+    arrives(&server, &alice, "lobby/main");
+    alice.leave();
+    server.settle();
+    let alice = server.join("Alice");
+    server.tick(25);
+    assert_eq!(alice.state().dialog.expect("a window").title, "LOG IN");
+    // The commands work all the same.
+    alice.command("login s3cret!");
+    arrives(&server, &alice, "lobby/main");
+}
+
+#[test]
 fn nobody_can_do_anything_before() {
     let server = network(json!({})).start();
     let (alice, bob) = (server.join("Alice"), server.join("Bob"));

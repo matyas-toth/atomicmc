@@ -102,6 +102,9 @@ impl Drop for Phase1Guard {
 const PRE_PLAY_TIMEOUT: Duration = Duration::from_secs(30);
 /// Nobody has this cookie. The game says so, and many bots say nothing.
 const COOKIE: &str = "atomicmc:login";
+/// Between two signs of life while a client is busy with the resource pack, and how many of them there are at most.
+const PACK_BEAT: Duration = Duration::from_secs(10);
+const PACK_BEATS: u32 = 60;
 /// How long a replaced connection has to say goodbye before it is dropped where it stands.
 const REPLACED_GRACE: Duration = Duration::from_secs(1);
 
@@ -111,6 +114,8 @@ pub struct LiveSession {
     pub number: u64,
     /// A plugin keeps the name for this connection, see [`Request::HoldName`](atomic_plugin_api::Request::HoldName).
     pub holds_name: AtomicBool,
+    /// What it was told of the resource pack.
+    pub pack: parking_lot::Mutex<crate::packs::Offer>,
     replaced: watch::Sender<bool>,
     done: watch::Sender<bool>,
 }
@@ -119,7 +124,7 @@ impl Default for LiveSession {
     fn default() -> Self {
         static COUNT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
         let number = COUNT.fetch_add(1, Ordering::Relaxed);
-        Self { number, holds_name: AtomicBool::new(false), replaced: Default::default(), done: Default::default() }
+        Self { number, holds_name: AtomicBool::new(false), pack: Default::default(), replaced: Default::default(), done: Default::default() }
     }
 }
 
@@ -280,8 +285,7 @@ async fn send_configuration_assets(
         write_encrypted(stream, cipher, packet).await?;
     }
     write_encrypted(stream, cipher, &assets.update_tags).await?;
-    write_encrypted(stream, cipher, &assets.brand).await?;
-    write_encrypted(stream, cipher, &assets.finish_configuration).await
+    write_encrypted(stream, cipher, &assets.brand).await
 }
 
 async fn configure_transfer(
@@ -324,6 +328,7 @@ async fn configure_transfer(
             }
             config_sb::SELECT_KNOWN_PACKS if !sent_assets => {
                 send_configuration_assets(stream, cipher, hv, &payload).await?;
+                write_encrypted(stream, cipher, &hv.protocol_assets.finish_configuration).await?;
                 sent_assets = true;
             }
             config_sb::FINISH_CONFIGURATION if sent_assets && payload.is_empty() => return Ok(()),
@@ -414,10 +419,17 @@ async fn serve_connection(mut stream: TcpStream, hv: Arc<Hypervisor>, session: &
     let mut protocol = 0;
     let (mut brand, mut language, mut answers_cookies) = (None, None, false);
     let mut configuration_sent = false;
+    // How often a client that is busy with the resource pack was asked whether it is still there.
+    let mut pack_waits: Option<u32> = None;
     let mut _managed_session = None;
 
     // Step 1: Pre-Play phases (Handshake -> Status | Login [Offline or Online RSA+AES] -> Configuration)
     loop {
+        // No client of the game begins like this.
+        if matches!(state, ConnState::Handshake) && read_buf.starts_with(b"GET ") {
+            let pack = hv.layout.as_ref().and_then(|layout| layout.now().pack.clone());
+            return crate::packs::serve(&mut stream, &read_buf, pack).await;
+        }
         match try_decode_frame(&mut read_buf, compression_enabled) {
             Ok(Some((pkt_id, payload))) => match state {
                 ConnState::Handshake => {
@@ -429,6 +441,7 @@ async fn serve_connection(mut stream: TcpStream, hv: Arc<Hypervisor>, session: &
                     };
                     target_host = hs.virtual_host().to_string();
                     protocol = hs.protocol_version;
+                    session.pack.lock().address = crate::packs::address(&target_host, hs.server_port);
                     match hs.next_state {
                         1 => state = ConnState::Status,
                         2 | 3 => state = ConnState::Login,
@@ -666,11 +679,16 @@ async fn serve_connection(mut stream: TcpStream, hv: Arc<Hypervisor>, session: &
                             debug!("{username:?} was refused by a plugin: {}", why.plain());
                             return turn_away(&mut stream, &mut cipher, &crate::plugins::values::text(&why), comp).await;
                         }
+                        // Those who were refused are not worth a question. The others need not wait for the answer yet.
+                        let skin = hv.layout.as_ref().and_then(|layout| crate::wardrobe::look_for(layout, player_uuid, &username, &profile_props));
                         if let Err(why) = wait_for_place(&mut stream, &mut cipher, &mut read_buf, &hv, admission.first).await {
                             if let Some(why) = why {
                                 turn_away(&mut stream, &mut cipher, &why.into(), comp).await;
                             }
                             return;
+                        }
+                        if let Some(skin) = skin {
+                            skin.wait().await;
                         }
                         if hv.layout.is_some() {
                             _managed_session = ManagedSession::claim(&hv, player_uuid, session).await;
@@ -695,7 +713,34 @@ async fn serve_connection(mut stream: TcpStream, hv: Arc<Hypervisor>, session: &
                         if send_configuration_assets(&mut stream, &mut cipher, &hv, &payload).await.is_err() {
                             return;
                         }
-                        configuration_sent = true;
+                        let pack = hv.layout.as_ref().and_then(|layout| layout.now().pack.clone());
+                        let next = match pack {
+                            Some(pack) => {
+                                pack_waits = Some(0);
+                                pack.offer(session, false, comp)
+                            }
+                            None => {
+                                configuration_sent = true;
+                                hv.protocol_assets.finish_configuration.clone()
+                            }
+                        };
+                        if write_encrypted(&mut stream, &mut cipher, &next).await.is_err() {
+                            return;
+                        }
+                    }
+                    config_sb::RESOURCE_PACK if pack_waits.is_some() => {
+                        let mut r = PacketReader::new(&payload);
+                        let action = r.read_uuid().and_then(|_| r.read_varint());
+                        let Some(answer) = action.ok().and_then(crate::packs::State::of) else { continue };
+                        session.pack.lock().state = answer;
+                        if hv.layout.as_ref().and_then(|layout| layout.now().pack.clone()).is_some_and(|p| p.refuses(answer)) {
+                            let comp = if compression_enabled { comp_cfg } else { None };
+                            return turn_away(&mut stream, &mut cipher, &"You need the resource pack of this server to play here".into(), comp).await;
+                        }
+                        (pack_waits, configuration_sent) = (None, true);
+                        if write_encrypted(&mut stream, &mut cipher, &hv.protocol_assets.finish_configuration).await.is_err() {
+                            return;
+                        }
                     }
                     config_sb::CLIENT_INFORMATION => {
                         let mut r = PacketReader::new(&payload);
@@ -722,8 +767,19 @@ async fn serve_connection(mut stream: TcpStream, hv: Arc<Hypervisor>, session: &
             },
             Ok(None) => {
                 let read = read_decrypted(&mut stream, &mut cipher, &mut read_buf);
-                if !matches!(tokio::time::timeout(PRE_PLAY_TIMEOUT, read).await, Ok(Ok(1..))) {
-                    return;
+                let patience = if pack_waits.is_some() { PACK_BEAT } else { PRE_PLAY_TIMEOUT };
+                match (tokio::time::timeout(patience, read).await, &mut pack_waits) {
+                    (Ok(Ok(1..)), _) => {}
+                    // Somebody reads the question, or the download takes its time.
+                    (Err(_), Some(beats)) if *beats < PACK_BEATS => {
+                        *beats += 1;
+                        let comp = if compression_enabled { comp_cfg } else { None };
+                        let beat = build_packet(config_cb::KEEP_ALIVE, comp, |w| w.write_i64(i64::from(*beats)));
+                        if write_encrypted(&mut stream, &mut cipher, &beat).await.is_err() {
+                            return;
+                        }
+                    }
+                    _ => return,
                 }
             }
             Err(e) => {
@@ -866,6 +922,17 @@ async fn serve_connection(mut stream: TcpStream, hv: Arc<Hypervisor>, session: &
         loop {
             loop {
                 match try_decode_frame(&mut read_buf, compression_enabled) {
+                    Ok(Some((play_sb::RESOURCE_PACK, payload))) => {
+                        let mut r = PacketReader::new(&payload);
+                        let action = r.read_uuid().and_then(|_| r.read_varint());
+                        let Some(answer) = action.ok().and_then(crate::packs::State::of) else { continue };
+                        session.pack.lock().state = answer;
+                        if hv.layout.as_ref().and_then(|layout| layout.now().pack.clone()).is_some_and(|p| p.refuses(answer)) {
+                            let why = encode_play_disconnect("You need the resource pack of this server to play here", active_comp);
+                            let _ = write_encrypted(&mut stream, &mut cipher, &why).await;
+                            return;
+                        }
+                    }
                     Ok(Some((pkt_id, payload))) => {
                         dispatch_play_packet(&hv, &tenant, entity_id, pkt_id, &payload);
                     }
@@ -1018,6 +1085,28 @@ fn dispatch_play_packet(
     );
     if acts && !tenant.can_act(entity_id) {
         return;
+    }
+    // What counts as doing something, for `/setidletimeout`; moving does too, when it leads anywhere.
+    if matches!(
+        pkt_id,
+        play_sb::PLAYER_ACTION
+            | play_sb::USE_ITEM
+            | play_sb::USE_ITEM_ON
+            | play_sb::INTERACT
+            | play_sb::SWING
+            | play_sb::SET_CARRIED_ITEM
+            | play_sb::CHAT
+            | play_sb::CHAT_COMMAND
+            | play_sb::CHAT_COMMAND_SIGNED
+            | play_sb::PLAYER_INPUT
+            | play_sb::PLAYER_COMMAND
+            | play_sb::CLIENT_COMMAND
+            | play_sb::CONTAINER_CLICK
+            | play_sb::CONTAINER_BUTTON_CLICK
+            | play_sb::PLACE_RECIPE
+            | play_sb::SIGN_UPDATE
+    ) {
+        tenant.did_something(entity_id);
     }
     match pkt_id {
         play_sb::MOVE_PLAYER_POS => {
@@ -1201,6 +1290,7 @@ fn dispatch_play_packet(
                 tenant.handle_player_input(entity_id, flags);
             }
         }
+        play_sb::CUSTOM_CLICK_ACTION => tenant.handle_custom_click(entity_id, payload),
         play_sb::SET_CARRIED_ITEM => {
             let mut r = PacketReader::new(payload);
             if let Ok(slot) = r.read_i16() {

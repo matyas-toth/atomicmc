@@ -80,6 +80,8 @@ pub struct Thing {
     pub stale: bool,
     /// Its texts can be different although nothing in them changes by itself.
     pub fresh: bool,
+    /// What moves the parts of a rig.
+    pub moves: Option<super::rig::Moves>,
 }
 
 /// An entity and where it is.
@@ -117,6 +119,14 @@ impl<'a> Ids<'a> {
         let id = self.old.next().unwrap_or_else(|| self.rt.alloc_entity_id());
         self.marks.push(Mark { id, at, rot, turns, display, rides: false });
         id
+    }
+
+    pub fn runtime(&self) -> &'a TenantRuntime {
+        self.rt
+    }
+
+    pub fn glide(&self) -> u8 {
+        self.glide
     }
 
     /// The last one sits on something.
@@ -164,9 +174,9 @@ pub type Turn = [i8; 3];
 /// Lines above each other.
 #[derive(Default)]
 pub struct Panel {
-    still: Vec<Bytes>,
+    pub(super) still: Vec<Bytes>,
     pub texts: Vec<Part>,
-    ids: Vec<i32>,
+    pub(super) ids: Vec<i32>,
     /// Mobs in it, which would push players away.
     members: Vec<String>,
     /// What clicks go to.
@@ -219,7 +229,7 @@ fn entry(out: &mut PacketWriter, i: u8, kind: u8, f: impl FnOnce(&mut PacketWrit
     f(out);
 }
 
-fn data(id: i32, comp: Option<usize>, f: impl FnOnce(&mut PacketWriter)) -> Bytes {
+pub(super) fn data(id: i32, comp: Option<usize>, f: impl FnOnce(&mut PacketWriter)) -> Bytes {
     build_packet(play_cb::SET_ENTITY_DATA, comp, |w| {
         w.write_varint(id);
         f(w);
@@ -511,6 +521,31 @@ impl Panel {
 }
 
 impl Thing {
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn of_rig(
+        ids: Ids, key: u32, world: World, dim: Dimension, at: [f64; 3], common: Common, size: f64, panel: Panel, moves: Option<super::rig::Moves>,
+    ) -> Self {
+        Self {
+            key,
+            sort: Sort::Hologram,
+            world,
+            name: String::new(),
+            dim,
+            at,
+            common,
+            size,
+            body: None,
+            pages: vec![panel],
+            seen_by: Vec::new(),
+            own: None,
+            glide: ids.glide,
+            marks: ids.marks,
+            stale: false,
+            fresh: false,
+            moves,
+        }
+    }
+
     pub fn ids(&self, page: usize) -> Arc<[i32]> {
         let body = self.body.iter().flat_map(|b| &b.ids);
         body.chain(self.pages.get(page).into_iter().flat_map(|p| &p.ids)).copied().collect()
@@ -705,7 +740,8 @@ impl Thing {
 
     /// Whether there is something to do for it while somebody looks.
     pub fn is_busy(&self) -> bool {
-        self.body.as_ref().is_some_and(|b| b.look.is_some())
+        self.moves.is_some()
+            || self.body.as_ref().is_some_and(|b| b.look.is_some())
             || self.pages.iter().any(|p| p.texts.iter().any(|t| !t.is_quiet()))
     }
 }
@@ -714,7 +750,7 @@ pub fn hide(ids: &[i32], comp: Option<usize>) -> Option<Bytes> {
     (!ids.is_empty()).then(|| encode_remove_entities(ids, comp))
 }
 
-fn display(ids: &mut Ids, kind: &str, at: [f64; 3], (yaw, pitch): (f32, f32), turns: (bool, bool)) -> (i32, Bytes) {
+pub(super) fn display(ids: &mut Ids, kind: &str, at: [f64; 3], (yaw, pitch): (f32, f32), turns: (bool, bool)) -> (i32, Bytes) {
     let id = ids.next(at, (yaw, pitch), turns, kind.ends_with("_display"));
     let [x, y, z] = at;
     let comp = ids.rt.compression();
@@ -766,7 +802,7 @@ fn is_cube(item: &ItemStack) -> bool {
 }
 
 /// The entity clicks go to where there is nothing else to click.
-fn click_box(ids: &mut Ids, at: [f64; 3], width: f64, height: f64) -> (i32, [Bytes; 2]) {
+pub(super) fn click_box(ids: &mut Ids, at: [f64; 3], width: f64, height: f64) -> (i32, [Bytes; 2]) {
     let (id, born) = display(ids, "interaction", at, (0.0, 0.0), (false, false));
     let look = data(id, ids.rt.compression(), |w| {
         entry(w, 8, FLOAT, |w| w.write_f32(width as f32));
@@ -997,6 +1033,7 @@ pub fn npc(mut ids_of: Ids, n: &Npc, key: u32, world: World, name: &str) -> (Thi
         marks: ids_of.marks,
         stale: false,
         fresh: false,
+        moves: None,
     };
     (thing, missing)
 }
@@ -1035,5 +1072,6 @@ pub fn hologram(mut ids: Ids, h: &Hologram, key: u32, world: World, name: &str) 
         marks: ids.marks,
         stale: false,
         fresh: false,
+        moves: None,
     }
 }

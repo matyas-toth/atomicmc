@@ -7,7 +7,7 @@
     },
     "health": {
       "kind": "exact",
-      "value": "commands.data.entity.query(entity.minecraft.allay, 20.0f)"
+      "value": "commands.data.entity.query(entity.minecraft.allay, 7.0f)"
     },
     "panics": {
       "kind": "exact",
@@ -18,11 +18,11 @@
       "value": true
     }
   },
-  "content_sha256": "6022f3505720fbaaeed179355931407e1d5f1f32a5eae262372ad77d33c46b86",
+  "content_sha256": "1ee25543506983c8d064b637e419f310838f599508737a785ab506a4776b347c",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "paper_version": "1.21.8",
-  "recorded_at": "2026-12-26T08:27:31.430179+00:00",
+  "recorded_at": "2027-01-02T16:00:08.261124+00:00",
   "scenario_id": "beast_allay_panics",
-  "scenario_sha256": "315bc1342783c505da371701c2e458e3acd1b82aa98cacffb44b133a97c1f339",
+  "scenario_sha256": "5c438d856687af3e22953e55c3030a20196c492822c17517974952116cd61b2f",
   "schema_version": 1
 }

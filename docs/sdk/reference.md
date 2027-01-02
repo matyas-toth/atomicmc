@@ -1,6 +1,6 @@
 # Plugin SDK reference
 
-Everything the SDK can do, in one file. It describes **SDK version 1.13** (see the [changelog](changelog.md)) for Minecraft Java 1.21.8.
+Everything the SDK can do, in one file. It describes **SDK version 1.14** (see the [changelog](changelog.md)) for Minecraft Java 1.21.8.
 
 People may prefer to start with the [tutorial](tutorial.md). Coding agents can work from this file alone.
 
@@ -229,7 +229,7 @@ The server parses the line, checks it, completes it with Tab, colors it while it
 
 **The context** has `cx.player`, the [`Player`](#7-players) who ran it, `cx.reply(text)`, and `cx.error(text)` for red text. Only players run a command, unless it is offered [to the console](#commands-in-the-console).
 
-**Names** have lower case letters, digits, `-` and `_`, and may begin with a `/`: `app.command("/set")` is typed as `//set`. A plugin cannot take the name of a vanilla command, of `/instance`, `/server`, `/rank`, `/perm`, `/plugins`, `/network`, `/world`, `/setspawn`, `/unsetspawn`, `/npc`, `/holo` or `/hologram`, or of a command of another plugin in the same Instance. The server says so at the start.
+**Names** have lower case letters, digits, `-` and `_`, and may begin with a `/`: `app.command("/set")` is typed as `//set`. A plugin cannot take the name of a vanilla command, of `/instance`, `/server`, `/rank`, `/perm`, `/plugins`, `/network`, `/world`, `/setspawn`, `/unsetspawn`, `/npc`, `/holo`, `/hologram` or `/skin`, or of a command of another plugin in the same Instance. The server says so at the start.
 
 ### Subcommands
 
@@ -411,6 +411,8 @@ app.before::<PlayerDeath>(|e| {
 | `PistonMove` | before | A piston extends or retracts, with blocks or without. Denied, it stays as it is until something next to it changes. Since 1.6. | `world`, `dimension`, `pos`, `block` (the piston), `extends: bool`, `blocks: Vec<BlockPos>` (those that move, where they are now), `to: Vec<BlockPos>` (where they go, in the same order), `breaks: Vec<BlockPos>` (those that break because they are in the way) |
 | `LiquidFlow` | before | Water or lava flows into another block. Denied, it stays out until something next to it changes. Since 1.6. | `world`, `dimension`, `from`, `to`, `block` (what is there now), `liquid: Block` (as it will be there) |
 | `BlockFire` | before | Fire starts, spreads, or burns a block. Not for the fire under end crystals in the End. Since 1.6. | `world`, `dimension`, `pos`, `block` (what is there now), `burns: bool` (the fire consumes `block`; otherwise it appears in the air), `cause`: `FireCause::Fire`, `Lava`, `Lightning`, `Explosion`, `Fireball`, `Dispenser` or `Player`, `from: Option<BlockPos>` (the fire or lava it comes from), `player: Option<Player>` (who lit it) |
+| `PlayerInput` | after | A player presses or lets go of a key that moves them, also while they sit or are [frozen](#before-somebody-is-known). For vehicles and games with the keys. Since 1.13. | `player`, and which keys are down now: `forward`, `back`, `left`, `right`, `jump`, `sneak`, `sprint` |
+| `HandSwap` | before | A player presses the key that swaps both hands, which is F for most. Denied, nothing is swapped, so the key can do something else, such as open a menu. Since 1.13. | `player` |
 | `ImpossibleMove` | before | A player, or what they steer, moves in a way that the game does not allow: faster than they can run, up without a jump, or not down although nothing holds them. Denied, they go back to where they last were in order. Only with `ClaimsGround` they move on, and fall as far as they do. Not for players in creative or spectator mode. Since 1.9. | `player`, `vehicle: Option<Entity>` (what they steer), `from`, `to`: `Position`, `what`: `Impossible::RunsTooFast`, `LeapsTooFar`, `SwimsTooFast`, `IgnoresItem`, `IgnoresSneaking`, `IgnoresBlock`, `IgnoresLiquid`, `GlidesTooFast`, `JumpsTooHigh`, `Rises`, `Climbs`, `Hovers`, `Hangs`, `WalksOnLiquid`, `ClaimsGround`, `TooOften`, `RidesTooFast` or `RideFlies`, `beyond: f64` (blocks that this movement is too far; upwards, the height it gains by it), `total: f64` (what has added up lately, at most 100; with `ClaimsGround`, how far they have fallen) |
 
 An `Entity` has `id` (a number, while it is loaded), `uuid`, `kind` such as `minecraft:zombie`, `position`, and `player: Option<Player>` when it is one. `entity.is("zombie")` compares the kind.
@@ -446,7 +448,7 @@ What needs the player themselves is asked of the server each time. When they are
 | `player.action_bar(text)` | A line above the hotbar. |
 | `player.title(title, subtitle)` | Large text in the middle of the screen. |
 | `player.title_for(title, subtitle, [0, 25, 5])` | With the ticks it comes up, stays and goes away. Since 1.8. |
-| `player.sound(name)` | Plays a sound to this player, such as `entity.experience_orb.pickup`. |
+| `player.sound(name)` | Plays a sound to this player, such as `entity.experience_orb.pickup`, or one of a [resource pack](../resource-packs.md), such as `fish:splash`. |
 | `player.sound_at(name, volume, pitch)` | With a volume, and a pitch from 0.5 to 2. Since 1.8. |
 | `player.has(permission) -> bool` | Whether they have a [permission](#20-permissions) here. |
 | `player.teleport(position) -> Result<()>` | Within this Instance, also to another dimension or [World](#worlds). Fails with `Forbidden` when another plugin denies the `PlayerTeleport`. |
@@ -473,8 +475,10 @@ What needs the player themselves is asked of the server each time. When they are
 | `player.take(item) -> Result<bool>` | Takes `item.count` items with this id and data. Takes none and gives back `false` when there are not enough. |
 | `player.sidebar(title, lines)` | See [the sidebar](#11-the-sidebar). |
 | `player.clear_sidebar()` | Takes it away. |
+| `player.boss_bar(name, bar)`, `player.clear_boss_bar(name)` | See [boss bars](#boss-bars). Since 1.13. |
+| `player.close_dialog()` | Closes the [dialog](#dialogs) they have open. Since 1.13. |
 
-`PlayerInfo` has `id`, `name`, `position: Position`, `gamemode`, `health`, `max_health`, `food`, `level`, `sneaking`, `ping_ms`, `held_slot`, `rank: RankInfo` with the `name`, `prefix`, `suffix` and `weight` of the rank they show, and since 1.8 `connection`: a number that stays the same in all Instances and is another one whenever they join the Network anew, until the server stops.
+`PlayerInfo` has `id`, `name`, `position: Position`, `gamemode`, `health`, `max_health`, `food`, `level`, `sneaking`, `ping_ms`, `held_slot`, `rank: RankInfo` with the `name`, `prefix`, `suffix` and `weight` of the rank they show, and since 1.8 `connection`: a number that stays the same in all Instances and is another one whenever they join the Network anew, until the server stops. Since 1.13 it has `resource_pack`: whether they see the [resource pack](../resource-packs.md) of the server.
 
 ```rust,handler
 let info = player.info()?;
@@ -535,6 +539,8 @@ player.tell(
 | `.black()` `.dark_blue()` `.dark_green()` `.dark_aqua()` `.dark_red()` `.dark_purple()` `.gold()` `.gray()` `.dark_gray()` `.blue()` `.green()` `.aqua()` `.red()` `.light_purple()` `.yellow()` `.white()` | The colors of the game. |
 | `.bold()` `.italic(bool)` `.underlined()` `.strikethrough()` | Style. |
 | `.append(more)` | Adds text behind. It takes over the style unless it has its own. |
+| `.font("fish:icons")` | A font of a [resource pack](../resource-packs.md), whose letters can be pictures. Since 1.13. |
+| `.no_shadow()` | Without the shadow letters have in most places, for pictures. Since 1.13. |
 | `.on_click_run(command)` | The player who clicks runs a command, with their own permissions. |
 | `.on_click_suggest(command)` | Puts a command into their chat line. |
 | `.on_click_open(url)` | Opens a page. |
@@ -608,6 +614,44 @@ A `MenuClick` has `menu: OpenMenu`, `player`, `slot`, and `click`: `Click::Left`
 
 Clicks arrive one after the other. The second click of somebody who clicks very fast finds everything as the first one left it, as long as the handler does its work without waiting.
 
+### Dialogs
+
+*Since 1.13.* A `Dialog` is a window of the game with text, questions and buttons. It is the way to let somebody type something without a command.
+
+```rust,handler
+Dialog::new("Name your boat")
+    .text("Everybody will see it.")
+    .input("name", "Name", "", 20)
+    .choice("sail", "Sail", [("red".to_string(), "Red"), ("blue".to_string(), "Blue")], 0)
+    .toggle("flag", "With a flag", true)
+    .button("Done", |a| {
+        let flag = if a.is_on("flag") { " with a flag" } else { "" };
+        a.player.tell(format!("{} has a {} sail{flag}", a.text("name"), a.text("sail")));
+    })
+    .button("Never mind", |_| {})
+    .show(player)?;
+```
+
+| Function | What it does |
+| --- | --- |
+| `Dialog::new(title)` | |
+| `.text(text)`, `.item(item)` | Something to read, or an item with its tooltip. |
+| `.input(name, label, initial, max_length)`, `.input_lines(name, label, lines, max_length)` | A line to type into, or several. |
+| `.toggle(name, label, on)` | Yes or no. |
+| `.choice(name, label, options, initial)` | One of several: what the answer is, and what stands there. |
+| `.slider(name, label, from, to, step, initial)` | A number. |
+| `.button(label, \|answer\| ...)` | At least one. Pressing it closes the window. |
+| `.button_with(label, hint, \|answer\| ...)` | With words under the mouse. |
+| `.columns(n)` | Buttons next to each other, 2 unless it is set. |
+| `.must_answer()` | Escape does not close it. |
+| `.show(&player) -> Result<()>` | Opens it, instead of what the player had open. |
+
+An `Answer` has the `player`, and `.text(name)`, `.number(name)` and `.is_on(name)` for what they filled in. The server only lets through what the window allows: a text is no longer than it may be, a choice is one of the options, and a number is between both ends. Within that, anything can be in a text, also several lines and characters nobody can type, so check it like the argument of a command.
+
+What somebody types is not in the log. Only the latest dialog of a player can be answered, once, and not after the plugin was loaded anew. Minecraft does not tell when somebody closes one with Escape.
+
+What goes to the server is a `Dialog` of `atomic_sdk::api`, with its `body` of `DialogBody`, its `questions` of `Question` and its `buttons` of `DialogButton`.
+
 ## 11. The sidebar
 
 ```rust,handler
@@ -617,6 +661,16 @@ player.sidebar(Text::new("Survival").gold(), ["Money: $20".to_string(), "".into(
 At most 15 lines. Send the whole list whenever something may have changed: the server only tells the client about lines that are different, and nothing flickers. It stays until it is replaced or cleared, the player leaves the Instance, or the plugin is reloaded. All plugins share the one sidebar of a player; the last one wins. While it is there, it covers what `/scoreboard` shows in the sidebar.
 
 Gathering the values may take a while, so do that in a [job](#17-background-jobs), as the [reference scoreboard](../../plugins/scoreboard/src/lib.rs) does.
+
+### Boss bars
+
+*Since 1.13.*
+
+```rust,handler
+player.boss_bar("storm", BossBar::new(Text::new("The storm is coming").red(), 0.8).color(BarColor::Red));
+```
+
+A `BossBar` has a `title`, a `progress` from 0 to 1, a `color` (`BarColor::Pink`, `Blue`, `Red`, `Green`, `Yellow`, `Purple` or `White`) and `notches`: 0, 6, 10, 12 or 20 pieces. Set it as often as you like under the same name: only what is different is sent. It stays until `player.clear_boss_bar(name)`, the player leaves the Instance, or the plugin stops. A player can have 16, of all plugins.
 
 ## 12. Blocks and dimensions
 
@@ -825,7 +879,8 @@ app.command("round").run(move |_, ()| board.set("rounds", "1"));
 | `shown.set(name, text)`, `shown.set_for(&player, name, text)` | Another value, for everybody or for one player. The best way to text that changes. |
 | `shown.change(&figure) -> Result<()>` | Puts something else in its place. |
 | `shown.move_to(position) -> Result<()>` | Also in every tick, to let it walk. |
-| `shown.glide_to(position, ticks) -> Result<()>` | Holograms: clients move it by themselves for up to 59 ticks. |
+| `shown.glide_to(position, ticks) -> Result<()>` | Holograms and [rigs](figures.md#rigs): clients move it by themselves for up to 59 ticks. |
+| `shown.play(motion)`, `shown.rest()` | Rigs: do something, such as jump, and go back to the usual motion. Since 1.13. |
 | `shown.turn_page(&player, page)` | Holograms: another page for one player, from 1. |
 | `shown.hide_from(&player)`, `shown.show_to(&player)` | Who sees it. |
 | `shown.remove()`, `shown.remove_after(ticks)` | |
@@ -834,6 +889,8 @@ app.command("round").run(move |_, ()| board.set("rounds", "1"));
 | `npcs::list(world) -> Result<Vec<SavedFigure>>` | All of them: `name`, `position`, and `plugin`, who may change it. |
 | `npcs::delete(world, name) -> Result<()>` | Takes away one this plugin saved. |
 | `holograms::save`, `holograms::get`, `holograms::list`, `holograms::delete` | The same for holograms. |
+
+Since 1.13 there is a third kind: a `Rig` is a model made of parts that move, such as a fish or a pet. [Rigs](figures.md#rigs) has all about it.
 
 - `Shown` is a small number that can be copied into handlers. Keep it, or you cannot change it any more. It fails with `Gone` once it is removed.
 - Show in `setup` what is always there. A job runs the setup, too, and only pretends to show something.
@@ -852,12 +909,13 @@ app.command("round").run(move |_, ()| board.set("rounds", "1"));
 | `server::timings() -> Result<Timings>` | Where the time of the latest tick went, in milliseconds: `tick` (counts up with every tick), `total`, and `parts` by name: `plugins`, `players`, `mobs`, `tracking`, `items`, `tnt`, `block_entities`, `fluids`, `redstone`, `block_updates`, `random_ticks`, `spawning`, `environment`, `chunks`, `saving` and `other`. Only measured while a plugin asks, so the first call fails with `Unavailable`; ask in every tick. Not in jobs. |
 | `server::usage() -> Result<Usage>` | What the server uses of its machine, with all of its Instances. See [below](#what-the-server-uses). |
 | `server::spawn_point() -> Result<BlockPos>` | The spawn of the first World, which `/setworldspawn` moves. |
-| `server::spawn_place() -> Result<Position>` | Where those come in who join this Instance for the first time: the place of [`/setspawn`](../worlds.md#the-spawn-of-an-instance), in any World, or the spawn of the first one. Since 1.13. |
-| `server::landing(place) -> Result<Option<Position>>` | Where somebody can stand who goes to this place: there, on the ground below, above the blocks that fill it, or nearby if that would hurt. `None` if there is no such place. Ask it before you `teleport` somebody to a place that was stored some time ago. Since 1.13. |
+| `server::spawn_place() -> Result<Position>` | Where those come in who join this Instance for the first time: the place of [`/setspawn`](../worlds.md#the-spawn-of-an-instance), in any World, or the spawn of the first one. Since 1.14. |
+| `server::landing(place) -> Result<Option<Position>>` | Where somebody can stand who goes to this place: there, on the ground below, above the blocks that fill it, or nearby if that would hurt. `None` if there is no such place. Ask it before you `teleport` somebody to a place that was stored some time ago. Since 1.14. |
 | `server::names(Registry::Block) -> Vec<String>` | All there are, without `minecraft:`. Also `Item`, `Biome`, `Entity` and `Feature`. Since 1.3. |
 | `server::random(bytes) -> Result<Vec<u8>>` | Up to 1024 bytes nobody can guess, for codes and the salt of passwords. Also in jobs. Since 1.8. |
 | `server::now_ms() -> u64` | Milliseconds since 1970. `std::time` does not work in plugins. |
 | `server::run_command(line) -> Result<CommandResult>` | Runs a vanilla command with the rights of a command block, at the spawn of the overworld. `success: bool` and `result: i32`, as for `/execute store`. Nobody sees any output. |
+| `server::run_command_at(&position, line) -> Result<CommandResult>` | The same as if the command block stood there, also in another [World](#worlds): `particle`, `playsound` and `summon` are about that World then, and so are `time` and `weather`. Since 1.13. |
 | `server::snapshot()`, `server::sleep_ms(ms)` | Only in [jobs](#17-background-jobs). |
 
 `run_command` reaches most of what has no function of its own:
@@ -959,6 +1017,29 @@ if !group.is_empty() {
 - Nothing of it reaches the disk, so it may change all the time. After a restart it is empty, and there is no old queue to clean up.
 - It stays when an Instance falls asleep and when the plugin is loaded anew.
 - Keys are its own. A transaction is about the storage or about the memory, not both.
+
+### Files
+
+*Since 1.13.* The module `files` reads what the owner of the server keeps for the plugin, in a folder next to its `.wasm` that has the same name: `plugins/shop.wasm` reads from `plugins/shop/`. It is the place for content, such as a hundred items, that would be too much for the [configuration](#3-configuration).
+
+```rust,handler
+#[derive(Deserialize)]
+struct Fish { name: String, price: u32 }
+
+for path in files::list("fish/")? {
+    let fish: Fish = files::table(&path)?;
+    info!("{} costs {}", fish.name, fish.price);
+}
+```
+
+| Function | |
+| --- | --- |
+| `files::text(path) -> Result<String>` | The text of a file. |
+| `files::table::<T>(path) -> Result<T>` | What a `.toml` or `.json` file says, in a type of the plugin. |
+| `files::list(prefix) -> Result<Vec<String>>` | The paths of all files that begin like this, in order. `""` is all of them. |
+
+- The server reads them when it loads the plugin, so a copy gets them without a look at the disk. Plugins cannot write them.
+- After a change, `plugins reload <plugin>` or `network reload` loads the plugin anew. If a file has a mistake and `setup` fails, the copies that run stay.
 
 ### When values change
 
@@ -1358,6 +1439,9 @@ Handlers of `after` events and timers have no result. Deal with errors in them, 
 | Blocks in one call | 32,768. [Large edits](edits.md#what-to-know) have limits of their own. |
 | Chunks in one `generate` | 1024 |
 | Lines in the sidebar | 15 |
+| Boss bars of a player | 16 |
+| Parts of a [rig](figures.md#rigs) | 64 |
+| [Files](#files) of a plugin | 16 MiB |
 | Rows in a menu | 6 |
 | Arguments of a command | 8 |
 | Items in one call | 10,000 |
@@ -1367,7 +1451,7 @@ Handlers of `after` events and timers have no result. Deal with errors in them, 
 
 - Make Services, or Instances without a Template.
 - Change the settings and game rules of a World, or import one from vanilla. The [commands](../worlds.md) do that.
-- Open files or network connections.
+- Open files other than [their own](#files), or network connections.
 - Hold on to entities of the game other than players. Use `server::run_command` with selectors, or an [NPC](#npcs-and-holograms) if it only has to stand there.
 - Hear of fluids, pistons, fire, falling blocks, trampled crops or mobs that change blocks.
 - Hear of clicks in vanilla screens such as chests.

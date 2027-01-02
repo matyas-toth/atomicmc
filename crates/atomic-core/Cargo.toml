@@ -16,6 +16,7 @@ dashmap.workspace = true
 flate2.workspace = true
 md-5 = "0.10"
 parking_lot.workspace = true
+sha1.workspace = true
 rand.workspace = true
 rayon.workspace = true
 reqwest.workspace = true

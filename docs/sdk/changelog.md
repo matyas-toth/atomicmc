@@ -4,8 +4,9 @@ Every change to the plugin SDK is written down here, with what plugins have to d
 
 | Version | ABI | Servers | Reference at that version | Schema |
 | --- | --- | --- | --- | --- |
-| 1.13 | 1 | after 1.21.8-419 | [reference](reference.md) | [1.13.json](schema/1.13.json) |
-| 1.12 | 1 | after 1.21.8-407 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-419/docs/sdk/reference.md) | [1.12.json](schema/1.12.json) |
+| 1.14 | 1 | after 1.21.8-441 | [reference](reference.md) | [1.14.json](schema/1.14.json) |
+| 1.13 | 1 | after 1.21.8-434 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-441/docs/sdk/reference.md) | [1.13.json](schema/1.13.json) |
+| 1.12 | 1 | after 1.21.8-407 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-434/docs/sdk/reference.md) | [1.12.json](schema/1.12.json) |
 | 1.11 | 1 | after 1.21.8-370 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-407/docs/sdk/reference.md) | [1.11.json](schema/1.11.json) |
 | 1.10 | 1 | after 1.21.8-358 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-370/docs/sdk/reference.md) | [1.10.json](schema/1.10.json) |
 | 1.9 | 1 | after 1.21.8-305 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-358/docs/sdk/reference.md) | [1.9.json](schema/1.9.json) |
@@ -21,12 +22,33 @@ Every change to the plugin SDK is written down here, with what plugins have to d
 
 When a new version comes out, its row links to the reference at the tag of the last release that had it, so that the documentation of every version stays available.
 
-## 1.13
+## 1.14
 
 Plugins built with an older version work as before.
 
 - **New:** `server::spawn_place()` is where those come in who join an Instance for the first time. Unlike `server::spawn_point()`, it follows `/setspawn`, also into another World, and says which way they look.
 - **New:** `server::landing(place)` finds where somebody can stand who goes to a place, so that nobody falls or ends up in lava or inside blocks. The plugin [essentials](../plugins.md#essentials) uses both.
+
+## 1.13
+
+What a game with its own look needs: models that move, pictures in text, windows, and content in files. Plugins built with an older version work as before.
+
+- **New:** [resource packs](../resource-packs.md). The server puts the folders in `packs/` together and hands them out itself. `.font(..)` and `.no_shadow()` for `Text`, sounds of a pack for `player.sound(..)`, and `resource_pack` in `PlayerInfo`.
+- **New:** [rigs](figures.md#rigs), models made of parts that move and glide: `Rig`, `RigPart`, `RigShows`, `RigPose`, `Motion` and `Frame`.
+- **New:** [dialogs](reference.md#dialogs) with text, questions and buttons: `Dialog` and `Answer`, and `player.close_dialog()`.
+- **New:** [boss bars](reference.md#boss-bars): `player.boss_bar(..)`, `player.clear_boss_bar(..)`, `BossBar` and `BarColor`.
+- **New:** the module [`files`](reference.md#files) reads a folder that belongs to the plugin.
+- **New:** the events `PlayerInput`, after, and `HandSwap`, before.
+- **New:** `server::run_command_at(..)`, for commands about another World.
+- **New for tests:** `player.swap_hands()`, `player.keys(..)`, `player.press(..)`, and `bars`, `dialog` and `resource_pack` in `State`.
+
+The prelude has more names now, among them `files` and `Dialog`. If your plugin has something of its own with one of them, yours is still the one that counts.
+
+A `match` on `EventKind`, `Event`, `Figure` or `FigureKind` without `_` needs lines for what is new when you build a plugin anew. A `PlayerInfo { .. }` with all of its fields needs `resource_pack`, and a `Text { .. }` needs `font` and `shadow_color`.
+
+### Servers with 1.13
+
+- The files of the storage are tidied up while the server runs, and not only when it starts. A plugin that writes the same keys all the time does not fill the disk any more.
 
 ## 1.12
 
@@ -36,6 +58,12 @@ Plugins built with an older version work as before, and their commands only work
 - **New:** `player.is_console()` and `PlayerId::CONSOLE` tell the console apart from players.
 
 A `CommandSpec { .. }` with all of its fields needs `console`.
+
+### Servers with 1.12
+
+What changed on servers without a change to the SDK. Plugins built with 1.12 work on all of them.
+
+- **After 1.21.8-426:** `/skin` belongs to the server, so a plugin cannot have a command with that name any more.
 
 ## 1.11
 

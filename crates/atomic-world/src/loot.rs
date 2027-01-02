@@ -123,8 +123,22 @@ pub struct Params<'a> {
     pub block_entity: Option<&'a dyn Fn(&mut ItemStack, &[&str])>,
     /// `dynamic` entries (sherds of a pot).
     pub dynamic: &'a [ItemStack],
-    /// Does `set_lore`, and `set_name` for an entity: their texts can depend on the game.
-    pub texts: Option<&'a dyn Fn(&mut ItemStack, &Value)>,
+    /// Who does what takes more than the item.
+    pub game: Option<&'a dyn Game>,
+}
+
+/// The parts of loot functions that need to know components, entities or data of the game.
+pub trait Game {
+    /// Does one of the functions in [`Func::Game`].
+    fn change(&self, s: &mut ItemStack, f: &'static Value, r: &mut dyn RandomSource);
+    /// The `item_filter` of `filtered`
+    fn fits(&self, s: &ItemStack, f: &'static Value) -> bool;
+    /// A condition that is not one of ours
+    fn holds(&self, v: &'static Value) -> bool;
+    /// `ContainerComponentManipulator.getContents`, each with its slot; none without the component
+    fn contents(&self, s: &ItemStack, component: &str) -> Option<Vec<(u8, ItemStack)>>;
+    /// `ContainerComponentManipulator.setContents`
+    fn set_contents(&self, s: &mut ItemStack, component: &str, l: Vec<(u8, ItemStack)>);
 }
 
 #[derive(Debug)]
@@ -176,6 +190,7 @@ enum Cond {
     Not(Box<Cond>),
     ChanceEnchanted { plain: f32, base: f32, per: f32, ench: u8 },
     Damage { source: Option<EntityPred>, direct: Option<EntityPred>, tags: Vec<(&'static str, bool)> },
+    Game(&'static Value),
     Location { dy: i32, block: Option<(&'static str, Vec<(&'static str, &'static str)>)>, biomes: Vec<&'static str> },
 }
 
@@ -196,7 +211,11 @@ enum Func {
     Enchants(Vec<(u8, Num)>, bool),
     Limit(Option<i32>, Option<i32>),
     Components(Vec<(String, String)>),
-    Texts(&'static Value),
+    /// Left to [`Game::change`]
+    Game(&'static Value),
+    Filtered(&'static Value, Vec<Apply>),
+    ModifyContents(&'static str, Vec<Apply>),
+    SetContents(&'static str, Vec<Entry>),
     Stew(Vec<(u8, Num, bool)>),
     Ominous(Num),
     Instrument(Vec<&'static str>),
@@ -222,6 +241,8 @@ enum Kind {
     Inline(Box<Table>),
     Dynamic,
     Alternatives(Vec<Entry>),
+    Group(Vec<Entry>),
+    Sequence(Vec<Entry>),
 }
 
 #[derive(Debug)]
@@ -277,6 +298,16 @@ fn enchants(v: &'static Value) -> Vec<u8> {
         },
         _ => arr(v).map(|n| enchant_id(s(n))).collect(),
     }
+}
+
+/// A `NumberProvider` as a float, drawn now.
+pub fn number(v: &'static Value, r: &mut dyn RandomSource) -> f32 {
+    num(v, 0.0).float(r)
+}
+
+/// A `NumberProvider` as an int, drawn now.
+pub fn whole_number(v: &'static Value, r: &mut dyn RandomSource) -> i32 {
+    num(v, 0.0).int(r)
 }
 
 fn num(v: &'static Value, default: f32) -> Num {
@@ -406,7 +437,7 @@ fn cond(v: &'static Value) -> Cond {
             };
             Cond::Location { dy: v["offsetY"].as_i64().unwrap_or(0) as i32, block, biomes }
         }
-        other => panic!("loot condition {other}"),
+        _ => Cond::Game(v),
     }
 }
 
@@ -444,11 +475,15 @@ fn func(v: &'static Value) -> Apply {
             let n = |v: &Value| v.as_f64().map(|v| v as i32);
             if l.is_number() { Func::Limit(n(l), n(l)) } else { Func::Limit(n(&l["min"]), n(&l["max"])) }
         }
+        // Written out in a command, with numbers of other kinds than JSON has.
+        "set_components" if v["own"].is_number() => Func::Game(v),
         "set_components" => {
             Func::Components(v["components"].as_object().into_iter().flatten().map(|(k, v)| (k.clone(), v.to_string())).collect())
         }
-        "set_lore" => Func::Texts(v),
-        "set_name" if !v["entity"].is_null() => Func::Texts(v),
+        "set_lore" | "copy_custom_data" | "copy_name" | "fill_player_head" | "set_attributes" | "set_banner_pattern" | "set_book_cover" | "set_custom_data"
+        | "set_custom_model_data" | "set_firework_explosion" | "set_fireworks" | "set_loot_table" | "set_writable_book_pages"
+        | "set_written_book_pages" | "toggle_tooltips" => Func::Game(v),
+        "set_name" if !v["entity"].is_null() => Func::Game(v),
         "set_name" => {
             let key = if s(&v["target"]) == "item_name" { "item_name" } else { "custom_name" };
             Func::Components(vec![(key.into(), v["name"].to_string())])
@@ -477,7 +512,10 @@ fn func(v: &'static Value) -> Apply {
         }
         "set_item" => Func::Item(item_id(s(&v["item"]))),
         "sequence" => return Apply { f: Func::Several(funcs(&v["functions"])), when: Vec::new() },
-        "filtered" | "reference" | "discard" => Func::Several(Vec::new()),
+        "filtered" => Func::Filtered(v, funcs(&v["modifier"])),
+        "modify_contents" => Func::ModifyContents(s(&v["component"]), funcs(&v["modifier"])),
+        "set_contents" => Func::SetContents(s(&v["component"]), arr(&v["entries"]).map(entry).collect()),
+        "reference" | "discard" => Func::Several(Vec::new()),
         other => {
             debug_assert!(false, "loot function {other}");
             Func::Several(Vec::new())
@@ -486,8 +524,9 @@ fn func(v: &'static Value) -> Apply {
     Apply { f, when: conds(&v["conditions"]) }
 }
 
+/// Some functions, or just one.
 fn funcs(v: &'static Value) -> Vec<Apply> {
-    arr(v).map(func).collect()
+    if v.is_object() { vec![func(v)] } else { arr(v).map(func).collect() }
 }
 
 fn entry(v: &'static Value) -> Entry {
@@ -501,7 +540,10 @@ fn entry(v: &'static Value) -> Entry {
         },
         "dynamic" => Kind::Dynamic,
         "alternatives" => Kind::Alternatives(arr(&v["children"]).map(entry).collect()),
-        other => panic!("loot entry {other}"),
+        "group" => Kind::Group(arr(&v["children"]).map(entry).collect()),
+        "sequence" => Kind::Sequence(arr(&v["children"]).map(entry).collect()),
+        // Only in what someone wrote in a command.
+        _ => Kind::Empty,
     };
     Entry {
         kind,
@@ -656,6 +698,7 @@ impl Cond {
             }
             Cond::Any(l) => l.iter().any(|x| x.test(c)),
             Cond::All(l) => l.iter().all(|x| x.test(c)),
+            Cond::Table(_, l) if l.is_empty() => false,
             Cond::Table(e, l) => {
                 let lvl = c.p.tool.map_or(0, |t| t.enchant_level(*e)) as usize;
                 c.r.next_f32() < l[lvl.min(l.len() - 1)]
@@ -676,6 +719,7 @@ impl Cond {
                     && direct.as_ref().is_none_or(|d| d.matches(&c.p.direct))
                     && source.as_ref().is_none_or(|s| s.matches(&c.p.attacker))
             }
+            Cond::Game(v) => c.p.game.is_some_and(|g| g.holds(v)),
             Cond::Location { dy, block, biomes } => {
                 let (Some(w), Some(p)) = (c.p.world, c.p.origin) else { return false };
                 let q = BlockPos::new(p.x, p.y + dy, p.z);
@@ -698,7 +742,7 @@ struct Drop {
 }
 
 impl Func {
-    fn run(&self, d: &mut Drop, c: &mut Ctx) {
+    fn run(&'static self, d: &mut Drop, c: &mut Ctx) {
         // getCount() of an empty stack is 0 even when a table set a negative count.
         d.n = d.n.max(0);
         let tool = |e: u8| c.p.tool.map(|t| t.enchant_level(e) as i32);
@@ -783,11 +827,47 @@ impl Func {
                     d.item.set_component(k, v);
                 }
             }
-            Func::Texts(v) => {
-                if let Some(f) = c.p.texts {
-                    f(&mut d.item, v);
+            Func::Game(v) => {
+                if let Some(g) = c.p.game {
+                    g.change(&mut d.item, v, c.r);
                 }
             }
+            Func::Filtered(v, l) => {
+                let s = ItemStack { count: d.n.clamp(0, 255) as u8, ..d.item };
+                if c.p.game.is_some_and(|g| g.fits(&s, v)) {
+                    apply(l, d, c);
+                }
+            }
+            Func::ModifyContents(what, l) => {
+                let Some((g, mut inside)) = c.p.game.filter(|_| d.n > 0).and_then(|g| Some((g, g.contents(&d.item, what)?))) else { return };
+                for (_, s) in inside.iter_mut().filter(|(_, s)| !s.is_empty()) {
+                    *s = applied(l, *s, c);
+                }
+                g.set_contents(&mut d.item, what, inside);
+            }
+            Func::SetContents(what, l) => {
+                let Some(g) = c.p.game.filter(|_| d.n > 0 && c.depth <= 8) else { return };
+                let mut inside = Vec::new();
+                c.depth += 1;
+                for e in l {
+                    let mut drawn = Vec::new();
+                    expand(e, c, &mut drawn);
+                    for (e, one) in drawn {
+                        e.create(one, c, &mut |mut d, c| {
+                            apply(&e.apply, &mut d, c);
+                            stacks(d, &mut |s| {
+                                // `ItemContainerContents.MAX_SIZE`
+                                if inside.len() < 256 {
+                                    inside.push(s);
+                                }
+                            });
+                        });
+                    }
+                }
+                c.depth -= 1;
+                g.set_contents(&mut d.item, what, inside.into_iter().enumerate().map(|(i, s)| (i as u8, s)).collect());
+            }
+            Func::Stew(l) if l.is_empty() => {}
             Func::Stew(l) => {
                 let (e, n, instant) = &l[c.r.next_int(l.len() as i32) as usize];
                 let t = n.int(c.r) * if *instant { 1 } else { 20 };
@@ -799,6 +879,7 @@ impl Func {
                     d.item.set_component("ominous_bottle_amplifier", &a.to_string());
                 }
             }
+            Func::Instrument(l) if l.is_empty() => {}
             Func::Instrument(l) => {
                 let i = l[c.r.next_int(l.len() as i32) as usize];
                 d.item.set_component("instrument", i);
@@ -824,7 +905,7 @@ impl Func {
     }
 }
 
-fn apply(l: &[Apply], d: &mut Drop, c: &mut Ctx) {
+fn apply(l: &'static [Apply], d: &mut Drop, c: &mut Ctx) {
     for a in l {
         if all(&a.when, c) {
             a.f.run(d, c);
@@ -845,14 +926,19 @@ pub fn modify(v: &Value, item: ItemStack, p: &Params, r: &mut dyn RandomSource) 
             None if known.len() >= 4096 => return item,
             None => {
                 let v: &'static Value = Box::leak(Box::new(v.clone()));
-                let l: &'static [Apply] = Box::leak(if v.is_array() { funcs(v) } else { vec![func(v)] }.into_boxed_slice());
+                let l: &'static [Apply] = Box::leak(funcs(v).into_boxed_slice());
                 known.insert(key, l);
                 l
             }
         }
     };
+    applied(l, item, &mut Ctx { p, r, depth: 0 })
+}
+
+/// The functions done to a stack, which stays a stack.
+fn applied(l: &'static [Apply], item: ItemStack, c: &mut Ctx) -> ItemStack {
     let mut d = Drop { item, n: item.count as i32 };
-    apply(l, &mut d, &mut Ctx { p, r, depth: 0 });
+    apply(l, &mut d, c);
     d.item.count = d.n.clamp(0, d.item.max_stack_size().max(1) as i32) as u8;
     if d.n <= 0 { ItemStack::EMPTY } else { d.item }
 }
@@ -866,10 +952,44 @@ fn expand<'t>(e: &'t Entry, c: &mut Ctx, out: &mut Vec<Choice<'t>>) -> bool {
     }
     match &e.kind {
         Kind::Alternatives(l) => return l.iter().any(|x| expand(x, c, out)),
+        Kind::Sequence(l) => return l.iter().all(|x| expand(x, c, out)),
+        Kind::Group(l) => l.iter().for_each(|x| {
+            expand(x, c, out);
+        }),
         Kind::Tag(t, true) => out.extend(tag_items(t).into_iter().map(|i| (e, Some(i)))),
         _ => out.push((e, None)),
     }
     true
+}
+
+/// `LootTable.createStackSplitter`
+fn stacks(mut d: Drop, out: &mut dyn FnMut(ItemStack)) {
+    let max = d.item.max_stack_size().max(1) as i32;
+    while d.n > 0 {
+        d.item.count = d.n.min(max) as u8;
+        out(d.item);
+        d.n -= max;
+    }
+}
+
+impl Entry {
+    /// `LootPoolEntry.createItemStack`, before the functions of the entry
+    fn create(&'static self, one: Option<i32>, c: &mut Ctx, give: &mut dyn FnMut(Drop, &mut Ctx)) {
+        let item = |id: i32| Drop { item: ItemStack::new(id, 1), n: 1 };
+        match (&self.kind, one) {
+            (_, Some(i)) => give(item(i), c),
+            (Kind::Item(i), _) => give(item(*i), c),
+            (Kind::Tag(t, _), _) => tag_items(t).into_iter().for_each(|i| give(item(i), c)),
+            (Kind::Table(n), _) => {
+                if let Some(t) = table(n) {
+                    t.roll(c, give);
+                }
+            }
+            (Kind::Inline(t), _) => t.roll(c, give),
+            (Kind::Dynamic, _) => c.p.dynamic.iter().for_each(|i| give(Drop { item: *i, n: i.count as i32 }, c)),
+            (Kind::Empty | Kind::Alternatives(_) | Kind::Group(_) | Kind::Sequence(_), _) => {}
+        }
+    }
 }
 
 /// Items of a tag in the order of its file.
@@ -914,20 +1034,7 @@ impl Table {
                     apply(&self.apply, &mut d, c);
                     out(d, c);
                 };
-                let item = |id: i32| Drop { item: ItemStack::new(id, 1), n: 1 };
-                match (&e.kind, one) {
-                    (_, Some(i)) => give(item(i), c),
-                    (Kind::Item(i), _) => give(item(*i), c),
-                    (Kind::Tag(t, _), _) => tag_items(t).into_iter().for_each(|i| give(item(i), c)),
-                    (Kind::Table(n), _) => {
-                        if let Some(t) = table(n) {
-                            t.roll(c, &mut give);
-                        }
-                    }
-                    (Kind::Inline(t), _) => t.roll(c, &mut give),
-                    (Kind::Dynamic, _) => c.p.dynamic.iter().for_each(|i| give(Drop { item: *i, n: i.count as i32 }, c)),
-                    (Kind::Empty | Kind::Alternatives(_), _) => {}
-                }
+                e.create(one, c, &mut give);
             }
         }
         c.depth -= 1;
@@ -936,15 +1043,7 @@ impl Table {
     /// `getRandomItems` with a given random source.
     pub fn items_with(&'static self, p: &Params, r: &mut dyn RandomSource) -> Vec<ItemStack> {
         let mut out = Vec::new();
-        self.roll(&mut Ctx { p, r, depth: 0 }, &mut |mut d, _| {
-            // createStackSplitter
-            let max = d.item.max_stack_size().max(1) as i32;
-            while d.n > 0 {
-                d.item.count = d.n.min(max) as u8;
-                out.push(d.item);
-                d.n -= max;
-            }
-        });
+        self.roll(&mut Ctx { p, r, depth: 0 }, &mut |d, _| stacks(d, &mut |s| out.push(s)));
         out
     }
 
@@ -1148,10 +1247,17 @@ mod tests {
 
     #[test]
     fn every_table_compiles_and_rolls() {
+        fn no_game(c: &[Cond]) {
+            assert!(!c.iter().any(|c| matches!(c, Cond::Game(_))), "{c:?}");
+        }
         let seq = Sequences::new(42, &[]);
         let mut n = 0;
         for name in vdata::list("loot_table/") {
             let t = table(name).unwrap();
+            for p in &t.pools {
+                no_game(&p.when);
+                p.entries.iter().for_each(|e| no_game(&e.when));
+            }
             for _ in 0..3 {
                 t.items(&Params { luck: 1.0, by_player: true, ..Default::default() }, &seq, 0);
             }

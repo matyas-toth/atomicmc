@@ -89,6 +89,12 @@ enum Do {
     LeftClick { player: String },
     /// Let go of the use button: a drawn bow shoots.
     ReleaseItem { player: String },
+    /// Press the key that swaps both hands.
+    SwapHands { player: String },
+    /// The keys that are held down from now on: `forward`, `back`, `left`, `right`, `jump`, `sneak` and `sprint`.
+    Keys { player: String, keys: Vec<String> },
+    /// Press a button of the open dialog.
+    Press { player: String, button: String, #[serde(default)] answers: BTreeMap<String, Value> },
     /// Turn the head.
     Look { player: String, yaw: f32, pitch: f32 },
     /// Click a block with the use button.
@@ -202,7 +208,9 @@ fn write_network(
             let address = format!("{service}/{name}");
             let folder = folder.join("instances").join(name);
             fs::create_dir_all(&folder).map_err(io)?;
-            let mut play = json!({ "level_type": "flat", "difficulty": "peaceful", "view_distance": 2 });
+            // Terrain is the same in every run.
+            let seed = atomic_storage::AtomicStore::tenant_hash(&format!("{service}.{name}")) as i64;
+            let mut play = json!({ "level_type": "flat", "difficulty": "peaceful", "view_distance": 2, "seed": seed });
             for (key, value) in gameplay.get(&address).into_iter().flatten() {
                 play[key] = value.clone();
             }
@@ -221,8 +229,12 @@ impl Server {
         // Clients of tests connect without a proxy.
         loaded.velocity = None;
         let online_mode = loaded.online_mode;
-        // Tests decide when there is a tick, and nobody could join in between.
-        let adjust = crate::layout::Adjust { server: Box::new(|loaded| loaded.joins.max_per_tick = 0), ..crate::layout::Adjust::nothing() };
+        // Tests decide when there is a tick, and nobody could join in between. They do not ask Mojang for anything.
+        let server = |loaded: &mut crate::layout::Loaded| {
+            loaded.joins.max_per_tick = 0;
+            loaded.skins.on_join = false;
+        };
+        let adjust = crate::layout::Adjust { server: Box::new(server), ..crate::layout::Adjust::nothing() };
         adjust.apply(&mut loaded);
         let layout = loaded.open(&root, adjust).map_err(text)?;
         layout.plugins.start_trace();
@@ -337,6 +349,7 @@ impl Server {
     fn player(&self, name: &str) -> Answer {
         let client = self.client(name)?;
         client.sync();
+        let dialog = client.dialog();
         let seen = client.seen();
         let Some(tenant) = self.find(name) else {
             return Ok(json!({ "name": name, "online": !seen.closed }));
@@ -360,6 +373,9 @@ impl Server {
             "inventory": inventory,
             "menu": menu,
             "sidebar": seen.sidebar(),
+            "bars": seen.bars.values().map(|(title, progress)| json!({ "title": title, "progress": progress })).collect::<Vec<_>>(),
+            "dialog": dialog.map(|(title, text, buttons)| json!({ "title": title, "text": text, "buttons": buttons })),
+            "resource_pack": seen.pack,
             "commands": seen.commands,
             "shown_name": tenant.shown_name(p),
         }))
@@ -422,6 +438,19 @@ impl Server {
             Do::UseItem { player } => self.act(&player, |c| c.use_item(0)),
             Do::LeftClick { player } => self.act(&player, |c| c.swing()),
             Do::ReleaseItem { player } => self.act(&player, |c| c.dig(5, atomic_protocol::types::BlockPos::new(0, 0, 0))),
+            Do::SwapHands { player } => self.act(&player, |c| c.dig(6, atomic_protocol::types::BlockPos::new(0, 0, 0))),
+            Do::Keys { player, keys } => {
+                let mut bits = 0;
+                for key in &keys {
+                    let all = ["forward", "back", "left", "right", "jump", "sneak", "sprint"];
+                    bits |= 1 << all.iter().position(|k| k == key).ok_or_else(|| format!("There is no key {key:?}"))?;
+                }
+                self.act(&player, |c| c.keys(bits))
+            }
+            Do::Press { player, button, answers } => {
+                self.client(&player)?.press(&button, &answers)?;
+                self.act(&player, |_| {})
+            }
             Do::Look { player, yaw, pitch } => self.act(&player, |c| c.look(yaw, pitch)),
             Do::UseBlock { player, pos: [x, y, z], face } => {
                 self.act(&player, |c| c.use_block(atomic_protocol::types::BlockPos::new(x, y, z), face, 0))

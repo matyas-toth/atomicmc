@@ -53,7 +53,7 @@ pub struct HypervisorConfig {
     pub session_server_url: String,
     /// Optional template seed mode: if `Some(seed)`, newly auto-created tenants share a base seed
     /// (demonstrating maximal cross-tenant template CoW deduplication); if `None`, each tenant gets
-    /// a unique deterministic seed derived from its hostname!
+    /// a random seed.
     pub shared_template_seed: Option<u64>,
     /// `level-type` of newly created tenants.
     pub level_type: LevelType,
@@ -158,6 +158,8 @@ pub struct Hypervisor {
     pub started_at: Instant,
     pub store: Arc<AtomicStore>,
     pub saver: crate::saver::SaveThread,
+    /// Held while a new world gets its seed, so that two who wake it at once get the same.
+    new_worlds: Mutex<()>,
     pub protocol_assets: Arc<SharedProtocolAssets>,
     pub interner: Arc<SectionInterner>,
     pub wire_cache: Arc<SharedChunkWireCache>,
@@ -268,6 +270,7 @@ impl Hypervisor {
             pulse: crate::stats::Pulse::new(Instant::now()),
             store,
             saver: crate::saver::SaveThread::start().expect("failed to spawn save thread"),
+            new_worlds: Mutex::new(()),
             protocol_assets,
             interner,
             wire_cache,
@@ -418,6 +421,16 @@ impl Hypervisor {
         Some((t.clone(), JoinGuard(t)))
     }
 
+    /// The seed of a world that nobody chose one for: a random one, unless the world is already there.
+    fn seed_for(&self, h: u64) -> u64 {
+        match self.store.load_tenant_meta_only(h) {
+            Ok(Some(meta)) => meta.seed,
+            Ok(None) if !self.store.has_records(h) => rand::random(),
+            // Its seed cannot be read. Until seeds were random, this was the one of every world.
+            _ => h,
+        }
+    }
+
     fn wake(&self, raw_host: &str, joins: usize) -> Option<Arc<TenantRuntime>> {
         let host = self.resolve_host(raw_host);
         let h = AtomicStore::tenant_hash(&host);
@@ -457,11 +470,15 @@ impl Hypervisor {
             }
             crate::reload::bring_worlds(&crate::reload::removed_worlds(&self.removed_dir(), &host), &instance.more_worlds);
         }
+        // One that ends with the server is only saved when it falls asleep.
+        let lasting = !managed.as_ref().is_some_and(|i| i.made.as_ref().is_some_and(|m| !m.persistent));
         let snap = self.store.load_tenant(h).unwrap_or_default();
         let (mut meta, is_new) = match snap.meta {
             Some(m) => (m, false),
             None => {
-                let seed = managed.as_ref().and_then(|instance| instance.seed).or(self.config.shared_template_seed).unwrap_or(h);
+                let _one = self.new_worlds.lock();
+                let seed = managed.as_ref().and_then(|instance| instance.seed).or(self.config.shared_template_seed);
+                let seed = seed.unwrap_or_else(|| self.seed_for(h));
                 let m = PersistedTenantMeta {
                     host: host.clone(),
                     seed,
@@ -472,6 +489,9 @@ impl Hypervisor {
                     motd: format!("AtomicMC Tenant [{host}]"),
                     level_type: managed.as_ref().map_or(self.config.level_type, |instance| instance.first_level()) as u8,
                 };
+                if lasting {
+                    let _ = self.store.save_tenant_meta(h, &m);
+                }
                 (m, true)
             }
         };
@@ -488,6 +508,7 @@ impl Hypervisor {
         if let Some((layout, instance)) = self.layout.as_ref().zip(managed.as_ref()) {
             settings.view_distance = instance.settings.view_distance;
             settings.pvp = instance.settings.pvp;
+            settings.hunger = instance.settings.hunger;
             settings.hardcore = instance.settings.hardcore;
             settings.allow_flight = instance.settings.allow_flight;
             settings.spawn_monsters = instance.settings.spawn_monsters;
@@ -500,8 +521,7 @@ impl Hypervisor {
             // Ranks took their place.
             access.ops.clear();
         }
-        // One that ends with the server is only saved when it falls asleep.
-        if is_new && !managed.as_ref().is_some_and(|i| i.made.as_ref().is_some_and(|m| !m.persistent)) {
+        if is_new && lasting {
             let _ = self.store.save_tenant_meta(h, &meta);
         }
         let survival_save = if is_new { None } else { survival_persist::load_survival_state(data_dir, &host) };
@@ -552,7 +572,7 @@ impl Hypervisor {
         for i in 0..count {
             let host = format!("{prefix}{i:06}.atomic.local");
             let h = AtomicStore::tenant_hash(&host);
-            let seed = self.config.shared_template_seed.unwrap_or(h);
+            let seed = self.config.shared_template_seed.unwrap_or_else(|| self.seed_for(h));
             let meta = PersistedTenantMeta {
                 host: host.clone(),
                 seed,
@@ -876,7 +896,7 @@ impl Hypervisor {
         let h = AtomicStore::tenant_hash(&host);
         let chosen_seed = seed
             .or(self.config.shared_template_seed)
-            .unwrap_or(h);
+            .unwrap_or_else(|| self.seed_for(h));
         let meta = PersistedTenantMeta {
             host: host.clone(),
             seed: chosen_seed,
@@ -1227,7 +1247,7 @@ impl Hypervisor {
             let n = base_idx + i;
             let host = format!("{prefix}{n:06}.atomic.local");
             let h = AtomicStore::tenant_hash(&host);
-            let seed = shared_seed.or(self.config.shared_template_seed).unwrap_or(h);
+            let seed = shared_seed.or(self.config.shared_template_seed).unwrap_or_else(|| self.seed_for(h));
             let meta = PersistedTenantMeta {
                 host: host.clone(),
                 seed,
@@ -1753,6 +1773,60 @@ impl Hypervisor {
                 total_mutations: 0,
                 est_ram_bytes: 0,
             })
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn open(dir: &std::path::Path) -> Arc<Hypervisor> {
+        let data_dir = dir.to_owned();
+        Hypervisor::new(HypervisorConfig { data_dir, storage_shards: 1, level_type: LevelType::Flat, ..HypervisorConfig::default() }).unwrap()
+    }
+
+    fn seed(hv: &Hypervisor, host: &str) -> u64 {
+        hv.wake_or_get_tenant(host).inner.lock().meta.seed
+    }
+
+    #[test]
+    fn a_new_world_gets_a_random_seed_and_keeps_it() {
+        let dirs = [(); 2].map(|()| std::env::temp_dir().join(format!("atomic-seed-{}", uuid::Uuid::new_v4())));
+        let hash = AtomicStore::tenant_hash;
+        let [hv, other] = [&dirs[0], &dirs[1]].map(|dir| open(dir));
+
+        // Everybody who wakes it at once gets the same.
+        let start = std::sync::Barrier::new(4);
+        let woken: Vec<u64> = std::thread::scope(|s| {
+            let wakers: Vec<_> = (0..4).map(|_| s.spawn(|| { start.wait(); seed(&hv, "first") })).collect();
+            wakers.into_iter().map(|w| w.join().unwrap()).collect()
+        });
+        let first = woken[0];
+        assert!(woken.iter().all(|&s| s == first));
+        assert_eq!(hv.store.load_tenant_meta_only(hash("first")).unwrap().unwrap().seed, first);
+        assert_ne!(first, seed(&other, "first"));
+        assert_ne!(first, hash("first"));
+
+        // A world from before, when the name made the seed, and one of which only the blocks are left.
+        let old = PersistedTenantMeta { host: "old".into(), seed: hash("old"), ..hv.store.load_tenant_meta_only(hash("first")).unwrap().unwrap() };
+        hv.store.save_tenant_meta(hash("old"), &old).unwrap();
+        hv.store.append_block_deltas(hash("blocks"), &[(BlockPos::new(1, 70, 1), 1)]).unwrap();
+        hv.stop();
+        drop(hv);
+
+        let hv = open(&dirs[0]);
+        assert_eq!(seed(&hv, "first"), first);
+        assert_eq!(seed(&hv, "old"), hash("old"));
+        assert_eq!(seed(&hv, "blocks"), hash("blocks"));
+
+        // Creating what is there does not change its terrain.
+        hv.create_tenant("first", None, None, None, None, false).unwrap();
+        assert_eq!(hv.store.load_tenant_meta_only(hash("first")).unwrap().unwrap().seed, first);
+        hv.stop();
+        other.stop();
+        for dir in dirs {
+            let _ = std::fs::remove_dir_all(dir);
         }
     }
 }

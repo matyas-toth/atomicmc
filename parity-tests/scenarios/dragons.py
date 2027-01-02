@@ -141,6 +141,7 @@ def _end(ctx: ScenarioContext) -> None:
         return test()
 
     y.check("comes", until(lambda: n("ender_dragon") == 1, 2000, 20))
+    until(lambda: bool(bars()) and n("end_crystal") == 10, 1000)
     ctx.bot.drain(0.2)
     first = [e for e in bars() if e["action"] == "add" or e["action"] == 0][-1:]
     y.check("bar", [{k: v for k, v in e.items() if k not in ("uuid", "id", "type", "t", "time")} for e in first])

@@ -1451,6 +1451,28 @@ pub fn encode_sound(
     })
 }
 
+/// A sound that is not in the registry of the game, such as one of a resource pack.
+pub fn encode_sound_by_name(
+    name: &str,
+    source: i32,
+    at: (f64, f64, f64),
+    volume: f32,
+    pitch: f32,
+    seed: i64,
+    compression: Option<usize>,
+) -> Bytes {
+    build_packet(play_cb::SOUND, compression, |w| {
+        w.write_varint(0);
+        w.write_str(name);
+        w.write_bool(false);
+        w.write_varint(source);
+        [at.0, at.1, at.2].iter().for_each(|c| w.write_i32((c * 8.0) as i32));
+        w.write_f32(volume);
+        w.write_f32(pitch);
+        w.write_i64(seed);
+    })
+}
+
 pub fn encode_take_item_entity(
     collected_id: i32,
     collector_id: i32,

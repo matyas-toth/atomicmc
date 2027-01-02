@@ -5,6 +5,8 @@ import itertools
 import json
 import os
 from pathlib import Path
+import re
+import shutil
 import signal
 import socket
 import struct
@@ -96,9 +98,11 @@ class ServerTest(unittest.TestCase):
     def start(self, *args, bind=HOST):
         log = self.root / "test-console.log"
         with log.open("w", encoding="utf-8") as output:
+            # Nobody asks Mojang for the skins of test clients.
+            env = {"ATOMICMC_PROFILES_URL": "http://127.0.0.1:1", **os.environ}
             self.server = subprocess.Popen(
                 self.cmd("--bind", f"{bind}:{PORT}", "--metrics-bind", f"{HOST}:{METRICS}", "--no-mobs", *args),
-                stdin=subprocess.PIPE, stdout=output, stderr=subprocess.STDOUT, text=True,
+                stdin=subprocess.PIPE, stdout=output, stderr=subprocess.STDOUT, text=True, env=env,
             )
         deadline = time.monotonic() + 15
         while time.monotonic() < deadline and self.server.poll() is None:
@@ -270,6 +274,21 @@ class LayoutTest(ServerTest):
         self.wait(self.connect(), lambda c: len(c.chunks) >= 1, "A chunk")
         self.stop()
         self.assertEqual(spawns(), before)
+
+    def test_a_new_server_gets_a_random_seed(self):
+        def seed():
+            self.start("--level-type", "flat")
+            client = self.connect()
+            client.drain(0.3)
+            out = self.console("world info survival", "Seed ")
+            self.stop()
+            return re.search(r"Seed (-?\d+)", out)[1]
+
+        first = seed()
+        self.assertEqual(seed(), first)
+        for folder in ("state", "worlds"):
+            shutil.rmtree(self.root / folder)
+        self.assertNotEqual(seed(), first)
 
     def test_legacy_hostname_alias_resolves_once(self):
         data = self.root / "legacy"

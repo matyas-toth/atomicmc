@@ -2016,8 +2016,12 @@ impl TenantRuntime {
 
     /// Open the screen of a block; false when it has none.
     pub(crate) fn open_block_menu(&self, g: &mut TenantInner, eid: i32, pos: BlockPos) -> bool {
-        let Some(dim) = g.players.get(&eid).map(|p| p.dimension) else { return false };
-        self.unpack_loot(g, dim, pos, Some(eid));
+        let Some((dim, watches)) = g.players.get(&eid).map(|p| (p.dimension, p.gamemode == 3)) else { return false };
+        // Who only looks on does not decide what is in there.
+        let mut sealed = watches && self.is_sealed(g, dim, pos);
+        if !sealed {
+            self.unpack_loot(g, dim, pos, Some(eid));
+        }
         let st = g.world_for_mut(dim).get_block(pos);
         let n = block_name(st);
         let covered = |g: &TenantInner, q: BlockPos| {
@@ -2082,6 +2086,11 @@ impl TenantRuntime {
                         if covered(g, q) {
                             return true;
                         }
+                        sealed |= watches && self.is_sealed(g, dim, q);
+                        if sealed {
+                            self.cannot_look(g, eid);
+                            return true;
+                        }
                         self.unpack_loot(g, dim, q, Some(eid));
                         self.ensure_block_entity(g, dim, q);
                         // The right half holds the upper rows.
@@ -2098,6 +2107,10 @@ impl TenantRuntime {
             n if n.ends_with("shulker_box") => (Kind::Storage(vec![Store::Block(pos)]), tr("shulkerBox")),
             _ => return false,
         };
+        if sealed {
+            self.cannot_look(g, eid);
+            return true;
+        }
         self.ensure_block_entity(g, dim, pos);
         let halves: Vec<BlockPos> = match &kind {
             Kind::Storage(l) => l.iter().filter_map(|s| if let Store::Block(p) = s { Some(*p) } else { None }).collect(),
@@ -2109,6 +2122,14 @@ impl TenantRuntime {
         self.open_menu(g, eid, kind, &custom.unwrap_or(title));
         self.opened(g, eid, n);
         true
+    }
+
+    /// Tell a spectator why a container without its loot stays closed.
+    pub(crate) fn cannot_look(&self, g: &TenantInner, eid: i32) {
+        if let Some(p) = g.players.get(&eid) {
+            let t = Text::tr("container.spectatorCantOpen", vec![]).color("red");
+            let _ = p.tx.try_send(encode_system_chat_text(&t, true, self.compression()));
+        }
     }
 
     /// `BaseContainerBlockEntity.canUnlock`: whether a block stays closed to what a player holds.

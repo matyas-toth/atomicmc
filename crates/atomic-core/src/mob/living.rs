@@ -127,7 +127,11 @@ pub fn tick(c: &mut Cx, no_ai: bool) {
     match c.name() {
         "ravager" => super::ravager::tick(c),
         "camel" if c.m().keep.is_some() => super::beasts::camel_dashes(c),
-        "iron_golem" | "polar_bear" | "wolf" => super::angry::update(c, true),
+        "iron_golem" | "polar_bear" => super::angry::update(c, true),
+        "wolf" => {
+            super::angry::update(c, true);
+            super::beasts::wolf_dries(c);
+        }
         _ => {}
     }
     if stand {
