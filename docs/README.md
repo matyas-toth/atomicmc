@@ -1,5 +1,7 @@
 # AtomicMC documentation
 
+Questions about running a server or writing a plugin? Ask on [Discord](https://dc.atomicmc.org).
+
 ## For owners of a server
 
 - [The example Network](example-network.md): a lobby and Survival with compass, shop and scoreboard, in five minutes.

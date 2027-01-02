@@ -2,6 +2,8 @@
 
 Write plugins for AtomicMC in Rust. They are compiled to WebAssembly, run on Windows and Linux without a rebuild, can be reloaded while people play, and cannot take the server down.
 
+Stuck, or want to show what you made? Come to [Discord](https://dc.atomicmc.org).
+
 ```rust
 use atomic_sdk::prelude::*;
 
