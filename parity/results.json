@@ -1,24 +1,24 @@
 {
-  "generated_at": "2027-01-02T11:45:21.408828+00:00",
+  "generated_at": "2027-01-02T17:31:48.229301+00:00",
   "target": "atomic",
   "reference_server": "PaperMC 1.21.8",
   "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
   "oracle_selftest": {
-    "checks_passed": 14150,
-    "checks_total": 14181,
-    "overall_match_pct": 99.78,
+    "checks_passed": 14167,
+    "checks_total": 14194,
+    "overall_match_pct": 99.81,
     "clean": false
   },
   "summary": {
-    "scenarios_total": 1236,
-    "scenarios_passed": 1218,
-    "checks_total": 14181,
-    "checks_passed": 14153,
-    "checks_failed": 28,
-    "overall_match_pct": 99.8,
-    "hand_written_checks_total": 9890,
-    "hand_written_checks_passed": 9862,
-    "hand_written_match_pct": 99.72,
+    "scenarios_total": 1238,
+    "scenarios_passed": 1233,
+    "checks_total": 14194,
+    "checks_passed": 14188,
+    "checks_failed": 6,
+    "overall_match_pct": 99.96,
+    "hand_written_checks_total": 9903,
+    "hand_written_checks_passed": 9897,
+    "hand_written_match_pct": 99.94,
     "generated_checks_total": 4291,
     "generated_checks_passed": 4291,
     "generated_match_pct": 100.0
@@ -46,13 +46,13 @@
     },
     "beasts": {
       "scenarios_total": 43,
-      "scenarios_passed": 42,
+      "scenarios_passed": 43,
       "checks_total": 185,
-      "checks_passed": 184,
-      "checks_failed": 1,
+      "checks_passed": 185,
+      "checks_failed": 0,
       "generated_checks_total": 0,
       "generated_checks_passed": 0,
-      "match_pct": 99.46
+      "match_pct": 100.0
     },
     "bees": {
       "scenarios_total": 9,
@@ -196,23 +196,23 @@
     },
     "dragons": {
       "scenarios_total": 6,
-      "scenarios_passed": 5,
+      "scenarios_passed": 6,
       "checks_total": 76,
-      "checks_passed": 75,
-      "checks_failed": 1,
+      "checks_passed": 76,
+      "checks_failed": 0,
       "generated_checks_total": 0,
       "generated_checks_passed": 0,
-      "match_pct": 98.68
+      "match_pct": 100.0
     },
     "enchants": {
       "scenarios_total": 22,
-      "scenarios_passed": 21,
+      "scenarios_passed": 22,
       "checks_total": 146,
-      "checks_passed": 144,
-      "checks_failed": 2,
+      "checks_passed": 146,
+      "checks_failed": 0,
       "generated_checks_total": 0,
       "generated_checks_passed": 0,
-      "match_pct": 98.63
+      "match_pct": 100.0
     },
     "entities": {
       "scenarios_total": 149,
@@ -245,14 +245,14 @@
       "match_pct": 100.0
     },
     "fishing": {
-      "scenarios_total": 9,
-      "scenarios_passed": 8,
-      "checks_total": 28,
-      "checks_passed": 27,
-      "checks_failed": 1,
+      "scenarios_total": 10,
+      "scenarios_passed": 10,
+      "checks_total": 38,
+      "checks_passed": 38,
+      "checks_failed": 0,
       "generated_checks_total": 0,
       "generated_checks_passed": 0,
-      "match_pct": 96.43
+      "match_pct": 100.0
     },
     "fluids": {
       "scenarios_total": 12,
@@ -266,13 +266,13 @@
     },
     "flying": {
       "scenarios_total": 19,
-      "scenarios_passed": 19,
+      "scenarios_passed": 18,
       "checks_total": 89,
-      "checks_passed": 89,
-      "checks_failed": 0,
+      "checks_passed": 88,
+      "checks_failed": 1,
       "generated_checks_total": 0,
       "generated_checks_passed": 0,
-      "match_pct": 100.0
+      "match_pct": 98.88
     },
     "gen_blocks": {
       "scenarios_total": 15,
@@ -356,13 +356,13 @@
     },
     "habits": {
       "scenarios_total": 27,
-      "scenarios_passed": 25,
+      "scenarios_passed": 26,
       "checks_total": 125,
-      "checks_passed": 123,
-      "checks_failed": 2,
+      "checks_passed": 124,
+      "checks_failed": 1,
       "generated_checks_total": 0,
       "generated_checks_passed": 0,
-      "match_pct": 98.4
+      "match_pct": 99.2
     },
     "hurting": {
       "scenarios_total": 19,
@@ -456,13 +456,13 @@
     },
     "maps": {
       "scenarios_total": 6,
-      "scenarios_passed": 4,
+      "scenarios_passed": 6,
       "checks_total": 39,
-      "checks_passed": 35,
-      "checks_failed": 4,
+      "checks_passed": 39,
+      "checks_failed": 0,
       "generated_checks_total": 0,
       "generated_checks_passed": 0,
-      "match_pct": 89.74
+      "match_pct": 100.0
     },
     "minecarts": {
       "scenarios_total": 20,
@@ -586,23 +586,23 @@
     },
     "rules": {
       "scenarios_total": 8,
-      "scenarios_passed": 8,
+      "scenarios_passed": 7,
       "checks_total": 73,
-      "checks_passed": 73,
+      "checks_passed": 72,
+      "checks_failed": 1,
+      "generated_checks_total": 0,
+      "generated_checks_passed": 0,
+      "match_pct": 98.63
+    },
+    "sculk": {
+      "scenarios_total": 44,
+      "scenarios_passed": 44,
+      "checks_total": 294,
+      "checks_passed": 294,
       "checks_failed": 0,
       "generated_checks_total": 0,
       "generated_checks_passed": 0,
       "match_pct": 100.0
-    },
-    "sculk": {
-      "scenarios_total": 43,
-      "scenarios_passed": 42,
-      "checks_total": 291,
-      "checks_passed": 290,
-      "checks_failed": 1,
-      "generated_checks_total": 0,
-      "generated_checks_passed": 0,
-      "match_pct": 99.66
     },
     "stats": {
       "scenarios_total": 14,
@@ -626,13 +626,13 @@
     },
     "villagers": {
       "scenarios_total": 38,
-      "scenarios_passed": 34,
+      "scenarios_passed": 38,
       "checks_total": 157,
-      "checks_passed": 152,
-      "checks_failed": 5,
+      "checks_passed": 157,
+      "checks_failed": 0,
       "generated_checks_total": 0,
       "generated_checks_passed": 0,
-      "match_pct": 96.82
+      "match_pct": 100.0
     },
     "vitals": {
       "scenarios_total": 14,
@@ -646,13 +646,13 @@
     },
     "wardens": {
       "scenarios_total": 9,
-      "scenarios_passed": 7,
+      "scenarios_passed": 9,
       "checks_total": 42,
-      "checks_passed": 37,
-      "checks_failed": 5,
+      "checks_passed": 42,
+      "checks_failed": 0,
       "generated_checks_total": 0,
       "generated_checks_passed": 0,
-      "match_pct": 88.1
+      "match_pct": 100.0
     },
     "weather": {
       "scenarios_total": 7,
@@ -666,13 +666,13 @@
     },
     "winds": {
       "scenarios_total": 11,
-      "scenarios_passed": 10,
+      "scenarios_passed": 11,
       "checks_total": 61,
-      "checks_passed": 58,
-      "checks_failed": 3,
+      "checks_passed": 61,
+      "checks_failed": 0,
       "generated_checks_total": 0,
       "generated_checks_passed": 0,
-      "match_pct": 95.08
+      "match_pct": 100.0
     },
     "worldgen": {
       "scenarios_total": 15,
@@ -1390,16 +1390,6 @@
   "unsupported_commands": {},
   "top_50_mismatches": [
     {
-      "category": "beasts",
-      "scenario_id": "beast_axolotl_finds_water",
-      "check": "swims",
-      "kind": "exact",
-      "expected": true,
-      "actual": false,
-      "diff": "$: expected=True actual=False",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter beast_axolotl_finds_water"
-    },
-    {
       "category": "command_output",
       "scenario_id": "cmd_output_world",
       "check": "36_look",
@@ -1422,46 +1412,14 @@
       "repro": "python parity-tests/run.py --target atomic --compare --filter cmd_output_world"
     },
     {
-      "category": "dragons",
-      "scenario_id": "dragons_end",
-      "check": "bar",
-      "kind": "exact",
-      "expected": [
-        {
-          "action": 0,
-          "flags": 6,
-          "look": [
-            0,
-            0
-          ],
-          "name": "entity.minecraft.ender_dragon",
-          "progress": 1.0,
-          "tick": 0
-        }
-      ],
-      "actual": [],
-      "diff": "$: len mismatch expected=1 actual=0",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter dragons_end"
-    },
-    {
-      "category": "enchants",
-      "scenario_id": "enchants_leaves",
-      "check": "bites",
+      "category": "flying",
+      "scenario_id": "flying_wills",
+      "check": "weaving",
       "kind": "exact",
       "expected": true,
       "actual": false,
       "diff": "$: expected=True actual=False",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter enchants_leaves"
-    },
-    {
-      "category": "fishing",
-      "scenario_id": "fishing_hooks_pig",
-      "check": "pulled",
-      "kind": "exact",
-      "expected": true,
-      "actual": false,
-      "diff": "$: expected=True actual=False",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter fishing_hooks_pig"
+      "repro": "python parity-tests/run.py --target atomic --compare --filter flying_wills"
     },
     {
       "category": "habits",
@@ -1474,62 +1432,18 @@
       "repro": "python parity-tests/run.py --target atomic --compare --filter habits_johnny"
     },
     {
-      "category": "maps",
-      "scenario_id": "map_drawing",
-      "check": "wide",
-      "kind": "exact",
-      "expected": "11d311324a90f027c828a1c289b965555f97ccd1",
-      "actual": "9bbb5bc59c0324c3c46ed3bf970e4dc1391e7851",
-      "diff": "$: expected='11d311324a90f027c828a1c289b965555f97ccd1' actual='9bbb5bc59c0324c3c46ed3bf970e4dc1391e7851'",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter map_drawing"
-    },
-    {
-      "category": "sculk",
-      "scenario_id": "sculk_stepped_on",
-      "check": "sneaking",
+      "category": "rules",
+      "scenario_id": "rules_wither",
+      "check": "exploded",
       "kind": "exact",
       "expected": [
-        "1",
-        "15"
+        "commands.execute.conditional.pass"
       ],
       "actual": [
-        "1",
-        "0"
+        "commands.execute.conditional.fail"
       ],
-      "diff": "$[1]: expected='15' actual='0'",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter sculk_stepped_on"
-    },
-    {
-      "category": "villagers",
-      "scenario_id": "villager_children",
-      "check": "bread_left",
-      "kind": "exact",
-      "expected": "commands.data.entity.query(entity.minecraft.villager.none, [{id: \"minecraft:bread\", count: 3}])",
-      "actual": "commands.data.entity.query(entity.minecraft.villager.none, [])",
-      "diff": "$: expected='commands.data.entity.query(entity.minecraft.villager.none, [{id: \"minecraft:bread\", count: 3}])' actual='commands.data.entity.query(entity.minecraft.villager.none, [])'",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter villager_children"
-    },
-    {
-      "category": "wardens",
-      "scenario_id": "warden_smells",
-      "check": "suspects",
-      "kind": "exact",
-      "expected": 0,
-      "actual": 1,
-      "diff": "$: expected=0 actual=1",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter warden_smells"
-    },
-    {
-      "category": "winds",
-      "scenario_id": "winds_heart_wakes",
-      "check": "death",
-      "kind": "exact",
-      "expected": [
-        "entity.creaking.death"
-      ],
-      "actual": [],
-      "diff": "$: len mismatch expected=1 actual=0",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter winds_heart_wakes"
+      "diff": "$[0]: expected='commands.execute.conditional.pass' actual='commands.execute.conditional.fail'",
+      "repro": "python parity-tests/run.py --target atomic --compare --filter rules_wither"
     },
     {
       "category": "worldgen",
@@ -1554,186 +1468,6 @@
       ],
       "diff": "$[0]: expected='This server is not running any plugin by that name.\\nUse /plugins to get a list of plugins.' actual='version \u203a This server is not running any plugin by that name. /plugins lists them'",
       "repro": "python parity-tests/run.py --target atomic --compare --filter cmd_output_world"
-    },
-    {
-      "category": "enchants",
-      "scenario_id": "enchants_leaves",
-      "check": "through",
-      "kind": "exact",
-      "expected": true,
-      "actual": false,
-      "diff": "$: expected=True actual=False",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter enchants_leaves"
-    },
-    {
-      "category": "habits",
-      "scenario_id": "habits_flaps",
-      "check": "parrot",
-      "kind": "exact",
-      "expected": [],
-      "actual": [
-        "2"
-      ],
-      "diff": "$: len mismatch expected=0 actual=1",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter habits_flaps"
-    },
-    {
-      "category": "maps",
-      "scenario_id": "map_larger",
-      "check": "near_1",
-      "kind": "exact",
-      "expected": "[\"0505050505050505050505050505050505050505050505050505050505050505\", \"0505050505050505050505050505050505050505050505050505050505050505\", \"0505050505050505050505050505050505050505050505050505050505050505\", \"0505050505050505050505050505050...",
-      "actual": "[\"0505050505050505050505050505050505050505050505050505050505050505\", \"0505050505050505050505050505050505050505050505050505050505050505\", \"0505050505050505050505050505050505050505050505050505050505050505\", \"0505050505050505050505050505050...",
-      "diff": "$[14]: expected='0505050505050505050505052d2d2d2d2d2d2d2d2d0505050505050505050505' actual='0505050505050505050505052d2d2d2d2d2d2d2d2e2e2e2e0505050505050505'",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter map_larger"
-    },
-    {
-      "category": "villagers",
-      "scenario_id": "villager_restock",
-      "check": "offer",
-      "kind": "exact",
-      "expected": "commands.data.entity.query(entity.minecraft.villager.librarian, {buy: {id: \"minecraft:paper\", count: 24}, sell: {id: \"minecraft:emerald\", count: 1}, demand: -2, priceMultiplier: 0.05f, maxUses: 16})",
-      "actual": "commands.data.entity.query(entity.minecraft.villager.librarian, {buy: {id: \"minecraft:paper\", count: 24}, sell: {id: \"minecraft:emerald\", count: 1}, demand: -32, priceMultiplier: 0.05f, maxUses: 16})",
-      "diff": "$: expected='commands.data.entity.query(entity.minecraft.villager.librarian, {buy: {id: \"minecraft:paper\", count: 24}, sell: {id: \"minecraft:emerald\", count: 1}, demand: -2, priceMultiplier: 0.05f, maxUses: 16})' actual='commands.data.entity.query(entity.minecraft.villager.librarian, {buy: {id: \"minecraft:paper\", count: 24}, sell: {id: \"minecraft:emerald\", count: 1}, demand: -32, priceMultiplier: 0.05f, maxUses: 16})'",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter villager_restock"
-    },
-    {
-      "category": "wardens",
-      "scenario_id": "warden_comes_up",
-      "check": "can_be_hurt",
-      "kind": "exact",
-      "expected": "commands.data.entity.query(entity.minecraft.warden, 450.0f)",
-      "actual": "commands.data.entity.query(entity.minecraft.warden, 243.0f)",
-      "diff": "$: expected='commands.data.entity.query(entity.minecraft.warden, 450.0f)' actual='commands.data.entity.query(entity.minecraft.warden, 243.0f)'",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter warden_comes_up"
-    },
-    {
-      "category": "winds",
-      "scenario_id": "winds_heart_wakes",
-      "check": "sounds",
-      "kind": "exact",
-      "expected": [
-        "block.creaking_heart.spawn",
-        "entity.creaking.spawn"
-      ],
-      "actual": [
-        "block.creaking_heart.spawn"
-      ],
-      "diff": "$: len mismatch expected=2 actual=1",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter winds_heart_wakes"
-    },
-    {
-      "category": "maps",
-      "scenario_id": "map_larger",
-      "check": "near_2",
-      "kind": "exact",
-      "expected": "[\"05050505050505050505050505050505\", \"05050505050505050505050505050505\", \"05050505050505050505050505050505\", \"05050505050505050505050505050505\", \"05050505050505050505050505050505\", \"05050505050505050505050505050505\", \"0505050505052e2e2e2...",
-      "actual": "[\"05050505050505050505050505050505\", \"05050505050505050505050505050505\", \"05050505050505050505050505050505\", \"05050505050505050505050505050505\", \"05050505050505050505050505050505\", \"05050505050505050505050505050505\", \"0505050505052e2e2e2...",
-      "diff": "$[7]: expected='0505050505052d2d2d2d050505050505' actual='0505050505052d2d2d2d2e2e05050505'",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter map_larger"
-    },
-    {
-      "category": "villagers",
-      "scenario_id": "villager_restock",
-      "check": "restocks",
-      "kind": "exact",
-      "expected": "commands.data.entity.query(entity.minecraft.villager.librarian, 1)",
-      "actual": "commands.data.entity.query(entity.minecraft.villager.librarian, 0)",
-      "diff": "$: expected='commands.data.entity.query(entity.minecraft.villager.librarian, 1)' actual='commands.data.entity.query(entity.minecraft.villager.librarian, 0)'",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter villager_restock"
-    },
-    {
-      "category": "wardens",
-      "scenario_id": "warden_comes_up",
-      "check": "cannot_be_hurt",
-      "kind": "exact",
-      "expected": "commands.data.entity.query(entity.minecraft.warden, 500.0f)",
-      "actual": "commands.data.entity.query(entity.minecraft.warden, 345.0f)",
-      "diff": "$: expected='commands.data.entity.query(entity.minecraft.warden, 500.0f)' actual='commands.data.entity.query(entity.minecraft.warden, 345.0f)'",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter warden_comes_up"
-    },
-    {
-      "category": "winds",
-      "scenario_id": "winds_heart_wakes",
-      "check": "sways",
-      "kind": "exact",
-      "expected": [
-        1,
-        [
-          66
-        ],
-        [
-          "block.creaking_heart.hurt",
-          "block.resin.place",
-          "entity.creaking.sway"
-        ]
-      ],
-      "actual": [
-        1,
-        [
-          66
-        ],
-        [
-          "block.resin.place"
-        ]
-      ],
-      "diff": "$[2]: len mismatch expected=3 actual=1",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter winds_heart_wakes"
-    },
-    {
-      "category": "maps",
-      "scenario_id": "map_larger",
-      "check": "near_3",
-      "kind": "exact",
-      "expected": "[\"050505050505050505050505\", \"050505050505050505050505\", \"050505050505050505050505\", \"050505050505050505050505\", \"050505050505050505050505\", \"05050505052e2e0605050505\", \"05050505052d2d0505050505\", \"050505050504040405050505\", \"05050505050...",
-      "actual": "[\"050505050505050505050505\", \"050505050505050505050505\", \"050505050505050505050505\", \"050505050505050505050505\", \"050505050505050505050505\", \"05050505052e2e2e05050505\", \"05050505062d2d2e05050505\", \"050505050404040405050505\", \"05050505050...",
-      "diff": "$[5]: expected='05050505052e2e0605050505' actual='05050505052e2e2e05050505'",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter map_larger"
-    },
-    {
-      "category": "villagers",
-      "scenario_id": "villager_gossip",
-      "check": "witness",
-      "kind": "exact",
-      "expected": "commands.data.entity.query(entity.minecraft.villager.none, [{Type: \"major_negative\", Target: <uuid>, Value: 25}])",
-      "actual": "commands.data.entity.query(entity.minecraft.villager.none, [{Type: \"major_negative\", Target: <uuid>, Value: 25}, {Type: \"minor_negative\", Target: <uuid>, Value: 5}])",
-      "diff": "$: expected='commands.data.entity.query(entity.minecraft.villager.none, [{Type: \"major_negative\", Target: <uuid>, Value: 25}])' actual='commands.data.entity.query(entity.minecraft.villager.none, [{Type: \"major_negative\", Target: <uuid>, Value: 25}, {Type: \"minor_negative\", Target: <uuid>, Value: 5}])'",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter villager_gossip"
-    },
-    {
-      "category": "wardens",
-      "scenario_id": "warden_comes_up",
-      "check": "health",
-      "kind": "exact",
-      "expected": "commands.data.entity.query(entity.minecraft.warden, 500.0f)",
-      "actual": "commands.data.entity.query(entity.minecraft.warden, 391.0f)",
-      "diff": "$: expected='commands.data.entity.query(entity.minecraft.warden, 500.0f)' actual='commands.data.entity.query(entity.minecraft.warden, 391.0f)'",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter warden_comes_up"
-    },
-    {
-      "category": "villagers",
-      "scenario_id": "villager_hears",
-      "check": "told",
-      "kind": "exact",
-      "expected": "commands.data.entity.query(entity.minecraft.villager.none, [{Type: \"major_negative\", Target: [I; 1, 2, 3, 4], Value: 90}])",
-      "actual": "commands.data.entity.query(entity.minecraft.villager.none, [])",
-      "diff": "$: expected='commands.data.entity.query(entity.minecraft.villager.none, [{Type: \"major_negative\", Target: [I; 1, 2, 3, 4], Value: 90}])' actual='commands.data.entity.query(entity.minecraft.villager.none, [])'",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter villager_hears"
-    },
-    {
-      "category": "wardens",
-      "scenario_id": "warden_comes_up",
-      "check": "memories",
-      "kind": "exact",
-      "expected": [
-        "dig_cooldown",
-        "is_emerging"
-      ],
-      "actual": [
-        "dig_cooldown"
-      ],
-      "diff": "$: len mismatch expected=2 actual=1",
-      "repro": "python parity-tests/run.py --target atomic --compare --filter warden_comes_up"
     }
   ],
   "all_scenarios": [
@@ -4558,9 +4292,9 @@
       "scenario_id": "villager_children",
       "category": "villagers",
       "generated": false,
-      "passed": false,
+      "passed": true,
       "checks_total": 5,
-      "checks_passed": 4,
+      "checks_passed": 5,
       "error": null
     },
     {
@@ -4576,9 +4310,9 @@
       "scenario_id": "villager_restock",
       "category": "villagers",
       "generated": false,
-      "passed": false,
+      "passed": true,
       "checks_total": 3,
-      "checks_passed": 1,
+      "checks_passed": 3,
       "error": null
     },
     {
@@ -4603,9 +4337,9 @@
       "scenario_id": "villager_gossip",
       "category": "villagers",
       "generated": false,
-      "passed": false,
+      "passed": true,
       "checks_total": 3,
-      "checks_passed": 2,
+      "checks_passed": 3,
       "error": null
     },
     {
@@ -4648,9 +4382,9 @@
       "scenario_id": "villager_hears",
       "category": "villagers",
       "generated": false,
-      "passed": false,
+      "passed": true,
       "checks_total": 2,
-      "checks_passed": 1,
+      "checks_passed": 2,
       "error": null
     },
     {
@@ -8555,8 +8289,8 @@
       "category": "fishing",
       "generated": false,
       "passed": true,
-      "checks_total": 5,
-      "checks_passed": 5,
+      "checks_total": 13,
+      "checks_passed": 13,
       "error": null
     },
     {
@@ -8572,9 +8306,9 @@
       "scenario_id": "fishing_hooks_pig",
       "category": "fishing",
       "generated": false,
-      "passed": false,
+      "passed": true,
       "checks_total": 3,
-      "checks_passed": 2,
+      "checks_passed": 3,
       "error": null
     },
     {
@@ -8611,6 +8345,15 @@
       "passed": true,
       "checks_total": 1,
       "checks_passed": 1,
+      "error": null
+    },
+    {
+      "scenario_id": "fishing_taken_away",
+      "category": "fishing",
+      "generated": false,
+      "passed": true,
+      "checks_total": 2,
+      "checks_passed": 2,
       "error": null
     },
     {
@@ -9274,9 +9017,9 @@
       "scenario_id": "map_drawing",
       "category": "maps",
       "generated": false,
-      "passed": false,
+      "passed": true,
       "checks_total": 7,
-      "checks_passed": 6,
+      "checks_passed": 7,
       "error": null
     },
     {
@@ -9310,9 +9053,9 @@
       "scenario_id": "map_larger",
       "category": "maps",
       "generated": false,
-      "passed": false,
+      "passed": true,
       "checks_total": 14,
-      "checks_passed": 11,
+      "checks_passed": 14,
       "error": null
     },
     {
@@ -9463,9 +9206,9 @@
       "scenario_id": "warden_smells",
       "category": "wardens",
       "generated": false,
-      "passed": false,
+      "passed": true,
       "checks_total": 4,
-      "checks_passed": 3,
+      "checks_passed": 4,
       "error": null
     },
     {
@@ -9481,9 +9224,9 @@
       "scenario_id": "warden_comes_up",
       "category": "wardens",
       "generated": false,
-      "passed": false,
+      "passed": true,
       "checks_total": 8,
-      "checks_passed": 4,
+      "checks_passed": 8,
       "error": null
     },
     {
@@ -9742,9 +9485,9 @@
       "scenario_id": "beast_axolotl_finds_water",
       "category": "beasts",
       "generated": false,
-      "passed": false,
+      "passed": true,
       "checks_total": 2,
-      "checks_passed": 1,
+      "checks_passed": 2,
       "error": null
     },
     {
@@ -10345,9 +10088,9 @@
       "scenario_id": "flying_wills",
       "category": "flying",
       "generated": false,
-      "passed": true,
+      "passed": false,
       "checks_total": 4,
-      "checks_passed": 4,
+      "checks_passed": 3,
       "error": null
     },
     {
@@ -10678,9 +10421,9 @@
       "scenario_id": "winds_heart_wakes",
       "category": "winds",
       "generated": false,
-      "passed": false,
+      "passed": true,
       "checks_total": 11,
-      "checks_passed": 8,
+      "checks_passed": 11,
       "error": null
     },
     {
@@ -10912,9 +10655,9 @@
       "scenario_id": "enchants_leaves",
       "category": "enchants",
       "generated": false,
-      "passed": false,
+      "passed": true,
       "checks_total": 3,
-      "checks_passed": 1,
+      "checks_passed": 3,
       "error": null
     },
     {
@@ -11011,9 +10754,9 @@
       "scenario_id": "dragons_end",
       "category": "dragons",
       "generated": false,
-      "passed": false,
+      "passed": true,
       "checks_total": 28,
-      "checks_passed": 27,
+      "checks_passed": 28,
       "error": null
     },
     {
@@ -11218,9 +10961,9 @@
       "scenario_id": "habits_flaps",
       "category": "habits",
       "generated": false,
-      "passed": false,
+      "passed": true,
       "checks_total": 5,
-      "checks_passed": 4,
+      "checks_passed": 5,
       "error": null
     },
     {
@@ -11665,12 +11408,21 @@
       "error": null
     },
     {
+      "scenario_id": "sculk_stuck_item",
+      "category": "sculk",
+      "generated": false,
+      "passed": true,
+      "checks_total": 3,
+      "checks_passed": 3,
+      "error": null
+    },
+    {
       "scenario_id": "sculk_stepped_on",
       "category": "sculk",
       "generated": false,
-      "passed": false,
+      "passed": true,
       "checks_total": 3,
-      "checks_passed": 2,
+      "checks_passed": 3,
       "error": null
     },
     {
@@ -12154,9 +11906,9 @@
       "scenario_id": "rules_wither",
       "category": "rules",
       "generated": false,
-      "passed": true,
+      "passed": false,
       "checks_total": 8,
-      "checks_passed": 8,
+      "checks_passed": 7,
       "error": null
     },
     {
