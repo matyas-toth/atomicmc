@@ -48,6 +48,19 @@ pub enum FireCause {
     Player,
 }
 
+/// Why a mob comes into the world.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
+#[serde(rename_all = "snake_case")]
+pub enum SpawnCause {
+    /// By itself: in the dark, on a meadow, or as a phantom, a cat, a patrol, a siege or a wandering trader.
+    Natural,
+    /// An animal that is there when land is seen for the first time.
+    Terrain,
+    /// A mob spawner or trial spawner.
+    Spawner,
+}
+
 /// Why somebody is teleported.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
@@ -501,6 +514,42 @@ events! {
     HandSwap {
         player: Player,
     }
+
+    /// A mob is about to appear without anybody making it. Before only. Not for spawn eggs, commands, breeding, raids, mobs
+    /// of structures, nor what a mob turns or splits into. Since 1.14.
+    MobSpawn {
+        /// Such as `minecraft:zombie`.
+        kind: String,
+        /// Where it will be.
+        position: Position,
+        cause: SpawnCause,
+    }
+
+    /// Something other than a player gets hurt: a mob, an armor stand, a boat or minecart, an item frame, a painting or an
+    /// end crystal. Before only. Denied, nothing happens to it. Not for `/kill` and the void. Since 1.14.
+    EntityDamage {
+        entity: Entity,
+        /// Half hearts, before armor and effects.
+        amount: f32,
+        /// Damage type such as `minecraft:arrow`.
+        cause: String,
+        /// Who is behind it, such as the archer rather than the arrow.
+        attacker: Option<Entity>,
+    }
+
+    /// An entity changes a block without placing, digging or blowing it up: an enderman takes one, a zombie breaks a door, a
+    /// sheep eats grass, a villager harvests, or somebody tramples farmland, a player among them. Before only. Since 1.14.
+    EntityChangeBlock {
+        /// Who shot, when a projectile does it. `None` when nobody did, such as with an arrow of a dispenser.
+        entity: Option<Entity>,
+        /// Not written for the first World.
+        #[serde(default, skip_serializing_if = "World::is_first")]
+        world: World,
+        dimension: Dimension,
+        pos: BlockPos,
+        /// What is there now.
+        block: Block,
+    }
 }
 
 impl Event {
@@ -532,7 +581,13 @@ impl Event {
             Event::PlayerInput(e) => e.player.id,
             Event::HandSwap(e) => e.player.id,
             Event::BlockFire(e) => e.player.as_ref()?.id,
-            Event::EntityDeath(_) | Event::Explosion(_) | Event::PistonMove(_) | Event::LiquidFlow(_) => return None,
+            Event::EntityChangeBlock(e) => e.entity.as_ref()?.player.as_ref()?.id,
+            Event::EntityDeath(_)
+            | Event::Explosion(_)
+            | Event::PistonMove(_)
+            | Event::LiquidFlow(_)
+            | Event::MobSpawn(_)
+            | Event::EntityDamage(_) => return None,
         })
     }
 }
@@ -544,7 +599,8 @@ impl EventKind {
         match self {
             BlockBreak | BlockPlace | BlockUse | ItemUse | ItemConsume | ItemShoot | ItemDrop | PlayerDamage | PlayerDeath | Chat | NpcClick
             | HologramClick | PlayerMove | PlayerTeleport => (true, true),
-            LeftClick | EntityUse | EntityAttack | PlayerCommand | Explosion | PistonMove | LiquidFlow | BlockFire | ImpossibleMove | HandSwap => (true, false),
+            LeftClick | EntityUse | EntityAttack | PlayerCommand | Explosion | PistonMove | LiquidFlow | BlockFire | ImpossibleMove | HandSwap | MobSpawn
+            | EntityDamage | EntityChangeBlock => (true, false),
             EntityDeath | PlayerRespawn | PlayerJoin | PlayerLeave | PlayerInput => (false, true),
         }
     }

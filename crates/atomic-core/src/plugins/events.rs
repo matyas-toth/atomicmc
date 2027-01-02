@@ -3,6 +3,8 @@
 
 use super::values;
 use crate::tenant::{TenantInner, TenantRuntime};
+use crate::vanilla::damage_data::{tag, DAMAGE_SEMANTICS};
+use crate::vanilla::living::damage_tags;
 use crate::worlds::config::Spot;
 use atomic_plugin_api::*;
 use atomic_protocol::items::ItemStack;
@@ -386,5 +388,36 @@ impl TenantRuntime {
         let [from, to] = [from, to].map(|[x, y, z]| Position { x, y, z, ..at });
         let vehicle = vehicle.and_then(|v| values::entity(g, v));
         self.may_happen(g, ImpossibleMove { player, vehicle, from, to, what, beyond, total }.into()).is_some()
+    }
+
+    /// Whether a mob may appear that nobody made.
+    pub(crate) fn may_spawn(&self, g: &mut TenantInner, kind: &str, dim: Dimension, at: [f64; 3], cause: SpawnCause) -> bool {
+        if !listens(g, EventKind::MobSpawn, Phase::Before) {
+            return true;
+        }
+        let position = values::api_position(dim, Spot::of(at, (0.0, 0.0)));
+        self.may_happen(g, MobSpawn { kind: format!("minecraft:{kind}"), position, cause }.into()).is_some()
+    }
+
+    /// Whether something other than a player may be hurt.
+    pub(crate) fn may_harm(&self, g: &mut TenantInner, eid: i32, amount: f32, dtype: i32, by: Option<i32>) -> bool {
+        if !listens(g, EventKind::EntityDamage, Phase::Before) || damage_tags(dtype) & tag::BYPASSES_INVULNERABILITY != 0 {
+            return true;
+        }
+        let Some(entity) = values::entity(g, eid) else { return true };
+        let attacker = by.and_then(|a| values::entity(g, a));
+        let cause = format!("minecraft:{}", DAMAGE_SEMANTICS.get(dtype as usize).map_or("generic", |d| d.0));
+        self.may_happen(g, EntityDamage { entity, amount, cause, attacker }.into()).is_some()
+    }
+
+    /// Whether an entity may change a block in a way of its own.
+    pub(crate) fn may_alter(&self, g: &mut TenantInner, eid: i32, dim: Dimension, pos: BlockPos) -> bool {
+        if !listens(g, EventKind::EntityChangeBlock, Phase::Before) {
+            return true;
+        }
+        let entity = values::entity(g, eid);
+        let block = values::block(g.world_for_mut(dim).get_block(pos));
+        let (world, dimension) = (values::api_world(dim), values::api_dimension(dim));
+        self.may_happen(g, EntityChangeBlock { entity, world, dimension, pos: values::api_pos(pos), block }.into()).is_some()
     }
 }

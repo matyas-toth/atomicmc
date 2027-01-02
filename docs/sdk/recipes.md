@@ -55,8 +55,7 @@ app.command("spawn").run_async(|cx, ()| async move {
             return atomic_sdk::fail("You moved");
         }
     }
-    let at = server::spawn_point()?;
-    cx.player.teleport(Position::new(Dimension::Overworld, at.x as f64 + 0.5, at.y as f64, at.z as f64 + 0.5))
+    cx.player.teleport(server::spawn_place()?)
 });
 ```
 

@@ -25,6 +25,12 @@ pub enum Request {
     Usage,
     /// Where players appear for the first time, in the overworld → [`BlockPos`]
     Spawn,
+    /// Where those come in who join this Instance for the first time: the place of `/setspawn`, otherwise the spawn of the
+    /// first World → [`Position`]. Since 1.14.
+    SpawnPlace,
+    /// Where somebody can stand who goes to this place: there, on the ground below it, or nearby → [`Position`] or null.
+    /// Since 1.14.
+    Landing { to: Position },
 
     /// Everybody in this Instance → list of [`Player`](crate::Player).
     Players,

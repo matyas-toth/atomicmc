@@ -576,6 +576,11 @@ impl Cx<'_> {
         self.g.to_watchers(self.id, p);
     }
 
+    /// Whether plugins let it change a block.
+    pub fn may_alter(&mut self, p: BlockPos) -> bool {
+        self.rt.may_alter(self.g, self.id, self.dim, p)
+    }
+
     pub fn set_block(&mut self, p: BlockPos, st: u16, flags: u32) -> bool {
         self.rt.set_state(self.g, self.dim, self.interner, p, st, flags)
     }

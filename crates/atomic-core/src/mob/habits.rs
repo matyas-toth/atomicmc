@@ -367,7 +367,7 @@ impl Errand {
         }
         let p = rel(self.at, Dir::Up);
         let st = c.state(p);
-        if self.waited == 2 && named(st, "carrots") {
+        if self.waited == 2 && named(st, "carrots") && c.may_alter(p) {
             let age: i32 = get_property(st, "age").and_then(|a| a.parse().ok()).unwrap_or(0);
             if age == 0 {
                 c.set_block(p, blocks::AIR, 2);
@@ -470,7 +470,7 @@ impl Errand {
                 );
             }
         }
-        if self.waited > 60 {
+        if self.waited > 60 && c.may_alter(p) {
             c.set_block(p, blocks::AIR, 3);
             for _ in 0..20 {
                 let r = c.rng();
@@ -764,7 +764,7 @@ pub fn can_use(c: &mut Cx, h: &mut Habit) -> bool {
             }
             let Some(p) = door_ahead(c) else { return false };
             *at = p;
-            !breaks || get_property(c.state(p), "open") != Some("true")
+            !breaks || get_property(c.state(p), "open") != Some("true") && c.may_alter(p)
         }
         Habit::Johnny { found } => {
             if super::hurt::note(c.m(), "Johnny") == 0.0 {
@@ -1207,7 +1207,7 @@ pub fn run(c: &mut Cx, h: &mut Habit) {
                 progress(c, p, i as u8);
                 *last = i;
             }
-            if *time == long {
+            if *time == long && c.may_alter(p) {
                 let st = c.state(p);
                 c.set_block(p, blocks::AIR, 3);
                 c.g.level_event(c.dim, 1021, p, 0, false, c.rt.compression());

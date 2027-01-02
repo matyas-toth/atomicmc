@@ -242,7 +242,7 @@ impl TenantRuntime {
                 let interner = self.interner.clone();
                 self.set_state(g, b.dim, &interner, pos, eng::setb(st, "lit", true), 3);
             }
-            "turtle_egg" if !b.careful => self.egg_breaks(g, &b, pos, st, 100),
+            "turtle_egg" if !b.careful => self.egg_breaks(g, id, &b, pos, st, 100),
             _ => {}
         }
     }
@@ -254,22 +254,22 @@ impl TenantRuntime {
             C::FarmBlock => {
                 let hard = (g.world_for_mut(b.dim).rand_f32() as f64) < distance - 0.5;
                 let may = b.player || g.rules(b.dim).get_bool(rule::MOB_GRIEFING);
-                if hard && b.living && may && b.w * b.w * b.h > 0.512f32 as f64 {
+                if hard && b.living && may && b.w * b.w * b.h > 0.512f32 as f64 && self.may_alter(g, id, b.dim, pos) {
                     let interner = self.interner.clone();
                     self.world_act(g, b.dim, &interner, |w, cx| behavior::turn_to_dirt(w, cx, pos));
                 }
             }
             C::TurtleEggBlock if !matches!(b.kind, "zombie" | "husk" | "drowned" | "zombie_villager" | "zombified_piglin") => {
-                self.egg_breaks(g, &b, pos, st, 3);
+                self.egg_breaks(g, id, &b, pos, st, 3);
             }
             _ => {}
         }
     }
 
     /// `TurtleEggBlock.destroyEgg`
-    fn egg_breaks(&self, g: &mut TenantInner, b: &Body, pos: BlockPos, st: u16, chance: u32) {
+    fn egg_breaks(&self, g: &mut TenantInner, id: i32, b: &Body, pos: BlockPos, st: u16, chance: u32) {
         let may = b.living && !matches!(b.kind, "turtle" | "bat") && (b.player || g.rules(b.dim).get_bool(rule::MOB_GRIEFING));
-        if !may || g.world_for_mut(b.dim).rand_int(chance) != 0 {
+        if !may || g.world_for_mut(b.dim).rand_int(chance) != 0 || !self.may_alter(g, id, b.dim, pos) {
             return;
         }
         let pitch = 0.9 + g.world_for_mut(b.dim).rand_f32() * 0.2;
@@ -311,7 +311,7 @@ impl TenantRuntime {
                 }
             }
             C::WaterlilyBlock => {
-                if b.kind.ends_with("_boat") || b.kind.ends_with("_raft") {
+                if (b.kind.ends_with("_boat") || b.kind.ends_with("_raft")) && self.may_alter(g, id, dim, pos) {
                     self.destroy_block(g, dim, pos, true, &interner);
                 }
             }
@@ -321,7 +321,7 @@ impl TenantRuntime {
                 }
             }
             C::LayeredCauldronBlock => {
-                if b.burning && griefs && g.may_interact(id, dim, pos) && liquid_in_cauldron(pos, st).intersects(&bb) {
+                if b.burning && griefs && g.may_interact(id, dim, pos) && liquid_in_cauldron(pos, st).intersects(&bb) && self.may_alter(g, id, dim, pos) {
                     let wet = if atomic_data::block_def_for_state(st).name == "powder_snow_cauldron" {
                         let level = prop(st, "level").unwrap_or("1");
                         eng::set(atomic_data::default_state_by_name("water_cauldron").unwrap_or(st), "level", level)
@@ -333,7 +333,7 @@ impl TenantRuntime {
                 }
             }
             C::PowderSnowBlock => {
-                if b.burning && griefs && g.may_interact(id, dim, pos) {
+                if b.burning && griefs && g.may_interact(id, dim, pos) && self.may_alter(g, id, dim, pos) {
                     self.destroy_block(g, dim, pos, false, &interner);
                 }
             }
@@ -351,7 +351,7 @@ impl TenantRuntime {
                 }
                 _ => {
                     // CropBlock and PitcherCropBlock
-                    if b.kind == "ravager" && g.rules(dim).get_bool(rule::MOB_GRIEFING) {
+                    if b.kind == "ravager" && g.rules(dim).get_bool(rule::MOB_GRIEFING) && self.may_alter(g, id, dim, pos) {
                         self.destroy_block(g, dim, pos, true, &interner);
                     }
                 }

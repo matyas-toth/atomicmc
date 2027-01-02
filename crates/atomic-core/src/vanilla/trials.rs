@@ -452,7 +452,7 @@ impl TenantRuntime {
         let none = Compound::new();
         let rules = d.get("custom_spawn_rules").and_then(Tag::as_compound).unwrap_or(&none);
         let sees = g.world_for(dim).is_some_and(|w| visual_hit(w, at, mid(pos)).is_none_or(|h| h == pos));
-        if !sees || !self.spawner_position(g, dim, &kind, at, Some(rules)) {
+        if !sees || !self.spawner_position(g, dim, &kind, at, Some(rules)) || !self.may_spawn(g, &kind, dim, at, atomic_plugin_api::SpawnCause::Spawner) {
             return;
         }
         let before = g.mobs.len();

@@ -33,9 +33,9 @@ atomic-server plugin new my-plugin
 | [The interface](abi.md) | How plugins and the server talk, for SDKs in other languages. |
 | [Design notes](design.md) | Why it is the way it is, with measurements. |
 
-The [reference plugins](../../plugins) are complete examples: a wallet, a shop, spawn protection, a lobby compass, a scoreboard, a profiler, a TPS bar, a world editor, an anti-cheat and a pregenerator of worlds. The [example Network](../example-network.md) runs all but the last five. [The Bridge](../thebridge.md) is a whole minigame in one plugin: a queue, an arena for each match, levels and leaderboards.
+The [reference plugins](../../plugins) are complete examples: a wallet, a shop, spawn protection, a lobby compass, a scoreboard, a profiler, a TPS bar, a world editor, an anti-cheat, a pregenerator of worlds and protected regions. The [example Network](../example-network.md) runs all but the last six. [The Bridge](../thebridge.md) is a whole minigame in one plugin: a queue, an arena for each match, levels and leaderboards.
 
-This is SDK version **1.13**, which is experimental.
+This is SDK version **1.14**, which is experimental.
 
 ## For coding agents
 

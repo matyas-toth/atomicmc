@@ -99,6 +99,11 @@ impl TenantRuntime {
 /// A place without the fall below it or the blocks in it: straight down to the ground or water, or up to where there is
 /// room. If that would hurt or there is nothing below, somewhere safe nearby. The place itself if there is no such thing.
 pub fn on_ground(w: &TenantWorld, at: Spot) -> Spot {
+    landing(w, at).unwrap_or(at)
+}
+
+/// The same, or nothing if there is no such place.
+pub fn landing(w: &TenantWorld, at: Spot) -> Option<Spot> {
     let (min, max) = (f64::from(w.dimension.min_y()), f64::from(w.dimension.max_y()) + 1.0);
     let block = |y: f64| Spot { y, ..at }.block();
     let blocked = |y: f64| !block_collisions(w, &Aabb::of_entity(at.x, y, at.z, 0.6, 1.8)).is_empty();
@@ -112,9 +117,9 @@ pub fn on_ground(w: &TenantWorld, at: Spot) -> Spot {
     }
     let harms = |y: f64| dangerous(w.get_block(block(y)));
     if y > min && !harms(y) && !harms(y - 1.0) {
-        return Spot { y, ..at };
+        return Some(Spot { y, ..at });
     }
-    safe_place(w, at.block(), 8).map_or(at, |p| Spot { yaw: at.yaw, pitch: at.pitch, ..Spot::on(p) })
+    safe_place(w, at.block(), 8).map(|p| Spot { yaw: at.yaw, pitch: at.pitch, ..Spot::on(p) })
 }
 
 /// Somewhere to stand near a block: solid ground below that does no harm, and room for two blocks above it. The highest

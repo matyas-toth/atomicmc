@@ -7,6 +7,7 @@ use crate::mob_ai::{MobExtra, WorldMob};
 use crate::tenant::{TenantInner, TenantRuntime};
 use crate::vanilla::gamerules::rule;
 use atomic_data::{state_bits, MobCategory};
+use atomic_plugin_api::SpawnCause;
 use atomic_protocol::packets::*;
 use atomic_protocol::types::BlockPos;
 use atomic_world::source::Live;
@@ -715,6 +716,9 @@ impl TenantRuntime {
                 if !free_of_liquid(w, &m) || !likes(w, &m, light) || !unobstructed(g, &m) {
                     continue;
                 }
+                if !self.may_spawn(g, name(e.kind), dim, at, SpawnCause::Natural) {
+                    continue;
+                }
                 let b = g.birth_at(dim, at, Reason::Natural);
                 let jockey = birth::be_born(&mut m, &b, &mut born, r);
                 let kind = name(e.kind);
@@ -765,7 +769,9 @@ impl TenantRuntime {
             return;
         }
         for m in out {
-            self.add_mob(g, m);
+            if self.may_spawn(g, m.def().name, dim, [m.x, m.y, m.z], SpawnCause::Terrain) {
+                self.add_mob(g, m);
+            }
         }
         // `StructureTemplate.addEntitiesToWorld` and what pieces of structures add themselves
         for e in base.entities.iter() {

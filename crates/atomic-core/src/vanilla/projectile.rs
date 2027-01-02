@@ -840,14 +840,14 @@ impl TenantRuntime {
                     }
                 });
             }
-            C::TntBlock if fire && may => {
+            C::TntBlock if fire && may && self.may_alter(g, owner, dim, pos) => {
                 self.prime_tnt(g, dim, pos);
                 self.set_state(g, dim, interner, pos, blocks::AIR, 3);
             }
-            C::CampfireBlock if fire && may && prop("lit") == Some("false") && prop("waterlogged") == Some("false") => {
+            C::CampfireBlock if fire && may && prop("lit") == Some("false") && prop("waterlogged") == Some("false") && self.may_alter(g, owner, dim, pos) => {
                 self.set_state(g, dim, interner, pos, with("lit", "true"), 11);
             }
-            C::CandleBlock | C::CandleCakeBlock if fire && prop("lit") == Some("false") && prop("waterlogged") != Some("true") => {
+            C::CandleBlock | C::CandleCakeBlock if fire && prop("lit") == Some("false") && prop("waterlogged") != Some("true") && self.may_alter(g, owner, dim, pos) => {
                 self.set_state(g, dim, interner, pos, with("lit", "true"), 11);
             }
             C::BellBlock => {
@@ -860,11 +860,11 @@ impl TenantRuntime {
                 self.world_act(g, dim, interner, |w, cx| behavior::dripleaf_tilt(w, cx, pos, st, "full"));
             }
             C::ChorusFlowerBlock | C::DecoratedPotBlock => {
-                if may && g.rules(dim).get_bool(super::gamerules::rule::PROJECTILES_CAN_BREAK_BLOCKS) {
+                if may && g.rules(dim).get_bool(super::gamerules::rule::PROJECTILES_CAN_BREAK_BLOCKS) && self.may_alter(g, owner, dim, pos) {
                     self.world_act(g, dim, interner, |w, cx| eng::destroy_block(w, cx, pos, true, UPDATE_LIMIT));
                 }
             }
-            C::PointedDripstoneBlock if may && matches!(kind, ProjectileKind::Trident { .. }) => {
+            C::PointedDripstoneBlock if may && matches!(kind, ProjectileKind::Trident { .. }) && self.may_alter(g, owner, dim, pos) => {
                 self.world_act(g, dim, interner, |w, cx| eng::destroy_block(w, cx, pos, true, UPDATE_LIMIT));
             }
             C::AmethystBlock | C::AmethystClusterBlock | C::BuddingAmethystBlock => {
@@ -1192,7 +1192,7 @@ impl TenantRuntime {
                     self.explode_minecart(g, v, speed, from.by, &interner);
                     return true;
                 }
-                self.hurt_vehicle(g, v, amount, tags, from.by, &interner)
+                self.hurt_vehicle(g, v, amount, damage_id(dtype), from.by, &interner)
             }
             HitTarget::Mob(eid) | HitTarget::Part(eid, _) => {
                 let Some(i) = g.mobs.iter().position(|m| m.entity_id == eid) else { return false };
@@ -1207,7 +1207,7 @@ impl TenantRuntime {
             }
             HitTarget::Thing(c) => {
                 let interner = self.interner.clone();
-                self.hurt_thing(g, c, damage_tags(damage_id(dtype)), from.by, &interner)
+                self.hurt_thing(g, c, amount, damage_id(dtype), from.by, &interner)
             }
             HitTarget::Shot(o) => {
                 let bullet =

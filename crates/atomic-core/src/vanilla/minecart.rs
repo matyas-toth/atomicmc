@@ -9,7 +9,7 @@ use atomic_world::section::SectionInterner;
 
 use rustc_hash::FxHashMap;
 
-use super::living::{damage_id, damage_tags, player_fall_damage};
+use super::living::{damage_id, player_fall_damage};
 use super::nbt::Tag;
 use super::riding::body;
 use super::vehicle::{Around, VehicleStep};
@@ -321,7 +321,7 @@ impl TenantRuntime {
             if g.vehicle(id).is_none() {
                 break;
             }
-            hiss |= self.hurt_vehicle(g, id, *amount, damage_tags(damage_id(kind)), None, interner) && *kind == "lava";
+            hiss |= self.hurt_vehicle(g, id, *amount, damage_id(kind), None, interner) && *kind == "lava";
         }
         if let (true, Some((dim, at))) = (hiss, place) {
             let pitch = 2.0 + g.world_for_mut(dim).rand_f32() * 0.4;

@@ -363,7 +363,7 @@ impl TenantRuntime {
             };
             let carts: Vec<i32> = g.vehicles.iter().filter(|v| hit(v)).map(|v| v.entity_id).collect();
             for v in carts {
-                self.hurt_vehicle(g, v, 5.0, super::living::damage_tags(super::living::damage_id("lightning_bolt")), None, interner);
+                self.hurt_vehicle(g, v, 5.0, super::living::damage_id("lightning_bolt"), None, interner);
             }
             if by >= 0 {
                 self.criterion(g, by, "channeled_lightning", &|g, v, p| {

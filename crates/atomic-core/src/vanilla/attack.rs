@@ -355,7 +355,7 @@ impl TenantRuntime {
     pub(crate) fn hurt_object(&self, g: &mut TenantInner, id: i32, amount: f32, dtype: i32, by: Option<i32>, interner: &SectionInterner) -> bool {
         let tags = damage_tags(dtype);
         if g.vehicles.iter().any(|v| v.entity_id == id) {
-            return self.hurt_vehicle(g, id, amount, tags, by, interner);
+            return self.hurt_vehicle(g, id, amount, dtype, by, interner);
         }
         let creative = by.and_then(|b| g.players.get(&b)).is_some_and(|p| p.gamemode == 1);
         let may = creative || tags & tag::BYPASSES_INVULNERABILITY != 0;
@@ -389,7 +389,7 @@ impl TenantRuntime {
             self.pop_bullet(g, id);
             return true;
         }
-        self.hurt_thing(g, id, tags, by, interner)
+        self.hurt_thing(g, id, amount, dtype, by, interner)
     }
 
     /// `hurtOrSimulate`: damage without looking after the dead yet. Players remember the push.
@@ -403,9 +403,9 @@ impl TenantRuntime {
             return r.hurt || r.died;
         }
         if g.vehicles.iter().any(|v| v.entity_id == h.id) {
-            return self.hurt_vehicle(g, h.id, amount, damage_tags(kind), Some(eid), interner);
+            return self.hurt_vehicle(g, h.id, amount, kind, Some(eid), interner);
         }
-        self.hurt_thing(g, h.id, damage_tags(kind), Some(eid), interner)
+        self.hurt_thing(g, h.id, amount, kind, Some(eid), interner)
     }
 
     /// `LivingEntity.knockback` with the resistance of the one it hits.
@@ -503,13 +503,14 @@ impl TenantRuntime {
     // -----------------------------------------------------------------------------------------
 
     /// `VehicleEntity.hurtServer`
-    pub(crate) fn hurt_vehicle(&self, g: &mut TenantInner, id: i32, amount: f32, tags: u64, by: Option<i32>, interner: &SectionInterner) -> bool {
+    pub(crate) fn hurt_vehicle(&self, g: &mut TenantInner, id: i32, amount: f32, dtype: i32, by: Option<i32>, interner: &SectionInterner) -> bool {
+        let tags = damage_tags(dtype);
         if g.harmless_to_things(tags, by) {
             return false;
         }
         let creative = by.and_then(|b| g.players.get(&b)).is_some_and(|p| p.gamemode == 1);
         let safe = g.extras.get(&id).is_some_and(|n| super::entity_state::flag(n, "Invulnerable"));
-        if safe && !creative && tags & tag::BYPASSES_INVULNERABILITY == 0 {
+        if safe && !creative && tags & tag::BYPASSES_INVULNERABILITY == 0 || !self.may_harm(g, id, amount, dtype, by) {
             return false;
         }
         g.entity_event(atomic_world::sculk::Event::EntityDamage, id, by.unwrap_or(-1));
@@ -583,7 +584,7 @@ impl TenantRuntime {
         let Some(e) = g.generic_entities.iter_mut().find(|e| e.entity_id == id) else { return false };
         match e.kind() {
             "item_frame" | "glow_item_frame" | "painting" | "leash_knot" => {
-                self.hurt_thing(g, id, damage_tags(damage_id("player_attack")), Some(eid), interner);
+                self.hurt_thing(g, id, 1.0, damage_id("player_attack"), Some(eid), interner);
                 true
             }
             "interaction" => {
@@ -610,7 +611,8 @@ impl TenantRuntime {
     }
 
     /// Damage to frames, paintings, knots and crystals.
-    pub(crate) fn hurt_thing(&self, g: &mut TenantInner, id: i32, tags: u64, by: Option<i32>, interner: &SectionInterner) -> bool {
+    pub(crate) fn hurt_thing(&self, g: &mut TenantInner, id: i32, amount: f32, dtype: i32, by: Option<i32>, interner: &SectionInterner) -> bool {
+        let tags = damage_tags(dtype);
         if g.harmless_to_things(tags, by) {
             return false;
         }
@@ -622,10 +624,10 @@ impl TenantRuntime {
         match kind {
             "end_crystal" => {
                 // Crystals do not burn
-                if safe || tags & tag::IS_FIRE != 0 || by.is_some_and(|b| g.mobs.iter().any(|m| m.entity_id == b && m.def().name == "ender_dragon")) {
+                let (dim, at) = (e.dimension, (e.x, e.y, e.z));
+                if safe || tags & tag::IS_FIRE != 0 || by.is_some_and(|b| g.mobs.iter().any(|m| m.entity_id == b && m.def().name == "ender_dragon")) || !self.may_harm(g, id, amount, dtype, by) {
                     return false;
                 }
-                let (dim, at) = (e.dimension, (e.x, e.y, e.z));
                 g.generic_entities.retain(|e| e.entity_id != id);
                 if tags & tag::IS_EXPLOSION == 0 {
                     let mut b = super::blast::Blast::new(6.0, super::blast::Interaction::Block).by(by);
@@ -641,10 +643,11 @@ impl TenantRuntime {
                 }
                 let frame = kind.ends_with("item_frame");
                 let fixed = frame && e.value("Fixed") != 0.0;
-                if fixed && !(creative || tags & tag::BYPASSES_INVULNERABILITY != 0) {
+                let holds = e.nbt.as_ref().is_some_and(|n| n.get("Item").is_some());
+                if fixed && !(creative || tags & tag::BYPASSES_INVULNERABILITY != 0) || !self.may_harm(g, id, amount, dtype, by) {
                     return false;
                 }
-                if frame && !fixed && tags & tag::IS_EXPLOSION == 0 && e.nbt.as_ref().is_some_and(|n| n.get("Item").is_some()) {
+                if frame && !fixed && tags & tag::IS_EXPLOSION == 0 && holds {
                     self.drop_framed(g, id, by, false);
                     return true;
                 }
