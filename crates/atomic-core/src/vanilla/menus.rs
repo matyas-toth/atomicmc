@@ -1245,6 +1245,15 @@ impl TenantRuntime {
         }
     }
 
+    /// Tell a player now, and not at the end of the tick, what changed in the inventory.
+    pub(super) fn show_own_slots(&self, g: &mut TenantInner, eid: i32) {
+        let Some(mut own) = g.players.get_mut(&eid).map(|p| std::mem::replace(&mut p.own, Box::new(Menu::inventory()))) else { return };
+        self.broadcast_menu(g, eid, &mut own, false);
+        if let Some(p) = g.players.get_mut(&eid) {
+            p.own = own;
+        }
+    }
+
     /// `stillValid`
     fn menu_valid(&self, g: &TenantInner, eid: i32, m: &Menu) -> bool {
         let p = &g.players[&eid];
