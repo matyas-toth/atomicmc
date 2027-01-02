@@ -197,6 +197,8 @@ fn others_are_asked_first() {
     bob.expect("tpa › Alice wants to come to you  Accept  Deny");
     alice.command("tpa Bob");
     alice.expect("asked Bob already");
+    alice.command("tpahere Bob");
+    alice.expect("asked Bob already");
     bob.command("tpdeny");
     alice.expect("Bob has denied");
     bob.command("tpaccept Alice");
@@ -300,6 +302,26 @@ fn everything_reaches_other_instances() {
     server.settle();
     assert_eq!(alice.instance(), HERE);
     stands_at(&server, &alice, 20.5, -63.0, 0.5);
+    alice.command("back");
+    server.settle();
+    assert_eq!(alice.instance(), LOBBY, "putting her right is no teleport of its own");
+    // Without any place, she comes in at the spawn, and back leads to the lobby all the same.
+    assert!(server.run(HERE, "fill 10 -64 -10 30 -49 10 air"));
+    alice.command("home");
+    server.settle();
+    server.tick(2);
+    alice.expect("home › There is no safe place to stand there");
+    assert_eq!(alice.instance(), HERE);
+    alice.command("back");
+    server.settle();
+    assert_eq!(alice.instance(), LOBBY);
+    // The next teleport counts again.
+    alice.command("instance survival");
+    server.settle();
+    tp(&server, "Alice", "50.5 -60 0.5");
+    tp(&server, "Alice", "70.5 -60 0.5");
+    alice.command("back");
+    stands_at(&server, &alice, 50.5, -60.0, 0.5);
 }
 
 #[test]

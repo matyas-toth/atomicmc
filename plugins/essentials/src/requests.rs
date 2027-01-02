@@ -74,7 +74,8 @@ fn ask(from: &Player, to: &Player, here: bool, seconds: u64) -> Result<()> {
     if to.id == from.id {
         return atomic_sdk::fail("That is you");
     }
-    if open(to)?.iter().any(|r| r.from.id == from.id && r.here == here) {
+    // Of either kind, so that what they accept is what they read.
+    if open(to)?.iter().any(|r| r.from.id == from.id) {
         return atomic_sdk::fail(format!("You have asked {} already", to.name));
     }
     let now = server::now_ms();

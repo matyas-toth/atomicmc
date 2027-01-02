@@ -5,7 +5,7 @@ use crate::Config;
 use crate::look::{Told, above_hotbar, said, wrong};
 use atomic_sdk::prelude::*;
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 /// Without countdown and cooldown.
@@ -38,6 +38,8 @@ struct Inner {
     /// Who is waiting for the countdown, with the number of it. Whoever gets hurt is taken out.
     waiting: RefCell<HashMap<PlayerId, u64>>,
     number: Cell<u64>,
+    /// Who is put right after they came from another Instance. That is part of the same way, so `/back` skips it.
+    mending: RefCell<HashSet<PlayerId>>,
 }
 
 fn back(player: PlayerId) -> String {
@@ -67,6 +69,7 @@ impl Travel {
             back: config.back,
             waiting: RefCell::default(),
             number: Cell::new(0),
+            mending: RefCell::default(),
         }));
         app.permission(INSTANT, "Teleport without countdown and cooldown", Access::Granted);
 
@@ -82,11 +85,15 @@ impl Travel {
             let travel = travel.clone();
             move |e| {
                 travel.0.waiting.borrow_mut().remove(&e.player.id);
+                travel.0.mending.borrow_mut().remove(&e.player.id);
             }
         });
-        app.after::<PlayerJoin>(|e| {
-            if let Err(why) = arrive(&e.player) {
-                warn!("{} may not stand safely: {why}", e.player.name);
+        app.after::<PlayerJoin>({
+            let travel = travel.clone();
+            move |e| {
+                if let Err(why) = travel.arrive(&e.player) {
+                    warn!("{} may not stand safely: {why}", e.player.name);
+                }
             }
         });
         if config.back {
@@ -101,6 +108,9 @@ impl Travel {
         app.after::<PlayerTeleport>({
             let travel = self.clone();
             move |e| {
+                if travel.0.mending.borrow_mut().remove(&e.player.id) {
+                    return;
+                }
                 if matches!(e.cause, TeleportCause::Command | TeleportCause::Plugin | TeleportCause::Action) {
                     travel.remember(&e.player, e.from);
                 }
@@ -248,6 +258,35 @@ impl Travel {
         player.action_bar("");
         Ok(())
     }
+
+    /// Only this copy can look at the blocks here, so whoever comes from another Instance is put right afterwards.
+    fn arrive(&self, player: &Player) -> Result<()> {
+        let Some((command, done)) = memory::get::<(String, Text)>(&arriving(player.id))? else { return Ok(()) };
+        memory::remove(&arriving(player.id))?;
+        let at = player.info()?.position;
+        match server::landing(at)? {
+            Some(better) => {
+                if better.distance(&at) > 0.01 {
+                    self.mend(player, better)?;
+                }
+                player.tell(done);
+                Ok(())
+            }
+            None => {
+                player.tell(wrong(&command, NOWHERE));
+                self.mend(player, server::spawn_place()?)
+            }
+        }
+    }
+
+    fn mend(&self, player: &Player, to: Position) -> Result<()> {
+        self.0.mending.borrow_mut().insert(player.id);
+        let done = player.teleport(to);
+        if done.is_err() {
+            self.0.mending.borrow_mut().remove(&player.id);
+        }
+        done
+    }
 }
 
 /// Teleport within this Instance, to where somebody can stand.
@@ -255,25 +294,5 @@ fn step(player: &Player, to: Position) -> Result<()> {
     match server::landing(to)? {
         Some(at) => player.teleport(at),
         None => atomic_sdk::fail(NOWHERE),
-    }
-}
-
-/// Only this copy can look at the blocks here, so whoever comes from another Instance is put right afterwards.
-fn arrive(player: &Player) -> Result<()> {
-    let Some((command, done)) = memory::get::<(String, Text)>(&arriving(player.id))? else { return Ok(()) };
-    memory::remove(&arriving(player.id))?;
-    let at = player.info()?.position;
-    match server::landing(at)? {
-        Some(better) => {
-            if better.distance(&at) > 0.01 {
-                player.teleport(better)?;
-            }
-            player.tell(done);
-            Ok(())
-        }
-        None => {
-            player.tell(wrong(&command, NOWHERE));
-            player.teleport(server::spawn_place()?)
-        }
     }
 }
