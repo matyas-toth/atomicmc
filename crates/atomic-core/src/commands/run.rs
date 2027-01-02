@@ -278,6 +278,12 @@ impl TenantRuntime {
         match parsed {
             (Some(Owner::Plugin(plugin, handler)), values) => self.plugin_command(g, eid, plugin, handler, api_values(values)),
             (Some(Owner::Server(Do::Switch)), values) => self.switch_command(g, eid, &values, &path),
+            (Some(Owner::Server(Do::Skin)), values) => {
+                let say = self.say_later(here.p, &path);
+                let typed = values.into_iter().flatten().next();
+                let said = self.skin_command(g, eid, typed.as_ref().map_or("", Value::text), say);
+                self.give_answer(g, eid, &path, said);
+            }
             (Some(Owner::Server(what @ (Do::World(_) | Do::Scene(_)))), values) => {
                 let say = self.say_later(here.p, &path);
                 let said = match what {

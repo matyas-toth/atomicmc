@@ -98,9 +98,11 @@ class ServerTest(unittest.TestCase):
     def start(self, *args, bind=HOST):
         log = self.root / "test-console.log"
         with log.open("w", encoding="utf-8") as output:
+            # Nobody asks Mojang for the skins of test clients.
+            env = {"ATOMICMC_PROFILES_URL": "http://127.0.0.1:1", **os.environ}
             self.server = subprocess.Popen(
                 self.cmd("--bind", f"{bind}:{PORT}", "--metrics-bind", f"{HOST}:{METRICS}", "--no-mobs", *args),
-                stdin=subprocess.PIPE, stdout=output, stderr=subprocess.STDOUT, text=True,
+                stdin=subprocess.PIPE, stdout=output, stderr=subprocess.STDOUT, text=True, env=env,
             )
         deadline = time.monotonic() + 15
         while time.monotonic() < deadline and self.server.poll() is None:

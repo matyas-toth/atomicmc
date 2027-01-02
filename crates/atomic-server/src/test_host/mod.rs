@@ -223,8 +223,12 @@ impl Server {
         // Clients of tests connect without a proxy.
         loaded.velocity = None;
         let online_mode = loaded.online_mode;
-        // Tests decide when there is a tick, and nobody could join in between.
-        let adjust = crate::layout::Adjust { server: Box::new(|loaded| loaded.joins.max_per_tick = 0), ..crate::layout::Adjust::nothing() };
+        // Tests decide when there is a tick, and nobody could join in between. They do not ask Mojang for anything.
+        let server = |loaded: &mut crate::layout::Loaded| {
+            loaded.joins.max_per_tick = 0;
+            loaded.skins.on_join = false;
+        };
+        let adjust = crate::layout::Adjust { server: Box::new(server), ..crate::layout::Adjust::nothing() };
         adjust.apply(&mut loaded);
         let layout = loaded.open(&root, adjust).map_err(text)?;
         layout.plugins.start_trace();

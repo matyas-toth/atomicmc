@@ -38,9 +38,11 @@ It has a name for commands (`guide`, made from what you typed, `/npc id <name>` 
 
 Minecraft only shows skins that Mojang has signed. For names, the server asks Mojang. For images, it sends the address to [mineskin.org](https://mineskin.org), which puts the image on an account of its own for that. So the address has to be one that others can open, and mineskin.org gets to know it.
 
+With [`/skin`](skins.md), players change their own in the same way.
+
 Every skin is asked for once and kept in `state/skins`. After that, NPCs need no internet.
 
-If you make many skins, a key from mineskin.org makes it faster: set the environment variable `ATOMICMC_MINESKIN_KEY`. `ATOMICMC_MINESKIN_URL` is for those who run such a service themselves.
+If you make many skins, a key from mineskin.org makes it faster: set the environment variable `ATOMICMC_MINESKIN_KEY`. `ATOMICMC_MINESKIN_URL` is for those who run such a service themselves. It has to know version 2 of the interface, `/v2/generate`.
 
 ## What a click does
 
