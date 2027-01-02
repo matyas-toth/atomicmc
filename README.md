@@ -16,12 +16,12 @@ AtomicMC is in active development. You can try it with a vanilla Java client tod
 
 | Snapshot | Result |
 | --- | ---: |
-| Paper 1.21.8 behavioral checks | **14,153 / 14,181 (99.80%)** |
-| Scenarios passing every check | **1,218 / 1,236** |
+| Paper 1.21.8 behavioral checks | **14,188 / 14,194 (99.96%)** |
+| Scenarios passing every check | **1,233 / 1,238** |
 | Registry checks | **4,291 / 4,291** |
-| Paper self-test against the same goldens | **14,150 / 14,181 (99.78%)** |
+| Paper self-test against the same goldens | **14,167 / 14,194 (99.81%)** |
 
-These numbers come from the suite at [checkpoint `c4fa9e2`](https://github.com/matyas-toth/atomicmc/commit/c4fa9e2), without `bundles_wills`, which has no golden. The suite samples gameplay and protocol behavior. The Paper self-test reproduced 12 of AtomicMC’s 28 check mismatches. Another 10 mismatches are in scenarios that passed when run again alone. One of them is the boss bar of the End fight. The client movement scenarios pass in this run, but a fresh playthrough still needs verification. World generation still has small differences. See the [parity harness](parity-tests/README.md) to reproduce the run.
+These numbers come from the suite at [checkpoint `e5cf7cd`](https://github.com/matyas-toth/atomicmc/commit/e5cf7cd), without `bundles_wills`, which has no golden. The suite samples gameplay and protocol behavior. Four of AtomicMC’s 6 check mismatches are known differences. The other two are in scenarios that passed in most repeats: `flying_wills` depends on chance, and `rules_wither` can fail because a charging wither moves toward a target, which it does not do on Paper. Of the 27 mismatches of the Paper self-test, 21 come from one End fight that did not start, and that passed in both repeats on a fresh world. The client movement scenarios pass in this run, but a fresh playthrough still needs verification. World generation still has small differences. See the [parity harness](parity-tests/README.md) to reproduce the run.
 
 ## Features
 

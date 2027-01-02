@@ -88,7 +88,7 @@ Every optimization was driven by real profiling measurements on our test host (*
 This is what AtomicMC does today, and where it still falls short. The [roadmap](ROADMAP.md) tracks the open work.
 
 - **What works today**:
-  - **Compared with PaperMC 1.21.8**: The [parity suite](parity-tests/README.md) passed **14,153 of 14,181 checks (99.80%)** in the [report of January 2, 2027](parity/REPORT.md). Paper itself passed 99.78% against the same goldens.
+  - **Compared with PaperMC 1.21.8**: The [parity suite](parity-tests/README.md) passed **14,188 of 14,194 checks (99.96%)** in the [report of January 2, 2027](parity/REPORT.md). Paper itself passed 99.81% against the same goldens.
   - **Data-Driven `atomic-data` Registries (`0 B/tenant` RAM)**: Offline-compiled MC 1.21.8 registries covering **1,105 blocks / 27,946 states**, **1,416 items**, **151 entity types**, **1,345 numeric recipes** (673 shaped, 295 shapeless, 114 cooking, 254 stonecutting, 9 smithing), **412 `[u64; WORDS]` tag bitsets**, **42 enchantments**, **39 status effects**, **46 potions**, **63 brewing recipes**, **49 damage types**, and **1,332 compiled block/entity loot entries**.
   - **Mobs & Combat**: All 151 entity types can be summoned. Mobs find their way with vanilla's A\* (`mob/path.rs`). Villagers have professions, trades, gossip and daily schedules, and there are raids, the Warden, the Wither, and the Ender Dragon with its phases. Combat covers armor, status effects, enchantments, shields, totems and durability.
   - **Protocol & Online-Mode Crypto**: Mojang online-mode authentication (shared 1024-bit RSA keypair, Mojang signed SHA-1 `hasJoined`, continuous AES-128-CFB8 stream cipher).
