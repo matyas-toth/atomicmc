@@ -24,7 +24,7 @@ export const PARITY = [
 
 export const LINKS = {
   repo: REPO,
-  discord: "https://discord.gg/vWYsqdk3N7",
+  discord: "https://dc.atomicmc.org",
   docs: `${DOCS}/README.md`,
   sdk: `${DOCS}/sdk/README.md`,
   plugins: `${DOCS}/plugins.md`,

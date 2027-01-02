@@ -1,6 +1,6 @@
 # AtomicMC documentation
 
-Questions about running a server or writing a plugin? Ask on [Discord](https://discord.gg/vWYsqdk3N7).
+Questions about running a server or writing a plugin? Ask on [Discord](https://dc.atomicmc.org).
 
 ## For owners of a server
 
