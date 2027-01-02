@@ -17,10 +17,12 @@ pub mod copies;
 mod door;
 pub mod engine;
 mod events;
+pub mod files;
 mod screen;
 mod serve;
 pub mod storage;
 pub mod values;
+pub mod window;
 mod zones;
 
 pub use change::{AllLists, Change, Lists};
@@ -117,6 +119,8 @@ pub struct Plugin {
     storage: Arc<Storage>,
     /// What it keeps until the server stops.
     memory: Arc<Storage>,
+    /// What is in the folder next to its file.
+    files: Arc<files::Files>,
     /// Tells whether the file is still the same.
     pub(crate) print: u64,
     /// The set it was loaded for. It stays the same while later sets keep the plugin.
@@ -376,13 +380,15 @@ impl PluginHost {
             };
             let module = self.engine.load(&wasm).map_err(|e| bad(format!("{}: {e}", config.file.display())))?;
             let (storage, memory) = self.storage(&config).map_err(bad)?;
+            let files = files::read(&config.file, &config.name).map_err(bad)?;
             let print = {
                 use std::hash::{DefaultHasher, Hash, Hasher};
                 let mut h = DefaultHasher::new();
                 wasm.hash(&mut h);
+                files.hash(&mut h);
                 h.finish()
             };
-            plugins.push(Arc::new(Plugin { module, storage, memory, config, print, number }));
+            plugins.push(Arc::new(Plugin { module, storage, memory, files: Arc::new(files), config, print, number }));
         }
         Ok(Set { number, plugins, logins: OnceLock::new() })
     }

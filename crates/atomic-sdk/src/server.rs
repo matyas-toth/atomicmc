@@ -1,7 +1,7 @@
 //! The Instance this copy of the plugin runs in.
 
 use crate::rt::{ask, tell};
-use crate::{BlockPos, CommandResult, Level, Player, Registry, Result, Snapshot, Stats, Text, Timings, Usage};
+use crate::{BlockPos, CommandResult, Level, Player, Position, Registry, Result, Snapshot, Stats, Text, Timings, Usage};
 use atomic_plugin_api::Request;
 
 /// Everybody in this Instance.
@@ -83,7 +83,13 @@ pub fn random(bytes: u32) -> Result<Vec<u8>> {
 /// # }
 /// ```
 pub fn run_command(line: &str) -> Result<CommandResult> {
-    ask(&Request::RunCommand { line: line.into() })
+    ask(&Request::RunCommand { line: line.into(), at: None })
+}
+
+/// The same as if the command block stood at `at`, also in another World: `particle`, `playsound` and `summon` are about
+/// that World then, and so are `time` and `weather`. Since 1.12.
+pub fn run_command_at(at: &Position, line: &str) -> Result<CommandResult> {
+    ask(&Request::RunCommand { line: line.into(), at: Some(*at) })
 }
 
 /// Only in a [`job`](crate::App::job): how the Instance was when the job was handed over.

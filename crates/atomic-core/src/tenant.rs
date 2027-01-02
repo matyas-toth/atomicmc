@@ -168,6 +168,9 @@ pub struct ConnectedPlayer {
     pub leaves_to: Option<String>,
     /// The sidebar of a plugin.
     pub sidebar: Option<Box<Sidebar>>,
+    /// Bars of plugins, and the dialog one has asked something with.
+    pub plugin_bars: Vec<crate::plugins::window::Bar>,
+    pub asked: Option<crate::plugins::window::Asked>,
     /// What the client knows about the space above and below the list of players.
     pub tab: Option<Box<[String; 2]>>,
     pub compression: Option<usize>,
@@ -1256,6 +1259,8 @@ impl TenantRuntime {
                 control,
                 leaves_to: None,
                 sidebar: None,
+                plugin_bars: Vec::new(),
+                asked: None,
                 tab: None,
                 compression: comp,
                 dimension,
@@ -1401,7 +1406,8 @@ impl TenantRuntime {
         out.extend(self.join_state_packets(g, p.uuid));
         out.push(encode_server_data(&Text::lit(g.meta.motd.clone()), comp));
         let visible = g.features().player_visibility;
-        if visible {
+        let announced = visible && g.features().join_messages;
+        if announced {
             out.push(msg.clone());
         }
         out.push(list_players(self, g.players.values().filter(|o| visible || o.entity_id == eid), comp));
@@ -1416,7 +1422,9 @@ impl TenantRuntime {
         let listed = list_players(self, std::iter::once(p), comp);
         for o in g.players.values().filter(|o| visible && o.entity_id != eid) {
             let _ = o.tx.try_send(listed.clone());
-            let _ = o.tx.try_send(msg.clone());
+            if announced {
+                let _ = o.tx.try_send(msg.clone());
+            }
         }
         if let Some(p) = g.players.get_mut(&eid) {
             crate::vanilla::player_sync::mark_sent(p);
@@ -1517,9 +1525,12 @@ impl TenantRuntime {
         let rm_info = encode_player_info_remove(&[removed.uuid], comp);
         let leave_msg = encode_system_chat_text(&leave_msg, false, comp);
         let visible = guard.features().player_visibility;
+        let announced = guard.features().join_messages;
         for other in guard.players.values().filter(|_| visible) {
             let _ = other.tx.try_send(rm_info.clone());
-            let _ = other.tx.try_send(leave_msg.clone());
+            if announced {
+                let _ = other.tx.try_send(leave_msg.clone());
+            }
         }
 
         tracing::info!(instance = self.whereabouts(), "{} left the game", removed.username);
@@ -1990,6 +2001,9 @@ impl TenantRuntime {
 
         // SWAP_ITEM_WITH_OFFHAND
         if action.status == 6 {
+            if !self.may_swap(&mut guard, entity_id) {
+                return;
+            }
             if let Some(p) = guard.players.get_mut(&entity_id).filter(|p| p.gamemode != 3) {
                 p.inventory.slots.swap(36 + (p.held_slot as usize % 9), 45);
                 p.use_item_start_tick = None;
@@ -2600,7 +2614,9 @@ impl TenantRuntime {
         if let Some(p) = guard.players.get_mut(&entity_id) {
             let sneak = (flags & 0x20) != 0;
             p.vitals.is_sneaking = sneak;
-            p.input = flags;
+            if std::mem::replace(&mut p.input, flags) != flags {
+                self.pressed(&mut guard, entity_id, flags);
+            }
         }
     }
 

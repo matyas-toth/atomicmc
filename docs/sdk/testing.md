@@ -70,6 +70,10 @@ fn the_shop_needs_money() {
 | `server.trace() -> Vec<Trace>` | Every message to a plugin since the last time: `plugin`, `scope`, `instance`, `what`, `thread`, `us`, `outcome`. |
 | `server.restart()` | Stops and starts it with the same worlds. Everybody has to join again. |
 
+### Resource packs, bars and dialogs
+
+*Since 1.12.* Players of a test take the [resource pack](../resource-packs.md) the server offers, without downloading it. `player.state()` has `resource_pack` (its address), `bars` (the boss bars, each with `title` and `progress`) and `dialog` (`title`, `text` and `buttons` of the window that is open). `player.press("Done", json!({ "name": "Nemo" }))` fills it in and presses a button. `player.keys(&["forward", "jump"])` holds keys, and `player.swap_hands()` presses the key that swaps both hands. `player.figures()` has rigs, too, with the kind `FigureKind::Rig`.
+
 ### Players
 
 | Function | What it does |

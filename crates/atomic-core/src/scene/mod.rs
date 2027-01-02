@@ -9,6 +9,7 @@ pub mod commands;
 pub mod config;
 pub mod figures;
 pub mod image;
+pub mod rig;
 pub mod show;
 pub mod skins;
 pub mod words;
@@ -616,6 +617,16 @@ impl TenantRuntime {
         for key in &busy {
             let Some(t) = scene.things.get_mut(key).filter(|t| !t.seen_by.is_empty()) else { continue };
             t.seen_by.retain(|e| g.players.contains_key(e));
+            if let Some(moves) = &mut t.moves {
+                let mut due = Vec::new();
+                moves.due(tick, &mut due);
+                // Everybody who looks gets the same bytes in one piece.
+                let piece: Bytes = due.concat().into();
+                if !piece.is_empty() {
+                    t.seen_by.iter().filter_map(|e| g.players.get(e)).for_each(|p| p.hand(piece.clone()));
+                }
+                continue;
+            }
             if (tick + u64::from(*key)) % 2 == 0 {
                 self.turn_heads(g, t);
             }

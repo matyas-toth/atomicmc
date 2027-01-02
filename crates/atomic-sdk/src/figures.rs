@@ -1,6 +1,6 @@
 use crate::rt::{ask, handlers, tell};
 use crate::{Click, Player, Position, Result, Text};
-use atomic_plugin_api::{FigureType, Hologram, Request};
+use atomic_plugin_api::{FigureType, Hologram, Request, Rig};
 use std::collections::BTreeMap;
 use std::fmt;
 use std::marker::PhantomData;
@@ -128,6 +128,23 @@ impl Shown<Hologram> {
     /// Turn it to a page for one player. The first one is 1.
     pub fn turn_page(&self, player: &Player, page: u32) {
         tell(&Request::TurnFigurePage { id: self.id, player: player.id, page });
+    }
+}
+
+impl Shown<Rig> {
+    /// Let it glide to another place within so many ticks, up to 59, and turn on the way. Since 1.12.
+    pub fn glide_to(&self, to: Position, ticks: u8) -> Result<()> {
+        ask(&Request::MoveFigure { id: self.id, to, ticks: ticks.max(1) })
+    }
+
+    /// Go through one of its motions. One that does not repeat is followed by the usual one. Since 1.12.
+    pub fn play(&self, motion: &str) {
+        tell(&Request::PlayMotion { id: self.id, motion: Some(motion.into()) });
+    }
+
+    /// Back to the usual motion. Since 1.12.
+    pub fn rest(&self) {
+        tell(&Request::PlayMotion { id: self.id, motion: None });
     }
 }
 

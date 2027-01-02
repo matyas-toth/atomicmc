@@ -400,6 +400,10 @@ impl Layout {
         if old.joins != new.joins {
             lines.push(say!("joins {}", became(old.joins, new.joins)));
         }
+        let pack = |s: &Structure| s.pack.as_ref().map_or("none".into(), |p| p.to_string());
+        if pack(&old) != pack(&new) {
+            lines.push(say!("Resource pack {}", became(pack(&old), pack(&new))));
+        }
         for (name, service) in &new.services {
             if let Some(o) = old.services.get(name).filter(|o| o.routing != service.routing) {
                 lines.push(say!("{} routing {}", Name(format!("{name}:")), became(routing(&o.routing), routing(&service.routing))));

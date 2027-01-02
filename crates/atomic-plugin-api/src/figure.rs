@@ -698,6 +698,8 @@ impl Hologram {
 pub enum Figure {
     Npc(Box<Npc>),
     Hologram(Box<Hologram>),
+    /// Since 1.12.
+    Rig(Box<crate::Rig>),
 }
 
 /// Since 1.4.
@@ -707,9 +709,11 @@ pub enum Figure {
 pub enum FigureKind {
     Npc,
     Hologram,
+    /// Since 1.12.
+    Rig,
 }
 
-/// A kind of figure with its own type: [`Npc`] or [`Hologram`].
+/// A kind of figure with its own type: [`Npc`], [`Hologram`] or [`Rig`](crate::Rig).
 pub trait FigureType: Clone + Sized + 'static {
     const KIND: FigureKind;
 

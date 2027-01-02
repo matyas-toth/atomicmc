@@ -2,6 +2,7 @@
 
 use crate::Here;
 use crate::account;
+use crate::words::{tr, tr_with};
 use atomic_sdk::prelude::*;
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
@@ -44,7 +45,7 @@ pub fn setup(app: &mut App, here: &Rc<Here>) {
         e.deny_silently();
         // Perhaps that was a password without the command.
         let command = with(&e.player, |g| usage(g.registered)).unwrap_or_default();
-        refuse(&e.player, &format!("Type {command}, with the slash"));
+        refuse(&e.player, &tr_with("Type {}, with the slash", command));
     });
 
     let h = here.clone();
@@ -71,8 +72,8 @@ pub fn setup(app: &mut App, here: &Rc<Here>) {
     });
 }
 
-fn usage(registered: bool) -> &'static str {
-    if registered { "/login <password>" } else { "/register <password> <password>" }
+fn usage(registered: bool) -> String {
+    tr(if registered { "/login <password>" } else { "/register <password> <password>" })
 }
 
 fn bar(player: &Player) -> String {
@@ -91,19 +92,19 @@ fn receive(here: &Rc<Here>, player: &Player, time: &Cell<Option<u32>>) {
         Ok(account) => account,
         Err(e) => {
             error!("The account of {} cannot be read: {e}", player.name);
-            let _ = player.kick(Text::new("Your account cannot be read right now. Try again in a moment").red());
+            let _ = player.kick(Text::new(tr("Your account cannot be read right now. Try again in a moment")).red());
             return;
         }
     };
     // For the server Alice and alice are two players. Nobody should take one for the other.
     if let Some(a) = account.as_ref().filter(|a| a.name != player.name) {
-        let why = Text::new("This name is registered as ").red().append(Text::new(&a.name).yellow());
-        let _ = player.kick(why.append(".\nJoin with exactly this spelling."));
+        let why = Text::new(tr("This name is registered as") + " ").red().append(Text::new(&a.name).yellow());
+        let _ = player.kick(why.append(format!(".\n{}", tr("Join with exactly this spelling."))));
         return;
     }
     let registered = account.is_some();
     if !registered && !here.config.register {
-        let _ = player.kick(Text::new("New players cannot register right now").red());
+        let _ = player.kick(Text::new(tr("New players cannot register right now")).red());
         return;
     }
     let passed = account::is_in(player);
@@ -128,45 +129,86 @@ fn receive(here: &Rc<Here>, player: &Player, time: &Cell<Option<u32>>) {
     let _ = player.set_experience(0, 0.0);
 
     let (name, command) = (bar(player), usage(registered));
-    let begin = command.split_inclusive(' ').next().unwrap_or(command);
+    let begin = command.split_inclusive(' ').next().unwrap_or(&command).to_string();
     let _ = server::run_command(&format!("bossbar remove {name}"));
     let _ = server::run_command(&format!("bossbar add {name} \"\""));
     let _ = server::run_command(&format!("bossbar set {name} max {}", here.config.seconds));
     show(here, player, 10);
     let _ = server::run_command(&format!("bossbar set {name} players {}", player.name));
 
-    let hello = if registered { "Welcome back, " } else { "Welcome, " };
-    let command = Text::new(command).yellow().on_click_suggest(begin).on_hover("Click to type it");
+    let hello = tr(if registered { "Welcome back, {}!" } else { "Welcome, {}!" });
+    let (before, after) = hello.split_once("{}").unwrap_or((&hello, ""));
+    let command = Text::new(&command).yellow().on_click_suggest(begin).on_hover(tr("Click to type it"));
     player.tell("");
-    player.tell(Text::new(format!("  {hello}")).white().append(Text::new(&player.name).green()).append("!"));
-    let line = if registered { "  Log in with " } else { "  Choose a password with " };
+    player.tell(Text::new(format!("  {before}")).white().append(Text::new(&player.name).green()).append(after));
+    let line = format!("  {} ", tr(if registered { "Log in with" } else { "Choose a password with" }));
     player.tell(Text::new(line).gray().append(command));
     if !registered {
-        player.tell(Text::new("  Take one you use nowhere else.").gray());
+        player.tell(Text::new(format!("  {}", tr("Take one you use nowhere else."))).gray());
     }
     player.tell("");
     player.sound_at("block.note_block.chime", 0.7, 1.2);
+    if here.config.window {
+        let (here, player) = (here.clone(), player.clone());
+        spawn(async move {
+            // The client shows the World first, and closes everything when it does.
+            wait(15).await;
+            if still(&player, info.connection) {
+                window(&here, &player, None);
+            }
+        });
+    }
+}
+
+/// The same as the commands, as a window to type into. Whoever closes it still has the commands.
+fn window(here: &Rc<Here>, player: &Player, wrong: Option<&str>) {
+    let Some(registered) = with(player, |g| (!g.busy && !g.passed).then_some(g.registered)).flatten() else { return };
+    let hello = tr_with(if registered { "Welcome back, {}!" } else { "Welcome, {}!" }, &player.name);
+    let mut w = Dialog::new(Text::new(tr(if registered { "LOG IN" } else { "REGISTER" })).yellow().bold()).text(Text::new(hello).white());
+    w = match wrong {
+        Some(why) => w.text(Text::new(why).red()),
+        None if registered => w,
+        None => w.text(Text::new(tr("Take one you use nowhere else.")).gray()),
+    };
+    let longest = here.config.max_length as u16;
+    w = w.input("password", tr("Password"), "", longest);
+    if !registered {
+        w = w.input("again", tr("The same again"), "", longest);
+    }
+    let h = here.clone();
+    let w = w.button(Text::new(tr(if registered { "Log in" } else { "Register" })).green(), move |a| {
+        if registered {
+            login(&h, &a.player, a.text("password").into());
+        } else {
+            register(&h, &a.player, format!("{} {}", a.text("password"), a.text("again")));
+        }
+    });
+    if let Err(e) = w.show(player) {
+        warn!("{} sees no window: {e}", player.name);
+    }
 }
 
 /// Title and boss bar as they are now.
 fn show(here: &Rc<Here>, player: &Player, comes_up: u32) {
     let Some((title, below, bar_name, left, color)) = with(player, |g| {
         let title = match (g.passed, g.registered) {
-            (true, _) => Text::new("LOGGED IN").green().bold(),
-            (_, true) => Text::new("LOG IN").yellow().bold(),
-            _ => Text::new("REGISTER").yellow().bold(),
+            (true, _) => Text::new(tr("LOGGED IN")).green().bold(),
+            (_, true) => Text::new(tr("LOG IN")).yellow().bold(),
+            _ => Text::new(tr("REGISTER")).yellow().bold(),
         };
         let below = match &g.note {
             Some((note, _)) if g.passed => Text::new(note).yellow(),
             Some((note, _)) => Text::new(note).red(),
-            None if g.passed => Text::new("One moment …").gray(),
-            None if g.busy => Text::new("Checking your password …").gray(),
+            None if g.passed => Text::new(tr("One moment …")).gray(),
+            None if g.busy => Text::new(tr("Checking your password …")).gray(),
             None => Text::new(usage(g.registered)).white(),
         };
-        let time = if g.left == 1 { "1 second".to_string() } else { format!("{} seconds", g.left) };
+        let time = if g.left == 1 { tr("1 second") } else { tr_with("{} seconds", g.left) };
         let hurry = g.left <= 10;
-        let line = Text::new("You have ").white().append(if hurry { Text::new(time).red() } else { Text::new(time).yellow() });
-        let line = line.append(if g.registered { " to log in" } else { " to register" });
+        let line = tr(if g.registered { "You have {} to log in" } else { "You have {} to register" });
+        let (before, after) = line.split_once("{}").unwrap_or((&line, ""));
+        let time = if hurry { Text::new(time).red() } else { Text::new(time).yellow() };
+        let line = Text::new(before).white().append(time).append(after);
         (title, below, line, g.left, if hurry { "red" } else { "yellow" })
     }) else {
         return;
@@ -194,7 +236,7 @@ fn second(here: &Rc<Here>, player: &Player) {
     });
     match over {
         Some(true) => {
-            let _ = player.kick(Text::new("You took too long to log in.\nJoin again to try once more.").red());
+            let _ = player.kick(Text::new(tr("You took too long to log in.\nJoin again to try once more.")).red());
         }
         Some(false) => show(here, player, 0),
         None => {}
@@ -211,6 +253,9 @@ fn refuse(player: &Player, why: &str) {
 fn refuse_and_show(here: &Rc<Here>, player: &Player, why: &str) {
     refuse(player, why);
     show(here, player, 0);
+    if here.config.window {
+        window(here, player, Some(why));
+    }
 }
 
 /// Whether they are still here with the same connection, after something took a while.
@@ -233,14 +278,14 @@ fn begin(player: &Player) -> Option<u64> {
 fn login(here: &Rc<Here>, player: &Player, typed: String) {
     let account = match account::find(&player.name) {
         Ok(Some(account)) => account,
-        Ok(None) => return refuse_and_show(here, player, &format!("You have no account yet. Type {}", usage(false))),
+        Ok(None) => return refuse_and_show(here, player, &tr_with("You have no account yet. Type {}", usage(false))),
         Err(e) => return failed(here, player, &e),
     };
     // Spaces cannot be part of a password: they are what separates the two of /register.
     let password = match typed.split_whitespace().collect::<Vec<_>>()[..] {
         [password] => password.to_string(),
-        [] => return refuse_and_show(here, player, &format!("Type {}", usage(true))),
-        _ => return refuse_and_show(here, player, "Your password has no spaces"),
+        [] => return refuse_and_show(here, player, &tr_with("Type {}", usage(true))),
+        _ => return refuse_and_show(here, player, &tr("Your password has no spaces")),
     };
     let Some(connection) = begin(player) else { return };
     show(here, player, 0);
@@ -255,7 +300,7 @@ fn login(here: &Rc<Here>, player: &Player, typed: String) {
                 if let Err(e) = account::update(&player.name, None) {
                     error!("The account of {} was not updated: {e}", player.name);
                 }
-                enter(&here, &player, "Welcome back!");
+                enter(&here, &player, &tr("Welcome back!"));
             }
             Ok(false) => wrong(&here, &player),
             Err(e) => failed(&here, &player, &e),
@@ -272,10 +317,10 @@ fn wrong(here: &Rc<Here>, player: &Player) {
     info!("{} typed a wrong password", player.name);
     match left {
         Some(0) => {
-            let _ = player.kick(Text::new("Wrong password, too many times.\nIf you forgot it, ask the team of this server.").red());
+            let _ = player.kick(Text::new(tr("Wrong password, too many times.\nIf you forgot it, ask the team of this server.")).red());
         }
-        Some(1) => refuse_and_show(here, player, "Wrong password. One attempt left"),
-        Some(n) => refuse_and_show(here, player, &format!("Wrong password. {n} attempts left")),
+        Some(1) => refuse_and_show(here, player, &tr("Wrong password. One attempt left")),
+        Some(n) => refuse_and_show(here, player, &tr_with("Wrong password. {} attempts left", n)),
         None => {}
     }
 }
@@ -283,21 +328,21 @@ fn wrong(here: &Rc<Here>, player: &Player) {
 fn failed(here: &Rc<Here>, player: &Player, why: &Error) {
     error!("{} cannot log in: {why}", player.name);
     with(player, |g| g.busy = false);
-    refuse_and_show(here, player, "Something went wrong. Try again");
+    refuse_and_show(here, player, &tr("Something went wrong. Try again"));
 }
 
 fn register(here: &Rc<Here>, player: &Player, typed: String) {
     match account::find(&player.name) {
         Ok(None) => {}
-        Ok(Some(_)) => return refuse_and_show(here, player, &format!("You have an account already. Type {}", usage(true))),
+        Ok(Some(_)) => return refuse_and_show(here, player, &tr_with("You have an account already. Type {}", usage(true))),
         Err(e) => return failed(here, player, &e),
     }
     let password = match typed.split_whitespace().collect::<Vec<_>>()[..] {
         [a, b] if a == b => a.to_string(),
-        [_, _] => return refuse_and_show(here, player, "The two passwords are not the same"),
-        [_] => return refuse_and_show(here, player, "Type your password twice"),
-        [] => return refuse_and_show(here, player, &format!("Type {}", usage(false))),
-        _ => return refuse_and_show(here, player, "A password cannot have spaces"),
+        [_, _] => return refuse_and_show(here, player, &tr("The two passwords are not the same")),
+        [_] => return refuse_and_show(here, player, &tr("Type your password twice")),
+        [] => return refuse_and_show(here, player, &tr_with("Type {}", usage(false))),
+        _ => return refuse_and_show(here, player, &tr("A password cannot have spaces")),
     };
     if let Some(why) = account::weakness(&here.config, &player.name, &password) {
         return refuse_and_show(here, player, &why);
@@ -313,7 +358,7 @@ fn register(here: &Rc<Here>, player: &Player, typed: String) {
         match made.and_then(|secret| account::create(&player.name, secret)) {
             Ok(()) => {
                 info!("{} registered", player.name);
-                enter(&here, &player, "You are registered!");
+                enter(&here, &player, &tr("You are registered!"));
             }
             Err(e) => failed(&here, &player, &e),
         }
@@ -329,7 +374,7 @@ fn enter(here: &Rc<Here>, player: &Player, hello: &str) {
     let _ = server::run_command(&format!("bossbar remove {}", bar(player)));
     player.tell(Text::new("✔ ").green().append(hello));
     player.sound_at("entity.player.levelup", 0.6, 1.6);
-    player.title_for(Text::new("LOGGED IN").green().bold(), Text::new(hello).white(), [0, 20, 10]);
+    player.title_for(Text::new(tr("LOGGED IN")).green().bold(), Text::new(hello).white(), [0, 20, 10]);
     go_on(here, player);
 }
 
@@ -343,7 +388,7 @@ fn go_on(here: &Rc<Here>, player: &Player) {
             }
             if why != TransferError::Busy {
                 warn!("{} cannot go to {}: {why}", player.name, here.config.destination);
-                with(&player, |g| g.note = Some((why.to_string(), 6)));
+                with(&player, |g| g.note = Some((tr("The lobby is not available right now. Trying again …"), 6)));
                 show(&here, &player, 0);
             }
             wait(60).await;

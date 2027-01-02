@@ -483,6 +483,24 @@ events! {
         /// With `ClaimsGround` it is how far they have fallen instead.
         total: f64,
     }
+
+    /// A player presses or lets go of a key that moves them, also while they sit or are frozen. After. Since 1.12.
+    PlayerInput {
+        player: Player,
+        forward: bool,
+        back: bool,
+        left: bool,
+        right: bool,
+        jump: bool,
+        sneak: bool,
+        sprint: bool,
+    }
+
+    /// A player presses the key that swaps both hands, which is F for most. Before: denied, nothing is swapped, so the key
+    /// can do something else. Since 1.12.
+    HandSwap {
+        player: Player,
+    }
 }
 
 impl Event {
@@ -511,6 +529,8 @@ impl Event {
             Event::PlayerMove(e) => e.player.id,
             Event::ImpossibleMove(e) => e.player.id,
             Event::PlayerTeleport(e) => e.player.id,
+            Event::PlayerInput(e) => e.player.id,
+            Event::HandSwap(e) => e.player.id,
             Event::BlockFire(e) => e.player.as_ref()?.id,
             Event::EntityDeath(_) | Event::Explosion(_) | Event::PistonMove(_) | Event::LiquidFlow(_) => return None,
         })
@@ -524,8 +544,8 @@ impl EventKind {
         match self {
             BlockBreak | BlockPlace | BlockUse | ItemUse | ItemConsume | ItemShoot | ItemDrop | PlayerDamage | PlayerDeath | Chat | NpcClick
             | HologramClick | PlayerMove | PlayerTeleport => (true, true),
-            LeftClick | EntityUse | EntityAttack | PlayerCommand | Explosion | PistonMove | LiquidFlow | BlockFire | ImpossibleMove => (true, false),
-            EntityDeath | PlayerRespawn | PlayerJoin | PlayerLeave => (false, true),
+            LeftClick | EntityUse | EntityAttack | PlayerCommand | Explosion | PistonMove | LiquidFlow | BlockFire | ImpossibleMove | HandSwap => (true, false),
+            EntityDeath | PlayerRespawn | PlayerJoin | PlayerLeave | PlayerInput => (false, true),
         }
     }
 

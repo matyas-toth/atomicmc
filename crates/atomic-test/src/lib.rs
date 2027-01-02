@@ -390,6 +390,21 @@ pub struct Sidebar {
     pub lines: Vec<String>,
 }
 
+/// A bar at the top of the screen. Since 1.12.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
+pub struct Bar {
+    pub title: String,
+    pub progress: f32,
+}
+
+/// An open dialog. Since 1.12.
+#[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
+pub struct Dialog {
+    pub title: String,
+    pub text: Vec<String>,
+    pub buttons: Vec<String>,
+}
+
 /// How somebody is at one moment.
 #[derive(Clone, Debug, Deserialize)]
 pub struct State {
@@ -408,6 +423,15 @@ pub struct State {
     pub inventory: Vec<Option<Item>>,
     pub menu: Option<Menu>,
     pub sidebar: Option<Sidebar>,
+    /// Boss bars. Since 1.12.
+    #[serde(default)]
+    pub bars: Vec<Bar>,
+    /// Since 1.12.
+    #[serde(default)]
+    pub dialog: Option<Dialog>,
+    /// Where the resource pack is that the client was told of. Since 1.12.
+    #[serde(default)]
+    pub resource_pack: Option<String>,
     /// The commands the client knows.
     pub commands: Vec<String>,
     /// The name with the prefix and suffix of the rank.
@@ -527,6 +551,26 @@ impl Player<'_> {
     #[track_caller]
     pub fn release_item(&self) {
         self.act("release_item", json!({}));
+    }
+
+    /// Press the key that swaps both hands. Since 1.12.
+    #[track_caller]
+    pub fn swap_hands(&self) {
+        self.act("swap_hands", json!({}));
+    }
+
+    /// Hold down these keys from now on, and let go of all others: `forward`, `back`, `left`, `right`, `jump`, `sneak` and
+    /// `sprint`. Nobody moves because of that. Since 1.12.
+    #[track_caller]
+    pub fn keys(&self, keys: &[&str]) {
+        self.act("keys", json!({ "keys": keys }));
+    }
+
+    /// Press the button of the open dialog whose label contains this, with answers such as `json!({ "name": "Bob" })`.
+    /// Since 1.12.
+    #[track_caller]
+    pub fn press(&self, button: &str, answers: Value) {
+        self.act("press", json!({ "button": button, "answers": answers }));
     }
 
     /// Turn the head: a yaw of 0 is south, 90 west, and a pitch of 90 straight down. Since 1.8.

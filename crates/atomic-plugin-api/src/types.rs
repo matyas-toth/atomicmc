@@ -53,6 +53,9 @@ pub struct PlayerInfo {
     /// the server stops. Since 1.8.
     #[serde(default)]
     pub connection: u64,
+    /// Whether they see the resource pack of the server. Since 1.12.
+    #[serde(default)]
+    pub resource_pack: bool,
 }
 
 /// The rank a player shows: the one with the highest weight.
@@ -591,6 +594,12 @@ pub struct Text {
     pub strikethrough: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub obfuscated: Option<bool>,
+    /// A font of the resource pack, such as `mypack:icons`. Since 1.12.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub font: Option<String>,
+    /// Of the shadow, as `0xaarrggbb`. 0 is none. Since 1.12.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shadow_color: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub click_event: Option<ClickEvent>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -662,6 +671,18 @@ impl Text {
         self
     }
 
+    /// Written in a font of the resource pack, such as `mypack:icons`, whose letters can be pictures. Since 1.12.
+    pub fn font(mut self, font: impl Into<String>) -> Self {
+        self.font = Some(font.into());
+        self
+    }
+
+    /// Without the shadow that letters have in most places. Since 1.12.
+    pub fn no_shadow(mut self) -> Self {
+        self.shadow_color = Some(0);
+        self
+    }
+
     /// Add more behind this. It takes over the style unless it has its own.
     pub fn append(mut self, more: impl Into<Text>) -> Self {
         self.extra.push(more.into());
@@ -715,6 +736,8 @@ impl Text {
             self.text = Some(String::new());
         }
         self.color = self.color.take().and_then(|c| known_color(&c));
+        let in_a_name = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || "_.-:/".contains(c);
+        self.font = self.font.take().filter(|f| !f.is_empty() && f.chars().all(in_a_name) && f.matches(':').count() < 2);
         match &mut self.click_event {
             Some(ClickEvent::RunCommand { command } | ClickEvent::SuggestCommand { command }) => {
                 command.retain(|c| c != '\u{a7}' && c >= ' ' && c != '\u{7f}');

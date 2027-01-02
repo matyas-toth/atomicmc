@@ -98,6 +98,18 @@ impl TenantRuntime {
         self.happened(g, ItemUse { player, hand: hand(by), item }.into());
     }
 
+    pub(crate) fn may_swap(&self, g: &mut TenantInner, eid: i32) -> bool {
+        let Some(player) = self.asker(g, EventKind::HandSwap, eid) else { return true };
+        self.may_happen(g, HandSwap { player }.into()).is_some()
+    }
+
+    /// The keys that move a player are others than before.
+    pub(crate) fn pressed(&self, g: &mut TenantInner, eid: i32, keys: u8) {
+        let Some(player) = self.teller(g, EventKind::PlayerInput, eid) else { return };
+        let [forward, back, left, right, jump, sneak, sprint] = [0, 1, 2, 3, 4, 5, 6].map(|i| keys & 1 << i != 0);
+        self.happened(g, PlayerInput { player, forward, back, left, right, jump, sneak, sprint }.into());
+    }
+
     pub(crate) fn may_drop(&self, g: &mut TenantInner, eid: i32, item: &ItemStack) -> bool {
         let Some(player) = self.asker(g, EventKind::ItemDrop, eid) else { return true };
         let Some(item) = values::item(item) else { return true };

@@ -1,6 +1,6 @@
-# NPCs and holograms
+# NPCs, holograms and rigs
 
-Every setting of `Npc` and `Hologram`, and how to do the usual things with them. The [reference](reference.md#npcs-and-holograms) shows how to use them. Together they are called figures. *Since 1.4.*
+Every setting of `Npc`, `Hologram` and `Rig`, and how to do the usual things with them. The [reference](reference.md#npcs-and-holograms) shows how to use them. Together they are called figures. *Since 1.4.*
 
 They are the same as those of [`/npc`](../npcs.md) and [`/holo`](../holograms.md): packets, and no entities of the game. They are never ticked, cannot be hurt or pushed, and `@e` does not find them.
 
@@ -77,6 +77,60 @@ Hologram::new()
 | `.update_interval(ticks)` | `20` | How often places such as `{ONLINE}` are looked at. Your own values need no interval |
 
 `LookAt`, `Alignment`, `Origin`, `ClickOrder`, `ClickAction` and `Page` are in `atomic_sdk`; everything else here is in the prelude.
+
+## Rigs
+
+*Since 1.12.* A `Rig` is a model made of parts that move: a fish that wags its tail, a pet, a windmill. Each part shows an item, a block or a text. With a [resource pack](../resource-packs.md) an item can look like anything.
+
+```rust,handler
+let fish = Rig::new()
+    .part(RigPart::item("body", Item::new("paper").component("item_model", "\"fish:carp_body\"")))
+    .part(RigPart::item("tail", Item::new("paper").component("item_model", "\"fish:carp_tail\"")).parent("body").at([0.0, 0.0, -0.4]))
+    .motion("swim", Motion::repeating(20).turn(0, "tail", [0.0, -25.0, 0.0]).turn(10, "tail", [0.0, 25.0, 0.0]))
+    .motion("jump", Motion::once(16).turn(8, "body", [360.0, 0.0, 0.0]))
+    .idle("swim")
+    .scale(1.5);
+let at = player.info()?.position;
+let fish = fish.show(Position { y: at.y + 1.0, ..at })?;
+// Two blocks east within a second; the client does the way in between.
+fish.glide_to(Position { x: at.x + 2.0, y: at.y + 1.0, ..at }, 20)?;
+fish.play("jump");
+```
+
+Places are in blocks: x to its left, y up, z to where it looks. Turns are in degrees around x, y and z. Where the whole rig looks is the `yaw` and `pitch` of its position.
+
+| Function of `Rig` | Usually | |
+| --- | --- | --- |
+| `.part(part)` | | Another part. Up to 64 |
+| `.motion(name, motion)` | | Something it can do |
+| `.idle(name)` | | The motion that goes on while no other one does |
+| `.scale(n)` | `1.0` | Of everything |
+| `.brightness(light)` | | 0 to 15, whatever light there is |
+| `.glowing(color)` | | Shines through walls |
+| `.view_distance(blocks)` | `48.0` | Who is farther away gets nothing |
+| `.clickable(width, height)` | | Can be clicked, with [`on_click`](#clicks). Without it, clicks go through |
+
+| `RigPart` | |
+| --- | --- |
+| `RigPart::item(name, item)`, `::block(name, block)`, `::text(name, text)` | What it shows, which is a `RigShows` in its field `shows` |
+| `RigPart::nothing(name)` | Shows nothing, but other parts can go along with it |
+| `.parent(name)` | Goes along with that part, which has to come first |
+| `.at([x, y, z])`, `.turn([x, y, z])`, `.scale(n)` | Where it is, compared to its parent. Together they are its `RigPose`, in the field `pose` |
+| `.billboard(Billboard::Center)` | How it turns to who looks. `Fixed` usually, `Center` for text |
+
+| `Motion` | |
+| --- | --- |
+| `Motion::repeating(ticks)`, `Motion::once(ticks)` | How long it takes. 20 ticks are a second |
+| `.turn(tick, part, [x, y, z])`, `.shift(tick, part, [x, y, z])`, `.grow(tick, part, n)` | How a part is at that tick, on top of its usual pose. In between, clients go smoothly from one `Frame` to the next |
+| `.frame(tick, part, pose)` | All three at once, as a `RigPose` |
+
+| `Shown<Rig>` | |
+| --- | --- |
+| `.glide_to(position, ticks)` | Goes there smoothly within 1 to 59 ticks, and turns on the way. Send the next one when it has arrived |
+| `.move_to(position)` | Is there at once |
+| `.play(motion)`, `.rest()` | Does something, and goes back to the usual motion. One with `once` goes back by itself |
+
+Motions cost next to nothing: the packets for each are made once, when the rig is shown, and the same bytes go to everybody. A hundred fish that swim around by `glide_to` every two or three seconds are fewer messages than one player who walks.
 
 ### Both
 

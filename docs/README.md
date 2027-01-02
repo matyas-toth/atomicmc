@@ -14,6 +14,7 @@
 - [Holograms](holograms.md): text, items and pages in the air
 - [Switching off what you do not need](features.md): terrain, combat, weather, the sun and the minds of mobs
 - [Instances that plugins make](instances.md): Templates for arenas and islands, and Services that a plugin routes
+- [Resource packs](resource-packs.md): your own models, pictures and sounds, handed out by the server itself
 - [Chat and the list of players](chat-and-tab.md)
 - [Running plugins](plugins.md)
 - [Changing a server while it runs](reload.md): `network reload`

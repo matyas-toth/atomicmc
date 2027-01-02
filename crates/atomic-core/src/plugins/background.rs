@@ -354,7 +354,7 @@ pub fn examine(wasm: &[u8], name: &str, config: &Value, setup: bool) -> Result<V
             transfers: Vec::new(),
         };
         let storage = Arc::new(Storage::open(&folder.join("storage.jsonl"), disk)?);
-        let set = Set { number: 1, plugins: vec![Arc::new(Plugin { config, module, storage, memory: Arc::new(Storage::in_memory()), print: 0, number: 1 })], logins: std::sync::OnceLock::new() };
+        let set = Set { number: 1, plugins: vec![Arc::new(Plugin { config, module, storage, memory: Arc::new(Storage::in_memory()), files: Default::default(), print: 0, number: 1 })], logins: std::sync::OnceLock::new() };
         let layout = Arc::new(layout);
         let mut bench = Bench::new(&layout, &set, &place, Frozen::default());
         bench.trial = Some(layout.map());

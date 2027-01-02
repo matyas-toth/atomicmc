@@ -89,6 +89,12 @@ enum Do {
     LeftClick { player: String },
     /// Let go of the use button: a drawn bow shoots.
     ReleaseItem { player: String },
+    /// Press the key that swaps both hands.
+    SwapHands { player: String },
+    /// The keys that are held down from now on: `forward`, `back`, `left`, `right`, `jump`, `sneak` and `sprint`.
+    Keys { player: String, keys: Vec<String> },
+    /// Press a button of the open dialog.
+    Press { player: String, button: String, #[serde(default)] answers: BTreeMap<String, Value> },
     /// Turn the head.
     Look { player: String, yaw: f32, pitch: f32 },
     /// Click a block with the use button.
@@ -337,6 +343,7 @@ impl Server {
     fn player(&self, name: &str) -> Answer {
         let client = self.client(name)?;
         client.sync();
+        let dialog = client.dialog();
         let seen = client.seen();
         let Some(tenant) = self.find(name) else {
             return Ok(json!({ "name": name, "online": !seen.closed }));
@@ -360,6 +367,9 @@ impl Server {
             "inventory": inventory,
             "menu": menu,
             "sidebar": seen.sidebar(),
+            "bars": seen.bars.values().map(|(title, progress)| json!({ "title": title, "progress": progress })).collect::<Vec<_>>(),
+            "dialog": dialog.map(|(title, text, buttons)| json!({ "title": title, "text": text, "buttons": buttons })),
+            "resource_pack": seen.pack,
             "commands": seen.commands,
             "shown_name": tenant.shown_name(p),
         }))
@@ -422,6 +432,19 @@ impl Server {
             Do::UseItem { player } => self.act(&player, |c| c.use_item(0)),
             Do::LeftClick { player } => self.act(&player, |c| c.swing()),
             Do::ReleaseItem { player } => self.act(&player, |c| c.dig(5, atomic_protocol::types::BlockPos::new(0, 0, 0))),
+            Do::SwapHands { player } => self.act(&player, |c| c.dig(6, atomic_protocol::types::BlockPos::new(0, 0, 0))),
+            Do::Keys { player, keys } => {
+                let mut bits = 0;
+                for key in &keys {
+                    let all = ["forward", "back", "left", "right", "jump", "sneak", "sprint"];
+                    bits |= 1 << all.iter().position(|k| k == key).ok_or_else(|| format!("There is no key {key:?}"))?;
+                }
+                self.act(&player, |c| c.keys(bits))
+            }
+            Do::Press { player, button, answers } => {
+                self.client(&player)?.press(&button, &answers)?;
+                self.act(&player, |_| {})
+            }
             Do::Look { player, yaw, pitch } => self.act(&player, |c| c.look(yaw, pitch)),
             Do::UseBlock { player, pos: [x, y, z], face } => {
                 self.act(&player, |c| c.use_block(atomic_protocol::types::BlockPos::new(x, y, z), face, 0))

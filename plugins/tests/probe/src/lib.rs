@@ -51,6 +51,78 @@ fn board(text: &str) -> Hologram {
     Hologram::new().line(Text::new(text).gold()).line("{coins} of {NAME}").page().line("Second").value("coins", "none")
 }
 
+/// What came with 1.12.
+fn kit(p: &mut Commands) {
+    let kept = Rc::new(RefCell::new(None::<Shown<Rig>>));
+    let k = kept.clone();
+    p.command("rig").run(move |cx, ()| {
+        let at = Position { yaw: 0.0, pitch: 0.0, ..cx.player.info()?.position };
+        let rig = Rig::new()
+            .part(RigPart::block("body", "stone"))
+            .part(RigPart::text("name", "Nemo").parent("body").at([0.0, 1.0, 0.0]))
+            .motion("swim", Motion::repeating(20).turn(0, "body", [0.0, -20.0, 0.0]).turn(10, "body", [0.0, 20.0, 0.0]))
+            .motion("jump", Motion::once(10).shift(5, "body", [0.0, 1.0, 0.0]))
+            .idle("swim")
+            .clickable(1.0, 1.0);
+        let shown = rig.show(Position { x: at.x + 1.0, ..at })?;
+        shown.on_click(|c| c.player.tell("blub"));
+        *k.borrow_mut() = Some(shown);
+        cx.reply(debug(Rig::new().part(RigPart::nothing("a").parent("nobody")).show(at)));
+        cx.reply("ok rig");
+        Ok(())
+    });
+    let k = kept.clone();
+    p.command("glide").arg(arg::decimal("x")).run(move |cx, (x,)| {
+        let Some(rig) = *k.borrow() else { return fail("no rig") };
+        let at = cx.player.info()?.position;
+        rig.play("jump");
+        cx.reply(debug(rig.glide_to(Position { x, yaw: 0.0, pitch: 0.0, ..at }, 20)));
+        Ok(())
+    });
+    p.command("unrig").run(move |_, ()| {
+        if let Some(rig) = kept.borrow_mut().take() {
+            rig.rest();
+            rig.remove();
+        }
+    });
+    p.command("bar").arg(arg::decimal("progress").optional()).run(|cx, (progress,)| match progress {
+        Some(n) => cx.player.boss_bar("storm", BossBar::new("Storm", n as f32).color(BarColor::Red).notches(10)),
+        None => cx.player.clear_boss_bar("storm"),
+    });
+    p.command("ask").run(|cx, ()| {
+        let options = [("red".to_string(), "Red"), ("blue".to_string(), "Blue")];
+        Dialog::new("Name your boat")
+            .text("Everybody will see it.")
+            .input("name", "Name", "", 20)
+            .toggle("flag", "With a flag", true)
+            .choice("sail", "Sail", options, 1)
+            .slider("speed", "Speed", 1.0, 9.0, 1.0, 3.0)
+            .button("Done", |a| a.player.tell(format!("{} {} {} {}", a.text("name"), a.is_on("flag"), a.text("sail"), a.number("speed"))))
+            .button("Never mind", |a| a.player.tell("never mind"))
+            .show(&cx.player)
+    });
+    p.command("unask").run(|cx, ()| cx.player.close_dialog());
+    p.command("files").run(|cx, ()| {
+        #[derive(Debug, Deserialize)]
+        #[allow(dead_code)]
+        struct Fish {
+            price: u32,
+        }
+        cx.reply(debug(files::list("")));
+        cx.reply(debug(files::text("hello.txt")));
+        cx.reply(debug(files::table::<Fish>("fish/carp.toml")));
+        cx.reply(debug(files::table::<Fish>("fish/bad.toml")));
+        cx.reply(debug(files::text("../probe.wasm")));
+    });
+    p.command("elsewhere").arg(arg::text("line")).run(|cx, (line,)| cx.reply(debug(server::run_command_at(&Position::new(Dimension::TheNether, 8.5, 100.0, 8.5), &line))));
+    p.command("pack").run(|cx, ()| {
+        cx.player.tell(Text::new("\u{e000}").font("probe:icons").no_shadow());
+        cx.player.sound("probe:splash");
+        cx.reply(format!("pack {}", cx.player.info()?.resource_pack));
+        Ok(())
+    });
+}
+
 /// What the plugin shows and saves.
 fn figures(p: &mut Commands) {
     type Kept = Rc<RefCell<Option<(Shown<Npc>, Shown<Hologram>)>>>;
@@ -338,6 +410,13 @@ fn setup(app: &mut App) -> Result<()> {
     });
     hear::<NpcClick>(app, &log);
     hear::<HologramClick>(app, &log);
+    hear::<PlayerInput>(app, &log);
+    app.before::<HandSwap>(|e| {
+        if e.player.has("probe.keys") {
+            e.deny_silently();
+            e.player.tell("pressed F");
+        }
+    });
 
     let ticks = Rc::new(Cell::new(0));
     let count = ticks.clone();
@@ -676,6 +755,7 @@ fn setup(app: &mut App) -> Result<()> {
         });
         p.command("hide").run(|cx, ()| cx.player.clear_sidebar());
         figures(p);
+        kit(p);
         p.command("life").run(|cx, ()| {
             cx.player.set_health(7.0)?;
             cx.player.set_food(9)?;
