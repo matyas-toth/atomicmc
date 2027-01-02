@@ -91,6 +91,8 @@ pub struct Instance {
     pub tab_bottom: Format,
     /// Everybody who joins comes in at the spawn of the Instance, not only new players.
     pub always_spawn_on_join: bool,
+    /// Books fill in `selector`, `score` and `nbt` when somebody opens them.
+    pub resolve_selectors_in_books: bool,
     /// What players run and say goes into the log.
     pub log_commands: bool,
     pub log_chat: bool,

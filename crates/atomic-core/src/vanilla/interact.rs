@@ -489,6 +489,7 @@ impl TenantRuntime {
                     let mut one = stack;
                     one.count = 1;
                     self.consume_hand(g, eid, c.hand);
+                    self.book_on_lectern(g, dim, pos, Some(eid), &mut one);
                     self.be_set_item(g, dim, pos, "Book", one);
                     self.set_state(g, dim, interner, pos, setb(setb(st, "powered", false), "has_book", true), 3);
                     self.world_act(g, dim, interner, |w, cx| {

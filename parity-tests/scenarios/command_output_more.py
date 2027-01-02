@@ -963,6 +963,77 @@ scoreboard players reset *
 scoreboard objectives remove tx
 scoreboard objectives remove ty
 """,
+    "texts_kept": r"""
+scoreboard objectives add tx dummy
+scoreboard players set Bob tx -12
+scoreboard players set OracleA tx 7
+data merge storage t:x {a:5,c:"word",h:{text:"deep",color:"blue"},i:["x",{text:"y",bold:true}]}
+summon pig ~2 ~ ~ {UUID:[I;0,0,0,71],Tags:[tx],NoAI:1b,CustomName:"Babe"}
+summon cow ~4 ~ ~ {UUID:[I;0,0,0,72],Tags:[tx],NoAI:1b,CustomName:{text:"Moo",color:"gold"}}
+setblock ~1 ~3 ~ oak_sign{front_text:{messages:[{selector:"@e[tag=tx,sort=nearest]"},{score:{name:"Bob",objective:"tx"},color:"red"},{storage:"t:x",nbt:"c"},"plain"]},back_text:{messages:[["a ",{selector:"@p"}],{selector:"@s"},{storage:"t:x",nbt:"h",interpret:true},{storage:"t:x",nbt:"i[]",interpret:true,separator:"/"}]}}
+data get block ~1 ~3 ~ front_text.messages
+tellraw @s {block:"~1 ~3 ~",nbt:"front_text.messages[]",interpret:true,separator:"|"}
+tellraw @s {block:"~1 ~3 ~",nbt:"back_text.messages[]",interpret:true,separator:"|"}
+data merge block ~1 ~3 ~ {front_text:{messages:[{score:{name:"@e[tag=tx]",objective:"tx"}},{score:{name:"*",objective:"tx"}},{translate:"a.b",with:[{selector:"@p"},"x"]},{text:"h",hover_event:{action:"show_text",value:{selector:"@p"}}}]}}
+data get block ~1 ~3 ~ front_text.messages[0]
+data get block ~1 ~3 ~ front_text.messages[2].with[0].text
+data get block ~1 ~3 ~ front_text.messages[3].hover_event.value.text
+data modify block ~1 ~3 ~ front_text.messages[0] set value {"block":"~1 ~3 ~","nbt":"is_waxed"}
+data get block ~1 ~3 ~ front_text.messages[0]
+data modify block ~1 ~3 ~ back_text.messages[1] set value {selector:"@e[tag=tx,limit=1,sort=furthest]",click_event:{action:"run_command",command:"/help"}}
+data get block ~1 ~3 ~ back_text.messages[1]
+scoreboard players set Bob tx 3
+data get block ~1 ~3 ~ front_text.messages[1]
+setblock ~1 ~3 ~ oak_hanging_sign{front_text:{messages:[{selector:"@p"},"","",""],filtered_messages:[{score:{name:"Bob",objective:"tx"}},"","",""]}}
+data get block ~1 ~3 ~ front_text.messages
+data get block ~1 ~3 ~ front_text.filtered_messages
+clone ~1 ~3 ~ ~1 ~3 ~ ~1 ~4 ~
+data get block ~1 ~4 ~ front_text.messages[0]
+setblock ~1 ~4 ~ air
+setblock ~1 ~3 ~ lectern[has_book=true]{Book:{id:"minecraft:written_book",count:1,components:{"minecraft:written_book_content":{title:"T",author:"A",pages:[{selector:"@p"}]}}}}
+data get block ~1 ~3 ~ Book
+setblock ~1 ~3 ~ air
+summon text_display ~ ~3 ~ {UUID:[I;0,0,0,73],Tags:[td],CustomName:"Shown",text:{selector:"@s",color:"red"}}
+data get entity @e[tag=td,limit=1] text
+data merge entity @e[tag=td,limit=1] {text:["Top: ",{score:{name:"Bob",objective:"tx"}}]}
+data get entity @e[tag=td,limit=1] text
+data modify entity @e[tag=td,limit=1] text set value {selector:"@e[tag=tx,sort=nearest]"}
+data get entity @e[tag=td,limit=1] text
+data modify entity @e[tag=td,limit=1] text set value {selector:"@e[tag=td]"}
+data get entity @e[tag=td,limit=1] text
+data modify entity @e[tag=td,limit=1] text set value {score:{name:"@e[tag=tx]",objective:"tx"}}
+data get entity @e[tag=td,limit=1] text
+kill @e[tag=td]
+summon text_display ~ ~3 ~ {Tags:[td],text:{score:{name:"@e[tag=tx]",objective:"tx"}}}
+data get entity @e[tag=td,limit=1] text
+summon cow ~4 ~ ~ {Tags:[own],NoAI:1b,UUID:[I;0,0,0,74],CustomName:{score:{name:"Bob",objective:"tx"}}}
+data get entity @e[tag=own,limit=1] CustomName
+item replace entity @s weapon with stone[custom_name={selector:"@s"},lore=[{selector:"@s"}]]
+data get entity @s SelectedItem
+item modify entity @s weapon {function:"set_name",name:{selector:"@s"}}
+data get entity @s SelectedItem.components."minecraft:custom_name"
+item modify entity @s weapon {function:"set_name",entity:"this",name:{selector:"@s"}}
+data get entity @s SelectedItem.components."minecraft:custom_name"
+item modify entity @s weapon {function:"set_name",entity:"this",target:"item_name",name:["n ",{score:{name:"*",objective:"tx"}}]}
+data get entity @s SelectedItem.components."minecraft:item_name"
+item modify entity @s weapon {function:"set_name",entity:"this",name:{score:{name:"@e[tag=tx]",objective:"tx"}}}
+data get entity @s SelectedItem.components."minecraft:custom_name"
+item modify entity @s weapon {function:"set_lore",entity:"this",mode:"replace_all",lore:[{storage:"t:x",nbt:"a"},{storage:"t:x",nbt:"h",interpret:true},"z"]}
+data get entity @s SelectedItem.components."minecraft:lore"
+item modify entity @s weapon {function:"set_lore",mode:"append",lore:[{storage:"t:x",nbt:"a"}]}
+data get entity @s SelectedItem.components."minecraft:lore"
+item modify entity @s weapon {function:"set_lore",entity:"this",mode:"insert",offset:1,lore:[{selector:"@e[tag=tx,sort=nearest]"}]}
+tellraw @s {entity:"@s",nbt:"SelectedItem.components.\"minecraft:lore\"[]",interpret:true,separator:"|"}
+item modify entity @s weapon {function:"set_lore",entity:"this",mode:"replace_section",offset:0,size:2,lore:["s"]}
+data get entity @s SelectedItem.components."minecraft:lore"
+item modify entity @s weapon {function:"set_lore",mode:"insert",offset:9,lore:["no"]}
+data get entity @s SelectedItem.components."minecraft:lore"
+execute as @e[type=pig,tag=tx] run item modify entity OracleA weapon {function:"set_name",entity:"this",name:{selector:"@s"}}
+data get entity @s SelectedItem.components."minecraft:custom_name"
+clear @s
+scoreboard players reset *
+scoreboard objectives remove tx
+""",
 }
 
 

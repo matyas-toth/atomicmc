@@ -105,6 +105,7 @@ fn differences(old: &Instance, new: &Instance, now: CommandSettings, edits: Edit
         ("tab_format_bottom", quoted(old.tab_bottom.source()), quoted(new.tab_bottom.source())),
         ("spawn", spawn(now.spawn), spawn(then.spawn)),
         ("always_spawn_on_join", on(old.always_spawn_on_join), on(new.always_spawn_on_join)),
+        ("resolve_selectors_in_books", on(old.resolve_selectors_in_books), on(new.resolve_selectors_in_books)),
         ("log_commands", on(old.log_commands), on(new.log_commands)),
         ("log_chat", on(old.log_chat), on(new.log_chat)),
         ("seed", seed(old.seed), seed(new.seed)),

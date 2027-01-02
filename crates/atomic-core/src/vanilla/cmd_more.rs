@@ -453,7 +453,8 @@ impl TenantRuntime {
         let this = src.entity.map(|e| super::drops::who(g, e)).unwrap_or_default();
         let w = g.world_for(src.dim).ok_or_else(no)?;
         let origin = BlockPos::new(src.pos.0.floor() as i32, src.pos.1.floor() as i32, src.pos.2.floor() as i32);
-        let p = loot::Params { world: Some(w), origin: Some(origin), this, ..Default::default() };
+        let texts = |s: &mut ItemStack, f: &serde_json::Value| self.set_texts(g, src.entity, s, f);
+        let p = loot::Params { world: Some(w), origin: Some(origin), this, texts: Some(&texts), ..Default::default() };
         let mut r = atomic_world::worldgen::random::LegacyRandom::new(g.meta.world_age ^ 0x5DEE_CE66D);
         let mut s = loot::modify(&super::cmd_execute::json(&v), s, &p, &mut r);
         settle(&mut s);

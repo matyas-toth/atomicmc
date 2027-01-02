@@ -18,6 +18,11 @@ struct Server {
 impl Server {
     /// With a pack `test` that has these functions and tags.
     fn start(functions: &[(&str, &str)], tags: &[(&str, &[&str])]) -> Self {
+        Self::start_with(functions, tags, json!({}))
+    }
+
+    /// And with these settings in `[gameplay]`.
+    fn start_with(functions: &[(&str, &str)], tags: &[(&str, &[&str])], gameplay: Value) -> Self {
         let pack = |path: &str| format!("services/survival/instances/main/datapacks/test/{path}");
         let mut files = serde_json::Map::new();
         files.insert(pack("pack.mcmeta"), json!(r#"{"pack":{"pack_format":81,"description":"Test"}}"#));
@@ -40,7 +45,7 @@ impl Server {
             .unwrap();
         let (input, output) = (child.stdin.take().unwrap(), BufReader::new(child.stdout.take().unwrap()));
         let mut server = Self { child, input, output, root: PathBuf::new() };
-        let started = server.ask(json!({ "do": "start", "instances": [INSTANCE], "files": files }));
+        let started = server.ask(json!({ "do": "start", "instances": [INSTANCE], "files": files, "gameplay": { INSTANCE: gameplay } }));
         server.root = started["root"].as_str().unwrap().into();
         server.ask(json!({ "do": "join", "player": "Ann" }));
         server.ask(json!({ "do": "console", "line": "op Ann" }));
@@ -367,6 +372,49 @@ fn texts_say_what_they_stand_for() {
     // Two at once have no score together. The function goes on.
     s.told("function t:many");
     assert_eq!(s.score("after"), Some(1));
+}
+
+/// What is stored in the game is filled in when it gets there, not when somebody looks at it.
+#[test]
+fn stored_texts_say_what_they_stood_for() {
+    let mut s = Server::start(&[], &[]);
+    let score = "{score:{name:\"Bob\",objective:\"s\"}}";
+    for line in [
+        "scoreboard players set Bob s 4",
+        &format!("setblock 0 100 0 oak_sign{{front_text:{{messages:[{score},\"\",\"\",\"\"]}}}}"),
+        &format!("summon text_display 0 100 0 {{Tags:[t],text:[\"Top: \",{score}]}}"),
+        "scoreboard players set Bob s 5",
+    ] {
+        assert!(s.run(line).0, "{line}");
+    }
+    assert!(s.run("execute if data block 0 100 0 front_text{messages:[\"4\"]}").0);
+    assert!(s.run("execute if entity @e[tag=t,nbt={text:{text:\"Top: \",extra:[\"4\"]}}]").0);
+    s.run(&format!("data modify entity @e[tag=t,limit=1] text set value {score}"));
+    assert!(s.run("execute if entity @e[tag=t,nbt={text:\"5\"}]").0);
+    // Names of items only when a function asks for it.
+    s.run(&format!("item replace entity Ann hotbar.0 with stone[custom_name={score}]"));
+    assert!(s.run(&format!("execute as Ann if data entity @s SelectedItem.components{{\"minecraft:custom_name\":{score}}}")).0);
+    s.run(&format!("execute as Ann run item modify entity @s hotbar.0 {{function:\"set_name\",entity:\"this\",name:{score}}}"));
+    assert!(s.run("execute as Ann if data entity @s SelectedItem.components{\"minecraft:custom_name\":\"5\"}").0);
+}
+
+/// Like on Paper, books only do that where it is allowed.
+#[test]
+fn books_say_what_they_stand_for_when_allowed() {
+    const BOOK: &str = "components:{\"minecraft:written_book_content\"";
+    for allowed in [false, true] {
+        let mut s = Server::start_with(&[], &[], json!({ "resolve_selectors_in_books": allowed }));
+        let pages = "pages:[{selector:\"@p\"},{score:{name:\"*\",objective:\"s\"}}]";
+        s.run("scoreboard players set Ann s 7");
+        s.run(&format!("item replace entity Ann hotbar.0 with written_book[written_book_content={{title:\"T\",author:\"A\",{pages}}}]"));
+        s.run(&format!("setblock 0 100 0 lectern[has_book=true]{{Book:{{id:\"written_book\",{BOOK}:{{title:\"T\",author:\"A\",{pages}}}}}}}}}"));
+        let read = format!("execute as Ann if data entity @s SelectedItem.{BOOK}:{{resolved:1b,pages:[{{raw:\"7\"}}]}}}}").replace(".components:", ".components");
+        assert!(!s.run(&read).0, "nobody has opened it");
+        s.ask(json!({ "do": "use_item", "player": "Ann" }));
+        assert_eq!(s.run(&read).0, allowed);
+        let lectern = format!("execute if data block 0 100 0 Book.{BOOK}:{{resolved:1b}}}}").replace(".components:", ".components");
+        assert_eq!(s.run(&lectern).0, allowed);
+    }
 }
 
 /// `@s` is found wherever its entity is among the others, also after some of them are gone.
