@@ -685,7 +685,7 @@ pub fn picks_berries(c: &mut Cx, p: BlockPos) {
         return;
     }
     let st = c.state(p);
-    if !berries(st) {
+    if !berries(st) || !c.may_alter(p) {
         return;
     }
     let item = |n: &str, k: u8| ItemStack::new(atomic_data::item_id_by_name(n).unwrap_or(0) as i32, k);

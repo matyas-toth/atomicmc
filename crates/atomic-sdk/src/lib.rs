@@ -62,9 +62,9 @@ pub use world::{Area, DimensionExt, Zone};
 /// Events with their own types, for [`App::before`] and [`App::after`].
 pub mod event {
     pub use atomic_plugin_api::{
-        BlockBreak, BlockFire, BlockPlace, BlockUse, Chat, EntityAttack, EntityDeath, EntityUse, Explosion, FireCause, HologramClick, Impossible, ImpossibleMove, ItemConsume,
-        ItemDrop, ItemShoot, ItemUse, LeftClick, LiquidFlow, NpcClick, PistonMove, PlayerCommand, PlayerDamage, PlayerDeath, PlayerJoin, PlayerLeave, PlayerMove, PlayerRespawn,
-        PlayerTeleport, TeleportCause,
+        BlockBreak, BlockFire, BlockPlace, BlockUse, Chat, EntityAttack, EntityChangeBlock, EntityDamage, EntityDeath, EntityUse, Explosion, FireCause, HologramClick, Impossible, ImpossibleMove, ItemConsume,
+        ItemDrop, ItemShoot, ItemUse, LeftClick, LiquidFlow, MobSpawn, NpcClick, PistonMove, PlayerCommand, PlayerDamage, PlayerDeath, PlayerJoin, PlayerLeave, PlayerMove, PlayerRespawn,
+        PlayerTeleport, SpawnCause, TeleportCause,
     };
 }
 

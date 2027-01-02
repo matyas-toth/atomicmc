@@ -78,7 +78,7 @@ fn through_leaves(c: &mut Cx) {
         for y in lo[1]..=hi[1] {
             for x in lo[0]..=hi[0] {
                 let q = BlockPos::new(x, y, z);
-                if atomic_data::is_instance(c.state(q), atomic_data::BlockClass::LeavesBlock) {
+                if atomic_data::is_instance(c.state(q), atomic_data::BlockClass::LeavesBlock) && c.may_alter(q) {
                     c.rt.destroy_block(c.g, c.dim, q, true, c.interner);
                     broke = true;
                 }

@@ -67,5 +67,5 @@ macro_rules! phases {
     ($phase:ident: $($name:ident)*) => { $(impl $phase for $name {})* };
 }
 
-phases!(CanBefore: BlockBreak BlockPlace BlockUse ItemUse ItemConsume ItemShoot ItemDrop PlayerDamage PlayerDeath Chat NpcClick HologramClick PlayerMove PlayerTeleport LeftClick EntityUse EntityAttack PlayerCommand Explosion PistonMove LiquidFlow BlockFire ImpossibleMove);
+phases!(CanBefore: BlockBreak BlockPlace BlockUse ItemUse ItemConsume ItemShoot ItemDrop PlayerDamage PlayerDeath Chat NpcClick HologramClick PlayerMove PlayerTeleport LeftClick EntityUse EntityAttack PlayerCommand Explosion PistonMove LiquidFlow BlockFire ImpossibleMove MobSpawn EntityDamage EntityChangeBlock);
 phases!(HasAfter: BlockBreak BlockPlace BlockUse ItemUse ItemConsume ItemShoot ItemDrop PlayerDamage Chat NpcClick HologramClick PlayerMove PlayerTeleport EntityDeath PlayerDeath PlayerRespawn PlayerJoin PlayerLeave);

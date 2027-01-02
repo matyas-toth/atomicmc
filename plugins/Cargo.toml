@@ -1,7 +1,7 @@
 # The reference plugins. They only use the public SDK, like any other plugin.
 [workspace]
 resolver = "3"
-members = ["antibot", "anticheat", "auth", "economy", "economy-api", "lobby-compass", "pregen", "profiler", "scoreboard", "shop", "spawn-protection", "thebridge", "tests", "tests/probe", "tpsbar", "worldedit", "worldedit-api"]
+members = ["antibot", "anticheat", "auth", "economy", "economy-api", "lobby-compass", "pregen", "profiler", "regions", "scoreboard", "shop", "spawn-protection", "thebridge", "tests", "tests/probe", "tpsbar", "worldedit", "worldedit-api"]
 
 [workspace.package]
 version = "1.0.0"

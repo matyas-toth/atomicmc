@@ -932,6 +932,10 @@ impl TenantRuntime {
                 self.spawner_delay(g, dim, pos, cart, &e);
                 return;
             }
+            if !self.may_spawn(g, &kind, dim, at, atomic_plugin_api::SpawnCause::Spawner) {
+                spawned = true;
+                continue;
+            }
             let mobs = g.mobs.len();
             self.summon_entity(g, dim, &kind, (at[0], at[1], at[2]), &nbt);
             let yaw = g.world_for_mut(dim).rand_f32() * 360.0;

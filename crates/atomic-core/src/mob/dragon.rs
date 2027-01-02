@@ -747,7 +747,7 @@ fn break_through(c: &mut Cx, k: usize) -> bool {
                 if blocks::is_air(st) || tagged(st, "dragon_transparent") {
                     continue;
                 }
-                if griefs && !tagged(st, "dragon_immune") {
+                if griefs && !tagged(st, "dragon_immune") && c.may_alter(p) {
                     l.push((p, st));
                 } else {
                     stuck = true;

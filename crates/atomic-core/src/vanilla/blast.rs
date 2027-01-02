@@ -311,9 +311,9 @@ impl TenantRuntime {
             let seen = sight.seen(g.world_for_mut(dim), &Aabb::of_entity(p[0], p[1], p[2], *w, *h));
             if !wind && seen > 0.0 {
                 if k {
-                    self.hurt_vehicle(g, *id, damage(d, seen), tags, b.attacker, interner);
+                    self.hurt_vehicle(g, *id, damage(d, seen), dtype, b.attacker, interner);
                 } else {
-                    self.hurt_thing(g, *id, tags, b.attacker, interner);
+                    self.hurt_thing(g, *id, damage(d, seen), dtype, b.attacker, interner);
                 }
             }
             if let Some(v) = g.vehicles.iter_mut().find(|v| v.entity_id == *id) {

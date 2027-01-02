@@ -4,7 +4,8 @@ Every change to the plugin SDK is written down here, with what plugins have to d
 
 | Version | ABI | Servers | Reference at that version | Schema |
 | --- | --- | --- | --- | --- |
-| 1.12 | 1 | after 1.21.8-407 | [reference](reference.md) | [1.12.json](schema/1.12.json) |
+| 1.13 | 1 | after 1.21.8-426 | [reference](reference.md) | [1.13.json](schema/1.13.json) |
+| 1.12 | 1 | after 1.21.8-407 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-426/docs/sdk/reference.md) | [1.12.json](schema/1.12.json) |
 | 1.11 | 1 | after 1.21.8-370 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-407/docs/sdk/reference.md) | [1.11.json](schema/1.11.json) |
 | 1.10 | 1 | after 1.21.8-358 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-370/docs/sdk/reference.md) | [1.10.json](schema/1.10.json) |
 | 1.9 | 1 | after 1.21.8-305 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-358/docs/sdk/reference.md) | [1.9.json](schema/1.9.json) |
@@ -19,6 +20,20 @@ Every change to the plugin SDK is written down here, with what plugins have to d
 | 1.0 | 1 | since the first release with plugins | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-104/docs/sdk/reference.md) | [1.0.json](schema/1.0.json) |
 
 When a new version comes out, its row links to the reference at the tag of the last release that had it, so that the documentation of every version stays available.
+
+## 1.13
+
+Plugins can protect a place from mobs, and what stands and hangs there from everybody. Plugins built with an older version work as before.
+
+- **New:** the event `EntityDamage`, before something other than a player gets hurt: a mob, an armor stand, a boat, an item frame. `EntityAttack` only knows about hits with the hand, and this one also about arrows and explosions.
+- **New:** the event `EntityChangeBlock`, before an enderman takes a block, a zombie breaks a door or somebody tramples farmland.
+- **New:** the event `MobSpawn`, before a mob appears by itself or out of a spawner, and `SpawnCause`.
+
+The plugin [regions](../plugins.md#regions) uses all three.
+
+A `match` on `EventKind` or `Event` of `atomic_sdk::api` without `_` needs lines for the new events when you build a plugin anew.
+
+The prelude has these names now. If your plugin has something of its own with one of them, yours is still the one that counts.
 
 ## 1.12
 

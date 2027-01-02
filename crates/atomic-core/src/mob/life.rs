@@ -208,7 +208,8 @@ impl TenantRuntime {
         let none = MobHurt::default();
         let tags = damage_tags(dtype);
         if armor_stand::is_stand(&g.mobs[idx]) {
-            return if g.harmless_to_things(tags, attacker) { none } else { self.hurt_stand(g, idx, tags, attacker) };
+            let may = !g.harmless_to_things(tags, attacker) && self.may_harm(g, g.mobs[idx].entity_id, amount, dtype, attacker);
+            return if !may { none } else { self.hurt_stand(g, idx, tags, attacker) };
         }
         if g.harmless(tags) {
             return none;
@@ -246,7 +247,12 @@ impl TenantRuntime {
         {
             return none;
         }
-        if m.sleeping().is_some() {
+        let (id, wakes) = (m.entity_id, m.sleeping().is_some());
+        let shrugs = m.invulnerable_ticks > 10 && amount <= ext.map_or(0.0, |x| x.last_hurt);
+        if !shrugs && !self.may_harm(g, id, amount, dtype, attacker) {
+            return none;
+        }
+        if wakes {
             self.mob_wakes(g, idx);
         }
         let Some(amount) = self.before_hurt(g, idx, amount, dtype, from) else { return none };

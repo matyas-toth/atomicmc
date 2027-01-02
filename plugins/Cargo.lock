@@ -334,6 +334,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "regions"
+version = "1.0.0"
+dependencies = [
+ "atomic-sdk",
+ "serde",
+ "worldedit-api",
+]
+
+[[package]]
 name = "rustversion"
 version = "1.0.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"

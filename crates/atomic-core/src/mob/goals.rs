@@ -1426,15 +1426,15 @@ impl Cx<'_> {
                 if *time == eat_at {
                     let b = self.block();
                     if atomic_world::vredstone::tagged(self.state(b), "edible_for_sheep") {
-                        if self.mob_griefing() {
+                        if self.mob_griefing() && self.may_alter(b) {
                             self.rt.world_act(self.g, self.dim, self.interner, |w, cx| {
                                 atomic_world::vredstone::destroy_block(w, cx, b, false, atomic_world::vredstone::UPDATE_LIMIT)
                             });
                         }
                         super::special::ate_grass(self);
                     } else if self.on_grass(b) {
-                        if self.mob_griefing() {
-                            let below = BlockPos::new(b.x, b.y - 1, b.z);
+                        let below = BlockPos::new(b.x, b.y - 1, b.z);
+                        if self.mob_griefing() && self.may_alter(below) {
                             let grass = self.state(below);
                             self.g.level_event(self.dim, 2001, below, grass as i32, false, self.rt.compression());
                             let dirt = atomic_data::default_state_by_name("dirt").unwrap_or(0);

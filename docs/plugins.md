@@ -85,11 +85,11 @@ eco give Alice 100 --instance survival/main
 
 The console has all permissions. An Instance that is asleep wakes up for the command and stays awake for at least ten seconds. Answers that take longer than the command itself are in the log, with the name of the plugin in front.
 
-Of the plugins below, these commands work there: `/antibot`, `/auth`, `/balance` with a player, `/eco`, `/bridge stats` with a player, `/bridge top`, `/tps`, `/mspt`, `/profiler`, `/usagebar` and `/tpsbar` with a player, and `/pregen`. The others need somebody in the game, such as `/shop`, `/pay` and everything of `worldedit`. A plugin [chooses itself](sdk/reference.md#commands-in-the-console) which ones it offers, so those built for an older server have to be updated for it.
+Of the plugins below, these commands work there: `/antibot`, `/auth`, `/balance` with a player, `/eco`, `/bridge stats` with a player, `/bridge top`, `/tps`, `/mspt`, `/profiler`, `/usagebar` and `/tpsbar` with a player, `/pregen`, and `/region`. The others need somebody in the game, such as `/shop`, `/pay` and everything of `worldedit`. A plugin [chooses itself](sdk/reference.md#commands-in-the-console) which ones it offers, so those built for an older server have to be updated for it.
 
 ## The reference plugins
 
-Their source is in [`plugins/`](../plugins). Most of them come with the [example Network](example-network.md) in every release, and `thebridge` with [The Bridge](thebridge.md). [Build](../plugins/README.md#build-and-test) `antibot`, `anticheat`, `pregen`, `profiler`, `tpsbar` and `worldedit` yourself.
+Their source is in [`plugins/`](../plugins). Most of them come with the [example Network](example-network.md) in every release, and `thebridge` with [The Bridge](thebridge.md). [Build](../plugins/README.md#build-and-test) `antibot`, `anticheat`, `pregen`, `profiler`, `regions`, `tpsbar` and `worldedit` yourself.
 
 ### economy
 
@@ -266,6 +266,73 @@ This makes everything up to 2000 blocks from the middle of the world you are in.
 - From the console, `pregen` begins with the overworld of the first World instead of where you are. The log tells the progress.
 
 Permission: `pregen.use`. The rank `admin` has it.
+
+### regions
+
+Protects places the way people know it from WorldGuard: named boxes in which only their owners and members build, with flags for everything else. It is a plugin of its own and cannot read WorldGuard's files. It needs a server with SDK 1.13.
+
+```text
+//wand
+/region define market
+/region addmember market Alice
+/region flag market pvp deny
+```
+
+Select two corners with [worldedit](#worldedit), and everything in that box is protected. Without worldedit, type the corners: `/region define market 0 60 0 40 120 40`. `/rg` is short for `/region`.
+
+| Command | |
+| --- | --- |
+| `/region define <name> [from] [to]` | Protects what you selected, or what is between two corners |
+| `/region redefine <region> [from] [to]` | Moves a region there and keeps everything else about it |
+| `/region remove <region>` | Protects it no longer |
+| `/region info [region]`, `/region list` | What is where you stand or about one region, and all of them |
+| `/region select <region>` | Selects it in worldedit |
+| `/region addmember\|removemember <region> <player>` | Members build there. Owners choose the members of their regions themselves |
+| `/region addowner\|removeowner <region> <player>` | |
+| `/region flag <region> <flag> <allow\|deny\|none>` | Says what may happen there. `none` takes the flag away |
+| `/region flag <region> greeting\|farewell <text>` | Said to those who come in or go out. `none` takes it away |
+| `/region flags` | All flags |
+| `/region priority <region> <number>` | Where regions overlap, the highest one decides |
+| `/region bypass` | Lets regions count for you as for everybody else, or not any more. **The rank `admin` may do everything in all regions**, so type this to try them yourself |
+
+| Flag | Is about | Without it |
+| --- | --- | --- |
+| `build` | Building, and whatever has no flag of its own. `allow` lets everybody build, `deny` not even members | members |
+| `use` | Doors, buttons, levers, beds, boats, trading with villagers | like `build` |
+| `containers` | Opening chests, furnaces and the like | like `build` |
+| `animals` | Hurting animals and villagers. Anybody may fight monsters | like `build` |
+| `pvp` | Players hurt each other. With `deny`, neither of them may stand there | `allow` |
+| `damage` | Players get hurt at all. `deny` makes them invulnerable there | `allow` |
+| `mob-damage` | Mobs hurt players | `allow` |
+| `mob-spawning` | Mobs appear by themselves or out of spawners | `allow` |
+| `mob-griefing` | Mobs change blocks. Villagers harvest and sheep graze unless it is `deny` | `deny` |
+| `explosions` | Explosions break blocks, and what stands and hangs there | `deny` |
+| `fire` | Fire spreads and burns blocks | `deny` |
+| `liquids`, `pistons` | Water, lava and pistons. `deny` stops them inside as well | only from inside |
+| `entry`, `exit` | Others than members come in or go out. Commands such as `/tp` always take them | `allow` |
+
+- The region `global` is always there and stands for the whole dimension you are in: `/region flag global mob-spawning deny`. It counts where no region says something else, and has no members.
+- Where regions overlap, the highest priority that has the flag decides, and `deny` wins among equals. To build there, somebody has to be a member of all regions with the highest priority.
+- Crafting tables, ender chests and other things that are for the player alone always work.
+- The permission `regions.member.market` makes a whole rank members of `market`: `/perm rank allow builder regions.member.market`.
+- Every Instance has regions of its own, which are kept under its name. Regions stay when a World is deleted.
+- All commands but `select` and `bypass` work in the console, too: `region define` needs the corners there and means the first overworld.
+
+Not covered: dispensers that stand outside and empty a bucket or throw something over the border, hopper minecarts below a chest, raids, and what falls or grows over the border. Large edits of `worldedit` do not ask `regions`.
+
+| Setting | Default | |
+| --- | --- | --- |
+| `messages.protected` | `"This place is protected"` | Shown above the hotbar |
+| `messages.no_fighting` | `"Nobody can fight here"` | |
+
+| Permission | Who has it | Allows |
+| --- | --- | --- |
+| `regions.manage` | `admin` | Making, changing and removing regions |
+| `regions.bypass` | `admin` | Everything in all regions |
+| `regions.info` | everybody | `/region info` and `/region flags`, and the members of one's own regions |
+| `regions.member.<region>` | `admin` | Being a member of that region |
+
+For nothing but a spawn, [`spawn-protection`](#spawn-protection) is less to set up. Both can run together.
 
 ### worldedit
 

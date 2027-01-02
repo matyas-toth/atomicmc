@@ -1044,12 +1044,12 @@ fn harvest(c: &mut Cx, at: &mut Option<BlockPos>, around: &mut Vec<BlockPos>, ne
     if let Some(p) = at.filter(|_| now > *next) {
         let st = c.state(p);
         let below = c.state(BlockPos::new(p.x, p.y - 1, p.z));
-        if is_crop(st) && ripe(st) {
+        if is_crop(st) && ripe(st) && c.may_alter(p) {
             c.rt.destroy_block(c.g, c.dim, p, true, c.interner);
         }
         if atomic_world::blocks::is_air(st) && is_instance(below, BlockClass::FarmBlock) {
             let seed = c.vm().inventory.iter().position(|s| !s.is_empty() && plantable(s.item_id).is_some());
-            if let Some(k) = seed {
+            if let Some(k) = seed.filter(|_| c.may_alter(p)) {
                 let crop = plantable(c.vm().inventory[k].item_id).and_then(atomic_data::default_state_by_name).unwrap_or(0);
                 c.set_block(p, crop, 3);
                 let mid = (p.x as f64, p.y as f64, p.z as f64);

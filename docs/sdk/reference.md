@@ -1,6 +1,6 @@
 # Plugin SDK reference
 
-Everything the SDK can do, in one file. It describes **SDK version 1.12** (see the [changelog](changelog.md)) for Minecraft Java 1.21.8.
+Everything the SDK can do, in one file. It describes **SDK version 1.13** (see the [changelog](changelog.md)) for Minecraft Java 1.21.8.
 
 People may prefer to start with the [tutorial](tutorial.md). Coding agents can work from this file alone.
 
@@ -350,7 +350,7 @@ Handlers run in order, and each sees the changes of those before it. The `after`
 
 If a handler crashes, or runs into its [time limit](#22-limits), what it was asked about **does not happen**. A plugin that protects something does not let everything through because of a bug.
 
-While `PlayerDamage`, `PlayerDeath`, `Explosion`, `PlayerTeleport`, `ImpossibleMove`, and `BlockFire` caused by `Lightning`, `Explosion`, `Fireball` or `Dispenser` are being decided, the game is in the middle of its own work. The handler can look at everything, tell players something, use storage and start operations, but requests that change the game fail with `Unavailable`. Do them a tick later:
+While `PlayerDamage`, `PlayerDeath`, `Explosion`, `PlayerTeleport`, `ImpossibleMove`, `EntityDamage`, `EntityChangeBlock`, `MobSpawn`, and `BlockFire` caused by `Lightning`, `Explosion`, `Fireball` or `Dispenser` are being decided, the game is in the middle of its own work. The handler can look at everything, tell players something, use storage and start operations, but requests that change the game fail with `Unavailable`. Do them a tick later:
 
 ```rust,setup
 app.before::<PlayerDamage>(|e| {
@@ -412,10 +412,13 @@ app.before::<PlayerDeath>(|e| {
 | `LiquidFlow` | before | Water or lava flows into another block. Denied, it stays out until something next to it changes. Since 1.6. | `world`, `dimension`, `from`, `to`, `block` (what is there now), `liquid: Block` (as it will be there) |
 | `BlockFire` | before | Fire starts, spreads, or burns a block. Not for the fire under end crystals in the End. Since 1.6. | `world`, `dimension`, `pos`, `block` (what is there now), `burns: bool` (the fire consumes `block`; otherwise it appears in the air), `cause`: `FireCause::Fire`, `Lava`, `Lightning`, `Explosion`, `Fireball`, `Dispenser` or `Player`, `from: Option<BlockPos>` (the fire or lava it comes from), `player: Option<Player>` (who lit it) |
 | `ImpossibleMove` | before | A player, or what they steer, moves in a way that the game does not allow: faster than they can run, up without a jump, or not down although nothing holds them. Denied, they go back to where they last were in order. Only with `ClaimsGround` they move on, and fall as far as they do. Not for players in creative or spectator mode. Since 1.9. | `player`, `vehicle: Option<Entity>` (what they steer), `from`, `to`: `Position`, `what`: `Impossible::RunsTooFast`, `LeapsTooFar`, `SwimsTooFast`, `IgnoresItem`, `IgnoresSneaking`, `IgnoresBlock`, `IgnoresLiquid`, `GlidesTooFast`, `JumpsTooHigh`, `Rises`, `Climbs`, `Hovers`, `Hangs`, `WalksOnLiquid`, `ClaimsGround`, `TooOften`, `RidesTooFast` or `RideFlies`, `beyond: f64` (blocks that this movement is too far; upwards, the height it gains by it), `total: f64` (what has added up lately, at most 100; with `ClaimsGround`, how far they have fallen) |
+| `EntityDamage` | before | Something other than a player gets hurt: a mob, an armor stand, a boat or minecart, an item frame, a painting or an end crystal. Denied, nothing happens to it, and nobody sees the message. What a player hits is an `EntityAttack` first. Not for `/kill` and the void, nor when the damage would do nothing anyway. Since 1.13. | `entity`, `amount: f32` (half hearts before armor), `cause: String` such as `minecraft:arrow`, `attacker: Option<Entity>` (the archer rather than the arrow) |
+| `EntityChangeBlock` | before | An entity changes a block without placing, digging or blowing it up: an enderman takes or puts one, a zombie breaks a door, a sheep eats grass, a villager harvests, a snow golem leaves snow, an arrow breaks a pot, or somebody tramples farmland or turtle eggs. Since 1.13. | `entity: Option<Entity>` (a player as well; who shot, for a projectile; `None` when nobody did), `world`, `dimension`, `pos`, `block` (what is there now) |
+| `MobSpawn` | before | A mob is about to appear without anybody making it. Not for spawn eggs, commands, breeding, raids, mobs of structures, nor what a mob turns or splits into. Since 1.13. | `kind: String` such as `minecraft:zombie`, `position`, `cause`: `SpawnCause::Natural`, `Terrain` (an animal that comes with new land) or `Spawner` |
 
 An `Entity` has `id` (a number, while it is loaded), `uuid`, `kind` such as `minecraft:zombie`, `position`, and `player: Option<Player>` when it is one. `entity.is("zombie")` compares the kind.
 
-`PlayerMove`, `PistonMove`, `LiquidFlow` and `BlockFire` come far more often than the others. A server without a handler for them does not notice them, but every handler runs each time: many players, a flood or a forest fire mean hundreds of calls in a tick. Decide by position first, and do not ask the server for anything before that.
+`PlayerMove`, `PistonMove`, `LiquidFlow`, `BlockFire`, `EntityDamage` and `MobSpawn` come far more often than the others. A server without a handler for them does not notice them, but every handler runs each time: many players, a flood or a forest fire mean hundreds of calls in a tick. Decide by position first, and do not ask the server for anything before that.
 
 Do not act on every `ImpossibleMove`. The server does not see everything that moves a player, so honest ones get a few with a small `total`. Each movement in order takes 0.02 off it, and denying one leaves 0.25 of it at most. The plugin [`anticheat`](../plugins.md#anticheat) waits until it is more than 1. Without a handler the server does not look for such movements at all.
 
@@ -1367,7 +1370,7 @@ Handlers of `after` events and timers have no result. Deal with errors in them, 
 - Change the settings and game rules of a World, or import one from vanilla. The [commands](../worlds.md) do that.
 - Open files or network connections.
 - Hold on to entities of the game other than players. Use `server::run_command` with selectors, or an [NPC](#npcs-and-holograms) if it only has to stand there.
-- Hear of fluids, pistons, fire, falling blocks, trampled crops or mobs that change blocks.
+- Hear of falling blocks, of what hoppers and dispensers do, or of trees and plants that grow.
 - Hear of clicks in vanilla screens such as chests.
 
 Say what you need in an [issue](https://github.com/matyas-toth/atomicmc/issues).

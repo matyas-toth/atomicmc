@@ -1033,7 +1033,7 @@ pub fn start(c: &mut Cx, g: &mut SpecialGoal, _every: bool) {
                 return;
             }
             let b = silverfish_block(c, *dir);
-            if let Some(st) = infested(c, b) {
+            if let Some(st) = infested(c, b).filter(|_| c.may_alter(b)) {
                 c.set_block(b, st, 3);
                 let id = c.id;
                 if let Some(i) = super::index_of(c.g, id) {
@@ -1279,7 +1279,7 @@ pub fn tick(c: &mut Cx, g: &mut SpecialGoal, every: bool) {
             let st = c.m().carried;
             let full = atomic_data::collision_boxes(below) == [[0.0, 0.0, 0.0, 1.0, 1.0, 1.0]];
             let name = atomic_data::block_def_for_state(below).name;
-            if blocks::is_air(c.state(q)) && full && name != "bedrock" && atomic_world::behavior::can_survive(c.w(), q, st) {
+            if blocks::is_air(c.state(q)) && full && name != "bedrock" && atomic_world::behavior::can_survive(c.w(), q, st) && c.may_alter(q) {
                 c.set_block(q, st, 3);
                 c.mm().carried = 0;
             }
@@ -1300,7 +1300,7 @@ pub fn tick(c: &mut Cx, g: &mut SpecialGoal, every: bool) {
             let y = q.y as f64 + 0.5;
             let from = [b.x as f64 + 0.5, y, b.z as f64 + 0.5];
             let to = [q.x as f64 + 0.5, y, q.z as f64 + 0.5];
-            if clip_outline(c.w(), from, to, ClipFluid::None).is_none_or(|h| h.pos == q) {
+            if clip_outline(c.w(), from, to, ClipFluid::None).is_none_or(|h| h.pos == q) && c.may_alter(q) {
                 c.set_block(q, blocks::AIR, 3);
                 c.mm().carried = atomic_data::default_state_by_name(atomic_data::block_def_for_state(st).name).unwrap_or(st);
             }
@@ -1554,7 +1554,7 @@ pub fn tick(c: &mut Cx, g: &mut SpecialGoal, every: bool) {
                     while (-10..=10).contains(&z) {
                         let q = BlockPos::new(b.x + x, b.y + y, b.z + z);
                         let n = atomic_data::block_def_for_state(c.state(q)).name;
-                        if let Some(host) = n.strip_prefix("infested_") {
+                        if let Some(host) = n.strip_prefix("infested_").filter(|_| c.may_alter(q)) {
                             let to = if c.mob_griefing() { blocks::AIR } else { atomic_data::default_state_by_name(host).unwrap_or(0) };
                             c.set_block(q, to, 3);
                             let at = bottom_center(q);
@@ -2166,7 +2166,7 @@ fn wither_breaks(c: &mut Cx) {
             for x in -r..=r {
                 let p = BlockPos::new(at.x + x, at.y + y, at.z + z);
                 let st = c.w().get_block(p);
-                if blocks::is_air(st) || tagged(st, "wither_immune") {
+                if blocks::is_air(st) || tagged(st, "wither_immune") || !c.may_alter(p) {
                     continue;
                 }
                 any = true;
@@ -2312,7 +2312,7 @@ pub fn after_tick(c: &mut Cx) -> bool {
                 p[1].floor() as i32,
                 (p[2] + (i / 2 % 2 * 2 - 1) as f64 * 0.25).floor() as i32,
             );
-            if blocks::is_air(c.state(q)) && atomic_world::behavior::can_survive(c.w(), q, snow) {
+            if blocks::is_air(c.state(q)) && atomic_world::behavior::can_survive(c.w(), q, snow) && c.may_alter(q) {
                 c.set_block(q, snow, 3);
             }
         }

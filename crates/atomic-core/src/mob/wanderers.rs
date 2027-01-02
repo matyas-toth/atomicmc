@@ -88,6 +88,9 @@ impl TenantRuntime {
     /// One of a kind, born and in the world.
     fn arrives(&self, g: &mut TenantInner, dim: Dimension, kind: &str, at: [f64; 3], yaw: f32, why: Reason, group: &mut Group, r: &mut Rng, f: impl FnOnce(&mut WorldMob)) -> Option<i32> {
         let t = atomic_data::entity_id_by_name(kind)?;
+        if !self.may_spawn(g, kind, dim, at, atomic_plugin_api::SpawnCause::Natural) {
+            return None;
+        }
         let mut m = WorldMob::new(self.alloc_entity_id(), Uuid::new_v4(), t, dim, at[0], at[1], at[2]);
         m.yaw = yaw;
         let b = g.birth_at(dim, at, why);
