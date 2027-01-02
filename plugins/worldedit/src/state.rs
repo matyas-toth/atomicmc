@@ -17,8 +17,11 @@ pub const UNLIMITED: &str = "worldedit.limit.unrestricted";
 pub struct Config {
     /// The item that selects.
     pub wand: String,
-    /// The item that travels.
+    /// The item that travels, and how far it does. With 0 it is an ordinary item.
     pub navigation_wand: String,
+    pub navigation_range: f64,
+    /// Whether `/up` and `/ceil` put glass below the feet instead of letting those fly who can.
+    pub navigation_glass: bool,
     /// How many blocks one edit may change, and how far brushes and other commands with a radius reach. Those with the
     /// permission `worldedit.limit.unrestricted` do not mind.
     pub limit: u64,
@@ -33,6 +36,8 @@ impl Default for Config {
         Self {
             wand: "wooden_axe".into(),
             navigation_wand: "compass".into(),
+            navigation_range: 50.0,
+            navigation_glass: true,
             limit: 50_000_000,
             max_radius: 500.0,
             max_brush_radius: 50.0,
@@ -58,6 +63,8 @@ pub struct User {
     pub no_history: bool,
     /// Whether the wand does nothing.
     pub no_wand: bool,
+    /// Whether the item that travels does nothing, unless it is bound again.
+    pub no_navigation: bool,
     /// Whether commands around the player go around the first position instead.
     pub at_first: bool,
     pub pickaxe: Option<Pickaxe>,

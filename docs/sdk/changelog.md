@@ -24,9 +24,13 @@ When a new version comes out, its row links to the reference at the tag of the l
 Plugins built with an older version work as before.
 
 - **New:** `app.login(..)` decides about everybody who logs in, before an Instance wakes up for them: refuse them, let them go first, or send them to another Service. `Login` says where they come from and what their client tells of itself. [Who may come onto the server](reference.md#who-may-come-onto-the-server) explains it, and the plugin [antibot](../antibot.md) uses it.
-- **New for tests:** `server.try_join_bare(name)` joins like a simple bot.
+- **New:** the event `LeftClick`, before a player presses the attack button at a block or at nothing. Tools can work from afar with it, and outside creative mode.
+- **New:** `player.fly(on)` makes players in creative mode fly, or stops them.
+- **New for tests:** `server.try_join_bare(name)` joins like a simple bot, and `player.left_click()` clicks at nothing.
 
-The prelude has the types `Login` and `Admission` now. If your plugin has something of its own with these names, yours is still the one that counts.
+A `match` on `EventKind` or `Event` of `atomic_sdk::api` without `_` needs a line for the new event when you build a plugin anew.
+
+The prelude has the types `Login`, `Admission` and `LeftClick` now. If your plugin has something of its own with these names, yours is still the one that counts.
 
 ## 1.10
 

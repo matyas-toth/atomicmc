@@ -85,6 +85,8 @@ enum Do {
     Hold { player: String, slot: u8 },
     /// Use what is in the hand.
     UseItem { player: String },
+    /// Press the attack button at nothing, which only swings the arm.
+    LeftClick { player: String },
     /// Let go of the use button: a drawn bow shoots.
     ReleaseItem { player: String },
     /// Turn the head.
@@ -418,6 +420,7 @@ impl Server {
             Do::Suggest { player, line } => Ok(json!(self.client(&player)?.suggest(&line))),
             Do::Hold { player, slot } => self.act(&player, |c| c.hold(i16::from(slot))),
             Do::UseItem { player } => self.act(&player, |c| c.use_item(0)),
+            Do::LeftClick { player } => self.act(&player, |c| c.swing()),
             Do::ReleaseItem { player } => self.act(&player, |c| c.dig(5, atomic_protocol::types::BlockPos::new(0, 0, 0))),
             Do::Look { player, yaw, pitch } => self.act(&player, |c| c.look(yaw, pitch)),
             Do::UseBlock { player, pos: [x, y, z], face } => {

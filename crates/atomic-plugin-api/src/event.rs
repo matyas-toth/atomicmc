@@ -226,6 +226,22 @@ events! {
         item: Item,
     }
 
+    /// A player presses the attack button at a block, which begins to dig it or breaks it at once, or at nothing: in the
+    /// air or at something out of reach. Before only. Denied, the block is not dug. What hits an entity is an
+    /// [`EntityAttack`]. Since 1.11.
+    LeftClick {
+        player: Player,
+        /// Not written for the first World.
+        #[serde(default, skip_serializing_if = "World::is_first")]
+        world: World,
+        dimension: Dimension,
+        /// The block within reach.
+        pos: Option<BlockPos>,
+        block: Option<Block>,
+        /// What is in the main hand.
+        item: Option<Item>,
+    }
+
     /// A player finishes eating or drinking. Before and after. Denied, nothing is used up and nothing happens. Since 1.8.
     ItemConsume {
         player: Player,
@@ -477,6 +493,7 @@ impl Event {
             Event::BlockPlace(e) => e.player.id,
             Event::BlockUse(e) => e.player.id,
             Event::ItemUse(e) => e.player.id,
+            Event::LeftClick(e) => e.player.id,
             Event::ItemConsume(e) => e.player.id,
             Event::ItemShoot(e) => e.player.id,
             Event::ItemDrop(e) => e.player.id,
@@ -507,7 +524,7 @@ impl EventKind {
         match self {
             BlockBreak | BlockPlace | BlockUse | ItemUse | ItemConsume | ItemShoot | ItemDrop | PlayerDamage | PlayerDeath | Chat | NpcClick
             | HologramClick | PlayerMove | PlayerTeleport => (true, true),
-            EntityUse | EntityAttack | PlayerCommand | Explosion | PistonMove | LiquidFlow | BlockFire | ImpossibleMove => (true, false),
+            LeftClick | EntityUse | EntityAttack | PlayerCommand | Explosion | PistonMove | LiquidFlow | BlockFire | ImpossibleMove => (true, false),
             EntityDeath | PlayerRespawn | PlayerJoin | PlayerLeave => (false, true),
         }
     }

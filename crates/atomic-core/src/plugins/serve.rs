@@ -490,6 +490,13 @@ impl InWorld<'_> {
                 self.rt.root(self.g, eid, on);
                 ok(())
             }
+            Request::Fly { player, on } => {
+                let eid = self.eid(player)?;
+                if !self.rt.fly(self.g, eid, on) {
+                    return Err(unavailable("Only players in creative or spectator mode can fly"));
+                }
+                ok(())
+            }
             Request::HoldName { player, on } => {
                 let control = self.player(player)?.control.as_ref().ok_or_else(|| unavailable("There is no Network"))?;
                 control.session.holds_name.store(on, Ordering::Relaxed);
@@ -627,11 +634,8 @@ impl InWorld<'_> {
             Request::CheckEdit { pattern, mask } => crate::edits::check(pattern.as_deref(), mask.as_deref()).and_then(ok),
             Request::LookAt { player, range, fluids } => {
                 let p = self.player(player)?;
-                let (dim, from) = (p.dimension, [p.x, p.y + if p.pose == 5 { 1.27 } else { 1.62 }, p.z]);
-                let (yaw, pitch) = (f64::from(p.yaw).to_radians(), f64::from(p.pitch).to_radians());
                 let range = if range.is_finite() { range.clamp(0.0, 512.0) } else { 0.0 };
-                let to = [-yaw.sin() * pitch.cos(), -pitch.sin(), yaw.cos() * pitch.cos()];
-                let to = std::array::from_fn(|i| from[i] + to[i] * range);
+                let (dim, (from, to)) = (p.dimension, p.sight(range));
                 let fluid = if fluids { ClipFluid::Any } else { ClipFluid::None };
                 let w = self.g.world_for_mut(dim);
                 let hit = atomic_world::physics::clip_outline(w, from, to, fluid);
@@ -749,7 +753,7 @@ fn changes_the_game(request: &Request) -> bool {
     use Request::*;
     matches!(
         request,
-        Teleport { .. } | TeleportTo { .. } | SetGameMode { .. } | SetHealth { .. } | Restore { .. } | Freeze { .. } | SetSlot { .. } | SetInventory { .. } | Give { .. } | Take { .. } | OpenMenu { .. }
+        Teleport { .. } | TeleportTo { .. } | SetGameMode { .. } | SetHealth { .. } | Restore { .. } | Freeze { .. } | Fly { .. } | SetSlot { .. } | SetInventory { .. } | Give { .. } | Take { .. } | OpenMenu { .. }
             | CloseMenu { .. } | SetBlocks { .. } | Edit { .. } | Fill { .. } | RunCommand { .. } | MakeWorld { .. } | ResetWorld { .. } | DeleteWorld { .. }
     )
 }

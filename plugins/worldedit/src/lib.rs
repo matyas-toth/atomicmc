@@ -22,19 +22,29 @@ use words::Args;
 use worldedit_api::{Corners, EDIT, FENCE, SELECT, SELECTION, SESSION};
 
 /// What the item in the hand does, if anything.
-fn tool(we: &We, player: &Player, item: &Item) -> Option<Tool> {
-    let (bound, off) = if we.knows(player.id) {
-        we.with(player.id, |u| (u.tools.get(&item.id).cloned(), u.no_wand))
+fn tool(we: &We, player: &Player, item: &Item, left: bool) -> Option<Tool> {
+    let (bound, no_wand, no_navigation) = if we.knows(player.id) {
+        we.with(player.id, |u| (u.tools.get(&item.id).cloned(), u.no_wand, u.no_navigation))
     } else {
-        (None, false)
+        (None, false, false)
     };
+    let bound = bound.or_else(|| {
+        if !no_wand && item.is(&we.config.wand) {
+            Some(Tool::Select)
+        } else {
+            // One with data belongs to another plugin, such as the compass of a lobby.
+            (!no_navigation && item.is(&we.config.navigation_wand) && item.data.is_empty()).then_some(Tool::Navigate)
+        }
+    })?;
     let needs = match &bound {
-        Some(Tool::Brush(_)) => "worldedit.brush",
-        Some(_) => "worldedit.tool",
-        None if !off && item.is(&we.config.wand) => "worldedit.selection.pos",
-        None => return None,
+        Tool::Brush(_) => "worldedit.brush",
+        Tool::Navigate if we.config.navigation_range <= 0.0 => return None,
+        Tool::Navigate if left => walk::JUMP,
+        Tool::Navigate => walk::THROUGH,
+        Tool::Select if item.is(&we.config.wand) => "worldedit.selection.pos",
+        _ => "worldedit.tool",
     };
-    player.has(needs).then(|| bound.unwrap_or(Tool::Select))
+    player.has(needs).then_some(bound)
 }
 
 fn click(we: &Rc<We>, player: &Player, tool: &Tool, click: Click) {
@@ -46,11 +56,19 @@ fn click(we: &Rc<We>, player: &Player, tool: &Tool, click: Click) {
 
 fn setup(app: &mut App) -> Result<()> {
     let config: Config = app.config()?;
-    if config.wand.is_empty() || !config.range.is_finite() {
-        return fail("The wand needs an item, and the range a number");
+    if config.wand.is_empty() || !config.range.is_finite() || !config.navigation_range.is_finite() {
+        return fail("The wand needs an item, and the ranges a number");
     }
     let we = Rc::new(We::new(config));
     commands::add_all(app, &we);
+
+    // Traveling works from afar, and not only in creative mode.
+    let w = we.clone();
+    app.before::<LeftClick>(move |e| {
+        let Some(t @ Tool::Navigate) = e.item.as_ref().and_then(|i| tool(&w, &e.player, i, true)) else { return };
+        e.deny_silently();
+        click(&w, &e.player, &t, Click { left: true, block: None });
+    });
 
     // The other button. A block only breaks at once in creative mode, so sneaking and using works like it, too.
     let w = we.clone();
@@ -58,7 +76,7 @@ fn setup(app: &mut App) -> Result<()> {
         let known = w.knows(e.player.id);
         let Ok(Some(item)) = e.player.held_item() else { return };
         let left = Click { left: true, block: Some((e.pos, e.block.clone())) };
-        if let Some(t) = tool(&w, &e.player, &item) {
+        if let Some(t) = tool(&w, &e.player, &item, true) {
             e.deny_silently();
             return click(&w, &e.player, &t, left);
         }
@@ -73,7 +91,8 @@ fn setup(app: &mut App) -> Result<()> {
     });
     let w = we.clone();
     app.before::<BlockUse>(move |e| {
-        let Some(t) = e.item.as_ref().filter(|_| e.hand == Hand::Main).and_then(|i| tool(&w, &e.player, i)) else {
+        let Some(t) = e.item.as_ref().filter(|_| e.hand == Hand::Main).and_then(|i| tool(&w, &e.player, i, false))
+        else {
             return;
         };
         e.deny_silently();
@@ -82,7 +101,7 @@ fn setup(app: &mut App) -> Result<()> {
     });
     let w = we.clone();
     app.before::<ItemUse>(move |e| {
-        let Some(t) = Some(&e.item).filter(|_| e.hand == Hand::Main).and_then(|i| tool(&w, &e.player, i)) else {
+        let Some(t) = Some(&e.item).filter(|_| e.hand == Hand::Main).and_then(|i| tool(&w, &e.player, i, false)) else {
             return;
         };
         // The wand has nothing to do in the air, and may be used as an axe.

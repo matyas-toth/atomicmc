@@ -81,6 +81,11 @@ pub trait PlayerExt {
     /// air stays there. It ends when they leave the Instance. Since 1.8.
     fn freeze(&self, on: bool) -> Result<()>;
 
+    /// Begin to fly, as if they had pressed jump twice, or stop it. Fails with
+    /// [`Unavailable`](crate::ErrorCode::Unavailable) outside creative and spectator mode, and when a spectator should
+    /// stop. Who stands on the ground stops at once, so teleport them into the air right after it. Since 1.11.
+    fn fly(&self, on: bool) -> Result<()>;
+
     /// While this player is connected, nobody else can join with their name, in no Instance. Otherwise the newest
     /// connection counts, and ends the one before it. Since 1.8.
     fn hold_name(&self, on: bool) -> Result<()>;
@@ -200,6 +205,10 @@ impl PlayerExt for Player {
 
     fn freeze(&self, on: bool) -> Result<()> {
         ask(&Request::Freeze { player: self.id, on })
+    }
+
+    fn fly(&self, on: bool) -> Result<()> {
+        ask(&Request::Fly { player: self.id, on })
     }
 
     fn hold_name(&self, on: bool) -> Result<()> {

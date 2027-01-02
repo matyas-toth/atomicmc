@@ -766,21 +766,64 @@ pub const COMMANDS: &[Cmd] = &[
         },
     ),
     // Getting around
-    cmd(&["unstuck"], "worldedit.navigation.unstuck", "", "", &[], "Out of blocks", walk::unstuck),
-    cmd(&["ascend", "asc"], "worldedit.navigation.ascend", "[levels]", "", &[Num], "Up a floor", |cx| {
-        walk::levels(cx, cx.args.number(0, 1)?, true)
+    cmd(&["unstuck", "/unstuck"], "worldedit.navigation.unstuck", "", "", &[], "Out of blocks", walk::unstuck),
+    cmd(
+        &["ascend", "asc", "/ascend", "/asc"],
+        "worldedit.navigation.ascend",
+        "[levels]",
+        "",
+        &[Num],
+        "Up a floor",
+        |cx| walk::levels(cx, cx.args.number(0, 1)?, true),
+    ),
+    cmd(
+        &["descend", "desc", "/descend", "/desc"],
+        "worldedit.navigation.descend",
+        "[levels]",
+        "",
+        &[Num],
+        "Down a floor",
+        |cx| walk::levels(cx, cx.args.number(0, 1)?, false),
+    ),
+    cmd(
+        &["ceil", "/ceil", "/ceiling"],
+        "worldedit.navigation.ceiling",
+        "[clearance] [-f] [-g]",
+        "fg",
+        &[Num],
+        "To the ceiling. -f flies there, -g stands on glass",
+        |cx| walk::ceiling(cx, cx.args.number(0, 0)?),
+    ),
+    cmd(&["thru", "/thru"], "worldedit.navigation.thru", "", "", &[], "Through the wall", |cx| {
+        walk::through(cx, 6.0)?;
+        cx.tell("You are on the other side");
+        Ok(())
     }),
-    cmd(&["descend", "desc"], "worldedit.navigation.descend", "[levels]", "", &[Num], "Down a floor", |cx| {
-        walk::levels(cx, cx.args.number(0, 1)?, false)
-    }),
-    cmd(&["ceil"], "worldedit.navigation.ceiling", "[clearance]", "", &[Num], "To the ceiling", |cx| {
-        walk::ceiling(cx, cx.args.number(0, 0)?)
-    }),
-    cmd(&["thru"], "worldedit.navigation.thru", "", "", &[], "Through the wall", walk::through),
-    cmd(&["jumpto", "j"], "worldedit.navigation.jumpto", "", "", &[], "Where you look", walk::jump_to),
-    cmd(&["up"], "worldedit.navigation.up", "<blocks>", "", &[Num], "Up, onto glass", |cx| {
-        walk::up(cx, number(cx.args.need(0, "number of blocks")?)?)
-    }),
+    cmd(
+        &["jumpto", "j", "/jumpto", "/j"],
+        "worldedit.navigation.jumpto",
+        "[x,y,z]",
+        "",
+        &[Any],
+        "Where you look, or to a place",
+        |cx| {
+            match cx.args.get(0) {
+                Some(at) => walk::go_up(cx, read_pos(at)?)?,
+                None => walk::jump_to(cx, cx.we.config.range)?,
+            }
+            cx.tell("There you are");
+            Ok(())
+        },
+    ),
+    cmd(
+        &["up", "/up"],
+        "worldedit.navigation.up",
+        "<blocks> [-f] [-g]",
+        "fg",
+        &[Num],
+        "Up. -f flies there, -g stands on glass",
+        |cx| walk::up(cx, number(cx.args.need(0, "number of blocks")?)?),
+    ),
     // Tools
     cmd(
         &["tool", "t"],
@@ -795,7 +838,7 @@ pub const COMMANDS: &[Cmd] = &[
             cx.args.words.remove(0);
             let item = tools::held(&cx)?;
             if name == "none" {
-                cx.with(|u| u.tools.remove(&item));
+                tools::unbind(&cx, &item);
                 cx.tell("The item is an ordinary one again");
                 return Ok(());
             }
@@ -964,7 +1007,10 @@ fn wand(cx: &Cx) -> Result<()> {
     };
     if nav {
         let id = if item.contains(':') { item.clone() } else { format!("minecraft:{item}") };
-        cx.with(|u| u.tools.insert(id, Tool::Navigate));
+        cx.with(|u| {
+            u.tools.remove(&id);
+            u.no_navigation = false;
+        });
     }
     cx.player.give(Item::new(item.clone()))?;
     cx.tell(about);
@@ -1497,7 +1543,7 @@ fn brush_command(cx: &Cx) -> Result<()> {
     match name {
         "none" => {
             let item = tools::held(cx)?;
-            cx.with(|u| u.tools.remove(&item));
+            tools::unbind(cx, &item);
             cx.tell("The item is an ordinary one again");
         }
         "save" => {
@@ -1598,6 +1644,8 @@ pub fn add_all(app: &mut App, we: &Rc<We>) {
             c.run,
         );
     }
+    permit(app, walk::JUMP, "Jump where you look with the item that travels");
+    permit(app, walk::THROUGH, "Go through walls with the item that travels");
     permit(app, BRUSH, "Bind brushes to items and use them");
     permit(app, "worldedit.brush.command", "Brushes that run commands with the rights of the server");
     permit(app, "worldedit.clipboard.schematic.load", "Load schematics");

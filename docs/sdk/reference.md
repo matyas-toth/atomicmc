@@ -364,6 +364,7 @@ app.before::<PlayerDeath>(|e| {
 | `BlockPlace` | before, after | A player places a block or empties a bucket. A door or bed is one event for its first half. | `player`, `world`, `dimension`, `pos`, `block` (the new one), `hand` |
 | `BlockUse` | before, after | A player clicks a block with the use button: a chest, a door, or any block with something in the hand. Denying it also keeps the item from being used on the block. After only if it did something. | `player`, `world`, `dimension`, `pos`, `block`, `hand`, `item: Option<Item>` |
 | `ItemUse` | before, after | A player presses the use button with an item, and no block or entity took the click. | `player`, `hand`, `item` |
+| `LeftClick` | before | A player presses the attack button at a block, or at nothing: in the air or at something out of reach. Denied, the block is not dug, in any game mode. Hitting an entity is an `EntityAttack`. Since 1.11. | `player`, `world`, `dimension`, `pos: Option<BlockPos>` and `block: Option<Block>` (`None` when nothing is within reach), `item: Option<Item>` |
 | `ItemConsume` | before, after | A player finishes eating or drinking. Denied, nothing is used up. Since 1.8. | `player`, `hand`, `item` as it was before |
 | `ItemShoot` | before, after | A player lets go of a bow, fires a crossbow or throws a trident. Denied, no arrow is used up. Snowballs and the like are an `ItemUse`. Since 1.8. | `player`, `hand`, `item` (the weapon), `power: f32` (how far a bow was drawn, 0 to 1) |
 | `ItemDrop` | before, after | A player throws an item away, with the key or out of a screen. Denied, it goes back. | `player`, `item` |
@@ -435,6 +436,7 @@ What needs the player themselves is asked of the server each time. When they are
 | `player.set_experience(level, progress) -> Result<()>` | The number on the experience bar, and how full it is, from 0 to 1. Since 1.8. |
 | `player.set_cooldown(item, ticks) -> Result<()>` | Nobody can use an item such as `bow` for this long, and the client draws that over it. 0 ends it. Since 1.8. |
 | `player.freeze(true) -> Result<()>` | Keeps them where they are, in the air as well. They can still look around, use what they hold and be teleported. It ends with `false`, or when they leave the Instance. Since 1.8. |
+| `player.fly(true) -> Result<()>` | Begins to fly, or stops with `false`. Who stands on the ground stops at once, so teleport them into the air right after it. Fails with `Unavailable` outside creative and spectator mode, and when a spectator should stop. Since 1.11. |
 | `player.hold_name(true) -> Result<()>` | While they are connected, nobody else can join with their name. Otherwise the newest connection ends the one before it. Counts in all Instances until it is `false`. Since 1.8. |
 | `player.inventory() -> Result<Vec<Option<Item>>>` | 41 slots: 0–8 hotbar, 9–35 main part, 36–39 boots to helmet, 40 off hand. |
 | `player.held_item() -> Result<Option<Item>>` | What is in the main hand. |

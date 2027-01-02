@@ -801,8 +801,8 @@ impl Tool {
                 };
                 select(cx, space, at, click.left || info.sneaking)
             }
-            Tool::Navigate if click.left => walk::jump_to(cx),
-            Tool::Navigate => walk::through(cx),
+            Tool::Navigate if click.left => walk::jump_to(cx, cx.we.config.navigation_range),
+            Tool::Navigate => walk::through(cx, (cx.we.config.navigation_range - 10.0).max(1.0)),
             Tool::Tree(kind) => {
                 let at = add(far(range)?.pos, [0, 1, 0]);
                 cx.paint(None, Action::Plant { at, kind: kind.clone() }, None)
@@ -903,6 +903,15 @@ pub fn select(cx: &Cx, space: Space, at: BlockPos, first: bool) -> Result<()> {
     }
     cx.tell(told);
     Ok(())
+}
+
+/// Make an item an ordinary one again, also the one that travels without being bound.
+pub fn unbind(cx: &Cx, item: &str) {
+    let travels = Item::new(item).is(&cx.we.config.navigation_wand);
+    cx.with(|u| {
+        u.tools.remove(item);
+        u.no_navigation |= travels;
+    });
 }
 
 pub fn held(cx: &Cx) -> Result<String> {
