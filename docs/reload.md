@@ -35,6 +35,7 @@ If you only work on a plugin, `plugins reload <plugin>` is enough, and leaves th
 | `hardcore` | Yes. The difficulty is hard while it is on, and who dies can only look on. Players see the other hearts when they join again |
 | [`joins`](joins.md) | Yes, at once |
 | [Resource packs](resource-packs.md) and `resource_pack` | Yes, at once. Those who play get the new pack |
+| [`skins`](skins.md) | Yes, for the next time somebody joins |
 | `entry_service`, `routing`, `private` | Yes, for the next time somebody joins or goes somewhere |
 | [Templates](instances.md#templates) | They are read when a plugin makes an Instance, without a reload. Instances that exist stay as they are |
 | [Data packs](datapacks.md) | Yes, with `/reload` in the Instance |

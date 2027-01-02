@@ -28,6 +28,8 @@ pub enum Kind {
     /// Something in this folder of the server.
     File(&'static str),
     Npc,
+    /// What `/skin` can be: a name, an address, or `clear`.
+    Skin,
     /// With `page`, one page of it can be meant: `shop:2`.
     Hologram { page: bool },
 }
@@ -359,7 +361,7 @@ impl<W: World> Line<'_, W> {
                 return Ok((text(name), end));
             }
             // Names of files may have spaces.
-            Kind::File(_) => return Ok((text(to_end().trim_matches('"').to_string()), line.len())),
+            Kind::File(_) | Kind::Skin => return Ok((text(to_end().trim_matches('"').to_string()), line.len())),
         };
         if let ArgKind::Text | ArgKind::Line { .. } = api {
             return Ok((text(to_end()), line.len()));
@@ -532,6 +534,10 @@ impl<W: World> Line<'_, W> {
             }
             Kind::World => self.world.worlds().into_iter().map(Into::into).collect(),
             Kind::Plugin { running } => self.world.plugins(*running).into_iter().map(Into::into).collect(),
+            Kind::Skin => {
+                let names = self.world.players().into_iter().map(|p| p.1.into());
+                ["clear".into(), "url".into()].into_iter().chain(names).collect()
+            }
             Kind::Npc => self.world.npcs().into_iter().map(Into::into).collect(),
             Kind::Hologram { .. } => self.world.holograms().into_iter().map(Into::into).collect(),
             Kind::File(folder) => self.world.files(folder).into_iter().map(Into::into).collect(),
@@ -689,7 +695,7 @@ pub fn suggest<W: World>(list: &[Spec], world: &W, line: &str) -> Option<(Range<
         }
         // What is still being typed may be wrong; it is only passed over once something comes after it.
         if let Ok((value, end)) = reader.read(&arg.kind, at) {
-            if end < line.len() && !matches!(arg.kind, Kind::Options { .. } | Kind::Ranks | Kind::File(_)) {
+            if end < line.len() && !matches!(arg.kind, Kind::Options { .. } | Kind::Ranks | Kind::File(_) | Kind::Skin) {
                 previous.push(match value {
                     Value::Api(v) => Some(v),
                     _ => None,
@@ -805,7 +811,7 @@ fn write_argument(arg: &Arg, last: bool, runs: bool, next: Option<i32>, first: u
         }
         Kind::Api(ArgKind::Boolean) => w.write_varint(0),
         Kind::Api(ArgKind::Word) => [5, phrase].iter().for_each(|v| w.write_varint(*v)),
-        Kind::Api(ArgKind::Text | ArgKind::Line { .. }) | Kind::Ranks | Kind::Options { .. } | Kind::File(_) => [5, greedy].iter().for_each(|v| w.write_varint(*v)),
+        Kind::Api(ArgKind::Text | ArgKind::Line { .. }) | Kind::Ranks | Kind::Options { .. } | Kind::File(_) | Kind::Skin => [5, greedy].iter().for_each(|v| w.write_varint(*v)),
         Kind::Api(ArgKind::Block) => w.write_varint(12),
         Kind::Api(ArgKind::BlockPos) => w.write_varint(8),
         Kind::Api(ArgKind::Dimension) => w.write_varint(41),

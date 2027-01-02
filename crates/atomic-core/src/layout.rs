@@ -139,6 +139,7 @@ pub struct Structure {
     pub joins: crate::joins::Limits,
     /// The resource pack, if there is one.
     pub pack: Option<Arc<crate::packs::Pack>>,
+    pub skins: crate::wardrobe::Settings,
     pub services: BTreeMap<String, Service>,
 }
 

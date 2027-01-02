@@ -405,6 +405,9 @@ impl Layout {
         if pack(&old) != pack(&new) {
             lines.push(say!("Resource pack {}", became(pack(&old), pack(&new))));
         }
+        if old.skins != new.skins {
+            lines.push(say!("skins {}", became(old.skins, new.skins)));
+        }
         for (name, service) in &new.services {
             if let Some(o) = old.services.get(name).filter(|o| o.routing != service.routing) {
                 lines.push(say!("{} routing {}", Name(format!("{name}:")), became(routing(&o.routing), routing(&service.routing))));

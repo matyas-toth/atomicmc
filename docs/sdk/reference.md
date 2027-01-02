@@ -229,7 +229,7 @@ The server parses the line, checks it, completes it with Tab, colors it while it
 
 **The context** has `cx.player`, the [`Player`](#7-players) who ran it, `cx.reply(text)`, and `cx.error(text)` for red text. Only players run a command, unless it is offered [to the console](#commands-in-the-console).
 
-**Names** have lower case letters, digits, `-` and `_`, and may begin with a `/`: `app.command("/set")` is typed as `//set`. A plugin cannot take the name of a vanilla command, of `/instance`, `/server`, `/rank`, `/perm`, `/plugins`, `/network`, `/world`, `/setspawn`, `/unsetspawn`, `/npc`, `/holo` or `/hologram`, or of a command of another plugin in the same Instance. The server says so at the start.
+**Names** have lower case letters, digits, `-` and `_`, and may begin with a `/`: `app.command("/set")` is typed as `//set`. A plugin cannot take the name of a vanilla command, of `/instance`, `/server`, `/rank`, `/perm`, `/plugins`, `/network`, `/world`, `/setspawn`, `/unsetspawn`, `/npc`, `/holo`, `/hologram` or `/skin`, or of a command of another plugin in the same Instance. The server says so at the start.
 
 ### Subcommands
 

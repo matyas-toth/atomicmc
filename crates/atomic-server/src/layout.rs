@@ -5,6 +5,7 @@ use atomic_core::features::Features;
 use atomic_core::instances::{self, Made, TEMPLATES};
 use atomic_core::joins::Limits;
 use atomic_core::packs;
+use atomic_core::wardrobe;
 use atomic_core::layout::{self, Commanded, CommandSettings, Configured, Edited, Instance, Layout, Routing, Service, Structure};
 use atomic_core::looks::{DEFAULT_CHAT, Format};
 use atomic_core::panel::TenantSettings;
@@ -263,6 +264,7 @@ struct Standalone {
     joins: Limits,
     #[serde(skip_serializing_if = "Option::is_none")]
     resource_pack: Option<packs::Settings>,
+    skins: wardrobe::Settings,
     logs: crate::log::Settings,
     gameplay: Gameplay,
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
@@ -281,6 +283,7 @@ impl Default for Standalone {
             velocity: None,
             joins: Limits::default(),
             resource_pack: None,
+            skins: Default::default(),
             logs: Default::default(),
             gameplay: Gameplay::default(),
             plugin: PluginTables::new(),
@@ -314,6 +317,8 @@ struct Network {
     joins: Limits,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     resource_pack: Option<packs::Settings>,
+    #[serde(default)]
+    skins: wardrobe::Settings,
     #[serde(default)]
     logs: crate::log::Settings,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -384,6 +389,7 @@ pub struct Loaded {
     pub velocity: Option<velocity::Settings>,
     pub joins: Limits,
     pub pack: Option<Arc<packs::Pack>>,
+    pub skins: wardrobe::Settings,
     pub logs: crate::log::Settings,
     missing: Missing,
     /// Ids of Instances that ended with the last run of the server.
@@ -452,10 +458,10 @@ impl Loaded {
         let now = self.at_start();
         let restart = started.iter().zip(&now).filter(|(old, new)| old != new);
         let restart = restart.map(|((name, old), (_, new))| format!("{name} {old} → {new}")).collect();
-        let Self { network, entry_service, motd, joins, pack, services, plugins, lists, operators, missing, .. } = self;
+        let Self { network, entry_service, motd, joins, pack, skins, services, plugins, lists, operators, missing, .. } = self;
         Configured {
             network,
-            structure: Structure { entry_service, motd, joins, pack, services },
+            structure: Structure { entry_service, motd, joins, pack, skins, services },
             plugins,
             lists,
             restart,
@@ -497,7 +503,7 @@ impl Loaded {
             adjust.apply(&mut loaded);
             Ok(loaded.configured(again.clone(), &started))
         });
-        let structure = Structure { entry_service: self.entry_service, motd: self.motd, joins: self.joins, pack: self.pack, services: self.services };
+        let structure = Structure { entry_service: self.entry_service, motd: self.motd, joins: self.joins, pack: self.pack, skins: self.skins, services: self.services };
         let plugins = PluginHost::new(&root.join("state"), disk);
         let mut layout = Layout::new(self.network, root.to_owned(), structure, store_settings, permissions, plugins, Some(source));
         (layout.open_instance, layout.ended) = (Some(open), self.ended);
@@ -789,6 +795,7 @@ fn load_standalone(root: &Path, server: &Path, files: &Edited) -> Result<Loaded>
         velocity: config.velocity,
         joins: config.joins,
         pack: packs::load(root, &config.resource_pack.unwrap_or_default())?,
+        skins: config.skins,
         logs: config.logs,
         missing: Missing { folders, ..Missing::default() },
         ended: Vec::new(),
@@ -991,6 +998,7 @@ fn load_network(root: &Path, config: Network, files: &Edited) -> Result<Loaded> 
         velocity: config.velocity,
         joins: config.joins,
         pack: packs::load(root, &config.resource_pack.unwrap_or_default())?,
+        skins: config.skins,
         logs: config.logs,
         missing,
         ended: Vec::new(),
@@ -1103,6 +1111,7 @@ pub fn upgrade(root: &Path, preview: bool) -> Result<()> {
         scripts: Vec::new(),
         joins: config.joins,
         resource_pack: config.resource_pack,
+        skins: config.skins,
         logs: config.logs,
         plugin: PluginTables::new(),
     };
