@@ -116,6 +116,37 @@ execute if entity @s unless entity @a run say never
 scoreboard objectives remove n
 kill @e[tag=q]
 """,
+    "execute_store_each": """
+scoreboard objectives add r dummy
+summon armor_stand 163 120 3 {Tags:[t,a],NoGravity:1b,Rotation:[10f,0f],equipment:{head:{id:"stone",count:1}}}
+summon armor_stand 164 120 3 {Tags:[t,b],NoGravity:1b,Rotation:[20f,0f]}
+summon armor_stand 165 120 3 {Tags:[t,c],NoGravity:1b,Rotation:[30f,0f]}
+gamerule sendCommandFeedback false
+execute as @e[tag=t] store result score @s r run data get entity @s Rotation[0]
+gamerule sendCommandFeedback true
+scoreboard players get @e[tag=a,limit=1] r
+scoreboard players get @e[tag=b,limit=1] r
+scoreboard players get @e[tag=c,limit=1] r
+scoreboard players set sum r 0
+scoreboard players operation sum r += @e[tag=t] r
+gamerule sendCommandFeedback false
+execute as @e[tag=t] store success score @s r run tag @s[tag=b] add z
+gamerule sendCommandFeedback true
+scoreboard players get @e[tag=a,limit=1] r
+scoreboard players get @e[tag=b,limit=1] r
+gamerule sendCommandFeedback false
+execute as @e[tag=t] store result entity @s Rotation[0] float 2 run data get entity @s Rotation[0]
+gamerule sendCommandFeedback true
+data get entity @e[tag=a,limit=1] Rotation[0]
+data get entity @e[tag=b,limit=1] Rotation[0]
+data get entity @e[tag=c,limit=1] Rotation[0]
+setblock 164 120 3 chest
+execute as @e[tag=t] at @s store result block ~ ~ ~ Lock int 1 run time query day
+execute as @e[tag=none] store result score @s r run time query day
+kill @e[tag=t]
+setblock 164 120 3 air
+scoreboard objectives remove r
+""",
     "execute_store": """
 scoreboard objectives add r dummy
 execute store result score @s r run data get entity @s Health
