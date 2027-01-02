@@ -294,6 +294,17 @@ impl TenantRuntime {
     /// Give the block at `pos` the block entity described by `nbt`.
     pub(crate) fn set_block_entity(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos, nbt: &Compound) -> bool {
         let st = g.world_for_mut(dim).get_block(pos);
+        let name = atomic_data::block_def_for_state(st).name;
+        let mut nbt = std::borrow::Cow::Borrowed(nbt);
+        if name.ends_with("_sign") && ["front_text", "back_text"].iter().any(|k| nbt.get(k).is_some_and(super::resolve::depends)) {
+            self.sign_now(g, dim, pos, nbt.to_mut());
+        } else if name == "lectern" {
+            if let Some(mut book) = nbt.get("Book").and_then(Tag::as_compound).and_then(item_from_nbt) {
+                self.book_on_lectern(g, dim, pos, None, &mut book);
+                nbt.to_mut().put("Book", Tag::Compound(super::entity_nbt::item_nbt(&book)));
+            }
+        }
+        let nbt = &*nbt;
         let was = self.command_block_auto(g, dim, pos);
         let Some((be, extra)) = load(st, nbt) else { return false };
         let food = atomic_data::block_class(st) == C::CampfireBlock && matches!(nbt.get("Items"), Some(Tag::List(l)) if !l.is_empty());

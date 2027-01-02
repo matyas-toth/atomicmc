@@ -232,6 +232,11 @@ impl TenantRuntime {
             "ender_eye" => self.throw_eye(g, eid, hand),
             "knowledge_book" => self.read_knowledge(g, eid, hand, &s),
             "written_book" => {
+                let (src, mut book) = (self.player_source(g, eid), s);
+                if self.book_now(g, &src, &mut book) {
+                    self.set_hand_item(g, eid, hand, book);
+                    self.show_own_slots(g, eid);
+                }
                 if let Some(p) = g.players.get(&eid) {
                     let _ = p.tx.try_send(encode_open_book(hand as i32, self.compression));
                 }
