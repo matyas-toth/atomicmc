@@ -2,11 +2,13 @@
 
 # AtomicMC
 
+[![Join our Discord](https://img.shields.io/badge/Discord-Join%20the%20chat-5865F2?logo=discord&logoColor=white)](https://dc.atomicmc.org)
+
 **Minecraft, rewritten to run thousands of worlds on one server.**
 
 AtomicMC is a from-scratch Rust server for **Minecraft Java Edition 1.21.8**. One process and one port serve isolated, persistent worlds. Worlds wake when players join and hibernate when empty.
 
-[Quick start](#quick-start) · [Documentation](docs/README.md) · [Plugins](docs/sdk/README.md) · [Roadmap](ROADMAP.md) · [Architecture](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md)
+[Discord](https://dc.atomicmc.org) · [Quick start](#quick-start) · [Documentation](docs/README.md) · [Plugins](docs/sdk/README.md) · [Roadmap](ROADMAP.md) · [Architecture](ARCHITECTURE.md) · [Contributing](CONTRIBUTING.md)
 
 ## Project status
 
