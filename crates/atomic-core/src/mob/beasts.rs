@@ -1217,6 +1217,33 @@ fn walk(c: &mut Cx, to: Option<[f64; 3]>, speed: f32) -> bool {
     true
 }
 
+/// `Wolf.aiStep` and `Wolf.tick`: out of the water it shakes itself dry.
+pub(super) fn wolf_dries(c: &mut Cx) {
+    let Special::Wolf { mut wet, mut shaking } = c.ai().special else { return };
+    if wet && shaking.is_none() && c.ai().nav.done() && c.ai().on_ground {
+        shaking = Some(0.0);
+        c.event(8);
+    }
+    if c.ai().in_water || c.in_rain() {
+        wet = true;
+        if shaking.take().is_some() {
+            c.event(56);
+        }
+    } else if let Some(t) = shaking {
+        if t == 0.0 {
+            let pitch = (c.rng().f32() - c.rng().f32()) * 0.2 + 1.0;
+            c.sound("entity.wolf.shake", 0.4, pitch);
+            let id = c.id;
+            c.g.entity_event(Event::EntityAction, id, id);
+        }
+        shaking = Some(t + 0.05);
+        if t >= 2.0 {
+            (wet, shaking) = (false, None);
+        }
+    }
+    c.aim().special = Special::Wolf { wet, shaking };
+}
+
 fn wet(c: &Cx, p: BlockPos) -> bool {
     state_bits::fluid_kind(c.state(p)) == 1
 }

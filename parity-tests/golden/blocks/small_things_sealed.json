@@ -1,0 +1,66 @@
+{
+  "category": "blocks",
+  "checks": {
+    "barrel": {
+      "kind": "exact",
+      "value": [
+        [
+          "container.spectatorCantOpen"
+        ],
+        false
+      ]
+    },
+    "barrel_still": {
+      "kind": "exact",
+      "value": true
+    },
+    "chest": {
+      "kind": "exact",
+      "value": [
+        [
+          "container.spectatorCantOpen"
+        ],
+        false
+      ]
+    },
+    "chest_still": {
+      "kind": "exact",
+      "value": true
+    },
+    "dispenser": {
+      "kind": "exact",
+      "value": [
+        [
+          "container.spectatorCantOpen"
+        ],
+        false
+      ]
+    },
+    "dispenser_still": {
+      "kind": "exact",
+      "value": true
+    },
+    "opened": {
+      "kind": "exact",
+      "value": [
+        [],
+        true
+      ]
+    },
+    "opened_still": {
+      "kind": "exact",
+      "value": false
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "739d055b95ec469fec7fe9c72ed72df9022f9681291010363b17a6b10f0c4b9d",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-02T10:55:44.499279+00:00",
+  "scenario_id": "small_things_sealed",
+  "scenario_sha256": "25a8093d99ad5c6fc180c3842c86f5c16da5c2e71042e45e99c2dc5c9c988e7f",
+  "schema_version": 1
+}

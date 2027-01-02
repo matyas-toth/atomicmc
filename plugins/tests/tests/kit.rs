@@ -116,6 +116,19 @@ fn bars_and_dialogs() {
     alice.command("probe ask");
     alice.command("probe unask");
     assert!(alice.state().dialog.is_none());
+
+    // What the window does not offer is no answer, and what is left out is as it was.
+    for wrong in [json!({ "sail": "gold" }), json!({ "speed": 99 }), json!({ "name": "a".repeat(21) }), json!({ "flag": "yes" })] {
+        alice.command("probe ask");
+        alice.messages();
+        alice.press("Done", wrong.clone());
+        server.tick(2);
+        assert!(!alice.messages().iter().any(|m| m.kind == "chat"), "{wrong}");
+    }
+    alice.command("probe ask");
+    alice.press("Done", json!({ "name": "Dory", "nonsense": 1 }));
+    server.tick(1);
+    alice.expect("Dory true blue 3");
 }
 
 #[test]

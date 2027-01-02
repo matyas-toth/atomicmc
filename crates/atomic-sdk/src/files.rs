@@ -1,5 +1,5 @@
 //! Files the owner of the server keeps for this plugin, in a folder next to its `.wasm` that has the same name:
-//! `plugins/shop.wasm` reads from `plugins/shop/`. Since 1.12.
+//! `plugins/shop.wasm` reads from `plugins/shop/`. Since 1.13.
 //!
 //! It is the right place for content, such as a hundred items, that would be too much for the configuration. The server
 //! reads them when it loads the plugin, so a copy gets them without a look at the disk. After a change, `plugins reload`

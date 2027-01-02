@@ -390,14 +390,14 @@ pub struct Sidebar {
     pub lines: Vec<String>,
 }
 
-/// A bar at the top of the screen. Since 1.12.
+/// A bar at the top of the screen. Since 1.13.
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct Bar {
     pub title: String,
     pub progress: f32,
 }
 
-/// An open dialog. Since 1.12.
+/// An open dialog. Since 1.13.
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub struct Dialog {
     pub title: String,
@@ -423,13 +423,13 @@ pub struct State {
     pub inventory: Vec<Option<Item>>,
     pub menu: Option<Menu>,
     pub sidebar: Option<Sidebar>,
-    /// Boss bars. Since 1.12.
+    /// Boss bars. Since 1.13.
     #[serde(default)]
     pub bars: Vec<Bar>,
-    /// Since 1.12.
+    /// Since 1.13.
     #[serde(default)]
     pub dialog: Option<Dialog>,
-    /// Where the resource pack is that the client was told of. Since 1.12.
+    /// Where the resource pack is that the client was told of. Since 1.13.
     #[serde(default)]
     pub resource_pack: Option<String>,
     /// The commands the client knows.
@@ -553,21 +553,21 @@ impl Player<'_> {
         self.act("release_item", json!({}));
     }
 
-    /// Press the key that swaps both hands. Since 1.12.
+    /// Press the key that swaps both hands. Since 1.13.
     #[track_caller]
     pub fn swap_hands(&self) {
         self.act("swap_hands", json!({}));
     }
 
     /// Hold down these keys from now on, and let go of all others: `forward`, `back`, `left`, `right`, `jump`, `sneak` and
-    /// `sprint`. Nobody moves because of that. Since 1.12.
+    /// `sprint`. Nobody moves because of that. Since 1.13.
     #[track_caller]
     pub fn keys(&self, keys: &[&str]) {
         self.act("keys", json!({ "keys": keys }));
     }
 
     /// Press the button of the open dialog whose label contains this, with answers such as `json!({ "name": "Bob" })`.
-    /// Since 1.12.
+    /// Since 1.13.
     #[track_caller]
     pub fn press(&self, button: &str, answers: Value) {
         self.act("press", json!({ "button": button, "answers": answers }));

@@ -484,7 +484,7 @@ events! {
         total: f64,
     }
 
-    /// A player presses or lets go of a key that moves them, also while they sit or are frozen. After. Since 1.12.
+    /// A player presses or lets go of a key that moves them, also while they sit or are frozen. After. Since 1.13.
     PlayerInput {
         player: Player,
         forward: bool,
@@ -497,7 +497,7 @@ events! {
     }
 
     /// A player presses the key that swaps both hands, which is F for most. Before: denied, nothing is swapped, so the key
-    /// can do something else. Since 1.12.
+    /// can do something else. Since 1.13.
     HandSwap {
         player: Player,
     }

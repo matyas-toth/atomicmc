@@ -254,8 +254,19 @@ pub fn to_snbt(tag: &Tag) -> String {
     out
 }
 
+/// `NbtAccounter.MAX_STACK_DEPTH`: how many lists and compounds may stand in one another.
+pub const MAX_DEPTH: usize = 512;
+
 /// The value of a tag of type `kind` from its binary form.
 pub fn read_payload(kind: u8, r: &mut atomic_protocol::types::PacketReader) -> Option<Tag> {
+    read_payload_in(kind, r, 0)
+}
+
+/// [`read_payload`] of a value that already stands in `outer` lists and compounds.
+pub fn read_payload_in(kind: u8, r: &mut atomic_protocol::types::PacketReader, outer: usize) -> Option<Tag> {
+    if matches!(kind, 9 | 10) && outer >= MAX_DEPTH {
+        return None;
+    }
     let string = |r: &mut atomic_protocol::types::PacketReader| -> Option<String> {
         let n = r.read_u16().ok()? as usize;
         Some(String::from_utf8_lossy(r.read_bytes(n).ok()?).into_owned())
@@ -276,7 +287,7 @@ pub fn read_payload(kind: u8, r: &mut atomic_protocol::types::PacketReader) -> O
         9 => {
             let of = r.read_u8().ok()?;
             let n = many(r)?;
-            let mut l = (0..n).map(|_| read_payload(of, r)).collect::<Option<Vec<_>>>()?;
+            let mut l = (0..n).map(|_| read_payload_in(of, r, outer + 1)).collect::<Option<Vec<_>>>()?;
             // `ListTag.tryUnwrap`: what stands among compounds without being one.
             for t in &mut l {
                 if let Tag::Compound(c) = t {
@@ -295,7 +306,7 @@ pub fn read_payload(kind: u8, r: &mut atomic_protocol::types::PacketReader) -> O
                     break Tag::Compound(c);
                 }
                 let name = string(r)?;
-                c.put(name, read_payload(of, r)?);
+                c.put(name, read_payload_in(of, r, outer + 1)?);
             }
         }
         11 => {
@@ -535,11 +546,13 @@ fn pretty_into(tag: &Tag, out: &mut String, depth: usize, fold: bool) {
 pub struct SnbtParser<'a> {
     s: &'a [u8],
     pub pos: usize,
+    /// Lists and compounds around `pos`.
+    outer: usize,
 }
 
 impl<'a> SnbtParser<'a> {
     pub fn new(s: &'a str) -> Self {
-        Self { s: s.as_bytes(), pos: 0 }
+        Self { s: s.as_bytes(), pos: 0, outer: 0 }
     }
 
     fn ws(&mut self) {
@@ -616,7 +629,7 @@ impl<'a> SnbtParser<'a> {
         self.ws();
         match self.peek() {
             Some(b'{') => self.parse_compound().map(Tag::Compound),
-            Some(b'[') => self.parse_list_or_array(),
+            Some(b'[') => self.nested(Self::list_or_array),
             Some(b'"') | Some(b'\'') => self.quoted().map(Tag::String),
             Some(_) => {
                 let tok = self.unquoted();
@@ -629,7 +642,22 @@ impl<'a> SnbtParser<'a> {
         }
     }
 
+    /// Reads a list or compound with `f`, unless it stands in too many others.
+    fn nested<T>(&mut self, f: impl FnOnce(&mut Self) -> Result<T, String>) -> Result<T, String> {
+        if self.outer >= MAX_DEPTH {
+            return Err(format!("more than {MAX_DEPTH} levels at {}", self.pos));
+        }
+        self.outer += 1;
+        let v = f(self);
+        self.outer -= 1;
+        v
+    }
+
     pub fn parse_compound(&mut self) -> Result<Compound, String> {
+        self.nested(Self::compound)
+    }
+
+    fn compound(&mut self) -> Result<Compound, String> {
         self.expect(b'{')?;
         let mut c = Compound::new();
         self.ws();
@@ -668,7 +696,7 @@ impl<'a> SnbtParser<'a> {
         }
     }
 
-    fn parse_list_or_array(&mut self) -> Result<Tag, String> {
+    fn list_or_array(&mut self) -> Result<Tag, String> {
         self.expect(b'[')?;
         self.ws();
         let save = self.pos;
@@ -1044,6 +1072,26 @@ mod tests {
             assert_eq!(read_payload(9, &mut r).as_ref(), Some(&t));
             assert_eq!(r.remaining(), 0);
         }
+    }
+
+    /// `NbtAccounter.pushDepth`: 512 lists and compounds in one another, in either form.
+    #[test]
+    fn nests_up_to_the_limit() {
+        let binary = |n: usize| {
+            let mut b = [9, 0, 0, 0, 1].repeat(n - 1);
+            b.extend([1, 0, 0, 0, 1, 5]);
+            read_payload(9, &mut atomic_protocol::types::PacketReader::new(&b))
+        };
+        let text = |n: usize| parse_snbt(&format!("{}5b{}", "[".repeat(n), "]".repeat(n)));
+        assert_eq!(binary(MAX_DEPTH), text(MAX_DEPTH).ok());
+        assert!(binary(MAX_DEPTH).is_some());
+        assert!(binary(MAX_DEPTH + 1).is_none());
+        assert!(text(MAX_DEPTH + 1).is_err());
+        let compounds = |n: usize| parse_snbt_compound(&format!("{}5b{}", "{a:".repeat(n), "}".repeat(n)));
+        assert!(compounds(MAX_DEPTH).is_ok());
+        assert!(compounds(MAX_DEPTH + 1).is_err());
+        // One after the other is not in one another.
+        assert!(parse_snbt(&format!("[{}]", vec!["{a:[]}"; MAX_DEPTH * 2].join(","))).is_ok());
     }
 }
 

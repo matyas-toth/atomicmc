@@ -11,6 +11,11 @@ use std::collections::BTreeMap;
 #[serde(transparent)]
 pub struct PlayerId(pub uuid::Uuid);
 
+impl PlayerId {
+    /// Stands for the console where it runs a command. No player has this id. Since 1.12.
+    pub const CONSOLE: Self = Self(uuid::Uuid::nil());
+}
+
 impl std::fmt::Display for PlayerId {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         self.0.fmt(f)
@@ -30,6 +35,13 @@ impl std::str::FromStr for PlayerId {
 pub struct Player {
     pub id: PlayerId,
     pub name: String,
+}
+
+impl Player {
+    /// Whether this is no player but the console, which has all permissions and is nowhere. Since 1.12.
+    pub fn is_console(&self) -> bool {
+        self.id == PlayerId::CONSOLE
+    }
 }
 
 /// What a player is like right now.
@@ -53,7 +65,7 @@ pub struct PlayerInfo {
     /// the server stops. Since 1.8.
     #[serde(default)]
     pub connection: u64,
-    /// Whether they see the resource pack of the server. Since 1.12.
+    /// Whether they see the resource pack of the server. Since 1.13.
     #[serde(default)]
     pub resource_pack: bool,
 }
@@ -594,10 +606,10 @@ pub struct Text {
     pub strikethrough: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub obfuscated: Option<bool>,
-    /// A font of the resource pack, such as `mypack:icons`. Since 1.12.
+    /// A font of the resource pack, such as `mypack:icons`. Since 1.13.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub font: Option<String>,
-    /// Of the shadow, as `0xaarrggbb`. 0 is none. Since 1.12.
+    /// Of the shadow, as `0xaarrggbb`. 0 is none. Since 1.13.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shadow_color: Option<i32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -671,13 +683,13 @@ impl Text {
         self
     }
 
-    /// Written in a font of the resource pack, such as `mypack:icons`, whose letters can be pictures. Since 1.12.
+    /// Written in a font of the resource pack, such as `mypack:icons`, whose letters can be pictures. Since 1.13.
     pub fn font(mut self, font: impl Into<String>) -> Self {
         self.font = Some(font.into());
         self
     }
 
-    /// Without the shadow that letters have in most places. Since 1.12.
+    /// Without the shadow that letters have in most places. Since 1.13.
     pub fn no_shadow(mut self) -> Self {
         self.shadow_color = Some(0);
         self

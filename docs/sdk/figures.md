@@ -80,13 +80,13 @@ Hologram::new()
 
 ## Rigs
 
-*Since 1.12.* A `Rig` is a model made of parts that move: a fish that wags its tail, a pet, a windmill. Each part shows an item, a block or a text. With a [resource pack](../resource-packs.md) an item can look like anything.
+*Since 1.13.* A `Rig` is a model made of parts that move: a fish that wags its tail, a pet, a windmill. Each part shows an item, a block or a text. With a [resource pack](../resource-packs.md) an item can look like anything.
 
 ```rust,handler
 let fish = Rig::new()
     .part(RigPart::item("body", Item::new("paper").component("item_model", "\"fish:carp_body\"")))
     .part(RigPart::item("tail", Item::new("paper").component("item_model", "\"fish:carp_tail\"")).parent("body").at([0.0, 0.0, -0.4]))
-    .motion("swim", Motion::repeating(20).turn(0, "tail", [0.0, -25.0, 0.0]).turn(10, "tail", [0.0, 25.0, 0.0]))
+    .motion("swim", Motion::repeating(20).turn(0, "tail", [0.0, -25.0, 0.0]).turn(10, "tail", [0.0, 25.0, 0.0]).turn(20, "tail", [0.0, -25.0, 0.0]))
     .motion("jump", Motion::once(16).turn(8, "body", [360.0, 0.0, 0.0]))
     .idle("swim")
     .scale(1.5);
@@ -129,6 +129,11 @@ Places are in blocks: x to its left, y up, z to where it looks. Turns are in deg
 | `.glide_to(position, ticks)` | Goes there smoothly within 1 to 59 ticks, and turns on the way. Send the next one when it has arrived |
 | `.move_to(position)` | Is there at once |
 | `.play(motion)`, `.rest()` | Does something, and goes back to the usual motion. One with `once` goes back by itself |
+
+- **A motion that repeats should end as it begins**, with a frame at its last tick like the one at 0. Without it, the part stays where its last frame put it until the next round.
+- Before its first frame, a part goes there from wherever it is.
+- A turn goes as far as you say, also once around with `360.0`. Clients take the short way between two pictures, so the server puts steps in between from 180 degrees on. A tick has no more than one, so more than half a turn in a single tick cannot be seen.
+- When a motion is over, or another one begins, the parts that only it moved go back to their usual pose within a quarter of a second. So nothing stays open or up in the air by itself: use a motion that repeats for that.
 
 Motions cost next to nothing: the packets for each are made once, when the rig is shown, and the same bytes go to everybody. A hundred fish that swim around by `glide_to` every two or three seconds are fewer messages than one player who walks.
 

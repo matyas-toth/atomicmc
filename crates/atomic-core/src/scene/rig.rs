@@ -18,6 +18,13 @@ use std::sync::Arc;
 
 pub const PARTS: usize = 64;
 const FRAMES: usize = 1024;
+/// Packets a motion can have, with the steps of [`moments`].
+const PICTURES: usize = PARTS * FRAMES;
+/// Clients turn the short way from one picture to the next, so a longer turn needs steps in between. Each of them goes
+/// this far at most.
+const STEP: f32 = 90.0;
+/// How long a part takes to come back from a motion, in ticks.
+const BACK: i32 = 5;
 const BYTE: u8 = 0;
 const INT: u8 = 1;
 const FLOAT: u8 = 3;
@@ -124,14 +131,20 @@ pub struct Reel {
     ticks: u32,
     repeat: bool,
     pictures: Vec<Picture>,
+    /// The parts it moves, by their place in the rig.
+    parts: Vec<usize>,
 }
 
 /// The motions of a model, and the one it is in.
 pub struct Moves {
     reels: Arc<BTreeMap<String, Reel>>,
+    /// For each part, the packet that brings it back to its usual pose.
+    backs: Arc<Vec<Option<Bytes>>>,
     idle: Option<String>,
     now: Option<String>,
     begun: u64,
+    /// The one whose parts are not in their usual pose.
+    seen: Option<String>,
 }
 
 impl Moves {
@@ -146,19 +159,25 @@ impl Moves {
 
     /// What is due in this tick.
     pub fn due(&mut self, tick: u64, out: &mut Vec<Bytes>) {
-        for _ in 0..2 {
-            let Some(reel) = self.now.as_ref().or(self.idle.as_ref()).and_then(|n| self.reels.get(n)) else { return };
-            let gone = tick.saturating_sub(self.begun);
-            if gone >= u64::from(reel.ticks) && !reel.repeat {
-                if self.now.take().is_none() {
-                    return;
-                }
-                self.begun = tick;
-                continue;
-            }
-            let at = (gone % u64::from(reel.ticks)) as u32;
+        let over = |m: &String, begun: u64| {
+            self.reels.get(m).is_none_or(|r| !r.repeat && tick.saturating_sub(begun) >= u64::from(r.ticks))
+        };
+        if self.now.as_ref().is_some_and(|m| over(m, self.begun)) {
+            (self.now, self.begun) = (None, tick);
+        }
+        let plays = self.now.as_ref().or(self.idle.as_ref()).filter(|m| !over(m, self.begun));
+        let reel = plays.and_then(|m| self.reels.get(m));
+        if plays != self.seen.as_ref() {
+            // What the last one moved and this one does not would stay where it is. Somebody who comes now sees it in
+            // its usual pose, and so should everybody.
+            let moved = self.seen.as_ref().and_then(|m| self.reels.get(m)).map_or(&[][..], |r| &r.parts);
+            let left = moved.iter().filter(|i| reel.is_none_or(|r| !r.parts.contains(i)));
+            out.extend(left.filter_map(|i| self.backs.get(*i)?.clone()));
+            self.seen = plays.cloned();
+        }
+        if let Some(reel) = reel {
+            let at = (tick.saturating_sub(self.begun) % u64::from(reel.ticks)) as u32;
             out.extend(reel.pictures.iter().filter(|p| p.tick == at).map(|p| p.packet.clone()));
-            return;
         }
     }
 }
@@ -203,6 +222,9 @@ pub fn check(rig: &Rig) -> Result<(), String> {
                 ));
             }
         }
+        if moments(rig, &timeline(rig, m)).iter().map(Vec::len).sum::<usize>() > PICTURES {
+            return Err(format!("The motion {name:?} turns around too often"));
+        }
     }
     if let Some(idle) = rig.idle.as_ref().filter(|i| !rig.motions.contains_key(*i)) {
         return Err(format!("There is no motion {idle:?}"));
@@ -214,7 +236,7 @@ pub fn check(rig: &Rig) -> Result<(), String> {
 }
 
 /// Where every part is when its motion is at a tick.
-fn wholes(rig: &Rig, frames: &BTreeMap<&str, Vec<(u32, RigPose)>>, tick: u32) -> Vec<Whole> {
+fn wholes(rig: &Rig, frames: &Timeline, tick: u32) -> Vec<Whole> {
     let root = Whole { at: [0.0; 3], turn: [0.0, 0.0, 0.0, 1.0], scale: [rig.scale; 3] };
     let mut out: Vec<Whole> = Vec::with_capacity(rig.parts.len());
     for p in &rig.parts {
@@ -225,35 +247,92 @@ fn wholes(rig: &Rig, frames: &BTreeMap<&str, Vec<(u32, RigPose)>>, tick: u32) ->
     out
 }
 
-fn reel(rig: &Rig, motion: &Motion, ids: &[Option<i32>], comp: Option<usize>) -> Reel {
-    let mut frames: BTreeMap<&str, Vec<(u32, RigPose)>> = BTreeMap::new();
+/// The frames of a motion for each part that has some, one after the other.
+type Timeline<'a> = BTreeMap<&'a str, Vec<(u32, RigPose)>>;
+
+/// The place of the part that one goes along with.
+fn parent(rig: &Rig, part: usize) -> Option<usize> {
+    let name = rig.parts[part].parent.as_ref()?;
+    rig.parts.iter().position(|o| o.name == *name)
+}
+
+/// How far a part turns in all between two poses of itself and of what it goes along with, in degrees at most.
+fn turns(rig: &Rig, part: usize, between: impl Fn(&str) -> [Vec3; 2]) -> f32 {
+    std::iter::successors(Some(part), |i| parent(rig, *i))
+        .map(|i| {
+            let [a, b] = between(&rig.parts[i].name);
+            (0..3).map(|i| (b[i] - a[i]).abs()).sum::<f32>()
+        })
+        .sum()
+}
+
+fn timeline<'a>(rig: &Rig, motion: &'a Motion) -> Timeline<'a> {
+    let mut frames = Timeline::new();
     for f in &motion.frames {
         frames.entry(&f.part).or_default().push((f.tick, f.pose));
     }
     frames.values_mut().for_each(|l| l.sort_by_key(|f| f.0));
-    // What a part goes along with moves it, too.
+    // On the way to its first frame a part goes straight there, so where it comes from only matters for a long turn.
+    let late = |n: &str| frames.get(n).map(|l| l[0]).filter(|f| f.0 > 0).map_or([0.0; 3], |f| f.1.turn);
+    if (0..rig.parts.len()).any(|i| turns(rig, i, |n| [[0.0; 3], late(n)]) >= 180.0) {
+        for l in frames.values_mut().filter(|l| l[0].0 > 0) {
+            l.insert(0, (0, RigPose::default()));
+        }
+    }
+    frames
+}
+
+/// The ticks for which each part has a picture: its frames, those of what it goes along with, and steps in between when
+/// it turns so far that clients would take the short way, or see no turn at all.
+fn moments(rig: &Rig, frames: &Timeline) -> Vec<Vec<u32>> {
     let mut times: Vec<Vec<u32>> = Vec::with_capacity(rig.parts.len());
-    for p in &rig.parts {
+    for (i, p) in rig.parts.iter().enumerate() {
         let mut all: Vec<u32> = frames.get(p.name.as_str()).into_iter().flatten().map(|f| f.0).collect();
-        if let Some(i) = p.parent.as_ref().and_then(|n| rig.parts.iter().position(|o| o.name == *n)) {
+        if let Some(i) = parent(rig, i) {
             all.extend(&times[i]);
         }
         all.sort_unstable();
         all.dedup();
+        let turn = |n: &str, tick| frames.get(n).map_or([0.0; 3], |f| sample(f, tick).turn);
+        let mut steps = Vec::new();
+        for pair in all.windows(2) {
+            let (from, ticks) = (pair[0], pair[1] - pair[0]);
+            let far = turns(rig, i, |n| [turn(n, pair[0]), turn(n, pair[1])]);
+            if far >= 180.0 {
+                let count = ((far / STEP).ceil() as u32).min(ticks);
+                steps.extend((1..count).map(|k| from + (u64::from(ticks) * u64::from(k) / u64::from(count)) as u32));
+            }
+        }
+        all.extend(steps);
+        all.sort_unstable();
         times.push(all);
     }
-    let mut pictures = Vec::new();
+    times
+}
+
+/// Brings a part to a pose within so many ticks, whatever it does at the moment.
+fn go(id: i32, comp: Option<usize>, whole: &Whole, block: bool, within: i32) -> Bytes {
+    show::data(id, comp, |w| {
+        entry(w, 8, INT, |w| w.write_varint(0));
+        entry(w, 9, INT, |w| w.write_varint(within));
+        write_whole(w, whole, block);
+    })
+}
+
+fn is_block(rig: &Rig, part: usize) -> bool {
+    matches!(rig.parts[part].shows, RigShows::Block(_))
+}
+
+fn reel(rig: &Rig, motion: &Motion, ids: &[Option<i32>], comp: Option<usize>) -> Reel {
+    let frames = timeline(rig, motion);
+    let times = moments(rig, &frames);
+    let (mut pictures, mut parts) = (Vec::new(), Vec::new());
     for (i, id) in ids.iter().enumerate() {
         let (Some(id), Some(first)) = (id, times[i].first().copied()) else { continue };
-        let block = matches!(rig.parts[i].shows, RigShows::Block(_));
+        parts.push(i);
         let mut go = |tick: u32, to: u32, within: u32| {
             let whole = wholes(rig, &frames, to)[i];
-            let packet = show::data(*id, comp, |w| {
-                entry(w, 8, INT, |w| w.write_varint(0));
-                entry(w, 9, INT, |w| w.write_varint(within as i32));
-                write_whole(w, &whole, block);
-            });
-            pictures.push(Picture { tick, packet });
+            pictures.push(Picture { tick, packet: go(*id, comp, &whole, is_block(rig, i), within as i32) });
         };
         // Into the first picture, which comes at once unless the motion begins later.
         if first > 0 {
@@ -268,7 +347,7 @@ fn reel(rig: &Rig, motion: &Motion, ids: &[Option<i32>], comp: Option<usize>) ->
         }
     }
     pictures.sort_by_key(|p| p.tick);
-    Reel { ticks: motion.ticks, repeat: motion.repeat, pictures }
+    Reel { ticks: motion.ticks, repeat: motion.repeat, pictures, parts }
 }
 
 /// The rig as it is shown.
@@ -342,12 +421,16 @@ pub fn thing(mut ids: Ids, p: &Placed, key: u32, world: World, moves: Option<&Mo
         tallest = tallest.max(height).max(width);
     }
     let reels = rig.motions.iter().map(|(name, m)| (name.clone(), reel(rig, m, &made, comp))).collect();
+    let back = |(i, id): (usize, &Option<i32>)| Some(go((*id)?, comp, &rest[i], is_block(rig, i), BACK));
     let moves = (!rig.motions.is_empty()).then(|| Moves {
         reels: Arc::new(reels),
+        backs: Arc::new(made.iter().enumerate().map(back).collect()),
         idle: rig.idle.clone(),
         now: moves.and_then(|m| m.now.clone()).filter(|m| rig.motions.contains_key(m)),
         // Those that are made together do not move as one.
         begun: moves.map_or(u64::from(key) * 7 % 40, |m| m.begun),
+        // All of it was made just now, in its usual pose.
+        seen: None,
     });
     let common = Common { view_distance: rig.view_distance, clickable: rig.click.is_some(), ..Common::default() };
     Thing::of_rig(ids, key, world, world.dimension(p.dim), at, common, f64::from(tallest) + 2.0, out, moves)
@@ -433,13 +516,8 @@ mod tests {
             .motion("jump", Motion::once(8).shift(0, "a", [0.0; 3]).shift(8, "a", [0.0, 1.0, 0.0]))
             .idle("swim");
         check(&rig).unwrap();
-        let reels = rig.motions.iter().map(|(n, m)| (n.clone(), reel(&rig, m, &[Some(5)], None))).collect();
-        let mut moves = Moves { reels: Arc::new(reels), idle: Some("swim".into()), now: None, begun: 0 };
-        let due = |m: &mut Moves, t| {
-            let mut out = Vec::new();
-            m.due(t, &mut out);
-            out.len()
-        };
+        let mut moves = moves(&rig);
+        let due = |m: &mut Moves, t| due(m, t).len();
         assert_eq!([0, 5, 10, 20, 30].map(|t| due(&mut moves, t)), [1, 0, 1, 1, 1]);
         assert!(moves.play(Some("jump".into()), 31) && !moves.play(Some("fly".into()), 31));
         assert_eq!(due(&mut moves, 31), 2);
@@ -447,6 +525,96 @@ mod tests {
         // Back to swimming, from its beginning.
         assert_eq!(due(&mut moves, 39), 1);
         assert_eq!([48, 49].map(|t| due(&mut moves, t)), [0, 1]);
+    }
+
+    /// The motions of a rig whose parts have the ids 0, 1, 2 and so on.
+    fn moves(rig: &Rig) -> Moves {
+        check(rig).unwrap();
+        let ids: Vec<Option<i32>> = (0..rig.parts.len()).map(|i| Some(i as i32)).collect();
+        let rest = wholes(rig, &Timeline::new(), 0);
+        Moves {
+            reels: Arc::new(rig.motions.iter().map(|(n, m)| (n.clone(), reel(rig, m, &ids, None))).collect()),
+            backs: Arc::new(ids.iter().enumerate().map(|(i, id)| Some(go((*id)?, None, &rest[i], false, BACK))).collect()),
+            idle: rig.idle.clone(),
+            now: None,
+            begun: 0,
+            seen: None,
+        }
+    }
+
+    fn due(m: &mut Moves, tick: u64) -> Vec<Bytes> {
+        let mut out = Vec::new();
+        m.due(tick, &mut out);
+        out
+    }
+
+    #[test]
+    fn what_a_motion_leaves_goes_back() {
+        let stick = |n: &str| RigPart::item(n, Item::new("stick"));
+        let rig = Rig::new()
+            .part(stick("body"))
+            .part(stick("tail").parent("body").at([0.0, 0.0, -1.0]))
+            .part(stick("hat"))
+            .motion("swim", Motion::repeating(20).turn(0, "tail", [0.0; 3]).turn(10, "tail", [0.0, 30.0, 0.0]).turn(20, "tail", [0.0; 3]))
+            .motion("nod", Motion::once(6).turn(3, "hat", [30.0, 0.0, 0.0]))
+            .motion("hop", Motion::once(10).shift(5, "body", [0.0, 1.0, 0.0]));
+        let all = moves(&rig);
+        let back = |i: usize| all.backs[i].clone().unwrap();
+
+        // With a usual motion: the tail is a matter of that, and the body goes back.
+        let mut m = Moves { idle: Some("swim".into()), ..moves(&rig) };
+        assert_eq!(due(&mut m, 0).len(), 1);
+        assert!(m.play(Some("hop".into()), 5));
+        let out = due(&mut m, 5);
+        assert_eq!(out.len(), 2, "the body jumps, and the tail with it");
+        assert!((6..15).all(|t| due(&mut m, t).is_empty()));
+        let out = due(&mut m, 15);
+        assert!(out.len() == 2 && out[0] == back(0), "the body is back, and the tail swims");
+        assert!((16..25).all(|t| due(&mut m, t).is_empty()), "once is enough");
+
+        // One that is interrupted by another, by `rest` or by nothing at all.
+        let mut m = moves(&rig);
+        assert!(m.play(Some("hop".into()), 0) && due(&mut m, 0).len() == 2);
+        assert!(m.play(Some("nod".into()), 2));
+        let out = due(&mut m, 2);
+        assert!(out.len() == 3 && out[..2] == [back(0), back(1)]);
+        assert!(m.play(None, 4));
+        assert_eq!(due(&mut m, 4), [back(2)]);
+        assert!(m.play(Some("hop".into()), 30) && due(&mut m, 30).len() == 2);
+        assert_eq!(due(&mut m, 40), [back(0), back(1)]);
+        assert!(due(&mut m, 41).is_empty());
+        // The same one again has nothing to bring back.
+        assert!(m.play(Some("nod".into()), 50) && due(&mut m, 50).len() == 1);
+        assert!(m.play(Some("nod".into()), 52) && due(&mut m, 52).len() == 1);
+    }
+
+    #[test]
+    fn long_turns_have_steps() {
+        let stick = |n: &str| RigPart::item(n, Item::new("stick"));
+        let rig = Rig::new().part(stick("body")).part(stick("tail").parent("body"));
+        let times = |m: Motion| moments(&rig, &timeline(&rig, &m));
+        // All the way around, also when it only says where that ends.
+        let around = vec![0, 2, 4, 6, 8];
+        assert_eq!(times(Motion::once(16).turn(8, "body", [360.0, 0.0, 0.0])), [around.clone(), around.clone()]);
+        assert_eq!(times(Motion::repeating(8).turn(0, "body", [0.0; 3]).turn(8, "body", [0.0, 0.0, -360.0]))[0], around);
+        // Less than half of it goes the right way by itself.
+        assert_eq!(times(Motion::once(9).turn(0, "body", [0.0; 3]).turn(9, "body", [0.0, 170.0, 0.0]))[0], [0, 9]);
+        assert_eq!(times(Motion::once(9).turn(9, "body", [0.0, 170.0, 0.0]))[0], [9]);
+        // What a part goes along with turns it, too.
+        let both = Motion::once(6).turn(6, "body", [0.0, 100.0, 0.0]).turn(6, "tail", [0.0, 100.0, 0.0]);
+        assert_eq!(times(both), [vec![0, 6], vec![0, 2, 4, 6]]);
+        // There is no more than one picture in a tick.
+        assert_eq!(times(Motion::once(3).turn(3, "body", [3600.0, 0.0, 0.0]))[0], [0, 1, 2, 3]);
+
+        // Each step is a turn that clients can follow.
+        let m = Motion::once(16).turn(8, "body", [360.0, 0.0, 0.0]);
+        let frames = timeline(&rig, &m);
+        let q = |t| wholes(&rig, &frames, t)[0].turn;
+        for pair in around.windows(2) {
+            let (a, b) = (q(pair[0]), q(pair[1]));
+            let dot: f32 = a.iter().zip(&b).map(|(a, b)| a * b).sum();
+            assert!((2.0 * dot.abs().min(1.0).acos().to_degrees() - 90.0).abs() < 0.1);
+        }
     }
 
     #[test]
@@ -459,5 +627,7 @@ mod tests {
         fails(Rig::new().part(stick()).idle("swim"), "no motion");
         fails(Rig::new().part(stick()).motion("m", Motion::once(5).turn(6, "a", [0.0; 3])), "after its end");
         fails(Rig::new().part(RigPart::item("a", Item::new("nonsense"))), "nonsense");
+        let spin = (1..=900).fold(Motion::once(72_000), |m, i| m.turn(i * 80, "a", [0.0, if i % 2 == 0 { 9999.0 } else { -9999.0 }, 0.0]));
+        fails(Rig::new().part(stick()).motion("spin", spin), "too often");
     }
 }

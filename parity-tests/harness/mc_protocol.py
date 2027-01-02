@@ -119,6 +119,7 @@ SB_BUNDLE_ITEM_SELECTED = 0x02
 SB_CONTAINER_BUTTON_CLICK = 0x10
 SB_CONTAINER_CLICK = 0x11
 SB_CONTAINER_CLOSE = 0x12
+SB_EDIT_BOOK = 0x17
 SB_INTERACT = 0x19
 SB_KEEP_ALIVE = 0x1B
 SB_MOVE_PLAYER_POS = 0x1D
@@ -1680,6 +1681,10 @@ class ProtocolClient:
 
     def send_select_bundle_item(self, slot: int, index: int) -> None:
         self._send_packet(SB_BUNDLE_ITEM_SELECTED, pack_varint(slot) + pack_varint(index))
+
+    def send_edit_book(self, slot: int, pages: list[str], title: str | None = None) -> None:
+        body = pack_varint(slot) + pack_varint(len(pages)) + b"".join(map(pack_str, pages))
+        self._send_packet(SB_EDIT_BOOK, body + (b"\0" if title is None else b"\1" + pack_str(title)))
 
     def send_rename_item(self, name: str) -> None:
         self._send_packet(SB_RENAME_ITEM, pack_str(name))

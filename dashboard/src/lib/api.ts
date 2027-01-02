@@ -99,6 +99,7 @@ export interface FileContentResponse {
 export interface TenantSettings {
   difficulty: number;
   pvp: boolean;
+  hunger: boolean;
   hardcore: boolean;
   allow_flight: boolean;
   whitelist_enabled: boolean;

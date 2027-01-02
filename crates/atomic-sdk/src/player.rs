@@ -123,12 +123,12 @@ pub trait PlayerExt {
     fn clear_sidebar(&self);
 
     /// Show a bar at the top of the screen, or change the one of this name. Only what is different is sent. It stays until
-    /// it is taken away, the player leaves the Instance, or the plugin stops. Since 1.12.
+    /// it is taken away, the player leaves the Instance, or the plugin stops. Since 1.13.
     fn boss_bar(&self, name: &str, bar: BossBar);
 
     fn clear_boss_bar(&self, name: &str);
 
-    /// Close the [`Dialog`](crate::Dialog) the player has open. Since 1.12.
+    /// Close the [`Dialog`](crate::Dialog) the player has open. Since 1.13.
     fn close_dialog(&self);
 }
 

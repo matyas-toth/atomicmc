@@ -71,11 +71,11 @@ fn options(time: bool) -> Arg {
 }
 
 fn run(name: &str, about: &str, what: Do, args: Vec<Arg>) -> Spec {
-    Spec { name: name.into(), about: about.into(), needs: Needs::Nothing, args, run: Some(Owner::Server(what)), subs: Vec::new(), secret: false }
+    Spec { name: name.into(), about: about.into(), needs: Needs::Nothing, args, run: Some(Owner::Server(what)), subs: Vec::new(), secret: false, console: false }
 }
 
 fn group(name: &str, about: &str, subs: Vec<Spec>) -> Spec {
-    Spec { name: name.into(), about: about.into(), needs: Needs::Nothing, args: Vec::new(), run: None, subs, secret: false }
+    Spec { name: name.into(), about: about.into(), needs: Needs::Nothing, args: Vec::new(), run: None, subs, secret: false, console: false }
 }
 
 /// `/rank` and `/perm`, also for the console.

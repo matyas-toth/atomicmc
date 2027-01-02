@@ -158,6 +158,10 @@ impl TenantRuntime {
         if same_block && be.is_none() && g.block_entities.contains_key(&(dim, pos)) {
             return old;
         }
+        if old.is_some() && !same_block {
+            // What comparators read belonged to the old block.
+            g.world_for_mut(dim).container_signals.remove(&pos);
+        }
         if old.is_some() || be.is_some() {
             g.block_entities.remove(&(dim, pos));
             g.block_entity_extra.remove(&(dim, pos));

@@ -259,6 +259,10 @@ fn answer(call: Call, setup: fn(&mut App) -> Result<()>, version: &str) -> Resul
             }
             nothing
         }
+        Call::DialogGone { dialog } => {
+            handlers(|h| h.dialogs.retain(|_, d| d.0 != dialog));
+            nothing
+        }
         Call::Stop => {
             let list = handlers(|h| h.stop.clone());
             list.iter().for_each(|stop| stop());

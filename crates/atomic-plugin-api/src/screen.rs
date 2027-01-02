@@ -3,7 +3,7 @@
 use crate::{Item, Text};
 use serde::{Deserialize, Serialize};
 
-/// A bar at the top of the screen. Since 1.12.
+/// A bar at the top of the screen. Since 1.13.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct BossBar {
@@ -45,7 +45,7 @@ impl BossBar {
     }
 }
 
-/// A window with text, questions and buttons. Since 1.12.
+/// A window with text, questions and buttons. Since 1.13.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(schemars::JsonSchema))]
 pub struct Dialog {
@@ -114,6 +114,14 @@ pub enum Question {
         step: f32,
         initial: f32,
     },
+}
+
+impl Question {
+    pub fn name(&self) -> &str {
+        match self {
+            Self::Text { name, .. } | Self::Toggle { name, .. } | Self::Choice { name, .. } | Self::Slider { name, .. } => name,
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

@@ -72,7 +72,7 @@ fn the_shop_needs_money() {
 
 ### Resource packs, bars and dialogs
 
-*Since 1.12.* Players of a test take the [resource pack](../resource-packs.md) the server offers, without downloading it. `player.state()` has `resource_pack` (its address), `bars` (the boss bars, each with `title` and `progress`) and `dialog` (`title`, `text` and `buttons` of the window that is open). `player.press("Done", json!({ "name": "Nemo" }))` fills it in and presses a button. `player.keys(&["forward", "jump"])` holds keys, and `player.swap_hands()` presses the key that swaps both hands. `player.figures()` has rigs, too, with the kind `FigureKind::Rig`.
+*Since 1.13.* Players of a test take the [resource pack](../resource-packs.md) the server offers, without downloading it. `player.state()` has `resource_pack` (its address), `bars` (the boss bars, each with `title` and `progress`) and `dialog` (`title`, `text` and `buttons` of the window that is open). `player.press("Done", json!({ "name": "Nemo" }))` fills it in and presses a button. `player.keys(&["forward", "jump"])` holds keys, and `player.swap_hands()` presses the key that swaps both hands. `player.figures()` has rigs, too, with the kind `FigureKind::Rig`.
 
 ### Players
 

@@ -36,6 +36,7 @@ Nobody can hit anybody or anything, and nothing takes damage: neither players no
 - The void, `/kill` and plugins that set the health to 0 still kill, as they do in creative mode. Otherwise somebody who falls out of the World would fall forever.
 - Plugins do not hear of `PlayerDamage`, because there is none, and of `EntityAttack` only when a builder takes one of those things away. `EntityUse`, the other mouse button, works as always, and [NPCs](npcs.md) hear of both.
 - `pvp = false` is the smaller switch: it only keeps players from hurting each other.
+- `hunger = false` is the smaller switch for food: the food bar stays full, and everything else still hurts.
 
 ## `feature_weather`
 

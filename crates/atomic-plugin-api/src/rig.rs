@@ -1,4 +1,4 @@
-//! Models made of parts that move: fish, pets, machines. Since 1.12.
+//! Models made of parts that move: fish, pets, machines. Since 1.13.
 
 use crate::{Billboard, Block, Figure, FigureKind, FigureType, Item, Text};
 use serde::{Deserialize, Serialize};

@@ -1,0 +1,50 @@
+{
+  "category": "blocks",
+  "checks": {
+    "other_glows": {
+      "kind": "exact",
+      "value": false
+    },
+    "other_no_more": {
+      "kind": "exact",
+      "value": false
+    },
+    "other_not_yet": {
+      "kind": "exact",
+      "value": false
+    },
+    "other_resonates": {
+      "kind": "exact",
+      "value": []
+    },
+    "raider_glows": {
+      "kind": "exact",
+      "value": true
+    },
+    "raider_no_more": {
+      "kind": "exact",
+      "value": false
+    },
+    "raider_not_yet": {
+      "kind": "exact",
+      "value": false
+    },
+    "raider_resonates": {
+      "kind": "exact",
+      "value": [
+        "block.bell.resonate"
+      ]
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "2baa4ecd5c1e7020fc8732ba7e0ec4988bd30c25554e3ed628716b30125d800f",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-02T10:55:15.426758+00:00",
+  "scenario_id": "small_things_bell",
+  "scenario_sha256": "b0ba0cd3402c9a2ae4b46678a92b1f7cf6bec476c719d1d97f44ce9446137cb3",
+  "schema_version": 1
+}

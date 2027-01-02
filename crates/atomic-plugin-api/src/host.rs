@@ -96,12 +96,12 @@ pub enum Request {
     UpdateMenu { menu: u64, items: Vec<(u16, Option<Item>)> },
     CloseMenu { menu: u64 },
 
-    /// A bar at the top of the screen. `name` tells the bars of this plugin apart. Without a bar, it goes away. Since 1.12.
+    /// A bar at the top of the screen. `name` tells the bars of this plugin apart. Without a bar, it goes away. Since 1.13.
     BossBar { player: PlayerId, name: String, bar: Option<BossBar> },
     /// Show a window, in place of whatever the player has open → its number, for
-    /// [`Call::DialogAnswer`](crate::Call::DialogAnswer). Since 1.12.
+    /// [`Call::DialogAnswer`](crate::Call::DialogAnswer). Since 1.13.
     OpenDialog { player: PlayerId, dialog: Box<Dialog> },
-    /// Close the window a player has open. Since 1.12.
+    /// Close the window a player has open. Since 1.13.
     CloseDialog { player: PlayerId },
 
     /// The list at the right edge of the screen, at most 15 lines. No lines take it away.
@@ -170,16 +170,16 @@ pub enum Request {
     WatchZone { #[serde(default, skip_serializing_if = "World::is_first")] world: World, dimension: Dimension, from: BlockPos, to: BlockPos },
     /// Since 1.8.
     UnwatchZone { id: u64 },
-    /// Let a rig go through one of its motions. Without one, it goes back to its usual one. Since 1.12.
+    /// Let a rig go through one of its motions. Without one, it goes back to its usual one. Since 1.13.
     PlayMotion { id: u64, motion: Option<String> },
     /// Run a vanilla command as a command block at the spawn would → [`CommandResult`]. With `at`, which is there since
-    /// 1.12, as one that stands there.
+    /// 1.13, as one that stands there.
     RunCommand { line: String, #[serde(default, skip_serializing_if = "Option::is_none")] at: Option<Position> },
 
     /// A file in the folder of this plugin, which is next to its `.wasm` and has the same name → its text, or with
-    /// `table` what a `.toml` or `.json` says. They are read when the plugin is loaded. Since 1.12.
+    /// `table` what a `.toml` or `.json` says. They are read when the plugin is loaded. Since 1.13.
     File { path: String, #[serde(default)] table: bool },
-    /// All files in that folder whose path begins like this → list of paths. Since 1.12.
+    /// All files in that folder whose path begins like this → list of paths. Since 1.13.
     Files { prefix: String },
 
     /// Wait for some ticks of this Instance → operation.

@@ -87,7 +87,7 @@ pub fn run_command(line: &str) -> Result<CommandResult> {
 }
 
 /// The same as if the command block stood at `at`, also in another World: `particle`, `playsound` and `summon` are about
-/// that World then, and so are `time` and `weather`. Since 1.12.
+/// that World then, and so are `time` and `weather`. Since 1.13.
 pub fn run_command_at(at: &Position, line: &str) -> Result<CommandResult> {
     ask(&Request::RunCommand { line: line.into(), at: Some(*at) })
 }

@@ -7,7 +7,8 @@ use crate::commands::typed::Spec;
 use crate::messages::{Detail, Message, Name, Quiet, Warn, count, say};
 use crate::tenant::{TenantInner, TenantRuntime};
 use atomic_plugin_api::{
-    ArgValue, Call, Caller, Error, ErrorCode, Event, EventKind, EventReply, FireCause, Phase, Player, Registration, Setup, Suggestion,
+    ArgValue, Call, Caller, Error, ErrorCode, Event, EventKind, EventReply, FireCause, Phase, Player, PlayerId, Registration, Setup,
+    Suggestion,
 };
 use atomic_protocol::packets::encode_system_chat_text;
 use atomic_protocol::text::Text;
@@ -74,13 +75,25 @@ pub struct Copies {
     /// Only the commands of the plugins that asked for it are there, and nobody has a permission. It stays when such a
     /// plugin crashes.
     pub locked: bool,
+    /// What the console is told, while it runs a command. Later answers go to the log.
+    pub(super) console: Option<Vec<String>>,
+    /// The Instance stays awake until this tick of `clock`, for answers to the console that take a moment.
+    awake_until: u64,
 }
+
+/// How long the console can wait for an answer when nobody is online: ten seconds.
+const CONSOLE_TICKS: u64 = 200;
 
 fn bit(kind: EventKind) -> u32 {
     1 << kind as u32
 }
 
 impl Copies {
+    /// Whether plugins still have something to do here when nobody is online.
+    pub fn busy(&self) -> bool {
+        !self.generating.is_empty() || self.clock < self.awake_until
+    }
+
     pub fn new(network: bool) -> Self {
         Self {
             set: Arc::default(),
@@ -93,6 +106,8 @@ impl Copies {
             waits: Vec::new(),
             jobs: BTreeMap::new(),
             generating: BTreeMap::new(),
+            console: None,
+            awake_until: 0,
             menus: BTreeMap::new(),
             later: Vec::new(),
             zones: Vec::new(),
@@ -202,6 +217,7 @@ fn describe(call: &Call) -> String {
         Call::MenuClosed { .. } => "menu closed".into(),
         Call::FigureClick { .. } => "figure click".into(),
         Call::FigureGone { .. } => "figure gone".into(),
+        Call::DialogGone { .. } => "dialog gone".into(),
         Call::DialogAnswer { .. } => "dialog answer".into(),
         Call::ZoneCrossed { inside, .. } => (if *inside { "zone entered" } else { "zone left" }).into(),
         Call::Stop => "stop".into(),
@@ -363,6 +379,7 @@ impl TenantRuntime {
         c.installed = all.collect();
         c.follow(&moves);
         g.scene.follow(&moves);
+        g.players.values_mut().for_each(|p| p.asked = p.asked.take().and_then(|a| a.follow(&moves)));
         g.plugins = Some(c);
         for (index, fresh) in fresh.into_iter().enumerate() {
             let mut problem = if fresh { self.start_copy(g, index).err() } else { None };
@@ -641,6 +658,29 @@ impl TenantRuntime {
                 self.cmd_failure(g, eid, Text::lit(e.message));
             }
         }
+    }
+
+    /// Run a command of a plugin for the console, and give back what it says to that.
+    pub(crate) fn plugin_command_of_console(&self, g: &mut TenantInner, index: usize, handler: u32, args: Vec<Option<ArgValue>>) -> Vec<String> {
+        if let Some(c) = &mut g.plugins {
+            c.console = Some(Vec::new());
+            c.awake_until = c.clock + CONSOLE_TICKS;
+        }
+        let player = Player { id: PlayerId::CONSOLE, name: "Console".into() };
+        let call = Call::Command { handler, player, args };
+        let answer = self.call(g, index, &call, GAME_LIMIT);
+        let mut lines = g.plugins.as_mut().and_then(|c| c.console.take()).unwrap_or_default();
+        match answer {
+            None => lines.push("This plugin is switched off".into()),
+            Some(Ok(_)) => {}
+            Some(Err(e)) => {
+                if matches!(e.code, ErrorCode::Unsupported | ErrorCode::Invalid) || e.message.ends_with("crashed") {
+                    self.log_error(g, index, &call, &e);
+                }
+                lines.push(e.message);
+            }
+        }
+        lines
     }
 
     /// What a plugin proposes for one of its arguments.

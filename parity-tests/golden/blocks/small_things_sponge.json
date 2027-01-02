@@ -1,0 +1,31 @@
+{
+  "category": "blocks",
+  "checks": {
+    "absorbs": {
+      "kind": "exact",
+      "value": [
+        [
+          "block.sponge.absorb"
+        ],
+        [
+          "commands.execute.conditional.pass"
+        ]
+      ]
+    },
+    "dry": {
+      "kind": "exact",
+      "value": []
+    },
+    "tick_freeze_supported": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "3cf384f092971008f6f427facffd0dd094277f52d3ddfb87a3c26a904cfd074c",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-02T10:55:15.427756+00:00",
+  "scenario_id": "small_things_sponge",
+  "scenario_sha256": "c31a20a00a6da0ed92760cbb11c0171118a025bbb852a49530563b523d4af828",
+  "schema_version": 1
+}

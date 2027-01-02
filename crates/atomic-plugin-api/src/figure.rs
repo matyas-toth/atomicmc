@@ -698,7 +698,7 @@ impl Hologram {
 pub enum Figure {
     Npc(Box<Npc>),
     Hologram(Box<Hologram>),
-    /// Since 1.12.
+    /// Since 1.13.
     Rig(Box<crate::Rig>),
 }
 
@@ -709,7 +709,7 @@ pub enum Figure {
 pub enum FigureKind {
     Npc,
     Hologram,
-    /// Since 1.12.
+    /// Since 1.13.
     Rig,
 }
 

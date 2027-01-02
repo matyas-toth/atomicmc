@@ -118,7 +118,8 @@ spawn-animals={sa}\n\
 allow-nether={an}\n\
 online-mode={om}\n\
 atomic-hibernate-grace-seconds={hg}\n\
-atomic-ambient-mobs={am}\n",
+atomic-ambient-mobs={am}\n\
+atomic-hunger={hu}\n",
         host = meta.host,
         motd = meta.motd,
         gm = gm_str,
@@ -138,6 +139,7 @@ atomic-ambient-mobs={am}\n",
         om = s.online_mode,
         hg = s.hibernate_after_secs,
         am = s.ambient_mobs,
+        hu = s.hunger,
     )
 }
 
@@ -207,6 +209,7 @@ pub fn apply_server_properties_text(
                 }
             }
             "atomic-ambient-mobs" => s.ambient_mobs = val == "true",
+            "atomic-hunger" => s.hunger = val == "true",
             _ => {}
         }
     }

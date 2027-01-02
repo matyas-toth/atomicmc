@@ -3153,6 +3153,7 @@ fn sponge_try_absorb(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos) {
     if removed > 0 {
         let wet = atomic_data::default_state_by_name("wet_sponge").unwrap_or(blocks::AIR);
         set_block(w, cx, pos, wet, UPDATE_CLIENTS, UPDATE_LIMIT);
+        cx.out.sound("block.sponge.absorb", pos, 1.0, 1.0);
     }
 }
 

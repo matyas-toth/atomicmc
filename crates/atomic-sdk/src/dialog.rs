@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 pub(crate) type Pressed = Rc<dyn Fn(&Answer)>;
 
-/// A window of the game with text, questions and buttons. It closes when a button is pressed. Since 1.12.
+/// A window of the game with text, questions and buttons. It closes when a button is pressed. Since 1.13.
 ///
 /// ```
 /// # use atomic_sdk::prelude::*;
@@ -142,7 +142,7 @@ impl Dialog {
     }
 }
 
-/// What somebody filled in when they pressed a button. Since 1.12.
+/// What somebody filled in when they pressed a button. Since 1.13.
 #[derive(Clone, Debug)]
 pub struct Answer {
     pub player: Player,

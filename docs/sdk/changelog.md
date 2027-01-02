@@ -4,7 +4,8 @@ Every change to the plugin SDK is written down here, with what plugins have to d
 
 | Version | ABI | Servers | Reference at that version | Schema |
 | --- | --- | --- | --- | --- |
-| 1.12 | 1 | after 1.21.8-407 | [reference](reference.md) | [1.12.json](schema/1.12.json) |
+| 1.13 | 1 | after 1.21.8-426 | [reference](reference.md) | [1.13.json](schema/1.13.json) |
+| 1.12 | 1 | after 1.21.8-407 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-426/docs/sdk/reference.md) | [1.12.json](schema/1.12.json) |
 | 1.11 | 1 | after 1.21.8-370 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-407/docs/sdk/reference.md) | [1.11.json](schema/1.11.json) |
 | 1.10 | 1 | after 1.21.8-358 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-370/docs/sdk/reference.md) | [1.10.json](schema/1.10.json) |
 | 1.9 | 1 | after 1.21.8-305 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-358/docs/sdk/reference.md) | [1.9.json](schema/1.9.json) |
@@ -20,7 +21,7 @@ Every change to the plugin SDK is written down here, with what plugins have to d
 
 When a new version comes out, its row links to the reference at the tag of the last release that had it, so that the documentation of every version stays available.
 
-## 1.12
+## 1.13
 
 What a game with its own look needs: models that move, pictures in text, windows, and content in files. Plugins built with an older version work as before.
 
@@ -37,9 +38,18 @@ The prelude has more names now, among them `files` and `Dialog`. If your plugin 
 
 A `match` on `EventKind`, `Event`, `Figure` or `FigureKind` without `_` needs lines for what is new when you build a plugin anew. A `PlayerInfo { .. }` with all of its fields needs `resource_pack`, and a `Text { .. }` needs `font` and `shadow_color`.
 
-### Servers with 1.12
+### Servers with 1.13
 
 - The files of the storage are tidied up while the server runs, and not only when it starts. A plugin that writes the same keys all the time does not fill the disk any more.
+
+## 1.12
+
+Plugins built with an older version work as before, and their commands only work in the game.
+
+- **New:** `.console()` lets the console of the server run a command and its subcommands. [Commands in the console](reference.md#commands-in-the-console) explains what is different there.
+- **New:** `player.is_console()` and `PlayerId::CONSOLE` tell the console apart from players.
+
+A `CommandSpec { .. }` with all of its fields needs `console`.
 
 ## 1.11
 

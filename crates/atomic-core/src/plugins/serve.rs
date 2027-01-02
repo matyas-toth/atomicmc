@@ -54,8 +54,8 @@ pub(super) fn unavailable(message: impl Into<String>) -> Error {
     Error::new(ErrorCode::Unavailable, message)
 }
 
-fn left() -> Error {
-    gone("The player is not in this Instance")
+fn missing(player: PlayerId) -> Error {
+    gone(if player == PlayerId::CONSOLE { "Only somebody in the game can do this" } else { "The player is not in this Instance" })
 }
 
 pub(super) fn log(plugin: &Plugin, place: &Place, level: Level, message: &str) {
@@ -137,15 +137,15 @@ impl InWorld<'_> {
     }
 
     fn eid(&self, player: PlayerId) -> Result<i32, Error> {
-        self.g.players.values().find(|p| p.uuid == player.0).map(|p| p.entity_id).ok_or_else(left)
+        self.g.players.values().find(|p| p.uuid == player.0).map(|p| p.entity_id).ok_or_else(|| missing(player))
     }
 
     fn player(&mut self, player: PlayerId) -> Result<&mut ConnectedPlayer, Error> {
-        self.g.players.values_mut().find(|p| p.uuid == player.0).ok_or_else(left)
+        self.g.players.values_mut().find(|p| p.uuid == player.0).ok_or_else(|| missing(player))
     }
 
     fn send(&self, player: PlayerId, packet: bytes::Bytes) -> Answer {
-        let p = self.g.players.values().find(|p| p.uuid == player.0).ok_or_else(left)?;
+        let p = self.g.players.values().find(|p| p.uuid == player.0).ok_or_else(|| missing(player))?;
         let _ = p.tx.try_send(packet);
         ok(())
     }
@@ -396,6 +396,18 @@ impl InWorld<'_> {
             Request::FindPlayer { name } => {
                 ok(self.g.players.values().find(|p| p.username.eq_ignore_ascii_case(&name)).map(values::player))
             }
+            Request::Tell { player: Some(PlayerId::CONSOLE), text } => {
+                let line = crate::vanilla::english::english(&values::text(&text));
+                match self.g.plugins.as_mut().and_then(|c| c.console.as_mut()) {
+                    Some(lines) => lines.push(line),
+                    None => {
+                        if let Some(home) = &self.rt.home {
+                            log(&self.plugin(), &home.place(), Level::Info, &line);
+                        }
+                    }
+                }
+                ok(())
+            }
             Request::Tell { player: Some(player), text } => {
                 self.send(player, encode_system_chat_text(&values::text(&text), false, comp))
             }
@@ -455,7 +467,7 @@ impl InWorld<'_> {
             }
             Request::Kick { player, reason } => {
                 let reason = values::text(&reason);
-                let p = self.g.players.values().find(|p| p.uuid == player.0).ok_or_else(left)?;
+                let p = self.g.players.values().find(|p| p.uuid == player.0).ok_or_else(|| missing(player))?;
                 self.rt.disconnect_player(p, &reason);
                 ok(())
             }
@@ -519,6 +531,7 @@ impl InWorld<'_> {
                 control.session.holds_name.store(on, Ordering::Relaxed);
                 ok(())
             }
+            Request::HasPermission { player: PlayerId::CONSOLE, .. } => ok(true),
             Request::HasPermission { player, permission } => {
                 let eid = self.eid(player)?;
                 ok(self.g.allows(eid, &permission))

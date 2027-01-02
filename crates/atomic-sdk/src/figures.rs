@@ -132,17 +132,17 @@ impl Shown<Hologram> {
 }
 
 impl Shown<Rig> {
-    /// Let it glide to another place within so many ticks, up to 59, and turn on the way. Since 1.12.
+    /// Let it glide to another place within so many ticks, up to 59, and turn on the way. Since 1.13.
     pub fn glide_to(&self, to: Position, ticks: u8) -> Result<()> {
         ask(&Request::MoveFigure { id: self.id, to, ticks: ticks.max(1) })
     }
 
-    /// Go through one of its motions. One that does not repeat is followed by the usual one. Since 1.12.
+    /// Go through one of its motions. One that does not repeat is followed by the usual one. Since 1.13.
     pub fn play(&self, motion: &str) {
         tell(&Request::PlayMotion { id: self.id, motion: Some(motion.into()) });
     }
 
-    /// Back to the usual motion. Since 1.12.
+    /// Back to the usual motion. Since 1.13.
     pub fn rest(&self) {
         tell(&Request::PlayMotion { id: self.id, motion: None });
     }

@@ -56,6 +56,9 @@ fn atomic_meta_dir(data_dir: &Path, host: &str) -> PathBuf {
 pub struct TenantSettings {
     pub difficulty: u8, // 0=Peaceful, 1=Easy, 2=Normal, 3=Hard
     pub pvp: bool,
+    /// Whether the food bar goes down. Files from before there was this setting do not have it.
+    #[serde(default = "yes")]
+    pub hunger: bool,
     pub hardcore: bool,
     pub allow_flight: bool,
     pub whitelist_enabled: bool,
@@ -76,11 +79,16 @@ pub struct TenantSettings {
     pub features: crate::features::Features,
 }
 
+fn yes() -> bool {
+    true
+}
+
 impl Default for TenantSettings {
     fn default() -> Self {
         Self {
             difficulty: 2,
             pvp: true,
+            hunger: true,
             hardcore: false,
             allow_flight: false,
             whitelist_enabled: false,

@@ -261,6 +261,11 @@ impl TenantInner {
         self.own(dim).and_then(|o| o.pvp).unwrap_or(self.settings.pvp)
     }
 
+    /// Whether the food bar goes down.
+    pub fn hunger(&self, dim: Dimension) -> bool {
+        self.own(dim).and_then(|o| o.hunger).unwrap_or(self.settings.hunger)
+    }
+
     pub fn monsters_spawn(&self, dim: Dimension) -> bool {
         self.own(dim).and_then(|o| o.spawn_monsters).unwrap_or(self.settings.spawn_monsters)
     }

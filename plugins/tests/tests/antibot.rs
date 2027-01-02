@@ -157,3 +157,19 @@ fn a_network_without_the_service_does_not_start() {
     let why = bad.err().expect("there is no check");
     assert!(why.contains("There is no Service \"check\""), "{why}");
 }
+
+#[test]
+fn the_console_switches_it() {
+    let server = network(json!({}));
+    // Nobody is online, and each line may find the Instance asleep.
+    for (line, expected) in [
+        ("status", "Logins: 0 known, 0 new"),
+        ("on", "Every new player is checked now"),
+        ("status", "somebody switched it on"),
+        ("auto", "when there is an attack"),
+    ] {
+        let said = server.console(&format!("antibot {line} --instance lobby/main"));
+        assert!(said.iter().any(|l| l.contains(expected)), "{line}: {said:#?}");
+        server.tick(300);
+    }
+}

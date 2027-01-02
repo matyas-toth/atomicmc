@@ -56,6 +56,7 @@ pub fn specs() -> &'static [Spec] {
             run: Some(Owner::Server(Do::World(what))),
             subs: Vec::new(),
             secret: false,
+            console: false,
         };
         let open = |spec: Spec| Spec { needs: Needs::SomeWorld, ..spec };
         let value = || Kind::Api(ArgKind::Text);
@@ -91,6 +92,7 @@ pub fn specs() -> &'static [Spec] {
             run: None,
             subs,
             secret: false,
+            console: false,
         };
         let spawn = |name: &str, about: &str, what: WorldDo| Spec { needs: Needs::Permission(SPAWN.into()), ..run(name, about, what, vec![]) };
         vec![
@@ -171,7 +173,8 @@ impl typed::World for ConsoleAt<'_> {
     }
 
     fn destinations(&self) -> Vec<String> {
-        Vec::new()
+        let permissions = self.permissions();
+        permissions.services().into_iter().chain(permissions.places().map(|p| p.address())).collect()
     }
 
     fn worlds(&self) -> Vec<String> {
@@ -421,6 +424,7 @@ impl TenantRuntime {
         let shown = |name: &str| match name {
             "difficulty" => super::config::DIFFICULTIES[usize::from(g.difficulty(dim).min(3))].to_string(),
             "pvp" => g.pvp(dim).to_string(),
+            "hunger" => g.hunger(dim).to_string(),
             "spawn_monsters" => g.monsters_spawn(dim).to_string(),
             "spawn_animals" => g.animals_spawn(dim).to_string(),
             "allow_nether" => g.nether_allowed(dim).to_string(),

@@ -51,7 +51,7 @@ pub fn setup(app: &mut App, here: &Rc<Here>) {
         }
     });
 
-    app.command("auth").about("Accounts").permission(ADMIN).group(|auth| {
+    app.command("auth").about("Accounts").permission(ADMIN).console().group(|auth| {
         auth.command("reset").about("Remove a password, so that the name can be registered again").arg(arg::known_player("player")).run(
             |cx, (who,)| {
                 if !account::forget(&who.name)? {

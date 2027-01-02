@@ -31,6 +31,15 @@ pub struct Bar {
 pub struct Asked {
     plugin: usize,
     dialog: u64,
+    questions: Vec<Question>,
+    buttons: usize,
+}
+
+impl Asked {
+    /// Plugins have other places in the list now.
+    pub(super) fn follow(self, moves: &[Option<usize>]) -> Option<Self> {
+        Some(Self { plugin: moves.get(self.plugin).copied().flatten()?, ..self })
+    }
 }
 
 fn tag(text: &Text) -> Tag {
@@ -187,12 +196,35 @@ fn describe(number: u64, d: &Dialog) -> Result<Compound, Error> {
     Ok(out)
 }
 
-/// What the client filled in for a question, if that is possible at all.
-fn answer(q: &Tag) -> Option<Value> {
-    Some(match q {
-        Tag::String(s) => s.as_str().into(),
-        Tag::Byte(b) => (*b != 0).into(),
-        other => other.as_f64()?.into(),
+/// What the client filled in for a question. `None` if its window could not have said that, which only a changed client
+/// does. What it says nothing about is as it was at first.
+fn answer(q: &Question, said: Option<&Tag>) -> Option<(String, Value)> {
+    Some(match (q, said) {
+        (Question::Text { name, initial, max_length, .. }, None) => {
+            (name.clone(), initial.chars().take(usize::from((*max_length).max(1))).collect::<String>().into())
+        }
+        (Question::Text { name, max_length, .. }, Some(Tag::String(s))) => {
+            // Clients count as Java does.
+            (s.encode_utf16().count() <= usize::from((*max_length).clamp(1, 32_000))).then(|| (name.clone(), s.as_str().into()))?
+        }
+        (Question::Toggle { name, initial, .. }, None) => (name.clone(), (*initial).into()),
+        (Question::Toggle { name, .. }, Some(Tag::Byte(b @ 0..=1))) => (name.clone(), (*b == 1).into()),
+        (Question::Choice { name, options, initial, .. }, None) => (name.clone(), options.get(*initial)?.0.as_str().into()),
+        (Question::Choice { name, options, .. }, Some(Tag::String(s))) => {
+            options.iter().any(|o| o.0 == *s).then(|| (name.clone(), s.as_str().into()))?
+        }
+        (Question::Slider { name, from, to, initial, .. }, said) => {
+            let (low, high) = (f64::from(from.min(*to)), f64::from(from.max(*to)));
+            let n = match said {
+                Some(Tag::String(_)) => return None,
+                Some(n) => n.as_f64()?,
+                None => f64::from(*initial).clamp(low, high),
+            };
+            // Clients calculate it in steps, which may be a hair beside the end.
+            let hair = (high - low) * 1.0e-4;
+            (n >= low - hair && n <= high + hair).then(|| (name.clone(), n.clamp(low, high).into()))?
+        }
+        _ => return None,
     })
 }
 
@@ -289,22 +321,30 @@ impl TenantRuntime {
         // A screen of the server would still be there below it.
         self.close_menu(g, eid, true, false);
         let Some(p) = g.players.get_mut(&eid) else { return Err(gone("The player is not in this Instance")) };
-        p.asked = Some(Asked { plugin, dialog: number });
+        let asked = Asked { plugin, dialog: number, questions: dialog.questions.clone(), buttons: dialog.buttons.len() };
+        let before = p.asked.replace(asked);
         let _ = p.tx.try_send(build_packet(play_cb::SHOW_DIALOG, self.compression, |w| {
             w.write_varint(0);
             let mut b = vec![10];
             Tag::Compound(all.clone()).write_payload(&mut b);
             w.write_bytes(&b);
         }));
+        if let Some(before) = before {
+            self.dialog_gone(g, before);
+        }
         Ok(number)
     }
 
+    /// Nobody can answer it any more. The plugin hears of it in the next tick, because it may be the one that did it.
+    pub(crate) fn dialog_gone(&self, g: &mut TenantInner, asked: Asked) {
+        self.tell_later(g, asked.plugin, Call::DialogGone { dialog: asked.dialog });
+    }
+
     pub(super) fn close_dialog_of(&self, g: &mut TenantInner, eid: i32) {
-        if let Some(p) = g.players.get_mut(&eid) {
-            if p.asked.take().is_some() {
-                let _ = p.tx.try_send(build_packet(play_cb::CLEAR_DIALOG, self.compression, |_| {}));
-            }
-        }
+        let Some(p) = g.players.get_mut(&eid) else { return };
+        let Some(asked) = p.asked.take() else { return };
+        let _ = p.tx.try_send(build_packet(play_cb::CLEAR_DIALOG, self.compression, |_| {}));
+        self.dialog_gone(g, asked);
     }
 
     /// `ServerboundCustomClickActionPacket`. Only answers to what the player was asked last count.
@@ -325,14 +365,12 @@ impl TenantRuntime {
         let g = &mut *self.inner.lock();
         let Some(player) = Self::plugin_player(g, eid) else { return };
         let asked = g.players.get_mut(&eid).and_then(|p| p.asked.take_if(|a| a.dialog as f64 == dialog));
-        let Some(asked) = asked.filter(|_| button >= 0.0) else { return };
-        let values: BTreeMap<String, Value> =
-            all.0.iter().filter_map(|(name, v)| Some((name.clone(), answer(v)?))).collect();
-        self.tell_plugin(
-            g,
-            asked.plugin,
-            &Call::DialogAnswer { dialog: asked.dialog, player, button: button as u32, values },
-        );
+        let Some(asked) = asked else { return };
+        let values: Option<BTreeMap<String, Value>> = asked.questions.iter().map(|q| answer(q, all.get(q.name()))).collect();
+        let pressed = (0..asked.buttons).find(|b| *b as f64 == button);
+        let (Some(values), Some(button)) = (values, pressed) else { return self.dialog_gone(g, asked) };
+        let call = Call::DialogAnswer { dialog: asked.dialog, player, button: button as u32, values };
+        self.tell_plugin(g, asked.plugin, &call);
     }
 }
 
@@ -376,5 +414,34 @@ mod tests {
         assert!(describe(7, &d).unwrap_err().message.contains("not this"));
         d.buttons.clear();
         assert!(describe(7, &d).is_err());
+    }
+
+    #[test]
+    fn answers_have_to_fit_their_questions() {
+        let (name, label) = (|| "q".to_string(), || Text::from("Q"));
+        let text = Question::Text { name: name(), label: label(), initial: "Nemo".into(), max_length: 5, lines: 1 };
+        let toggle = Question::Toggle { name: name(), label: label(), initial: true };
+        let options = vec![("red".to_string(), label()), ("blue".to_string(), label())];
+        let choice = Question::Choice { name: name(), label: label(), options, initial: 1 };
+        let slider = Question::Slider { name: name(), label: label(), from: 9.0, to: 1.0, step: 0.1, initial: 20.0 };
+        let says = |q: &Question, t: Option<Tag>| answer(q, t.as_ref()).map(|a| a.1);
+        let s = |s: &str| Some(Tag::String(s.into()));
+
+        assert_eq!(says(&text, s("Dory!")), Some("Dory!".into()));
+        assert_eq!(says(&text, s("Marlin")), None, "longer than the field");
+        assert_eq!(says(&text, s("🐟🐟🐟")), None, "each is two for a client");
+        assert_eq!(says(&text, Some(Tag::Int(5))), None);
+        assert_eq!(says(&toggle, Some(Tag::Byte(0))), Some(false.into()));
+        assert_eq!((says(&toggle, Some(Tag::Byte(7))), says(&toggle, s("true"))), (None, None));
+        assert_eq!((says(&choice, s("red")), says(&choice, s("gold"))), (Some("red".into()), None));
+        assert_eq!(says(&slider, Some(Tag::Float(2.5))), Some(2.5.into()));
+        assert_eq!(says(&slider, Some(Tag::Float(9.0001))), Some(9.0.into()));
+        for n in [0.5, 9.5, f32::NAN, f32::INFINITY] {
+            assert_eq!(says(&slider, Some(Tag::Float(n))), None, "{n}");
+        }
+        assert_eq!(says(&slider, s("2.5")), None);
+        // What is not there is as it was.
+        let first = [&text, &toggle, &choice, &slider].map(|q| says(q, None).unwrap());
+        assert_eq!(first, [Value::from("Nemo"), true.into(), "blue".into(), 9.0.into()]);
     }
 }

@@ -1,6 +1,6 @@
 # Plugin SDK reference
 
-Everything the SDK can do, in one file. It describes **SDK version 1.12** (see the [changelog](changelog.md)) for Minecraft Java 1.21.8.
+Everything the SDK can do, in one file. It describes **SDK version 1.13** (see the [changelog](changelog.md)) for Minecraft Java 1.21.8.
 
 People may prefer to start with the [tutorial](tutorial.md). Coding agents can work from this file alone.
 
@@ -218,6 +218,7 @@ The server parses the line, checks it, completes it with Tab, colors it while it
 | `.alias(name)` | Another name. |
 | `.permission(name)` | Who lacks it neither sees nor runs the command or its subcommands. The server checks it on every run, whatever the client sends. |
 | `.secret()` | Keeps what is typed behind it, such as a password, out of the log and from other plugins that hear of `PlayerCommand`. They only get the name of the command. Counts for subcommands, too. Since 1.8. |
+| `.console()` | Lets the [console](#commands-in-the-console) run it, too. Counts for subcommands, too. Since 1.12. |
 | `.arg(argument)` | Adds an argument, up to eight. |
 | `.run(\|cx, args\| ...)` | What it does. This registers the command. |
 | `.run_async(\|cx, args\| async move { ... })` | The same for a handler that waits for something. |
@@ -226,7 +227,7 @@ The server parses the line, checks it, completes it with Tab, colors it while it
 
 **Handlers** get the context and a tuple with one value per argument: `()` for none, `(a,)` for one, `(a, b)` for two. They return nothing or a `Result<()>`. An error is shown to the player in red, so `?` and `atomic_sdk::fail("You are too poor")` are all the error handling a command needs.
 
-**The context** has `cx.player`, the [`Player`](#7-players) who ran it, `cx.reply(text)`, and `cx.error(text)` for red text. Only players run commands of plugins; the console does not.
+**The context** has `cx.player`, the [`Player`](#7-players) who ran it, `cx.reply(text)`, and `cx.error(text)` for red text. Only players run a command, unless it is offered [to the console](#commands-in-the-console).
 
 **Names** have lower case letters, digits, `-` and `_`, and may begin with a `/`: `app.command("/set")` is typed as `//set`. A plugin cannot take the name of a vanilla command, of `/instance`, `/server`, `/rank`, `/perm`, `/plugins`, `/network`, `/world`, `/setspawn`, `/unsetspawn`, `/npc`, `/holo` or `/hologram`, or of a command of another plugin in the same Instance. The server says so at the start.
 
@@ -250,6 +251,30 @@ app.command("home").about("Your homes").alone(|cx| cx.reply("Try /home set")).gr
     });
 });
 ```
+
+### Commands in the console
+
+Since 1.12. With `.console()`, a command and its subcommands also work in the console of the server. In a Network it names the Instance: `fine Alice 5 --instance survival/main`. Without `.console()`, the console hears that the command only works in the game.
+
+```rust,setup
+app.command("coins").console().arg(arg::known_player("player").optional()).run(|cx, (player,)| {
+    let who = match player {
+        Some(player) => player,
+        None if cx.player.is_console() => return atomic_sdk::fail("Say whose: coins <player>"),
+        None => cx.player.clone(),
+    };
+    let coins: u32 = storage::get(&format!("coins/{}", who.id))?.unwrap_or(0);
+    cx.reply(format!("{} has {coins}", who.name));
+    Ok(())
+});
+```
+
+- `cx.player` is then the console: `cx.player.is_console()` is true, its name is `Console`, and its id is `PlayerId::CONSOLE`, which no player has. Do not store anything for it as if it was a player.
+- `cx.reply` and `cx.error` answer in the console, without colors. What comes after the handler is done, as in `run_async`, goes to the log.
+- `cx.player.has(..)` is always true.
+- The console is nowhere. `cx.player.info()` and everything else that needs somebody in the game fails with [`Gone`](#21-errors-crashes-and-logs) and "Only somebody in the game can do this", and `~` in a position is a mistake.
+- When nobody is online, the Instance wakes up for the command and stays awake for at least ten seconds.
+- The log has the whole line, also for a command with `.secret()`. `PlayerCommand` does not hear of it.
 
 ### Arguments
 
@@ -386,8 +411,8 @@ app.before::<PlayerDeath>(|e| {
 | `PistonMove` | before | A piston extends or retracts, with blocks or without. Denied, it stays as it is until something next to it changes. Since 1.6. | `world`, `dimension`, `pos`, `block` (the piston), `extends: bool`, `blocks: Vec<BlockPos>` (those that move, where they are now), `to: Vec<BlockPos>` (where they go, in the same order), `breaks: Vec<BlockPos>` (those that break because they are in the way) |
 | `LiquidFlow` | before | Water or lava flows into another block. Denied, it stays out until something next to it changes. Since 1.6. | `world`, `dimension`, `from`, `to`, `block` (what is there now), `liquid: Block` (as it will be there) |
 | `BlockFire` | before | Fire starts, spreads, or burns a block. Not for the fire under end crystals in the End. Since 1.6. | `world`, `dimension`, `pos`, `block` (what is there now), `burns: bool` (the fire consumes `block`; otherwise it appears in the air), `cause`: `FireCause::Fire`, `Lava`, `Lightning`, `Explosion`, `Fireball`, `Dispenser` or `Player`, `from: Option<BlockPos>` (the fire or lava it comes from), `player: Option<Player>` (who lit it) |
-| `PlayerInput` | after | A player presses or lets go of a key that moves them, also while they sit or are [frozen](#before-somebody-is-known). For vehicles and games with the keys. Since 1.12. | `player`, and which keys are down now: `forward`, `back`, `left`, `right`, `jump`, `sneak`, `sprint` |
-| `HandSwap` | before | A player presses the key that swaps both hands, which is F for most. Denied, nothing is swapped, so the key can do something else, such as open a menu. Since 1.12. | `player` |
+| `PlayerInput` | after | A player presses or lets go of a key that moves them, also while they sit or are [frozen](#before-somebody-is-known). For vehicles and games with the keys. Since 1.13. | `player`, and which keys are down now: `forward`, `back`, `left`, `right`, `jump`, `sneak`, `sprint` |
+| `HandSwap` | before | A player presses the key that swaps both hands, which is F for most. Denied, nothing is swapped, so the key can do something else, such as open a menu. Since 1.13. | `player` |
 | `ImpossibleMove` | before | A player, or what they steer, moves in a way that the game does not allow: faster than they can run, up without a jump, or not down although nothing holds them. Denied, they go back to where they last were in order. Only with `ClaimsGround` they move on, and fall as far as they do. Not for players in creative or spectator mode. Since 1.9. | `player`, `vehicle: Option<Entity>` (what they steer), `from`, `to`: `Position`, `what`: `Impossible::RunsTooFast`, `LeapsTooFar`, `SwimsTooFast`, `IgnoresItem`, `IgnoresSneaking`, `IgnoresBlock`, `IgnoresLiquid`, `GlidesTooFast`, `JumpsTooHigh`, `Rises`, `Climbs`, `Hovers`, `Hangs`, `WalksOnLiquid`, `ClaimsGround`, `TooOften`, `RidesTooFast` or `RideFlies`, `beyond: f64` (blocks that this movement is too far; upwards, the height it gains by it), `total: f64` (what has added up lately, at most 100; with `ClaimsGround`, how far they have fallen) |
 
 An `Entity` has `id` (a number, while it is loaded), `uuid`, `kind` such as `minecraft:zombie`, `position`, and `player: Option<Player>` when it is one. `entity.is("zombie")` compares the kind.
@@ -412,7 +437,7 @@ What plugins do themselves fires no block events, though water they place flows,
 
 ## 7. Players
 
-A `Player` is an `id: PlayerId` and a `name: String`. It is a plain value: keep it, compare it, store it, send it to another Instance. The id stays the same across transfers, reconnects and renames.
+A `Player` is an `id: PlayerId` and a `name: String`. It is a plain value: keep it, compare it, store it, send it to another Instance. The id stays the same across transfers, reconnects and renames. In a command, it can also be [the console](#commands-in-the-console), which `player.is_console()` tells.
 
 What needs the player themselves is asked of the server each time. When they are not in this Instance any more, it fails with [`Gone`](#21-errors-crashes-and-logs). Functions that only show something have no result; showing something to somebody who left does nothing.
 
@@ -450,10 +475,10 @@ What needs the player themselves is asked of the server each time. When they are
 | `player.take(item) -> Result<bool>` | Takes `item.count` items with this id and data. Takes none and gives back `false` when there are not enough. |
 | `player.sidebar(title, lines)` | See [the sidebar](#11-the-sidebar). |
 | `player.clear_sidebar()` | Takes it away. |
-| `player.boss_bar(name, bar)`, `player.clear_boss_bar(name)` | See [boss bars](#boss-bars). Since 1.12. |
-| `player.close_dialog()` | Closes the [dialog](#dialogs) they have open. Since 1.12. |
+| `player.boss_bar(name, bar)`, `player.clear_boss_bar(name)` | See [boss bars](#boss-bars). Since 1.13. |
+| `player.close_dialog()` | Closes the [dialog](#dialogs) they have open. Since 1.13. |
 
-`PlayerInfo` has `id`, `name`, `position: Position`, `gamemode`, `health`, `max_health`, `food`, `level`, `sneaking`, `ping_ms`, `held_slot`, `rank: RankInfo` with the `name`, `prefix`, `suffix` and `weight` of the rank they show, and since 1.8 `connection`: a number that stays the same in all Instances and is another one whenever they join the Network anew, until the server stops. Since 1.12 it has `resource_pack`: whether they see the [resource pack](../resource-packs.md) of the server.
+`PlayerInfo` has `id`, `name`, `position: Position`, `gamemode`, `health`, `max_health`, `food`, `level`, `sneaking`, `ping_ms`, `held_slot`, `rank: RankInfo` with the `name`, `prefix`, `suffix` and `weight` of the rank they show, and since 1.8 `connection`: a number that stays the same in all Instances and is another one whenever they join the Network anew, until the server stops. Since 1.13 it has `resource_pack`: whether they see the [resource pack](../resource-packs.md) of the server.
 
 ```rust,handler
 let info = player.info()?;
@@ -514,8 +539,8 @@ player.tell(
 | `.black()` `.dark_blue()` `.dark_green()` `.dark_aqua()` `.dark_red()` `.dark_purple()` `.gold()` `.gray()` `.dark_gray()` `.blue()` `.green()` `.aqua()` `.red()` `.light_purple()` `.yellow()` `.white()` | The colors of the game. |
 | `.bold()` `.italic(bool)` `.underlined()` `.strikethrough()` | Style. |
 | `.append(more)` | Adds text behind. It takes over the style unless it has its own. |
-| `.font("fish:icons")` | A font of a [resource pack](../resource-packs.md), whose letters can be pictures. Since 1.12. |
-| `.no_shadow()` | Without the shadow letters have in most places, for pictures. Since 1.12. |
+| `.font("fish:icons")` | A font of a [resource pack](../resource-packs.md), whose letters can be pictures. Since 1.13. |
+| `.no_shadow()` | Without the shadow letters have in most places, for pictures. Since 1.13. |
 | `.on_click_run(command)` | The player who clicks runs a command, with their own permissions. |
 | `.on_click_suggest(command)` | Puts a command into their chat line. |
 | `.on_click_open(url)` | Opens a page. |
@@ -591,7 +616,7 @@ Clicks arrive one after the other. The second click of somebody who clicks very 
 
 ### Dialogs
 
-*Since 1.12.* A `Dialog` is a window of the game with text, questions and buttons. It is the way to let somebody type something without a command.
+*Since 1.13.* A `Dialog` is a window of the game with text, questions and buttons. It is the way to let somebody type something without a command.
 
 ```rust,handler
 Dialog::new("Name your boat")
@@ -621,7 +646,9 @@ Dialog::new("Name your boat")
 | `.must_answer()` | Escape does not close it. |
 | `.show(&player) -> Result<()>` | Opens it, instead of what the player had open. |
 
-An `Answer` has the `player`, and `.text(name)`, `.number(name)` and `.is_on(name)` for what they filled in. Anything can be in a text, so check it like the argument of a command. What somebody types is not in the log. Only the latest dialog of a player can be answered, once, and not after the plugin was loaded anew.
+An `Answer` has the `player`, and `.text(name)`, `.number(name)` and `.is_on(name)` for what they filled in. The server only lets through what the window allows: a text is no longer than it may be, a choice is one of the options, and a number is between both ends. Within that, anything can be in a text, also several lines and characters nobody can type, so check it like the argument of a command.
+
+What somebody types is not in the log. Only the latest dialog of a player can be answered, once, and not after the plugin was loaded anew. Minecraft does not tell when somebody closes one with Escape.
 
 What goes to the server is a `Dialog` of `atomic_sdk::api`, with its `body` of `DialogBody`, its `questions` of `Question` and its `buttons` of `DialogButton`.
 
@@ -637,7 +664,7 @@ Gathering the values may take a while, so do that in a [job](#17-background-jobs
 
 ### Boss bars
 
-*Since 1.12.*
+*Since 1.13.*
 
 ```rust,handler
 player.boss_bar("storm", BossBar::new(Text::new("The storm is coming").red(), 0.8).color(BarColor::Red));
@@ -853,7 +880,7 @@ app.command("round").run(move |_, ()| board.set("rounds", "1"));
 | `shown.change(&figure) -> Result<()>` | Puts something else in its place. |
 | `shown.move_to(position) -> Result<()>` | Also in every tick, to let it walk. |
 | `shown.glide_to(position, ticks) -> Result<()>` | Holograms and [rigs](figures.md#rigs): clients move it by themselves for up to 59 ticks. |
-| `shown.play(motion)`, `shown.rest()` | Rigs: do something, such as jump, and go back to the usual motion. Since 1.12. |
+| `shown.play(motion)`, `shown.rest()` | Rigs: do something, such as jump, and go back to the usual motion. Since 1.13. |
 | `shown.turn_page(&player, page)` | Holograms: another page for one player, from 1. |
 | `shown.hide_from(&player)`, `shown.show_to(&player)` | Who sees it. |
 | `shown.remove()`, `shown.remove_after(ticks)` | |
@@ -863,7 +890,7 @@ app.command("round").run(move |_, ()| board.set("rounds", "1"));
 | `npcs::delete(world, name) -> Result<()>` | Takes away one this plugin saved. |
 | `holograms::save`, `holograms::get`, `holograms::list`, `holograms::delete` | The same for holograms. |
 
-Since 1.12 there is a third kind: a `Rig` is a model made of parts that move, such as a fish or a pet. [Rigs](figures.md#rigs) has all about it.
+Since 1.13 there is a third kind: a `Rig` is a model made of parts that move, such as a fish or a pet. [Rigs](figures.md#rigs) has all about it.
 
 - `Shown` is a small number that can be copied into handlers. Keep it, or you cannot change it any more. It fails with `Gone` once it is removed.
 - Show in `setup` what is always there. A job runs the setup, too, and only pretends to show something.
@@ -886,7 +913,7 @@ Since 1.12 there is a third kind: a `Rig` is a model made of parts that move, su
 | `server::random(bytes) -> Result<Vec<u8>>` | Up to 1024 bytes nobody can guess, for codes and the salt of passwords. Also in jobs. Since 1.8. |
 | `server::now_ms() -> u64` | Milliseconds since 1970. `std::time` does not work in plugins. |
 | `server::run_command(line) -> Result<CommandResult>` | Runs a vanilla command with the rights of a command block, at the spawn of the overworld. `success: bool` and `result: i32`, as for `/execute store`. Nobody sees any output. |
-| `server::run_command_at(&position, line) -> Result<CommandResult>` | The same as if the command block stood there, also in another [World](#worlds): `particle`, `playsound` and `summon` are about that World then, and so are `time` and `weather`. Since 1.12. |
+| `server::run_command_at(&position, line) -> Result<CommandResult>` | The same as if the command block stood there, also in another [World](#worlds): `particle`, `playsound` and `summon` are about that World then, and so are `time` and `weather`. Since 1.13. |
 | `server::snapshot()`, `server::sleep_ms(ms)` | Only in [jobs](#17-background-jobs). |
 
 `run_command` reaches most of what has no function of its own:
@@ -991,7 +1018,7 @@ if !group.is_empty() {
 
 ### Files
 
-*Since 1.12.* The module `files` reads what the owner of the server keeps for the plugin, in a folder next to its `.wasm` that has the same name: `plugins/shop.wasm` reads from `plugins/shop/`. It is the place for content, such as a hundred items, that would be too much for the [configuration](#3-configuration).
+*Since 1.13.* The module `files` reads what the owner of the server keeps for the plugin, in a folder next to its `.wasm` that has the same name: `plugins/shop.wasm` reads from `plugins/shop/`. It is the place for content, such as a hundred items, that would be too much for the [configuration](#3-configuration).
 
 ```rust,handler
 #[derive(Deserialize)]
@@ -1426,6 +1453,5 @@ Handlers of `after` events and timers have no result. Deal with errors in them, 
 - Hold on to entities of the game other than players. Use `server::run_command` with selectors, or an [NPC](#npcs-and-holograms) if it only has to stand there.
 - Hear of fluids, pistons, fire, falling blocks, trampled crops or mobs that change blocks.
 - Hear of clicks in vanilla screens such as chests.
-- Offer commands to the console.
 
 Say what you need in an [issue](https://github.com/matyas-toth/atomicmc/issues).

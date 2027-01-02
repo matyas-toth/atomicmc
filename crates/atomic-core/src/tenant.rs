@@ -202,6 +202,8 @@ pub struct ConnectedPlayer {
     pub portal_cooldown: u16,
     /// `nextChatIndex`
     pub chat_index: i32,
+    /// `lastActionTime`
+    pub last_action: Instant,
     /// `wonGame`: watching the end credits.
     pub won: bool,
     /// -1 until the game mode first changes.
@@ -234,6 +236,8 @@ pub struct ConnectedPlayer {
     pub client_wait: u8,
     /// When `attackStrengthTicker` was reset: with a swing or another item in the hand.
     pub last_attack_tick: u64,
+    /// When this player last wrote into a book.
+    pub last_book: Option<Instant>,
     pub last_main: i32,
     pub adv: Box<crate::vanilla::advancements::Progress>,
     /// Speed the server believes this body has from being pushed; the client moves it.
@@ -464,6 +468,8 @@ pub struct TenantInner {
     pub primed_tnts: Vec<PrimedTntEntity>,
     pub xp_orbs: Vec<crate::mob_ai::ExperienceOrbEntity>,
     pub falling_blocks: Vec<crate::mob_ai::FallingBlockEntity>,
+    /// Bells that rang not long ago.
+    pub bells: Vec<crate::vanilla::bells::Bell>,
     /// Weather (`rainLevel`/`thunderLevel` targets set by `/weather`).
     pub first_raining: bool,
     pub first_thundering: bool,
@@ -995,6 +1001,7 @@ impl TenantRuntime {
                 primed_tnts: Vec::new(),
                 xp_orbs: Vec::new(),
                 falling_blocks: Vec::new(),
+                bells: Vec::new(),
                 first_raining: state.weather.raining(),
                 first_thundering: state.weather.thundering(),
                 world_spawn,
@@ -1282,6 +1289,7 @@ impl TenantRuntime {
                 own: Box::new(crate::vanilla::menus::Menu::inventory()),
                 next_window_id: 0,
                 portal_cooldown: 0,
+                last_action: Instant::now(),
                 won: false,
                 chat_index: 0,
                 prev_gamemode: -1,
@@ -1309,6 +1317,7 @@ impl TenantRuntime {
                 last_hurt_mob: None,
                 client_wait: crate::vanilla::respawn::CLIENT_LOAD_TIMEOUT,
                 last_attack_tick: 0,
+                last_book: None,
                 last_main: 0,
                 adv: Box::new(adv),
                 pushed: [0.0; 2],
@@ -1488,6 +1497,9 @@ impl TenantRuntime {
         self.award_custom(&mut guard, entity_id, "leave_game", 1);
         let mut removed = guard.players.remove(&entity_id)?;
         self.update_room(&guard);
+        if let Some(asked) = removed.asked.take() {
+            self.dialog_gone(&mut guard, asked);
+        }
         self.player_left(&mut guard, crate::plugins::values::player(&removed), removed.leaves_to.take());
         self.update_sleeping_players(&mut guard);
         guard.unpin_unseen();
@@ -1751,7 +1763,7 @@ impl TenantRuntime {
         }
         for (pos, id, param, block) in ev.block_events {
             if id == 1 && atomic_data::block_def(block).name == "bell" {
-                self.bell_heard(guard, dim, pos);
+                self.bell_rings(guard, dim, pos);
             }
             guard.broadcast_near(dim, pos, 64.0, -1, encode_block_event(pos, id, param, block as i32, comp));
         }
@@ -1856,8 +1868,16 @@ impl TenantRuntime {
         _interner: &SectionInterner,
     ) {
         let mut guard = self.inner.lock();
+        let at = |g: &TenantInner| g.players.get(&entity_id).map_or([0.0; 3], |p| [p.x, p.y, p.z]);
+        let from = at(&guard);
         if !self.move_player(&mut guard, entity_id, [x, y, z], yaw.zip(pitch), on_ground) {
                 return;
+        }
+        let to = at(&guard);
+        if (0..3).map(|i| (to[i] - from[i]).powi(2)).sum::<f64>() > 1.0e-5f32 as f64 {
+            if let Some(p) = guard.players.get_mut(&entity_id) {
+                p.last_action = Instant::now();
+            }
         }
 
         self.follow_player(&mut guard, entity_id);
@@ -2303,35 +2323,6 @@ impl TenantRuntime {
         if over {
             self.set_gamemode(&mut guard, entity_id, 3);
             guard.gamerules.set(crate::vanilla::gamerules::rule::SPECTATORS_GENERATE_CHUNKS, 0);
-            guard.survival_dirty = true;
-        }
-    }
-
-    /// Handle `EDIT_BOOK (0x17)` — store written pages (and sign to `written_book`) via sparse `ItemExtra::book_pages`!
-    pub fn handle_edit_book(&self, entity_id: i32, slot: i32, pages: Vec<String>, title: Option<String>) {
-        let mut guard = self.inner.lock();
-        if let Some(p) = guard.players.get_mut(&entity_id) {
-            let inv_idx = if slot == 40 {
-                45usize
-            } else if (0..9).contains(&slot) {
-                36 + slot as usize
-            } else {
-                return;
-            };
-            let mut it = p.inventory.slots[inv_idx];
-            if it.is_empty() || items::item_name(it.item_id) != "writable_book" {
-                return;
-            }
-            if let Some(book_title) = title {
-                if let Some(wb_id) = atomic_data::item_id_by_name("written_book") {
-                    it.item_id = wb_id as i32;
-                }
-                it.set_custom_name(Some(book_title));
-            }
-            it.modify_extra(|ex| {
-                ex.book_pages = pages.into_iter().take(100).collect();
-            });
-            p.inventory.slots[inv_idx] = it;
             guard.survival_dirty = true;
         }
     }
@@ -2782,8 +2773,8 @@ impl TenantRuntime {
                     timings,
                 };
             }
-            let generates = guard.plugins.as_ref().is_some_and(|c| !c.generating.is_empty());
-            if self.joining.load(Ordering::Relaxed) > 0 || guard.edits.busy() || generates {
+            let plugins = guard.plugins.as_ref().is_some_and(|c| c.busy());
+            if self.joining.load(Ordering::Relaxed) > 0 || guard.edits.busy() || plugins {
                 guard.empty_since_tick = None;
             }
             let since = *guard.empty_since_tick.get_or_insert(global_tick);
@@ -2821,6 +2812,9 @@ impl TenantRuntime {
 
         if global_tick % 200 == (self.tenant_hash % 200) {
             self.keep_alive(&mut guard, global_tick as i64);
+        }
+        if guard.state.idle_timeout > 0 {
+            self.kick_idle(&mut guard);
         }
         if global_tick % 600 == (self.tenant_hash % 600) {
             self.send_latencies(&guard);
@@ -3027,6 +3021,7 @@ impl TenantRuntime {
                     continue;
                 };
                 let diff = guard.difficulty(dim);
+                let hunger = guard.hunger(dim);
                 let natural_regen = guard.rules(dim).get_bool(crate::vanilla::gamerules::rule::NATURAL_REGENERATION);
                 let at_eyes = |g: &TenantInner| {
                     let p = &g.players[&eid];
@@ -3067,6 +3062,7 @@ impl TenantRuntime {
                         holds_breath,
                         max_absorption,
                         difficulty: diff,
+                        hunger,
                         natural_regen,
                         max_health,
                         eye_in_water,
@@ -3160,6 +3156,10 @@ impl TenantRuntime {
         // 3b. Falling blocks
         if runs_normally && !guard.falling_blocks.is_empty() {
             self.tick_falling_blocks_locked(&mut guard, global_tick, interner);
+        }
+
+        if runs_normally && !guard.bells.is_empty() {
+            self.tick_bells(&mut guard);
         }
 
         // 3c. Experience orbs: movement (world tick) and player absorption (player tick)

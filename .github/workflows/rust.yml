@@ -199,6 +199,8 @@ jobs:
             echo
             echo "This build was published automatically. The Rust, layout, and plugin tests passed on all four platforms. The comparison with Paper does not run here."
             echo
+            echo "Questions or feedback? Join us on [Discord](https://dc.atomicmc.org)."
+            echo
             echo "### Changes"
             echo
             if [ -n "$previous" ]; then

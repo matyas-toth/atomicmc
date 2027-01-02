@@ -73,6 +73,7 @@ Everything else is taken from the Instance, unless you say otherwise:
 | --- | --- |
 | `difficulty` | `peaceful`, `easy`, `normal` or `hard` |
 | `pvp` | Whether players can hurt each other |
+| `hunger` | Whether the food bar goes down. With `false` it fills up and stays full, so nobody starves, and wounds still heal |
 | `spawn_monsters`, `spawn_animals` | Whether they appear by themselves |
 | `allow_nether` | Whether Nether portals work |
 | `view_distance` | 2 to 32 chunks |
@@ -97,6 +98,8 @@ doDaylightCycle = false
 ```
 
 The first World has no such file. Its settings are those in `server.toml` or `instance.toml`.
+
+Its seed is a random one. To choose it, set `seed` under `[gameplay]` there before the server creates the World. Later changes do not count: a World keeps the seed it began with, and `/world info` shows it.
 
 ## Commands
 
