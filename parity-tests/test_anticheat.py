@@ -273,7 +273,7 @@ class AnticheatTest(layout.ServerTest):
     def test_honest_riders_climbers_and_swimmers(self):
         admin = self.begin()
         names = ["horse", "boat", "boat_falls", "ladder", "water", "slime", "glide", "levitation", "slow_falling",
-                 "dives", "vines", "web", "scaffolding", "bounces"]
+                 "dives", "vines", "web", "scaffolding", "bounces", "kelp"]
         bodies = {name: Body(self, admin, n + 1) for n, name in enumerate(names)}
         for name, kind in (("horse", "horse"), ("boat", "oak_boat"), ("boat_falls", "oak_boat")):
             b = bodies[name]
@@ -303,6 +303,9 @@ class AnticheatTest(layout.ServerTest):
         admin.send_command(f"fill {b.x0 - 3} -60 0 {b.x0 + 3} -51 0 vine[south=true]")
         bodies["web"].box(-52, -3, -51, 4, "cobweb", solid=False)
         bodies["scaffolding"].box(-60, -3, -50, 4, "scaffolding", state="[distance=0]", solid=False)
+        # Nothing but kelp around the player, and water around that
+        bodies["kelp"].box(-60, -3, -36, 5, "water", solid=False)
+        bodies["kelp"].box(-60, 0, -36, 1, "kelp_plant", solid=False)
         bodies["bounces"].box(-61, -5, -60, 60, "slime_block", solid=False)
         for name, height in (("web", -45), ("scaffolding", -50), ("bounces", -10), ("slime", -40), ("glide", 100), ("slow_falling", -30)):
             b = bodies[name]
@@ -360,6 +363,12 @@ class AnticheatTest(layout.ServerTest):
                 b.v = [0.0, v[1] * 0.8 - 0.005, 0.0 if wall else v[2] * 0.8]
                 if wall:
                     b.v[1] = 0.3
+                b.send()
+            elif name == "kelp":
+                # Up with the jump key, and sinks a little now and then
+                v[1] += 0.04 if i % 50 < 35 else 0.0
+                b.y, b.ground = max(b.y + v[1], FLOOR), False
+                v[1] = v[1] * 0.8 - 0.005
                 b.send()
             elif name == "vines":
                 # Up with the wall in front, down, and up again

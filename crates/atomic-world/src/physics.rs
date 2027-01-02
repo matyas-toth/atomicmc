@@ -5,7 +5,7 @@
 use crate::blocks;
 use crate::overlay::TenantWorld;
 use crate::vredstone::{Dir, MovingPiston};
-use atomic_data::BlockClass;
+use atomic_data::{state_bits, BlockClass};
 use atomic_protocol::types::BlockPos;
 
 const EPS: f64 = 1.0e-7;
@@ -517,25 +517,18 @@ pub fn collide_with_step(world: &TenantWorld, bb: &Aabb, movement: [f64; 3], on_
     v
 }
 
-/// Fluid amount in a block state (8 = source/falling full, 1..7 flowing), 0 = none.
+fn holds(st: u16, water: bool) -> bool {
+    state_bits::fluid_kind(st) == if water { 1 } else { 2 }
+}
+
+/// Fluid amount in a block state (8 = source/falling full, 1..7 flowing), 0 = none. Waterlogged blocks, bubble columns,
+/// kelp and seagrass hold a water source too.
 fn fluid_amount(st: u16, water: bool) -> u8 {
-    let lvl = if water {
-        // waterlogged blocks and bubble columns carry a water source fluid state
-        if atomic_data::is_waterlogged(st) || blocks::is_bubble_column(st) { Some(0) } else { blocks::water_level(st) }
-    } else {
-        blocks::lava_level(st)
-    };
-    match lvl {
-        None => 0,
-        Some(0) => 8,
-        Some(l) if l >= 8 => 8,
-        Some(l) => 8 - l,
-    }
+    if holds(st, water) { state_bits::fluid_amount(st) } else { 0 }
 }
 
 fn is_falling(st: u16, water: bool) -> bool {
-    let lvl = if water { blocks::water_level(st) } else { blocks::lava_level(st) };
-    matches!(lvl, Some(l) if l >= 8)
+    holds(st, water) && state_bits::fluid_falling(st)
 }
 
 /// `FluidState.getOwnHeight()`
@@ -773,5 +766,36 @@ mod tests {
         assert_eq!(go(8.5, 79.5, -0.25, true), -0.25);
         // Whoever asks without being anywhere sees the full shape.
         assert!(!block_collisions(&w, &Aabb::of_entity(4.5, 80.5, 4.5, 0.6, 1.8)).is_empty());
+    }
+
+    #[test]
+    fn plants_under_water_hold_water() {
+        let interner = crate::section::SectionInterner::new();
+        let mut w = TenantWorld::flat(1);
+        let b = Aabb::of_entity(4.5, 80.2, 4.5, 0.6, 1.8);
+        for plant in ["kelp", "kelp_plant", "seagrass", "tall_seagrass"] {
+            let st = atomic_data::default_state_by_name(plant).unwrap();
+            for y in 80..83 {
+                w.set_block_raw(BlockPos::new(4, y, 4), st, &interner);
+            }
+            let c = fluid_push(&w, &b, &mut [0.0; 3], true, 0.0, false, true);
+            assert!(c.touching && c.height > 1.7, "{plant}: {c:?}");
+            assert!(!fluid_push(&w, &b, &mut [0.0; 3], false, 0.0, false, true).touching, "{plant}");
+        }
+    }
+
+    /// The level in a state of water or lava, where 0 is a source and 8 and more falls, next to what the table says.
+    #[test]
+    fn fluids_are_as_deep_as_their_level_says() {
+        for level in 0..16u8 {
+            let amount = if level == 0 || level >= 8 { 8 } else { 8 - level };
+            for (st, water) in [(blocks::water_state(level), true), (blocks::lava_state(level), false)] {
+                assert_eq!((fluid_amount(st, water), fluid_amount(st, !water), is_falling(st, water)), (amount, 0, level >= 8), "{st}");
+            }
+        }
+        let st = |n| atomic_data::default_state_by_name(n).unwrap();
+        assert_eq!(fluid_amount(st("bubble_column"), true), 8);
+        assert_eq!(fluid_amount(atomic_data::set_waterlogged(st("oak_slab"), true), true), 8);
+        assert_eq!(fluid_amount(st("oak_slab"), true), 0);
     }
 }
