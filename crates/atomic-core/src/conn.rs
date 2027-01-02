@@ -1137,19 +1137,17 @@ fn dispatch_play_packet(
         play_sb::EDIT_BOOK => {
             let mut r = PacketReader::new(payload);
             if let Ok(slot) = r.read_varint() {
-                let page_count = r.read_varint().unwrap_or(0).clamp(0, 100) as usize;
-                let mut pages = Vec::with_capacity(page_count);
-                for _ in 0..page_count {
-                    if let Ok(pg) = r.read_str(1024) {
-                        pages.push(pg);
-                    }
-                }
-                let title = if r.read_bool().unwrap_or(false) {
-                    r.read_str(64).ok()
-                } else {
-                    None
+                // Characters take up to 3 bytes each.
+                let text = |r: &mut PacketReader, max: usize| r.read_str(max * 3).ok().filter(|s| s.encode_utf16().count() <= max);
+                let pages = r.read_varint().ok().filter(|n| (0..=100).contains(n)).and_then(|n| (0..n).map(|_| text(&mut r, 1024)).collect());
+                let title = match r.read_bool() {
+                    Ok(true) => text(&mut r, 32).map(Some),
+                    Ok(false) => Some(None),
+                    Err(_) => None,
                 };
-                tenant.handle_edit_book(entity_id, slot, pages, title);
+                if let (Some(pages), Some(title)) = (pages, title) {
+                    tenant.handle_edit_book(entity_id, slot, pages, title);
+                }
             }
         }
         play_sb::RENAME_ITEM => {

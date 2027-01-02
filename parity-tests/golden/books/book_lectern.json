@@ -1,0 +1,507 @@
+{
+  "category": "books",
+  "checks": {
+    "command_-4": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(162, 120, 2, 0)"
+        ],
+        [
+          "commands.data.block.query(163, 120, 2, 1)"
+        ],
+        [
+          "commands.execute.conditional.pass"
+        ],
+        -1
+      ]
+    },
+    "command_1": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(162, 120, 2, 1)"
+        ],
+        [
+          "commands.data.block.query(163, 120, 2, 8)"
+        ],
+        [
+          "commands.execute.conditional.pass"
+        ],
+        -1
+      ]
+    },
+    "command_9": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(162, 120, 2, 2)"
+        ],
+        [
+          "commands.data.block.query(163, 120, 2, 15)"
+        ],
+        [
+          "commands.execute.conditional.pass"
+        ],
+        -1
+      ]
+    },
+    "no_pages_book": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(162, 120, 2, {id: \"minecraft:written_book\", count: 1, components: {\"minecraft:written_book_content\": {resolved: 1b, author: \"OracleA\", title: {raw: \"None\"}}}})"
+      ]
+    },
+    "no_pages_next": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(162, 120, 2, -1)"
+        ],
+        [
+          "commands.data.block.query(163, 120, 2, 15)"
+        ],
+        [
+          "commands.execute.conditional.pass"
+        ],
+        -1
+      ]
+    },
+    "no_pages_no_book": {
+      "kind": "exact",
+      "value": [
+        [
+          "arguments.nbtpath.nothing_found(Page)"
+        ],
+        [
+          "commands.data.block.query(163, 120, 2, 0)"
+        ],
+        [
+          "commands.execute.conditional.fail"
+        ],
+        0
+      ]
+    },
+    "no_pages_open": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(162, 120, 2, 0)"
+        ],
+        [
+          "commands.data.block.query(163, 120, 2, 15)"
+        ],
+        [
+          "commands.execute.conditional.pass"
+        ],
+        0
+      ]
+    },
+    "no_pages_put": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(162, 120, 2, 0)"
+        ],
+        [
+          "commands.data.block.query(163, 120, 2, 15)"
+        ],
+        [
+          "commands.execute.conditional.pass"
+        ],
+        0
+      ]
+    },
+    "one_page_book": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(162, 120, 2, {id: \"minecraft:written_book\", count: 1, components: {\"minecraft:written_book_content\": {pages: [{raw: \"a\"}], resolved: 1b, author: \"OracleA\", title: {raw: \"One\"}}}})"
+      ]
+    },
+    "one_page_next": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(162, 120, 2, 0)"
+        ],
+        [
+          "commands.data.block.query(163, 120, 2, 15)"
+        ],
+        [
+          "commands.execute.conditional.pass"
+        ],
+        0
+      ]
+    },
+    "one_page_no_book": {
+      "kind": "exact",
+      "value": [
+        [
+          "arguments.nbtpath.nothing_found(Page)"
+        ],
+        [
+          "commands.data.block.query(163, 120, 2, 0)"
+        ],
+        [
+          "commands.execute.conditional.fail"
+        ],
+        0
+      ]
+    },
+    "one_page_open": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(162, 120, 2, 0)"
+        ],
+        [
+          "commands.data.block.query(163, 120, 2, 15)"
+        ],
+        [
+          "commands.execute.conditional.pass"
+        ],
+        0
+      ]
+    },
+    "one_page_put": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(162, 120, 2, 0)"
+        ],
+        [
+          "commands.data.block.query(163, 120, 2, 15)"
+        ],
+        [
+          "commands.execute.conditional.pass"
+        ],
+        0
+      ]
+    },
+    "signed_back_0": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(162, 120, 2, 3)"
+        ],
+        [
+          "commands.data.block.query(163, 120, 2, 11)"
+        ],
+        [
+          "commands.execute.conditional.pass"
+        ],
+        3
+      ]
+    },
+    "signed_back_1": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(162, 120, 2, 2)"
+        ],
+        [
+          "commands.data.block.query(163, 120, 2, 8)"
+        ],
+        [
+          "commands.execute.conditional.pass"
+        ],
+        2
+      ]
+    },
+    "signed_book": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(162, 120, 2, {id: \"minecraft:written_book\", count: 1, components: {\"minecraft:written_book_content\": {pages: [{raw: \"First page\"}, {raw: 'With \"quotes\", \\\\ and {\"text\":\"no json\"}'}, {raw: \"\"}, {raw: \"\u00c1rv\u00edz\\nsecond line\"}, {raw: \"Last\"}], resolved: 1b, author: \"OracleA\", title: {raw: \"Title\"}}}})"
+      ]
+    },
+    "signed_jump_0": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(162, 120, 2, 0)"
+        ],
+        [
+          "commands.data.block.query(163, 120, 2, 1)"
+        ],
+        [
+          "commands.execute.conditional.pass"
+        ],
+        0
+      ]
+    },
+    "signed_jump_3": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(162, 120, 2, 3)"
+        ],
+        [
+          "commands.data.block.query(163, 120, 2, 11)"
+        ],
+        [
+          "commands.execute.conditional.pass"
+        ],
+        3
+      ]
+    },
+    "signed_jump_50": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(162, 120, 2, 4)"
+        ],
+        [
+          "commands.data.block.query(163, 120, 2, 15)"
+        ],
+        [
+          "commands.execute.conditional.pass"
+        ],
+        4
+      ]
+    },
+    "signed_next_0": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(162, 120, 2, 1)"
+        ],
+        [
+          "commands.data.block.query(163, 120, 2, 4)"
+        ],
+        [
+          "commands.execute.conditional.pass"
+        ],
+        1
+      ]
+    },
+    "signed_next_1": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(162, 120, 2, 2)"
+        ],
+        [
+          "commands.data.block.query(163, 120, 2, 8)"
+        ],
+        [
+          "commands.execute.conditional.pass"
+        ],
+        2
+      ]
+    },
+    "signed_next_2": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(162, 120, 2, 3)"
+        ],
+        [
+          "commands.data.block.query(163, 120, 2, 11)"
+        ],
+        [
+          "commands.execute.conditional.pass"
+        ],
+        3
+      ]
+    },
+    "signed_next_3": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(162, 120, 2, 4)"
+        ],
+        [
+          "commands.data.block.query(163, 120, 2, 15)"
+        ],
+        [
+          "commands.execute.conditional.pass"
+        ],
+        4
+      ]
+    },
+    "signed_next_4": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(162, 120, 2, 4)"
+        ],
+        [
+          "commands.data.block.query(163, 120, 2, 15)"
+        ],
+        [
+          "commands.execute.conditional.pass"
+        ],
+        4
+      ]
+    },
+    "signed_no_book": {
+      "kind": "exact",
+      "value": [
+        [
+          "arguments.nbtpath.nothing_found(Page)"
+        ],
+        [
+          "commands.data.block.query(163, 120, 2, 0)"
+        ],
+        [
+          "commands.execute.conditional.fail"
+        ],
+        null
+      ]
+    },
+    "signed_open": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(162, 120, 2, 0)"
+        ],
+        [
+          "commands.data.block.query(163, 120, 2, 1)"
+        ],
+        [
+          "commands.execute.conditional.pass"
+        ],
+        0
+      ]
+    },
+    "signed_put": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(162, 120, 2, 0)"
+        ],
+        [
+          "commands.data.block.query(163, 120, 2, 1)"
+        ],
+        [
+          "commands.execute.conditional.pass"
+        ],
+        null
+      ]
+    },
+    "signed_put_again": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(162, 120, 2, 0)"
+        ],
+        [
+          "commands.data.block.query(163, 120, 2, 1)"
+        ],
+        [
+          "commands.execute.conditional.pass"
+        ],
+        null
+      ]
+    },
+    "signed_taken": {
+      "kind": "exact",
+      "value": [
+        [
+          "arguments.nbtpath.nothing_found(Page)"
+        ],
+        [
+          "commands.data.block.query(163, 120, 2, 0)"
+        ],
+        [
+          "commands.execute.conditional.fail"
+        ],
+        null
+      ]
+    },
+    "signed_taken_book": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, [{Slot: 0b, id: \"minecraft:written_book\", count: 1, components: {\"minecraft:written_book_content\": {pages: [{raw: \"First page\"}, {raw: 'With \"quotes\", \\\\ and {\"text\":\"no json\"}'}, {raw: \"\"}, {raw: \"\u00c1rv\u00edz\\nsecond line\"}, {raw: \"Last\"}], resolved: 1b, author: \"OracleA\", title: {raw: \"Title\"}}}}])"
+      ]
+    },
+    "unsigned_back": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(162, 120, 2, 0)"
+        ],
+        [
+          "commands.data.block.query(163, 120, 2, 1)"
+        ],
+        [
+          "commands.execute.conditional.pass"
+        ],
+        0
+      ]
+    },
+    "unsigned_book": {
+      "kind": "exact",
+      "value": [
+        "commands.data.block.query(162, 120, 2, {id: \"minecraft:writable_book\", count: 1, components: {\"minecraft:writable_book_content\": {pages: [{raw: \"First page\"}, {raw: 'With \"quotes\", \\\\ and {\"text\":\"no json\"}'}, {raw: \"\"}]}}})"
+      ]
+    },
+    "unsigned_next": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(162, 120, 2, 1)"
+        ],
+        [
+          "commands.data.block.query(163, 120, 2, 8)"
+        ],
+        [
+          "commands.execute.conditional.pass"
+        ],
+        1
+      ]
+    },
+    "unsigned_no_book": {
+      "kind": "exact",
+      "value": [
+        [
+          "arguments.nbtpath.nothing_found(Page)"
+        ],
+        [
+          "commands.data.block.query(163, 120, 2, 0)"
+        ],
+        [
+          "commands.execute.conditional.fail"
+        ],
+        null
+      ]
+    },
+    "unsigned_open": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(162, 120, 2, 0)"
+        ],
+        [
+          "commands.data.block.query(163, 120, 2, 1)"
+        ],
+        [
+          "commands.execute.conditional.pass"
+        ],
+        0
+      ]
+    },
+    "unsigned_put": {
+      "kind": "exact",
+      "value": [
+        [
+          "commands.data.block.query(162, 120, 2, 0)"
+        ],
+        [
+          "commands.data.block.query(163, 120, 2, 1)"
+        ],
+        [
+          "commands.execute.conditional.pass"
+        ],
+        null
+      ]
+    }
+  },
+  "content_sha256": "ace7ed0680b8e80898501de705a6918e769490895abbf45936165ea1a9252aa3",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-02T01:45:56.468099+00:00",
+  "scenario_id": "book_lectern",
+  "scenario_sha256": "065ccc9d2ad40546f137133a9278d2277457f034b8a4a3288e96f9690d6ca73b",
+  "schema_version": 1
+}

@@ -1,0 +1,345 @@
+{
+  "category": "books",
+  "checks": {
+    "empty_saved": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, [{Slot: 0b, id: \"minecraft:writable_book\", count: 1}])"
+      ]
+    },
+    "empty_sent": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "slots": {
+          "36": {
+            "count": 1,
+            "item": "minecraft:writable_book"
+          }
+        }
+      }
+    },
+    "not_writable_saved": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, [{Slot: 0b, id: \"minecraft:writable_book\", count: 1, components: {\"!minecraft:writable_book_content\": {}}}])"
+      ]
+    },
+    "not_writable_sent": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "slots": {
+          "36": {
+            "count": 1,
+            "item": "minecraft:writable_book",
+            "removed_components": [
+              "writable_book_content"
+            ]
+          }
+        }
+      }
+    },
+    "offhand_item": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, {id: \"minecraft:written_book\", count: 1, components: {\"minecraft:written_book_content\": {pages: [{raw: \"left\"}], resolved: 1b, author: \"OracleA\", title: {raw: \"Left\"}}}})"
+      ]
+    },
+    "offhand_saved": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, [])"
+      ]
+    },
+    "offhand_sent": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "slots": {
+          "45": {
+            "components": {
+              "written_book_content": {
+                "author": "OracleA",
+                "generation": 0,
+                "pages": [
+                  "left"
+                ],
+                "resolved": true,
+                "title": "Left"
+              }
+            },
+            "count": 1,
+            "item": "minecraft:written_book"
+          }
+        }
+      }
+    },
+    "other_slot_saved": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, [{Slot: 0b, id: \"minecraft:writable_book\", count: 1}])"
+      ]
+    },
+    "other_slot_sent": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "slots": {
+          "36": {
+            "count": 1,
+            "item": "minecraft:writable_book"
+          }
+        }
+      }
+    },
+    "rewrite_saved": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, [{Slot: 0b, id: \"minecraft:writable_book\", count: 1, components: {\"minecraft:writable_book_content\": {pages: [{raw: \"First page\"}, {raw: 'With \"quotes\", \\\\ and {\"text\":\"no json\"}'}]}}}])"
+      ]
+    },
+    "rewrite_sent": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "slots": {
+          "36": {
+            "components": {
+              "writable_book_content": [
+                "First page",
+                "With \"quotes\", \\ and {\"text\":\"no json\"}"
+              ]
+            },
+            "count": 1,
+            "item": "minecraft:writable_book"
+          }
+        }
+      }
+    },
+    "sign_named_saved": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, [{Slot: 0b, id: \"minecraft:written_book\", count: 1, components: {\"minecraft:written_book_content\": {pages: [{raw: \"new\"}], resolved: 1b, author: \"OracleA\", title: {raw: \"TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT\"}}, \"minecraft:lore\": [\"a\"], \"minecraft:custom_name\": \"Diary\"}}])"
+      ]
+    },
+    "sign_named_sent": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "slots": {
+          "36": {
+            "components": {
+              "custom_name": "Diary",
+              "lore": [
+                "a"
+              ],
+              "written_book_content": {
+                "author": "OracleA",
+                "generation": 0,
+                "pages": [
+                  "new"
+                ],
+                "resolved": true,
+                "title": "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+              }
+            },
+            "count": 1,
+            "item": "minecraft:written_book"
+          }
+        }
+      }
+    },
+    "sign_nothing_saved": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, [{Slot: 0b, id: \"minecraft:written_book\", count: 1, components: {\"minecraft:written_book_content\": {resolved: 1b, author: \"OracleA\", title: {raw: \"Nothing\"}}}}])"
+      ]
+    },
+    "sign_nothing_sent": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "slots": {
+          "36": {
+            "components": {
+              "written_book_content": {
+                "author": "OracleA",
+                "generation": 0,
+                "pages": [],
+                "resolved": true,
+                "title": "Nothing"
+              }
+            },
+            "count": 1,
+            "item": "minecraft:written_book"
+          }
+        }
+      }
+    },
+    "sign_saved": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, [{Slot: 0b, id: \"minecraft:written_book\", count: 1, components: {\"minecraft:written_book_content\": {pages: [{raw: \"First page\"}, {raw: 'With \"quotes\", \\\\ and {\"text\":\"no json\"}'}, {raw: \"\"}, {raw: \"\u00c1rv\u00edz\\nsecond line\"}, {raw: \"Last\"}], resolved: 1b, author: \"OracleA\", title: {raw: 'A \"title\"'}}}}])"
+      ]
+    },
+    "sign_sent": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "slots": {
+          "36": {
+            "components": {
+              "written_book_content": {
+                "author": "OracleA",
+                "generation": 0,
+                "pages": [
+                  "First page",
+                  "With \"quotes\", \\ and {\"text\":\"no json\"}",
+                  "",
+                  "\u00c1rv\u00edz\nsecond line",
+                  "Last"
+                ],
+                "resolved": true,
+                "title": "A \"title\""
+              }
+            },
+            "count": 1,
+            "item": "minecraft:written_book"
+          }
+        }
+      }
+    },
+    "signed_already_saved": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, [{Slot: 0b, id: \"minecraft:written_book\", count: 1, components: {\"minecraft:written_book_content\": {pages: [{raw: \"First page\"}, {raw: 'With \"quotes\", \\\\ and {\"text\":\"no json\"}'}, {raw: \"\"}, {raw: \"\u00c1rv\u00edz\\nsecond line\"}, {raw: \"Last\"}], resolved: 1b, author: \"OracleA\", title: {raw: 'A \"title\"'}}}}])"
+      ]
+    },
+    "signed_already_sent": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "slots": {
+          "36": {
+            "components": {
+              "written_book_content": {
+                "author": "OracleA",
+                "generation": 0,
+                "pages": [
+                  "First page",
+                  "With \"quotes\", \\ and {\"text\":\"no json\"}",
+                  "",
+                  "\u00c1rv\u00edz\nsecond line",
+                  "Last"
+                ],
+                "resolved": true,
+                "title": "A \"title\""
+              }
+            },
+            "count": 1,
+            "item": "minecraft:written_book"
+          }
+        }
+      }
+    },
+    "slot_outside_saved": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, [{Slot: 0b, id: \"minecraft:writable_book\", count: 1}])"
+      ]
+    },
+    "slot_outside_sent": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "slots": {
+          "36": {
+            "count": 1,
+            "item": "minecraft:writable_book"
+          }
+        }
+      }
+    },
+    "stick_sign_saved": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, [{Slot: 0b, id: \"minecraft:stick\", count: 1, components: {\"minecraft:writable_book_content\": {pages: [{raw: \"a\"}]}}}])"
+      ]
+    },
+    "stick_sign_sent": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "slots": {
+          "36": {
+            "components": {
+              "writable_book_content": [
+                "a"
+              ]
+            },
+            "count": 1,
+            "item": "minecraft:stick"
+          }
+        }
+      }
+    },
+    "stick_write_saved": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, [{Slot: 0b, id: \"minecraft:stick\", count: 1, components: {\"minecraft:writable_book_content\": {pages: [{raw: \"a\"}]}}}])"
+      ]
+    },
+    "stick_write_sent": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "slots": {
+          "36": {
+            "components": {
+              "writable_book_content": [
+                "a"
+              ]
+            },
+            "count": 1,
+            "item": "minecraft:stick"
+          }
+        }
+      }
+    },
+    "write_saved": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, [{Slot: 0b, id: \"minecraft:writable_book\", count: 1, components: {\"minecraft:writable_book_content\": {pages: [{raw: \"First page\"}, {raw: 'With \"quotes\", \\\\ and {\"text\":\"no json\"}'}, {raw: \"\"}, {raw: \"\u00c1rv\u00edz\\nsecond line\"}, {raw: \"Last\"}]}}}])"
+      ]
+    },
+    "write_sent": {
+      "kind": "exact",
+      "value": {
+        "cursor": null,
+        "slots": {
+          "36": {
+            "components": {
+              "writable_book_content": [
+                "First page",
+                "With \"quotes\", \\ and {\"text\":\"no json\"}",
+                "",
+                "\u00c1rv\u00edz\nsecond line",
+                "Last"
+              ]
+            },
+            "count": 1,
+            "item": "minecraft:writable_book"
+          }
+        }
+      }
+    }
+  },
+  "content_sha256": "72d4fcb148ae9ced275c33693c103aaad402aaea3f59d53eda4f5799f48cea9f",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-02T01:52:46.535638+00:00",
+  "scenario_id": "book_writing",
+  "scenario_sha256": "35c7c6cc0215787c87bc07678d4f4edee2b447dbb880cec29a66045c5cdcc64d",
+  "schema_version": 1
+}
