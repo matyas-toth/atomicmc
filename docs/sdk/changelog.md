@@ -29,6 +29,12 @@ Plugins built with an older version work as before, and their commands only work
 
 A `CommandSpec { .. }` with all of its fields needs `console`.
 
+### Servers with 1.12
+
+What changed on servers without a change to the SDK. Plugins built with 1.12 work on all of them.
+
+- **After 1.21.8-426:** `/skin` belongs to the server, so a plugin cannot have a command with that name any more.
+
 ## 1.11
 
 Plugins built with an older version work as before.
@@ -39,8 +45,6 @@ Plugins built with an older version work as before.
 - **New for tests:** `server.try_join_bare(name)` joins like a simple bot, and `player.left_click()` clicks at nothing.
 
 A `match` on `EventKind` or `Event` of `atomic_sdk::api` without `_` needs a line for the new event when you build a plugin anew.
-
-`/skin` belongs to the server, so a plugin cannot have a command with this name any more.
 
 The prelude has the types `Login`, `Admission` and `LeftClick` now. If your plugin has something of its own with these names, yours is still the one that counts.
 

@@ -32,6 +32,8 @@ pub enum Want {
     /// Not older than this, for players who come in. An older one is better than none, and nobody is asked while those
     /// who know do not answer.
     Within(Duration),
+    /// Not older than [`RECENT`], for players who choose one. Otherwise the one there is now.
+    Recent,
     /// The one there is now.
     Anew,
 }
@@ -48,6 +50,8 @@ struct Job {
 static KNOWN: LazyLock<Mutex<FxHashMap<PathBuf, Arc<Skin>>>> = LazyLock::new(Mutex::default);
 static JOBS: LazyLock<Mutex<Option<UnboundedSender<(Job, Done)>>>> = LazyLock::new(Mutex::default);
 
+/// Many players who choose the same skin ask Mojang once.
+const RECENT: Duration = Duration::from_secs(300);
 /// What is wrong is not asked for again so soon.
 const PATIENCE: Duration = Duration::from_secs(300);
 /// So long nobody is asked for those who come in, after there was no good answer.
@@ -116,11 +120,14 @@ impl Finder {
     /// What is known already, if that is enough.
     fn at_hand(&self, job: &Job) -> Option<Result<Arc<Skin>, String>> {
         let known = look_up(&job.file);
+        let fresh = |age: Duration| {
+            known.as_ref().is_some_and(|k| crate::panel::now_epoch().saturating_sub(k.at) <= age.as_secs())
+        };
         let enough = match job.want {
             Want::Known => true,
-            Want::Within(age) => {
-                known.as_ref().is_some_and(|k| crate::panel::now_epoch().saturating_sub(k.at) <= age.as_secs())
-            }
+            Want::Within(age) => fresh(age),
+            Want::Recent if fresh(RECENT) => true,
+            Want::Recent => return None,
             Want::Anew => return None,
         };
         if let Some(skin) = known.clone().filter(|_| enough) {
@@ -289,6 +296,8 @@ async fn ask_mojang(client: &reqwest::Client, name: &str) -> Result<(String, Str
     let answer = get(format!("{second}/{}?unsigned=false", profile.id)).await.map_err(mojang)?;
     let profile: Profile = match answer.status().as_u16() {
         200 => answer.json().await.map_err(mojang)?,
+        // Some names lead to an id without a profile. That says nothing about the others.
+        204 | 404 => return Err(Trouble::Here(format!("{name} has no skin"))),
         code => return Err(refused(code)),
     };
     let textures = profile.properties.into_iter().find(|p| p.name == "textures");

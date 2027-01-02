@@ -4,7 +4,7 @@ With `online_mode = true` or behind a [Velocity proxy](velocity.md), players bri
 
 | | |
 | --- | --- |
-| `/skin Notch` | What this player wears now |
+| `/skin Notch` | What this player wears now, or wore in the last five minutes |
 | `/skin url https://example.org/skin.png` | From an image, 64 x 64 pixels as in the launcher. `slim` behind it for slim arms |
 | `/skin clear` | Your usual skin again |
 

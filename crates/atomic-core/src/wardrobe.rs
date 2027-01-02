@@ -202,7 +202,7 @@ impl TenantRuntime {
             dress(&layout, id);
             say("You wear it now".into());
         };
-        skins::find(&root, source, slim, if image { Want::Known } else { Want::Anew }, Box::new(done));
+        skins::find(&root, source, slim, if image { Want::Known } else { Want::Recent }, Box::new(done));
         Ok(vec![if image {
             "Asking mineskin.org to make a skin of this image …".into()
         } else {

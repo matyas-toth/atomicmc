@@ -16,7 +16,7 @@ That gives you the rank `admin` for the whole Network, which may do everything. 
 
 ## Who can do what
 
-Everybody has the rank `default`. It allows the commands everybody has in vanilla (`/msg`, `/list`, `/me` and so on) `/instance` with its other name `/server`, and [`/skin`](skins.md). All other commands need a permission:
+Everybody has the rank `default`. It allows the commands everybody has in vanilla (`/msg`, `/list`, `/me` and so on), `/instance` with its other name `/server`, and [`/skin`](skins.md). All other commands need a permission:
 
 | Permission | Allows |
 | --- | --- |

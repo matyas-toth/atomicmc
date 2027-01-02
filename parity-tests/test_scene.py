@@ -474,6 +474,12 @@ class SceneTest(worlds.WorldsTest):
                 if self.path.lower() in ("/names/notch", "/names/alice"):
                     notch = self.path.lower().endswith("notch")
                     return self.answer(200, {"id": "069a79f444e94726a5befca90e38aaf5" if notch else "a11ce", "name": "x"})
+                if self.path.lower() == "/names/ghost":
+                    return self.answer(200, {"id": "9057", "name": "Ghost"})
+                if self.path == "/sessions/9057?unsigned=false":
+                    # As Mojang answers when it has no profile for an id.
+                    self.send_response(204)
+                    return self.end_headers()
                 if self.path == "/sessions/a11ce?unsigned=false":
                     return self.answer(200, {"id": "x", "name": "Alice", "properties": [{"name": "textures", "value": "ALICE", "signature": "SIGNED3"}]})
                 if self.path == "/sessions/069a79f444e94726a5befca90e38aaf5?unsigned=false":
@@ -550,6 +556,20 @@ class SceneTest(worlds.WorldsTest):
         self.see(admin, lambda c: c.looks.get("Alice") == alice, "Alice as herself")
         self.command(admin, "skin clear", "your usual skin again")
         self.see(other, lambda c: c.looks.get(ADMIN, "?") is None, "The admin without a skin")
+
+    def test_a_name_without_a_profile_is_no_trouble_for_others(self):
+        asked, _ = self.skin_service()
+        admin = self.begin()
+        ghost = self.connect("Ghost")
+        self.assertEqual(ghost.looks["Ghost"], None)
+        self.command(admin, "skin Ghost", "Ghost has no skin")
+        alice = self.connect("Alice")
+        self.assertEqual(alice.looks["Alice"], ("ALICE", "SIGNED3"))
+        # Mojang is not asked again for what was found a moment ago.
+        asked.clear()
+        self.command(ghost, "skin alice", "You wear it now")
+        self.see(admin, lambda c: c.looks.get("Ghost") == ("ALICE", "SIGNED3"), "Ghost as Alice")
+        self.assertEqual(asked, [])
 
     def test_skins_can_be_switched_off(self):
         asked, _ = self.skin_service()
