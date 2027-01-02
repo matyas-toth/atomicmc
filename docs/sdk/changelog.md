@@ -4,7 +4,8 @@ Every change to the plugin SDK is written down here, with what plugins have to d
 
 | Version | ABI | Servers | Reference at that version | Schema |
 | --- | --- | --- | --- | --- |
-| 1.11 | 1 | after 1.21.8-370 | [reference](reference.md) | [1.11.json](schema/1.11.json) |
+| 1.12 | 1 | after 1.21.8-407 | [reference](reference.md) | [1.12.json](schema/1.12.json) |
+| 1.11 | 1 | after 1.21.8-370 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-407/docs/sdk/reference.md) | [1.11.json](schema/1.11.json) |
 | 1.10 | 1 | after 1.21.8-358 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-370/docs/sdk/reference.md) | [1.10.json](schema/1.10.json) |
 | 1.9 | 1 | after 1.21.8-305 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-358/docs/sdk/reference.md) | [1.9.json](schema/1.9.json) |
 | 1.8 | 1 | after 1.21.8-291 | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-305/docs/sdk/reference.md) | [1.8.json](schema/1.8.json) |
@@ -18,6 +19,15 @@ Every change to the plugin SDK is written down here, with what plugins have to d
 | 1.0 | 1 | since the first release with plugins | [reference](https://github.com/matyas-toth/atomicmc/blob/1.21.8-104/docs/sdk/reference.md) | [1.0.json](schema/1.0.json) |
 
 When a new version comes out, its row links to the reference at the tag of the last release that had it, so that the documentation of every version stays available.
+
+## 1.12
+
+Plugins built with an older version work as before, and their commands only work in the game.
+
+- **New:** `.console()` lets the console of the server run a command and its subcommands. [Commands in the console](reference.md#commands-in-the-console) explains what is different there.
+- **New:** `player.is_console()` and `PlayerId::CONSOLE` tell the console apart from players.
+
+A `CommandSpec { .. }` with all of its fields needs `console`.
 
 ## 1.11
 

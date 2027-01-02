@@ -154,6 +154,7 @@ pub fn specs() -> &'static [Spec] {
             run: run.map(|r| Owner::Server(Do::Scene(r))),
             subs,
             secret: false,
+            console: false,
         };
 
         let run = |name: &str, about: &str, what: NpcDo, args: Vec<Arg>| {

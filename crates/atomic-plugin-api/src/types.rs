@@ -11,6 +11,11 @@ use std::collections::BTreeMap;
 #[serde(transparent)]
 pub struct PlayerId(pub uuid::Uuid);
 
+impl PlayerId {
+    /// Stands for the console where it runs a command. No player has this id. Since 1.12.
+    pub const CONSOLE: Self = Self(uuid::Uuid::nil());
+}
+
 impl std::fmt::Display for PlayerId {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         self.0.fmt(f)
@@ -30,6 +35,13 @@ impl std::str::FromStr for PlayerId {
 pub struct Player {
     pub id: PlayerId,
     pub name: String,
+}
+
+impl Player {
+    /// Whether this is no player but the console, which has all permissions and is nowhere. Since 1.12.
+    pub fn is_console(&self) -> bool {
+        self.id == PlayerId::CONSOLE
+    }
 }
 
 /// What a player is like right now.

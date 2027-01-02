@@ -436,6 +436,15 @@ fn setup(app: &mut App) -> Result<()> {
             cx.reply(format!("left {:?} {} {}", mine.state()?, check_pattern("stoone").is_err(), check_mask("##logs").is_ok()));
             Ok(())
         });
+        p.command("who").console().arg(arg::network_player("player").optional()).run_async(|cx, (player,)| async move {
+            let who = player.as_ref().unwrap_or(&cx.player);
+            cx.reply(format!("{} {} {}", who.name, who.is_console(), who.has("probe.secret")));
+            cx.reply(debug(who.info().map(|i| i.name)));
+            cx.reply(Text::translate("death.attack.generic", ["Somebody".into()]));
+            wait(3).await;
+            cx.reply("and later");
+            fail("it failed later")
+        });
         p.command("ticks").run(move |cx, ()| cx.reply(format!("ticks {}", ticks.get())));
         p.command("tried").run(move |cx, ()| cx.reply(tried.borrow().clone()));
         p.command("secret").permission("probe.secret").run(|cx, ()| cx.reply("you found it"));

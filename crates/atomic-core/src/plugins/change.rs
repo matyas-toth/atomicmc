@@ -67,7 +67,7 @@ impl PluginHost {
     }
 
     /// Plugins that run in an Instance.
-    pub(crate) fn running(&self, place: &Place) -> Vec<String> {
+    pub fn running(&self, place: &Place) -> Vec<String> {
         let set = self.set();
         let mut names: Vec<String> = set.plugins.iter().filter(|p| p.config.reaches(place)).map(|p| p.config.name.clone()).collect();
         names.sort();

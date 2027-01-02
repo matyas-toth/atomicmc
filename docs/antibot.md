@@ -85,7 +85,7 @@ What makes a client look odd, in points:
 | `block_seconds` | `60` | How long an address has to wait after it failed |
 | `title` | `"Click the same item below"` | Above the items |
 
-`/antibot status` shows what is going on. `/antibot on` checks as if there were an attack, `/antibot off` stops treating anything as one, and `/antibot auto` leaves it to the plugin again. Permissions: `antibot.admin` for the command, and `antibot.alerts` to hear in the chat when an attack begins and ends. The rank `admin` has both.
+`/antibot status` shows what is going on. `/antibot on` checks as if there were an attack, `/antibot off` stops treating anything as one, and `/antibot auto` leaves it to the plugin again. They work [in the console](plugins.md#commands-of-plugins-in-the-console), too. Permissions: `antibot.admin` for the command, and `antibot.alerts` to hear in the chat when an attack begins and ends. The rank `admin` has both.
 
 ## What it cannot do
 

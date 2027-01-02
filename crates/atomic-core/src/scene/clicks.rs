@@ -356,6 +356,10 @@ impl TenantRuntime {
             answer.unwrap_or_else(|why| vec![why]).iter().for_each(|l| tracing::info!("{l}"));
             return;
         }
+        if let Some(answer) = self.plugin_line(g, line) {
+            answer.iter().for_each(|l| tracing::info!("{l}"));
+            return;
+        }
         self.command_there(g, eid, line);
     }
 

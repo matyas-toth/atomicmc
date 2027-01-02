@@ -33,7 +33,7 @@ pub fn setup(app: &mut App, config: &Rc<Config>) {
         }
     });
 
-    app.command("antibot").about("Protection against bots").permission(ADMIN).group(|all| {
+    app.command("antibot").about("Protection against bots").permission(ADMIN).console().group(|all| {
         all.command("status").about("What it did since the server started").run(|cx, ()| {
             let s = state();
             let mode = match (mode(), attack()) {

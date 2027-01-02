@@ -179,7 +179,9 @@ impl Pregen {
             return Ok(*s);
         }
         let area = Area { shape: Shape::Square, x: 0, z: 0, radius: 500 };
-        Ok(Selection { space: player.info()?.position.space(), area })
+        // The console is nowhere, so it begins with the first World.
+        let space = if player.is_console() { Space::default() } else { player.info()?.position.space() };
+        Ok(Selection { space, area })
     }
 
     /// Change what somebody picked, and tell them how it looks now.
@@ -362,7 +364,10 @@ impl Pregen {
         self.running.borrow_mut().insert(key.clone(), Running::new(task));
         self.launch(key.clone());
         let line = format!("{key}: generating {}, {} chunks", describe(&s.area), number(count));
-        info!("{line}, started by {}", cx.player.name);
+        // The console sees the answer in the log.
+        if !cx.player.is_console() {
+            info!("{line}, started by {}", cx.player.name);
+        }
         cx.reply(say(format!("{line}. That may take about {} on the disk", size(count * USUAL))));
         Ok(())
     }
@@ -464,11 +469,14 @@ fn setup(app: &mut App) -> Result<()> {
         }
     };
     let c = &pregen;
-    app.command("pregen").about("Generate the world ahead of the players").permission("pregen.use").alone(help).group(|pregen| {
+    app.command("pregen").about("Generate the world ahead of the players").permission("pregen.use").console().alone(help).group(|pregen| {
         let on = c.clone();
         pregen.command("world").about("Pick the world").arg(world_arg().optional()).run(move |cx, (space,)| {
-            let here = cx.player.info()?.position.space();
-            on.select(cx, |s| s.space = space.unwrap_or(here))
+            let space = match space {
+                Some(space) => space,
+                None => cx.player.info()?.position.space(),
+            };
+            on.select(cx, |s| s.space = space)
         });
         let on = c.clone();
         pregen.command("shape").about("Pick the shape").arg(shape()).run(move |cx, (shape,)| on.select(cx, |s| s.area.shape = shape_of(&shape)));

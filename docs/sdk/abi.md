@@ -36,6 +36,8 @@ The first message is `setup`, and its answer is the registration: commands, even
 {"Ok": {"version": "1.0.0", "commands": [{"name": "shop", "handler": 0}], "events": [{"event": "block_break", "phase": "before"}]}}
 ```
 
+A command with `"console": true` may be run by the console, too. Its `player` then has the id `00000000-0000-0000-0000-000000000000`, which `tell` and `has_permission` understand. Since 1.12.
+
 Afterwards come `event`, `command`, `suggest`, `complete`, `timer`, `job`, `export`, `route`, `login`, `message`, `menu_click`, `menu_closed`, `figure_click`, `figure_gone`, `zone_crossed` and `stop`:
 
 ```json

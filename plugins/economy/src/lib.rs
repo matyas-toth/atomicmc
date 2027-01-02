@@ -74,6 +74,7 @@ fn setup(app: &mut App) -> Result<()> {
         .alias("bal")
         .about("How much money you have")
         .permission("economy.balance")
+        .console()
         .arg(arg::known_player("player").optional())
         .run(move |cx, (other,)| {
             let who = match other {
@@ -83,6 +84,7 @@ fn setup(app: &mut App) -> Result<()> {
                     }
                     other
                 }
+                None if cx.player.is_console() => return fail("Say whose money: balance <player>"),
                 _ => cx.player.clone(),
             };
             cx.reply(format!("{} has {}", who.name, money(balance(start, who.id)?)));
@@ -103,7 +105,7 @@ fn setup(app: &mut App) -> Result<()> {
             Ok(())
         });
 
-    app.command("eco").about("Change the money of others").permission("economy.admin").group(|eco| {
+    app.command("eco").about("Change the money of others").permission("economy.admin").console().group(|eco| {
         let amount = || arg::integer("amount").min(0).max(MOST as i64);
         eco.command("give").arg(arg::known_player("player")).arg(amount()).run(move |cx, (to, amount)| {
             let now = pay(start, None, Some(to.id), amount as u64)?;

@@ -1,6 +1,6 @@
 # Plugin SDK reference
 
-Everything the SDK can do, in one file. It describes **SDK version 1.11** (see the [changelog](changelog.md)) for Minecraft Java 1.21.8.
+Everything the SDK can do, in one file. It describes **SDK version 1.12** (see the [changelog](changelog.md)) for Minecraft Java 1.21.8.
 
 People may prefer to start with the [tutorial](tutorial.md). Coding agents can work from this file alone.
 
@@ -218,6 +218,7 @@ The server parses the line, checks it, completes it with Tab, colors it while it
 | `.alias(name)` | Another name. |
 | `.permission(name)` | Who lacks it neither sees nor runs the command or its subcommands. The server checks it on every run, whatever the client sends. |
 | `.secret()` | Keeps what is typed behind it, such as a password, out of the log and from other plugins that hear of `PlayerCommand`. They only get the name of the command. Counts for subcommands, too. Since 1.8. |
+| `.console()` | Lets the [console](#commands-in-the-console) run it, too. Counts for subcommands, too. Since 1.12. |
 | `.arg(argument)` | Adds an argument, up to eight. |
 | `.run(\|cx, args\| ...)` | What it does. This registers the command. |
 | `.run_async(\|cx, args\| async move { ... })` | The same for a handler that waits for something. |
@@ -226,7 +227,7 @@ The server parses the line, checks it, completes it with Tab, colors it while it
 
 **Handlers** get the context and a tuple with one value per argument: `()` for none, `(a,)` for one, `(a, b)` for two. They return nothing or a `Result<()>`. An error is shown to the player in red, so `?` and `atomic_sdk::fail("You are too poor")` are all the error handling a command needs.
 
-**The context** has `cx.player`, the [`Player`](#7-players) who ran it, `cx.reply(text)`, and `cx.error(text)` for red text. Only players run commands of plugins; the console does not.
+**The context** has `cx.player`, the [`Player`](#7-players) who ran it, `cx.reply(text)`, and `cx.error(text)` for red text. Only players run a command, unless it is offered [to the console](#commands-in-the-console).
 
 **Names** have lower case letters, digits, `-` and `_`, and may begin with a `/`: `app.command("/set")` is typed as `//set`. A plugin cannot take the name of a vanilla command, of `/instance`, `/server`, `/rank`, `/perm`, `/plugins`, `/network`, `/world`, `/setspawn`, `/unsetspawn`, `/npc`, `/holo` or `/hologram`, or of a command of another plugin in the same Instance. The server says so at the start.
 
@@ -250,6 +251,30 @@ app.command("home").about("Your homes").alone(|cx| cx.reply("Try /home set")).gr
     });
 });
 ```
+
+### Commands in the console
+
+Since 1.12. With `.console()`, a command and its subcommands also work in the console of the server. In a Network it names the Instance: `fine Alice 5 --instance survival/main`. Without `.console()`, the console hears that the command only works in the game.
+
+```rust,setup
+app.command("coins").console().arg(arg::known_player("player").optional()).run(|cx, (player,)| {
+    let who = match player {
+        Some(player) => player,
+        None if cx.player.is_console() => return atomic_sdk::fail("Say whose: coins <player>"),
+        None => cx.player.clone(),
+    };
+    let coins: u32 = storage::get(&format!("coins/{}", who.id))?.unwrap_or(0);
+    cx.reply(format!("{} has {coins}", who.name));
+    Ok(())
+});
+```
+
+- `cx.player` is then the console: `cx.player.is_console()` is true, its name is `Console`, and its id is `PlayerId::CONSOLE`, which no player has. Do not store anything for it as if it was a player.
+- `cx.reply` and `cx.error` answer in the console, without colors. What comes after the handler is done, as in `run_async`, goes to the log.
+- `cx.player.has(..)` is always true.
+- The console is nowhere. `cx.player.info()` and everything else that needs somebody in the game fails with [`Gone`](#21-errors-crashes-and-logs) and "Only somebody in the game can do this", and `~` in a position is a mistake.
+- When nobody is online, the Instance wakes up for the command and stays awake for at least ten seconds.
+- The log has the whole line, also for a command with `.secret()`. `PlayerCommand` does not hear of it.
 
 ### Arguments
 
@@ -410,7 +435,7 @@ What plugins do themselves fires no block events, though water they place flows,
 
 ## 7. Players
 
-A `Player` is an `id: PlayerId` and a `name: String`. It is a plain value: keep it, compare it, store it, send it to another Instance. The id stays the same across transfers, reconnects and renames.
+A `Player` is an `id: PlayerId` and a `name: String`. It is a plain value: keep it, compare it, store it, send it to another Instance. The id stays the same across transfers, reconnects and renames. In a command, it can also be [the console](#commands-in-the-console), which `player.is_console()` tells.
 
 What needs the player themselves is asked of the server each time. When they are not in this Instance any more, it fails with [`Gone`](#21-errors-crashes-and-logs). Functions that only show something have no result; showing something to somebody who left does nothing.
 
@@ -1344,6 +1369,5 @@ Handlers of `after` events and timers have no result. Deal with errors in them, 
 - Hold on to entities of the game other than players. Use `server::run_command` with selectors, or an [NPC](#npcs-and-holograms) if it only has to stand there.
 - Hear of fluids, pistons, fire, falling blocks, trampled crops or mobs that change blocks.
 - Hear of clicks in vanilla screens such as chests.
-- Offer commands to the console.
 
 Say what you need in an [issue](https://github.com/matyas-toth/atomicmc/issues).
