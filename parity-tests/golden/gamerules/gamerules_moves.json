@@ -1,0 +1,40 @@
+{
+  "category": "gamerules",
+  "checks": {
+    "glide_false": {
+      "kind": "exact",
+      "value": false
+    },
+    "glide_true": {
+      "kind": "exact",
+      "value": true
+    },
+    "glides_false": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, 1b)"
+      ]
+    },
+    "glides_true": {
+      "kind": "exact",
+      "value": [
+        "commands.data.entity.query(OracleA, 1b)"
+      ]
+    },
+    "walk_false": {
+      "kind": "exact",
+      "value": false
+    },
+    "walk_true": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "c5422a7d7c8b211413b0e86718cc2bfb378571ab431d2a7d4500bcea41ae1f74",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-02T16:30:00.881731+00:00",
+  "scenario_id": "gamerules_moves",
+  "scenario_sha256": "3678554798f883d27f103a6b5843ce47a6a1888af29728cf07e64a5cb2dd5a81",
+  "schema_version": 1
+}

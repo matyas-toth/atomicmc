@@ -1,0 +1,42 @@
+{
+  "category": "gamerules",
+  "checks": {
+    "lit_false": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass"
+      ]
+    },
+    "lit_true": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "redstone_false": {
+      "kind": "exact",
+      "value": [
+        0,
+        [
+          "commands.execute.conditional.pass"
+        ]
+      ]
+    },
+    "redstone_true": {
+      "kind": "exact",
+      "value": [
+        1,
+        [
+          "commands.execute.conditional.fail"
+        ]
+      ]
+    }
+  },
+  "content_sha256": "3d787f9cdbb8ff806c7147442d0b94dbbebaf485a16f40528aa7df6b75e880d1",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-02T16:30:00.879956+00:00",
+  "scenario_id": "gamerules_tnt",
+  "scenario_sha256": "ac6ce5fa532f79f761e27fb08b993ba2b110e15dba2eaf3803ed7aa46e752655",
+  "schema_version": 1
+}

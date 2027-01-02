@@ -313,6 +313,9 @@ impl TenantRuntime {
 
     /// `Block.popResource`.
     pub(crate) fn pop_resource(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos, stack: ItemStack) {
+        if !g.rules(dim).get_bool(super::gamerules::rule::DO_TILE_DROPS) {
+            return;
+        }
         let w = g.world_for_mut(dim);
         let mut r = || w.rand_f64() * 0.5 - 0.25;
         let (dx, dy, dz) = (r(), r(), r());
@@ -1647,6 +1650,9 @@ impl TenantRuntime {
     }
 
     fn pop_resource_from_face(&self, g: &mut TenantInner, dim: Dimension, pos: BlockPos, face: Dir, s: ItemStack) {
+        if !g.rules(dim).get_bool(super::gamerules::rule::DO_TILE_DROPS) {
+            return;
+        }
         let (dx, dy, dz) = face.offset();
         self.spawn_dropped_item_locked(
             g,

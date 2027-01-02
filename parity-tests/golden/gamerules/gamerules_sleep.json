@@ -1,0 +1,24 @@
+{
+  "category": "gamerules",
+  "checks": {
+    "100": {
+      "kind": "exact",
+      "value": false
+    },
+    "101": {
+      "kind": "exact",
+      "value": false
+    },
+    "50": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "212f88a4227fb05ea970b829e932ccdf267e161bab959988fda57d7e97cd6324",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-02T16:30:00.882694+00:00",
+  "scenario_id": "gamerules_sleep",
+  "scenario_sha256": "71b566ab27a50018623de7d49d98017554065ba091f068f300e6d3a45bc68a9c",
+  "schema_version": 1
+}

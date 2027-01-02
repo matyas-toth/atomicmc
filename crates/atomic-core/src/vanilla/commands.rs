@@ -179,8 +179,8 @@ impl TenantRuntime {
         }
     }
 
-    /// Tell every client about a game rule it has to know.
-    pub(crate) fn sync_rule(&self, g: &TenantInner, idx: usize) {
+    /// Tell every client about a game rule it has to know, and the blocks about theirs.
+    pub(crate) fn sync_rule(&self, g: &mut TenantInner, idx: usize) {
         let comp = self.compression;
         for p in g.players.values() {
             let on = g.rules(p.dimension).get_bool(idx);
@@ -193,6 +193,12 @@ impl TenantRuntime {
         }
         if idx == rule::DO_DAYLIGHT_CYCLE {
             self.sync_time(g);
+        }
+        // The next command of the same tick already counts on it.
+        self.refresh_level_env_locked(g);
+        if idx == rule::LOCATOR_BAR {
+            // Whoever stands still appears on the bar or goes from it, too.
+            g.waypoint_ends.clear();
         }
     }
 
@@ -436,6 +442,7 @@ impl TenantRuntime {
                 // In the first World it is a rule of the Instance, which others without one of their own follow.
                 if dim.world.is_first() {
                     g.gamerules.set(idx, value);
+                    g.survival_dirty = true;
                     self.sync_rule(g, idx);
                 } else if let Err(why) = self.change_world(g, dim.world, |c| c.own.set_rule(idx, Some(value))) {
                     return self.cmd_failure(g, src, Text::lit(why));

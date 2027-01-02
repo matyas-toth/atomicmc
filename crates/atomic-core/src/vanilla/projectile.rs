@@ -840,7 +840,7 @@ impl TenantRuntime {
                     }
                 });
             }
-            C::TntBlock if fire && may => {
+            C::TntBlock if fire && may && g.rules(dim).get_bool(super::gamerules::rule::TNT_EXPLODES) => {
                 self.prime_tnt(g, dim, pos);
                 self.set_state(g, dim, interner, pos, blocks::AIR, 3);
             }

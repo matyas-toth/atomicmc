@@ -697,7 +697,7 @@ pub fn picks_berries(c: &mut Cx, p: BlockPos) {
             c.mm().wear(0, item("sweet_berries", 1));
             n -= 1;
         }
-        if n > 0 {
+        if n > 0 && c.g.rules(c.dim).get_bool(crate::vanilla::gamerules::rule::DO_TILE_DROPS) {
             c.rt.spawn_dropped_item_locked(c.g, c.dim, item("sweet_berries", n as u8), at[0], at[1], at[2]);
         }
         c.sound("block.sweet_berry_bush.pick_berries", 1.0, 1.0);

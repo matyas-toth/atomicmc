@@ -1,0 +1,48 @@
+{
+  "category": "gamerules",
+  "checks": {
+    "biome": {
+      "kind": "exact",
+      "value": [
+        "commands.fillbiome.toobig(10, 13)"
+      ]
+    },
+    "chain_3": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(c, 4, chat.square_brackets(n))"
+      ]
+    },
+    "chain_65536": {
+      "kind": "exact",
+      "value": [
+        "commands.scoreboard.players.get.success(c, 7, chat.square_brackets(n))"
+      ]
+    },
+    "clone": {
+      "kind": "exact",
+      "value": [
+        "commands.clone.toobig(10, 11)"
+      ]
+    },
+    "fill": {
+      "kind": "exact",
+      "value": [
+        "commands.fill.toobig(10, 11)"
+      ]
+    },
+    "fill_ten": {
+      "kind": "exact",
+      "value": [
+        "commands.fill.success(10)"
+      ]
+    }
+  },
+  "content_sha256": "98826df8a0e801e6ceecad7ca61e730844626e818bcb2a55e2bcf924b0488f17",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-02T16:30:00.881182+00:00",
+  "scenario_id": "gamerules_limits",
+  "scenario_sha256": "6ab67105807b0a440646be78df29d60be32af47327763c535c75ae19418010d3",
+  "schema_version": 1
+}

@@ -1,0 +1,134 @@
+{
+  "category": "gamerules",
+  "checks": {
+    "armor_stand_false": {
+      "kind": "exact",
+      "value": [
+        0,
+        0
+      ]
+    },
+    "armor_stand_true": {
+      "kind": "exact",
+      "value": [
+        0,
+        1
+      ]
+    },
+    "berries_false": {
+      "kind": "exact",
+      "value": false
+    },
+    "berries_true": {
+      "kind": "exact",
+      "value": true
+    },
+    "chest_minecart_false": {
+      "kind": "exact",
+      "value": [
+        0,
+        0
+      ]
+    },
+    "chest_minecart_true": {
+      "kind": "exact",
+      "value": [
+        0,
+        1
+      ]
+    },
+    "item_frame_false": {
+      "kind": "exact",
+      "value": [
+        0,
+        0
+      ]
+    },
+    "item_frame_true": {
+      "kind": "exact",
+      "value": [
+        0,
+        1
+      ]
+    },
+    "minecart_false": {
+      "kind": "exact",
+      "value": [
+        0,
+        0
+      ]
+    },
+    "minecart_true": {
+      "kind": "exact",
+      "value": [
+        0,
+        1
+      ]
+    },
+    "mob_false": {
+      "kind": "exact",
+      "value": [
+        false,
+        false
+      ]
+    },
+    "mob_true": {
+      "kind": "exact",
+      "value": [
+        true,
+        true
+      ]
+    },
+    "oak_boat_false": {
+      "kind": "exact",
+      "value": [
+        0,
+        0
+      ]
+    },
+    "oak_boat_true": {
+      "kind": "exact",
+      "value": [
+        0,
+        1
+      ]
+    },
+    "painting_false": {
+      "kind": "exact",
+      "value": [
+        0,
+        0
+      ]
+    },
+    "painting_true": {
+      "kind": "exact",
+      "value": [
+        0,
+        1
+      ]
+    },
+    "sand_false": {
+      "kind": "exact",
+      "value": 0
+    },
+    "sand_true": {
+      "kind": "exact",
+      "value": 1
+    },
+    "tile_false": {
+      "kind": "exact",
+      "value": 0
+    },
+    "tile_true": {
+      "kind": "exact",
+      "value": 1
+    }
+  },
+  "content_sha256": "49311350974d524495348bab9e112cf63096763bbeb9c86390884971005bb7a1",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-02T16:36:22.926010+00:00",
+  "scenario_id": "gamerules_drops",
+  "scenario_sha256": "e3796962a7ef359a292ebf0d4ccc753247da3bf533c8361497ee7c1c12ebde94",
+  "schema_version": 1
+}

@@ -1,0 +1,36 @@
+{
+  "category": "gamerules",
+  "checks": {
+    "lava_false": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "lava_true": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass"
+      ]
+    },
+    "water_false": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.fail"
+      ]
+    },
+    "water_true": {
+      "kind": "exact",
+      "value": [
+        "commands.execute.conditional.pass"
+      ]
+    }
+  },
+  "content_sha256": "2c8f6bfec822964d26019bb8987953616880708c9b4d730a11e584d463ca0882",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-02T16:30:00.880322+00:00",
+  "scenario_id": "gamerules_fluids",
+  "scenario_sha256": "f85a85dec203010e82a85735424e02360268e5e84ad9b9f0b45eecb093694b9d",
+  "schema_version": 1
+}

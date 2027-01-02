@@ -1,0 +1,36 @@
+{
+  "category": "gamerules",
+  "checks": {
+    "after_death_false": {
+      "kind": "exact",
+      "value": true
+    },
+    "after_death_true": {
+      "kind": "exact",
+      "value": false
+    },
+    "angry_false": {
+      "kind": "exact",
+      "value": true
+    },
+    "angry_true": {
+      "kind": "exact",
+      "value": true
+    },
+    "universal_false": {
+      "kind": "exact",
+      "value": false
+    },
+    "universal_true": {
+      "kind": "exact",
+      "value": true
+    }
+  },
+  "content_sha256": "dff318ead626c723772a0342ce773a1dbb365cf6982ab4a4bc03f43808c3467e",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-02T16:36:22.926481+00:00",
+  "scenario_id": "gamerules_anger",
+  "scenario_sha256": "b4d92c68bdac13cb46d52bde9ecaa1cf75d4ba1cb72039ec350de59b510b1339",
+  "schema_version": 1
+}

@@ -472,6 +472,24 @@ class WorldsTest(layout.ServerTest):
         self.go(admin, "farms")
         self.assertFalse(hurts())
 
+    def test_blocks_and_spectators_follow_the_rules_of_the_world(self):
+        admin = self.begin()
+        self.make("world create farms flat", "farms")
+        for rule in ("tntExplodes", "spectatorsGenerateChunks"):
+            self.command(admin, f"world gamerule farms {rule} false", f"{rule} is false in farms now")
+        for world, lit in (("farms", False), ("survival", True)):
+            there = f"execute in {'atomicmc:farms' if world == 'farms' else 'overworld'} run "
+            self.command(admin, "gamemode creative", "gamemode")
+            self.go(admin, world)
+            self.command(admin, there + "setblock 3 -60 3 tnt", "commands.setblock.success")
+            self.command(admin, there + "setblock 4 -60 3 redstone_block", "commands.setblock.success")
+            admin.drain(0.3)
+            self.block(admin, 3, -60, 3, "air" if lit else "tnt")
+            self.command(admin, "gamemode spectator", "commands.gamemode.success")
+            admin.send_command("tp @s 5000 0 5000")
+            admin.drain(2.0)
+            self.assertEqual((5000 // 16, 5000 // 16) in admin.chunks, lit, world)
+
     def test_clones_resets_and_goes_away(self):
         admin = self.begin()
         admin.send_command("setblock 2 -60 2 gold_block")

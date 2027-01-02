@@ -1023,7 +1023,7 @@ pub(crate) fn handle_neighbor_changed(w: &mut TenantWorld, cx: &mut Cx, pos: Blo
         }
         Kind::Bulb => bulb_check_and_flip(w, cx, pos, st),
         Kind::Tnt => {
-            if has_neighbor_signal(w, cx, pos) {
+            if w.env.tnt_explodes && has_neighbor_signal(w, cx, pos) {
                 cx.out.ignited_tnt.push(pos);
                 remove_block(w, cx, pos);
             }
@@ -1335,7 +1335,7 @@ fn on_place(w: &mut TenantWorld, cx: &mut Cx, pos: BlockPos, st: u16, old: u16, 
             }
         }
         Kind::Tnt => {
-            if !same && has_neighbor_signal(w, cx, pos) {
+            if !same && w.env.tnt_explodes && has_neighbor_signal(w, cx, pos) {
                 cx.out.ignited_tnt.push(pos);
                 remove_block(w, cx, pos);
             }

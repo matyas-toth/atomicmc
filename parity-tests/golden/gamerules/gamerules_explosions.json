@@ -1,0 +1,36 @@
+{
+  "category": "gamerules",
+  "checks": {
+    "creeper_false": {
+      "kind": "exact",
+      "value": "all"
+    },
+    "creeper_true": {
+      "kind": "exact",
+      "value": "few"
+    },
+    "end_crystal_false": {
+      "kind": "exact",
+      "value": "all"
+    },
+    "end_crystal_true": {
+      "kind": "exact",
+      "value": "few"
+    },
+    "tnt_false": {
+      "kind": "exact",
+      "value": "all"
+    },
+    "tnt_true": {
+      "kind": "exact",
+      "value": "few"
+    }
+  },
+  "content_sha256": "1b636ce4fd1b84a0a2d74a5380063c6395989a17d65d747694a28b39b5cd2ef2",
+  "paper_jar_sha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e",
+  "paper_version": "1.21.8",
+  "recorded_at": "2027-01-02T16:30:00.879628+00:00",
+  "scenario_id": "gamerules_explosions",
+  "scenario_sha256": "585f8a8c34cbe875a5074f13ad91db4b8c76b57cfcfc25668652f4b20f3e6ec5",
+  "schema_version": 1
+}
