@@ -73,6 +73,7 @@ Everything else is taken from the Instance, unless you say otherwise:
 | --- | --- |
 | `difficulty` | `peaceful`, `easy`, `normal` or `hard` |
 | `pvp` | Whether players can hurt each other |
+| `hunger` | Whether the food bar goes down. With `false` it fills up and stays full, so nobody starves, and wounds still heal |
 | `spawn_monsters`, `spawn_animals` | Whether they appear by themselves |
 | `allow_nether` | Whether Nether portals work |
 | `view_distance` | 2 to 32 chunks |

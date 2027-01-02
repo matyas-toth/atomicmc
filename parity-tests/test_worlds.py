@@ -255,6 +255,31 @@ class WorldsTest(layout.ServerTest):
         said = self.console("network reload", "Nothing changed")
         self.assertIn("world.toml", said)
 
+    def test_hunger_can_be_off(self):
+        admin = self.begin()
+        self.make("world create arena empty", "arena")
+        self.command(admin, "world set arena hunger no", "hunger is true or false")
+        self.command(admin, "world set arena hunger false", "hunger is false in arena now")
+        self.assertEqual(self.config("arena")["settings"], {"hunger": False})
+        self.command(admin, "world info arena", "hunger false")
+        self.command(admin, "effect give @s hunger infinite 60", "commands.effect.give.success")
+        hungry, full = (lambda c: c.food < 15), (lambda c: c.food == 20)
+        self.wait(admin, hungry, "Hungry in the first World")
+        self.go(admin, "arena")
+        self.wait(admin, full, "Full in the arena")
+        admin.drain(3)
+        self.assertEqual(admin.food, 20)
+        self.command(admin, "world unset arena hunger", "arena has the hunger of the Instance now")
+        self.wait(admin, hungry, "Hungry as in the Instance")
+        # The first World has it from the configuration of the Instance.
+        path = self.root / "server.toml"
+        path.write_text(path.read_text(encoding="utf-8") + "hunger = false\n", encoding="utf-8")
+        self.console("network reload", "hunger on → off")
+        self.wait(admin, full, "Full everywhere")
+        self.go(admin, "survival")
+        admin.drain(3)
+        self.assertEqual(admin.food, 20)
+
     def test_things_come_back_and_all_go_with_kill(self):
         admin = self.begin()
         here = {

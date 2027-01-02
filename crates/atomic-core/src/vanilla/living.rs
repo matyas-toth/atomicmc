@@ -10,6 +10,8 @@ use crate::combat::{effect_id, PlayerVitals};
 #[derive(Debug, Clone, Copy)]
 pub struct TickEnv {
     pub difficulty: u8,
+    /// The setting `hunger`, which vanilla does not have.
+    pub hunger: bool,
     pub natural_regen: bool,
     pub max_health: f32,
     /// Eyes in water (and not in a bubble column).
@@ -190,12 +192,18 @@ pub fn tick_player(v: &mut PlayerVitals, env: &TickEnv) -> Vec<DamageRequest> {
         }
     }
 
+    // Without hunger the food bar fills up as in peaceful, for players who come in hungry. Saturation still goes down
+    // in `FoodData.tick`, or wounds would always heal at the speed of somebody who has just eaten.
+    if !env.hunger && env.difficulty != 0 && tc % 10 == 0 && v.food < 20 {
+        v.food += 1;
+    }
+
     // FoodData.tick
     if v.exhaustion > 4.0 {
         v.exhaustion -= 4.0;
         if v.saturation > 0.0 {
             v.saturation = (v.saturation - 1.0).max(0.0);
-        } else if env.difficulty != 0 {
+        } else if env.difficulty != 0 && env.hunger {
             v.food = (v.food - 1).max(0);
         }
     }
@@ -460,3 +468,41 @@ pub fn player_fall_damage(p: &crate::tenant::ConnectedPlayer, fall_distance: f64
 
 /// `minecraft:health_boost` status effect id.
 pub const HEALTH_BOOST: u8 = 20;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The food bar and the health after some ticks of hard work, from a food bar and a health at the beginning.
+    fn after(ticks: u32, hunger: bool, food: i32, health: f32) -> (i32, f32, bool) {
+        let env = TickEnv {
+            difficulty: 3,
+            hunger,
+            natural_regen: true,
+            max_health: 20.0,
+            eye_in_water: false,
+            holds_breath: false,
+            max_absorption: 0.0,
+            in_water: false,
+            in_lava: false,
+            invulnerable: false,
+        };
+        let mut v = PlayerVitals { food, health, saturation: 0.0, ..Default::default() };
+        let mut starved = false;
+        for _ in 0..ticks {
+            v.add_exhaustion(0.1);
+            starved |= !tick_player(&mut v, &env).is_empty();
+        }
+        (v.food, v.health, starved)
+    }
+
+    #[test]
+    fn without_hunger_the_food_bar_fills_up_and_stays_full() {
+        let (food, _, starved) = after(2000, true, 20, 20.0);
+        assert!(food == 0 && starved);
+        assert_eq!(after(2000, false, 20, 20.0), (20, 20.0, false));
+        assert_eq!(after(210, false, 0, 20.0), (20, 20.0, false));
+        // Healing keeps the pace of a full bar without saturation, half a heart in 80 ticks.
+        assert_eq!(after(400, false, 20, 10.0), (20, 15.0, false));
+    }
+}

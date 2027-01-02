@@ -508,6 +508,7 @@ impl Hypervisor {
         if let Some((layout, instance)) = self.layout.as_ref().zip(managed.as_ref()) {
             settings.view_distance = instance.settings.view_distance;
             settings.pvp = instance.settings.pvp;
+            settings.hunger = instance.settings.hunger;
             settings.hardcore = instance.settings.hardcore;
             settings.allow_flight = instance.settings.allow_flight;
             settings.spawn_monsters = instance.settings.spawn_monsters;
