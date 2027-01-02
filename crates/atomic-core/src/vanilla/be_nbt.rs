@@ -143,6 +143,9 @@ pub fn load(state: u16, nbt: &Compound) -> Option<(BlockEntityState, Option<Comp
             extra.put("SpawnPotentials", Tag::List(vec![Tag::Compound(one)]));
         }
     }
+    if atomic_data::block_def_for_state(state).name == "lectern" {
+        super::books::load_lectern(&mut extra);
+    }
     // Item lists go through the item codec: full ids, unknown items gone.
     if let Some(Tag::List(l)) = extra.get("Items") {
         let l = l.iter().filter_map(Tag::as_compound).filter_map(|c| {

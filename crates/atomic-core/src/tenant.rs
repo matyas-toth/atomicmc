@@ -231,6 +231,8 @@ pub struct ConnectedPlayer {
     pub client_wait: u8,
     /// When `attackStrengthTicker` was reset: with a swing or another item in the hand.
     pub last_attack_tick: u64,
+    /// When this player last wrote into a book.
+    pub last_book: Option<Instant>,
     pub last_main: i32,
     pub adv: Box<crate::vanilla::advancements::Progress>,
     /// Speed the server believes this body has from being pushed; the client moves it.
@@ -1304,6 +1306,7 @@ impl TenantRuntime {
                 last_hurt_mob: None,
                 client_wait: crate::vanilla::respawn::CLIENT_LOAD_TIMEOUT,
                 last_attack_tick: 0,
+                last_book: None,
                 last_main: 0,
                 adv: Box::new(adv),
                 pushed: [0.0; 2],
@@ -2289,35 +2292,6 @@ impl TenantRuntime {
         if over {
             self.set_gamemode(&mut guard, entity_id, 3);
             guard.gamerules.set(crate::vanilla::gamerules::rule::SPECTATORS_GENERATE_CHUNKS, 0);
-            guard.survival_dirty = true;
-        }
-    }
-
-    /// Handle `EDIT_BOOK (0x17)` — store written pages (and sign to `written_book`) via sparse `ItemExtra::book_pages`!
-    pub fn handle_edit_book(&self, entity_id: i32, slot: i32, pages: Vec<String>, title: Option<String>) {
-        let mut guard = self.inner.lock();
-        if let Some(p) = guard.players.get_mut(&entity_id) {
-            let inv_idx = if slot == 40 {
-                45usize
-            } else if (0..9).contains(&slot) {
-                36 + slot as usize
-            } else {
-                return;
-            };
-            let mut it = p.inventory.slots[inv_idx];
-            if it.is_empty() || items::item_name(it.item_id) != "writable_book" {
-                return;
-            }
-            if let Some(book_title) = title {
-                if let Some(wb_id) = atomic_data::item_id_by_name("written_book") {
-                    it.item_id = wb_id as i32;
-                }
-                it.set_custom_name(Some(book_title));
-            }
-            it.modify_extra(|ex| {
-                ex.book_pages = pages.into_iter().take(100).collect();
-            });
-            p.inventory.slots[inv_idx] = it;
             guard.survival_dirty = true;
         }
     }

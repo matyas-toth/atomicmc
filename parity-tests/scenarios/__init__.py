@@ -44,6 +44,7 @@ from .sculk import get_scenarios as get_sculk
 from .maps import get_scenarios as get_maps
 from .hurting import get_scenarios as get_hurting
 from .fluids import get_scenarios as get_fluids
+from .books import get_scenarios as get_books
 from .item_uses import get_scenarios as get_item_uses
 from .inventory import get_scenarios as get_inventory
 from .light import get_scenarios as get_light
@@ -119,6 +120,7 @@ def get_handwritten_scenarios() -> list[Scenario]:
     out.extend(get_sculk())
     out.extend(get_illagers())
     out.extend(get_protection())
+    out.extend(get_books())
     out.extend(get_item_uses())
     out.extend(get_rules())
     out.extend(get_alone())

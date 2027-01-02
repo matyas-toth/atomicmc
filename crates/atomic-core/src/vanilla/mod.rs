@@ -8,6 +8,7 @@ pub mod armor_stand;
 pub mod attributes;
 pub mod be_nbt;
 pub mod blast;
+pub(crate) mod books;
 pub mod block_entities;
 pub mod brigadier;
 pub mod block_sync;

@@ -489,12 +489,13 @@ impl TenantRuntime {
                     let mut one = stack;
                     one.count = 1;
                     self.consume_hand(g, eid, c.hand);
-                    self.be_set_item(g, dim, pos, "Book", one);
+                    self.set_lectern_book(g, dim, pos, one);
                     self.set_state(g, dim, interner, pos, setb(setb(st, "powered", false), "has_book", true), 3);
                     self.world_act(g, dim, interner, |w, cx| {
                         let b = atomic_data::state_to_block_id(st);
                         eng::update_neighbors_at(w, cx, rel(pos, Dir::Down), b);
                     });
+                    self.block_entity_changed_locked(g, dim, pos, interner);
                     self.block_sound(g, dim, pos, "item.book.put", 1.0, 1.0, None);
                     g.block_event(dim, Event::BlockChange, pos, eid);
                     return Use::Success;
